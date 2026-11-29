@@ -4,8 +4,8 @@
 > The layout + OCR front-end is now a single **PaddleOCR-VL** two-stage document parser
 > (`PaddlePaddle/PaddleOCR-VL-1.6`, 0.9B) hosted on **Modal**: **PP-DocLayoutV3** (RT-DETR
 > detector + pointer network) localizes regions, labels them, and predicts reading order; the
-> **0.9B VLM** recognizes the content inside each region (text, tables→markdown, formulas→LaTeX,
-> charts). It runs as **Stage 1, BEFORE discovery**, persisting `document_layout_analysis` rows
+> **0.9B VLM** recognizes the content inside each region (text, tables→HTML, formulas→LaTeX,
+> charts, text printed inside photos). It runs as **Stage 1, BEFORE discovery**, persisting `document_layout_analysis` rows
 > with `processing_version='paddleocr-vl'`; discovery (via `build_page_text_from_layout_cache`),
 > Stage 2 chunking, and Stage 3 image crops all read that cache. It **replaced Surya-2 on
 > 2026-06-13**; Surya-2 had earlier replaced **YOLO + Chandra + `merge_layout`** — so YOLO,
@@ -380,7 +380,11 @@ Stage 5 (Validation): Counts 45 chunks, 12 images, 3 tables — all linked via p
 
 **Process**:
 1. **Page Mapping**: Map catalog pages to physical PDF pages
-2. **PaddleOCR-VL structural pass** (`mode=page`): **PP-DocLayoutV3** (RT-DETR detector; multi-point boxes + reading order predicted in the decoder) localizes regions + labels them + predicts reading order; the **0.9B VLM** recognizes content inside each region (text, tables→markdown/HTML, formulas→LaTeX, charts).
+2. **PaddleOCR-VL structural pass** (`mode=page`): **PP-DocLayoutV3** (RT-DETR detector; reading order predicted in the decoder) localizes regions + labels them + predicts reading order; the **0.9B VLM** recognizes content inside each region (text, tables→HTML, formulas→LaTeX, charts, and text printed inside photos).
+   - **Chart and photo text are opt-in in paddlex** (`use_chart_recognition` / `use_ocr_for_image_block` default `False` in `PaddleOCR-VL-1.6.yaml`); the Modal app turns both on (`PADDLEOCR_CHART_RECOGNITION`, `PADDLEOCR_OCR_IMAGE_BLOCKS`). Photo text reaches page text and chunks, and Phase 3 stores it as the crop's `ocr_text` instead of a second OCR call.
+   - **Each region carries its detector score** (`confidence`, with `metadata.confidence_source` = `detector` / `detector_merged` / `default`) and, when the detector emits one, its polygon (`metadata.polygon`, render pixels). The bbox used by crops stays the axis-aligned rectangle.
+   - **Tables still flagged after the band re-run get one Claude (Sonnet 5.5) reading** (`table_reader.py`, prompt `extraction/table_transcription/table_reading`), capped by `STAGE_1_5_CLAUDE_TABLE_READS` per document (default 20) and adopted only by the same `should_adopt` test; `metadata.claude_reader` records the outcome.
+   - **`PADDLEOCR_MAX_NEW_TOKENS` stays at 2048** (paddlex's own default is 4096): a larger cap made page 33 loop. Long tables are handled by the band re-run and the Claude reader, not a bigger cap.
 3. **Layout cache persistence**: Map the `/parse` JSON onto the unchanged `document_layout_analysis.layout_elements[]` schema and persist with `processing_version='paddleocr-vl'`.
 4. **Table content**: table region `content` (markdown/HTML recognized by the VLM) is preserved in `metadata.html`. It is parsed into `product_tables` by **Stage 2.5**, not here — see below.
 
@@ -1345,7 +1349,7 @@ Keep mathematical formulas intact with `region_type: "FORMULA"` and a `formula_t
 **Major Features**:
 - ✅ **Product-Centric Architecture**: Process each product individually (Stages 1-4)
 - ✅ **PaddleOCR-VL Structure-First Layout + OCR** (Stage 1, BEFORE discovery; replaced Surya-2 → which had replaced YOLO+Chandra+`merge_layout`)
-  - Two-stage parser on Modal: PP-DocLayoutV3 (RT-DETR + pointer network) localizes/labels regions + predicts reading order; 0.9B VLM recognizes content (text, tables→markdown, formulas→LaTeX, charts)
+  - Two-stage parser on Modal: PP-DocLayoutV3 (RT-DETR + pointer network) localizes/labels regions + predicts reading order; 0.9B VLM recognizes content (text, tables→HTML, formulas→LaTeX, charts, photo text)
   - Persists `document_layout_analysis` rows with `processing_version='paddleocr-vl'`; discovery/chunking/crops all read the cache
   - Region labels via `PADDLE_LABEL_TO_REGION_TYPE`; `image`/`figure`/`chart` are product-crop sources
   - Modal-hosted (GPU A10G, scale-to-zero = $0 idle); only required secret `PADDLEOCR_MODAL_API_KEY`
