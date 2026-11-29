@@ -109,27 +109,57 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported: (
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          {docs.length} document(s) filed with AADE are not in the ledger: {ready} ready
-          {count('needs_customer') > 0 && `, ${count('needs_customer')} need a customer`}
-          {count('needs_credited_invoice') > 0 && `, ${count('needs_credited_invoice')} need the invoice they credit`}
-          {unread.length > 0 && `, ${unread.length} need their lines read`}.
-          Imports arrive open: their payments are not in the platform until you record or reconcile them.
+      <div className="space-y-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-sm">
+        <p>
+          These {docs.length} documents were issued and filed with AADE from somewhere else (another invoicing
+          app, your accountant), so the platform has no record of them.
         </p>
-        <div className="flex flex-wrap gap-2">
+        <p className="text-muted-foreground">
+          Importing copies each one into the platform as an invoice, receipt or credit note, with its own MARK,
+          number, date, lines and customer. It then appears in Finance → Invoices and the customer&apos;s history,
+          counts in your reports, and this comparison matches. Nothing is sent to AADE and no new number is
+          used, so it is never filed twice. The customer is not emailed and stock does not move. Its payment is
+          not known, so it shows as unpaid until you record or reconcile the payment.
+        </p>
+      </div>
+
+      <ol className="space-y-2 text-sm">
+        <li className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <span className="font-semibold">1. Read the lines from AADE.</span>{' '}
+            <span className="text-muted-foreground">
+              {unread.length > 0 ? `${unread.length} document(s) still need it.` : 'Done.'}
+            </span>
+          </span>
           {unread.length > 0 && (
             <Button size="sm" variant="outline" onClick={readLines} disabled={busy !== null}>
               {busy === 'refresh' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
               Read lines from AADE
             </Button>
           )}
+        </li>
+        <li>
+          <span className="font-semibold">2. Add the customers the CRM does not have.</span>{' '}
+          <span className="text-muted-foreground">
+            {customerGaps.length > 0
+              ? `${customerGaps.length} customer(s), listed below, hold ${count('needs_customer')} document(s).`
+              : 'None missing.'}
+          </span>
+        </li>
+        <li className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <span className="font-semibold">3. Import.</span>{' '}
+            <span className="text-muted-foreground">
+              {ready} ready now
+              {count('needs_credited_invoice') > 0 && `; ${count('needs_credited_invoice')} credit note(s) wait for the invoice they correct`}.
+            </span>
+          </span>
           <Button size="sm" onClick={runImport} disabled={busy !== null || ready === 0}>
             {busy === 'import' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1 h-3.5 w-3.5" />}
-            Import {ready} ready
+            Import {ready} document(s)
           </Button>
-        </div>
-      </div>
+        </li>
+      </ol>
 
       {customerGaps.length > 0 && (
         <div className="rounded-sm border border-hairline">
@@ -163,7 +193,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported: (
         </div>
       )}
 
-      <div className="max-h-[40vh] overflow-y-auto rounded-sm border border-hairline">
+      <div className="rounded-sm border border-hairline">
         <Table>
           <TableHeader>
             <TableRow>

@@ -4,6 +4,7 @@ import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { formatMoney } from '@/utils/decimal';
 import { mydataBookService, type BookVsLedgerRow } from '@/modules/finance/services/mydataBookService';
 import { IssuedElsewherePanel } from '@/modules/finance/components/IssuedElsewherePanel';
@@ -13,6 +14,7 @@ const VERDICT: Record<string, { label: string; variant: 'success' | 'warning' | 
   matches: { label: 'Matches', variant: 'success' },
   differs: { label: 'Differs', variant: 'error' },
   outside_ledger: { label: 'Issued Elsewhere', variant: 'info' },
+  not_classified: { label: 'Not Classified Yet', variant: 'info' },
   not_collected: { label: 'Not read yet', variant: 'neutral' },
   not_connected: { label: 'Not connected', variant: 'neutral' },
   collector_failed: { label: 'Read Failed', variant: 'warning' },
@@ -27,6 +29,7 @@ export const BookVsLedgerDialog: React.FC<{ workspaceId: string; from: string; t
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [tab, setTab] = useState<'months' | 'elsewhere'>('months');
 
   // Loaded with the page, not on open, so the button can say how many months differ.
   useEffect(() => {
@@ -49,16 +52,24 @@ export const BookVsLedgerDialog: React.FC<{ workspaceId: string; from: string; t
         {differs > 0 && <Badge variant="error" className="ml-2">{differs} differ</Badge>}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
+        <DialogContent className="flex max-h-[90vh] max-w-5xl flex-col">
           <DialogHeader>
             <DialogTitle>AADE&apos;s book against our ledger</DialogTitle>
             <DialogDescription>
-              Each month as AADE books it, beside what the platform holds under a MARK. Income is our issued invoices
-              less credit notes; expenses are the received myDATA documents. A month matches when the two net figures
-              are within €1. {differs > 0 ? `${differs} month(s) differ.` : ''} Open a month to see the documents behind it.
+              Each month as AADE books it, beside what the platform holds under a MARK. A month matches when the two
+              net figures are within €1. Open a month to see the documents behind it.
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-[40vh] overflow-y-auto rounded-sm border border-hairline">
+          <Tabs value={tab} onValueChange={(v) => setTab(v as 'months' | 'elsewhere')} className="flex min-h-0 flex-1 flex-col">
+            <TabsList>
+              <TabsTrigger value="months">
+                By Month
+                {differs > 0 && <Badge variant="error" className="ml-2">{differs}</Badge>}
+              </TabsTrigger>
+              <TabsTrigger value="elsewhere">Documents Issued Elsewhere</TabsTrigger>
+            </TabsList>
+            <TabsContent value="months" className="mt-3 min-h-0 flex-1 overflow-y-auto">
+          <div className="rounded-sm border border-hairline">
             {failed ? (
               <p className="px-4 py-3 text-sm text-amber-800 dark:text-amber-300">The comparison could not be loaded. It is unknown, not matching.</p>
             ) : rows === null ? (
@@ -80,7 +91,7 @@ export const BookVsLedgerDialog: React.FC<{ workspaceId: string; from: string; t
                   {rows.map((r) => {
                     const v = VERDICT[r.verdict] ?? { label: 'Unknown', variant: 'neutral' as const };
                     const key = `${r.month}-${r.direction}-${reloadKey}`;
-                    const explorable = r.verdict === 'differs' || r.verdict === 'outside_ledger';
+                    const explorable = r.verdict === 'differs' || r.verdict === 'outside_ledger' || r.verdict === 'not_classified';
                     const isOpen = expanded === key;
                     return (
                       <React.Fragment key={key}>
@@ -117,10 +128,11 @@ export const BookVsLedgerDialog: React.FC<{ workspaceId: string; from: string; t
               </Table>
             )}
           </div>
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold">Documents Issued Elsewhere</h3>
-            {open && <IssuedElsewherePanel workspaceId={workspaceId} onImported={() => setReloadKey((k) => k + 1)} />}
-          </section>
+            </TabsContent>
+            <TabsContent value="elsewhere" className="mt-3 min-h-0 flex-1 overflow-y-auto">
+              {open && <IssuedElsewherePanel workspaceId={workspaceId} onImported={() => setReloadKey((k) => k + 1)} />}
+            </TabsContent>
+          </Tabs>
         </DialogContent>
       </Dialog>
     </>

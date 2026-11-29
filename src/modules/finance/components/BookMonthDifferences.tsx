@@ -13,7 +13,8 @@ const FINDING: Record<BookDocumentFinding, { label: string; variant: 'error' | '
   amount_differs: { label: 'Amount Differs', variant: 'warning' },
   dated_differently: { label: 'Different Month', variant: 'info' },
   cancelled_at_aade: { label: 'Cancelled at AADE', variant: 'warning' },
-  no_document_detail: { label: 'No Detail', variant: 'neutral' },
+  month_not_classified: { label: 'Month Not Classified', variant: 'info' },
+  partially_classified: { label: 'Partly Classified', variant: 'info' },
 };
 
 const LINK: Record<string, (id: string) => string> = {
@@ -42,7 +43,8 @@ export const BookMonthDifferences: React.FC<{
   if (rows === null) return <div className="flex justify-center py-3"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>;
 
   const explained = rows.reduce((s, r) => s + (r.effect ?? 0), 0);
-  const residual = difference === null ? null : Math.round((difference - explained) * 100) / 100;
+  const unclassified = rows.some((r) => r.finding === 'month_not_classified');
+  const residual = difference === null || unclassified ? null : Math.round((difference - explained) * 100) / 100;
 
   return (
     <div className="space-y-2 bg-surface-sunken px-3 py-3">

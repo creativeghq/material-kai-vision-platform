@@ -65,7 +65,7 @@ export interface BookVsLedgerRow {
   ledger_vat: number;
   ledger_docs: number;
   net_difference: number | null;
-  verdict: 'matches' | 'differs' | 'outside_ledger' | BookStatus;
+  verdict: 'matches' | 'differs' | 'outside_ledger' | 'not_classified' | BookStatus;
 }
 
 export type IssuedElsewhereState =
@@ -96,7 +96,8 @@ export interface IssuedElsewhereImportResult {
 }
 
 export type BookDocumentFinding =
-  | 'missing_from_ledger' | 'not_in_aade' | 'amount_differs' | 'dated_differently' | 'cancelled_at_aade' | 'no_document_detail';
+  | 'missing_from_ledger' | 'not_in_aade' | 'amount_differs' | 'dated_differently' | 'cancelled_at_aade'
+  | 'month_not_classified' | 'partially_classified';
 
 export interface BookDocumentDifference {
   finding: BookDocumentFinding;
