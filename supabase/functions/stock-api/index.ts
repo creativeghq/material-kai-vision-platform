@@ -434,10 +434,20 @@ Deno.serve(withApiLogging('stock-api', async (req) => {
           .select('*, item:warehouse_items!stock_movements_item_id_fkey ( id, name, sku, unit )')
           .eq('workspace_id', workspaceId).order('occurred_at', { ascending: false });
         if (body?.item_id) q = q.eq('item_id', String(body.item_id));
+        // Cursor + window, so history past the page size is reachable rather than cut off.
+        const isoTs = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null);
+        const isoDay = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+        const before = isoTs(body?.before);
+        const from = isoDay(body?.from);
+        const to = isoDay(body?.to);
+        if (before) q = q.lt('occurred_at', before);
+        if (from) q = q.gte('occurred_at', `${from}T00:00:00`);
+        if (to) q = q.lte('occurred_at', `${to}T23:59:59.999`);
+        if (body?.direction && ['in', 'out', 'adjust'].includes(String(body.direction))) q = q.eq('direction', String(body.direction));
         const limit = Math.min(Math.max(Number(body?.limit ?? 100), 1), 500);
         const { data, error } = await q.limit(limit);
         if (error) throw new HttpError(400, error.message);
-        return json({ movements: data ?? [] });
+        return json({ movements: data ?? [], has_more: (data ?? []).length === limit });
       }
 
       // ── Stock counts (stocktake) ─────────────────────────────────────────────
@@ -644,8 +654,10 @@ Deno.serve(withApiLogging('stock-api', async (req) => {
         if (!row.order_id) return json({ error: 'This shipment is not linked to a purchase order, so there is nothing to receive.' }, 400);
         const { data: recv, error: recvErr } = await usr.rpc('receive_order_into_warehouse', { p_order: row.order_id });
         if (recvErr) throw new HttpError(denied(recvErr) ? 403 : 400, recvErr.message);
-        await usr.from('inbound_shipments').update({ status: 'delivered', is_active: false }).eq('id', id).eq('workspace_id', workspaceId);
-        return json({ received: recv ?? true });
+        // The receive happened whatever this stamp does; say so rather than leave a live shipment
+        // offering a receive that now does nothing.
+        const { error: closeErr } = await usr.from('inbound_shipments').update({ status: 'delivered', is_active: false }).eq('id', id).eq('workspace_id', workspaceId);
+        return json({ received: recv ?? true, shipment_closed: !closeErr, ...(closeErr ? { close_error: closeErr.message } : {}) });
       }
 
       // ── Pending intake (AI-extracted from inbound expenses) ──────────────────

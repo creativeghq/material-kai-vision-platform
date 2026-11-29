@@ -16,7 +16,7 @@ import { formatMoney } from '@/modules/finance/services/financeService';
 import { statusTone } from '@/utils/statusTone';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { deliveryNotesService, type DispatchQueueOrder } from '@/modules/finance/services/deliveryNotesService';
-import { formatDate, localISODateOffset } from '@/utils/datetime';
+import { formatDate, localISODateOffset, todayLocalISO } from '@/utils/datetime';
 import { Link } from 'react-router-dom';
 import {
   HubCellEmpty, HubCellLink, HubEmptyState, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar,
@@ -60,9 +60,10 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
   // move the operator off the "Today" rows they're picking.
   const [pages, setPages] = useState<Record<BucketKey, number>>({ overdue: 1, today: 1, next7: 1, later: 1, undated: 1 });
 
-  const load = async () => {
+  /** `refresh` keeps the board mounted; only the first load shows the spinner. */
+  const load = async (refresh = false) => {
     if (!workspaceId) return;
-    setLoading(true);
+    if (!refresh) setLoading(true);
     try {
       setOrders(await deliveryNotesService.listDispatchQueue(workspaceId));
     } catch (err: any) {
@@ -75,14 +76,15 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
 
   const buckets = useMemo(() => {
     const b: Record<BucketKey, DispatchQueueOrder[]> = { overdue: [], today: [], next7: [], later: [], undated: [] };
-    const today = new Date(); today.setHours(0, 0, 0, 0);
+    // Calendar-day strings, not millisecond maths: a DST week is not 7 x 24h.
+    const today = todayLocalISO();
+    const in7 = localISODateOffset(7);
     for (const o of t.rows) {
       if (!o.transport_date) { b.undated.push(o); continue; }
-      const d = new Date(o.transport_date); d.setHours(0, 0, 0, 0);
-      const diff = Math.floor((d.getTime() - today.getTime()) / 86_400_000);
-      if (diff < 0) b.overdue.push(o);
-      else if (diff === 0) b.today.push(o);
-      else if (diff <= 7) b.next7.push(o);
+      const d = String(o.transport_date).slice(0, 10);
+      if (d < today) b.overdue.push(o);
+      else if (d === today) b.today.push(o);
+      else if (d <= in7) b.next7.push(o);
       else b.later.push(o);
     }
     return b;
@@ -105,7 +107,7 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
     try {
       await deliveryNotesService.createDispatchFromOrder(workspaceId, o);
       toast({ title: 'Dispatch note created', description: `Draft cut for order ${o.internal_number}. Issue it to decrement stock.` });
-      await load();
+      await load(true);
     } catch (err: any) {
       toast({ title: 'Failed', description: err?.message, variant: 'destructive' });
     } finally { setBusy(null); }
@@ -113,6 +115,15 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
 
   const issueNote = async (o: DispatchQueueOrder) => {
     if (!o.dispatch) return;
+    const short = o.lines.filter((l) => l.shortfall);
+    const ok = confirm(
+      `Issue the dispatch note for order ${o.internal_number}?\n\n`
+      + 'This takes the next legal number, deducts the stock and files it with myDATA. It cannot be undone.'
+      + (short.length > 0
+        ? `\n\n${short.length} line(s) are short on stock: ${short.map((l) => l.description).slice(0, 5).join(', ')}${short.length > 5 ? '…' : ''}.`
+        : '')
+      + (!o.is_paid ? '\n\nThe order is not paid in full.' : ''));
+    if (!ok) return;
     setBusy(o.invoice_id);
     try {
       const res = await deliveryNotesService.issue(o.dispatch.id);
@@ -136,7 +147,7 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
         toast({ title: 'Shipped · stock decremented', description: `Order ${o.internal_number} dispatched.` });
       }
       toast(issuedToast('Dispatch note', await transmitAfterIssue('delivery_note', o.dispatch.id, workspaceId)));
-      await load();
+      await load(true);
     } catch (err: any) {
       toast({ title: 'Failed to issue', description: err?.message, variant: 'destructive' });
     } finally { setBusy(null); }
@@ -159,7 +170,7 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
     setBusy(o.invoice_id);
     try {
       await deliveryNotesService.scheduleDispatch(workspaceId, o.invoice_id, date);
-      await load();
+      await load(true);
     } catch (err: any) {
       toast({ title: 'Failed to schedule', description: err?.message, variant: 'destructive' });
     } finally { setBusy(null); }
@@ -203,7 +214,8 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
             <Badge variant="destructive" className="gap-1 text-[10px]"><AlertTriangle className="h-3 w-3" /> {shortfallCount} with stock shortfall</Badge>
           )}
         </div>
-        <Button size="sm" variant="outline" onClick={() => printRunSheet(orders)}>
+        <Button size="sm" variant="outline" onClick={() => printRunSheet(t.rows)}
+          title="Prints the orders the search and filters currently show">
           <Printer className="mr-1 h-3.5 w-3.5" /> Print run sheet
         </Button>
       </div>
@@ -291,8 +303,15 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
                             {!readOnly && (
                               <div className="mt-1 flex items-center gap-1">
                                 <input
-                                  type="date" value={o.transport_date ?? ''} disabled={busy === o.invoice_id}
-                                  onChange={(e) => schedule(o, e.target.value || null)}
+                                  // Saved on blur: typing a year digit by digit passes through 0002, 0020, 0202.
+                                  key={o.transport_date ?? 'none'}
+                                  type="date" defaultValue={o.transport_date ?? ''} disabled={busy === o.invoice_id}
+                                  onBlur={(e) => {
+                                    const v = e.target.value;
+                                    if (v === (o.transport_date ?? '')) return;
+                                    if (v && Number(v.slice(0, 4)) < 2000) return;
+                                    void schedule(o, v || null);
+                                  }}
                                   className="h-6 rounded border border-border/60 bg-transparent px-1 text-[11px]"
                                   title="Ship date — plan which day this order goes out"
                                 />

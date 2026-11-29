@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle , Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { warehouseService, type WarehouseItem, type Warehouse } from '@/services/warehouseService';
+import { warehouseService, type WarehouseItem, type Warehouse, type ProductFiscalFields } from '@/services/warehouseService';
 import { stockService, type OpeningStockLine } from '@/modules/stock/services/stockService';
 import {
   marketplaceService, type ActiveListingSummary, type ListingCondition, type DeliveryOption,
@@ -25,6 +25,10 @@ import { SupplierIntakeLauncher } from '@/modules/finance/components/PendingProd
 import { IntakeAdditionsPanel } from '@/modules/stock/components/IntakeAdditionsPanel';
 import { localISODateOffset } from '@/utils/datetime';
 import { HubEmptyState } from '@/components/core/hub';
+
+/** Product codes the item dialogs edit. They live on the PRODUCT, which invoices and the POS read. */
+const FISCAL_EDIT_KEYS = ['barcode', 'cpv_code', 'taric_code', 'mydata_income_classification_type', 'mydata_income_classification_category'] as const;
+type FiscalKey = typeof FISCAL_EDIT_KEYS[number];
 
 export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -103,11 +107,12 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
   useEffect(() => { setPage(1); }, [selectedWh, filterValues]);
   useEffect(() => { setPage((p) => clampPage(p, visibleItems.length)); }, [visibleItems.length]);
 
-  const load = async (whId?: string) => {
-    setLoading(true);
+  /** `quiet` = refresh after an action: rows stay on screen, no spinner, no default-warehouse write. */
+  const load = async (whId?: string, quiet = false) => {
+    if (!quiet) setLoading(true);
     try {
       // Ensure at least the default "Main" warehouse exists, then load the list.
-      await warehouseService.ensureDefaultWarehouse(workspaceId);
+      if (!quiet) await warehouseService.ensureDefaultWarehouse(workspaceId);
       const whs = await warehouseService.listWarehouses(workspaceId);
       setWarehouses(whs);
       const active = whId || selectedWh || whs.find((w) => w.is_default)?.id || whs[0]?.id || '';
@@ -127,7 +132,7 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
     if (raw === null) return;
     const qty = parseDecimal(raw) ?? NaN;  // EU-format aware ("100,5" → 100.5)
     if (!Number.isFinite(qty) || qty <= 0) { toast({ title: 'Invalid quantity', variant: 'destructive' }); return; }
-    try { await warehouseService.recordMovement(item.id, direction, qty); await load(); }
+    try { await warehouseService.recordMovement(item.id, direction, qty); await load(selectedWh, true); }
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
 
@@ -135,28 +140,34 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
   const transfer = async (item: WarehouseItem) => {
     const others = warehouses.filter((w) => w.id !== selectedWh);
     if (others.length === 0) { toast({ title: 'No other warehouse', description: 'Create a second warehouse first.' }); return; }
-    const target = others.length === 1
-      ? others[0]
-      : others.find((w) => w.name.toLowerCase() === (window.prompt(`Transfer to which warehouse? (${others.map((o) => o.name).join(', ')})`, others[0].name) || '').trim().toLowerCase());
-    if (!target) return;
+    let target = others.length === 1 ? others[0] : undefined;
+    if (!target) {
+      const typed = window.prompt(`Transfer to which warehouse? (${others.map((o) => o.name).join(', ')})`, others[0].name);
+      if (typed === null) return;
+      target = others.find((w) => w.name.toLowerCase() === typed.trim().toLowerCase());
+      if (!target) { toast({ title: `No warehouse named “${typed.trim()}”`, description: `Choose one of: ${others.map((o) => o.name).join(', ')}.`, variant: 'destructive' }); return; }
+    }
     const raw = window.prompt(`Transfer how many "${item.name}" to ${target.name}? (on hand: ${item.qty_on_hand})`, '1');
     if (raw === null) return;
     const qty = parseDecimal(raw) ?? NaN;  // EU-format aware ("100,5" → 100.5)
     if (!Number.isFinite(qty) || qty <= 0) { toast({ title: 'Invalid quantity', variant: 'destructive' }); return; }
-    try { await warehouseService.transfer(item.id, target.id, qty); toast({ title: `Transferred to ${target.name}` }); await load(); }
+    try { await warehouseService.transfer(item.id, target.id, qty); toast({ title: `Transferred to ${target.name}` }); await load(selectedWh, true); }
     catch (err: any) { toast({ title: 'Transfer failed', description: err?.message, variant: 'destructive' }); }
   };
 
   const remove = async (item: WarehouseItem) => {
-    if (!confirm(`Delete ${item.name} from the warehouse?`)) return;
-    try { await warehouseService.deleteItem(item.id); await load(); }
+    const held = Number(item.qty_on_hand) || 0;
+    if (!confirm(held > 0
+      ? `Delete ${item.name} from the warehouse?\n\nIt still holds ${held} ${item.unit ?? ''} on hand. Deleting the row removes that quantity from stock with no movement recorded — issue or transfer it first if it physically exists.`
+      : `Delete ${item.name} from the warehouse?`)) return;
+    try { await warehouseService.deleteItem(item.id); await load(selectedWh, true); }
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
 
   const unlist = async (item: WarehouseItem) => {
     const l = listings[item.id];
     if (!l || !confirm(`Withdraw "${item.name}" from the marketplace? Reserved stock is released.`)) return;
-    try { await marketplaceService.withdraw(l.id); toast({ title: 'Listing withdrawn' }); await load(selectedWh); }
+    try { await marketplaceService.withdraw(l.id); toast({ title: 'Listing withdrawn' }); await load(selectedWh, true); }
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
 
@@ -169,13 +180,13 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
     if (raw === null) return;
     const qty = parseDecimal(raw) ?? NaN;  // EU-format aware ("100,5" → 100.5)
     if (!Number.isFinite(qty) || qty <= 0) { toast({ title: 'Invalid quantity', variant: 'destructive' }); return; }
-    try { await marketplaceService.markSold(l.id, qty); toast({ title: 'Sale recorded — stock updated' }); await load(selectedWh); }
+    try { await marketplaceService.markSold(l.id, qty); toast({ title: 'Sale recorded — stock updated' }); await load(selectedWh, true); }
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
 
   return (
     <div className="space-y-4">
-      <SupplierIntakeLauncher workspaceId={workspaceId} warehouses={warehouses} onChanged={() => load(selectedWh)} />
+      <SupplierIntakeLauncher workspaceId={workspaceId} warehouses={warehouses} onChanged={() => load(selectedWh, true)} />
       {/* #406 -- an approved line leaves every pending list, so without this there is no trail
           from the line to the product, the shelf and the movement, and no way back. */}
       <IntakeAdditionsPanel workspaceId={workspaceId} />
@@ -308,17 +319,17 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
         {!loading && <TablePagination page={page} total={visibleItems.length} onPageChange={setPage} label="items" />}
       </CardContent>
 
-      <AddItemDialog open={addOpen} onOpenChange={setAddOpen} workspaceId={workspaceId} warehouseId={selectedWh} onAdded={async () => { setAddOpen(false); await load(); }} />
-      <EditItemCatalogDialog item={editItem} onOpenChange={(v) => { if (!v) setEditItem(null); }} onSaved={async () => { setEditItem(null); await load(selectedWh); }} />
+      <AddItemDialog open={addOpen} onOpenChange={setAddOpen} workspaceId={workspaceId} warehouseId={selectedWh} onAdded={async () => { setAddOpen(false); await load(selectedWh, true); }} />
+      <EditItemCatalogDialog item={editItem} onOpenChange={(v) => { if (!v) setEditItem(null); }} onSaved={async () => { setEditItem(null); await load(selectedWh, true); }} />
       <AddWarehouseDialog open={addWhOpen} onOpenChange={setAddWhOpen} workspaceId={workspaceId} onAdded={async (id) => { setAddWhOpen(false); await load(id); }} />
       <ImportOpeningStockDialog open={importOpen} onOpenChange={setImportOpen} workspaceId={workspaceId} warehouseId={selectedWh}
-        warehouseName={warehouses.find((w) => w.id === selectedWh)?.name ?? ''} onImported={async () => { setImportOpen(false); await load(selectedWh); }} />
+        warehouseName={warehouses.find((w) => w.id === selectedWh)?.name ?? ''} onImported={async () => { setImportOpen(false); await load(selectedWh, true); }} />
       <ListToMarketplaceDialog
         item={listItem}
         workspaceId={workspaceId}
         warehouseLocation={warehouses.find((w) => w.id === selectedWh)?.location ?? null}
         onOpenChange={(v) => { if (!v) setListItem(null); }}
-        onListed={async () => { setListItem(null); await load(selectedWh); }}
+        onListed={async () => { setListItem(null); await load(selectedWh, true); }}
       />
       </Card>
     </div>
@@ -513,13 +524,15 @@ const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
       // Barcode / CPV / TARIC / myDATA classification are fiscal identity: they live on the
       // PRODUCT, which is what invoice-builder and the POS read when they build a line.
       // Writing them onto the stock row (as this dialog used to) meant they reached nothing.
-      await warehouseService.updateProductFiscal(selected.id, {
-        barcode: barcode.trim() || null,
-        cpv_code: cpv.trim() || null,
-        taric_code: taric || null,
-        mydata_income_classification_type: clsType.trim() || null,
-        mydata_income_classification_category: clsCategory.trim() || null,
-      });
+      // Only what the operator typed. Blank would otherwise write NULL over the codes the product
+      // already carries, which invoice-builder and the POS read.
+      const filled: ProductFiscalFields = {};
+      if (barcode.trim()) filled.barcode = barcode.trim();
+      if (cpv.trim()) filled.cpv_code = cpv.trim();
+      if (taric) filled.taric_code = taric;
+      if (clsType.trim()) filled.mydata_income_classification_type = clsType.trim();
+      if (clsCategory.trim()) filled.mydata_income_classification_category = clsCategory.trim();
+      if (Object.keys(filled).length > 0) await warehouseService.updateProductFiscal(selected.id, filled);
       onAdded();
     } catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
     finally { setBusy(false); }
@@ -659,6 +672,8 @@ const EditItemCatalogDialog: React.FC<{ item: WarehouseItem | null; onOpenChange
   const [clsCategory, setClsCategory] = useState('');
   // Operational fields — editable after creation (were create-only before).
   const [reorderPoint, setReorderPoint] = useState('');
+  /** The product's codes as read. Null until read; 'failed' means Save must not touch them. */
+  const [fiscalRead, setFiscalRead] = useState<Record<FiscalKey, string> | 'failed' | null>(null);
   const [location, setLocation] = useState('');
   const [unit, setUnit] = useState('');
   const [busy, setBusy] = useState(false);
@@ -670,19 +685,29 @@ const EditItemCatalogDialog: React.FC<{ item: WarehouseItem | null; onOpenChange
     setSerial(item.serial_number ?? '');
     setReorderPoint(String(item.reorder_point ?? 0)); setLocation(item.location ?? ''); setUnit(item.unit ?? '');
     setBarcode(''); setCpv(''); setTaric(''); setClsType(''); setClsCategory('');
+    setFiscalRead(null);
     if (!item.product_id) return;
     let live = true;
     (async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('products')
         .select('barcode, cpv_code, taric_code, mydata_income_classification_type, mydata_income_classification_category')
         .eq('id', item.product_id).maybeSingle();
-      if (!live || !data) return;
-      setBarcode(data.barcode ?? '');
-      setCpv(data.cpv_code ?? '');
-      setTaric(data.taric_code ?? '');
-      setClsType(data.mydata_income_classification_type ?? '');
-      setClsCategory(data.mydata_income_classification_category ?? '');
+      if (!live) return;
+      if (error || !data) { setFiscalRead('failed'); return; }
+      const read: Record<FiscalKey, string> = {
+        barcode: data.barcode ?? '',
+        cpv_code: data.cpv_code ?? '',
+        taric_code: data.taric_code ?? '',
+        mydata_income_classification_type: data.mydata_income_classification_type ?? '',
+        mydata_income_classification_category: data.mydata_income_classification_category ?? '',
+      };
+      setFiscalRead(read);
+      setBarcode(read.barcode);
+      setCpv(read.cpv_code);
+      setTaric(read.taric_code);
+      setClsType(read.mydata_income_classification_type);
+      setClsCategory(read.mydata_income_classification_category);
     })();
     return () => { live = false; };
   }, [item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -691,23 +716,30 @@ const EditItemCatalogDialog: React.FC<{ item: WarehouseItem | null; onOpenChange
     if (!item) return;
     try {
       setBusy(true);
-      const rp = Number(reorderPoint);
+      const rp = reorderPoint.trim() === '' ? 0 : parseDecimal(reorderPoint);
+      if (rp == null || !Number.isFinite(rp) || rp < 0) {
+        toast({ title: 'Invalid reorder point', description: `“${reorderPoint}” is not a quantity.`, variant: 'destructive' });
+        return;
+      }
       await warehouseService.updateItemCatalog(item.id, {
         serial_number: serial.trim() || null,
-        reorder_point: Number.isFinite(rp) && rp >= 0 ? rp : 0,
+        reorder_point: rp,
         location: location.trim() || null,
         unit: unit.trim() || 'pcs',
       });
-      if (item.product_id) {
-        await warehouseService.updateProductFiscal(item.product_id, {
-          barcode: barcode.trim() || null,
-          cpv_code: cpv.trim() || null,
-          taric_code: taric || null,
-          mydata_income_classification_type: clsType.trim() || null,
-          mydata_income_classification_category: clsCategory.trim() || null,
-        });
+      if (item.product_id && fiscalRead && fiscalRead !== 'failed') {
+        const now: Record<FiscalKey, string> = {
+          barcode: barcode.trim(), cpv_code: cpv.trim(), taric_code: taric,
+          mydata_income_classification_type: clsType.trim(),
+          mydata_income_classification_category: clsCategory.trim(),
+        };
+        const changed: ProductFiscalFields = {};
+        for (const k of FISCAL_EDIT_KEYS) if (now[k] !== fiscalRead[k]) changed[k] = now[k] || null;
+        if (Object.keys(changed).length > 0) await warehouseService.updateProductFiscal(item.product_id, changed);
       }
-      toast({ title: 'Item updated' });
+      toast(fiscalRead === 'failed'
+        ? { title: 'Item updated — product codes not saved', description: 'They could not be read, so they were left as they are. Reopen to edit them.', variant: 'destructive' }
+        : { title: 'Item updated' });
       onSaved();
     } catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
     finally { setBusy(false); }
@@ -721,7 +753,7 @@ const EditItemCatalogDialog: React.FC<{ item: WarehouseItem | null; onOpenChange
         <div className="space-y-5">
           <FormSection title="Stock">
             <FormGrid>
-              <FormField label="Reorder Point"><Input type="number" min={0} value={reorderPoint} onChange={(e) => setReorderPoint(e.target.value)} placeholder="0" /></FormField>
+              <FormField label="Reorder Point"><Input type="text" inputMode="decimal" value={reorderPoint} onChange={(e) => setReorderPoint(e.target.value)} placeholder="0" /></FormField>
               <FormField label="Unit"><Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="pcs" /></FormField>
               <FormField label="Location" optional className="sm:col-span-2"><Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="aisle / bin" /></FormField>
             </FormGrid>

@@ -180,6 +180,14 @@ export const verticalGapService = {
     return data as unknown as Scorecard;
   },
 
+  /** The weights as saved, by criterion. An absent criterion has never been set. */
+  async criterionWeights(workspaceId: string): Promise<Record<string, number>> {
+    const { data, error } = await supabase.from('supplier_scorecard_criteria')
+      .select('criterion, weight').eq('workspace_id', workspaceId);
+    if (error) throw error;
+    return Object.fromEntries(((data ?? []) as Array<{ criterion: string; weight: number }>).map((r) => [r.criterion, Number(r.weight)]));
+  },
+
   async setCriterionWeight(workspaceId: string, criterion: string, weight: number): Promise<void> {
     const { error } = await supabase.from('supplier_scorecard_criteria').upsert({
       workspace_id: workspaceId, criterion, weight,

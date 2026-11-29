@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { stockService, type StockOverview, type StockValuation, type LowStockItem } from '../services/stockService';
 import { formatNumber } from '@/utils/decimal';
+import { HubEmptyState } from '@/components/core/hub';
 
 const fmtMoney = (n: number, ccy?: string) => {
   const sym = ccy === 'USD' ? '$' : ccy === 'GBP' ? '£' : '€';
@@ -31,28 +32,29 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
   const [low, setLow] = useState<LowStockItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [lowPage, setLowPage] = useState(1);
+  /** Which reads failed. Each block reports its own failure; one failing read no longer blanks the tab. */
+  const [failed, setFailed] = useState<{ overview?: string; valuation?: string; low?: string }>({});
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
-      try {
-        const [overview, valuation, lowRes] = await Promise.all([
-          stockService.overview(workspaceId), stockService.valuation(workspaceId), stockService.lowStock(workspaceId),
-        ]);
-        if (cancelled) return;
-        setOv(overview);
-        setVal(valuation);
-        setLow(lowRes.items);
-        setLowPage((p) => clampPage(p, lowRes.items.length));
-      } catch (err: any) {
-        if (!cancelled) toast({ title: 'Failed to load stock overview', description: err?.message, variant: 'destructive' });
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      const [overview, valuation, lowRes] = await Promise.allSettled([
+        stockService.overview(workspaceId), stockService.valuation(workspaceId), stockService.lowStock(workspaceId),
+      ]);
+      if (cancelled) return;
+      const why = (r: PromiseSettledResult<unknown>) => (r.status === 'rejected' ? ((r.reason as Error)?.message ?? 'unknown error') : undefined);
+      setOv(overview.status === 'fulfilled' ? overview.value : null);
+      setVal(valuation.status === 'fulfilled' ? valuation.value : null);
+      const items = lowRes.status === 'fulfilled' ? lowRes.value.items : [];
+      setLow(items);
+      setLowPage((p) => clampPage(p, items.length));
+      setFailed({ overview: why(overview), valuation: why(valuation), low: why(lowRes) });
+      setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [workspaceId, toast]);
+  }, [workspaceId, toast, reloadKey]);
 
   const [reordering, setReordering] = useState<string | null>(null);
   /**
@@ -94,12 +96,27 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
   };
 
   if (loading) return <div className="flex justify-center py-16"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
-  if (!ov) return null;
+  if (!ov) {
+    return (
+      <HubEmptyState
+        icon={AlertTriangle}
+        title="The stock overview could not be read"
+        description={`${failed.overview ?? 'No answer from the server'} — this is not a statement that the warehouse is empty.`}
+        action={<Button size="sm" variant="outline" onClick={() => setReloadKey((k) => k + 1)}>Retry</Button>}
+      />
+    );
+  }
+  const mixedCurrencies = (val?.currencies?.length ?? 0) > 1;
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-        <KPI icon={Coins} label={`Stock value${ov.items_missing_cost > 0 ? ` · ${ov.items_missing_cost} missing cost` : ''}`} value={fmtMoney(ov.total_value, val?.currencies?.[0])} />
+        <KPI
+          icon={Coins}
+          label={`Stock Value${ov.items_missing_cost > 0 ? ` · ${ov.items_missing_cost} missing cost` : ''}${mixedCurrencies ? ' · mixed currencies, not converted' : ''}`}
+          value={failed.valuation ? '—' : fmtMoney(ov.total_value, val?.currencies?.[0])}
+          tone={mixedCurrencies || failed.valuation ? 'amber' : 'default'}
+        />
         <KPI icon={Package} label="Stock Items" value={ov.items} />
         <KPI icon={WarehouseIcon} label="Warehouses" value={ov.warehouses} />
         <KPI icon={PackageCheck} label="Units on Hand" value={formatNumber(Number(ov.total_on_hand))} />
@@ -146,13 +163,17 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
 
       <Card>
         <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between">
-          <CardTitle className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-500" /> Low stock</CardTitle>
+          <CardTitle className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-500" /> Low Stock</CardTitle>
           {low.length > 0 && onNavigate && (
             <button className="text-xs text-primary hover:underline" onClick={() => onNavigate('inventory')}>Manage in inventory →</button>
           )}
         </CardHeader>
         <CardContent className="p-0">
-          {low.length === 0 ? (
+          {failed.low ? (
+            <div className="px-4 py-8 text-center text-sm text-destructive">
+              The low-stock list could not be read ({failed.low}) — this is not a statement that nothing is low.
+            </div>
+          ) : low.length === 0 ? (
             <div className="px-4 py-8 text-center text-sm text-muted-foreground">Nothing below its reorder point. Inventory is healthy.</div>
           ) : (
             <div className="table-scroll">

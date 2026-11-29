@@ -6,6 +6,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { emitProjectLifecycle } from '@/modules/projects/services/projectsService';
 import { edgeError } from '@/utils/edgeError';
+import { MYDATA_MOVE_PURPOSE_SALE } from '@/services/fiscal/fiscalVocabulary';
 
 export interface DeliveryNote {
   id: string;
@@ -441,6 +442,9 @@ export const deliveryNotesService = {
       companyIds.length ? supabase.from('crm_companies').select('id, name').in('id', companyIds) : Promise.resolve({ data: [] as any[] }),
       contactIds.length ? supabase.from('crm_contacts').select('id, name').in('id', contactIds) : Promise.resolve({ data: [] as any[] }),
     ]);
+    // A failed read is not an empty one: no dispatch notes would re-offer "Create note" (a second
+    // draft), and no stock rows would show every line as short.
+    for (const r of [itemsRes, whRes, dnRes]) if (r.error) throw r.error;
 
     const itemsByInvoice = new Map<string, any[]>();
     for (const it of (itemsRes.data ?? []) as any[]) {
@@ -522,6 +526,9 @@ export const deliveryNotesService = {
       shipTo: order.ship_to || undefined,
       relatedDocument: order.internal_number,
       notes: `Order ${order.internal_number}`,
+      // Cut from an invoiced sale, so the purpose is stated, not defaulted. Without it the note is
+      // issued (stock moved, number taken) and then refused by myDATA.
+      movePurpose: String(MYDATA_MOVE_PURPOSE_SALE),
       lines,
     });
   },

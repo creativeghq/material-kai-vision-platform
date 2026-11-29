@@ -64,7 +64,7 @@ export const StockCountsSection: React.FC<{ workspaceId: string }> = ({ workspac
   return (
     <Card>
       <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle className="flex items-center gap-2"><ClipboardList className="h-4 w-4" /> Stock counts (stocktake)</CardTitle>
+        <CardTitle className="flex items-center gap-2"><ClipboardList className="h-4 w-4" /> Stock Counts (Stocktake)</CardTitle>
         <div className="flex flex-wrap items-center gap-2">
           {counts.length > 0 && (
             <FilterBar
@@ -209,6 +209,8 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
   const [count, setCount] = useState<StockCount | null>(null);
   const [lines, setLines] = useState<StockCountLine[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  /** A draft sheet is BLIND: the counter does not see the system figure unless they ask to. */
+  const [reveal, setReveal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   // #428 -- what moved since the freeze. Without it a sale made while somebody was counting
@@ -247,6 +249,8 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
   }, [countId, workspaceId, toast]);
 
   const readOnly = count?.status !== 'draft';
+  const blind = !readOnly && !reveal;
+  const uncounted = lines.filter((l) => (drafts[l.id] ?? '').trim() === '').length;
 
   /**
    * The latest persisted lines, readable after an `await` (#355 WH-1).
@@ -307,7 +311,10 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
 
   const post = async () => {
     if (!count) return;
-    if (!confirm('Post this count? It records adjustment movements for every counted line that differs from the system.')) return;
+    if (!confirm(
+      'Post this count? It records adjustment movements for every counted line that differs from the system.'
+      + (uncounted > 0 ? `\n\n${uncounted} of ${lines.length} line(s) have no count and will be posted as not counted — no adjustment is made for them.` : ''),
+    )) return;
     try {
       setBusy(true);
       // Before the post, not after: an unsaved line posts as "not counted" and produces no
@@ -346,7 +353,8 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
     if (raw.trim() === '') return null;
     const parsed = parseDecimal(raw);
     if (parsed == null) return null;
-    return parsed - Number(line.system_qty);
+    // Rounded: 2.2 - 2 is 0.20000000000000018 in floating point.
+    return Math.round((parsed - Number(line.system_qty)) * 1000) / 1000;
   };
 
   return (
@@ -362,18 +370,26 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
           <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : (
           <div className="rounded-md border border-border/60">
+            {!readOnly && lines.length > 0 && (
+              <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1.5 text-[11px] text-muted-foreground">
+                <span className="tabular-nums">{lines.length - uncounted} of {lines.length} counted</span>
+                <button type="button" className="text-primary hover:underline" onClick={() => setReveal((r) => !r)}>
+                  {reveal ? 'Hide system quantities' : 'Show system quantities'}
+                </button>
+              </div>
+            )}
             <div className="table-scroll max-h-[60vh] overflow-y-auto">
             <table className="w-full text-sm">
               <thead className="text-xs text-muted-foreground sticky top-0 bg-background">
                 <tr className="border-b border-border/60">
                   <th className="px-3 py-2 text-left">Item</th>
-                  <th className="px-3 py-2 text-right">System</th>
+                  {!blind && <th className="px-3 py-2 text-right">System</th>}
                   <th className="px-3 py-2 text-right">Counted</th>
-                  <th className="px-3 py-2 text-right">Variance</th>
+                  {!blind && <th className="px-3 py-2 text-right">Variance</th>}
                 </tr>
               </thead>
               <tbody>
-                {lines.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">No items in this warehouse.</td></tr>}
+                {lines.length === 0 && <tr><td colSpan={blind ? 2 : 4} className="px-3 py-8 text-center text-muted-foreground">No items in this warehouse.</td></tr>}
                 {lines.map((l) => {
                   const v = variance(l);
                   return (
@@ -382,7 +398,7 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
                         {l.name} <span className="text-xs text-muted-foreground">/ {l.unit}</span>
                         {l.sku && <div className="font-mono text-[11px] text-muted-foreground">{l.sku}</div>}
                       </td>
-                      <td className="px-3 py-2 text-right text-muted-foreground">{l.system_qty}</td>
+                      {!blind && <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{l.system_qty}</td>}
                       <td className="px-3 py-2 text-right">
                         {readOnly ? (l.counted_qty ?? '—') : (
                           <Input
@@ -393,9 +409,11 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
                           />
                         )}
                       </td>
-                      <td className={`px-3 py-2 text-right ${v == null || v === 0 ? 'text-muted-foreground' : v > 0 ? 'text-emerald-500' : 'text-destructive'}`}>
-                        {v == null ? '—' : v > 0 ? `+${v}` : v}
-                      </td>
+                      {!blind && (
+                        <td className={`px-3 py-2 text-right tabular-nums ${v == null || v === 0 ? 'text-muted-foreground' : v > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'}`}>
+                          {v == null ? '—' : v > 0 ? `+${v}` : v}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

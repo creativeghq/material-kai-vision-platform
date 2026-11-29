@@ -34,6 +34,9 @@ export interface MydataMovePurpose {
   submittable: boolean;
 }
 
+/** AADE movement purpose 1, Πώληση — a dispatch note for an invoiced sale. */
+export const MYDATA_MOVE_PURPOSE_SALE = 1;
+
 export const MYDATA_MOVE_PURPOSES: readonly MydataMovePurpose[] = [
   { code: 1,  submittable: true,  en: 'Sale',                                  el: 'Πώληση' },
   { code: 2,  submittable: true,  en: 'Sale on behalf of third parties',       el: 'Πώληση για Λογαριασμό Τρίτων' },

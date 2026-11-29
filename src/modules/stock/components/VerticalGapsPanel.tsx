@@ -19,6 +19,9 @@ import {
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
 import { todayLocalISO, localISODateOffset } from '@/utils/datetime';
+import { parseDecimal } from '@/utils/decimal';
+
+const WEIGHT_LABEL = { on_time: 'On Time', quality: 'Quality', price_stability: 'Price Stability' } as const;
 import {
   verticalGapService, BLANKET_LABEL, HOLD_VERDICT_LABEL, PROCESSING_LABEL, STANDING_LABEL,
   blanketNeedsAttention, holdNeedsAttention, holdIsLapsed, jobYieldsOffcut, supplierIsUnscored,
@@ -35,6 +38,9 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
   const [holds, setHolds] = useState<HoldPosition | null>(null);
   const [jobs, setJobs] = useState<ProcessingJob[]>([]);
   const [score, setScore] = useState<Scorecard | null>(null);
+  /** Saved weights; null while unread, so the inputs never start from a 0 that is not the truth. */
+  const [weights, setWeights] = useState<Record<string, number> | null>(null);
+  const [holdForm, setHoldForm] = useState<{ name: string; quantity: string; expiresOn: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -46,20 +52,21 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
     if (!workspaceId) return;
     setLoading(true);
     try {
-      const [b, h, j, s] = await Promise.all([
+      const [b, h, j, s, w] = await Promise.all([
         verticalGapService.blanketOrders(workspaceId),
         verticalGapService.holds(workspaceId),
         verticalGapService.processingJobs(workspaceId),
         verticalGapService.scorecard(workspaceId),
+        verticalGapService.criterionWeights(workspaceId),
       ]);
-      setBlankets(b); setHolds(h); setJobs(j); setScore(s); setFailed(false);
+      setBlankets(b); setHolds(h); setJobs(j); setScore(s); setWeights(w); setFailed(false);
       if (b.length > 0) {
         setOpenBlanket(await verticalGapService.blanketPosition(b[0].id).catch(() => null));
       } else {
         setOpenBlanket(null);
       }
     } catch {
-      setBlankets([]); setHolds(null); setJobs([]); setScore(null); setFailed(true);
+      setBlankets([]); setHolds(null); setJobs([]); setScore(null); setWeights(null); setFailed(true);
     } finally { setLoading(false); }
   }, [workspaceId]);
 
@@ -261,10 +268,13 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                               </Badge>
                               <Button
                                 size="sm" variant="ghost" className="h-7 px-2 text-[11px]" disabled={busy}
-                                onClick={() => guard(
-                                  () => verticalGapService.releaseHold(r.hold_id),
-                                  'Could not release the hold',
-                                )}
+                                onClick={() => {
+                                  if (!confirm(`Release this hold? The ${r.quantity ?? ''} reserved becomes free stock again.`)) return;
+                                  void guard(
+                                    () => verticalGapService.releaseHold(r.hold_id),
+                                    'Could not release the hold',
+                                  );
+                                }}
                               >
                                 Release
                               </Button>
@@ -275,18 +285,51 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                     </Table>
                   </div>
                 )}
-                <Button
-                  size="sm" variant="outline" className="h-7 px-2 text-[11px]" disabled={busy}
-                  onClick={() => guard(
-                    () => verticalGapService.placeHold({
-                      workspaceId, quantity: 1, expiresOn: localISODateOffset(14),
-                      heldForName: 'New hold',
-                    }),
-                    'Could not place the hold',
-                  )}
-                >
-                  <Plus className="mr-1 h-3 w-3" /> Hold for 14 days
-                </Button>
+                {holdForm ? (
+                  <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+                    <div>
+                      <Label htmlFor="hold-name" className="text-xs">Held For</Label>
+                      <Input id="hold-name" className="mt-1 h-8 w-48 text-xs" value={holdForm.name}
+                        onChange={(e) => setHoldForm({ ...holdForm, name: e.target.value })} placeholder="Customer or job" />
+                    </div>
+                    <div>
+                      <Label htmlFor="hold-qty" className="text-xs">Quantity</Label>
+                      <Input id="hold-qty" className="mt-1 h-8 w-24 text-xs" inputMode="decimal" value={holdForm.quantity}
+                        onChange={(e) => setHoldForm({ ...holdForm, quantity: e.target.value })} />
+                    </div>
+                    <div>
+                      <Label htmlFor="hold-exp" className="text-xs">Expires</Label>
+                      <Input id="hold-exp" type="date" className="mt-1 h-8 w-36 text-xs" value={holdForm.expiresOn}
+                        onChange={(e) => setHoldForm({ ...holdForm, expiresOn: e.target.value })} />
+                    </div>
+                    <Button
+                      size="sm" className="h-8 text-xs" disabled={busy}
+                      onClick={() => {
+                        const qty = parseDecimal(holdForm.quantity);
+                        if (!holdForm.name.trim() || qty == null || !(qty > 0) || !holdForm.expiresOn) {
+                          toast({ title: 'Say who it is for, how much, and until when', variant: 'destructive' });
+                          return;
+                        }
+                        void guard(async () => {
+                          await verticalGapService.placeHold({
+                            workspaceId, quantity: qty, expiresOn: holdForm.expiresOn, heldForName: holdForm.name.trim(),
+                          });
+                          setHoldForm(null);
+                        }, 'Could not place the hold');
+                      }}
+                    >
+                      Place hold
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setHoldForm(null)}>Cancel</Button>
+                  </div>
+                ) : (
+                  <Button
+                    size="sm" variant="outline" className="h-7 px-2 text-[11px]" disabled={busy}
+                    onClick={() => setHoldForm({ name: '', quantity: '', expiresOn: localISODateOffset(14) })}
+                  >
+                    <Plus className="mr-1 h-3 w-3" /> Place a hold
+                  </Button>
+                )}
               </div>
             )}
 
@@ -346,14 +389,28 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                 <div className="flex flex-wrap items-end gap-2 pt-1">
                   {(['on_time', 'quality', 'price_stability'] as const).map((c) => (
                     <div key={c}>
-                      <Label htmlFor={`w-${c}`} className="text-xs">{c.replace('_', ' ')}</Label>
+                      <Label htmlFor={`w-${c}`} className="text-xs">{WEIGHT_LABEL[c]}</Label>
                       <Input
-                        id={`w-${c}`} type="number" min="0" max="100"
-                        className="mt-1 h-8 w-24 text-xs" defaultValue={0} disabled={busy}
-                        onBlur={(e) => guard(
-                          () => verticalGapService.setCriterionWeight(workspaceId, c, Number(e.target.value) || 0),
-                          'Could not save the weight',
-                        )}
+                        // Starts from the SAVED weight and saves only a real change: tabbing through
+                        // used to upsert 0 over every stored weight.
+                        key={`${c}:${weights?.[c] ?? ''}`}
+                        id={`w-${c}`} type="text" inputMode="decimal"
+                        className="mt-1 h-8 w-24 text-xs" defaultValue={weights?.[c] ?? ''} placeholder="Not set"
+                        disabled={busy || weights === null}
+                        onBlur={(e) => {
+                          const raw = e.target.value.trim();
+                          if (raw === String(weights?.[c] ?? '')) return;
+                          const w = parseDecimal(raw);
+                          if (w == null || w < 0 || w > 100) {
+                            toast({ title: 'A weight is 0 to 100', variant: 'destructive' });
+                            e.target.value = String(weights?.[c] ?? '');
+                            return;
+                          }
+                          void guard(
+                            () => verticalGapService.setCriterionWeight(workspaceId, c, w),
+                            'Could not save the weight',
+                          );
+                        }}
                       />
                     </div>
                   ))}

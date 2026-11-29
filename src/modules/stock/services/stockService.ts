@@ -259,6 +259,10 @@ export const stockService = {
   lowStock: (ws: string) => call<{ items: LowStockItem[]; count: number }>('list-low-stock', ws),
   listMovements: (ws: string, opts: { item_id?: string; limit?: number } = {}) =>
     call<{ movements: StockMovement[] }>('list-movements', ws, opts).then((r) => r.movements),
+  /** One page of history, newest first. `before` is the last row's `occurred_at`; `hasMore` says to offer the next. */
+  pageMovements: (ws: string, opts: { before?: string; from?: string; to?: string; direction?: 'in' | 'out' | 'adjust'; limit?: number } = {}) =>
+    call<{ movements: StockMovement[]; has_more?: boolean }>('list-movements', ws, opts)
+      .then((r) => ({ rows: r.movements, hasMore: Boolean(r.has_more) })),
 
   // ── Resupply forecast ───────────────────────────────────────────────────────
   forecast: (ws: string) => call<{ forecast: { candidates: ForecastCandidate[] } }>('forecast', ws).then((r) => r.forecast.candidates),
@@ -290,7 +294,8 @@ export const stockService = {
   refreshShipment: (ws: string, shipment_id: string) =>
     call<{ shipment: InboundShipment }>('shipment-refresh', ws, { shipment_id }).then((r) => r.shipment),
   removeShipment: (ws: string, shipment_id: string) => call<{ ok: true }>('shipment-remove', ws, { shipment_id }),
-  receiveShipment: (ws: string, shipment_id: string) => call<{ received: unknown }>('shipment-receive', ws, { shipment_id }),
+  receiveShipment: (ws: string, shipment_id: string) =>
+    call<{ received: unknown; shipment_closed?: boolean; close_error?: string }>('shipment-receive', ws, { shipment_id }),
 
   // ── Shipping BYOK credentials (per-workspace; the tenant's own ShipsGo key) ──
   async getShippingStatus(ws: string): Promise<ShippingCredsStatus> {

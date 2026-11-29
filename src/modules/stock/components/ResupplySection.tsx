@@ -18,6 +18,7 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
   const { toast } = useToast();
   const [rows, setRows] = useState<ForecastCandidate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiRan, setAiRan] = useState(false);
   const [reordering, setReordering] = useState<string | null>(null);
@@ -31,8 +32,11 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
 
   const load = async () => {
     setLoading(true);
-    try { setRows(await stockService.forecast(workspaceId)); setAiRan(false); setPage(1); }
-    catch (err: any) { toast({ title: 'Failed to load forecast', description: err?.message, variant: 'destructive' }); }
+    try { setRows(await stockService.forecast(workspaceId)); setAiRan(false); setPage(1); setLoadError(null); }
+    catch (err: any) {
+      setRows([]); setLoadError(err?.message ?? 'unknown error');
+      toast({ title: 'Failed to load forecast', description: err?.message, variant: 'destructive' });
+    }
     finally { setLoading(false); }
   };
   useEffect(() => { void load(); /* eslint-disable-next-line */ }, [workspaceId]);
@@ -91,16 +95,22 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
     if (bulkRunning.current) return;
     bulkRunning.current = true;
     setBulkBusy(true);
-    let drafted = 0; let failed = 0;
+    let drafted = 0;
+    const skipped: string[] = [];
     try {
       for (const c of flagged) {
         setReordering(c.warehouse_item_id);
         try {
           const r = await stockService.reorder(workspaceId, c.warehouse_item_id, c.recommended_order_qty ? { quantity: c.recommended_order_qty } : {});
-          if (r.ok) drafted++; else failed++;
-        } catch { failed++; }
+          if (r.ok) drafted++; else skipped.push(`${c.name}: ${(r as { message?: string }).message ?? 'not drafted'}`);
+        } catch (err: any) { skipped.push(`${c.name}: ${err?.message ?? 'error'}`); }
       }
-      toast({ title: 'Bulk reorder complete', description: `${drafted} PO(s) drafted${failed ? ` · ${failed} skipped (no supplier / error)` : ''}.` });
+      // Name what was NOT drafted, or the operator re-runs the whole batch and duplicates the rest.
+      toast({
+        title: `${drafted} PO(s) drafted${skipped.length ? ` · ${skipped.length} not drafted` : ''}`,
+        description: skipped.length ? skipped.slice(0, 6).join(' · ') + (skipped.length > 6 ? ` · +${skipped.length - 6} more` : '') : undefined,
+        variant: skipped.length ? 'destructive' : undefined,
+      });
     } finally { bulkRunning.current = false; setBulkBusy(false); setReordering(null); }
   };
 
@@ -141,6 +151,11 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
         )}
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        ) : loadError ? (
+          <div className="px-4 py-8 text-center text-sm text-destructive">
+            The forecast could not be read ({loadError}) — this is not a statement that nothing needs restocking.{' '}
+            <Button size="sm" variant="outline" className="ml-2 h-7 text-xs" onClick={() => void load()}>Retry</Button>
+          </div>
         ) : rows.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-muted-foreground">
             Not enough movement history yet. Once items start selling/issuing, the forecast ranks what to restock first.

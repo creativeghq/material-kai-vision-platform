@@ -55,6 +55,13 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
   useEffect(() => { void load(); }, [load]);
 
   const saveMethod = async () => {
+    if (!confirm(
+      `Switch costing to ${METHOD_LABEL[nextMethod]} from ${effectiveFrom}?
+
+`
+      + 'Every issue on or after that date is re-valued at the new method, including sales already invoiced, '
+      + 'so cost of sales and margins for that period change.',
+    )) return;
     setSaving(true);
     try {
       await stockValuationService.setMethod(workspaceId, nextMethod, effectiveFrom);
