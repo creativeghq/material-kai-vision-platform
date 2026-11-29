@@ -27,6 +27,22 @@ const STATUS_META: Record<string, { cls: string; label: string }> = {
   cancelled: { cls: 'text-muted-foreground', label: 'Cancelled' },
 };
 
+/** Count-sheet header strip: progress, and the switch that unblinds the sheet. */
+const CountProgress: React.FC<{ counted: number; total: number; reveal: boolean; onToggle: () => void }> = ({ counted, total, reveal, onToggle }) => (
+  <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1.5 text-[11px] text-muted-foreground">
+    <span className="tabular-nums">{counted} of {total} counted</span>
+    <button type="button" className="text-primary hover:underline" onClick={onToggle}>
+      {reveal ? 'Hide system quantities' : 'Show system quantities'}
+    </button>
+  </div>
+);
+
+const VarianceCell: React.FC<{ v: number | null }> = ({ v }) => (
+  <td className={`px-3 py-2 text-right tabular-nums ${v == null || v === 0 ? 'text-muted-foreground' : v > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'}`}>
+    {v == null ? '—' : v > 0 ? `+${v}` : v}
+  </td>
+);
+
 export const StockCountsSection: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
   const [counts, setCounts] = useState<StockCount[]>([]);
@@ -371,12 +387,7 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
         ) : (
           <div className="rounded-md border border-border/60">
             {!readOnly && lines.length > 0 && (
-              <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1.5 text-[11px] text-muted-foreground">
-                <span className="tabular-nums">{lines.length - uncounted} of {lines.length} counted</span>
-                <button type="button" className="text-primary hover:underline" onClick={() => setReveal((r) => !r)}>
-                  {reveal ? 'Hide system quantities' : 'Show system quantities'}
-                </button>
-              </div>
+              <CountProgress counted={lines.length - uncounted} total={lines.length} reveal={reveal} onToggle={() => setReveal((r) => !r)} />
             )}
             <div className="table-scroll max-h-[60vh] overflow-y-auto">
             <table className="w-full text-sm">
@@ -409,11 +420,7 @@ const CountSheetDialog: React.FC<{ countId: string | null; workspaceId: string; 
                           />
                         )}
                       </td>
-                      {!blind && (
-                        <td className={`px-3 py-2 text-right tabular-nums ${v == null || v === 0 ? 'text-muted-foreground' : v > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'}`}>
-                          {v == null ? '—' : v > 0 ? `+${v}` : v}
-                        </td>
-                      )}
+                      {!blind && <VarianceCell v={v} />}
                     </tr>
                   );
                 })}
