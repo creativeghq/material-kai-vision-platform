@@ -7,6 +7,10 @@ export interface PageFamilyRule {
   id?: string;
   name: string;
   patterns: string[];
+  /** Sitemap URLs or paths the page must be listed in. */
+  sitemaps: string[];
+  /** schema.org types the page declares; `A+B` requires both. */
+  page_types: string[];
   members: string[];
   source: 'suggested' | 'owner' | 'imported';
 }
@@ -14,6 +18,7 @@ export interface PageFamilyRule {
 export interface FamilySuggestion {
   name: string;
   patterns: string[];
+  page_types?: string[];
   pages: number;
   reason: string;
 }
@@ -79,7 +84,10 @@ export interface FamilyReport {
     search: { status: FamilySourceStatus };
     images: { status: FamilySourceStatus };
     indexing: { status: FamilySourceStatus; inspected: number };
-    leads: { status: FamilySourceStatus; note: string | null; period: { start: string; end: string } | null };
+    leads: {
+      status: FamilySourceStatus; note: string | null; period: { start: string; end: string } | null;
+      events?: string[]; confirmed?: boolean;
+    };
   };
   has_families: boolean;
   /** Absent on a report stored before totals existed. */
@@ -94,8 +102,35 @@ const rpc = async <T>(fn: string, args: Record<string, unknown>): Promise<T> => 
   return data as T;
 };
 
-const toDraft = (rules: PageFamilyRule[]) =>
-  rules.map((r) => ({ name: r.name.trim(), patterns: r.patterns, members: r.members, source: r.source }));
+const toDraft = (rules: PageFamilyRule[]) => rules.map((r) => ({
+  name: r.name.trim(), patterns: r.patterns, sitemaps: r.sitemaps, page_types: r.page_types, members: r.members, source: r.source,
+}));
+
+export interface PageFacts {
+  live_pages: number;
+  typed_pages: number;
+  page_types: { type: string; pages: number }[];
+  sitemaps: { sitemap: string; pages: number }[];
+}
+
+export interface LeadEventCandidate {
+  event_name: string;
+  event_count: number;
+  key_events: number;
+  session_share: number | null;
+  automatic: boolean;
+  suggested: boolean;
+  chosen: boolean;
+  reason: string;
+}
+
+export interface LeadEventsState {
+  confirmed: boolean;
+  confirmed_at: string | null;
+  counting: string[];
+  events: LeadEventCandidate[];
+  window: { start: string | null; end: string | null } | null;
+}
 
 export const pageFamiliesService = {
   report: (websiteId: string, days = 28) =>
@@ -106,6 +141,10 @@ export const pageFamiliesService = {
     rpc<FamilyPreview>('preview_website_page_families', { p_website_id: websiteId, p_draft: toDraft(draft) }),
   save: (websiteId: string, rules: PageFamilyRule[]) =>
     rpc<number>('save_website_page_families', { p_website_id: websiteId, p_families: toDraft(rules) }),
+  facts: (websiteId: string) => rpc<PageFacts>('get_website_page_facts', { p_website_id: websiteId }),
+  leadEvents: (websiteId: string) => rpc<LeadEventsState>('get_website_lead_events', { p_website_id: websiteId }),
+  setLeadEvents: (websiteId: string, events: string[]) =>
+    rpc<number>('set_website_lead_events', { p_website_id: websiteId, p_events: events }),
 };
 
 /** The `gsc_crawl_status` buckets, in the order a reader should meet them. */

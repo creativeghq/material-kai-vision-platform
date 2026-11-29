@@ -205,6 +205,16 @@
       "reason": "collector state for the AI monitor; seo_site_report ai_visibility carries the status"
     },
     {
+      "rpc": "get_website_lead_events",
+      "scope_arg": "p_website_id",
+      "reason": "which GA4 events count as leads, with suggestions; seo_site_report families names the events it counts and the figures"
+    },
+    {
+      "rpc": "get_website_page_facts",
+      "scope_arg": "p_website_id",
+      "reason": "the schema.org types and sitemaps the site declares, a picker vocabulary for the family editor; the report carries the families built from them"
+    },
+    {
       "rpc": "get_website_page_families",
       "scope_arg": "p_website_id",
       "reason": "the family rules themselves (patterns, member lists); seo_site_report families names every family and its figures, and editing rules is a page action"

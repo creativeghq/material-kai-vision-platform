@@ -249,6 +249,22 @@ function toAmount(v: unknown): number | null {
 }
 
 /** "1.234,50", "1,234.50", "34,90", "34.9" → a number; anything else null. */
+/** Every schema.org type the page declares, nested ones included (a factory page is a CollectionPage ABOUT a Brand). */
+export function extractSchemaTypes(html: string): string[] {
+  const found = new Set<string>();
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 8 || v == null || typeof v !== 'object' || found.size >= 40) return;
+    if (Array.isArray(v)) { v.forEach((x) => walk(x, depth + 1)); return; }
+    const node = v as Record<string, unknown>;
+    for (const t of typeOf(node)) if (/^[A-Za-z][A-Za-z0-9]{0,60}$/.test(t)) found.add(t);
+    for (const child of Object.values(node)) if (child && typeof child === 'object') walk(child, depth + 1);
+  };
+  for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { walk(JSON.parse(m[1].trim()), 0); } catch { /* a malformed block says nothing about the page */ }
+  }
+  return [...found].sort();
+}
+
 export function parseAmount(raw: string): number | null {
   const s = raw.replace(/[\s ]/g, '');
   if (!/^\d[\d.,]*$/.test(s)) return null;

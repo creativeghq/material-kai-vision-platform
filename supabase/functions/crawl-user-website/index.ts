@@ -18,7 +18,7 @@ import { chargeCronUser, refundCronUser } from '../_shared/cron-billing.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { generateStandardEmbedding } from '../_shared/embedding-utils.ts';
 import { extractContentImages, type PageImage } from '../_shared/page-images.ts';
-import { extractContentLinks, extractSpecs, textFromHtml, type PageSpecs } from './spec-extract.ts';
+import { extractContentLinks, extractSchemaTypes, extractSpecs, textFromHtml, type PageSpecs } from './spec-extract.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -182,7 +182,11 @@ async function fetchGuarded(
 
 type Liveness = 'live' | 'redirected' | 'gone' | 'unreachable';
 
-interface LivenessResult { url: string; liveness: Liveness; http_status: number | null; redirect_to: string | null }
+interface LivenessResult {
+  url: string; liveness: Liveness; http_status: number | null; redirect_to: string | null;
+  /** Absent = the body was not read, so the stored types are kept. */
+  schema_types?: string[];
+}
 
 /** Classify a URL by what IT answered, never by the page a redirect lands on. */
 function livenessOf(url: string, f: Pick<GuardedFetch, 'firstStatus' | 'finalUrl'>): LivenessResult {
@@ -198,6 +202,7 @@ function livenessOf(url: string, f: Pick<GuardedFetch, 'firstStatus' | 'finalUrl
 const LIVENESS_CONCURRENCY = 6;
 const LIVENESS_PER_RUN = 300;
 const LIVENESS_BUDGET_MS = 30_000;
+const PROBE_MAX_BYTES = 2 * 1024 * 1024;
 
 /** Free status check of listed URLs, oldest check first: no body read, no Firecrawl, no charge. */
 async function probeLiveness(supabase: DbClient, websiteId: string, limit = LIVENESS_PER_RUN, budgetMs = LIVENESS_BUDGET_MS) {
@@ -210,8 +215,12 @@ async function probeLiveness(supabase: DbClient, websiteId: string, limit = LIVE
   const worker = async () => {
     while (next < urls.length && Date.now() < deadline) {
       const url = urls[next++];
-      const f = await fetchGuarded(url, { accept: 'text/html,*/*', maxBytes: 0, timeoutMs: 10_000, bodyless: true });
-      results.push(livenessOf(url, f));
+      const f = await fetchGuarded(url, { accept: 'text/html,*/*', maxBytes: PROBE_MAX_BYTES, timeoutMs: 12_000 });
+      const r = livenessOf(url, f);
+      // A body over the cap reads as null; the page is still live by its status.
+      if (r.liveness === 'unreachable' && f.firstStatus !== null && f.firstStatus >= 200 && f.firstStatus < 300) r.liveness = 'live';
+      if (r.liveness === 'live' && f.text) r.schema_types = extractSchemaTypes(f.text);
+      results.push(r);
     }
   };
   await Promise.all(Array.from({ length: LIVENESS_CONCURRENCY }, worker));
@@ -308,9 +317,10 @@ async function collectSitemapUrls(
   cap: number,
   alreadyRead: Set<string> = new Set(),
   focus: string[] = [],
-): Promise<{ urls: string[]; editorial: Set<string>; total: number; skippedSitemaps: number }> {
+): Promise<{ urls: string[]; editorial: Set<string>; total: number; skippedSitemaps: number; sourceOf: Map<string, string> }> {
   const seen = new Set<string>();
   const lists: string[][] = [];
+  const sourceOf = new Map<string, string>();
   const queue: { url: string; depth: number }[] = [{ url: rootSitemap, depth: 0 }];
 
   let read = 0;
@@ -325,12 +335,12 @@ async function collectSitemapUrls(
     read += batch.length;
     const xmls = await Promise.all(batch.map((b) => fetchText(b.url)));
     // Kept in document order so the fair-share split below is deterministic.
-    batch.forEach(({ depth }, i) => {
+    batch.forEach(({ url: sitemapUrl, depth }, i) => {
       const xml = xmls[i];
       if (!xml) return;
       const { urls, sitemaps } = parseSitemap(xml);
       const fresh = urls.filter((u) => !seen.has(u));
-      fresh.forEach((u) => seen.add(u));
+      fresh.forEach((u) => { seen.add(u); sourceOf.set(u, sitemapUrl); });
       if (fresh.length) lists.push(fresh);
       for (const s of sitemaps) {
         if (!seen.has(s)) queue.push({ url: s, depth: depth + 1 });
@@ -360,7 +370,7 @@ async function collectSitemapUrls(
     collected.push(...take);
     if (list.length <= EDITORIAL_SITEMAP_MAX && take.length === list.length) take.forEach((u) => editorial.add(u));
   }
-  return { urls: collected, editorial, total: lists.reduce((n, l) => n + l.length, 0), skippedSitemaps: queue.length };
+  return { urls: collected, editorial, total: lists.reduce((n, l) => n + l.length, 0), skippedSitemaps: queue.length, sourceOf };
 }
 
 interface ScrapeResult {
@@ -474,6 +484,7 @@ async function directScrape(url: string): Promise<ScrapeResult> {
     h1: textFromHtml(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] || '').replace(/\s+/g, ' ').trim() || null,
     canonical_url: /<link[^>]+rel\s*=\s*["']canonical["'][^>]*>/i.exec(html)?.[0].match(/href\s*=\s*["']([^"']+)["']/i)?.[1] ?? null,
     lang: /<html[^>]*\blang\s*=\s*["']([^"']+)["']/i.exec(html)?.[1]?.toLowerCase() ?? null,
+    liveness: { ...live, schema_types: extractSchemaTypes(html) },
   };
 }
 
@@ -661,7 +672,7 @@ async function planCrawl(
     data.forEach((r: { url: string }) => alreadyRead.add(r.url));
     if (data.length < 1000) break;
   }
-  const { urls, editorial, total: discoveredTotal, skippedSitemaps } = await collectSitemapUrls(sitemapUrl, cap, alreadyRead, focus);
+  const { urls, editorial, total: discoveredTotal, skippedSitemaps, sourceOf } = await collectSitemapUrls(sitemapUrl, cap, alreadyRead, focus);
   if (urls.length === 0) {
     await supabase.from('user_websites').update({
       last_crawled_at: new Date().toISOString(),
@@ -681,6 +692,7 @@ async function planCrawl(
   {
     const { error } = await supabase.rpc('sync_sitemap_urls', {
       p_website_id: websiteId, p_user_id: userId, p_urls: urls, p_seen_at: seenAt,
+      p_sources: urls.map((u) => sourceOf.get(u) ?? null),
     });
     writes += 1;
     if (error) { writeFailures += 1; firstWriteError ??= error.message; }
@@ -893,6 +905,7 @@ async function executeCrawl(
       http_status: s.http_status,
       ...(plan.manual ? {} : { last_seen_in_sitemap: plan.seenAt, is_active: true }),
       ...(s.liveness ? { liveness: s.liveness.liveness, redirect_to: null, liveness_checked_at: now } : {}),
+      ...(s.liveness?.schema_types ? { schema_types: s.liveness.schema_types } : {}),
       fetched_at: now,
     }, { onConflict: 'website_id,url' }).select('id').maybeSingle();
     recordWrite(error);
@@ -1085,9 +1098,13 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
     const perSite = Math.max(Math.floor(100_000 / Math.max(sites?.length ?? 1, 1)), 10_000);
     const report: Record<string, unknown> = {};
     const stopAt = Date.now() + 110_000;
+    const only = typeof body.website_id === 'string' ? body.website_id : null;
+    const limit = Math.min(Math.max(Number(body.limit) || LIVENESS_PER_RUN, 1), 1000);
     for (const s of (sites ?? []) as { id: string }[]) {
-      if (Date.now() + perSite > stopAt) { report[s.id] = { checked: 0, deferred: true }; continue; }
-      report[s.id] = await probeLiveness(supabase, s.id, LIVENESS_PER_RUN, perSite);
+      if (only && s.id !== only) continue;
+      const budget = only ? 100_000 : perSite;
+      if (Date.now() + budget > stopAt + 5_000) { report[s.id] = { checked: 0, deferred: true }; continue; }
+      report[s.id] = await probeLiveness(supabase, s.id, limit, budget);
     }
     return jsonResponse({ success: true, mode: 'liveness', data: report });
   }

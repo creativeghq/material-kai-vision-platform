@@ -648,7 +648,7 @@ async function syncGaAiLanding(
   return rpcErr ? `store_failed: ${rpcErr.message}` : status;
 }
 
-/** Key events by the session's landing page and source: a lead counts for the page it arrived on, whichever page it was sent from. */
+/** The site's lead events by the session's landing page and source: a lead counts for the page it arrived on. */
 async function syncGaLeadAttribution(
   supabase: any, websiteId: string, property: string, token: string,
   startDate: string, endDate: string, windowDays: number,
@@ -657,6 +657,17 @@ async function syncGaLeadAttribution(
   let error: string | null = null;
   let rows: Record<string, unknown>[] = [];
   try {
+    // Which events are leads is the site's own answer (or our suggestion from its events), never a fixed list.
+    const { data: named, error: namedErr } = await supabase.rpc('website_lead_event_names', { p_website_id: websiteId });
+    if (namedErr) throw new Error(`lead events unavailable: ${namedErr.message}`);
+    const names = ((named ?? []) as string[]).filter(Boolean).slice(0, 50);
+    if (!names.length) {
+      const { error: noneErr } = await supabase.rpc('ga_replace_lead_attribution', {
+        p_website_id: websiteId, p_window_days: windowDays, p_period_start: startDate, p_period_end: endDate,
+        p_rows: [], p_status: 'no_data', p_error: 'No event on this property looks like a lead yet, and none has been chosen.',
+      });
+      return noneErr ? `store_failed: ${noneErr.message}` : 'no_data';
+    }
     const caps = await gaCapabilities(token, property);
     const key = !caps || caps.metrics.has('keyEvents') ? 'keyEvents' : 'conversions';
     const resp = await fetch(GA_DATA_URL(property), {
@@ -666,8 +677,8 @@ async function syncGaLeadAttribution(
         dateRanges: [{ startDate, endDate }],
         dimensions: [{ name: 'landingPage' }, { name: 'sessionSource' }, { name: 'sessionMedium' }, { name: 'eventName' }],
         metrics: [{ name: 'eventCount' }, { name: key }],
-        metricFilter: { filter: { fieldName: key, numericFilter: { operation: 'GREATER_THAN', value: { doubleValue: 0 } } } },
-        orderBys: [{ desc: true, metric: { metricName: key } }],
+        dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: names, caseSensitive: true } } },
+        orderBys: [{ desc: true, metric: { metricName: 'eventCount' } }],
         limit: 10000,
       }),
     });

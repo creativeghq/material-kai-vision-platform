@@ -45,7 +45,7 @@ function SourceStrip({ report }: { report: FamilyReport }) {
     { label: 'Search Console', status: report.sources.search.status },
     { label: 'Google Images', status: report.sources.images.status },
     { label: 'Indexing', status: report.sources.indexing.status, extra: `${compact(report.sources.indexing.inspected)} pages inspected` },
-    { label: 'Leads (GA4 Key Events)', status: report.sources.leads.status, extra: report.sources.leads.period ? `${formatDate(report.sources.leads.period.start)} – ${formatDate(report.sources.leads.period.end)}` : undefined },
+    { label: 'Leads', status: report.sources.leads.status, extra: report.sources.leads.period ? `${formatDate(report.sources.leads.period.start)} – ${formatDate(report.sources.leads.period.end)}` : undefined },
   ];
   return (
     <div className="flex flex-wrap gap-2">
@@ -83,7 +83,7 @@ export function FamilyHeadline({ report }: { report: FamilyReport }) {
       <HubStatTile label="Clicks" value={searchOk ? compact(t.clicks) : DASH} delta={searchOk ? deltaOf(t.clicks, t.clicks_prev, vs) : undefined} note={searchNote} />
       <HubStatTile label="Impressions" value={searchOk ? compact(t.impressions) : DASH} delta={searchOk ? deltaOf(t.impressions, t.impressions_prev, vs) : undefined} note={searchNote} />
       <HubStatTile label="Leads" value={leadsOk ? compact(t.leads) : DASH}
-        note={leadsOk ? 'GA4 key events, by landing page' : sourceStatusNote(report.sources.leads.status)} />
+        note={leadsOk ? (report.sources.leads.confirmed === false ? 'Suggested lead events, by landing page' : 'Lead events, by landing page') : sourceStatusNote(report.sources.leads.status)} />
       <HubStatTile label="Pages to Retitle" value={searchOk ? compact(t.title_candidates) : DASH}
         note={searchOk ? 'Top 10 in Google, rarely clicked' : searchNote} />
       <HubStatTile label="Image Impressions" value={report.sources.images.status === 'ok' ? compact(t.image_impressions) : DASH}
@@ -184,11 +184,16 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Leads by Landing Family and Source</CardTitle>
-            <CardDescription>GA4 key events, counted for the family the session LANDED on — a tile visitor who writes from the contact page counts for tiles.</CardDescription>
+            <CardDescription>
+              Counted for the family the visit LANDED on — a tile visitor who writes from the contact page counts for tiles.
+              {report.sources.leads.events?.length
+                ? ` Counting ${report.sources.leads.events.join(', ')}${report.sources.leads.confirmed === false ? ' (suggested from the events the site fires — choose them under Families → Lead Events)' : ''}.`
+                : ''}
+            </CardDescription>
           </CardHeader>
           <CardContent className={withLeads.length ? 'p-0' : undefined}>
             {withLeads.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No key events in the period. If calls, WhatsApp taps or form sends are tracked, mark them as key events in Google Analytics → Admin → Key events.</p>
+              <p className="text-sm text-muted-foreground">No lead events in the period. Choose which of the site's events count as leads under Families → Lead Events.</p>
             ) : (
               <Table>
                 <TableHeader>

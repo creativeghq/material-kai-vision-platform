@@ -13,22 +13,28 @@ import {
   pageFamiliesService,
   type FamilyPreview,
   type FamilySuggestion,
+  type PageFacts,
   type PageFamilyRule,
 } from '@/services/seo/pageFamiliesService';
+import { WebsiteLeadEventsCard } from './WebsiteLeadEventsCard';
 
 const lines = (s: string) => s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
-interface Draft extends PageFamilyRule { key: string; patternsText: string; membersText: string }
+interface Draft extends PageFamilyRule { key: string; patternsText: string; membersText: string; sitemapsText: string; typesText: string }
 
 let seq = 0;
 const toDraft = (r: PageFamilyRule): Draft => ({
-  ...r, key: `f${seq++}`, patternsText: r.patterns.join('\n'), membersText: r.members.join('\n'),
+  ...r, key: `f${seq++}`,
+  patternsText: r.patterns.join('\n'), membersText: r.members.join('\n'),
+  sitemapsText: (r.sitemaps ?? []).join('\n'), typesText: (r.page_types ?? []).join('\n'),
 });
 const fromDraft = (d: Draft): PageFamilyRule => ({
-  name: d.name.trim(), patterns: lines(d.patternsText), members: lines(d.membersText), source: d.source,
+  name: d.name.trim(), patterns: lines(d.patternsText), members: lines(d.membersText),
+  sitemaps: lines(d.sitemapsText), page_types: lines(d.typesText), source: d.source,
 });
 const fromSuggestion = (s: FamilySuggestion): Draft =>
-  toDraft({ name: s.name, patterns: s.patterns, members: [], source: 'suggested' });
+  toDraft({ name: s.name, patterns: s.patterns, page_types: s.page_types ?? [], sitemaps: [], members: [], source: 'suggested' });
+const hasRule = (d: Draft) => [d.patternsText, d.membersText, d.sitemapsText, d.typesText].some((t) => lines(t).length > 0);
 
 /** Websites → Page Families → Families: the site's own grouping of its pages. */
 export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: () => void }> = ({ websiteId, onSaved }) => {
@@ -39,11 +45,14 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
   const [preview, setPreview] = useState<FamilyPreview | null>(null);
   const [suggestions, setSuggestions] = useState<FamilySuggestion[] | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [facts, setFacts] = useState<PageFacts | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setDrafts((await pageFamiliesService.list(websiteId)).map(toDraft));
+      const [list, pageFacts] = await Promise.all([pageFamiliesService.list(websiteId), pageFamiliesService.facts(websiteId).catch(() => null)]);
+      setDrafts(list.map(toDraft));
+      setFacts(pageFacts);
       setDirty(false);
       setPreview(null);
     } catch (e: any) {
@@ -79,7 +88,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
     } finally { setBusy(null); }
   };
 
-  const invalid = useMemo(() => drafts.find((d) => !d.name.trim() || (!lines(d.patternsText).length && !lines(d.membersText).length)), [drafts]);
+  const invalid = useMemo(() => drafts.find((d) => !d.name.trim() || !hasRule(d)), [drafts]);
 
   const runPreview = async () => {
     setBusy('preview');
@@ -113,14 +122,14 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
           <CardDescription>
             A family is a group of pages you want to read together — product types, articles, locations. A page belongs to the FIRST family it matches, top to bottom; a page no family matches is reported as Other, never dropped.
             Patterns match the URL path: <code>*</code> is one folder level, <code>**</code> any depth, and <code>/tiles/**</code> also matches <code>/tiles</code> itself.
-            Where pages share a folder but are different kinds (series and factory pages side by side), list the exact pages instead — paths or full URLs, one per line.
+            Where pages share a folder but are different kinds (series and factory pages side by side), match on the page type the page declares about itself (schema.org, e.g. <code>Product</code>, or <code>CollectionPage+Brand</code> for both), or on the sitemap that lists it. Every rule you fill in must hold; exact pages always match.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={suggest} disabled={busy !== null}>
             {busy === 'suggest' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />} Suggest from the site
           </Button>
-          <Button size="sm" variant="outline" onClick={() => add(toDraft({ name: '', patterns: [], members: [], source: 'owner' }))} disabled={busy !== null}>
+          <Button size="sm" variant="outline" onClick={() => add(toDraft({ name: '', patterns: [], sitemaps: [], page_types: [], members: [], source: 'owner' }))} disabled={busy !== null}>
             <Plus className="mr-1 h-4 w-4" /> Add family
           </Button>
           <Button size="sm" variant="outline" onClick={runPreview} disabled={busy !== null || !!invalid}>
@@ -129,7 +138,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
           <Button size="sm" onClick={save} disabled={busy !== null || !dirty || !!invalid}>
             {busy === 'save' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />} Save
           </Button>
-          {invalid && <span className="self-center text-xs text-amber-800 dark:text-amber-300">Every family needs a name and a pattern or a list of pages.</span>}
+          {invalid && <span className="self-center text-xs text-amber-800 dark:text-amber-300">Every family needs a name and at least one rule.</span>}
         </CardContent>
       </Card>
 
@@ -145,7 +154,10 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
               <div key={s.name + s.patterns[0]} className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-hairline p-2">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{s.name} <span className="text-xs font-normal text-muted-foreground">· {s.pages.toLocaleString()} pages</span></p>
-                  <p className="truncate text-[11px] text-muted-foreground">{s.reason} · {s.patterns.slice(0, 3).join(', ')}{s.patterns.length > 3 ? ` +${s.patterns.length - 3}` : ''}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {s.reason} · {s.patterns.slice(0, 3).join(', ')}{s.patterns.length > 3 ? ` +${s.patterns.length - 3}` : ''}
+                    {s.page_types?.length ? ` · type ${s.page_types.join(', ')}` : ''}
+                  </p>
                 </div>
                 <Button size="sm" variant="ghost" disabled={existing.has(s.name.toLowerCase())} onClick={() => add(fromSuggestion(s))}>
                   {existing.has(s.name.toLowerCase()) ? 'Added' : 'Add'}
@@ -191,6 +203,16 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
                     <div>
+                      <Label htmlFor={`typ-${d.key}`}>Page Types (One per Line)</Label>
+                      <Textarea id={`typ-${d.key}`} rows={2} className="font-mono text-xs" placeholder="Product"
+                        value={d.typesText} onChange={(e) => update(d.key, { typesText: e.target.value })} />
+                    </div>
+                    <div>
+                      <Label htmlFor={`sm-${d.key}`}>Listed in Sitemap (One per Line)</Label>
+                      <Textarea id={`sm-${d.key}`} rows={2} className="font-mono text-xs" placeholder="/sitemap-products.xml"
+                        value={d.sitemapsText} onChange={(e) => update(d.key, { sitemapsText: e.target.value })} />
+                    </div>
+                    <div>
                       <Label htmlFor={`pat-${d.key}`}>URL Patterns (one per line)</Label>
                       <Textarea id={`pat-${d.key}`} rows={3} className="font-mono text-xs" placeholder="/products/tiles/**"
                         value={d.patternsText} onChange={(e) => update(d.key, { patternsText: e.target.value })} />
@@ -207,6 +229,35 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
           })}
         </div>
       )}
+
+      {facts && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">What the Site's Pages Declare</CardTitle>
+            <CardDescription>
+              Read from {facts.typed_pages.toLocaleString()} of {facts.live_pages.toLocaleString()} live pages so far (the free page check reads the rest over the coming days).
+              Use these names in Page Types and Listed in Sitemap.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold">Page Types</p>
+              {facts.page_types.length === 0 ? <p className="text-xs text-muted-foreground">None read yet.</p> : facts.page_types.slice(0, 20).map((t) => (
+                <p key={t.type} className="flex justify-between gap-2 text-xs"><code>{t.type}</code><span className="tabular-nums text-muted-foreground">{t.pages.toLocaleString()}</span></p>
+              ))}
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs font-semibold">Sitemaps</p>
+              {facts.sitemaps.length === 0 ? <p className="text-xs text-muted-foreground">Recorded on the next crawl.</p> : facts.sitemaps.slice(0, 20).map((m) => (
+                <p key={m.sitemap} className="flex justify-between gap-2 text-xs"><code className="truncate">{m.sitemap.replace(/^https?:\/\/[^/]+/, '')}</code><span className="tabular-nums text-muted-foreground">{m.pages.toLocaleString()}</span></p>
+              ))}
+              {facts.sitemaps.length > 20 && <p className="text-[11px] text-muted-foreground">+{facts.sitemaps.length - 20} more</p>}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <WebsiteLeadEventsCard websiteId={websiteId} />
 
       {preview && (
         <Card>
