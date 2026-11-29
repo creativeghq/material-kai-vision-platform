@@ -257,8 +257,6 @@ export const stockService = {
   overview: (ws: string) => call<{ overview: StockOverview }>('overview', ws).then((r) => r.overview),
   valuation: (ws: string) => call<{ valuation: StockValuation }>('valuation', ws).then((r) => r.valuation),
   lowStock: (ws: string) => call<{ items: LowStockItem[]; count: number }>('list-low-stock', ws),
-  listMovements: (ws: string, opts: { item_id?: string; limit?: number } = {}) =>
-    call<{ movements: StockMovement[] }>('list-movements', ws, opts).then((r) => r.movements),
   /** One page of history, newest first. `before` is the last row's `occurred_at`; `hasMore` says to offer the next. */
   pageMovements: (ws: string, opts: { before?: string; from?: string; to?: string; direction?: 'in' | 'out' | 'adjust'; limit?: number } = {}) =>
     call<{ movements: StockMovement[]; has_more?: boolean }>('list-movements', ws, opts)
