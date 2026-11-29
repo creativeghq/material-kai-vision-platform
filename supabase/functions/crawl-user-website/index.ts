@@ -711,8 +711,6 @@ async function planCrawl(
     writes += 1;
     if (error) { writeFailures += 1; firstWriteError ??= error.message; }
   }
-  const liveness = await probeLiveness(supabase, websiteId, 120, 15_000);
-  if ('error' in liveness) console.warn(`[crawl-user-website] ${liveness.error}`);
 
   // A topic read reads only the unread pages on that topic: the article waiting on it needs those, not the demand queue.
   if (focus.length) {
