@@ -100,6 +100,7 @@
     "get_website_competitor_series",
     "get_website_crawl_report",
     "get_website_domain_intel",
+    "get_website_family_report",
     "get_website_health",
     "get_website_llm_mentions",
     "get_website_opportunities",
@@ -202,6 +203,11 @@
       "rpc": "get_website_ai_monitoring_state",
       "scope_arg": "p_website_id",
       "reason": "collector state for the AI monitor; seo_site_report ai_visibility carries the status"
+    },
+    {
+      "rpc": "get_website_page_families",
+      "scope_arg": "p_website_id",
+      "reason": "the family rules themselves (patterns, member lists); seo_site_report families names every family and its figures, and editing rules is a page action"
     },
     {
       "rpc": "my_customer_account_summary",

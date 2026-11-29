@@ -41,6 +41,17 @@ function nextDue(cadence: string, from = new Date()): string | null {
  */
 function headlineOf(payload: any): string {
   const parts: string[] = [];
+  const fam = payload?.sections?.families;
+  if (fam?.has_families && fam?.sources?.search?.status === 'ok' && Array.isArray(fam.families)) {
+    const top = [...fam.families].filter((f: any) => f.name !== 'Other').sort((x: any, y: any) => y.clicks - x.clicks)[0];
+    if (top && top.clicks > 0) parts.push(`${top.name}: ${top.clicks} clicks`);
+    const weak = fam.families.reduce((n: number, f: any) => n + (f.title_candidates || 0), 0);
+    if (weak > 0) parts.push(`${weak} pages to retitle`);
+  }
+  if (fam?.sources?.leads?.status === 'ok' && Array.isArray(fam.families)) {
+    const leads = fam.families.reduce((n: number, f: any) => n + Number(f.leads || 0), 0);
+    parts.push(`${leads} ${leads === 1 ? 'lead' : 'leads'}`);
+  }
   const ranks = payload?.sections?.rankings;
   if (ranks?.status === 'ok' && ranks?.summary?.visibility != null) {
     parts.push(`${ranks.summary.visibility}% of tracked keywords in the top 10`);
@@ -115,7 +126,7 @@ async function generate(
       headline: headlineOf(payload),
       title: `${report.name} is ready`,
       body: headlineOf(payload),
-      action_url: '/profile?tab=websites',
+      action_url: `/websites/${report.website_id}?section=reports&view=reports`,
       type: 'info',
     }),
   );

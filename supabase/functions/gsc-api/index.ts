@@ -648,6 +648,52 @@ async function syncGaAiLanding(
   return rpcErr ? `store_failed: ${rpcErr.message}` : status;
 }
 
+/** Key events by the session's landing page and source: a lead counts for the page it arrived on, whichever page it was sent from. */
+async function syncGaLeadAttribution(
+  supabase: any, websiteId: string, property: string, token: string,
+  startDate: string, endDate: string, windowDays: number,
+): Promise<string> {
+  let status = 'ok';
+  let error: string | null = null;
+  let rows: Record<string, unknown>[] = [];
+  try {
+    const caps = await gaCapabilities(token, property);
+    const key = !caps || caps.metrics.has('keyEvents') ? 'keyEvents' : 'conversions';
+    const resp = await fetch(GA_DATA_URL(property), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        dateRanges: [{ startDate, endDate }],
+        dimensions: [{ name: 'landingPage' }, { name: 'sessionSource' }, { name: 'sessionMedium' }, { name: 'eventName' }],
+        metrics: [{ name: 'eventCount' }, { name: key }],
+        metricFilter: { filter: { fieldName: key, numericFilter: { operation: 'GREATER_THAN', value: { doubleValue: 0 } } } },
+        orderBys: [{ desc: true, metric: { metricName: key } }],
+        limit: 10000,
+      }),
+    });
+    const body = await resp.json().catch(() => null);
+    if (!resp.ok) throw new Error(body?.error?.message || `HTTP ${resp.status}`);
+    if (!body) throw new Error('Analytics returned 200 with an unreadable body.');
+    rows = (body.rows || []).map((r: any) => {
+      const d = r.dimensionValues || [];
+      const m = r.metricValues || [];
+      return {
+        landing_page: d[0]?.value ?? '', source: d[1]?.value ?? '', medium: d[2]?.value ?? '', event_name: d[3]?.value ?? '',
+        event_count: gaNum(m[0]?.value), key_events: gaNum(m[1]?.value),
+      };
+    });
+    if (!rows.length) status = 'no_data';
+  } catch (e) {
+    status = 'collector_failed';
+    error = String(e instanceof Error ? e.message : e).slice(0, 900);
+  }
+  const { error: rpcErr } = await supabase.rpc('ga_replace_lead_attribution', {
+    p_website_id: websiteId, p_window_days: windowDays, p_period_start: startDate, p_period_end: endDate,
+    p_rows: rows, p_status: status, p_error: error,
+  });
+  return rpcErr ? `store_failed: ${rpcErr.message}` : status;
+}
+
 async function syncGaFunnel(
   supabase: any, websiteId: string, property: string, token: string,
   startDate: string, endDate: string, windowDays: number, presentEvents: Set<string>,
@@ -984,6 +1030,29 @@ async function syncConnection(supabase: any, conn: any, startDate: string, endDa
       partial.push(`query×${dim}: ${msg.slice(0, 120)}`);
     }
   }
+
+  // 4. Page × date with NO query dimension — the per-page totals the query grain anonymises away —
+  //    for web search and Google Images. A site with none yet gets a 90-day backfill.
+  for (const searchType of ['web', 'image'] as const) {
+    try {
+      const { count: have, error: haveErr } = await supabase.from('gsc_page_performance')
+        .select('id', { count: 'exact', head: true }).eq('website_id', conn.website_id).eq('search_type', searchType);
+      if (haveErr) throw new Error(haveErr.message);
+      const from = have ? startDate : ymd(new Date(Date.now() - 90 * 86400000));
+      const rows = await gscQuery(token, conn.property, { startDate: from, endDate, dimensions: ['date', 'page'], type: searchType });
+      const payload = rows.map((row) => {
+        const [date, page] = row.keys || [];
+        return { ...base, date, page: page ?? '', search_type: searchType,
+          clicks: Math.round(row.clicks || 0), impressions: Math.round(row.impressions || 0), ctr: row.ctr || 0, position: row.position || 0 };
+      });
+      if (payload.length) await upsertChunked(supabase, 'gsc_page_performance', payload, 'website_id,date,page,search_type');
+    } catch (e) {
+      if (e instanceof GrantRevokedError) throw e;
+      const msg = e instanceof Error ? e.message : String(e);
+      console.warn(`[gsc-api] page×${searchType} failed for ${conn.property}:`, msg);
+      partial.push(`page×${searchType}: ${msg.slice(0, 120)}`);
+    }
+  }
   return { rows: corePayload.length, partial };
 }
 
@@ -1010,10 +1079,11 @@ async function syncGaConnection(supabase: any, conn: any, days: number) {
     );
     const cohorts = await syncGaCohorts(supabase, websiteId, conn.ga_property_id, token, days);
     const aiLanding = await syncGaAiLanding(supabase, websiteId, conn.ga_property_id, token, start, end, days);
+    const leads = await syncGaLeadAttribution(supabase, websiteId, conn.ga_property_id, token, start, end, days);
     await supabase.from('website_gsc_connections')
       .update({ ga_last_sync_at: new Date().toISOString(), ga_last_sync_error: null })
       .eq('website_id', websiteId);
-    return { rows: n, days, breakdowns: { ...bd, events: bd.events.size }, funnel, cohorts, ai_landing: aiLanding };
+    return { rows: n, days, breakdowns: { ...bd, events: bd.events.size }, funnel, cohorts, ai_landing: aiLanding, leads };
   } catch (e) {
     // Recorded, not swallowed: an Analytics panel that is empty because the
     // sync failed must not look like an Analytics panel with no traffic.
@@ -1206,7 +1276,7 @@ Deno.serve(withApiLogging('gsc-api', async (req: Request) => {
     }
     const cutoff = ymd(new Date(Date.now() - 180 * 86400000));
     const retentionErrors: string[] = [];
-    for (const table of ['gsc_performance', 'gsc_breakdown', 'gsc_query_breakdown']) {
+    for (const table of ['gsc_performance', 'gsc_breakdown', 'gsc_query_breakdown', 'gsc_page_performance']) {
       const { error: delErr } = await supabase.from(table).delete().lt('date', cutoff);
       if (delErr) retentionErrors.push(`${table}: ${delErr.message}`);
     }

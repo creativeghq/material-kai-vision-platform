@@ -1,11 +1,11 @@
 /** The per-website SEO rail — ONE declaration, read by the dashboard that renders it. */
 import {
-  FileBarChart, FileText, Gauge, KeyRound, LayoutDashboard, LineChart, Radar, Sparkles, Spline, Swords,
+  FileBarChart, FileText, Gauge, KeyRound, Layers, LayoutDashboard, LineChart, Radar, Sparkles, Spline, Swords,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export type SeoSectionId =
-  | 'overview' | 'gsc' | 'keywords' | 'analytics'
+  | 'overview' | 'families' | 'gsc' | 'keywords' | 'analytics'
   | 'ai' | 'authority' | 'competitors'
   | 'articles' | 'health' | 'reports';
 
@@ -49,6 +49,10 @@ export type AiCitationsView = typeof AI_CITATIONS_VIEWS[number]['value'];
 export const SEO_SECTIONS: readonly SeoSection[] = [
   { value: 'overview', label: 'Overview', icon: LayoutDashboard, landing: true },
 
+  {
+    value: 'families', label: 'Page Families', icon: Layers, group: 'search',
+    views: [{ value: 'report', label: 'Report' }, { value: 'rules', label: 'Families' }],
+  },
   {
     value: 'gsc', label: 'Search performance', icon: LineChart, group: 'search',
     views: [{ value: 'queries', label: 'Queries' }, { value: 'cannibalisation', label: 'Cannibalisation' }],

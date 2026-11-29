@@ -20,6 +20,8 @@ import { WebsiteSerpFeaturesPanel } from '@/components/core/Profile/WebsiteSerpF
 import { WebsiteReportsPanel } from '@/components/core/Profile/WebsiteReportsPanel';
 import { WebsiteCrawlPanel } from '@/components/core/Profile/WebsiteCrawlPanel';
 import { WebsitePagesPanel } from '@/components/core/Profile/seo/WebsitePagesPanel';
+import { WebsiteFamiliesPanel } from '@/components/core/Profile/seo/WebsiteFamiliesPanel';
+import { WebsiteFamilyRulesPanel } from '@/components/core/Profile/seo/WebsiteFamilyRulesPanel';
 import { WebsiteAnalyticsPanel } from '@/components/core/Profile/WebsiteAnalyticsPanel';
 import { WebsiteAnalyticsPagesPanel } from '@/components/core/Profile/WebsiteAnalyticsPagesPanel';
 import { WebsiteAnalyticsGeoPanel } from '@/components/core/Profile/WebsiteAnalyticsGeoPanel';
@@ -197,6 +199,13 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
           {viewStrip('ai')}
           <WebsiteAiVisibilityPanel website={website} view={(view ?? 'overview') as AiCitationsView} onOpenView={(v) => writeTarget('ai', v)} />
           {view === 'beyond' && <PresencePlanCard websiteId={website.id} />}
+        </TabsContent>
+
+        <TabsContent value="families" className="space-y-4">
+          {viewStrip('families')}
+          {view === 'rules'
+            ? <WebsiteFamilyRulesPanel websiteId={website.id} onSaved={() => writeTarget('families', 'report')} />
+            : <WebsiteFamiliesPanel websiteId={website.id} onOpenRules={() => writeTarget('families', 'rules')} />}
         </TabsContent>
 
         <TabsContent value="gsc" className="space-y-4">

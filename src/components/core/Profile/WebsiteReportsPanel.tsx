@@ -10,6 +10,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { FamilyReportView } from './seo/WebsiteFamiliesPanel';
+import type { FamilyReport } from '@/services/seo/pageFamiliesService';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate, timeAgo } from '@/utils/datetime';
 import {
@@ -23,6 +26,7 @@ import {
 
 /** Section keys must match `build_website_seo_report`'s CASE arms verbatim. */
 const SECTIONS: { key: string; label: string; note: string }[] = [
+  { key: 'families', label: 'Page Families', note: 'Search, Google Images, indexing, title candidates and leads per page family' },
   { key: 'search_presence', label: 'Search presence', note: 'Keywords, traffic, backlinks and their movement' },
   { key: 'rankings', label: 'Rank tracker', note: 'The keywords you chose, and how they moved' },
   { key: 'search_console', label: 'Search Console', note: 'Clicks, impressions, CTR and average position' },
@@ -34,7 +38,7 @@ const SECTIONS: { key: string; label: string; note: string }[] = [
   { key: 'cannibalisation', label: 'Competing Pages', note: 'Where your own pages split a query' },
 ];
 
-const DEFAULT_SECTIONS = ['search_presence', 'rankings', 'search_console', 'site_health'];
+const DEFAULT_SECTIONS = ['families', 'search_console', 'rankings', 'site_health'];
 
 export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ website }) => {
   const { toast } = useToast();
@@ -46,6 +50,18 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
   const [name, setName] = useState('Monthly SEO report');
   const [cadence, setCadence] = useState('monthly');
   const [chosen, setChosen] = useState<string[]>(DEFAULT_SECTIONS);
+  const [opened, setOpened] = useState<{ run: SeoReportRunRow; name: string; payload: any | null } | null>(null);
+
+  const openRun = async (run: SeoReportRunRow, reportName: string) => {
+    setOpened({ run, name: reportName, payload: null });
+    try {
+      const payload = await userWebsitesService.reportRunPayload(run.id);
+      setOpened({ run, name: reportName, payload });
+    } catch (e: any) {
+      toast({ title: 'Could not open the report', description: e?.message, variant: 'destructive' });
+      setOpened(null);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -232,9 +248,11 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
                     <ul className="mt-2 flex flex-wrap gap-1.5">
                       {history.map((h) => (
                         <li key={h.id}>
-                          <Badge variant={h.status === 'failed' ? 'error' : 'neutral'}>
-                            {h.period_end ? formatDate(h.period_end) : formatDate(h.generated_at)}
-                          </Badge>
+                          <button type="button" onClick={() => void openRun(h, r.name)} aria-label={`Open the ${r.name} build of ${formatDate(h.period_end ?? h.generated_at)}`}>
+                            <Badge variant={h.status === 'failed' ? 'error' : 'neutral'} className="cursor-pointer">
+                              {h.period_end ? formatDate(h.period_end) : formatDate(h.generated_at)}
+                            </Badge>
+                          </button>
                         </li>
                       ))}
                     </ul>
@@ -245,6 +263,42 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
           </div>
         )}
       </CardContent>
+      <Dialog open={!!opened} onOpenChange={(o) => { if (!o) setOpened(null); }}>
+        <DialogContent className="max-h-[90vh] max-w-6xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{opened?.name}</DialogTitle>
+            <DialogDescription>
+              {opened?.run.period_start && opened?.run.period_end
+                ? `${formatDate(opened.run.period_start)} – ${formatDate(opened.run.period_end)}, as built ${timeAgo(opened.run.generated_at)}. Figures are frozen as they were.`
+                : opened ? `Built ${timeAgo(opened.run.generated_at)}.` : null}
+            </DialogDescription>
+          </DialogHeader>
+          {opened && !opened.payload && opened.run.status !== 'failed' && (
+            <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          )}
+          {opened?.run.status === 'failed' && <p className="text-sm text-[hsl(var(--error))]">This build failed: {opened.run.error}</p>}
+          {opened?.payload && (
+            <div className="space-y-4">
+              {opened.payload.sections?.families && !opened.payload.sections.families.status && (
+                <FamilyReportView report={opened.payload.sections.families as FamilyReport} />
+              )}
+              <div className="space-y-1">
+                <p className="text-xs font-semibold">Sections</p>
+                {(opened.payload.sections_included ?? []).map((k: string) => {
+                  const sec = opened.payload.sections?.[k];
+                  const failed = sec?.status === 'collector_failed';
+                  return (
+                    <p key={k} className="flex items-start gap-2 text-xs">
+                      <Badge variant={failed ? 'error' : 'neutral'}>{SECTIONS.find((x) => x.key === k)?.label ?? k}</Badge>
+                      <span className="text-muted-foreground">{failed ? (sec?.note ?? 'Could not be built') : k === 'families' ? 'Shown above' : 'Included — open its section on this page for the live view'}</span>
+                    </p>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 };

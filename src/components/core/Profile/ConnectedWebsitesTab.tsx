@@ -427,11 +427,11 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
                 id="ws-cap"
                 type="number"
                 min={10}
-                max={1000}
+                max={25000}
                 value={form.max_pages}
-                onChange={(e) => setForm((f) => ({ ...f, max_pages: Math.max(10, Math.min(6000, parseInt(e.target.value, 10) || 50)) }))}
+                onChange={(e) => setForm((f) => ({ ...f, max_pages: Math.max(10, Math.min(25000, parseInt(e.target.value, 10) || 50)) }))}
               />
-              <p className="text-xs text-muted-foreground mt-1">Default 50 — enough for most blogs. Hard cap is 1000. Larger sites should use a topic-scoped sitemap URL.</p>
+              <p className="text-xs text-muted-foreground mt-1">How many sitemap URLs to keep on record (up to 25,000). Listing is free; only pages actually read are charged.</p>
             </div>
             <div className="flex items-center justify-between rounded-lg border p-3">
               <div>
@@ -502,7 +502,7 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
                   <AlertTriangle className="w-3.5 h-3.5 text-[hsl(var(--warning))] mt-0.5 flex-shrink-0" />
                   <p>
                     Your sitemap has {formatNumber(previewResult.result.pages_discovered)} URLs but the cap for this site is {previewResult.website.max_pages}.
-                    The crawler shares the cap across your sitemaps (small ones are kept whole) and keeps pages it has already read. Raise the cap (max 6000) or use a topic-scoped sitemap URL if needed.
+                    The crawler shares the cap across your sitemaps (small ones are kept whole) and keeps pages it has already read. Raise the cap (max 25,000) or use a topic-scoped sitemap URL if needed.
                   </p>
                 </div>
               )}

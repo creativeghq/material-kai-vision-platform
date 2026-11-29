@@ -27,7 +27,8 @@ const CRON_SECRET = () => Deno.env.get('CRON_SECRET') || '';
 const MIVAA_API_KEY = () => Deno.env.get('MIVAA_API_KEY') || '';
 
 const MAX_SITEMAP_DEPTH = 3;
-const MAX_CHILD_SITEMAPS = 60;
+const MAX_CHILD_SITEMAPS = 400;
+const SITEMAP_FETCH_CONCURRENCY = 8;
 /** A sitemap this small is hand-made pages (articles, landing pages), not a generated matrix. */
 const EDITORIAL_SITEMAP_MAX = 300;
 // A sitemap is an attacker-influenced document fetched from an attacker-influenced host, so its
@@ -35,9 +36,8 @@ const EDITORIAL_SITEMAP_MAX = 300;
 // spec caps them at 50 MB / 50k URLs, and index files are tiny) and small enough that a
 // deliberately endless response cannot exhaust the isolate.
 const MAX_SITEMAP_BYTES = 10 * 1024 * 1024;
-// materialshub.gr alone lists 5,247 URLs across its sitemap index (7 cities × the
-// category tree), so a 1,000 ceiling silently dropped four fifths of a real site.
-const MAX_PAGES_HARD_CAP = 6000;
+/** Listing a URL is free (reads are demand-driven and billed); a catalogue site lists 10k+. */
+const MAX_PAGES_HARD_CAP = 25000;
 const FIRECRAWL_CONCURRENCY = 2;
 /** The edge gateway cuts a request at 150 s; anything the budget misses is refunded and requeued. */
 const SCRAPE_BUDGET_MS = 80_000;
@@ -131,38 +131,96 @@ function parseSitemap(xml: string): { urls: string[]; sitemaps: string[] } {
  * feed's URL), so the initial host AND every redirect hop are re-guarded — a public URL must not
  * 302 us into cloud metadata. Redirects are followed manually for exactly that.
  */
+interface GuardedFetch {
+  text: string | null;
+  /** The status of the LAST hop — what the content came from. */
+  status: number | null;
+  /** The status the requested URL itself answered. A 301 here means the page is not at this URL. */
+  firstStatus: number | null;
+  finalUrl: string | null;
+}
+
 async function fetchGuarded(
   url: string,
-  opts: { accept: string; maxBytes: number; timeoutMs?: number },
-): Promise<{ text: string | null; status: number | null }> {
+  opts: { accept: string; maxBytes: number; timeoutMs?: number; bodyless?: boolean },
+): Promise<GuardedFetch> {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), opts.timeoutMs ?? 15_000);
+  let firstStatus: number | null = null;
+  let current: string | null = null;
+  const out = (text: string | null, status: number | null): GuardedFetch => ({ text, status, firstStatus, finalUrl: current });
   try {
-    let current = await assertSafeUrl(url);
+    current = await assertSafeUrl(url);
     for (let hop = 0; hop < 5; hop++) {
       const res = await fetch(current, {
         signal: ctl.signal,
         headers: { 'User-Agent': USER_AGENT, Accept: opts.accept },
         redirect: 'manual',
       });
+      firstStatus ??= res.status;
       if (res.status >= 300 && res.status < 400) {
+        await res.body?.cancel();
         const loc = res.headers.get('location');
-        if (!loc) return { text: null, status: res.status };
+        if (!loc) return out(null, res.status);
         current = await assertSafeUrl(new URL(loc, current).toString());
         continue;
       }
-      if (!res.ok) return { text: null, status: res.status };
-      // Cap WHILE reading, not after (#363 `EE-14`). `await res.text()` pulls the whole body into
-      // memory before anything can object, so a check on the resulting string is a check that has
-      // already lost. Content-Length is a claim the server makes and can simply omit.
-      return { text: await readCappedText(res, opts.maxBytes), status: res.status };
+      if (!res.ok || opts.bodyless) {
+        await res.body?.cancel();
+        return out(null, res.status);
+      }
+      // Cap WHILE reading, not after (#363 `EE-14`): Content-Length is a claim the server can omit.
+      return out(await readCappedText(res, opts.maxBytes), res.status);
     }
-    return { text: null, status: null }; // too many redirects
+    return out(null, null); // too many redirects
   } catch {
-    return { text: null, status: null }; // includes SSRFError — treat blocked URLs as unfetchable
+    return out(null, null); // includes SSRFError — treat blocked URLs as unfetchable
   } finally {
     clearTimeout(t);
   }
+}
+
+type Liveness = 'live' | 'redirected' | 'gone' | 'unreachable';
+
+interface LivenessResult { url: string; liveness: Liveness; http_status: number | null; redirect_to: string | null }
+
+/** Classify a URL by what IT answered, never by the page a redirect lands on. */
+function livenessOf(url: string, f: Pick<GuardedFetch, 'firstStatus' | 'finalUrl'>): LivenessResult {
+  const s = f.firstStatus;
+  if (s !== null && s >= 300 && s < 400) {
+    return { url, liveness: 'redirected', http_status: s, redirect_to: f.finalUrl && f.finalUrl !== url ? f.finalUrl : null };
+  }
+  if (s === 404 || s === 410) return { url, liveness: 'gone', http_status: s, redirect_to: null };
+  if (s !== null && s >= 200 && s < 300) return { url, liveness: 'live', http_status: s, redirect_to: null };
+  return { url, liveness: 'unreachable', http_status: s, redirect_to: null };
+}
+
+const LIVENESS_CONCURRENCY = 6;
+const LIVENESS_PER_RUN = 300;
+const LIVENESS_BUDGET_MS = 30_000;
+
+/** Free status check of listed URLs, oldest check first: no body read, no Firecrawl, no charge. */
+async function probeLiveness(supabase: DbClient, websiteId: string, limit = LIVENESS_PER_RUN, budgetMs = LIVENESS_BUDGET_MS) {
+  const { data, error } = await supabase.rpc('get_page_liveness_queue', { p_website_id: websiteId, p_limit: limit });
+  if (error) return { checked: 0, error: `liveness queue unavailable: ${error.message}` };
+  const urls = ((data ?? []) as { page_url: string }[]).map((r) => r.page_url);
+  const deadline = Date.now() + budgetMs;
+  const results: LivenessResult[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < urls.length && Date.now() < deadline) {
+      const url = urls[next++];
+      const f = await fetchGuarded(url, { accept: 'text/html,*/*', maxBytes: 0, timeoutMs: 10_000, bodyless: true });
+      results.push(livenessOf(url, f));
+    }
+  };
+  await Promise.all(Array.from({ length: LIVENESS_CONCURRENCY }, worker));
+  const counts = { live: 0, redirected: 0, gone: 0, unreachable: 0 } as Record<Liveness, number>;
+  results.forEach((r) => { counts[r.liveness] += 1; });
+  if (!results.length) return { checked: 0, ...counts };
+  const { error: writeErr } = await supabase.rpc('apply_page_liveness', { p_website_id: websiteId, p_results: results });
+  if (writeErr) return { checked: 0, error: `liveness write failed: ${writeErr.message}` };
+  return { checked: results.length, ...counts };
 }
 
 async function fetchText(url: string, timeoutMs = 15_000): Promise<string | null> {
@@ -255,19 +313,29 @@ async function collectSitemapUrls(
   const lists: string[][] = [];
   const queue: { url: string; depth: number }[] = [{ url: rootSitemap, depth: 0 }];
 
-  while (queue.length && lists.length < MAX_CHILD_SITEMAPS) {
-    const { url, depth } = queue.shift()!;
-    if (seen.has(url) || depth > MAX_SITEMAP_DEPTH) continue;
-    seen.add(url);
-    const xml = await fetchText(url);
-    if (!xml) continue;
-    const { urls, sitemaps } = parseSitemap(xml);
-    const fresh = urls.filter((u) => !seen.has(u));
-    fresh.forEach((u) => seen.add(u));
-    if (fresh.length) lists.push(fresh);
-    for (const s of sitemaps) {
-      if (!seen.has(s)) queue.push({ url: s, depth: depth + 1 });
+  let read = 0;
+  while (queue.length && read < MAX_CHILD_SITEMAPS) {
+    const batch: { url: string; depth: number }[] = [];
+    while (queue.length && batch.length < SITEMAP_FETCH_CONCURRENCY && read + batch.length < MAX_CHILD_SITEMAPS) {
+      const next = queue.shift()!;
+      if (seen.has(next.url) || next.depth > MAX_SITEMAP_DEPTH) continue;
+      seen.add(next.url);
+      batch.push(next);
     }
+    read += batch.length;
+    const xmls = await Promise.all(batch.map((b) => fetchText(b.url)));
+    // Kept in document order so the fair-share split below is deterministic.
+    batch.forEach(({ depth }, i) => {
+      const xml = xmls[i];
+      if (!xml) return;
+      const { urls, sitemaps } = parseSitemap(xml);
+      const fresh = urls.filter((u) => !seen.has(u));
+      fresh.forEach((u) => seen.add(u));
+      if (fresh.length) lists.push(fresh);
+      for (const s of sitemaps) {
+        if (!seen.has(s)) queue.push({ url: s, depth: depth + 1 });
+      }
+    });
   }
 
   const shares = new Map<string[], number>();
@@ -317,6 +385,8 @@ interface ScrapeResult {
   h1?: string | null;
   canonical_url?: string | null;
   lang?: string | null;
+  /** Direct read only: what the URL itself answered. */
+  liveness?: LivenessResult;
 }
 
 /**
@@ -371,15 +441,21 @@ function metaContent(html: string, names: string[]): string | null {
  * limit, which was the sole reason a crawl could never finish.
  */
 async function directScrape(url: string): Promise<ScrapeResult> {
-  const { text: html, status } = await fetchGuarded(url, {
+  const fetched = await fetchGuarded(url, {
     accept: 'text/html,application/xhtml+xml,*/*',
     maxBytes: MAX_PAGE_BYTES,
     timeoutMs: 20_000,
   });
+  const { text: html, status } = fetched;
+  const live = livenessOf(url, fetched);
   const base: ScrapeResult = {
     url, title: null, description: null, content_excerpt: null, text: null,
-    http_status: status, error: null, fetch_method: 'direct',
+    http_status: status, error: null, fetch_method: 'direct', liveness: live,
   };
+  // The destination's content is not this URL's content: record the redirect, store nothing under it.
+  if (live.liveness === 'redirected' || live.liveness === 'gone') {
+    return { ...base, http_status: live.http_status, error: `page ${live.liveness} (${live.http_status})` };
+  }
   if (!html) return { ...base, error: `direct fetch failed (${status ?? 'no response'})` };
 
   const text = textFromHtml(html);
@@ -405,6 +481,8 @@ async function directScrape(url: string): Promise<ScrapeResult> {
 async function scrapePage(url: string): Promise<ScrapeResult> {
   const direct = await directScrape(url);
   if (!direct.error) return direct;
+  // Firecrawl follows redirects too, so it would hand back the destination's page under this URL.
+  if (direct.liveness?.liveness === 'redirected' || direct.liveness?.liveness === 'gone') return direct;
   const viaFirecrawl = await firecrawlScrape(url);
   // A Firecrawl refusal must not erase what the direct read did learn about the page.
   if (viaFirecrawl.error && direct.http_status) {
@@ -607,6 +685,8 @@ async function planCrawl(
     writes += 1;
     if (error) { writeFailures += 1; firstWriteError ??= error.message; }
   }
+  const liveness = await probeLiveness(supabase, websiteId, 120, 15_000);
+  if ('error' in liveness) console.warn(`[crawl-user-website] ${liveness.error}`);
 
   // A topic read reads only the unread pages on that topic: the article waiting on it needs those, not the demand queue.
   if (focus.length) {
@@ -763,11 +843,16 @@ async function executeCrawl(
       // writing nulls over a good excerpt is how 72 indexed pages became empty rows in one
       // rate-limited run. Only the liveness stamp moves, plus a status we genuinely observed.
       // A failed backfill is stamped regardless so the hourly run does not retry it every hour.
+      const dead = s.liveness?.liveness === 'redirected' || s.liveness?.liveness === 'gone';
       const { error } = await supabase.from('user_website_pages').upsert({
         website_id: websiteId, user_id: userId, url: entry.url,
-        ...(plan.manual ? {} : { last_seen_in_sitemap: plan.seenAt, is_active: true }),
+        ...(plan.manual ? {} : { last_seen_in_sitemap: plan.seenAt, is_active: !dead }),
+        ...(dead ? { is_active: false } : {}),
         ...(s.http_status ? { http_status: s.http_status } : {}),
         ...(s.http_status || isBackfill ? { fetched_at: now } : {}),
+        ...(s.liveness ? {
+          liveness: s.liveness.liveness, redirect_to: s.liveness.redirect_to, liveness_checked_at: now,
+        } : {}),
       }, { onConflict: 'website_id,url' });
       recordWrite(error);
       continue;
@@ -807,6 +892,7 @@ async function executeCrawl(
       embedding: embedding as unknown,
       http_status: s.http_status,
       ...(plan.manual ? {} : { last_seen_in_sitemap: plan.seenAt, is_active: true }),
+      ...(s.liveness ? { liveness: s.liveness.liveness, redirect_to: null, liveness_checked_at: now } : {}),
       fetched_at: now,
     }, { onConflict: 'website_id,url' }).select('id').maybeSingle();
     recordWrite(error);
@@ -991,6 +1077,20 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
 
   let body: any;
   try { body = await req.json(); } catch { body = {}; }
+
+  if (body?.action === 'cron-liveness') {
+    if (!isCron) return jsonResponse({ success: false, error: 'Unauthorized' }, 401);
+    const { data: sites, error: sitesErr } = await supabase.from('user_websites').select('id').eq('is_active', true);
+    if (sitesErr) return jsonResponse({ success: false, error: sitesErr.message }, 500);
+    const perSite = Math.max(Math.floor(100_000 / Math.max(sites?.length ?? 1, 1)), 10_000);
+    const report: Record<string, unknown> = {};
+    const stopAt = Date.now() + 110_000;
+    for (const s of (sites ?? []) as { id: string }[]) {
+      if (Date.now() + perSite > stopAt) { report[s.id] = { checked: 0, deferred: true }; continue; }
+      report[s.id] = await probeLiveness(supabase, s.id, LIVENESS_PER_RUN, perSite);
+    }
+    return jsonResponse({ success: true, mode: 'liveness', data: report });
+  }
 
   if (!body?.website_id) {
     return jsonResponse({ success: false, error: 'Missing website_id' }, 400);

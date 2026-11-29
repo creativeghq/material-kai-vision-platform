@@ -1,0 +1,117 @@
+import { supabase } from '@/integrations/supabase/client';
+
+/** Source verdicts as `get_website_family_report` derives them; the UI only formats. */
+export type FamilySourceStatus = 'ok' | 'no_data' | 'collector_failed' | 'not_collected' | 'not_connected' | 'not_supported';
+
+export interface PageFamilyRule {
+  id?: string;
+  name: string;
+  patterns: string[];
+  members: string[];
+  source: 'suggested' | 'owner' | 'imported';
+}
+
+export interface FamilySuggestion {
+  name: string;
+  patterns: string[];
+  pages: number;
+  reason: string;
+}
+
+export interface FamilyPreview {
+  total_pages: number;
+  families: { name: string; pages: number; sample: string[] }[];
+  other: { pages: number; sample: string[] };
+}
+
+export interface FamilyRow {
+  name: string;
+  pages: number;
+  pages_shown: number;
+  pages_clicked: number;
+  clicks: number;
+  impressions: number;
+  ctr: number | null;
+  position: number | null;
+  clicks_prev: number;
+  impressions_prev: number;
+  top10_pages: number;
+  top10_ctr: number | null;
+  title_candidates: number;
+  title_candidate_impressions: number;
+  image_impressions: number;
+  image_clicks: number;
+  indexing: Record<string, number>;
+  inspected: number;
+  leads: number;
+  leads_by_source: Record<string, number>;
+  leads_by_event: Record<string, number>;
+}
+
+export interface TitleCandidate {
+  family: string;
+  page: string;
+  title: string | null;
+  impressions: number;
+  clicks: number;
+  ctr: number;
+  position: number;
+}
+
+export interface FamilyReport {
+  period: { start: string; end: string; days: number; prev_start: string; prev_end: string };
+  thresholds: { title_min_impressions: number; title_max_ctr: number };
+  sources: {
+    search: { status: FamilySourceStatus };
+    images: { status: FamilySourceStatus };
+    indexing: { status: FamilySourceStatus; inspected: number };
+    leads: { status: FamilySourceStatus; note: string | null; period: { start: string; end: string } | null };
+  };
+  has_families: boolean;
+  families: FamilyRow[];
+  title_candidates: TitleCandidate[];
+}
+
+const rpc = async <T>(fn: string, args: Record<string, unknown>): Promise<T> => {
+  const { data, error } = await supabase.rpc(fn as never, args as never);
+  if (error) throw new Error(error.message);
+  return data as T;
+};
+
+const toDraft = (rules: PageFamilyRule[]) =>
+  rules.map((r) => ({ name: r.name.trim(), patterns: r.patterns, members: r.members, source: r.source }));
+
+export const pageFamiliesService = {
+  report: (websiteId: string, days = 28) =>
+    rpc<FamilyReport>('get_website_family_report', { p_website_id: websiteId, p_days: days }),
+  list: (websiteId: string) => rpc<PageFamilyRule[]>('get_website_page_families', { p_website_id: websiteId }),
+  suggest: (websiteId: string) => rpc<FamilySuggestion[]>('suggest_website_page_families', { p_website_id: websiteId }),
+  preview: (websiteId: string, draft: PageFamilyRule[]) =>
+    rpc<FamilyPreview>('preview_website_page_families', { p_website_id: websiteId, p_draft: toDraft(draft) }),
+  save: (websiteId: string, rules: PageFamilyRule[]) =>
+    rpc<number>('save_website_page_families', { p_website_id: websiteId, p_families: toDraft(rules) }),
+};
+
+/** The `gsc_crawl_status` buckets, in the order a reader should meet them. */
+export const INDEXING_STATES: { key: string; label: string }[] = [
+  { key: 'indexed', label: 'Indexed' },
+  { key: 'crawled_not_indexed', label: 'Crawled, Not Indexed' },
+  { key: 'discovered_not_crawled', label: 'Discovered, Not Indexed' },
+  { key: 'unknown_to_google', label: 'Unknown to Google' },
+  { key: 'blocked', label: 'Blocked' },
+  { key: 'fetch_error', label: 'Fetch Error' },
+];
+
+export const SOURCE_STATUS_NOTE: Record<FamilySourceStatus, string> = {
+  ok: '',
+  no_data: 'Answered, nothing in this period',
+  collector_failed: 'Could not be fetched — unknown, not zero',
+  not_collected: 'Not collected yet — the next nightly sync fills it',
+  not_connected: 'Connect Google Search Console and Analytics on this site',
+  not_supported: 'Not available for this property',
+};
+
+/** An unrecognised status is unknown, never a figure to print as fact. */
+export function sourceStatusNote(status: string | null | undefined): string {
+  return SOURCE_STATUS_NOTE[(status ?? '') as FamilySourceStatus] ?? 'Unknown status — figures withheld';
+}

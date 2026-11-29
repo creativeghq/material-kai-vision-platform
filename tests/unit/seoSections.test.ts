@@ -21,8 +21,8 @@ const PRE_475_IDS = [
 ];
 
 describe('the website rail (#475)', () => {
-  it('has ten sections', () => {
-    expect(SEO_SECTIONS).toHaveLength(10);
+  it('has eleven sections', () => {
+    expect(SEO_SECTIONS).toHaveLength(11);
   });
 
   it('every pre-#475 ?section= id still lands on a real section and view', () => {
