@@ -68,7 +68,88 @@ export interface BookVsLedgerRow {
   verdict: 'matches' | 'differs' | 'outside_ledger' | BookStatus;
 }
 
+export type IssuedElsewhereState =
+  | 'ready' | 'needs_customer' | 'needs_credited_invoice' | 'needs_refresh' | 'foreign_currency' | 'unsupported';
+
+export interface IssuedElsewhereDoc {
+  mark: string;
+  doc_type: string;
+  kind: 'invoice' | 'credit_note' | 'unsupported';
+  doc_number: string | null;
+  issue_date: string;
+  counterpart_vat: string | null;
+  counterpart_name: string | null;
+  party_name: string | null;
+  customer_company_id: string | null;
+  customer_contact_id: string | null;
+  credited_mark: string | null;
+  net: number;
+  vat: number;
+  gross: number;
+  state: IssuedElsewhereState;
+}
+
+export interface IssuedElsewhereImportResult {
+  invoices: number;
+  credit_notes: number;
+  skipped: { mark: string; reason: string }[];
+}
+
+export type BookDocumentFinding =
+  | 'missing_from_ledger' | 'not_in_aade' | 'amount_differs' | 'dated_differently' | 'cancelled_at_aade' | 'no_document_detail';
+
+export interface BookDocumentDifference {
+  finding: BookDocumentFinding;
+  mark: string | null;
+  doc_type: string | null;
+  doc_number: string | null;
+  party: string | null;
+  issue_date: string | null;
+  aade_net: number | null;
+  ledger_net: number | null;
+  effect: number | null;
+  ledger_kind: 'invoice' | 'credit_note' | 'inbound_document' | null;
+  ledger_id: string | null;
+  note: string;
+}
+
+const numOrNull = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+
 export const mydataBookService = {
+  async getMonthDifferences(workspaceId: string, month: string, direction: 'income' | 'expense'): Promise<BookDocumentDifference[]> {
+    const { data, error } = await supabase.rpc('get_book_vs_ledger_documents' as never, {
+      p_workspace_id: workspaceId, p_month: month, p_direction: direction,
+    } as never);
+    if (error) throw error;
+    return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+      ...(r as unknown as BookDocumentDifference),
+      aade_net: numOrNull(r.aade_net),
+      ledger_net: numOrNull(r.ledger_net),
+      effect: numOrNull(r.effect),
+    }));
+  },
+
+  async getIssuedElsewhere(workspaceId: string): Promise<IssuedElsewhereDoc[]> {
+    const { data, error } = await supabase.rpc('get_documents_issued_elsewhere' as never, {
+      p_workspace_id: workspaceId,
+    } as never);
+    if (error) throw error;
+    return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+      ...(r as unknown as IssuedElsewhereDoc),
+      net: Number(r.net ?? 0),
+      vat: Number(r.vat ?? 0),
+      gross: Number(r.gross ?? 0),
+    }));
+  },
+
+  async importIssuedElsewhere(workspaceId: string, marks?: string[]): Promise<IssuedElsewhereImportResult> {
+    const { data, error } = await supabase.rpc('import_documents_issued_elsewhere' as never, {
+      p_workspace_id: workspaceId, p_marks: marks ?? null,
+    } as never);
+    if (error) throw error;
+    return data as unknown as IssuedElsewhereImportResult;
+  },
+
   async getBookVsLedger(workspaceId: string, from: string, to: string): Promise<BookVsLedgerRow[]> {
     const { data, error } = await supabase.rpc('get_mydata_book_vs_ledger' as never, {
       p_workspace_id: workspaceId, p_from: from, p_to: to,

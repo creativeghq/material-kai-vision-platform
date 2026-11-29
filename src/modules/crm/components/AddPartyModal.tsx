@@ -59,14 +59,17 @@ export const AddPartyModal: React.FC<{
   companyScope?: Record<string, unknown>;
   companyCategoryIds?: string[];
   companyId?: string;
+  initialIdentity?: Partial<CompanyIdentityDraft>;
 }> = ({
   open, onOpenChange, categoryId, relationship, contactScope, companyScope, companyCategoryIds, companyId,
+  initialIdentity,
 }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [step, setStep] = useState<'kind' | 'identity'>('kind');
   const [kindId, setKindId] = useState<NewPartyKindId | null>(null);
-  const [identity, setIdentity] = useState<CompanyIdentityDraft>(() => emptyCompanyIdentity());
+  const seedIdentity = () => emptyCompanyIdentity(initialIdentity);
+  const [identity, setIdentity] = useState<CompanyIdentityDraft>(seedIdentity);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [showAllKinds, setShowAllKinds] = useState(false);
   const scoped = !!relationship && !showAllKinds;
@@ -83,12 +86,12 @@ export const AddPartyModal: React.FC<{
     (d) => {
       setStep(d?.step ?? 'kind');
       setKindId(d?.kindId ?? null);
-      setIdentity(d?.identity ?? emptyCompanyIdentity());
+      setIdentity(initialIdentity ? seedIdentity() : d?.identity ?? emptyCompanyIdentity());
     },
   );
 
   const reset = () => {
-    setStep('kind'); setKindId(null); setIdentity(emptyCompanyIdentity()); setLookupBusy(false);
+    setStep('kind'); setKindId(null); setIdentity(seedIdentity()); setLookupBusy(false);
     setShowAllKinds(false);
   };
 

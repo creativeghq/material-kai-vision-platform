@@ -241,6 +241,24 @@ function issuedDocFromInvoice(b: string): Record<string, unknown> | null {
     type: pickTag(c, 'classificationType'),
     amount: num(pickTag(c, 'amount')),
   })).filter((c) => c.category);
+  const lines = pickAllTagBlocks(b, 'invoiceDetails').map((d) => {
+    const cls = pickAllTagBlocks(d, 'incomeClassification')[0] ?? '';
+    const vatCategory = pickTag(d, 'vatCategory');
+    const exemption = pickTag(d, 'vatExemptionCategory');
+    return {
+      line_number: num(pickTag(d, 'lineNumber')),
+      description: pickTag(d, 'itemDescr'),
+      quantity: pickTag(d, 'quantity') != null ? num(pickTag(d, 'quantity')) : null,
+      net_value: num(pickTag(d, 'netValue')),
+      vat_category: vatCategory != null ? num(vatCategory) : null,
+      vat_amount: num(pickTag(d, 'vatAmount')),
+      vat_exemption_category: exemption != null ? num(exemption) : null,
+      withheld_amount: num(pickTag(d, 'withheldAmount')),
+      classification_category: pickTag(cls, 'classificationCategory'),
+      classification_type: pickTag(cls, 'classificationType'),
+    };
+  });
+  const correlated = pickAllTagBlocks(header, 'correlatedInvoices').map((m) => m.trim()).filter(Boolean);
   return {
     mark,
     uid: pickTag(b, 'uid'),
@@ -262,6 +280,8 @@ function issuedDocFromInvoice(b: string): Record<string, unknown> | null {
     total_gross: num(pickTag(summary, 'totalGrossValue')),
     income_classification: classes.length ? classes : null,
     cancelled_by_mark: pickTag(b, 'cancelledByMark'),
+    correlated_marks: correlated.length ? correlated : null,
+    lines: lines.length ? lines : null,
   };
 }
 

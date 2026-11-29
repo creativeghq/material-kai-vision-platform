@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Scale } from 'lucide-react';
+import { ChevronDown, ChevronRight, Loader2, Scale } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { formatMoney } from '@/utils/decimal';
 import { mydataBookService, type BookVsLedgerRow } from '@/modules/finance/services/mydataBookService';
+import { IssuedElsewherePanel } from '@/modules/finance/components/IssuedElsewherePanel';
+import { BookMonthDifferences } from '@/modules/finance/components/BookMonthDifferences';
 
 const VERDICT: Record<string, { label: string; variant: 'success' | 'warning' | 'error' | 'info' | 'neutral' }> = {
   matches: { label: 'Matches', variant: 'success' },
@@ -23,6 +25,8 @@ export const BookVsLedgerDialog: React.FC<{ workspaceId: string; from: string; t
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<BookVsLedgerRow[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   // Loaded with the page, not on open, so the button can say how many months differ.
   useEffect(() => {
@@ -33,7 +37,7 @@ export const BookVsLedgerDialog: React.FC<{ workspaceId: string; from: string; t
       .then((r) => { if (!cancelled) setRows(r); })
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [workspaceId, from, to]);
+  }, [workspaceId, from, to, reloadKey]);
 
   const differs = (rows ?? []).filter((r) => r.verdict === 'differs').length;
 
@@ -45,16 +49,16 @@ export const BookVsLedgerDialog: React.FC<{ workspaceId: string; from: string; t
         {differs > 0 && <Badge variant="error" className="ml-2">{differs} differ</Badge>}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>AADE&apos;s book against our ledger</DialogTitle>
             <DialogDescription>
               Each month as AADE books it, beside what the platform holds under a MARK. Income is our issued invoices
               less credit notes; expenses are the received myDATA documents. A month matches when the two net figures
-              are within €1. {differs > 0 ? `${differs} month(s) differ.` : ''}
+              are within €1. {differs > 0 ? `${differs} month(s) differ.` : ''} Open a month to see the documents behind it.
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-[60vh] overflow-y-auto rounded-sm border border-hairline">
+          <div className="max-h-[40vh] overflow-y-auto rounded-sm border border-hairline">
             {failed ? (
               <p className="px-4 py-3 text-sm text-amber-800 dark:text-amber-300">The comparison could not be loaded. It is unknown, not matching.</p>
             ) : rows === null ? (
@@ -63,6 +67,7 @@ export const BookVsLedgerDialog: React.FC<{ workspaceId: string; from: string; t
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-6" />
                     <TableHead>Month</TableHead>
                     <TableHead>Book</TableHead>
                     <TableHead className="text-right">AADE net</TableHead>
@@ -74,8 +79,18 @@ export const BookVsLedgerDialog: React.FC<{ workspaceId: string; from: string; t
                 <TableBody>
                   {rows.map((r) => {
                     const v = VERDICT[r.verdict] ?? { label: 'Unknown', variant: 'neutral' as const };
+                    const key = `${r.month}-${r.direction}-${reloadKey}`;
+                    const explorable = r.verdict === 'differs' || r.verdict === 'outside_ledger';
+                    const isOpen = expanded === key;
                     return (
-                      <TableRow key={`${r.month}-${r.direction}`}>
+                      <React.Fragment key={key}>
+                      <TableRow
+                        className={explorable ? 'cursor-pointer' : undefined}
+                        onClick={explorable ? () => setExpanded(isOpen ? null : key) : undefined}
+                      >
+                        <TableCell className="pr-0">
+                          {explorable && (isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />)}
+                        </TableCell>
                         <TableCell className="whitespace-nowrap">{monthLabel(r.month)}</TableCell>
                         <TableCell className="capitalize">{r.direction}</TableCell>
                         <TableCell className="text-right tabular-nums">{r.aade_net === null ? '—' : formatMoney(r.aade_net, 'EUR')}</TableCell>
@@ -83,12 +98,29 @@ export const BookVsLedgerDialog: React.FC<{ workspaceId: string; from: string; t
                         <TableCell className="text-right tabular-nums">{r.net_difference === null ? '—' : formatMoney(r.net_difference, 'EUR')}</TableCell>
                         <TableCell><Badge variant={v.variant}>{v.label}</Badge></TableCell>
                       </TableRow>
+                      {isOpen && (
+                        <TableRow>
+                          <TableCell colSpan={7} className="p-0">
+                            <BookMonthDifferences
+                              workspaceId={workspaceId}
+                              month={r.month}
+                              direction={r.direction}
+                              difference={r.net_difference}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      </React.Fragment>
                     );
                   })}
                 </TableBody>
               </Table>
             )}
           </div>
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold">Documents Issued Elsewhere</h3>
+            {open && <IssuedElsewherePanel workspaceId={workspaceId} onImported={() => setReloadKey((k) => k + 1)} />}
+          </section>
         </DialogContent>
       </Dialog>
     </>

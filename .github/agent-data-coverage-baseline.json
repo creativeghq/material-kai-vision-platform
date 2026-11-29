@@ -160,6 +160,11 @@
       "reason": "served to the agent by the get_*_assessment tools through the assessment edge function; not a direct read"
     },
     {
+      "rpc": "get_book_vs_ledger_documents",
+      "scope_arg": "p_workspace_id",
+      "reason": "same decision as get_mydata_book_aggregate: the myDATA book is AADE's mirror, kept unmerged by design (tests/unit/mydataBookMirror.test.ts); the comparison and its per-document drill-down live on Finance -> myDATA Book -> Compare with ledger"
+    },
+    {
       "rpc": "get_brand_category_coverage",
       "scope_arg": "p_brands",
       "reason": "brand-picker primitive (which categories a brand covers); no agent question needs it yet"
@@ -168,6 +173,11 @@
       "rpc": "get_customer_prior_balance",
       "scope_arg": "p_workspace_id",
       "reason": "invoice PDF line (prior balance as of a document); the agent reads get_customer_open_balance"
+    },
+    {
+      "rpc": "get_documents_issued_elsewhere",
+      "scope_arg": "p_workspace_id",
+      "reason": "same decision as get_mydata_book_aggregate: the myDATA book is AADE's mirror, kept unmerged by design (tests/unit/mydataBookMirror.test.ts); the comparison and its per-document drill-down live on Finance -> myDATA Book -> Compare with ledger"
     },
     {
       "rpc": "get_import_job_stats",
