@@ -200,17 +200,30 @@ function livenessOf(url: string, f: Pick<GuardedFetch, 'firstStatus' | 'finalUrl
 }
 
 const LIVENESS_CONCURRENCY = 6;
-const LIVENESS_PER_RUN = 300;
+const LIVENESS_PER_RUN = 200;
 const LIVENESS_BUDGET_MS = 30_000;
 const PROBE_MAX_BYTES = 2 * 1024 * 1024;
+/** Reading and parsing bodies is CPU-bound; 1,000 per run hit the edge compute limit. */
+const LIVENESS_MAX_PER_RUN = 250;
+const LIVENESS_WRITE_BATCH = 25;
 
 /** Free status check of listed URLs, oldest check first: no body read, no Firecrawl, no charge. */
 async function probeLiveness(supabase: DbClient, websiteId: string, limit = LIVENESS_PER_RUN, budgetMs = LIVENESS_BUDGET_MS) {
   const { data, error } = await supabase.rpc('get_page_liveness_queue', { p_website_id: websiteId, p_limit: limit });
   if (error) return { checked: 0, error: `liveness queue unavailable: ${error.message}` };
-  const urls = ((data ?? []) as { page_url: string }[]).map((r) => r.page_url);
+  const urls = ((data ?? []) as { page_url: string }[]).map((r) => r.page_url).slice(0, LIVENESS_MAX_PER_RUN);
   const deadline = Date.now() + budgetMs;
   const results: LivenessResult[] = [];
+  let pending: LivenessResult[] = [];
+  let writeError: string | null = null;
+  // Written as it goes: a run the platform cuts short keeps every page it already checked.
+  const flush = async () => {
+    if (!pending.length) return;
+    const batch = pending;
+    pending = [];
+    const { error: writeErr } = await supabase.rpc('apply_page_liveness', { p_website_id: websiteId, p_results: batch });
+    if (writeErr) writeError ??= writeErr.message;
+  };
   let next = 0;
   const worker = async () => {
     while (next < urls.length && Date.now() < deadline) {
@@ -221,14 +234,15 @@ async function probeLiveness(supabase: DbClient, websiteId: string, limit = LIVE
       if (r.liveness === 'unreachable' && f.firstStatus !== null && f.firstStatus >= 200 && f.firstStatus < 300) r.liveness = 'live';
       if (r.liveness === 'live' && f.text) r.schema_types = extractSchemaTypes(f.text);
       results.push(r);
+      pending.push(r);
+      if (pending.length >= LIVENESS_WRITE_BATCH) await flush();
     }
   };
   await Promise.all(Array.from({ length: LIVENESS_CONCURRENCY }, worker));
+  await flush();
   const counts = { live: 0, redirected: 0, gone: 0, unreachable: 0 } as Record<Liveness, number>;
   results.forEach((r) => { counts[r.liveness] += 1; });
-  if (!results.length) return { checked: 0, ...counts };
-  const { error: writeErr } = await supabase.rpc('apply_page_liveness', { p_website_id: websiteId, p_results: results });
-  if (writeErr) return { checked: 0, error: `liveness write failed: ${writeErr.message}` };
+  if (writeError) return { checked: 0, ...counts, error: `liveness write failed: ${writeError}` };
   return { checked: results.length, ...counts };
 }
 
@@ -1099,7 +1113,7 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
     const report: Record<string, unknown> = {};
     const stopAt = Date.now() + 110_000;
     const only = typeof body.website_id === 'string' ? body.website_id : null;
-    const limit = Math.min(Math.max(Number(body.limit) || LIVENESS_PER_RUN, 1), 1000);
+    const limit = Math.min(Math.max(Number(body.limit) || LIVENESS_PER_RUN, 1), LIVENESS_MAX_PER_RUN);
     for (const s of (sites ?? []) as { id: string }[]) {
       if (only && s.id !== only) continue;
       const budget = only ? 100_000 : perSite;
