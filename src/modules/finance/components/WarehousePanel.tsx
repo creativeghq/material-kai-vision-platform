@@ -127,32 +127,12 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
   };
   useEffect(() => { if (workspaceId) void load(); /* eslint-disable-next-line */ }, [workspaceId]);
 
-  const move = async (item: WarehouseItem, direction: 'in' | 'out') => {
-    const raw = window.prompt(`${direction === 'in' ? 'Receive' : 'Issue'} quantity for ${item.name}?`, '1');
-    if (raw === null) return;
-    const qty = parseDecimal(raw) ?? NaN;  // EU-format aware ("100,5" → 100.5)
-    if (!Number.isFinite(qty) || qty <= 0) { toast({ title: 'Invalid quantity', variant: 'destructive' }); return; }
-    try { await warehouseService.recordMovement(item.id, direction, qty); await load(selectedWh, true); }
-    catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
-  };
-
-  // Move stock of this item's product into another warehouse.
-  const transfer = async (item: WarehouseItem) => {
-    const others = warehouses.filter((w) => w.id !== selectedWh);
-    if (others.length === 0) { toast({ title: 'No other warehouse', description: 'Create a second warehouse first.' }); return; }
-    let target = others.length === 1 ? others[0] : undefined;
-    if (!target) {
-      const typed = window.prompt(`Transfer to which warehouse? (${others.map((o) => o.name).join(', ')})`, others[0].name);
-      if (typed === null) return;
-      target = others.find((w) => w.name.toLowerCase() === typed.trim().toLowerCase());
-      if (!target) { toast({ title: `No warehouse named “${typed.trim()}”`, description: `Choose one of: ${others.map((o) => o.name).join(', ')}.`, variant: 'destructive' }); return; }
-    }
-    const raw = window.prompt(`Transfer how many "${item.name}" to ${target.name}? (on hand: ${item.qty_on_hand})`, '1');
-    if (raw === null) return;
-    const qty = parseDecimal(raw) ?? NaN;  // EU-format aware ("100,5" → 100.5)
-    if (!Number.isFinite(qty) || qty <= 0) { toast({ title: 'Invalid quantity', variant: 'destructive' }); return; }
-    try { await warehouseService.transfer(item.id, target.id, qty); toast({ title: `Transferred to ${target.name}` }); await load(selectedWh, true); }
-    catch (err: any) { toast({ title: 'Transfer failed', description: err?.message, variant: 'destructive' }); }
+  /** Receive / issue / transfer go through one dialog: quantity, a reason, and (transfer) the target. */
+  const [moving, setMoving] = useState<{ item: WarehouseItem; mode: StockMoveMode } | null>(null);
+  const move = (item: WarehouseItem, direction: 'in' | 'out') => setMoving({ item, mode: direction });
+  const transfer = (item: WarehouseItem) => {
+    if (!warehouses.some((w) => w.id !== selectedWh)) { toast({ title: 'No other warehouse', description: 'Create a second warehouse first.' }); return; }
+    setMoving({ item, mode: 'transfer' });
   };
 
   const remove = async (item: WarehouseItem) => {
@@ -319,6 +299,14 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
         {!loading && <TablePagination page={page} total={visibleItems.length} onPageChange={setPage} label="items" />}
       </CardContent>
 
+      {moving && (
+        <StockMoveDialog
+          item={moving.item} mode={moving.mode}
+          targets={warehouses.filter((w) => w.id !== selectedWh)}
+          onClose={() => setMoving(null)}
+          onDone={async () => { setMoving(null); await load(selectedWh, true); }}
+        />
+      )}
       <AddItemDialog open={addOpen} onOpenChange={setAddOpen} workspaceId={workspaceId} warehouseId={selectedWh} onAdded={async () => { setAddOpen(false); await load(selectedWh, true); }} />
       <EditItemCatalogDialog item={editItem} onOpenChange={(v) => { if (!v) setEditItem(null); }} onSaved={async () => { setEditItem(null); await load(selectedWh, true); }} />
       <AddWarehouseDialog open={addWhOpen} onOpenChange={setAddWhOpen} workspaceId={workspaceId} onAdded={async (id) => { setAddWhOpen(false); await load(id); }} />
@@ -1011,6 +999,90 @@ const ListToMarketplaceDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           <Button onClick={submit} disabled={busy || available <= 0 || overCap}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'List it'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+type StockMoveMode = 'in' | 'out' | 'transfer';
+
+const STOCK_MOVE_COPY: Record<StockMoveMode, { title: string; verb: string; reasonRequired: boolean; placeholder: string }> = {
+  in: { title: 'Receive Stock', verb: 'Receive', reasonRequired: false, placeholder: 'e.g. found on count, returned by customer' },
+  out: { title: 'Issue Stock', verb: 'Issue', reasonRequired: true, placeholder: 'e.g. damaged, used on site, sample' },
+  transfer: { title: 'Transfer Stock', verb: 'Transfer', reasonRequired: false, placeholder: '' },
+};
+
+/** One stock move with a recorded reason. An issue needs one: the ledger must say why goods left. */
+const StockMoveDialog: React.FC<{
+  item: WarehouseItem; mode: StockMoveMode; targets: Warehouse[];
+  onClose: () => void; onDone: () => void | Promise<void>;
+}> = ({ item, mode, targets, onClose, onDone }) => {
+  const { toast } = useToast();
+  const copy = STOCK_MOVE_COPY[mode];
+  const [qty, setQty] = useState('1');
+  const [reason, setReason] = useState('');
+  const [target, setTarget] = useState(targets[0]?.id ?? '');
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+
+  const submit = async () => {
+    const q = parseDecimal(qty);
+    if (q == null || !(q > 0)) { toast({ title: 'Enter a quantity above 0', variant: 'destructive' }); return; }
+    if (mode !== 'in' && q > Number(item.qty_on_hand ?? 0)) {
+      toast({ title: `Only ${item.qty_on_hand} ${item.unit ?? ''} on hand`, variant: 'destructive' }); return;
+    }
+    if (copy.reasonRequired && !reason.trim()) { toast({ title: 'Say why it is being issued', variant: 'destructive' }); return; }
+    if (mode === 'transfer' && !target) { toast({ title: 'Pick the warehouse to transfer to', variant: 'destructive' }); return; }
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      if (mode === 'transfer') {
+        await warehouseService.transfer(item.id, target, q);
+        toast({ title: `Transferred to ${targets.find((w) => w.id === target)?.name ?? 'the other warehouse'}` });
+      } else {
+        await warehouseService.recordMovement(item.id, mode, q, reason.trim() || undefined);
+        toast({ title: mode === 'in' ? 'Stock received' : 'Stock issued' });
+      }
+      await onDone();
+    } catch (err: any) {
+      toast({ title: `${copy.verb} failed`, description: err?.message, variant: 'destructive' });
+    } finally { inFlight.current = false; setBusy(false); }
+  };
+
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>{item.name} · {item.qty_on_hand} {item.unit ?? ''} on hand</DialogDescription>
+        </DialogHeader>
+        <FormGrid>
+          <FormField label="Quantity">
+            <Input type="text" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} autoFocus />
+          </FormField>
+          {mode === 'transfer' && (
+            <FormField label="To Warehouse">
+              <Select value={target} onValueChange={setTarget}>
+                <SelectTrigger><SelectValue placeholder="Pick a warehouse" /></SelectTrigger>
+                <SelectContent>
+                  {targets.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FormField>
+          )}
+          {mode !== 'transfer' && (
+            <FormField label={copy.reasonRequired ? 'Reason' : 'Reason (optional)'}>
+              <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={copy.placeholder} />
+            </FormField>
+          )}
+        </FormGrid>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={() => void submit()} disabled={busy}>
+            {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}{copy.verb}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

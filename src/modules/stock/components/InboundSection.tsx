@@ -11,6 +11,8 @@ import { useToast } from '@/hooks/use-toast';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { supabase } from '@/integrations/supabase/client';
 import { stockService, type InboundShipment } from '../services/stockService';
+import { ordersService, type OrderItem } from '@/modules/finance/services/ordersService';
+import { ReceiveOrderLinesDialog } from '@/modules/finance/components/ReceiveOrderLinesDialog';
 
 // Normalized milestone order → progress + label/colour.
 const STAGES = ['pending', 'booked', 'gate_in', 'loaded', 'departed', 'in_transit', 'arrived', 'discharged', 'gate_out', 'delivered'];
@@ -36,6 +38,8 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
   const [busy, setBusy] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  /** The shipment being received, with its PO's lines — received line by line, not all at once. */
+  const [receiving, setReceiving] = useState<{ shipment: InboundShipment; orderNumber: string | null; items: OrderItem[] } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -53,17 +57,32 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
     finally { setBusy(null); }
   };
   const receive = async (s: InboundShipment) => {
-    if (!confirm(`Receive the goods for ${s.reference} into the warehouse? This posts the linked purchase order to stock.`)) return;
+    if (!s.order_id) return;
     setBusy(s.id);
     try {
-      const r = await stockService.receiveShipment(workspaceId, s.id);
-      toast(r.shipment_closed === false
-        ? { title: 'Received — but the shipment is still open', description: `Stock was posted. Closing the shipment failed: ${r.close_error ?? 'unknown error'}. Delete or close it by hand; receiving again changes nothing.`, variant: 'destructive' }
-        : { title: 'Received into warehouse' });
-      await load();
+      const { order, items } = await ordersService.get(s.order_id);
+      setReceiving({ shipment: s, orderNumber: order.order_number ?? null, items });
+    } catch (err: any) {
+      toast({ title: 'Could not open the purchase order', description: err?.message, variant: 'destructive' });
+    } finally { setBusy(null); }
+  };
+
+  const afterReceive = async (s: InboundShipment) => {
+    try {
+      const { items } = await ordersService.get(s.order_id as string);
+      const outstanding = items.some((i) => i.update_warehouse !== false && i.product_id
+        && Number(i.quantity ?? 0) - Number(i.quantity_shipped ?? 0) > 0);
+      // Close only when nothing is left to arrive on this PO; otherwise the next container still needs it.
+      if (!outstanding) {
+        await stockService.closeShipment(workspaceId, s.id);
+        toast({ title: 'Purchase order fully received', description: `Shipment ${s.reference} closed.` });
+      } else if (confirm(`Some of the purchase order is still outstanding. Close shipment ${s.reference} anyway (nothing more is coming on it)?`)) {
+        await stockService.closeShipment(workspaceId, s.id);
+      }
+    } catch (err: any) {
+      toast({ title: 'Received — but the shipment could not be closed', description: err?.message, variant: 'destructive' });
     }
-    catch (err: any) { toast({ title: 'Receive failed', description: err?.message, variant: 'destructive' }); }
-    finally { setBusy(null); }
+    await load();
   };
   const remove = async (s: InboundShipment) => {
     if (!confirm(`Stop tracking ${s.reference}?`)) return;
@@ -130,9 +149,9 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
                         <div className="flex items-center justify-end gap-1">
                           <Button size="sm" variant="ghost" title="Refresh" disabled={busy === s.id} onClick={() => refresh(s)}>{busy === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}</Button>
                           {arrived && s.order_id && s.is_active && (
-                            <Button size="sm" variant="ghost" title="Receive into warehouse" onClick={() => receive(s)}><PackageCheck className="h-4 w-4 text-emerald-500" /></Button>
+                            <Button size="sm" variant="ghost" title="Receive what arrived into the warehouse" disabled={busy === s.id} onClick={() => receive(s)}><PackageCheck className="h-4 w-4 text-emerald-500" /></Button>
                           )}
-                          <Button size="sm" variant="ghost" title="Stop tracking" onClick={() => remove(s)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                          <Button size="sm" variant="ghost" title="Stop tracking" disabled={busy === s.id} onClick={() => remove(s)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                         </div>
                       </td>
                     </tr>
@@ -165,6 +184,16 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
         {!loading && <TablePagination page={page} total={rows.length} onPageChange={setPage} label="shipments" />}
       </CardContent>
       <AddShipmentDialog open={addOpen} onOpenChange={setAddOpen} workspaceId={workspaceId} onAdded={async () => { setAddOpen(false); await load(); }} />
+      {receiving && (
+        <ReceiveOrderLinesDialog
+          open
+          orderId={receiving.shipment.order_id as string}
+          orderNumber={receiving.orderNumber}
+          items={receiving.items}
+          onOpenChange={(v) => { if (!v) setReceiving(null); }}
+          onReceived={() => { const sh = receiving.shipment; setReceiving(null); void afterReceive(sh); }}
+        />
+      )}
     </Card>
   );
 };
@@ -234,7 +263,7 @@ const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) =>
                 {pos.map((p) => <SelectItem key={p.id} value={p.id}>{p.order_number ?? p.id.slice(0, 8)}</SelectItem>)}
               </SelectContent>
             </Select>
-            <p className="text-[11px] text-muted-foreground">Linking lets you receive the goods into stock in one click on arrival.</p>
+            <p className="text-[11px] text-muted-foreground">Linking lets you receive what arrived on this shipment straight into stock.</p>
           </div>
           <p className="text-[11px] text-muted-foreground">Tracking runs on your own ShipsGo account (set it up in Profile → Keys). The platform doesn't charge credits for it.</p>
         </div>

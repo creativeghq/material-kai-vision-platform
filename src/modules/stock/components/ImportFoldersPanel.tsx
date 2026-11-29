@@ -21,6 +21,11 @@ import {
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
 import { todayLocalISO } from '@/utils/datetime';
+import { formatMoney } from '@/modules/finance/services/financeService';
+import { parseDecimal } from '@/utils/decimal';
+
+const COST_STAGE_LABEL: Record<string, string> = { forecast: 'Forecast', actual: 'Actual' };
+const titleWord = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 import {
   landedCostService, BASIS_LABEL, allocationIsForecast, allocationRefused, onCostVariance,
   type ImportFolder, type FolderCost, type FolderAllocation, type AllocationBasis,
@@ -42,6 +47,8 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
   const [newBasis, setNewBasis] = useState<AllocationBasis>('weight');
   const [cost, setCost] = useState({ kind: 'freight', stage: 'forecast' as 'forecast' | 'actual', amount: '' });
   const [orders, setOrders] = useState<{ id: string; order_number: string | null }[]>([]);
+  const [ordersFailed, setOrdersFailed] = useState(false);
+  const [folderError, setFolderError] = useState<string | null>(null);
   const [attachId, setAttachId] = useState('');
 
   const load = useCallback(async () => {
@@ -50,9 +57,9 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
     try {
       const [fs, os] = await Promise.all([
         landedCostService.listFolders(workspaceId),
-        landedCostService.attachableOrders(workspaceId).catch(() => []),
+        landedCostService.attachableOrders(workspaceId).then((o) => ({ ok: true, o }), () => ({ ok: false, o: [] as { id: string; order_number: string | null; status: string }[] })),
       ]);
-      setFolders(fs); setOrders(os); setFailed(false);
+      setFolders(fs); setOrders(os.o); setOrdersFailed(!os.ok); setFailed(false);
     } catch {
       setFolders([]); setFailed(true);
     } finally { setLoading(false); }
@@ -62,14 +69,16 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
 
   const openFolder = async (id: string) => {
     setOpenId(id);
+    setFolderError(null);
     try {
       const [c, a] = await Promise.all([
         landedCostService.listCosts(id),
         landedCostService.allocation(id),
       ]);
       setCosts(c); setAllocation(a);
-    } catch {
+    } catch (err) {
       setCosts([]); setAllocation(null);
+      setFolderError((err as Error)?.message ?? 'unknown error');
     }
   };
 
@@ -98,7 +107,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
     try {
       await landedCostService.addCost({
         folder_id: openId, kind: cost.kind, stage: cost.stage,
-        amount: Number(cost.amount), incurred_on: todayLocalISO(),
+        amount: parseDecimal(cost.amount) ?? NaN, incurred_on: todayLocalISO(),
       });
       setCost((c) => ({ ...c, amount: '' }));
       await openFolder(openId);
@@ -128,6 +137,8 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
   };
 
   const variance = onCostVariance(allocation);
+  const openFolderRow = folders.find((f) => f.id === openId) ?? null;
+  const folderCurrency = openFolderRow?.currency ?? 'EUR';
 
   return (
     <Card>
@@ -220,6 +231,16 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
 
         {openId && (
           <div className="space-y-3 rounded-md border border-hairline p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium">{openFolderRow?.reference ?? 'Import folder'}{openFolderRow?.container_number ? ` · ${openFolderRow.container_number}` : ''}</p>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setOpenId(null); setFolderError(null); }}>Close</Button>
+            </div>
+            {folderError && (
+              <p className="text-xs text-destructive">This folder&rsquo;s costs could not be read ({folderError}) — not a statement that it has none.</p>
+            )}
+            {ordersFailed && (
+              <p className="text-xs text-amber-700 dark:text-amber-400">Purchase orders could not be read, so none can be attached right now.</p>
+            )}
             {allocation && (
               <div
                 className={`rounded-md border p-2 text-xs ${
@@ -233,7 +254,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
                 <p>{allocation.reason}</p>
                 {variance != null && (
                   <p className="mt-1 tabular-nums">
-                    Actual against forecast: {variance >= 0 ? '+' : ''}{variance}
+                    Actual against forecast: {variance >= 0 ? '+' : ''}{formatMoney(variance, folderCurrency)}
                   </p>
                 )}
               </div>
@@ -301,7 +322,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
               <ul className="space-y-0.5 text-[11px] text-muted-foreground">
                 {costs.map((c) => (
                   <li key={c.id} className="tabular-nums">
-                    {c.stage} · {c.kind} · {c.amount} {c.currency}
+                    {COST_STAGE_LABEL[c.stage] ?? c.stage} · {titleWord(c.kind)} · {formatMoney(c.amount, c.currency)}
                     {c.invoice_reference ? ` · ${c.invoice_reference}` : ''}
                   </li>
                 ))}
@@ -326,8 +347,8 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
                         <TableCell>{l.description ?? '—'}</TableCell>
                         <TableCell className="text-right tabular-nums">{l.quantity}</TableCell>
                         <TableCell className="text-right tabular-nums">{l.measure ?? '—'}</TableCell>
-                        <TableCell className="text-right tabular-nums">{l.on_cost ?? '—'}</TableCell>
-                        <TableCell className="text-right tabular-nums">{l.on_cost_per_unit ?? '—'}</TableCell>
+                        <TableCell className="text-right tabular-nums">{l.on_cost == null ? '—' : formatMoney(l.on_cost, folderCurrency)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{l.on_cost_per_unit == null ? '—' : formatMoney(l.on_cost_per_unit, folderCurrency)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

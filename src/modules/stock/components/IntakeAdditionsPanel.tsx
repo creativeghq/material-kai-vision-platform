@@ -30,17 +30,18 @@ export const IntakeAdditionsPanel: React.FC<{ workspaceId: string }> = ({ worksp
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [draining, setDraining] = useState(false);
+  const [limit, setLimit] = useState(50);
 
   const load = useCallback(async () => {
     if (!workspaceId) return;
     setLoading(true);
     try {
-      const res = await warehouseService.intakeRecentAdditions(workspaceId, 50);
+      const res = await warehouseService.intakeRecentAdditions(workspaceId, limit);
       setRows(res.rows); setNote(res.note); setFailed(false);
     } catch {
       setRows([]); setFailed(true);
     } finally { setLoading(false); }
-  }, [workspaceId]);
+  }, [workspaceId, limit]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -177,6 +178,14 @@ export const IntakeAdditionsPanel: React.FC<{ workspaceId: string }> = ({ worksp
 
         {!loading && !failed && rows.length > 0 && (
           <p className="text-[11px] text-muted-foreground">{UNDO_KEEPS_THE_PRODUCT}</p>
+        )}
+        {!loading && !failed && rows.length >= limit && (
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <span>Showing the {rows.length} most recent additions{limit >= 500 ? ' — the most this list reads' : ''}.</span>
+            {limit < 500 && (
+              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setLimit((l) => Math.min(500, l + 100))}>Show more</Button>
+            )}
+          </div>
         )}
       </CardContent>
     </Card>

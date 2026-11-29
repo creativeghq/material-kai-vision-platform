@@ -13814,8 +13814,13 @@
         "params": []
       },
       {
+        "action": "shipment-close",
+        "description": "Close a shipment once its goods are received line by line. Moves no stock.",
+        "params": []
+      },
+      {
         "action": "shipment-receive",
-        "description": "Receive a shipment into stock.",
+        "description": "Receive the whole outstanding purchase order linked to a shipment into stock.",
         "params": []
       },
       {
@@ -13870,6 +13875,7 @@
             "shipping-quotes-list",
             "shipping-quote",
             "shipment-remove",
+            "shipment-close",
             "shipment-receive",
             "list-pending",
             "approve-pending",

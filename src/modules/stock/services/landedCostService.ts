@@ -89,7 +89,7 @@ export const landedCostService = {
       .eq('order_type', 'purchase')
       .in('status', ['confirmed', 'partially_fulfilled', 'fulfilled'])
       .order('created_at', { ascending: false })
-      .limit(50);
+      .limit(1000);
     if (error) throw error;
     return (data ?? []) as { id: string; order_number: string | null; status: string }[];
   },

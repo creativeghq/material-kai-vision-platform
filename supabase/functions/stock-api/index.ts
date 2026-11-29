@@ -645,6 +645,17 @@ Deno.serve(withApiLogging('stock-api', async (req) => {
         if (error) throw new HttpError(denied(error) ? 403 : 400, error.message);
         return json({ ok: true });
       }
+      case 'shipment-close': {
+        // Closes the shipment only — no stock moves. Receiving is done line by line beforehand.
+        const id = String(body?.shipment_id ?? '');
+        if (!id) return json({ error: 'shipment_id is required' }, 400);
+        const { data, error } = await usr.from('inbound_shipments')
+          .update({ status: 'delivered', is_active: false }).eq('id', id).eq('workspace_id', workspaceId)
+          .select('id').maybeSingle();
+        if (error) throw new HttpError(denied(error) ? 403 : 400, error.message);
+        if (!data) return json({ error: 'not found' }, 404);
+        return json({ ok: true });
+      }
       case 'shipment-receive': {
         // Arrived → receive the linked purchase order into the warehouse, then close the shipment.
         const id = String(body?.shipment_id ?? '');

@@ -196,13 +196,32 @@ export const verticalGapService = {
   },
 
   /** Prices only. A row carrying anything else is refused whole, not quietly trimmed. */
+  /** `dryRun` counts what WOULD change and writes nothing — the preview before a cost change. */
   async applyPriceUpdate(
-    workspaceId: string, supplierCompanyId: string, rows: Record<string, unknown>[],
+    workspaceId: string, supplierCompanyId: string, rows: Record<string, unknown>[], dryRun = false,
   ): Promise<PriceUpdateResult> {
     const { data, error } = await supabase.rpc('apply_supplier_price_update' as never, {
-      p_workspace: workspaceId, p_supplier: supplierCompanyId, p_rows: rows,
+      p_workspace: workspaceId, p_supplier: supplierCompanyId, p_rows: rows, p_dry_run: dryRun,
     } as never);
     if (error) throw error;
     return data as unknown as PriceUpdateResult;
+  },
+
+  /** Suppliers holding article codes — the only ones a price row can match. */
+  async priceUpdateSuppliers(workspaceId: string): Promise<{ id: string; name: string }[]> {
+    const PAGE = 1000;
+    const byId = new Map<string, string>();
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase.from('supplier_products')
+        .select('supplier_company_id, crm_companies(name)')
+        .eq('workspace_id', workspaceId).not('supplier_company_id', 'is', null)
+        .order('id').range(from, from + PAGE - 1);
+      if (error) throw error;
+      for (const r of (data ?? []) as Array<{ supplier_company_id: string; crm_companies: { name: string } | null }>) {
+        byId.set(r.supplier_company_id, r.crm_companies?.name ?? 'Unnamed supplier');
+      }
+      if ((data ?? []).length < PAGE) break;
+    }
+    return [...byId.entries()].map(([id, name]) => ({ id, name })).sort((x, y) => x.name.localeCompare(y.name));
   },
 };

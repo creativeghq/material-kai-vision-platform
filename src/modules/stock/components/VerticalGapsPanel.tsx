@@ -16,6 +16,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/core/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
 import { todayLocalISO, localISODateOffset } from '@/utils/datetime';
@@ -35,17 +36,21 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
   const { toast } = useToast();
   const [blankets, setBlankets] = useState<BlanketOrderRow[]>([]);
   const [openBlanket, setOpenBlanket] = useState<BlanketPosition | null>(null);
+  /** Which contract is open. Every contract is reachable, not only the first one listed. */
+  const [blanketId, setBlanketId] = useState<string | null>(null);
   const [holds, setHolds] = useState<HoldPosition | null>(null);
   const [jobs, setJobs] = useState<ProcessingJob[]>([]);
   const [score, setScore] = useState<Scorecard | null>(null);
   /** Saved weights; null while unread, so the inputs never start from a 0 that is not the truth. */
   const [weights, setWeights] = useState<Record<string, number> | null>(null);
   const [holdForm, setHoldForm] = useState<{ name: string; quantity: string; expiresOn: string } | null>(null);
+  const [jobForm, setJobForm] = useState<{ input: string; output: string; cost: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [contract, setContract] = useState({ reference: '', allowance: '5', endsOn: '' });
   const [priceFile, setPriceFile] = useState({ supplierId: '', text: '' });
+  const [priceSuppliers, setPriceSuppliers] = useState<{ id: string; name: string }[] | null>(null);
   const [line, setLine] = useState({ description: '', quantity: '', unit: 'm2', price: '' });
 
   const load = useCallback(async () => {
@@ -61,16 +66,47 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
       ]);
       setBlankets(b); setHolds(h); setJobs(j); setScore(s); setWeights(w); setFailed(false);
       if (b.length > 0) {
-        setOpenBlanket(await verticalGapService.blanketPosition(b[0].id).catch(() => null));
+        const pick = b.find((x) => x.id === blanketId)?.id ?? b[0].id;
+        setBlanketId(pick);
+        setOpenBlanket(await verticalGapService.blanketPosition(pick).catch(() => null));
       } else {
         setOpenBlanket(null);
       }
     } catch {
       setBlankets([]); setHolds(null); setJobs([]); setScore(null); setWeights(null); setFailed(true);
     } finally { setLoading(false); }
+    // blanketId is read, not tracked: switching contract re-reads only that position below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!workspaceId) return;
+    verticalGapService.priceUpdateSuppliers(workspaceId).then(setPriceSuppliers, () => setPriceSuppliers([]));
+  }, [workspaceId]);
+
+  /** One row per line: JSON, or `SKU, cost[, currency]`. Names the first bad line instead of a parser error. */
+  const parsePriceRows = (text: string): Record<string, unknown>[] | string => {
+    const out: Record<string, unknown>[] = [];
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (l.startsWith('{')) {
+        try { out.push(JSON.parse(l) as Record<string, unknown>); } catch { return `Line ${i + 1} is not valid JSON: ${l.slice(0, 60)}`; }
+        continue;
+      }
+      const [sku, cost, currency] = l.split(/[;,\t]/).map((x) => x.trim());
+      const n = cost ? parseDecimal(cost) : null;
+      if (!sku || n == null) return `Line ${i + 1} needs an article code and a cost: ${l.slice(0, 60)}`;
+      out.push({ supplier_sku: sku, cost: n, ...(currency ? { currency } : {}) });
+    }
+    return out;
+  };
+
+  const openContract = async (id: string) => {
+    setBlanketId(id);
+    setOpenBlanket(await verticalGapService.blanketPosition(id).catch(() => null));
+  };
 
   const guard = async (fn: () => Promise<unknown>, title: string) => {
     setBusy(true);
@@ -115,6 +151,23 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                 title="No forward contract"
                 description="Commit to a container at a price and release against it over months. Without one, every release is an unrelated purchase order and nothing knows the commitment exists."
               />
+            )}
+
+            {blankets.length > 1 && (
+              <div className="flex items-center gap-2">
+                <Label className="text-xs">Contract</Label>
+                <Select value={blanketId ?? ''} onValueChange={(v) => void openContract(v)}>
+                  <SelectTrigger className="h-8 w-72 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {blankets.map((b) => (
+                      <SelectItem key={b.id} value={b.id}>
+                        {(b.reference || 'Untitled contract')} · from {b.starts_on}{b.ends_on ? ` to ${b.ends_on}` : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="text-[11px] text-muted-foreground">{blankets.length} contracts</span>
+              </div>
             )}
 
             {openBlanket && (
@@ -352,15 +405,45 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                   {j.processing_cost ?? '—'}
                 </p>
               ))}
-              <Button
-                size="sm" variant="outline" className="h-7 px-2 text-[11px]" disabled={busy}
-                onClick={() => guard(
-                  () => verticalGapService.saveProcessingJob({ workspaceId, status: 'planned' }),
-                  'Could not open the job',
-                )}
-              >
-                <Plus className="mr-1 h-3 w-3" /> Processing job
-              </Button>
+              {jobForm ? (
+                <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+                  {([['input', 'Quantity In'], ['output', 'Expected Out'], ['cost', 'Processing Cost']] as const).map(([k, label]) => (
+                    <div key={k}>
+                      <Label htmlFor={`job-${k}`} className="text-xs">{label}</Label>
+                      <Input id={`job-${k}`} className="mt-1 h-8 w-28 text-xs" inputMode="decimal" value={jobForm[k]}
+                        onChange={(e) => setJobForm({ ...jobForm, [k]: e.target.value })} />
+                    </div>
+                  ))}
+                  <Button
+                    size="sm" className="h-8 text-xs" disabled={busy}
+                    onClick={() => {
+                      const input = parseDecimal(jobForm.input);
+                      const output = jobForm.output.trim() ? parseDecimal(jobForm.output) : null;
+                      const cost = jobForm.cost.trim() ? parseDecimal(jobForm.cost) : null;
+                      if (input == null || !(input > 0) || (jobForm.output.trim() && output == null) || (jobForm.cost.trim() && cost == null)) {
+                        toast({ title: 'Say how much goes in; output and cost are numbers', variant: 'destructive' });
+                        return;
+                      }
+                      void guard(async () => {
+                        await verticalGapService.saveProcessingJob({
+                          workspaceId, status: 'planned', inputQuantity: input, outputQuantity: output, processingCost: cost,
+                        });
+                        setJobForm(null);
+                      }, 'Could not open the job');
+                    }}
+                  >
+                    Open job
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setJobForm(null)}>Cancel</Button>
+                </div>
+              ) : (
+                <Button
+                  size="sm" variant="outline" className="h-7 px-2 text-[11px]" disabled={busy}
+                  onClick={() => setJobForm({ input: '', output: '', cost: '' })}
+                >
+                  <Plus className="mr-1 h-3 w-3" /> Processing job
+                </Button>
+              )}
             </div>
 
             {score && (
@@ -391,8 +474,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
                     <div key={c}>
                       <Label htmlFor={`w-${c}`} className="text-xs">{WEIGHT_LABEL[c]}</Label>
                       <Input
-                        // Starts from the SAVED weight and saves only a real change: tabbing through
-                        // used to upsert 0 over every stored weight.
+                        // Starts from the SAVED weight; tabbing through used to upsert 0 over every one.
                         key={`${c}:${weights?.[c] ?? ''}`}
                         id={`w-${c}`} type="text" inputMode="decimal"
                         className="mt-1 h-8 w-24 text-xs" defaultValue={weights?.[c] ?? ''} placeholder="Not set"
@@ -420,25 +502,39 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
 
                 <div className="space-y-1 pt-1">
                   <Label htmlFor="price-file" className="text-xs">
-                    Price update — one JSON row per line, prices only
+                    Price Update — one row per line: SKU, cost (or JSON). Prices only
                   </Label>
                   <Textarea
                     id="price-file" rows={3} className="text-[11px] font-mono"
-                    placeholder={'{"supplier_sku":"ABC-1","cost":11.20}'}
+                    placeholder={'ABC-1, 11.20\n{"supplier_sku":"ABC-2","cost":9.80}'}
                     value={priceFile.text}
                     onChange={(e) => setPriceFile((p) => ({ ...p, text: e.target.value }))}
                   />
                   <div className="flex flex-wrap items-end gap-2">
-                    <Input
-                      className="h-8 w-72 text-xs" placeholder="supplier company id"
-                      value={priceFile.supplierId}
-                      onChange={(e) => setPriceFile((p) => ({ ...p, supplierId: e.target.value }))}
-                    />
+                    {priceSuppliers && priceSuppliers.length === 0 ? (
+                      <span className="text-[11px] text-muted-foreground">
+                        No supplier has article codes yet, so there is nothing a price row could match.
+                      </span>
+                    ) : (
+                      <Select value={priceFile.supplierId} onValueChange={(v) => setPriceFile((p) => ({ ...p, supplierId: v }))}>
+                        <SelectTrigger className="h-8 w-72 text-xs"><SelectValue placeholder={priceSuppliers ? 'Supplier' : 'Loading suppliers…'} /></SelectTrigger>
+                        <SelectContent>
+                          {(priceSuppliers ?? []).map((sp) => <SelectItem key={sp.id} value={sp.id}>{sp.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    )}
                     <Button
                       size="sm" variant="outline" disabled={busy || !priceFile.supplierId || !priceFile.text.trim()}
                       onClick={() => guard(async () => {
-                        const rows = priceFile.text.split('\n').map((l) => l.trim()).filter(Boolean)
-                          .map((l) => JSON.parse(l) as Record<string, unknown>);
+                        const rows = parsePriceRows(priceFile.text);
+                        if (typeof rows === 'string') { toast({ title: 'Price file not read', description: rows, variant: 'destructive' }); return; }
+                        // Preview first: supplier costs change with no undo.
+                        const preview = await verticalGapService.applyPriceUpdate(workspaceId, priceFile.supplierId, rows, true);
+                        const who = priceSuppliers?.find((x) => x.id === priceFile.supplierId)?.name ?? 'this supplier';
+                        if (!confirm(
+                          `Update ${preview.updated} price(s) for ${who}?\n\n`
+                          + `${preview.unmatched} row(s) match no article code and ${preview.rejected.length} carry more than a price; those are left alone.`,
+                        )) return;
                         const res = await verticalGapService.applyPriceUpdate(
                           workspaceId, priceFile.supplierId, rows,
                         );

@@ -261,50 +261,42 @@ export const deliveryNotesService = {
     toWeigh?: boolean;
     packagings?: { packagingType: number; quantity: number; otherPackagingTypeTitle?: string }[];
   }): Promise<string> {
-    const { data: dn, error } = await supabase
-      .from('delivery_notes')
-      .insert({
-        workspace_id: workspaceId,
-        kind: input.kind ?? 'dispatch',
-        customer_company_id: input.customerCompanyId ?? null,
-        customer_contact_id: input.customerContactId ?? null,
-        invoice_id: input.invoiceId ?? null,
-        branch_code: input.branchCode ?? 0,
-        notes: input.notes || null,
-        transport_date: input.transportDate || null,
-        transport_time: input.transportTime || null,
-        vehicle_number: input.vehicleNumber || null,
-        move_purpose: input.movePurpose || null,
-        responsible: input.responsible || null,
-        ship_from: input.shipFrom || null,
-        ship_to: input.shipTo || null,
-        ship_from_street: input.shipFromStreet || null,
-        ship_from_number: input.shipFromNumber || null,
-        ship_from_postal: input.shipFromPostal || null,
-        ship_from_city: input.shipFromCity || null,
-        ship_to_street: input.shipToStreet || null,
-        ship_to_number: input.shipToNumber || null,
-        ship_to_postal: input.shipToPostal || null,
-        ship_to_city: input.shipToCity || null,
-        ship_from_address_unit_id: input.shipFromAddressUnitId ?? null,
-        ship_to_address_unit_id: input.shipToAddressUnitId ?? null,
-        related_document: input.relatedDocument || null,
-        // myDATA v2.0.2. An allowlisted payload, never a spread of the caller's object.
-        mydata_document_type: input.mydataDocumentType || null,
-        receiving_note_purpose: input.receivingNotePurpose ?? null,
-        other_receiving_note_purpose_title: input.otherReceivingNotePurposeTitle || null,
-        non_obligated_recipient: input.nonObligatedRecipient ?? false,
-        without_digital_transport_tracking: input.withoutDigitalTransportTracking ?? false,
-        to_weigh: input.toWeigh ?? false,
-        // A declaration of no packages is silence, not an empty array.
-        packagings: input.packagings?.length ? input.packagings : null,
-      } as any)
-      .select('id')
-      .single();
-    if (error) throw error;
-    const id = (dn as any).id;
-    const items = input.lines.filter((l) => l.description.trim() && l.quantity > 0).map((l) => ({
-      delivery_note_id: id,
+    // Header and lines in ONE transaction: two inserts left a header with no lines linked to the
+    // invoice when the second failed, and the board then offered to issue an empty note.
+    const header = {
+      kind: input.kind ?? 'dispatch',
+      customer_company_id: input.customerCompanyId ?? null,
+      customer_contact_id: input.customerContactId ?? null,
+      invoice_id: input.invoiceId ?? null,
+      branch_code: input.branchCode ?? 0,
+      notes: input.notes || null,
+      transport_date: input.transportDate || null,
+      transport_time: input.transportTime || null,
+      vehicle_number: input.vehicleNumber || null,
+      move_purpose: input.movePurpose || null,
+      responsible: input.responsible || null,
+      ship_from: input.shipFrom || null,
+      ship_to: input.shipTo || null,
+      ship_from_street: input.shipFromStreet || null,
+      ship_from_number: input.shipFromNumber || null,
+      ship_from_postal: input.shipFromPostal || null,
+      ship_from_city: input.shipFromCity || null,
+      ship_to_street: input.shipToStreet || null,
+      ship_to_number: input.shipToNumber || null,
+      ship_to_postal: input.shipToPostal || null,
+      ship_to_city: input.shipToCity || null,
+      ship_from_address_unit_id: input.shipFromAddressUnitId ?? null,
+      ship_to_address_unit_id: input.shipToAddressUnitId ?? null,
+      related_document: input.relatedDocument || null,
+      mydata_document_type: input.mydataDocumentType || null,
+      receiving_note_purpose: input.receivingNotePurpose ?? null,
+      other_receiving_note_purpose_title: input.otherReceivingNotePurposeTitle || null,
+      non_obligated_recipient: input.nonObligatedRecipient ?? false,
+      without_digital_transport_tracking: input.withoutDigitalTransportTracking ?? false,
+      to_weigh: input.toWeigh ?? false,
+      packagings: input.packagings?.length ? input.packagings : null,
+    };
+    const lines = input.lines.filter((l) => l.description.trim() && l.quantity > 0).map((l) => ({
       warehouse_item_id: l.warehouse_item_id ?? null,
       product_id: l.product_id ?? null,
       description: l.description.trim(),
@@ -312,11 +304,11 @@ export const deliveryNotesService = {
       quantity: l.quantity,
       unit: l.unit ?? null,
     }));
-    if (items.length) {
-      const { error: itErr } = await supabase.from('delivery_note_items').insert(items);
-      if (itErr) throw itErr;
-    }
-    return id;
+    const { data, error } = await supabase.rpc('create_delivery_note_draft' as never, {
+      p_workspace_id: workspaceId, p_header: header, p_lines: lines,
+    } as never);
+    if (error) throw error;
+    return data as unknown as string;
   },
 
   /**
@@ -421,30 +413,55 @@ export const deliveryNotesService = {
    * for a business selling on terms.
    */
   async listDispatchQueue(workspaceId: string): Promise<DispatchQueueOrder[]> {
-    const { data: invs, error } = await supabase
+    // Paged reads and chunked id lists: one request stops at the server's row cap, and a few
+    // thousand ids in one `in()` overflow the URL. Either way rows vanished or the board failed.
+    const PAGE = 1000;
+    const pageAll = async <T,>(build: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
+      const out: T[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await build(from, from + PAGE - 1);
+        if (error) throw error;
+        const rows = (data ?? []) as T[];
+        out.push(...rows);
+        if (rows.length < PAGE) return out;
+      }
+    };
+    const inChunks = async <T,>(ids: string[], read: (chunk: string[]) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
+      const out: T[] = [];
+      for (let i = 0; i < ids.length; i += 150) {
+        const { data, error } = await read(ids.slice(i, i + 150));
+        if (error) throw error;
+        out.push(...((data ?? []) as T[]));
+      }
+      return out;
+    };
+
+    const orders = await pageAll<any>((from, to) => supabase
       .from('invoices')
       .select('id, internal_number, customer_company_id, customer_contact_id, ship_to, transport_date, currency, total, notes, status')
       .eq('workspace_id', workspaceId)
       .eq('has_shipping', true)
-      .not('status', 'in', '(void,draft)');
-    if (error) throw error;
-    const orders = (invs ?? []) as any[];
+      .not('status', 'in', '(void,draft)')
+      .order('id').range(from, to));
     if (orders.length === 0) return [];
 
     const invoiceIds = orders.map((o) => o.id);
-    const companyIds = [...new Set(orders.map((o) => o.customer_company_id).filter(Boolean))];
-    const contactIds = [...new Set(orders.map((o) => o.customer_contact_id).filter(Boolean))];
+    const companyIds = [...new Set(orders.map((o) => o.customer_company_id).filter(Boolean))] as string[];
+    const contactIds = [...new Set(orders.map((o) => o.customer_contact_id).filter(Boolean))] as string[];
 
-    const [itemsRes, whRes, dnRes, companiesRes, contactsRes] = await Promise.all([
-      supabase.from('invoice_items').select('invoice_id, product_id, description, sku, unit, quantity').in('invoice_id', invoiceIds),
-      supabase.from('warehouse_items').select('id, name, sku, qty_on_hand, qty_reserved, product_id').eq('workspace_id', workspaceId),
-      supabase.from('delivery_notes').select('id, invoice_id, status, delivery_note_number, fiscal_mark').eq('workspace_id', workspaceId).eq('kind', 'dispatch').in('invoice_id', invoiceIds).neq('status', 'void'),
-      companyIds.length ? supabase.from('crm_companies').select('id, name').in('id', companyIds) : Promise.resolve({ data: [] as any[] }),
-      contactIds.length ? supabase.from('crm_contacts').select('id, name').in('id', contactIds) : Promise.resolve({ data: [] as any[] }),
+    // A failed read throws: an empty dispatch-note list would re-offer "Create note" (a second draft).
+    const [items, whRows, dnRows, companies, contacts] = await Promise.all([
+      inChunks<any>(invoiceIds, (c) => supabase.from('invoice_items').select('invoice_id, product_id, description, sku, unit, quantity').in('invoice_id', c)),
+      pageAll<any>((from, to) => supabase.from('warehouse_items').select('id, name, sku, qty_on_hand, qty_reserved, product_id').eq('workspace_id', workspaceId).order('id').range(from, to)),
+      inChunks<any>(invoiceIds, (c) => supabase.from('delivery_notes').select('id, invoice_id, status, delivery_note_number, fiscal_mark').eq('workspace_id', workspaceId).eq('kind', 'dispatch').in('invoice_id', c).neq('status', 'void')),
+      inChunks<any>(companyIds, (c) => supabase.from('crm_companies').select('id, name').in('id', c)),
+      inChunks<any>(contactIds, (c) => supabase.from('crm_contacts').select('id, name').in('id', c)),
     ]);
-    // A failed read is not an empty one: no dispatch notes would re-offer "Create note" (a second
-    // draft), and no stock rows would show every line as short.
-    for (const r of [itemsRes, whRes, dnRes]) if (r.error) throw r.error;
+    const itemsRes = { data: items };
+    const whRes = { data: whRows };
+    const dnRes = { data: dnRows };
+    const companiesRes = { data: companies };
+    const contactsRes = { data: contacts };
 
     const itemsByInvoice = new Map<string, any[]>();
     for (const it of (itemsRes.data ?? []) as any[]) {

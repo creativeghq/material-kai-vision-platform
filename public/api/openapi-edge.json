@@ -24645,7 +24645,7 @@
         ],
         "summary": "Stock / warehouse module - inventory, movements, counts, shipments and forecasting",
         "operationId": "post_stock_api",
-        "description": "Stock Management API. Promotes the warehouse/inventory feature (previously a Finance tab) into a first-class PAID ADD-ON, mirroring hr-api (#252). Gate order: authenticate -> userCanAccessWorkspace -> isModuleEnabled('stock') -> assertEntitled(ws,'stock'), then finance-manager RBAC on writes.\n\n**Actions** (`action` in the body):\n- `overview` — Dashboard snapshot for the workspace.\n- `valuation` — Stock valuation report.\n- `list-warehouses` — List warehouses.\n- `ensure-default-warehouse` — Create the default warehouse if none exists.\n- `create-warehouse` — Create a warehouse.\n- `list-items` — List stock items.\n- `list-low-stock` — Items at/below reorder point.\n- `create-item` — Create a stock item.\n- `update-item` — Update a stock item.\n- `delete-item` — Delete a stock item.\n- `adjust-stock` — Manual stock adjustment.\n- `transfer` — Transfer stock between warehouses.\n- `forecast` — Demand forecast.\n- `ai-forecast` — AI-assisted demand forecast.\n- `reorder` — Raise a reorder for a low-stock item.\n- `import-opening-stock` — Seed a warehouse with its opening quantities in one pass — the first-day-of-use import, distinct from an ordinary movement. → `{ok:boolean, imported:number, errors:[]}`\n- `list-movements` — Stock movement ledger.\n- `list-counts` — List stocktakes.\n- `get-count` — Read a stocktake.\n- `create-count` — Start a stocktake.\n- `update-count-line` — Set a counted quantity on a line.\n- `post-count` — Post the stocktake (applies variances).\n- `cancel-count` — Cancel a stocktake.\n- `shipment-list` — List inbound shipments.\n- `shipment-add` — Add a shipment.\n- `shipment-refresh` — Refresh shipment tracking.\n- `shipping-quotes-list` — List shipping quotes.\n- `shipping-quote` — Request a shipping quote.\n- `shipment-remove` — Remove a shipment.\n- `shipment-receive` — Receive a shipment into stock.\n- `list-pending` — Pending stock changes awaiting approval.\n- `approve-pending` — Approve a pending change.\n- `dismiss-pending` — Dismiss a pending change.\n\n📖 [docs/warehouse-and-billing.md](https://github.com/creativeghq/material-kai-vision-platform/blob/main/docs/warehouse-and-billing.md)",
+        "description": "Stock Management API. Promotes the warehouse/inventory feature (previously a Finance tab) into a first-class PAID ADD-ON, mirroring hr-api (#252). Gate order: authenticate -> userCanAccessWorkspace -> isModuleEnabled('stock') -> assertEntitled(ws,'stock'), then finance-manager RBAC on writes.\n\n**Actions** (`action` in the body):\n- `overview` — Dashboard snapshot for the workspace.\n- `valuation` — Stock valuation report.\n- `list-warehouses` — List warehouses.\n- `ensure-default-warehouse` — Create the default warehouse if none exists.\n- `create-warehouse` — Create a warehouse.\n- `list-items` — List stock items.\n- `list-low-stock` — Items at/below reorder point.\n- `create-item` — Create a stock item.\n- `update-item` — Update a stock item.\n- `delete-item` — Delete a stock item.\n- `adjust-stock` — Manual stock adjustment.\n- `transfer` — Transfer stock between warehouses.\n- `forecast` — Demand forecast.\n- `ai-forecast` — AI-assisted demand forecast.\n- `reorder` — Raise a reorder for a low-stock item.\n- `import-opening-stock` — Seed a warehouse with its opening quantities in one pass — the first-day-of-use import, distinct from an ordinary movement. → `{ok:boolean, imported:number, errors:[]}`\n- `list-movements` — Stock movement ledger.\n- `list-counts` — List stocktakes.\n- `get-count` — Read a stocktake.\n- `create-count` — Start a stocktake.\n- `update-count-line` — Set a counted quantity on a line.\n- `post-count` — Post the stocktake (applies variances).\n- `cancel-count` — Cancel a stocktake.\n- `shipment-list` — List inbound shipments.\n- `shipment-add` — Add a shipment.\n- `shipment-refresh` — Refresh shipment tracking.\n- `shipping-quotes-list` — List shipping quotes.\n- `shipping-quote` — Request a shipping quote.\n- `shipment-remove` — Remove a shipment.\n- `shipment-close` — Close a shipment once its goods are received line by line. Moves no stock.\n- `shipment-receive` — Receive the whole outstanding purchase order linked to a shipment into stock.\n- `list-pending` — Pending stock changes awaiting approval.\n- `approve-pending` — Approve a pending change.\n- `dismiss-pending` — Dismiss a pending change.\n\n📖 [docs/warehouse-and-billing.md](https://github.com/creativeghq/material-kai-vision-platform/blob/main/docs/warehouse-and-billing.md)",
         "security": [
           {
             "supabaseJwt": []
@@ -25170,9 +25170,24 @@
                       "action": {
                         "type": "string",
                         "enum": [
+                          "shipment-close"
+                        ],
+                        "description": "Close a shipment once its goods are received line by line. Moves no stock."
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
                           "shipment-receive"
                         ],
-                        "description": "Receive a shipment into stock."
+                        "description": "Receive the whole outstanding purchase order linked to a shipment into stock."
                       }
                     }
                   },

@@ -4673,6 +4673,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
           "shipping-quotes-list",
           "shipping-quote",
           "shipment-remove",
+          "shipment-close",
           "shipment-receive",
           "list-pending",
           "approve-pending",

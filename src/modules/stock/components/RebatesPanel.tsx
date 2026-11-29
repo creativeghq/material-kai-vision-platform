@@ -30,6 +30,9 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Per-agreement position failures, and whether the claims read failed — never shown as "nothing". */
+  const [positionErrors, setPositionErrors] = useState<Record<string, string>>({});
+  const [claimsFailed, setClaimsFailed] = useState(false);
 
   const load = useCallback(async () => {
     if (!workspaceId) return;
@@ -37,20 +40,22 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
     try {
       const [as, cs] = await Promise.all([
         rebateService.listAgreements(workspaceId),
-        rebateService.listClaims(workspaceId).catch(() => [] as RebateClaim[]),
+        rebateService.listClaims(workspaceId).then(
+          (c) => ({ ok: true as const, c }), () => ({ ok: false as const, c: [] as RebateClaim[] })),
       ]);
-      setAgreements(as); setClaims(cs); setFailed(false);
-      const entries = await Promise.all(as.map(async (a) => [
-        a.id,
-        await rebateService.position(a.id).catch(() => null),
-      ] as const));
+      setAgreements(as); setClaims(cs.c); setClaimsFailed(!cs.ok); setFailed(false);
+      const [entries, allBands] = await Promise.all([
+        Promise.all(as.map(async (a) => {
+          try { return [a.id, await rebateService.position(a.id), null] as const; }
+          catch (err) { return [a.id, null, (err as Error)?.message ?? 'unknown error'] as const; }
+        })),
+        rebateService.bandsForAgreements(as.map((a) => a.id)),
+      ]);
       const pos: Record<string, RebatePosition> = {};
-      for (const [id, p] of entries) if (p) pos[id] = p;
-      setPositions(pos);
-      const bandEntries = await Promise.all(as.map(async (a) => [
-        a.id, await rebateService.bandsFor(a.id).catch(() => [] as RebateBand[]),
-      ] as const));
-      setBands(Object.fromEntries(bandEntries));
+      const errs: Record<string, string> = {};
+      for (const [id, p, e] of entries) { if (p) pos[id] = p; if (e) errs[id] = e; }
+      setPositions(pos); setPositionErrors(errs);
+      setBands(allBands);
     } catch {
       setAgreements([]); setPositions({}); setFailed(true);
     } finally { setLoading(false); }
@@ -116,7 +121,8 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
           const p = positions[a.id];
           const next = (bands[a.id] ?? []).find((b) => b.threshold_from === p?.next_threshold);
           const worth = crossingIsWorth(p ?? null, next?.percent ?? null);
-          const claim = claims.find((c) => c.agreement_id === a.id);
+          // The claim for THIS period: an older period's claim must not stand in for the current one.
+          const claim = claims.find((c) => c.agreement_id === a.id && c.period_start === a.period_start && c.period_end === a.period_end);
           return (
             <div key={a.id} className="space-y-1 rounded-md border border-hairline p-2 text-xs">
               <div className="flex flex-wrap items-center gap-2">
@@ -125,13 +131,19 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
                 <span className="text-muted-foreground tabular-nums">
                   {a.period_start} → {a.period_end}
                 </span>
-                {a.is_retrospective && <Badge variant="info">retrospective</Badge>}
+                {a.is_retrospective && <Badge variant="info">Retrospective</Badge>}
                 {claim && (
                   <Badge variant={rebateIsBanked(claim.status) ? 'success' : 'warning'}>
                     {CLAIM_LABEL[claim.status]}
                   </Badge>
                 )}
               </div>
+              {positionErrors[a.id] && (
+                <p className="text-destructive">The accrual could not be read ({positionErrors[a.id]}) — not a statement that nothing has accrued.</p>
+              )}
+              {claimsFailed && (
+                <p className="text-[11px] text-amber-700 dark:text-amber-400">Claims could not be read, so whether this period is already claimed is unknown.</p>
+              )}
               {p && (
                 <p className={rebateNeedsAttention(p) ? 'text-destructive' : 'text-muted-foreground'}>
                   {p.reason}

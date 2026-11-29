@@ -204,12 +204,19 @@ export const warehouseService = {
   },
 
   // ── Items ───────────────────────────────────────────────────────────────
+  /** Every active item, paged: one request stops at the server's row cap and the rest vanish. */
   async listItems(workspaceId: string, warehouseId?: string): Promise<WarehouseItem[]> {
-    let q = supabase.from('warehouse_items').select('*').eq('workspace_id', workspaceId);
-    if (warehouseId) q = q.eq('warehouse_id', warehouseId);
-    const { data, error } = await q.order('name');
-    if (error) throw error;
-    return (data ?? []) as WarehouseItem[];
+    const PAGE = 1000;
+    const out: WarehouseItem[] = [];
+    for (let from = 0; ; from += PAGE) {
+      let q = supabase.from('warehouse_items').select('*').eq('workspace_id', workspaceId).eq('is_active', true);
+      if (warehouseId) q = q.eq('warehouse_id', warehouseId);
+      const { data, error } = await q.order('name').order('id').range(from, from + PAGE - 1);
+      if (error) throw error;
+      out.push(...((data ?? []) as WarehouseItem[]));
+      if ((data ?? []).length < PAGE) break;
+    }
+    return out;
   },
 
   /**

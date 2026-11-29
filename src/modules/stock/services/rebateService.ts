@@ -60,14 +60,16 @@ export const rebateService = {
     return (data ?? []) as RebateAgreement[];
   },
 
-  async bandsFor(agreementId: string): Promise<RebateBand[]> {
-    const { data, error } = await supabase
-      .from('supplier_rebate_bands')
-      .select('*')
-      .eq('agreement_id', agreementId)
-      .order('threshold_from');
-    if (error) throw error;
-    return (data ?? []) as RebateBand[];
+  /** Bands for many agreements in one round trip (chunked), keyed by agreement. */
+  async bandsForAgreements(agreementIds: string[]): Promise<Record<string, RebateBand[]>> {
+    const out: Record<string, RebateBand[]> = Object.fromEntries(agreementIds.map((id) => [id, [] as RebateBand[]]));
+    for (let i = 0; i < agreementIds.length; i += 150) {
+      const { data, error } = await supabase.from('supplier_rebate_bands').select('*')
+        .in('agreement_id', agreementIds.slice(i, i + 150)).order('threshold_from');
+      if (error) throw error;
+      for (const b of (data ?? []) as RebateBand[]) (out[b.agreement_id] ??= []).push(b);
+    }
+    return out;
   },
 
   /** The accrual to date, including the retrospective uplift when a band is crossed. */

@@ -292,8 +292,7 @@ export const stockService = {
   refreshShipment: (ws: string, shipment_id: string) =>
     call<{ shipment: InboundShipment }>('shipment-refresh', ws, { shipment_id }).then((r) => r.shipment),
   removeShipment: (ws: string, shipment_id: string) => call<{ ok: true }>('shipment-remove', ws, { shipment_id }),
-  receiveShipment: (ws: string, shipment_id: string) =>
-    call<{ received: unknown; shipment_closed?: boolean; close_error?: string }>('shipment-receive', ws, { shipment_id }),
+  closeShipment: (ws: string, shipment_id: string) => call<{ ok: true }>('shipment-close', ws, { shipment_id }),
 
   // ── Shipping BYOK credentials (per-workspace; the tenant's own ShipsGo key) ──
   async getShippingStatus(ws: string): Promise<ShippingCredsStatus> {

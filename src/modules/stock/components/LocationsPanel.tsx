@@ -21,6 +21,7 @@ import {
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { warehouseService } from '@/services/warehouseService';
 import {
   locationService, LOCATION_KIND_LABEL, putawayDirects, putawayIsScannable,
   type WarehouseLocation, type PutawayRule, type LocationKind, type PutawaySuggestion,
@@ -45,19 +46,21 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
     if (!workspaceId) return;
     setLoading(true);
     try {
-      const [ls, rs, { data: whs }] = await Promise.all([
+      const [ls, rs, whRes, wis] = await Promise.all([
         locationService.list(workspaceId),
-        locationService.rules(workspaceId).catch(() => [] as PutawayRule[]),
+        locationService.rules(workspaceId),
         supabase.from('warehouses').select('id, name').eq('workspace_id', workspaceId),
+        warehouseService.listItems(workspaceId),
       ]);
+      if (whRes.error) throw whRes.error;
+      const whs = (whRes.data ?? []) as { id: string; name: string }[];
       setLocations(ls); setRules(rs);
-      setWarehouses((whs ?? []) as { id: string; name: string }[]);
-      const { data: wis } = await supabase
-        .from('warehouse_items')
-        .select('id, name')
-        .eq('workspace_id', workspaceId)
-        .limit(200);
-      setItems((wis ?? []) as { id: string; name: string }[]);
+      setWarehouses(whs);
+      const whName = new Map(whs.map((w) => [w.id, w.name]));
+      setItems(wis.map((i) => ({
+        id: i.id,
+        name: [i.name, i.sku ? `(${i.sku})` : '', whs.length > 1 ? `· ${whName.get(i.warehouse_id ?? '') ?? ''}` : ''].filter(Boolean).join(' '),
+      })));
       setFailed(false);
     } catch {
       setLocations([]); setRules([]); setFailed(true);
