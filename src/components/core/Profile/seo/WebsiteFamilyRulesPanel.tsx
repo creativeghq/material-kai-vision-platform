@@ -184,9 +184,9 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
                     {d.source !== 'owner' && <Badge variant="neutral">{d.source === 'imported' ? 'Imported' : 'Suggested'}</Badge>}
                     {count != null && <Badge variant={count ? 'info' : 'warning'}>{count.toLocaleString()} pages</Badge>}
                     <div className="flex gap-1">
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${d.name || 'family'} up`}><ArrowUp className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => move(i, 1)} disabled={i === drafts.length - 1} aria-label={`Move ${d.name || 'family'} down`}><ArrowDown className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => remove(d.key)} aria-label={`Delete ${d.name || 'family'}`}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                      <Button size="icon" variant="ghost" className="h-9 w-9" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${d.name || 'family'} up`}><ArrowUp className="h-4 w-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-9 w-9" onClick={() => move(i, 1)} disabled={i === drafts.length - 1} aria-label={`Move ${d.name || 'family'} down`}><ArrowDown className="h-4 w-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-9 w-9" onClick={() => remove(d.key)} aria-label={`Delete ${d.name || 'family'}`}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                     </div>
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
