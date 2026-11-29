@@ -22,7 +22,7 @@ const STATE: Record<IssuedElsewhereState, { label: string; variant: 'success' | 
 
 interface CustomerGap { vat: string; name: string | null; country: string; docs: number; net: number }
 
-export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported: () => void }> = ({ workspaceId, onImported }) => {
+export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: () => void }> = ({ workspaceId, onImported }) => {
   const { toast } = useToast();
   const [docs, setDocs] = useState<IssuedElsewhereDoc[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -67,7 +67,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported: (
         variant: r.skipped.length ? 'destructive' : undefined,
       });
       load();
-      onImported();
+      onImported?.();
     } catch (e) {
       toast({ title: 'Import failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
     } finally {

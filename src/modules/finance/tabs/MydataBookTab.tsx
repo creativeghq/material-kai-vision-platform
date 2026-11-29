@@ -14,7 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate, toLocalISODate, todayLocalISO } from '@/utils/datetime';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
-import { BookVsLedgerDialog } from '@/modules/finance/components/BookVsLedgerDialog';
+import { BookVsLedgerView } from '@/modules/finance/components/BookVsLedgerView';
+import { IssuedElsewherePanel } from '@/modules/finance/components/IssuedElsewherePanel';
 import {
   hasFigures,
   mydataBookService,
@@ -55,6 +56,7 @@ const ENTITY_KIND_LABEL: Record<EntityEntryRow['kind'], string> = {
 };
 
 type Period = 'this_year' | 'last_year' | 'last_quarter' | 'custom';
+type BookView = 'summary' | 'documents' | 'compare' | 'elsewhere';
 
 function rangeForPeriod(p: Period): { from: string; to: string } {
   const today = new Date();
@@ -97,7 +99,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
   const [sync, setSync] = useState<BookSyncState | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [view, setView] = useState<'summary' | 'documents'>('summary');
+  const [view, setView] = useState<BookView>('summary');
   const [reloadToken, setReloadToken] = useState(0);
 
   const range = period === 'custom' ? { from: customFrom, to: customTo } : rangeForPeriod(period);
@@ -282,7 +284,6 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
                 />
               </>
             )}
-            {workspaceId && <BookVsLedgerDialog workspaceId={workspaceId} from={range.from} to={range.to} />}
             <Button size="sm" variant="secondary" onClick={refresh} disabled={refreshing || loading}>
               {refreshing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
               Refresh from AADE
@@ -294,14 +295,28 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
       <HubTabNav
         aria-label="Book view"
         activeId={view}
-        onSelect={(id) => setView(id as 'summary' | 'documents')}
+        onSelect={(id) => setView(id as BookView)}
         items={[
           { id: 'summary', label: 'Monthly Summary' },
           { id: 'documents', label: 'Income–Expense Book' },
+          { id: 'compare', label: 'Compare With Ledger' },
+          { id: 'elsewhere', label: 'Documents Issued Elsewhere' },
         ]}
       />
 
-      {view === 'documents' ? (
+      {view === 'compare' && workspaceId ? (
+        <BookVsLedgerView workspaceId={workspaceId} from={range.from} to={range.to} />
+      ) : view === 'elsewhere' && workspaceId ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Documents Issued Elsewhere</CardTitle>
+            <CardDescription>Filed with AADE under your ΑΦΜ from another program, and not yet in the platform.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <IssuedElsewherePanel workspaceId={workspaceId} />
+          </CardContent>
+        </Card>
+      ) : view === 'documents' ? (
         <IncomeExpenseBook
           workspaceId={workspaceId}
           from={range.from}
