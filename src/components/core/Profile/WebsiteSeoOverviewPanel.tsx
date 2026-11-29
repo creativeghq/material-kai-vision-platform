@@ -4,6 +4,7 @@ import { AlertTriangle, Gauge, Globe, Link2, Loader2, RefreshCw, Search, Trendin
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubStatGrid } from '@/components/core/hub/HubStatTile';
+import { FamiliesOverviewCard } from './seo/WebsiteFamiliesPanel';
 import { useToast } from '@/hooks/use-toast';
 import {
   userWebsitesService,
@@ -174,6 +175,7 @@ export const WebsiteSeoOverviewPanel: React.FC<{
     <div className="space-y-4">
       {onOpenTab && <WebsiteSetupChecklist websiteId={website.id} onOpenTab={onOpenTab} />}
       <WebsiteOpportunitiesCard websiteId={website.id} onOpenTab={onOpenTab} />
+      {onOpenTab && <FamiliesOverviewCard websiteId={website.id} onOpen={(v) => onOpenTab(`families/${v}`)} />}
       {/* ── Search presence ─────────────────────────────────────────────── */}
       <Card className="dashboard-card">
         <CardHeader className="flex flex-row items-start justify-between gap-3">

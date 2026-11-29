@@ -5,7 +5,8 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
-import { HubEmptyState, HubSegmented } from '@/components/core/hub';
+import { HubEmptyState, HubSegmented, HubStatGrid, HubStatTile } from '@/components/core/hub';
+import type { HubStatDelta } from '@/components/core/hub';
 import { formatDate } from '@/utils/datetime';
 import { safeHref } from '@/utils/safeUrl';
 import {
@@ -16,6 +17,7 @@ import {
   type FamilyRow,
 } from '@/services/seo/pageFamiliesService';
 import { compact } from './seoMetrics';
+import { Sparkline } from './Sparkline';
 
 const DASH = '—';
 const n = (v: number | null | undefined) => (v == null ? DASH : compact(Number(v)));
@@ -56,6 +58,46 @@ function SourceStrip({ report }: { report: FamilyReport }) {
   );
 }
 
+function deltaOf(now: number, prev: number, caption: string): HubStatDelta | undefined {
+  if (!prev) return undefined;
+  const d = (now - prev) / prev;
+  return {
+    value: `${d > 0 ? '+' : ''}${Math.round(d * 100)}%`,
+    direction: Math.abs(d) < 0.005 ? 'flat' : d > 0 ? 'up' : 'down',
+    caption,
+  };
+}
+
+/** The headline row: the figures a weekly reader looks at first. */
+export function FamilyHeadline({ report }: { report: FamilyReport }) {
+  const t = report.totals;
+  if (!t) return null;
+  const searchOk = report.sources.search.status === 'ok';
+  const leadsOk = report.sources.leads.status === 'ok' || report.sources.leads.status === 'no_data';
+  const vs = `vs previous ${report.period.days} days`;
+  const searchNote = searchOk ? undefined : sourceStatusNote(report.sources.search.status);
+  return (
+    <HubStatGrid>
+      <HubStatTile label="Pages Shown in Google" value={searchOk ? compact(t.pages_shown) : DASH}
+        note={searchOk ? (t.pages ? `${Math.round((Math.min(t.pages_shown, t.pages) / t.pages) * 100)}% of ${compact(t.pages)} live pages` : undefined) : searchNote} />
+      <HubStatTile label="Clicks" value={searchOk ? compact(t.clicks) : DASH} delta={searchOk ? deltaOf(t.clicks, t.clicks_prev, vs) : undefined} note={searchNote} />
+      <HubStatTile label="Impressions" value={searchOk ? compact(t.impressions) : DASH} delta={searchOk ? deltaOf(t.impressions, t.impressions_prev, vs) : undefined} note={searchNote} />
+      <HubStatTile label="Leads" value={leadsOk ? compact(t.leads) : DASH}
+        note={leadsOk ? 'GA4 key events, by landing page' : sourceStatusNote(report.sources.leads.status)} />
+      <HubStatTile label="Pages to Retitle" value={searchOk ? compact(t.title_candidates) : DASH}
+        note={searchOk ? 'Top 10 in Google, rarely clicked' : searchNote} />
+      <HubStatTile label="Image Impressions" value={report.sources.images.status === 'ok' ? compact(t.image_impressions) : DASH}
+        note={report.sources.images.status === 'ok' ? 'Google Images' : sourceStatusNote(report.sources.images.status)} />
+    </HubStatGrid>
+  );
+}
+
+function Trend({ f }: { f: FamilyRow }) {
+  const pts = (f.weekly ?? []).map((w) => Number(w.clicks));
+  if (pts.length < 2 || pts.every((v) => v === 0)) return <span className="text-muted-foreground">{DASH}</span>;
+  return <Sparkline points={pts} ariaLabel={`${f.name}: weekly clicks, last ${pts.length} weeks`} className="ml-auto h-6 w-20" />;
+}
+
 /** The families report as stored in a report run or read live — one renderer for both. */
 export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport; onOpenRules?: () => void }) {
   const searchOk = report.sources.search.status === 'ok';
@@ -78,6 +120,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
 
   return (
     <div className="space-y-4">
+      <FamilyHeadline report={report} />
       <SourceStrip report={report} />
       {report.sources.leads.status === 'collector_failed' && report.sources.leads.note && (
         <p className="flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300">
@@ -102,6 +145,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
                 <TableHead className="text-right">Shown in Google</TableHead>
                 <TableHead className="text-right">Clicked</TableHead>
                 <TableHead className="text-right">Clicks</TableHead>
+                <TableHead className="text-right">Weekly Clicks</TableHead>
                 <TableHead className="text-right">Impressions</TableHead>
                 <TableHead className="text-right">Avg Position</TableHead>
                 <TableHead className="text-right">Top-10 Click Rate</TableHead>
@@ -120,6 +164,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{searchOk ? n(f.pages_clicked) : DASH}</TableCell>
                   <TableCell className="text-right tabular-nums">{searchOk ? <>{n(f.clicks)}<Delta now={f.clicks} prev={f.clicks_prev} /></> : DASH}</TableCell>
+                  <TableCell className="text-right">{searchOk ? <Trend f={f} /> : DASH}</TableCell>
                   <TableCell className="text-right tabular-nums">{searchOk ? <>{n(f.impressions)}<Delta now={f.impressions} prev={f.impressions_prev} /></> : DASH}</TableCell>
                   <TableCell className="text-right tabular-nums">{searchOk && f.position != null ? f.position.toFixed(1) : DASH}</TableCell>
                   <TableCell className="text-right tabular-nums">{searchOk && f.top10_pages > 0 ? pct(f.top10_ctr) : DASH}</TableCell>
@@ -247,6 +292,67 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
     </div>
   );
 }
+
+/** Website → Overview: the families at a glance, opening the full report. */
+export const FamiliesOverviewCard: React.FC<{ websiteId: string; onOpen: (view: 'report' | 'rules') => void }> = ({ websiteId, onOpen }) => {
+  const [report, setReport] = useState<FamilyReport | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    pageFamiliesService.report(websiteId, 28).then((r) => { if (live) setReport(r); }).catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [websiteId]);
+  if (failed || !report) return null;
+  const searchOk = report.sources.search.status === 'ok';
+  const top = [...report.families].filter((f) => f.name !== 'Other')
+    .sort((a, b) => b.clicks - a.clicks || b.impressions - a.impressions || b.pages - a.pages).slice(0, 6);
+  return (
+    <Card className="dashboard-card">
+      <CardHeader className="flex flex-row items-start justify-between gap-3">
+        <div>
+          <CardTitle className="flex items-center gap-2 text-base"><Layers className="h-4 w-4 text-primary" /> Page Families</CardTitle>
+          <CardDescription>
+            {report.has_families
+              ? `Last ${report.period.days} days of Google search per family${searchOk ? '' : ` · ${sourceStatusNote(report.sources.search.status)}`}`
+              : "Group the site's pages to read search, indexing and leads per product type or section."}
+          </CardDescription>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => onOpen(report.has_families ? 'report' : 'rules')}>
+          {report.has_families ? 'Open report' : 'Set up families'}
+        </Button>
+      </CardHeader>
+      {report.has_families && (
+        <CardContent className="space-y-4">
+          <FamilyHeadline report={report} />
+          {searchOk && top.length > 0 && (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Family</TableHead>
+                  <TableHead className="text-right">Clicks</TableHead>
+                  <TableHead className="text-right">Weekly Clicks</TableHead>
+                  <TableHead className="text-right">Shown in Google</TableHead>
+                  <TableHead className="text-right">Leads</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {top.map((f) => (
+                  <TableRow key={f.name}>
+                    <TableCell className="font-medium">{f.name}</TableCell>
+                    <TableCell className="text-right tabular-nums">{n(f.clicks)}<Delta now={f.clicks} prev={f.clicks_prev} /></TableCell>
+                    <TableCell className="text-right"><Trend f={f} /></TableCell>
+                    <TableCell className="text-right tabular-nums">{n(f.pages_shown)}<span className="ml-1 text-[11px] text-muted-foreground">of {n(f.pages)}</span></TableCell>
+                    <TableCell className="text-right tabular-nums">{report.sources.leads.status === 'ok' || report.sources.leads.status === 'no_data' ? n(f.leads) : DASH}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      )}
+    </Card>
+  );
+};
 
 const WINDOWS = [{ value: '28', label: '28 days' }, { value: '90', label: '90 days' }] as const;
 type WindowDays = typeof WINDOWS[number]['value'];

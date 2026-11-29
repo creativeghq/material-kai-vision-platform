@@ -46,6 +46,20 @@ export interface FamilyRow {
   leads: number;
   leads_by_source: Record<string, number>;
   leads_by_event: Record<string, number>;
+  /** Eight 7-day buckets ending on the report's last day, oldest first. */
+  weekly: { week_end: string; clicks: number; impressions: number }[];
+}
+
+export interface FamilyTotals {
+  pages: number;
+  pages_shown: number;
+  clicks: number;
+  clicks_prev: number;
+  impressions: number;
+  impressions_prev: number;
+  title_candidates: number;
+  image_impressions: number;
+  leads: number;
 }
 
 export interface TitleCandidate {
@@ -68,6 +82,8 @@ export interface FamilyReport {
     leads: { status: FamilySourceStatus; note: string | null; period: { start: string; end: string } | null };
   };
   has_families: boolean;
+  /** Absent on a report stored before totals existed. */
+  totals?: FamilyTotals;
   families: FamilyRow[];
   title_candidates: TitleCandidate[];
 }
