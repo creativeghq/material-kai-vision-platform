@@ -17,6 +17,7 @@ import {
   type PageFamilyRule,
 } from '@/services/seo/pageFamiliesService';
 import { WebsiteLeadEventsCard } from './WebsiteLeadEventsCard';
+import { PageCheckCard } from './PageCheckCard';
 
 const lines = (s: string) => s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
@@ -230,12 +231,14 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
         </div>
       )}
 
+      <PageCheckCard websiteId={websiteId} onChecked={() => { void pageFamiliesService.facts(websiteId).then(setFacts).catch(() => undefined); }} />
+
       {facts && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">What the Site's Pages Declare</CardTitle>
             <CardDescription>
-              Read from {facts.typed_pages.toLocaleString()} of {facts.live_pages.toLocaleString()} live pages so far (the free page check reads the rest over the coming days).
+              Read from {facts.typed_pages.toLocaleString()} of {facts.live_pages.toLocaleString()} live pages — run the page check above to read the rest.
               Use these names in Page Types and Listed in Sitemap.
             </CardDescription>
           </CardHeader>

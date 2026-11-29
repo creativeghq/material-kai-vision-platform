@@ -336,8 +336,18 @@ Deno.serve(withApiLogging('seo-site-audit', async (req: Request) => {
     const { error: pruneErr } = await supabase.from('website_health_audits')
       .delete().lt('created_at', new Date(Date.now() - 180 * 86400000).toISOString());
     if (pruneErr) console.error('[seo-site-audit] retention sweep failed:', pruneErr.message);
+    // The page check and page crawl the owners scheduled ride this same daily run; they act only on a schedule someone set.
+    const collectors = await fetch(`${SUPABASE_URL}/functions/v1/crawl-user-website`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json', Authorization: `Bearer ${SERVICE_KEY}`,
+        'x-cron-secret': Deno.env.get('CRON_SECRET') || '',
+      },
+      body: JSON.stringify({ action: 'cron-collectors' }),
+      signal: AbortSignal.timeout(130_000),
+    }).then((r) => r.status).catch((e) => String(e));
     return json({
-      ok: notReached.length === 0, audited: ok, failed,
+      ok: notReached.length === 0, audited: ok, failed, page_collectors: collectors,
       not_reached: notReached.length, not_reached_website_ids: notReached, retention_error: pruneErr?.message ?? null,
     });
   }

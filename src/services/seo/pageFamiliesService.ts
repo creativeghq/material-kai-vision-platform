@@ -113,6 +113,23 @@ export interface PageFacts {
   sitemaps: { sitemap: string; pages: number }[];
 }
 
+export interface PageCheckState {
+  listed: number;
+  checked: number;
+  live: number;
+  redirected: number;
+  gone: number;
+  unreachable: number;
+  typed: number;
+  last_checked_at: string | null;
+}
+
+export interface PageCheckRun {
+  checked: number;
+  remaining: number | null;
+  since: string;
+}
+
 export interface LeadEventCandidate {
   event_name: string;
   event_count: number;
@@ -143,6 +160,16 @@ export const pageFamiliesService = {
     rpc<number>('save_website_page_families', { p_website_id: websiteId, p_families: toDraft(rules) }),
   facts: (websiteId: string) => rpc<PageFacts>('get_website_page_facts', { p_website_id: websiteId }),
   leadEvents: (websiteId: string) => rpc<LeadEventsState>('get_website_lead_events', { p_website_id: websiteId }),
+  pageCheck: (websiteId: string) => rpc<PageCheckState>('get_website_page_check', { p_website_id: websiteId }),
+  /** One batch of the check; `since` is when the pass started, so a page checked in this pass is not read twice. */
+  runPageCheck: async (websiteId: string, since: string): Promise<PageCheckRun> => {
+    const { data, error } = await supabase.functions.invoke('crawl-user-website', {
+      body: { website_id: websiteId, action: 'page_check', since },
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.data?.error || data?.error || 'Page check failed');
+    return { checked: Number(data.data?.checked ?? 0), remaining: data.data?.remaining ?? null, since: data.data?.since ?? since };
+  },
   setLeadEvents: (websiteId: string, events: string[]) =>
     rpc<number>('set_website_lead_events', { p_website_id: websiteId, p_events: events }),
 };

@@ -1,4 +1,4 @@
-export const COLLECTORS = ['rank_tracking', 'domain_tracking', 'site_audit', 'page_crawl', 'ai_visibility'] as const;
+export const COLLECTORS = ['rank_tracking', 'domain_tracking', 'site_audit', 'page_crawl', 'ai_visibility', 'page_check'] as const;
 export type CollectorKind = typeof COLLECTORS[number];
 
 export const CADENCES = ['off', 'daily', 'weekly', 'monthly'] as const;
@@ -11,7 +11,11 @@ export const COLLECTOR_CADENCES: Record<CollectorKind, readonly CollectorCadence
   site_audit: ['off', 'weekly', 'monthly'],
   page_crawl: ['off', 'daily', 'weekly'],
   ai_visibility: ['off', 'weekly', 'monthly'],
+  page_check: ['off', 'weekly', 'monthly'],
 };
+
+/** Pages one page-check run reads; a scheduled check runs once a day while pages are due. */
+export const PAGE_CHECK_PAGES_PER_RUN = 250;
 
 export const RUNS_PER_MONTH: Record<CollectorCadence, number> = { off: 0, daily: 30, weekly: 4.3, monthly: 1 };
 

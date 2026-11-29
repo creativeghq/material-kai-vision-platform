@@ -200,7 +200,6 @@ function livenessOf(url: string, f: Pick<GuardedFetch, 'firstStatus' | 'finalUrl
 }
 
 const LIVENESS_CONCURRENCY = 6;
-const LIVENESS_PER_RUN = 200;
 const LIVENESS_BUDGET_MS = 30_000;
 const PROBE_MAX_BYTES = 2 * 1024 * 1024;
 /** Reading and parsing bodies is CPU-bound; 1,000 per run hit the edge compute limit. */
@@ -208,8 +207,10 @@ const LIVENESS_MAX_PER_RUN = 250;
 const LIVENESS_WRITE_BATCH = 25;
 
 /** Free status check of listed URLs, oldest check first: no body read, no Firecrawl, no charge. */
-async function probeLiveness(supabase: DbClient, websiteId: string, limit = LIVENESS_PER_RUN, budgetMs = LIVENESS_BUDGET_MS) {
-  const { data, error } = await supabase.rpc('get_page_liveness_queue', { p_website_id: websiteId, p_limit: limit });
+async function probeLiveness(
+  supabase: DbClient, websiteId: string, limit = LIVENESS_MAX_PER_RUN, budgetMs = LIVENESS_BUDGET_MS, since: string | null = null,
+) {
+  const { data, error } = await supabase.rpc('get_page_liveness_queue', { p_website_id: websiteId, p_limit: limit, p_since: since });
   if (error) return { checked: 0, error: `liveness queue unavailable: ${error.message}` };
   const urls = ((data ?? []) as { page_url: string }[]).map((r) => r.page_url).slice(0, LIVENESS_MAX_PER_RUN);
   const deadline = Date.now() + budgetMs;
@@ -1103,22 +1104,37 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
   let body: any;
   try { body = await req.json(); } catch { body = {}; }
 
-  if (body?.action === 'cron-liveness') {
+  // Scheduled collectors the OWNER turned on (Website -> Reports -> Schedules); nothing else runs here.
+  if (body?.action === 'cron-collectors') {
     if (!isCron) return jsonResponse({ success: false, error: 'Unauthorized' }, 401);
-    const { data: sites, error: sitesErr } = await supabase.from('user_websites').select('id').eq('is_active', true);
-    if (sitesErr) return jsonResponse({ success: false, error: sitesErr.message }, 500);
-    const perSite = Math.max(Math.floor(100_000 / Math.max(sites?.length ?? 1, 1)), 10_000);
-    const report: Record<string, unknown> = {};
     const stopAt = Date.now() + 110_000;
-    const only = typeof body.website_id === 'string' ? body.website_id : null;
-    const limit = Math.min(Math.max(Number(body.limit) || LIVENESS_PER_RUN, 1), LIVENESS_MAX_PER_RUN);
-    for (const s of (sites ?? []) as { id: string }[]) {
-      if (only && s.id !== only) continue;
-      const budget = only ? 100_000 : perSite;
-      if (Date.now() + budget > stopAt + 5_000) { report[s.id] = { checked: 0, deferred: true }; continue; }
-      report[s.id] = await probeLiveness(supabase, s.id, limit, budget);
+    const report: Record<string, unknown> = {};
+    const { data: checks, error: checksErr } = await supabase.rpc('website_collectors_due', { p_collector: 'page_check', p_limit: 20 });
+    if (checksErr) return jsonResponse({ success: false, error: checksErr.message }, 500);
+    for (const d of (checks ?? []) as { website_id: string; cadence: string }[]) {
+      if (Date.now() > stopAt - 40_000) { report[`page_check:${d.website_id}`] = { deferred: true }; continue; }
+      const since = new Date(Date.now() - (d.cadence === 'monthly' ? 30 : 7) * 86400000).toISOString();
+      const r = await probeLiveness(supabase, d.website_id, LIVENESS_MAX_PER_RUN, 40_000, since);
+      const { data: left } = await supabase.rpc('count_page_liveness_due', { p_website_id: d.website_id, p_since: since });
+      if (!('error' in r) && Number(left ?? 1) === 0) {
+        await supabase.rpc('mark_collector_run', { p_website_id: d.website_id, p_collector: 'page_check' });
+      }
+      report[`page_check:${d.website_id}`] = { ...r, remaining: left };
     }
-    return jsonResponse({ success: true, mode: 'liveness', data: report });
+    const { data: crawls, error: crawlsErr } = await supabase.rpc('website_collectors_due', { p_collector: 'page_crawl', p_limit: 10 });
+    if (crawlsErr) return jsonResponse({ success: false, error: crawlsErr.message, data: report }, 500);
+    for (const d of (crawls ?? []) as { website_id: string; payer_user_id: string | null }[]) {
+      if (Date.now() > stopAt) { report[`page_crawl:${d.website_id}`] = { deferred: true }; continue; }
+      // The scheduled-crawl path: bills the payer the schedule names and records the run itself.
+      const res = await fetch(`${supabaseUrl}/functions/v1/crawl-user-website`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${supabaseServiceKey}`, 'x-cron-secret': CRON_SECRET() },
+        body: JSON.stringify({ website_id: d.website_id, payer_user_id: d.payer_user_id }),
+        signal: AbortSignal.timeout(150_000),
+      }).catch((e) => ({ ok: false, status: 0, statusText: String(e) } as const));
+      report[`page_crawl:${d.website_id}`] = { status: res.status };
+    }
+    return jsonResponse({ success: true, mode: 'collectors', data: report });
   }
 
   if (!body?.website_id) {
@@ -1142,6 +1158,16 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
     return jsonResponse({ success: false, error: 'Website not found' }, 404);
   }
   if (!website.is_active) return jsonResponse({ success: false, error: 'Website is inactive' }, 400);
+
+  // Website -> Check pages: one batch now; the page asks again until nothing is left.
+  if (body.action === 'page_check') {
+    if (!userId) return jsonResponse({ success: false, error: 'A page check needs a signed-in caller' }, 400);
+    const asked = typeof body.since === 'string' && !Number.isNaN(Date.parse(body.since)) ? new Date(body.since) : new Date();
+    const since = new Date(Math.min(asked.getTime(), Date.now())).toISOString();
+    const r = await probeLiveness(supabase, website.id, LIVENESS_MAX_PER_RUN, 90_000, since);
+    const { data: left, error: leftErr } = await supabase.rpc('count_page_liveness_due', { p_website_id: website.id, p_since: since });
+    return jsonResponse({ success: !('error' in r), mode: 'page_check', data: { ...r, since, remaining: leftErr ? null : left } });
+  }
 
   if (body.backfill_specs === true) {
     return jsonResponse({ success: true, mode: 'backfill_specs', data: await backfillSpecs(supabase, website, body) });

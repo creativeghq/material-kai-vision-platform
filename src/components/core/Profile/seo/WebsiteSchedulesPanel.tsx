@@ -21,6 +21,7 @@ const LABEL: Record<CollectorKind, { name: string; what: string }> = {
   site_audit: { name: 'Homepage audit', what: 'On-page checks of the homepage' },
   page_crawl: { name: 'Page crawl', what: 'Reads the pages Google shows and the ones not read yet' },
   ai_visibility: { name: 'AI Visibility', what: 'How often AI assistants mention and cite the site' },
+  page_check: { name: 'Page check', what: 'Whether each page still answers, redirects or is gone, and what it declares itself to be' },
 };
 const CADENCE_LABEL: Record<CollectorCadence, string> = { off: 'Off', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' };
 

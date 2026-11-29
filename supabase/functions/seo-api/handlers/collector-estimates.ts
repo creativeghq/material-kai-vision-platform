@@ -5,7 +5,7 @@ import { jsonResponse } from '../../_shared/http.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate, userHasWorkspaceCapability } from '../../_shared/auth.ts';
 import { ceilingCreditsFor } from '../../_shared/tools/dataforseo-spend-gate.ts';
-import { COLLECTOR_CADENCES, RANK_SERP_CALLS_PER_KEYWORD_MAX } from '../../_shared/seo/collectorSchedules.generated.ts';
+import { COLLECTOR_CADENCES, PAGE_CHECK_PAGES_PER_RUN, RANK_SERP_CALLS_PER_KEYWORD_MAX } from '../../_shared/seo/collectorSchedules.generated.ts';
 import type { DbClient } from '../../_shared/supabase-client.ts';
 import { RANK_SERP_DEPTH, RANK_SERP_POISON_CHECK } from '../../_shared/seo/serp-price.ts';
 import { aiVisibilityRunCalls } from './llm-mentions.ts';
@@ -70,7 +70,7 @@ export async function handleCollectorEstimates(req: Request, body: any): Promise
     : {
       per_run_max_credits: perPage * CRAWL_PAGES_PER_RUN,
       backlog_max_credits: unreadRes.error ? null : perPage * (unreadRes.count ?? 0),
-      basis: `up to ${CRAWL_PAGES_PER_RUN} pages a run, ${perPage} credit each; while unread pages are queued it also reads them hourly, and pages not reached are refunded`,
+      basis: `up to ${CRAWL_PAGES_PER_RUN} pages a run, ${perPage} credit each; pages not reached are refunded`,
     };
 
   const ai = await aiVisibilityRunCalls(supabase, websiteId)
@@ -91,6 +91,11 @@ export async function handleCollectorEstimates(req: Request, body: any): Promise
         { collector: 'site_audit', cadences: COLLECTOR_CADENCES.site_audit, ...audit },
         { collector: 'page_crawl', cadences: COLLECTOR_CADENCES.page_crawl, ...crawl },
         { collector: 'ai_visibility', cadences: COLLECTOR_CADENCES.ai_visibility, ...ai },
+        {
+          collector: 'page_check', cadences: COLLECTOR_CADENCES.page_check,
+          per_run_max_credits: 0, backlog_max_credits: 0,
+          basis: `no credits — reads up to ${PAGE_CHECK_PAGES_PER_RUN} of the site's own pages a day, straight from the site, until every page has been checked once in the period`,
+        },
       ],
     },
   });

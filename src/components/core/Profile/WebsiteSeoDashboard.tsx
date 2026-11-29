@@ -22,6 +22,7 @@ import { WebsiteCrawlPanel } from '@/components/core/Profile/WebsiteCrawlPanel';
 import { WebsitePagesPanel } from '@/components/core/Profile/seo/WebsitePagesPanel';
 import { WebsiteFamiliesPanel } from '@/components/core/Profile/seo/WebsiteFamiliesPanel';
 import { WebsiteFamilyRulesPanel } from '@/components/core/Profile/seo/WebsiteFamilyRulesPanel';
+import { PageCheckCard } from '@/components/core/Profile/seo/PageCheckCard';
 import { WebsiteAnalyticsPanel } from '@/components/core/Profile/WebsiteAnalyticsPanel';
 import { WebsiteAnalyticsPagesPanel } from '@/components/core/Profile/WebsiteAnalyticsPagesPanel';
 import { WebsiteAnalyticsGeoPanel } from '@/components/core/Profile/WebsiteAnalyticsGeoPanel';
@@ -257,7 +258,7 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
         <TabsContent value="health" className="space-y-4">
           {viewStrip('health')}
           {view === 'crawl' && <WebsiteCrawlPanel website={website} />}
-          {view === 'pages' && <WebsitePagesPanel website={website} />}
+          {view === 'pages' && <><PageCheckCard websiteId={website.id} /><WebsitePagesPanel website={website} /></>}
           {view === 'homepage' && <WebsiteHealthPanel website={website} />}
           {view === 'llms' && <WebsiteLlmsTxtPanel website={website} />}
         </TabsContent>

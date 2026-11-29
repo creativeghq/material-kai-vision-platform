@@ -210,6 +210,11 @@
       "reason": "which GA4 events count as leads, with suggestions; seo_site_report families names the events it counts and the figures"
     },
     {
+      "rpc": "get_website_page_check",
+      "scope_arg": "p_website_id",
+      "reason": "counts of the last page check (live/redirected/gone/typed) behind the Check pages button; the family report already excludes dead pages"
+    },
+    {
       "rpc": "get_website_page_facts",
       "scope_arg": "p_website_id",
       "reason": "the schema.org types and sitemaps the site declares, a picker vocabulary for the family editor; the report carries the families built from them"
