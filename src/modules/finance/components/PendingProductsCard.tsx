@@ -38,6 +38,8 @@ import { formatMoney } from '@/modules/finance/services/financeService';
 import { parseDecimalOr, round2 } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { TablePagination, clampPage } from '@/components/core/ui/table-pagination';
+import { FilterBar, useFilters, type FilterGroupDef } from '@/components/core/filters';
+import { HubEmptyState } from '@/components/core/hub';
 import {
   STOCK_MODE_LABEL, bulkConfirmText, stockOverrideFor, type StockMode,
 } from '@/modules/stock/intakeApprovalRules';
@@ -47,6 +49,49 @@ interface MakerRow { name: string; factory_names: string[] | null }
 
 /** Issuers per page in the collapsed list. */
 const GROUP_PAGE_SIZE = 15;
+/** Ids per bulk RPC. Each line is approved under its own savepoint, so one call for a whole
+ *  multi-supplier selection can outrun the request timeout; chunks also give a progress count. */
+const BULK_CHUNK = 25;
+
+const issuerLabel = (g: IntakeSupplierGroup) => g.issuer_name || g.issuer_vat || 'Unknown supplier';
+
+/** The supplier list's filters — every field matches client-side on the loaded groups. */
+const supplierFilterGroups = (groups: IntakeSupplierGroup[]): FilterGroupDef[] => {
+  const maxLines = groups.reduce((m, g) => Math.max(m, Number(g.line_count) || 0), 0);
+  const maxCost = groups.reduce((m, g) => Math.max(m, Number(g.total_cost) || 0), 0);
+  return [
+    {
+      key: 'supplier', label: 'Supplier', icon: Building2,
+      fields: [
+        { key: 'q', type: 'text', label: 'Name or VAT', placeholder: 'Supplier name or VAT…',
+          accessor: (g: IntakeSupplierGroup) => [g.issuer_name ?? '', g.issuer_vat ?? ''] },
+        { key: 'crm', type: 'select', label: 'CRM',
+          options: [{ value: 'yes', label: 'In CRM' }, { value: 'no', label: 'Not in CRM' }],
+          accessor: (g: IntakeSupplierGroup) => (g.supplier_attributed ? 'yes' : 'no') },
+      ],
+    },
+    {
+      key: 'queue', label: 'Queued Lines', icon: PackagePlus,
+      fields: [
+        { key: 'line_count', type: 'range', label: 'Lines', min: 0, max: Math.max(1, maxLines),
+          accessor: (g: IntakeSupplierGroup) => Number(g.line_count) },
+        { key: 'total_cost', type: 'range', label: 'Invoiced Cost', min: 0, max: Math.max(1, Math.ceil(maxCost)), unit: '€',
+          accessor: (g: IntakeSupplierGroup) => Number(g.total_cost) },
+        { key: 'top_up', type: 'bool', label: 'Tops Up Existing Stock', trueLabel: 'Has top-ups', falseLabel: 'No top-ups',
+          accessor: (g: IntakeSupplierGroup) => Number(g.matched_count) > 0 },
+        { key: 'zero_cost', type: 'bool', label: 'Zero-Cost Lines', trueLabel: 'Has zero-cost lines', falseLabel: 'No zero-cost lines',
+          accessor: (g: IntakeSupplierGroup) => Number(g.zero_cost_count) > 0 },
+      ],
+    },
+    {
+      key: 'dates', label: 'Dates', icon: FileText,
+      fields: [
+        { key: 'last_seen', type: 'dateRange', label: 'Last Invoice', accessor: (g: IntakeSupplierGroup) => g.last_seen },
+        { key: 'first_seen', type: 'dateRange', label: 'First Invoice', accessor: (g: IntakeSupplierGroup) => g.first_seen },
+      ],
+    },
+  ];
+};
 
 type IntakeMode = 'off' | 'suggest' | 'auto';
 
@@ -199,8 +244,12 @@ const explainRung = (rung: PriceRung, markupPct: number | null, supplier: string
   }
 };
 
-export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Warehouse[]; onChanged?: () => void }> =
-({ workspaceId, warehouses, onChanged }) => {
+export const PendingProductsCard: React.FC<{
+  workspaceId: string; warehouses: Warehouse[]; onChanged?: () => void;
+  /** Rendered inside the review modal: no card chrome, the dialog carries the title. */
+  bare?: boolean;
+}> = ({ workspaceId, warehouses, onChanged, bare = false }) => {
+  const Shell = bare ? BareShell : Card;
   const { toast } = useToast();
   const [groups, setGroups] = useState<IntakeSupplierGroup[]>([]);
   const [categories, setCategories] = useState<FinanceCategory[]>([]);
@@ -217,6 +266,9 @@ export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Wa
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [ignoredOpen, setIgnoredOpen] = useState(false);
+  /** Suppliers picked for a multi-supplier add / dismiss, by issuer_key. */
+  const [pickedIssuers, setPickedIssuers] = useState<Set<string>>(new Set());
+  const [bulkProgress, setBulkProgress] = useState<{ action: 'approve' | 'dismiss'; done: number; total: number } | null>(null);
 
   /** Where bulk-approved stock lands, and whether it becomes sellable. Card-level on purpose:
    *  these are the two answers that apply to a whole delivery, so asking per line is noise. */
@@ -305,6 +357,35 @@ export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Wa
     if (expanded && !groups.some((g) => g.issuer_key === expanded)) setExpanded(null);
   }, [groups, expanded]);
 
+  const filterGroups = useMemo(() => supplierFilterGroups(groups), [groups]);
+  const {
+    values: filterValues, setValues: setFilterValues, filtered: filteredGroups, previewCount, reset: resetFilters,
+  } = useFilters<IntakeSupplierGroup>(groups, filterGroups);
+  useEffect(() => { setPage((p) => clampPage(p, filteredGroups.length, GROUP_PAGE_SIZE)); }, [filteredGroups.length]);
+  // A pick survives a filter change but never outlives its group.
+  useEffect(() => {
+    setPickedIssuers((prev) => {
+      const live = new Set(groups.map((g) => g.issuer_key));
+      const next = new Set([...prev].filter((k) => live.has(k)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [groups]);
+  const picked = useMemo(() => groups.filter((g) => pickedIssuers.has(g.issuer_key)), [groups, pickedIssuers]);
+  const pickedLines = picked.reduce((n, g) => n + Number(g.line_count || 0), 0);
+  const allFilteredPicked = filteredGroups.length > 0 && filteredGroups.every((g) => pickedIssuers.has(g.issuer_key));
+  const someFilteredPicked = filteredGroups.some((g) => pickedIssuers.has(g.issuer_key));
+  const togglePick = (key: string) => setPickedIssuers((prev) => {
+    const next = new Set(prev);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
+  const toggleAllFiltered = () => setPickedIssuers((prev) => {
+    const next = new Set(prev);
+    if (allFilteredPicked) filteredGroups.forEach((g) => next.delete(g.issuer_key));
+    else filteredGroups.forEach((g) => next.add(g.issuer_key));
+    return next;
+  });
+
   const totals = useMemo(() => ({
     lines: groups.reduce((n, g) => n + Number(g.line_count || 0), 0),
     cost: groups.reduce((n, g) => n + Number(g.total_cost || 0), 0),
@@ -361,6 +442,67 @@ export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Wa
     } finally { setBusyKey(null); }
   };
 
+  /** Add or dismiss every queued line of every picked supplier, in chunks, reporting progress. */
+  const runBulkPicked = async (action: 'approve' | 'dismiss') => {
+    if (picked.length === 0) return;
+    const wh = warehouses.find((w) => w.id === targetWarehouse);
+    const names = picked.slice(0, 5).map(issuerLabel).join(', ') + (picked.length > 5 ? ` and ${picked.length - 5} more` : '');
+    const notInCrm = picked.filter((g) => !g.supplier_attributed).length;
+    const ok = action === 'approve'
+      ? confirm(
+          bulkConfirmText(pickedLines, wh?.name ?? 'the default warehouse', stockMode)
+          + `\n\nFrom ${picked.length} supplier(s): ${names}.`
+          + (notInCrm > 0 ? `\n\n${notInCrm} of them are not in CRM, so their cost is recorded with no counterparty.` : '')
+          + '\n\nThey are built from the invoice data only — the text embedding and facets are filled in by '
+          + 'the background passes, not at this moment.')
+      : confirm(`Dismiss all ${pickedLines} queued line(s) from ${picked.length} supplier(s)? ${names}.\n\nThey will not be added to stock.`);
+    if (!ok) return;
+
+    let approved = 0; let failed = 0; let dismissed = 0;
+    let firstError: string | null = null;
+    setBulkProgress({ action, done: 0, total: pickedLines });
+    try {
+      const ids: string[] = [];
+      for (const g of picked) ids.push(...await warehouseService.intakeLineIds(workspaceId, { issuerKey: g.issuer_key }));
+      setBulkProgress({ action, done: 0, total: ids.length });
+      for (let i = 0; i < ids.length; i += BULK_CHUNK) {
+        const chunk = ids.slice(i, i + BULK_CHUNK);
+        if (action === 'approve') {
+          const res = await warehouseService.bulkApprovePending(chunk, {
+            target_warehouse_id: targetWarehouse || null,
+            add_to_catalog: addToCatalog,
+            ...(stockOverrideFor(stockMode) !== undefined
+              ? { add_to_stock: stockOverrideFor(stockMode) } : {}),
+          });
+          approved += res.approved; failed += res.failed;
+          firstError ??= res.errors[0]?.error ?? null;
+        } else {
+          dismissed += await warehouseService.bulkDismissPending(chunk);
+        }
+        setBulkProgress({ action, done: Math.min(i + chunk.length, ids.length), total: ids.length });
+      }
+      toast(action === 'approve'
+        ? {
+            title: `${approved} added to warehouse`,
+            description: failed > 0 ? `${failed} line(s) failed: ${firstError ?? ''}` : `${picked.length} supplier(s)`,
+            variant: failed > 0 ? 'destructive' : undefined,
+          }
+        : { title: `${dismissed} line(s) dismissed`, description: `${picked.length} supplier(s)` });
+    } catch (err) {
+      const done = action === 'approve' ? approved : dismissed;
+      toast({
+        title: 'Stopped partway',
+        description: `${done} line(s) were ${action === 'approve' ? 'added' : 'dismissed'} before it failed: ${(err as Error)?.message}. The rest are still queued.`,
+        variant: 'destructive',
+      });
+    } finally {
+      setBulkProgress(null);
+      setPickedIssuers(new Set());
+      await load();
+      onChanged?.();
+    }
+  };
+
   const neverQueue = async (g: IntakeSupplierGroup) => {
     const who = g.issuer_name || g.issuer_vat || 'this supplier';
     if (!confirm(`Never queue invoice lines from ${who} again?\n\nThe ${g.line_count} line(s) waiting now are dismissed, and future invoices from this VAT skip AI extraction entirely. You can undo this from “Ignored suppliers”.`)) return;
@@ -377,7 +519,7 @@ export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Wa
   const header = (
     <CardHeader className="border-b border-hairline px-5 py-3 flex-row flex-wrap items-center gap-2 space-y-0">
       <PackagePlus className={`h-4 w-4 ${totals.lines > 0 ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground'}`} />
-      <CardTitle>From Supplier Invoices</CardTitle>
+      {!bare && <CardTitle>From Supplier Invoices</CardTitle>}
       {totals.lines > 0 && (
         <Badge variant="warning" className="text-[10px] tabular-nums">
           {totals.lines} line{totals.lines === 1 ? '' : 's'} · {groups.length} supplier{groups.length === 1 ? '' : 's'}
@@ -414,10 +556,10 @@ export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Wa
   // page a beat late and shoved everything under it down. Hold the shell with a skeleton body.
   if (loading) {
     return (
-      <Card>
+      <Shell>
         {header}
         <CardContent className="px-5 py-6"><div className="h-4 w-2/3 rounded bg-muted animate-pulse" /></CardContent>
-      </Card>
+      </Shell>
     );
   }
 
@@ -426,7 +568,7 @@ export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Wa
   // "the pipeline never ran".
   if (groups.length === 0) {
     return (
-      <Card>
+      <Shell>
         {header}
         <CardContent className="px-5 py-6 text-sm text-muted-foreground">
           {mode === 'off'
@@ -442,14 +584,15 @@ export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Wa
           )}
         </CardContent>
         {ignoredDialog}
-      </Card>
+      </Shell>
     );
   }
 
-  const pageGroups = groups.slice((page - 1) * GROUP_PAGE_SIZE, page * GROUP_PAGE_SIZE);
+  const pageGroups = filteredGroups.slice((page - 1) * GROUP_PAGE_SIZE, page * GROUP_PAGE_SIZE);
+  const bulkBusy = bulkProgress !== null;
 
   return (
-    <Card>
+    <Shell>
       {header}
 
       {/* Toolbar: what applies to every bulk approval, and a way to find one item in 900. */}
@@ -554,13 +697,69 @@ export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Wa
           />
         ) : (
           <>
+            <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-4 py-2">
+              <Checkbox
+                className="h-3.5 w-3.5"
+                aria-label="Select every supplier matching the filters"
+                checked={allFilteredPicked ? true : someFilteredPicked ? 'indeterminate' : false}
+                onCheckedChange={toggleAllFiltered}
+                disabled={bulkBusy || filteredGroups.length === 0}
+              />
+              <FilterBar
+                groups={filterGroups}
+                values={filterValues}
+                onChange={setFilterValues}
+                previewCount={previewCount}
+                searchPlaceholder="Filter suppliers by name or VAT…"
+                title="Filter suppliers"
+              />
+              {filteredGroups.length !== groups.length && (
+                <span className="text-[11px] tabular-nums text-muted-foreground">{filteredGroups.length}/{groups.length} suppliers</span>
+              )}
+              {picked.length > 0 && (
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] tabular-nums text-foreground">
+                    {bulkProgress
+                      ? `${bulkProgress.action === 'approve' ? 'Adding' : 'Dismissing'} ${bulkProgress.done} / ${bulkProgress.total}…`
+                      : `${picked.length} supplier${picked.length === 1 ? '' : 's'} · ${pickedLines} line${pickedLines === 1 ? '' : 's'} selected`}
+                  </span>
+                  <Button size="sm" variant="secondary" className="h-7 text-xs" disabled={bulkBusy} onClick={() => runBulkPicked('approve')}>
+                    {bulkProgress?.action === 'approve' ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Check className="h-3.5 w-3.5 mr-1" />}
+                    Add all from selected
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={bulkBusy} onClick={() => runBulkPicked('dismiss')}>
+                    {bulkProgress?.action === 'dismiss' ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <X className="h-3.5 w-3.5 mr-1" />}
+                    Dismiss all from selected
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" disabled={bulkBusy}
+                    onClick={() => setPickedIssuers(new Set())}>
+                    Clear
+                  </Button>
+                </div>
+              )}
+            </div>
+            {filteredGroups.length === 0 && (
+              <HubEmptyState
+                variant="filtered"
+                title="No supplier matches the filters"
+                description={`${groups.length} ${groups.length === 1 ? 'supplier has' : 'suppliers have'} lines queued — the current filters exclude ${groups.length === 1 ? 'it' : 'them all'}.`}
+                action={<Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button>}
+              />
+            )}
             <div className="divide-y divide-hairline">
               {pageGroups.map((g) => {
                 const open = expanded === g.issuer_key;
-                const busy = busyKey === g.issuer_key;
+                const busy = busyKey === g.issuer_key || bulkBusy;
                 return (
                   <div key={g.issuer_key}>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
+                      <Checkbox
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-label={`Select ${issuerLabel(g)}`}
+                        checked={pickedIssuers.has(g.issuer_key)}
+                        onCheckedChange={() => togglePick(g.issuer_key)}
+                        disabled={bulkBusy}
+                      />
                       <button
                         type="button"
                         onClick={() => setExpanded(open ? null : g.issuer_key)}
@@ -632,7 +831,7 @@ export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Wa
               })}
             </div>
             <TablePagination
-              page={page} total={groups.length} pageSize={GROUP_PAGE_SIZE}
+              page={page} total={filteredGroups.length} pageSize={GROUP_PAGE_SIZE}
               onPageChange={setPage} label="suppliers"
             />
           </>
@@ -668,7 +867,90 @@ export const PendingProductsCard: React.FC<{ workspaceId: string; warehouses: Wa
           await load();
         }}
       />
-    </Card>
+    </Shell>
+  );
+};
+
+const BareShell: React.FC<{ children: React.ReactNode }> = ({ children }) => <div>{children}</div>;
+
+/**
+ * The intake queue as it sits on the Inventory tab: one fixed-height strip with the counts, and
+ * the full queue in a modal. Inline, the list loaded in late and pushed the stock table down.
+ */
+export const SupplierIntakeLauncher: React.FC<{ workspaceId: string; warehouses: Warehouse[]; onChanged?: () => void }> =
+({ workspaceId, warehouses, onChanged }) => {
+  const [groups, setGroups] = useState<IntakeSupplierGroup[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      setGroups(await warehouseService.intakeSupplierGroups(workspaceId));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError((err as Error)?.message ?? 'unknown error');
+    }
+  }, [workspaceId]);
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const summary = useMemo(() => {
+    if (!groups) return null;
+    const byCcy = new Map<string, number>();
+    for (const g of groups) byCcy.set(g.currency || 'EUR', (byCcy.get(g.currency || 'EUR') ?? 0) + Number(g.total_cost || 0));
+    const costs = [...byCcy.entries()].sort((a, b) => b[1] - a[1]);
+    return {
+      lines: groups.reduce((n, g) => n + Number(g.line_count || 0), 0),
+      suppliers: groups.length,
+      cost: costs[0] ? formatMoney(costs[0][1], costs[0][0]) : null,
+      otherCurrencies: costs.length > 1,
+    };
+  }, [groups]);
+
+  return (
+    <>
+      <Card>
+        <CardContent className="flex h-14 items-center gap-3 px-5 py-0">
+          <PackagePlus className={`h-4 w-4 shrink-0 ${summary && summary.lines > 0 ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground'}`} />
+          <span className="shrink-0 text-sm font-medium">From Supplier Invoices</span>
+          {loadError ? (
+            <span className="truncate text-xs text-destructive">Could not load the queue: {loadError}</span>
+          ) : !summary ? (
+            <div className="h-4 w-48 rounded bg-muted animate-pulse" />
+          ) : summary.lines === 0 ? (
+            <span className="truncate text-xs text-muted-foreground">Nothing waiting to review</span>
+          ) : (
+            <span className="flex min-w-0 items-center gap-2 text-xs tabular-nums text-muted-foreground">
+              <Badge variant="warning" className="text-[10px] tabular-nums">
+                {summary.lines} line{summary.lines === 1 ? '' : 's'} · {summary.suppliers} supplier{summary.suppliers === 1 ? '' : 's'}
+              </Badge>
+              {summary.cost && <span className="truncate">{summary.cost}{summary.otherCurrencies ? ' + other currencies' : ''}</span>}
+            </span>
+          )}
+          <Button size="sm" variant={summary && summary.lines > 0 ? 'secondary' : 'outline'} className="ml-auto h-8 shrink-0"
+            onClick={() => setOpen(true)}>
+            {summary && summary.lines > 0 ? 'Review queue' : 'Open queue'}
+          </Button>
+        </CardContent>
+      </Card>
+      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) void refresh(); }}>
+        <DialogContent className="flex max-h-[92vh] w-[96vw] max-w-6xl flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="border-b border-hairline px-5 py-4">
+            <DialogTitle>From Supplier Invoices</DialogTitle>
+            <DialogDescription>
+              Lines read from your suppliers&rsquo; myDATA invoices, waiting to be added to stock or dismissed. Tick suppliers to act on several at once.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {open && (
+              <PendingProductsCard
+                bare workspaceId={workspaceId} warehouses={warehouses}
+                onChanged={() => { void refresh(); onChanged?.(); }}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
