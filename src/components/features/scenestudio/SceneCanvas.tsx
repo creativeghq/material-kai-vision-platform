@@ -34,7 +34,7 @@ export type SceneTool = 'view' | 'move' | 'turn' | 'remove' | 'paint';
 
 export type PaintScope = 'wall' | 'walls' | 'splash' | 'area';
 
-export interface RoomLabel { roomId: string; title: string; detail?: string }
+export interface SceneLabel { key: string; roomId?: string; objectId?: string; title: string; detail?: string }
 
 export interface CameraPose { position: [number, number, number]; target: [number, number, number]; fov: number }
 
@@ -61,6 +61,8 @@ export interface SceneCanvasHandle {
   topView(): void;
   resetView(): void;
   focusRoom(roomId: string, eyeLevel: boolean): void;
+  flyTo(pose: CameraPose): void;
+  pose(): CameraPose;
 }
 
 interface Props {
@@ -104,7 +106,7 @@ interface Props {
   /** A stored bake of this home; ignored when the surfaces no longer match it. */
   lightmap?: LightMapRef | null;
   /** Names floating over each room; screen-only, never in a capture or a render. */
-  labels?: RoomLabel[] | null;
+  labels?: SceneLabel[] | null;
   autoRotate?: boolean;
   /** Trades sharpness for speed on a slow device. */
   adaptive?: boolean;
@@ -615,6 +617,8 @@ const Bridge = forwardRef<SceneCanvasHandle, {
     topView() { flyTo({ position: [0, span * 1.35, 0.01], target: [0, 0, 0], fov: 45 }); },
     resetView() { flyTo(initial); },
     focusRoom(roomId, eyeLevel) { const pose = roomPose(roomId, eyeLevel); if (pose) flyTo(pose); },
+    flyTo(pose) { flyTo(pose); },
+    pose() { return currentPose(); },
   }), [gl, scene, camera, size, idHexById, span, initial, rooms, frame]);
 
   return null;
@@ -1070,10 +1074,14 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       </AssetContext.Provider>
       {script && <ScriptDriver script={script} walls={wallsGroup} objects={objectsGroup} />}
       {labels?.map((l) => {
-        const room = litRooms.find((r) => r.id === l.roomId);
-        if (!room) return null;
+        const room = l.roomId ? litRooms.find((r) => r.id === l.roomId) : null;
+        const obj = l.objectId ? objects.find((o) => o.id === l.objectId) : null;
+        const at: [number, number, number] | null = room
+          ? [room.centre[0], room.height + 0.25, room.centre[1]]
+          : obj ? (() => { const [x, z] = toScene(obj.x_mm, obj.y_mm, frame); return [x, (obj.elevation_mm + obj.height_mm) / 1000 + 0.15, z] as [number, number, number]; })() : null;
+        if (!at) return null;
         return (
-          <Html key={`label-${l.roomId}`} position={[room.centre[0], room.height + 0.25, room.centre[1]]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+          <Html key={l.key} position={at} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
             <div className="flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-card/95 px-2 py-1 text-xs shadow-overlay">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
               <span className="font-medium">{l.title}</span>

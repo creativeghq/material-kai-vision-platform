@@ -1,6 +1,6 @@
 /** The editable 3D room, hosted in the interior designer's canvas (#564). Renders go back into the conversation. */
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Eye, FileText, Footprints, Grid3x3, Hand, Layers, Loader2, Map as MapIcon, Move, Package, Paintbrush, Plus, RefreshCw, RotateCw, Sparkles, Trash2, Undo2, X, Box as BoxIcon, PersonStanding, Aperture, Eraser, Film, Sun } from 'lucide-react';
+import { Box, Eye, FileText, Footprints, Grid3x3, Hand, Layers, Loader2, Map as MapIcon, Move, Package, Paintbrush, Plus, RefreshCw, RotateCw, Sparkles, Trash2, Undo2, X, Box as BoxIcon, PersonStanding, Aperture, Eraser, Film, Sun, ArrowUp, ArrowDown, Camera } from 'lucide-react';
 
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { Badge } from '@/components/core/ui/badge';
@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { loadVocabulary, type VocabularyTerm } from '@/services/vocabularies';
 import {
   publicUrl, sceneStudioService,
-  type LayoutEntry, type SceneData, type SceneLightmap, type SceneObject, type SceneObjectFinish, type SceneProduct, type SceneRender, type SceneSurface,
+  type LayoutEntry, type SceneData, type SceneLightmap, type SceneObject, type SceneObjectFinish, type SceneProduct, type SceneRender, type SceneSurface, type SceneView,
 } from '@/services/sceneStudioService';
 import { describeBox, describeObject, effectiveSize, planBounds, planFrame, pointInPolygon, polygonCentroid, type PlanRoom } from '@/lib/scene/sceneGeometry';
 import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
@@ -235,6 +235,10 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [autoRotate, setAutoRotate] = useState(false);
   const [clean, setClean] = useState(false);
   const [touring, setTouring] = useState(false);
+  const [tourStop, setTourStop] = useState<{ title: string; caption: string | null; n: number; of: number } | null>(null);
+  const [views, setViews] = useState<SceneView[]>([]);
+  const [viewDialog, setViewDialog] = useState<'new' | 'manage' | null>(null);
+  const [newView, setNewView] = useState({ name: '', caption: '' });
   const [making3d, setMaking3d] = useState<string | null>(null);
   const [credits3d, setCredits3d] = useState<{ standard: number | null; premium: number | null }>({ standard: null, premium: null });
   useEffect(() => {
@@ -255,6 +259,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     setFinishes(d.finishes);
     setProducts(d.products);
     setRenders(d.renders);
+    setViews(d.views);
     openedWith.current = d.objects;
     setHistory([]);
   }, []);
@@ -623,15 +628,19 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   };
 
   useEffect(() => {
-    if (!touring || !data) return;
-    const stops = data.rooms.filter((r) => r.outline.length > 2).map((r) => r.id);
+    if (!touring || !data) { setTourStop(null); return; }
+    const stops = views.length
+      ? views.map((v) => ({ title: v.name, caption: v.caption, go: () => { setFocusRoomId(null); canvasRef.current?.flyTo(v.camera); } }))
+      : data.rooms.filter((r) => r.outline.length > 2).map((r) => ({
+        title: r.name, caption: `${roomArea(r.outline).toFixed(1)} m²`, go: () => { setFocusRoomId(r.id); canvasRef.current?.focusRoom(r.id, eyeLevel); },
+      }));
     let i = 0;
     const step = () => {
       if (i < stops.length) {
         setWalkRoomId(undefined);
         setShowRender(false);
-        setFocusRoomId(stops[i]);
-        canvasRef.current?.focusRoom(stops[i], eyeLevel);
+        stops[i].go();
+        setTourStop({ title: stops[i].title, caption: stops[i].caption, n: i + 1, of: stops.length });
         i += 1;
         return;
       }
@@ -642,7 +651,57 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     step();
     const timer = window.setInterval(step, TOUR_STOP_MS);
     return () => window.clearInterval(timer);
-  }, [touring, data, eyeLevel]);
+  }, [touring, data, eyeLevel, views]);
+
+  const setCallout = async (obj: SceneObject, on: boolean, note: string | null) => {
+    const before = { callout: obj.callout ?? false, callout_note: obj.callout_note ?? null };
+    setObjects((list) => list.map((o) => (o.id === obj.id ? { ...o, callout: on, callout_note: note } : o)));
+    try {
+      await sceneStudioService.setCallout(obj.id, on, note);
+    } catch (e) {
+      setObjects((list) => list.map((o) => (o.id === obj.id ? { ...o, ...before } : o)));
+      fail('The label could not be saved', e);
+    }
+  };
+
+  const saveView = async () => {
+    const pose = canvasRef.current?.pose();
+    if (!data || !pose || !newView.name.trim()) return;
+    try {
+      const saved = await sceneStudioService.addView(data.scene.id, {
+        name: newView.name, caption: newView.caption || null, camera: pose, sort_order: (views.at(-1)?.sort_order ?? 0) + 10,
+      });
+      setViews((list) => [...list, saved]);
+      setViewDialog(null);
+      setNewView({ name: '', caption: '' });
+    } catch (e) { fail('The view could not be saved', e); }
+  };
+
+  const editView = async (id: string, patch: Partial<Pick<SceneView, 'name' | 'caption' | 'camera'>>) => {
+    if (patch.name !== undefined && !patch.name.trim()) return;
+    setViews((list) => list.map((v) => (v.id === id ? { ...v, ...patch } : v)));
+    try { await sceneStudioService.updateView(id, patch); } catch (e) { fail('The view could not be saved', e); }
+  };
+
+  const moveView = async (id: string, by: -1 | 1) => {
+    const list = [...views];
+    const at = list.findIndex((v) => v.id === id);
+    const to = at + by;
+    if (at < 0 || to < 0 || to >= list.length) return;
+    [list[at], list[to]] = [list[to], list[at]];
+    const renumbered = list.map((v, i) => ({ ...v, sort_order: (i + 1) * 10 }));
+    setViews(renumbered);
+    try {
+      await Promise.all(renumbered.filter((v) => v.sort_order !== views.find((o) => o.id === v.id)?.sort_order)
+        .map((v) => sceneStudioService.updateView(v.id, { sort_order: v.sort_order })));
+    } catch (e) { fail('The order could not be saved', e); }
+  };
+
+  const removeView = async (id: string) => {
+    const before = views;
+    setViews((list) => list.filter((v) => v.id !== id));
+    try { await sceneStudioService.deleteView(id); } catch (e) { setViews(before); fail('The view could not be deleted', e); }
+  };
 
   const activeRender = renders.find((r) => r.id === activeRenderId) ?? null;
   const viewed = useMemo(
@@ -1038,7 +1097,10 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const references = useMemo(() => renders.filter((r) => r.kind === 'full').slice(0, 9).map((r) => ({ url: r.image_url, label: r.style_label ?? 'Earlier render' })), [renders]);
   const removed = objects.filter((o) => o.removed_at);
   const totalArea = useMemo(() => (data?.rooms ?? []).reduce((sum, r) => sum + roomArea(r.outline), 0), [data]);
-  const roomLabels = useMemo(() => (data?.rooms ?? []).map((r) => ({ roomId: r.id, title: r.name, detail: `${roomArea(r.outline).toFixed(1)} m²` })), [data]);
+  const sceneLabels = useMemo(() => [
+    ...(data?.rooms ?? []).map((r) => ({ key: `room-${r.id}`, roomId: r.id, title: r.name, detail: `${roomArea(r.outline).toFixed(1)} m²` })),
+    ...objects.filter((o) => o.callout && !o.removed_at).map((o) => ({ key: `object-${o.id}`, objectId: o.id, title: o.label, detail: o.callout_note ?? undefined })),
+  ], [data, objects]);
   const toolHint = TOOLS.find((t) => t.id === tool)?.hint;
 
   if (loadError) {
@@ -1079,6 +1141,31 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         />
       )}
     />
+    <Card>
+      <CardContent className="space-y-2 p-3 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <Label className="text-xs">Label in 3D</Label>
+          <Button size="sm" variant={selected.callout ? 'secondary' : 'outline'} className="h-7 text-xs" onClick={() => void setCallout(selected, !selected.callout, selected.callout_note ?? null)}>
+            {selected.callout ? 'Shown' : 'Show label'}
+          </Button>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor={`callout-${selected.id}`} className="text-xs">Note (Optional)</Label>
+          <Input
+            key={selected.id}
+            id={`callout-${selected.id}`}
+            defaultValue={selected.callout_note ?? ''}
+            maxLength={80}
+            placeholder="e.g. Pivot door"
+            onBlur={(e) => {
+              const note = e.target.value.trim() || null;
+              if (note !== (selected.callout_note ?? null)) void setCallout(selected, selected.callout || !!note, note);
+            }}
+          />
+        </div>
+        <p className="text-muted-foreground">Floats over the object with its name, like the room labels. Not part of renders.</p>
+      </CardContent>
+    </Card>
     {KITCHEN_KINDS.has(selected.kind) && (
       <Card>
         <CardContent className="p-3">
@@ -1406,6 +1493,56 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           void sceneStudioService.drawingsMade(scene.id, notes).catch((e) => fail('The room could not be marked as drawn', e));
         }}
       />
+      <Dialog open={viewDialog === 'new'} onOpenChange={(o) => { if (!o) setViewDialog(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Save This View</DialogTitle>
+            <DialogDescription>The camera as it is now. Saved views are the stops of the tour, in order, each with its caption.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label htmlFor="view-name" className="text-xs">Name</Label>
+              <Input id="view-name" autoFocus maxLength={80} placeholder="e.g. Entrance" value={newView.name} onChange={(e) => setNewView({ ...newView, name: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="view-caption" className="text-xs">Caption (Optional)</Label>
+              <Input id="view-caption" maxLength={280} placeholder="e.g. Pivot door onto an oak hall" value={newView.caption} onChange={(e) => setNewView({ ...newView, caption: e.target.value })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewDialog(null)}>Cancel</Button>
+            <Button disabled={!newView.name.trim()} onClick={() => void saveView()}>Save view</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={viewDialog === 'manage'} onOpenChange={(o) => { if (!o) setViewDialog(null); }}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Saved Views</DialogTitle>
+            <DialogDescription>The tour visits them top to bottom. Changes save as you go.</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[60vh] space-y-2 overflow-y-auto">
+            {views.map((v, i) => (
+              <div key={v.id} className="space-y-1.5 rounded-sm border border-hairline p-2">
+                <div className="flex items-center gap-1">
+                  <span className="w-5 shrink-0 text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+                  <Input aria-label="Name" className="h-8" maxLength={80} defaultValue={v.name} onBlur={(e) => { if (e.target.value.trim() !== v.name) void editView(v.id, { name: e.target.value }); }} />
+                  <Button size="sm" variant="ghost" className="h-8 w-8 shrink-0 p-0" aria-label="Move up" disabled={i === 0} onClick={() => void moveView(v.id, -1)}><ArrowUp className="h-3.5 w-3.5" /></Button>
+                  <Button size="sm" variant="ghost" className="h-8 w-8 shrink-0 p-0" aria-label="Move down" disabled={i === views.length - 1} onClick={() => void moveView(v.id, 1)}><ArrowDown className="h-3.5 w-3.5" /></Button>
+                  <Button size="sm" variant="ghost" className="h-8 w-8 shrink-0 p-0" aria-label="Delete view" onClick={() => void removeView(v.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                </div>
+                <div className="flex items-center gap-1 pl-6">
+                  <Input aria-label="Caption" className="h-8" maxLength={280} placeholder="Caption" defaultValue={v.caption ?? ''} onBlur={(e) => { if ((e.target.value.trim() || null) !== v.caption) void editView(v.id, { caption: e.target.value }); }} />
+                  <Button size="sm" variant="outline" className="h-8 shrink-0 text-xs" onClick={() => { const pose = canvasRef.current?.pose(); if (pose) void editView(v.id, { camera: pose }); }}>Use current view</Button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewDialog(null)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!recording} onOpenChange={(o) => { if (!o) setRecording(null); }}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
@@ -1473,7 +1610,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 lightmap={lightCurrent && !photo && !night ? lightmap : null}
                 walkRoomId={walkRoomId}
                 onWalkEnd={() => setWalkRoomId(undefined)}
-                labels={labels && !clean && !walking && !photo ? roomLabels : null}
+                labels={labels && !clean && !walking && !photo ? sceneLabels : null}
                 autoRotate={autoRotate && !walking && !touring}
               />
             </Suspense>
@@ -1556,7 +1693,15 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 </div>
               )}
 
-              {!walking && tool !== 'view' && toolHint && (
+              {touring && tourStop && (
+                <div className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[60%] -translate-x-1/2 rounded-md border border-hairline bg-card/95 px-4 py-2 text-center shadow-overlay">
+                  <p className="text-sm font-semibold">{tourStop.title}</p>
+                  {tourStop.caption && <p className="text-xs text-muted-foreground">{tourStop.caption}</p>}
+                  <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">{tourStop.n} of {tourStop.of}</p>
+                </div>
+              )}
+
+              {!walking && !touring && tool !== 'view' && toolHint && (
                 <div className="pointer-events-none absolute bottom-3 left-1/2 max-w-[50%] -translate-x-1/2 rounded-md border border-hairline bg-card px-3 py-1.5 text-center text-xs text-muted-foreground shadow-overlay">{toolHint}</div>
               )}
 
@@ -1603,6 +1748,13 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
             {LIGHT_PRESETS.map((p) => (
               <Button key={p.label} size="sm" variant={(p.night ? night : !night && sunHour === p.hour) ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => { setNight(!!p.night); setSunHour(p.hour); }}>{p.label}</Button>
             ))}
+            <span className="mx-1 h-5 w-px shrink-0 bg-hairline" />
+            <span className="shrink-0 px-2 text-[11px] font-semibold text-muted-foreground">Views</span>
+            {views.map((v) => (
+              <Button key={v.id} size="sm" variant="ghost" className="h-7 shrink-0 px-2.5 text-xs" title={v.caption ?? undefined} onClick={() => { setTouring(false); setFocusRoomId(null); setShowRender(false); canvasRef.current?.flyTo(v.camera); }}>{v.name}</Button>
+            ))}
+            <Button size="sm" variant="ghost" className="h-7 shrink-0 gap-1 px-2.5 text-xs" disabled={walking} onClick={() => { setNewView({ name: '', caption: '' }); setViewDialog('new'); }}><Camera className="h-3.5 w-3.5" />Save view</Button>
+            {views.length > 0 && <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setViewDialog('manage')}>Edit views</Button>}
             <span className="mx-1 h-5 w-px shrink-0 bg-hairline" />
             <Button size="sm" variant={touring ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" disabled={walking} onClick={() => setTouring((t) => !t)}>{touring ? 'Stop tour' : 'Play tour'}</Button>
             <Button size="sm" variant={autoRotate ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" disabled={walking} onClick={() => setAutoRotate((a) => !a)}>Auto-rotate</Button>

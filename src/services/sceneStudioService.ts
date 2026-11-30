@@ -62,6 +62,19 @@ export interface SceneObject {
   model_error?: string | null;
   model_finish?: string | null;
   kitchen_layout?: KitchenLayout | null;
+  callout?: boolean;
+  callout_note?: string | null;
+}
+
+export interface ScenePose { position: [number, number, number]; target: [number, number, number]; fov: number }
+
+export interface SceneView {
+  id: string;
+  floor_plan_id: string;
+  name: string;
+  caption: string | null;
+  sort_order: number;
+  camera: ScenePose;
 }
 
 export interface SceneSurface {
@@ -150,10 +163,12 @@ export interface SceneData {
   objects: SceneObject[];
   products: Record<string, SceneProduct>;
   renders: SceneRender[];
+  views: SceneView[];
 }
 
 const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, default_wall_height_mm, source_kind, source_storage_path, extract_status, extract_error, extract_notes, view_camera, cabinet_hardware, client_look, created_at, updated_at';
-const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, kitchen_layout';
+const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, kitchen_layout, callout, callout_note';
+const VIEW_COLUMNS = 'id, floor_plan_id, name, caption, sort_order, camera';
 const SURFACE_COLUMNS = 'id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex';
 const FINISH_COLUMNS = 'id, object_id, slot, product_id, colour_hex, decor_brand, decor_code, decor_name';
 const RENDER_COLUMNS = 'id, floor_plan_id, parent_render_id, kind, edited_object_id, camera, capture_path, id_pass_path, id_map, style_reference_url, style_label, colour_plan, instruction, image_url, layout_snapshot, source, room_sig, created_at';
@@ -397,7 +412,7 @@ export const sceneStudioService = {
   async load(id: string): Promise<SceneData | null> {
     const scene = await this.getScene(id);
     if (!scene) return null;
-    const [rooms, walls, openings, surfaces, objects, renders, finishes] = await Promise.all([
+    const [rooms, walls, openings, surfaces, objects, renders, finishes, views] = await Promise.all([
       supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order').eq('floor_plan_id', id).order('walk_order', { ascending: true, nullsFirst: false }),
       supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm').eq('floor_plan_id', id),
       supabase.from('floor_plan_openings').select('id, wall_id, kind, offset_mm, width_mm, sill_mm, head_mm').eq('floor_plan_id', id),
@@ -405,8 +420,9 @@ export const sceneStudioService = {
       supabase.from('floor_plan_objects').select(OBJECT_COLUMNS).eq('floor_plan_id', id).order('created_at', { ascending: true }),
       supabase.from('scene_renders').select(RENDER_COLUMNS).eq('floor_plan_id', id).order('created_at', { ascending: false }),
       supabase.from('floor_plan_object_finishes').select(FINISH_COLUMNS).eq('floor_plan_id', id),
+      supabase.from('floor_plan_views').select(VIEW_COLUMNS).eq('floor_plan_id', id).order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
     ]);
-    for (const r of [rooms, walls, openings, surfaces, objects, renders, finishes]) if (r.error) throw new Error(r.error.message);
+    for (const r of [rooms, walls, openings, surfaces, objects, renders, finishes, views]) if (r.error) throw new Error(r.error.message);
     const fin = (finishes.data ?? []) as SceneObjectFinish[];
     const objs = ((objects.data ?? []) as Record<string, unknown>[]).map(toObject);
     const surf = (surfaces.data ?? []) as SceneSurface[];
@@ -430,7 +446,37 @@ export const sceneStudioService = {
       objects: objs,
       products,
       renders: (renders.data ?? []) as SceneRender[],
+      views: (views.data ?? []) as SceneView[],
     };
+  },
+
+  async setCallout(objectId: string, on: boolean, note: string | null): Promise<void> {
+    const { error } = await supabase.from('floor_plan_objects')
+      .update({ callout: on, callout_note: note?.trim().slice(0, 80) || null }).eq('id', objectId);
+    if (error) throw new Error(`The label could not be saved: ${error.message}`);
+  },
+
+  async addView(sceneId: string, view: { name: string; caption: string | null; camera: ScenePose; sort_order: number }): Promise<SceneView> {
+    const { data, error } = await supabase.from('floor_plan_views')
+      .insert({ floor_plan_id: sceneId, name: view.name.trim().slice(0, 80), caption: view.caption?.trim().slice(0, 280) || null, camera: view.camera, sort_order: view.sort_order })
+      .select(VIEW_COLUMNS).single();
+    if (error) throw new Error(`The view could not be saved: ${error.message}`);
+    return data as SceneView;
+  },
+
+  async updateView(id: string, patch: Partial<Pick<SceneView, 'name' | 'caption' | 'camera' | 'sort_order'>>): Promise<void> {
+    const row: Record<string, unknown> = {};
+    if (patch.name !== undefined) row.name = patch.name.trim().slice(0, 80);
+    if (patch.caption !== undefined) row.caption = patch.caption?.trim().slice(0, 280) || null;
+    if (patch.camera !== undefined) row.camera = patch.camera;
+    if (patch.sort_order !== undefined) row.sort_order = patch.sort_order;
+    const { error } = await supabase.from('floor_plan_views').update(row).eq('id', id);
+    if (error) throw new Error(`The view could not be saved: ${error.message}`);
+  },
+
+  async deleteView(id: string): Promise<void> {
+    const { error } = await supabase.from('floor_plan_views').delete().eq('id', id);
+    if (error) throw new Error(`The view could not be deleted: ${error.message}`);
   },
 
   async objectModelStates(sceneId: string): Promise<Array<Pick<SceneObject, 'id' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish'>>> {

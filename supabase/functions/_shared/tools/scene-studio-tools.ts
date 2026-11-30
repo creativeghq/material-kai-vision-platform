@@ -104,7 +104,7 @@ export const createManageScenesTool = (
   onChunk?: (chunk: any) => void,
   uploads: string[] = [],
 ) => tool(
-  async ({ action, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page }) => {
+  async ({ action, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -171,6 +171,23 @@ export const createManageScenesTool = (
             : mode === 'drawings' ? 'The kitchen drawings are open: floor plan with dimensions, an elevation per wall, the electrical and the plumbing drawings and the cut list; Print is in the dialog.' : 'The room is open on the canvas.';
       const services = mode === 'drawings' ? servicesReport(await kitchenRunsOf(sb, scene_id)).out : {};
       return JSON.stringify({ success: true, scene_id, object: target, mode: intent.mode, ...services, message: next });
+    }
+
+    if (action === 'callout') {
+      if (!scene_id || !object) return JSON.stringify({ success: false, error: 'callout needs scene_id and the object to label.' });
+      const { data: objs, error: objErr } = await sb.from('floor_plan_objects').select('id, label, kind').eq('floor_plan_id', scene_id).is('removed_at', null);
+      if (objErr) return JSON.stringify({ success: false, error: objErr.message });
+      const list = (objs ?? []) as Array<{ id: string; label: string; kind: string }>;
+      const needle = object.trim().toLowerCase();
+      const found = list.find((o) => o.label.toLowerCase() === needle)
+        ?? list.find((o) => o.label.toLowerCase().includes(needle) || o.kind.replace(/_/g, ' ').includes(needle));
+      if (!found) return JSON.stringify({ success: false, error: `No object called "${object}" in this room.`, objects: list.map((o) => o.label).slice(0, 30) });
+      const row = hide ? { callout: false } : { callout: true, callout_note: note?.trim().slice(0, 80) || null };
+      const { error: upErr } = await sb.from('floor_plan_objects').update(row).eq('id', found.id);
+      if (upErr) return JSON.stringify({ success: false, error: upErr.message });
+      const { data: scene } = await sb.from('floor_plans').select(SCENE_COLUMNS).eq('id', scene_id).maybeSingle();
+      if (scene) onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'view', object_id: found.id, room_id: null, nonce: Date.now() } }, timestamp: Date.now() });
+      return JSON.stringify({ success: true, object: found.label, shown: !hide, note: hide ? null : row.callout_note ?? null, message: hide ? `${found.label} no longer has a label.` : `${found.label} is labelled in the 3D room${row.callout_note ? ` with "${row.callout_note}"` : ''}. Labels show while Labels is on in the control bar.` });
     }
 
     if (action === 'finish') {
@@ -656,12 +673,12 @@ export const createManageScenesTool = (
       + 'open with fronts closed/half/open shows the cabinets with their doors and drawers that way. '
       + 'Every render, drawing set and video returns to the conversation.',
     schema: z.object({
-      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look']).describe('What to do.'),
+      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
       image_url: z.string().url().optional().describe('create: the https URL of the plan, photo or render.'),
       kind: z.enum(['plan_image', 'photo', 'render']).default('photo').describe('create: what the image shows; a dimensioned sketch or elevation is plan_image.'),
       name: z.string().max(200).optional().describe('create: a name for the scene. Any other action: the scene by its name when scene_id is not known (e.g. "Demo Apartment").'),
       scene_id: z.string().uuid().optional().describe('status/open/finish: the scene.'),
-      object: z.string().max(120).optional().describe('open/finish: the object, by its name in the room (e.g. sofa).'),
+      object: z.string().max(120).optional().describe('open/finish/callout: the object, by its name in the room (e.g. sofa).'),
       mode: z.enum(['view', 'walk', 'tour', 'make_3d', 'drawings']).optional().describe('open: what to do in the room; tour flies the camera through every space in turn; drawings opens the kitchen drawing set (plan, elevations, cut list) to print.'),
       room: z.string().max(120).optional().describe('open/finish/render: the space, by name (e.g. living room).'),
       area: z.enum(['floor', 'walls', 'ceiling']).optional().describe('finish: which surface of the space.'),
@@ -680,6 +697,8 @@ export const createManageScenesTool = (
       line: z.string().max(200).optional().describe('price_line: the ready-made cabinet line, by name (e.g. Trend Line).'),
       series: z.string().max(120).optional().describe('price_line: the front series of that line (e.g. BONO).'),
       sun_hour: z.number().min(6).max(20).optional().describe('open: light the room by the sun at this hour of the day (6 to 20).'),
+      note: z.string().max(80).optional().describe('callout: the short note shown under the object name (e.g. pivot door).'),
+      hide: z.boolean().optional().describe('callout: true removes the label from the object.'),
       night: z.boolean().optional().describe('open: show the room at night, lit by its own lamps and pendants (and a ceiling light in every space without one).'),
       style: z.string().max(200).optional().describe('render: the style, by name (e.g. Japandi) or in a few words.'),
       style_reference_url: z.string().url().optional().describe('render: an image whose look the render follows, instead of a style name.'),
