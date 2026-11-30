@@ -297,7 +297,10 @@ describe('the receiver side: a supplier movement is confirmed or rejected as its
   });
 
   it('a filing to AADE only follows an explicit answer in the dialog', () => {
-    expect(panel).toMatch(/onClick=\{\(\) => setAsk\(\{ kind: 'confirm', movement: m \}\)\}/);
+    expect(panel).toMatch(/onClick=\{\(\) => openConfirm\(m\)\}/);
+    const open = panel.slice(panel.indexOf('const openConfirm'), panel.indexOf('const countRows'));
+    expect(open).toMatch(/setAsk\(\{ kind: 'confirm', movement: m \}\)/);
+    expect(open).not.toMatch(/inboundMovementService/);
     expect(panel).not.toMatch(/onClick=\{\(\) => void inboundMovementService\.record/);
     const submit = panel.slice(panel.indexOf('const submit'), panel.indexOf('const act'));
     expect(submit.indexOf('inboundMovementService.record(')).toBeLessThan(submit.indexOf('await file('));

@@ -9,6 +9,7 @@ import {
   type ScanIndex,
 } from '../../src/modules/stock/movementScanRules';
 import { invoiceBeforeDeliveryWarning } from '../../src/modules/finance/deliveryLifecycleRules';
+import { countDiffers, daysLeft, differingLines } from '../../src/modules/stock/inboundReceiptRules';
 
 const ROOT = process.cwd();
 const code = (rel: string) => blankComments(readFileSync(join(ROOT, rel), 'utf8'));
@@ -123,6 +124,44 @@ describe('movements in transit (#621 phase 4)', () => {
     const fn = page.slice(page.indexOf('const toInvoice'), page.indexOf('return (', page.indexOf('const toInvoice')));
     expect(fn.indexOf('invoiceBeforeDeliveryWarning(')).toBeGreaterThan(-1);
     expect(fn.indexOf('invoiceBeforeDeliveryWarning(')).toBeLessThan(fn.indexOf('deliveryNotesService.toInvoice('));
+  });
+});
+
+describe('counting a supplier delivery (#621 phase 4, steps 3-4)', () => {
+  it('a damaged item or a count off the document is a difference; a missing expected quantity is not', () => {
+    expect(countDiffers([{ expected: 5, counted: 5, damaged: 0 }])).toBe(false);
+    expect(countDiffers([{ expected: 5, counted: 4, damaged: 0 }])).toBe(true);
+    expect(countDiffers([{ expected: 5, counted: 5, damaged: 1 }])).toBe(true);
+    expect(countDiffers([{ expected: null, counted: 3, damaged: 0 }])).toBe(false);
+  });
+
+  it('the 15-day clock counts whole days and goes negative once it has run out', () => {
+    const now = Date.parse('2026-12-01T10:00:00Z');
+    expect(daysLeft('2026-12-16T10:00:00Z', now)).toBe(15);
+    expect(daysLeft('2026-12-01T09:00:00Z', now)).toBe(0);
+    expect(daysLeft('2026-11-29T10:00:00Z', now)).toBe(-2);
+  });
+
+  it('only the lines that differ are listed', () => {
+    const line = (difference: number, damaged = 0) => ({
+      line_number: 1, item_code: null, description: null, expected: 1, counted: 1, damaged, good: 1, difference, note: null,
+    });
+    expect(differingLines({ lines: [line(0), line(-1), line(0, 1)] })).toHaveLength(2);
+  });
+
+  it('the counts are recorded BEFORE the receipt is filed, and the expected quantity is never sent', () => {
+    const panel = code('src/modules/stock/components/InboundMovementsPanel.tsx');
+    const submit = panel.slice(panel.indexOf('const submit'), panel.indexOf('const act'));
+    expect(submit.indexOf('recordCounts(')).toBeGreaterThan(-1);
+    expect(submit.indexOf('recordCounts(')).toBeLessThan(submit.indexOf('inboundMovementService.record('));
+    expect(submit).not.toMatch(/expected_qty/);
+  });
+
+  it('only finance drafts the receiving note and the claim; nothing is drafted on its own', () => {
+    const page = code('src/modules/stock/pages/StockPage.tsx');
+    expect(page).toMatch(/<ReceivingDifferencesPanel workspaceId=\{ws\} canFile=\{can\('finance\.operate'\)\} \/>/);
+    const panel = code('src/modules/stock/components/ReceivingDifferencesPanel.tsx');
+    expect(panel).not.toMatch(/useEffect\([^)]*open(ReceivingNote|SupplierClaim)/s);
   });
 });
 

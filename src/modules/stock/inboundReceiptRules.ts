@@ -78,3 +78,45 @@ export function documentLabel(m: Pick<InboundMovement, 'series' | 'aa' | 'mark'>
   const no = [m.series, m.aa].filter(Boolean).join('-');
   return no || (m.mark ? `MARK ${m.mark}` : '—');
 }
+
+export interface ReceiptCountInput { line_number: number; counted_qty: number; damaged_qty: number; note?: string | null }
+
+export interface ReceiptDifferenceLine {
+  line_number: number;
+  item_code: string | null;
+  description: string | null;
+  expected: number | null;
+  counted: number;
+  damaged: number;
+  good: number;
+  difference: number;
+  note: string | null;
+}
+
+export interface ReceiptDifference {
+  receipt_id: string;
+  inbound_document_id: string;
+  supplier: string | null;
+  issuer_vat: string | null;
+  document: string | null;
+  mark: string | null;
+  received_at: string;
+  deadline_at: string;
+  receiving_note: { id: string; number: string | null; status: string; filed: boolean } | null;
+  supplier_claim: { id: string; status: string } | null;
+  payment_held: boolean;
+  lines: ReceiptDifferenceLine[];
+}
+
+export function daysLeft(deadlineAt: string, now = Date.now()): number {
+  const d = Math.ceil((new Date(deadlineAt).getTime() - now) / 86_400_000);
+  return d === 0 ? 0 : d;
+}
+
+export function differingLines(d: Pick<ReceiptDifference, 'lines'>): ReceiptDifferenceLine[] {
+  return d.lines.filter((l) => l.difference !== 0 || l.damaged > 0);
+}
+
+export function countDiffers(lines: { expected: number | null; counted: number; damaged: number }[]): boolean {
+  return lines.some((l) => l.damaged > 0 || (l.expected != null && l.counted !== l.expected));
+}

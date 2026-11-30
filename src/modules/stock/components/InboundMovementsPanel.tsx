@@ -4,6 +4,7 @@ import { HubEmptyState } from '@/components/core/hub';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
+import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
@@ -12,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import { inboundMovementService } from '../services/inboundMovementService';
 import {
-  RECEIPT_STATE_LABEL, RECEIPT_STATE_TONE, REJECTION_REASON_MAX, documentLabel, receiptActions,
+  RECEIPT_STATE_LABEL, RECEIPT_STATE_TONE, REJECTION_REASON_MAX, countDiffers, documentLabel, receiptActions,
   type InboundMovement,
 } from '../inboundReceiptRules';
 
@@ -28,6 +29,20 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
   const [open, setOpen] = useState<string | null>(null);
   const [ask, setAsk] = useState<Ask>(null);
   const [reason, setReason] = useState('');
+  const [counts, setCounts] = useState<Record<number, { counted: string; damaged: string }>>({});
+
+  const openConfirm = (m: InboundMovement) => {
+    setCounts(Object.fromEntries(m.lines.filter((l) => l.line_number != null).map((l) => [
+      l.line_number as number, { counted: String(l.quantity ?? ''), damaged: '0' },
+    ])));
+    setAsk({ kind: 'confirm', movement: m });
+  };
+  const countRows = (m: InboundMovement) => m.lines.filter((l) => l.line_number != null).map((l) => ({
+    line_number: l.line_number as number,
+    expected: l.quantity,
+    counted: Number(counts[l.line_number as number]?.counted ?? NaN),
+    damaged: Number(counts[l.line_number as number]?.damaged || 0),
+  }));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,6 +68,12 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
     const m = ask.movement;
     setBusy(m.id);
     try {
+      const rows = ask.kind === 'confirm' ? countRows(m) : [];
+      if (rows.length) {
+        await inboundMovementService.recordCounts(m.id, rows.map((r) => ({
+          line_number: r.line_number, counted_qty: r.counted, damaged_qty: r.damaged,
+        })));
+      }
       const rec = await inboundMovementService.record(m.id, ask.kind === 'confirm'
         ? { kind: 'confirm' } : { kind: 'reject', reason: reason.trim() });
       setAsk(null);
@@ -175,7 +196,7 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
                         <div className="flex justify-end gap-1">
                           {busy === m.id && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
                           {actions.includes('confirm') && (
-                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => setAsk({ kind: 'confirm', movement: m })}>Confirm receipt</Button>
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => openConfirm(m)}>Confirm receipt</Button>
                           )}
                           {actions.includes('reject') && (
                             <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => { setReason(''); setAsk({ kind: 'reject', movement: m }); }}>Reject</Button>
@@ -228,10 +249,45 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
             </DialogDescription>
           </DialogHeader>
           {ask?.kind === 'confirm' ? (
-            <p className="text-sm">
-              This files with AADE, under your ΑΦΜ, that the goods arrived in full. A filed receipt cannot be withdrawn.
-              If something is short or damaged, confirm and raise the difference with the supplier, or reject the whole movement.
-            </p>
+            <div className="space-y-3">
+              {ask.movement.lines.length > 0 && (
+                <div className="max-h-72 space-y-1 overflow-y-auto">
+                  <div className="grid grid-cols-[1fr_5rem_5rem_5rem] gap-2 text-xs font-semibold text-muted-foreground">
+                    <span>Item</span><span className="text-right">Expected</span><span>Counted</span><span>Damaged</span>
+                  </div>
+                  {ask.movement.lines.filter((l) => l.line_number != null).map((l) => {
+                    const n = l.line_number as number;
+                    return (
+                      <div key={n} className="grid grid-cols-[1fr_5rem_5rem_5rem] items-center gap-2 text-xs">
+                        <span className="truncate" title={l.item_description ?? ''}>{l.item_description ?? l.item_code ?? `Line ${n}`}</span>
+                        <span className="text-right tabular-nums">{l.quantity ?? '—'}</span>
+                        <Input
+                          aria-label={`Counted, line ${n}`} type="number" inputMode="decimal" min={0} className="h-8"
+                          value={counts[n]?.counted ?? ''}
+                          onChange={(e) => setCounts((c) => ({ ...c, [n]: { ...c[n], counted: e.target.value } }))}
+                        />
+                        <Input
+                          aria-label={`Damaged, line ${n}`} type="number" inputMode="decimal" min={0} className="h-8"
+                          value={counts[n]?.damaged ?? ''}
+                          onChange={(e) => setCounts((c) => ({ ...c, [n]: { ...c[n], damaged: e.target.value } }))}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {countDiffers(countRows(ask.movement)) ? (
+                <p className="text-sm text-[hsl(var(--warning))]">
+                  The count differs from the supplier&apos;s document. The receipt is still confirmed with AADE (a receiver
+                  cannot confirm in part); the difference goes to Receiving Differences, where finance has 15 days to
+                  state it on a receiving note, and the supplier&apos;s invoice is held from payment until it is settled.
+                </p>
+              ) : (
+                <p className="text-sm">
+                  This files with AADE, under your ΑΦΜ, that the goods arrived in full. A filed receipt cannot be withdrawn.
+                </p>
+              )}
+            </div>
           ) : (
             <div className="space-y-1">
               <Label htmlFor="reject-reason">Reason (the supplier sees it)</Label>
@@ -245,7 +301,8 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
             <Button variant="outline" onClick={() => setAsk(null)}>Cancel</Button>
             <Button
               variant={ask?.kind === 'reject' ? 'destructive' : 'default'}
-              disabled={!!busy || (ask?.kind === 'reject' && (!reason.trim() || reasonTooLong))}
+              disabled={!!busy || (ask?.kind === 'reject' && (!reason.trim() || reasonTooLong))
+                || (ask?.kind === 'confirm' && countRows(ask.movement).some((r) => !(r.counted >= 0) || r.damaged < 0 || r.damaged > r.counted))}
               onClick={() => void submit()}
             >
               {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}

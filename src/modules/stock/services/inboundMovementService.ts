@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
 import { deliveryLifecycleService, type DeliveryTransmitResult } from '@/modules/finance/services/deliveryLifecycleService';
-import type { InboundMovement, InboundReceipt } from '../inboundReceiptRules';
+import type { InboundMovement, InboundReceipt, ReceiptCountInput, ReceiptDifference } from '../inboundReceiptRules';
 
 export const inboundMovementService = {
   async list(workspaceId: string, scope: 'awaiting' | 'recent'): Promise<InboundMovement[]> {
@@ -31,6 +31,37 @@ export const inboundMovementService = {
   async discard(eventId: string): Promise<void> {
     const { error } = await supabase.rpc('discard_unfiled_delivery_event' as never, { p_event: eventId } as never);
     if (error) throw error;
+  },
+
+  async recordCounts(docId: string, lines: ReceiptCountInput[]): Promise<void> {
+    const { error } = await supabase.rpc('record_inbound_receipt_counts' as never, { p_doc: docId, p_lines: lines } as never);
+    if (error) throw error;
+  },
+
+  async differences(workspaceId: string, openOnly = true): Promise<ReceiptDifference[]> {
+    const { data, error } = await supabase.rpc('inbound_receipt_differences' as never, {
+      p_workspace: workspaceId, p_open_only: openOnly,
+    } as never);
+    if (error) throw error;
+    return (data ?? []) as unknown as ReceiptDifference[];
+  },
+
+  async openReceivingNote(docId: string): Promise<string> {
+    const { data, error } = await supabase.rpc('open_receiving_note_for_difference' as never, { p_doc: docId } as never);
+    if (error) throw error;
+    return data as unknown as string;
+  },
+
+  async openSupplierClaim(docId: string): Promise<string> {
+    const { data, error } = await supabase.rpc('open_supplier_claim_for_difference' as never, { p_doc: docId } as never);
+    if (error) throw error;
+    return data as unknown as string;
+  },
+
+  async paymentHold(docId: string): Promise<{ held: boolean; reason?: string }> {
+    const { data, error } = await supabase.rpc('inbound_receipt_hold' as never, { p_doc: docId } as never);
+    if (error) throw error;
+    return data as unknown as { held: boolean; reason?: string };
   },
 
   async reconcile(docId: string): Promise<{ resolved: { event_id: string; mark: string }[]; released: string[] }> {

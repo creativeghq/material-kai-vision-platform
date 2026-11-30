@@ -14,7 +14,6 @@ import { deliveryNoteUrl } from '@/modules/finance/routes';
 import { movementScanService } from '../services/movementScanService';
 import { movementNeedsAttention, nextStepLabel, type OwnMovementEntry } from '../movementScanRules';
 
-/** Our movements that are not finished with AADE: where each is, and what AADE will accept next. */
 export const MovementsInTransitCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
   const [rows, setRows] = useState<OwnMovementEntry[] | null>(null);

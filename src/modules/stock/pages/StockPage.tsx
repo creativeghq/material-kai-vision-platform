@@ -18,6 +18,7 @@ import { VerticalGapsPanel } from '../components/VerticalGapsPanel';
 import { InboundSection } from '../components/InboundSection';
 import { InboundMovementsPanel } from '../components/InboundMovementsPanel';
 import { MovementsInTransitCard } from '../components/MovementsInTransitCard';
+import { ReceivingDifferencesPanel } from '../components/ReceivingDifferencesPanel';
 import { StockValuationSection } from '../components/StockValuationSection';
 import { StockPoolsPanel } from '../components/StockPoolsPanel';
 import { ImportFoldersPanel } from '../components/ImportFoldersPanel';
@@ -123,6 +124,9 @@ export default function StockPage() {
             </TabsContent>
             <TabsContent value="inbound" className="mt-0 space-y-4">
               {can('movement.record') && <InboundMovementsPanel workspaceId={ws} />}
+              {(can('movement.record') || can('finance.operate')) && (
+                <ReceivingDifferencesPanel workspaceId={ws} canFile={can('finance.operate')} />
+              )}
               <InboundSection workspaceId={ws} />
             </TabsContent>
             <TabsContent value="dispatch" className="mt-0 space-y-4">
