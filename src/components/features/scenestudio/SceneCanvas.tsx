@@ -1,7 +1,7 @@
 /** The editable Scene Studio room (#564): walls cut around openings, floors, and every object as a true-size stand-in. */
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Edges, OrbitControls, PerformanceMonitor } from '@react-three/drei';
+import { ContactShadows, Edges, Html, OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import {
   ACESFilmicToneMapping, Color, DoubleSide, Material, Mesh, MeshBasicMaterial, Plane, Shape, Vector3,
   type Object3D, type Texture, type PerspectiveCamera, type RectAreaLight, type Group,
@@ -32,6 +32,8 @@ import type { SceneCamera, SceneObject, SceneObjectFinish, SceneProduct, SceneSu
 export type SceneTool = 'view' | 'move' | 'turn' | 'remove' | 'paint';
 
 export type PaintScope = 'wall' | 'walls' | 'splash' | 'area';
+
+export interface RoomLabel { roomId: string; title: string; detail?: string }
 
 export interface CameraPose { position: [number, number, number]; target: [number, number, number]; fov: number }
 
@@ -98,6 +100,9 @@ interface Props {
   onAssets?(pending: number): void;
   /** A stored bake of this home; ignored when the surfaces no longer match it. */
   lightmap?: LightMapRef | null;
+  /** Names floating over each room; screen-only, never in a capture or a render. */
+  labels?: RoomLabel[] | null;
+  autoRotate?: boolean;
   /** Trades sharpness for speed on a slow device. */
   adaptive?: boolean;
 }
@@ -737,7 +742,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     rooms, walls, openings, surfaces, finishes = [], objects, products, defaultWallHeightMm, viewCamera, tool, wireframe, selectedId,
     onSelect, onMoveObject, onRemoveObject, onPaint, onFocusRoom, modelUrls = {}, walkRoomId, onWalkEnd,
     paintScope = 'wall', splashBand = { fromMm: 900, toMm: 1500 }, photo = false, onPhotoProgress,
-    frontsOpen = 0, cabinetHardware, sunHour = null, script, onAssets, adaptive = false, lightmap = null,
+    frontsOpen = 0, cabinetHardware, sunHour = null, script, onAssets, adaptive = false, lightmap = null, labels = null, autoRotate = false,
   } = props;
   const loading = useRef(new Set<string>());
   const reportAssets = useRef(onAssets);
@@ -1053,10 +1058,25 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       </group>
       </AssetContext.Provider>
       {script && <ScriptDriver script={script} walls={wallsGroup} objects={objectsGroup} />}
+      {labels?.map((l) => {
+        const room = litRooms.find((r) => r.id === l.roomId);
+        if (!room) return null;
+        return (
+          <Html key={`label-${l.roomId}`} position={[room.centre[0], room.height + 0.25, room.centre[1]]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+            <div className="flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-card/95 px-2 py-1 text-xs shadow-overlay">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+              <span className="font-medium">{l.title}</span>
+              {l.detail && <span className="text-muted-foreground">{l.detail}</span>}
+            </div>
+          </Html>
+        );
+      })}
       <OrbitControls
         ref={controls}
         makeDefault
         enabled={!script}
+        autoRotate={autoRotate && !script}
+        autoRotateSpeed={0.6}
         enableDamping
         enableRotate={tool !== 'move' && tool !== 'turn'}
         target={initial.target}

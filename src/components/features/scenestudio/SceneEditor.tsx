@@ -74,7 +74,7 @@ export interface SceneEditorProps {
 }
 
 export interface SceneIntent {
-  mode: 'view' | 'walk' | 'make_3d' | 'drawings' | 'render' | 'record_walkthrough' | 'photograph' | 'bake_light';
+  mode: 'view' | 'walk' | 'tour' | 'make_3d' | 'drawings' | 'render' | 'record_walkthrough' | 'photograph' | 'bake_light';
   object_id: string | null;
   room_id?: string | null;
   fronts?: FrontsState;
@@ -87,6 +87,10 @@ export interface SceneIntent {
 }
 
 const INTENT_FRESH_MS = 120_000;
+const TOUR_STOP_MS = 4000;
+const LIGHT_PRESETS: Array<{ label: string; hour: number | null }> = [
+  { label: 'Studio', hour: null }, { label: 'Morning', hour: 8 }, { label: 'Midday', hour: 13 }, { label: 'Golden hour', hour: 19 },
+];
 const PHOTO_LIMIT_MS = 600_000;
 
 interface Snapshot { objects: SceneObject[]; surfaces: SceneSurface[]; finishes: SceneObjectFinish[] }
@@ -224,6 +228,10 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [newObj, setNewObj] = useState({ label: '', kind: 'other' });
   const [focusRoomId, setFocusRoomId] = useState<string | null>(null);
   const [eyeLevel, setEyeLevel] = useState(false);
+  const [labels, setLabels] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [clean, setClean] = useState(false);
+  const [touring, setTouring] = useState(false);
   const [making3d, setMaking3d] = useState<string | null>(null);
   const [credits3d, setCredits3d] = useState<{ standard: number | null; premium: number | null }>({ standard: null, premium: null });
   useEffect(() => {
@@ -611,6 +619,28 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     canvasRef.current?.focusRoom(roomId, inside);
   };
 
+  useEffect(() => {
+    if (!touring || !data) return;
+    const stops = data.rooms.filter((r) => r.outline.length > 2).map((r) => r.id);
+    let i = 0;
+    const step = () => {
+      if (i < stops.length) {
+        setWalkRoomId(undefined);
+        setShowRender(false);
+        setFocusRoomId(stops[i]);
+        canvasRef.current?.focusRoom(stops[i], eyeLevel);
+        i += 1;
+        return;
+      }
+      setFocusRoomId(null);
+      canvasRef.current?.resetView();
+      setTouring(false);
+    };
+    step();
+    const timer = window.setInterval(step, TOUR_STOP_MS);
+    return () => window.clearInterval(timer);
+  }, [touring, data, eyeLevel]);
+
   const activeRender = renders.find((r) => r.id === activeRenderId) ?? null;
   const viewed = useMemo(
     () => applyColourPlan(colourPlan, objects, finishes, surfaces, (data?.rooms ?? []).map((r) => r.id)),
@@ -877,6 +907,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       return;
     }
     if (intent.mode === 'walk') { startWalk(roomId ?? null); return; }
+    if (intent.mode === 'tour') { setTouring(true); return; }
     if (intent.mode === 'bake_light') { if (fresh) setTimeout(() => void bake(), 1500); return; }
     if (intent.mode === 'photograph') { if (fresh) setTimeout(() => void photographRooms(), 1500); return; }
     if (roomId) goToRoom(roomId, false);
@@ -1003,6 +1034,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const references = useMemo(() => renders.filter((r) => r.kind === 'full').slice(0, 9).map((r) => ({ url: r.image_url, label: r.style_label ?? 'Earlier render' })), [renders]);
   const removed = objects.filter((o) => o.removed_at);
   const totalArea = useMemo(() => (data?.rooms ?? []).reduce((sum, r) => sum + roomArea(r.outline), 0), [data]);
+  const roomLabels = useMemo(() => (data?.rooms ?? []).map((r) => ({ roomId: r.id, title: r.name, detail: `${roomArea(r.outline).toFixed(1)} m²` })), [data]);
   const toolHint = TOOLS.find((t) => t.id === tool)?.hint;
 
   if (loadError) {
@@ -1390,7 +1422,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       </Dialog>
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-3">
-        <div className="relative h-[64vh] min-h-[440px] overflow-hidden rounded-md border border-hairline bg-surface-sunken">
+        <div className="relative h-[64vh] min-h-[440px] overflow-hidden rounded-md border border-hairline bg-surface-sunken" onPointerDown={() => { if (touring) setTouring(false); }}>
           {reading ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-sm text-muted-foreground">
               <Loader2 className="h-6 w-6 animate-spin" />Reading the image into rooms, walls and furniture. This takes about a minute.
@@ -1436,6 +1468,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 lightmap={lightCurrent && !photo ? lightmap : null}
                 walkRoomId={walkRoomId}
                 onWalkEnd={() => setWalkRoomId(undefined)}
+                labels={labels && !clean && !walking && !photo ? roomLabels : null}
+                autoRotate={autoRotate && !walking && !touring}
               />
             </Suspense>
           )}
@@ -1444,7 +1478,26 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
             <>
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_60%,rgba(0,0,0,0.10))]" />
 
-              {!walking && <div className="absolute left-3 top-1/2 flex -translate-y-1/2 flex-col gap-1 rounded-md border border-hairline bg-card p-1 shadow-overlay">
+              {!clean && !walking && (
+                <div className="pointer-events-none absolute left-3 top-3 max-w-[60%] rounded-md border border-hairline bg-card/95 px-3 py-2 shadow-overlay">
+                  <p className="truncate text-sm font-semibold">{scene.name}</p>
+                  <dl className="mt-1.5 flex gap-4">
+                    {[
+                      { value: `${totalArea.toFixed(1)} m²`, label: 'Floor Area' },
+                      { value: `${(scene.default_wall_height_mm / 1000).toFixed(2)} m`, label: 'Ceiling' },
+                      { value: String(data.rooms.length), label: data.rooms.length === 1 ? 'Space' : 'Spaces' },
+                      { value: String(objects.filter((o) => !o.removed_at).length), label: 'Objects' },
+                    ].map((stat) => (
+                      <div key={stat.label} className="flex flex-col-reverse">
+                        <dt className="text-[11px] text-muted-foreground">{stat.label}</dt>
+                        <dd className="text-sm font-semibold tabular-nums">{stat.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+              {!walking && !clean && <div className="absolute left-3 top-1/2 flex -translate-y-1/2 flex-col gap-1 rounded-md border border-hairline bg-card p-1 shadow-overlay">
                 {TOOLS.map((t) => (
                   <DockButton key={t.id} side="right" label={t.label} hint={t.hint} active={tool === t.id} onClick={() => setTool(t.id)}>
                     <t.icon className="h-4 w-4" />
@@ -1452,7 +1505,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 ))}
               </div>}
 
-              <div className="absolute right-3 top-3 flex gap-1 rounded-md border border-hairline bg-card p-1 shadow-overlay">
+              {!clean && <div className="absolute right-3 top-3 flex gap-1 rounded-md border border-hairline bg-card p-1 shadow-overlay">
                 <DockButton label={walking ? 'Stop Walking' : 'Walk'} hint="Walk through the rooms at eye height: WASD or arrows, drag to look, click the floor to go there" active={walking} onClick={() => (walking ? setWalkRoomId(undefined) : startWalk(null))}><PersonStanding className="h-4 w-4" /></DockButton>
                 <DockButton label="Floor Plan" hint="Look straight down on the whole plan" onClick={() => { setFocusRoomId(null); canvasRef.current?.topView(); }}><MapIcon className="h-4 w-4" /></DockButton>
                 <DockButton label="Reset View" hint="Back to the starting view" onClick={() => { setFocusRoomId(null); canvasRef.current?.resetView(); }}><Hand className="h-4 w-4" /></DockButton>
@@ -1471,7 +1524,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                   active={eyeLevel}
                   onClick={() => { const next = !eyeLevel; setEyeLevel(next); goToRoom(focusRoomId ?? data.rooms[0]?.id, next); }}
                 ><Footprints className="h-4 w-4" /></DockButton>
-              </div>
+              </div>}
 
               {photo && (
                 <div className="pointer-events-none absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-1.5 rounded-sm border border-hairline bg-card px-2.5 py-1 text-xs shadow-overlay">
@@ -1485,7 +1538,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 </div>
               )}
 
-              {!walking && <div className="absolute bottom-3 left-3 flex gap-1 rounded-md border border-hairline bg-card p-1 shadow-overlay">
+              {!walking && !clean && <div className="absolute bottom-3 left-3 flex gap-1 rounded-md border border-hairline bg-card p-1 shadow-overlay">
                 <DockButton side="top" label="Undo" hint="Ctrl+Z" disabled={!history.length} onClick={() => void undo()}><Undo2 className="h-4 w-4" /></DockButton>
                 <DockButton side="top" label="Reset Layout" hint="Put everything back where it was when the room was opened" onClick={resetLayout}><RotateCw className="h-4 w-4" /></DockButton>
                 <DockButton side="top" label="Empty the Room" hint="Take every object out; they wait in the tray" disabled={!objects.some((o) => !o.removed_at)} onClick={emptyRoom}><Trash2 className="h-4 w-4" /></DockButton>
@@ -1502,7 +1555,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 <div className="pointer-events-none absolute bottom-3 left-1/2 max-w-[50%] -translate-x-1/2 rounded-md border border-hairline bg-card px-3 py-1.5 text-center text-xs text-muted-foreground shadow-overlay">{toolHint}</div>
               )}
 
-              {removed.length > 0 && (
+              {removed.length > 0 && !clean && (
                 <div className="absolute right-3 top-16 max-w-[240px] rounded-md border border-hairline bg-card p-2 shadow-overlay">
                   <p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Removed · click to put back</p>
                   <div className="flex max-h-40 flex-wrap gap-1 overflow-y-auto">
@@ -1516,13 +1569,13 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 </div>
               )}
 
-              <div className="absolute bottom-3 right-3 flex items-center gap-2">
+              {!clean && <div className="absolute bottom-3 right-3 flex items-center gap-2">
                 {styleChoice && <span className="rounded-md border border-hairline bg-card px-2.5 py-1.5 text-xs shadow-overlay">{styleChoice.label}</span>}
                 <Button className="gap-1.5 shadow-overlay" disabled={rendering} onClick={() => void render(styleChoice)}>
                   {rendering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                   {rendering ? 'Rendering' : 'Render'}
                 </Button>
-              </div>
+              </div>}
             </>
           )}
 
@@ -1538,6 +1591,21 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
             </div>
           )}
         </div>
+
+        {data.rooms.length > 0 && !reading && webgl && !showRender && (
+          <div className="flex items-center gap-1 overflow-x-auto rounded-md border border-hairline bg-card p-1">
+            <span className="shrink-0 px-2 text-[11px] font-semibold text-muted-foreground">Light</span>
+            {LIGHT_PRESETS.map((p) => (
+              <Button key={p.label} size="sm" variant={sunHour === p.hour ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setSunHour(p.hour)}>{p.label}</Button>
+            ))}
+            <span className="mx-1 h-5 w-px shrink-0 bg-hairline" />
+            <Button size="sm" variant={touring ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" disabled={walking} onClick={() => setTouring((t) => !t)}>{touring ? 'Stop tour' : 'Play tour'}</Button>
+            <Button size="sm" variant={autoRotate ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" disabled={walking} onClick={() => setAutoRotate((a) => !a)}>Auto-rotate</Button>
+            <Button size="sm" variant={labels ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setLabels((l) => !l)}>Labels</Button>
+            <Button size="sm" variant={clean ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setClean((c) => !c)}>Clean view</Button>
+            <span className="ml-auto hidden shrink-0 px-2 text-[11px] text-muted-foreground xl:inline">Drag to orbit · scroll to zoom · right-drag to pan</span>
+          </div>
+        )}
 
         {data.rooms.length > 0 && !reading && (
           <div className="flex gap-2 overflow-x-auto pb-1">
