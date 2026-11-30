@@ -1,12 +1,13 @@
 import React from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Warehouse as WarehouseIcon, LayoutDashboard, Boxes, ArrowLeftRight, ClipboardList, TrendingUp, Ship, Truck, Coins, MapPin } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Warehouse as WarehouseIcon, ScanLine, LayoutDashboard, Boxes, ArrowLeftRight, ClipboardList, TrendingUp, Ship, Truck, Coins, MapPin } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WorkspaceQuotaBadge } from '@/components/core/WorkspaceQuotaBadge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
 import { Skeleton } from '@/components/core/ui/skeleton';
+import { Button } from '@/components/core/ui/button';
 import { WarehousePanel } from '@/modules/finance/components/WarehousePanel';
 import { DispatchBoard } from '@/modules/finance/components/DispatchBoard';
 import { StockOverviewSection } from '../components/StockOverviewSection';
@@ -62,7 +63,12 @@ export default function StockPage() {
 
   return (
     <div className="min-h-screen">
-      <PageHeader icon={WarehouseIcon} title="Warehouse" subtitle="Inventory, movements, dispatch, resupply & stocktake" />
+      <PageHeader
+        icon={WarehouseIcon} title="Warehouse" subtitle="Inventory, movements, dispatch, resupply & stocktake"
+        actions={can('movement.record') ? (
+          <Button size="sm" variant="outline" asChild><Link to="/warehouse/scan"><ScanLine className="mr-1 h-4 w-4" />Scan</Link></Button>
+        ) : undefined}
+      />
 
       <div className="p-3 sm:p-6">
         {/* Materials plan cap ("X / Y materials") — services don't count, matching enforce_material_quota. */}

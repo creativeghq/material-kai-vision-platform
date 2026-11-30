@@ -3,6 +3,7 @@ import manifest from './manifest.json';
 import type { ModuleDefinition, ModuleManifest } from '../_core';
 
 const StockPage = lazy(() => import('./pages/StockPage'));
+const MovementScanPage = lazy(() => import('./pages/MovementScanPage'));
 
 // Stock Management module — the warehouse/inventory feature promoted out of the Finance tab into a
 // first-class PAID ADD-ON (mirrors HR). The `/stock` route carries NO requireAdmin, so
@@ -14,6 +15,7 @@ const definition: ModuleDefinition = {
   manifest: manifest as ModuleManifest,
   routes: [
     { path: '/warehouse', component: StockPage },
+    { path: '/warehouse/scan', component: MovementScanPage },
   ],
   navItems: [],
 };

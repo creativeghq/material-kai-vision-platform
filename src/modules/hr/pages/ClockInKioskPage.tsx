@@ -13,7 +13,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { kioskService, type KioskResolve, type KioskLookup } from '../services/kioskService';
-import { QrScanButton } from '../components/QrScanButton';
+import { QrScanButton } from '@/components/shared/QrScanButton';
 
 type Phase = 'loading' | 'disabled' | 'entry' | 'confirm' | 'done';
 
@@ -113,7 +113,10 @@ export default function ClockInKioskPage() {
             <Button onClick={() => lookup()} disabled={busy} className="w-full h-14 text-base">
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Continue'}
             </Button>
-            <QrScanButton onVat={onScannedVat} />
+            <QrScanButton
+              prompt="Point the camera at your work-card QR"
+              onScan={(raw) => { const vat = raw.match(/\b(\d{9})\b/)?.[1]; if (vat) onScannedVat(vat); return !!vat; }}
+            />
           </div>
         )}
 
