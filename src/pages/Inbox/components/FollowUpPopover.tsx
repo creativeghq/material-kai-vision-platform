@@ -42,7 +42,9 @@ export const FollowUpPopover: React.FC<{
   showNote?: boolean;
   outreachHint?: React.ReactNode;
   compact?: boolean;
-}> = ({ idPrefix, boomerangAt, outreach, onBoomerang, onClearBoomerang, onOutreach, onCancelOutreach, loadBestTime, draft, whatsappThreadId, showNote, outreachHint, compact }) => {
+  workspaceId?: string | null;
+  recipient?: { name?: string | null; email?: string | null };
+}> = ({ idPrefix, boomerangAt, outreach, onBoomerang, onClearBoomerang, onOutreach, onCancelOutreach, loadBestTime, draft, whatsappThreadId, showNote, outreachHint, compact, workspaceId, recipient }) => {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'boomerang' | 'outreach'>(outreach.length ? 'outreach' : 'boomerang');
   const [busy, setBusy] = useState(false);
@@ -129,6 +131,8 @@ export const FollowUpPopover: React.FC<{
                 loadBestTime={loadBestTime}
                 draft={draft}
                 whatsappThreadId={whatsappThreadId}
+                workspaceId={workspaceId}
+                recipient={recipient}
                 hint={outreachHint}
                 onSubmit={async (steps, template) => { await onOutreach(steps, template); setOpen(false); }}
               />

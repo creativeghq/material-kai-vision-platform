@@ -53,7 +53,7 @@ export interface Deal {
 
 export interface DealTask {
   id: string;
-  deal_id: string;
+  deal_id: string | null;
   title: string;
   done: boolean;
   due_date: string | null;

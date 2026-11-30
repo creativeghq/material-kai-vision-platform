@@ -34,6 +34,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 import { callerDbClient } from '../caller-client.ts';
+import { atLocalHour, localISODateIn } from '../calendar.ts';
 
 // deno-lint-ignore no-explicit-any
 type AnyRow = Record<string, any>;
@@ -1009,6 +1010,292 @@ export const createManageCounterpartyBankAccountTool = (
         // and stripped from model-authored arguments, and it is on NEVER_ASK so no quick-start
         // form can pre-answer it either.
         confirm: z.boolean().optional().describe('Do NOT set this — the Approve/Decline card sets confirm:true when the user approves.'),
+      }),
+    },
+  );
+};
+
+const LEAD_TZ = 'Europe/Athens';
+const OPEN_LEAD = ['new', 'contacted', 'quoted'];
+const LEAD_COLS = 'id, name, email, phone, company_name, title, status, lost_reason, estimated_value, currency, follow_up_on, follow_up_note, owner_user_id, source, source_ref, created_at';
+
+function mergeLeadFields(text: string, lead: AnyRow): string {
+  const name = String(lead.name ?? '').trim();
+  return text
+    .replace(/\{first_name\}/g, name.split(/\s+/)[0] ?? '')
+    .replace(/\{name\}/g, name)
+    .replace(/\{email\}/g, String(lead.email ?? '').trim());
+}
+
+/** Leads for the agent: what needs attention today, follow-ups, status, owner, tasks, and outreach from a snippet. */
+export const createManageLeadsTool = (
+  userId: string,
+  workspaceId: string,
+  jwt: string | undefined,
+  onChunk?: (chunk: AnyRow) => void,
+) => {
+  return tool(
+    async (input: AnyRow) => {
+      const { action } = input;
+      const denied = await moduleGate(workspaceId, 'crm');
+      if (denied) return denied;
+      if (!jwt) return JSON.stringify({ success: false, error: 'Leads need a signed-in user session and this request has none.' });
+      const db = callerDbClient(jwt, userId, workspaceId);
+      const today = localISODateIn(LEAD_TZ);
+      const fail = (error: string) => JSON.stringify({ success: false, error });
+
+      const resolveLead = async (): Promise<AnyRow | string> => {
+        if (input.lead_id) {
+          const { data, error } = await db.from('crm_leads').select(LEAD_COLS).eq('id', input.lead_id).eq('workspace_id', workspaceId).maybeSingle();
+          if (error) return `Could not read the lead: ${error.message}`;
+          return data ?? 'Lead not found.';
+        }
+        const q = String(input.lead_query ?? '').trim();
+        if (!q) return `${action} needs lead_id or lead_query.`;
+        const safe = q.replace(/[%,()]/g, ' ');
+        const { data, error } = await db.from('crm_leads').select(LEAD_COLS).eq('workspace_id', workspaceId)
+          .or(`name.ilike.%${safe}%,email.ilike.%${safe}%,company_name.ilike.%${safe}%`)
+          .order('created_at', { ascending: false }).limit(5);
+        if (error) return `Could not search leads: ${error.message}`;
+        const rows = (data ?? []) as AnyRow[];
+        if (!rows.length) return `No lead matches "${q}".`;
+        if (rows.length > 1) {
+          return `Several leads match "${q}": ${rows.map((r) => `${r.name} (${r.status}, id ${r.id})`).join('; ')}. Ask which one, then pass lead_id.`;
+        }
+        return rows[0];
+      };
+      const saved = (lead: AnyRow, message: string) => {
+        onChunk?.({ type: 'crm_lead_saved', lead, message, timestamp: Date.now() });
+        return JSON.stringify({ success: true, lead, message });
+      };
+
+      if (action === 'list') {
+        let q = db.from('crm_leads').select(LEAD_COLS).eq('workspace_id', workspaceId);
+        const status = String(input.status ?? 'open');
+        if (status === 'open') q = q.in('status', OPEN_LEAD);
+        else if (status !== 'all') q = q.eq('status', status);
+        if (input.owner === 'me') q = q.eq('owner_user_id', userId);
+        if (input.owner === 'unassigned') q = q.is('owner_user_id', null);
+        const { data, error } = await q.order('created_at', { ascending: false }).limit(200);
+        if (error) return fail(error.message);
+        let leads = (data ?? []) as AnyRow[];
+        const ids = leads.map((l) => l.id);
+        const { data: taskRows, error: taskErr } = ids.length
+          ? await db.from('crm_deal_tasks').select('lead_id, due_date').in('lead_id', ids).eq('done', false)
+          : { data: [], error: null };
+        if (taskErr) return fail(`Could not read lead tasks: ${taskErr.message}`);
+        const tasks = new Map<string, { open: number; next: string | null }>();
+        for (const t of (taskRows ?? []) as AnyRow[]) {
+          const cur = tasks.get(t.lead_id) ?? { open: 0, next: null };
+          cur.open += 1;
+          if (t.due_date && (!cur.next || t.due_date < cur.next)) cur.next = t.due_date;
+          tasks.set(t.lead_id, cur);
+        }
+        leads = leads.map((l) => ({ ...l, open_tasks: tasks.get(l.id)?.open ?? 0, next_task_due: tasks.get(l.id)?.next ?? null }));
+        if (input.attention) {
+          leads = leads.filter((l) => OPEN_LEAD.includes(l.status)
+            && ((l.follow_up_on && l.follow_up_on <= today) || (l.next_task_due && l.next_task_due <= today)));
+        }
+        leads = leads.slice(0, 50).map(({ source_ref: _ref, ...rest }) => rest);
+        onChunk?.({ type: 'crm_leads_list', count: leads.length, leads, timestamp: Date.now() });
+        return JSON.stringify({ success: true, today, count: leads.length, leads });
+      }
+
+      if (action === 'list_snippets') {
+        const { data, error } = await db.from('inbox_snippets').select('id, name, body, shared')
+          .eq('workspace_id', workspaceId).order('use_count', { ascending: false }).limit(40);
+        if (error) return fail(error.message);
+        onChunk?.({ type: 'inbox_snippets_list', count: (data ?? []).length, snippets: data ?? [], timestamp: Date.now() });
+        return JSON.stringify({ success: true, snippets: data ?? [], merge_fields: ['{first_name}', '{name}', '{email}'] });
+      }
+
+      if (action === 'complete_task') {
+        if (!input.task_id) return fail('complete_task needs task_id (from get).');
+        const { data, error } = await db.from('crm_deal_tasks').update({ done: true })
+          .eq('id', input.task_id).eq('workspace_id', workspaceId).not('lead_id', 'is', null)
+          .select('id, lead_id, title, done, due_date').maybeSingle();
+        if (error) return fail(error.message);
+        if (!data) return fail('Task not found.');
+        onChunk?.({ type: 'crm_lead_task_saved', task: data, timestamp: Date.now() });
+        return JSON.stringify({ success: true, task: data });
+      }
+
+      const found = await resolveLead();
+      if (typeof found === 'string') return fail(found);
+      const lead = found;
+
+      if (action === 'get') {
+        const [{ data: tasks, error: tErr }, { data: activity, error: aErr }] = await Promise.all([
+          db.from('crm_deal_tasks').select('id, title, done, due_date').eq('lead_id', lead.id)
+            .order('done').order('due_date', { ascending: true, nullsFirst: false }),
+          db.from('crm_activities').select('activity_type, title, description, created_at')
+            .eq('target_kind', 'lead').eq('target_id', lead.id).order('created_at', { ascending: false }).limit(10),
+        ]);
+        if (tErr || aErr) return fail(`Could not read the lead details: ${(tErr ?? aErr)!.message}`);
+        const detail = { ...lead, tasks: tasks ?? [], recent_activity: activity ?? [] };
+        onChunk?.({ type: 'crm_lead_detail', lead: detail, timestamp: Date.now() });
+        return JSON.stringify({ success: true, today, lead: detail });
+      }
+
+      if (lead.status === 'converted') return fail('This lead is already converted; work on its contact or deal instead.');
+
+      if (action === 'set_follow_up') {
+        let on: string | null;
+        if (input.clear) on = null;
+        else if (input.follow_up_on) on = String(input.follow_up_on);
+        else if (input.days != null) on = localISODateIn(LEAD_TZ, Number(input.days));
+        else return fail('set_follow_up needs follow_up_on (YYYY-MM-DD), days, or clear:true.');
+        if (on && !/^\d{4}-\d{2}-\d{2}$/.test(on)) return fail('follow_up_on must be YYYY-MM-DD.');
+        const patch: AnyRow = { follow_up_on: on };
+        if (input.note !== undefined || input.clear) patch.follow_up_note = input.clear ? null : (String(input.note ?? '').trim() || null);
+        const { data, error } = await db.from('crm_leads').update(patch).eq('id', lead.id).select(LEAD_COLS).single();
+        if (error) return fail(error.message);
+        return saved(data, on ? `Follow-up set for ${on}; a reminder goes out at 09:00 that day.` : 'Follow-up cleared.');
+      }
+
+      if (action === 'set_status') {
+        const status = String(input.status ?? '');
+        if (!['new', 'contacted', 'quoted', 'won', 'lost'].includes(status)) {
+          return fail('status must be one of new, contacted, quoted, won, lost. Converting is done on the lead page.');
+        }
+        const { data, error } = await db.from('crm_leads')
+          .update({ status, lost_reason: status === 'lost' ? (String(input.lost_reason ?? '').trim() || null) : null })
+          .eq('id', lead.id).select(LEAD_COLS).single();
+        if (error) return fail(error.message);
+        return saved(data, `Status set to ${status}.`);
+      }
+
+      if (action === 'set_owner') {
+        const who = String(input.owner_query ?? '').trim();
+        let ownerId: string | null;
+        if (!who || who.toLowerCase() === 'none') ownerId = null;
+        else if (who.toLowerCase() === 'me') ownerId = userId;
+        else {
+          const { data: members, error: mErr } = await db.from('workspace_members').select('user_id')
+            .eq('workspace_id', workspaceId).eq('status', 'active').neq('role', 'client');
+          if (mErr) return fail(`Could not read the team: ${mErr.message}`);
+          const memberIds = ((members ?? []) as AnyRow[]).map((m) => m.user_id);
+          const { data: profiles, error: pErr } = memberIds.length
+            ? await supabase.from('user_profiles').select('user_id, full_name, email').in('user_id', memberIds)
+            : { data: [], error: null };
+          if (pErr) return fail(`Could not read the team: ${pErr.message}`);
+          const needle = who.toLowerCase();
+          const hits = ((profiles ?? []) as AnyRow[]).filter((p) => String(p.full_name ?? '').toLowerCase().includes(needle)
+            || String(p.email ?? '').toLowerCase().includes(needle));
+          if (!hits.length) return fail(`No teammate matches "${who}".`);
+          if (hits.length > 1) return fail(`Several teammates match "${who}": ${hits.map((h) => h.full_name || h.email).join(', ')}. Ask which one.`);
+          ownerId = hits[0].user_id;
+        }
+        const { data, error } = await db.from('crm_leads').update({ owner_user_id: ownerId }).eq('id', lead.id).select(LEAD_COLS).single();
+        if (error) return fail(error.message);
+        return saved(data, ownerId ? 'Owner updated.' : 'Owner removed.');
+      }
+
+      if (action === 'add_task') {
+        const title = String(input.task_title ?? '').trim();
+        if (!title) return fail('add_task needs task_title.');
+        const due = input.due_date ? String(input.due_date) : input.days != null ? localISODateIn(LEAD_TZ, Number(input.days)) : null;
+        if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return fail('due_date must be YYYY-MM-DD.');
+        const { data, error } = await db.from('crm_deal_tasks')
+          .insert({ workspace_id: workspaceId, lead_id: lead.id, title, due_date: due })
+          .select('id, lead_id, title, done, due_date').single();
+        if (error) return fail(error.message);
+        onChunk?.({ type: 'crm_lead_task_saved', task: data, lead_name: lead.name, timestamp: Date.now() });
+        return JSON.stringify({ success: true, task: data, message: due ? `Task added, due ${due}; the owner is reminded at 09:00 that day.` : 'Task added.' });
+      }
+
+      if (action === 'schedule_outreach') {
+        const raw = Array.isArray(input.steps) ? input.steps as AnyRow[] : [];
+        if (!raw.length || raw.length > 5) return fail('schedule_outreach needs 1 to 5 steps.');
+        let threadId: string | null = typeof lead.source_ref === 'string' && lead.source_ref.startsWith('whatsapp:')
+          ? lead.source_ref.slice('whatsapp:'.length) : null;
+        if (!threadId) {
+          const { data: t, error: thErr } = await db.from('inbox_threads').select('id').eq('workspace_id', workspaceId)
+            .eq('metadata->>lead_id', lead.id).is('archived_at', null).order('last_message_at', { ascending: false }).limit(1).maybeSingle();
+          if (thErr) return fail(`Could not find the lead conversation: ${thErr.message}`);
+          threadId = (t as AnyRow | null)?.id ?? null;
+        }
+        if (!threadId) return fail('This lead has no Inbox conversation to follow up on. Email them from the lead page first, then schedule outreach.');
+
+        const wantsSnippet = raw.some((s) => s.snippet);
+        const { data: snippetRows, error: snErr } = wantsSnippet
+          ? await db.from('inbox_snippets').select('id, name, body').eq('workspace_id', workspaceId)
+          : { data: [], error: null };
+        if (snErr) return fail(`Could not read snippets: ${snErr.message}`);
+        const snippets = (snippetRows ?? []) as AnyRow[];
+        let cumulative = 0;
+        const steps: Array<{ body: string; send_at: string }> = [];
+        for (const [i, s] of raw.entries()) {
+          let body = String(s.body ?? '').trim();
+          if (!body && s.snippet) {
+            const n = String(s.snippet).toLowerCase();
+            const hit = snippets.find((x) => String(x.name).toLowerCase() === n)
+              ?? snippets.find((x) => String(x.name).toLowerCase().includes(n));
+            if (!hit) return fail(`No snippet called "${s.snippet}". Call list_snippets.`);
+            body = String(hit.body);
+          }
+          if (!body) return fail(`Step ${i + 1} needs body or snippet.`);
+          cumulative += Math.max(1, Math.round(Number(s.days_after ?? 3)));
+          const sendAt = atLocalHour(localISODateIn(LEAD_TZ, cumulative), 9, LEAD_TZ).toISOString();
+          steps.push({ body: mergeLeadFields(body, lead), send_at: sendAt });
+        }
+
+        if (input.confirm !== true) {
+          onChunk?.({
+            type: 'action_confirmation',
+            tool: 'manage_leads',
+            input: { action: 'schedule_outreach', lead_id: lead.id, steps: raw },
+            title: `Schedule ${steps.length} follow-up${steps.length === 1 ? '' : 's'} to ${lead.name}?`,
+            summary: steps.map((s, i) => `${i + 1}. ${s.send_at.slice(0, 10)} 09:00: ${s.body.slice(0, 160)}`).join('\n')
+              + '\nEach one is sent only if they have not replied by then.',
+            danger: true,
+            toolkit_id: 'crm',
+            timestamp: Date.now(),
+          });
+          return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Waiting for the user to approve on the card. Do not retry.' });
+        }
+        const sent = await callEdge('inbox-api', { action: 'outreach_schedule', thread_id: threadId, steps }, jwt);
+        if (!sent.ok) return fail(sent.error || `inbox-api ${sent.status}`);
+        const warning = sent.data?.warning ?? null;
+        onChunk?.({ type: 'crm_lead_outreach_scheduled', lead_id: lead.id, lead_name: lead.name, steps, warning, timestamp: Date.now() });
+        return JSON.stringify({ success: true, scheduled: steps.length, warning });
+      }
+
+      return fail(`unknown action: ${action}`);
+    },
+    {
+      name: 'manage_leads',
+      description:
+        'Leads (enquiries not yet converted). list: open leads by default; attention:true keeps only those whose follow-up '
+        + 'or a task is due today or overdue ("what should I chase today"); owner me/unassigned; status open/all/<status>. '
+        + 'get: one lead with its tasks and recent activity. set_follow_up: follow_up_on (YYYY-MM-DD) or days from today, '
+        + 'optional note, or clear:true; the owner is reminded at 09:00 that day. set_status: new/contacted/quoted/won/lost '
+        + '(lost_reason). set_owner: owner_query, a teammate name/email, "me" or "none". add_task: task_title with '
+        + 'due_date or days. complete_task: task_id from get. list_snippets: saved message texts. schedule_outreach: up '
+        + 'to 5 messages on the lead conversation, each {body or snippet, days_after}, sent at 09:00 only if they have '
+        + 'not replied; the user approves first. Identify a lead with lead_id, or lead_query (name, email or company).',
+      schema: z.object({
+        action: z.enum(['list', 'get', 'set_follow_up', 'set_status', 'set_owner', 'add_task', 'complete_task', 'list_snippets', 'schedule_outreach']).default('list'),
+        lead_id: z.string().optional().describe('The lead UUID from list.'),
+        lead_query: z.string().optional().describe('Find the lead by name, email or company instead of lead_id.'),
+        status: z.string().optional().describe('list: open (default), all, or one status. set_status: new, contacted, quoted, won or lost.'),
+        attention: z.boolean().optional().describe('list: only leads whose follow-up or a task is due today or overdue.'),
+        owner: z.enum(['any', 'me', 'unassigned']).optional().describe('list: whose leads.'),
+        follow_up_on: z.string().optional().describe('set_follow_up: the date, YYYY-MM-DD.'),
+        days: z.number().int().min(0).max(365).optional().describe('set_follow_up / add_task: days from today instead of a date.'),
+        note: z.string().optional().describe('set_follow_up: a note to yourself for the reminder.'),
+        clear: z.boolean().optional().describe('set_follow_up: remove the follow-up.'),
+        lost_reason: z.string().optional().describe('set_status lost: why.'),
+        owner_query: z.string().optional().describe('set_owner: teammate name or email, "me", or "none".'),
+        task_title: z.string().optional().describe('add_task: what needs doing.'),
+        due_date: z.string().optional().describe('add_task: due date, YYYY-MM-DD.'),
+        task_id: z.string().optional().describe('complete_task: the task UUID from get.'),
+        steps: z.array(z.object({
+          body: z.string().optional().describe('The message text. {first_name}, {name} and {email} are filled in.'),
+          snippet: z.string().optional().describe('Or the name of a saved snippet to use as the text.'),
+          days_after: z.number().int().min(1).max(60).optional().describe('Days after the previous step (or after today for the first). Default 3.'),
+        })).max(5).optional().describe('schedule_outreach: the messages, in order.'),
+        confirm: z.boolean().optional().describe('Do NOT set: the Approve/Decline card sets confirm:true on approval.'),
       }),
     },
   );

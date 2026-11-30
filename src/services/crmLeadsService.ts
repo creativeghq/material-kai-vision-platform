@@ -36,6 +36,18 @@ export interface Lead {
   auto_tracking: boolean;
 }
 
+export interface LeadTask {
+  id: string;
+  lead_id: string;
+  title: string;
+  done: boolean;
+  done_at: string | null;
+  due_date: string | null;
+  created_at: string;
+}
+
+const LEAD_TASK_SELECT = 'id, lead_id, title, done, done_at, due_date, created_at';
+
 export interface LeadInput {
   name: string;
   email?: string | null;
@@ -203,6 +215,46 @@ export const crmLeadsService = {
       .order('last_message_at', { ascending: false }).limit(1).maybeSingle();
     if (error) throw error;
     return (data as { id: string } | null)?.id ?? null;
+  },
+
+  async listTasks(leadId: string): Promise<LeadTask[]> {
+    const { data, error } = await supabase.from('crm_deal_tasks').select(LEAD_TASK_SELECT)
+      .eq('lead_id', leadId).order('done').order('due_date', { ascending: true, nullsFirst: false }).order('created_at');
+    if (error) throw error;
+    return (data ?? []) as LeadTask[];
+  },
+
+  async addTask(lead: Pick<Lead, 'id' | 'workspace_id'>, title: string, dueDate: string | null): Promise<LeadTask> {
+    const { data, error } = await supabase.from('crm_deal_tasks')
+      .insert({ workspace_id: lead.workspace_id, lead_id: lead.id, title: title.trim(), due_date: dueDate || null })
+      .select(LEAD_TASK_SELECT).single();
+    if (error) throw error;
+    return data as LeadTask;
+  },
+
+  async updateTask(taskId: string, patch: { done?: boolean; title?: string; due_date?: string | null }): Promise<void> {
+    const { error } = await supabase.from('crm_deal_tasks').update(patch).eq('id', taskId);
+    if (error) throw error;
+  },
+
+  async deleteTask(taskId: string): Promise<void> {
+    const { error } = await supabase.from('crm_deal_tasks').delete().eq('id', taskId);
+    if (error) throw error;
+  },
+
+  /** Open task counts and the earliest open due date, per lead, for the list. */
+  async openTaskSummary(workspaceId: string): Promise<Map<string, { open: number; nextDue: string | null }>> {
+    const { data, error } = await supabase.from('crm_deal_tasks').select('lead_id, due_date')
+      .eq('workspace_id', workspaceId).not('lead_id', 'is', null).eq('done', false);
+    if (error) throw error;
+    const out = new Map<string, { open: number; nextDue: string | null }>();
+    for (const r of (data ?? []) as Array<{ lead_id: string; due_date: string | null }>) {
+      const cur = out.get(r.lead_id) ?? { open: 0, nextDue: null };
+      cur.open += 1;
+      if (r.due_date && (!cur.nextDue || r.due_date < cur.nextDue)) cur.nextDue = r.due_date;
+      out.set(r.lead_id, cur);
+    }
+    return out;
   },
 
   async quotes(leadId: string): Promise<LeadQuote[]> {

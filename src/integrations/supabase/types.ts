@@ -4854,32 +4854,51 @@ export type Database = {
       crm_deal_tasks: {
         Row: {
           created_at: string
-          deal_id: string
+          created_by: string | null
+          deal_id: string | null
           done: boolean
+          done_at: string | null
           due_date: string | null
           id: string
+          lead_id: string | null
+          reminded_on: string | null
           title: string
           workspace_id: string
         }
         Insert: {
           created_at?: string
-          deal_id: string
+          created_by?: string | null
+          deal_id?: string | null
           done?: boolean
+          done_at?: string | null
           due_date?: string | null
           id?: string
+          lead_id?: string | null
+          reminded_on?: string | null
           title: string
           workspace_id: string
         }
         Update: {
           created_at?: string
-          deal_id?: string
+          created_by?: string | null
+          deal_id?: string | null
           done?: boolean
+          done_at?: string | null
           due_date?: string | null
           id?: string
+          lead_id?: string | null
+          reminded_on?: string | null
           title?: string
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "crm_deal_tasks_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "crm_leads"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "crm_deal_tasks_deal_id_fkey"
             columns: ["deal_id"]

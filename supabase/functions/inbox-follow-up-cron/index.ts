@@ -29,6 +29,16 @@ interface LeadClaimedRow {
   recipient_user_id: string | null;
 }
 
+interface LeadTaskClaimedRow {
+  task_id: string;
+  lead_id: string;
+  workspace_id: string;
+  title: string;
+  due_date: string;
+  lead_name: string;
+  recipient_user_id: string | null;
+}
+
 /** Send the chase through inbox-api rather than by writing a row. */
 async function sendChase(
   threadId: string,
@@ -164,6 +174,30 @@ Deno.serve(withApiLogging('inbox-follow-up-cron', async (req: Request) => {
     if (res === null) leadNotifyFailed++;
   }
 
+  const { data: taskClaimed, error: taskErr } = await db.rpc('claim_due_lead_tasks', { p_limit: BATCH });
+  if (taskErr) {
+    return new Response(JSON.stringify({ success: false, error: `lead tasks: ${taskErr.message}` }), {
+      status: 500, headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  const tasks = (taskClaimed || []) as LeadTaskClaimedRow[];
+  for (const t of tasks) {
+    if (!t.recipient_user_id) { leadNotifyFailed++; continue; }
+    const res = await emitFlowEvent('crm.lead_follow_up_due', {
+      user_id: t.recipient_user_id,
+      workspace_id: t.workspace_id,
+      type: 'lead_task',
+      title: `Task due: ${t.title}`,
+      body: t.lead_name,
+      action_url: `/crm/leads/${t.lead_id}`,
+      lead_id: t.lead_id,
+      task_id: t.task_id,
+      follow_up_on: t.due_date,
+      note: t.title,
+    });
+    if (res === null) leadNotifyFailed++;
+  }
+
   return new Response(
     JSON.stringify({
       success: true,
@@ -173,6 +207,7 @@ Deno.serve(withApiLogging('inbox-follow-up-cron', async (req: Request) => {
       send_failed: sendFailed,
       notify_failed: notifyFailed,
       leads_claimed: leads.length,
+      lead_tasks_claimed: tasks.length,
       leads_notify_failed: leadNotifyFailed,
     }),
     { status: 200, headers: { 'Content-Type': 'application/json' } },

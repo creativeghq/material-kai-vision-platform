@@ -38,7 +38,7 @@ export const paletteItems: NodePaletteItem[] = [
     defaultData: { label: 'Custom Field Changed', category: 'trigger', triggerType: 'custom_field_changed', config: {} } as TriggerNodeData },
   { type: 'triggerNode', category: 'trigger', subType: 'crm.lead_follow_up_due', group: 'Deals',
     label: 'Lead Follow-Up Due', icon: 'BellRing', color: 'emerald',
-    description: 'The follow-up day on a lead arrived (09:00) while it is still open. Carries lead_id, note and the person to remind.',
+    description: 'A follow-up day or task due date on a lead arrived (09:00) while it is still open. Carries lead_id, task_id (tasks only), note and the person to remind.',
     defaultData: { label: 'Lead Follow-Up Due', category: 'trigger', triggerType: 'crm.lead_follow_up_due', config: {} } as TriggerNodeData },
   { type: 'triggerNode', category: 'trigger', subType: 'deal_won', group: 'Deals',
     label: 'Deal Won', description: 'A deal reached its winning stage.', icon: 'Trophy', color: 'emerald',

@@ -103,6 +103,7 @@ export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
       />
       <FollowUpButton
         thread={activeThread}
+        recipient={{ name: s.threadDisplayName(activeThread) }}
         onChanged={() => { void openThread(activeThread.id); loadThreads({ silent: true }); }}
       />
       {activeThread.thread_type !== 'internal' && (

@@ -11,7 +11,8 @@ const LEGACY = 'legacy-follow-up';
 export const FollowUpButton: React.FC<{
   thread: InboxThread;
   onChanged: () => void;
-}> = ({ thread, onChanged }) => {
+  recipient?: { name?: string | null; email?: string | null };
+}> = ({ thread, onChanged, recipient }) => {
   const { toast } = useToast();
   const pending = !!thread.follow_up_at && !thread.follow_up_fired_at;
   const legacyOutreach = pending && !!thread.follow_up_message;
@@ -54,6 +55,8 @@ export const FollowUpButton: React.FC<{
       loadBestTime={loadBestTime}
       draft={draft}
       whatsappThreadId={thread.channel === 'whatsapp' ? thread.id : null}
+      workspaceId={thread.workspace_id}
+      recipient={recipient}
       onOutreach={async (steps, template) => {
         const res = await inboxApi.outreachSchedule({
           thread_id: thread.id,

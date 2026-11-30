@@ -54,3 +54,14 @@ export function addCalendarDays(from: Date, days: number, tz: string): Date {
     tz,
   );
 }
+
+/** The instant that is `hour`:00 on the calendar day `isoDate` (YYYY-MM-DD) in `tz`. */
+export function atLocalHour(isoDate: string, hour: number, tz: string): Date {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return instantOf({ y, m, d, H: hour, M: 0, S: 0 }, tz);
+}
+
+/** Today's calendar date in `tz`, moved `days` forward, as YYYY-MM-DD. */
+export function localISODateIn(tz: string, days = 0): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(addCalendarDays(new Date(), days, tz));
+}

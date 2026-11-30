@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Plus, Sparkles, X } from 'lucide-react';
+import { BookmarkPlus, Loader2, Plus, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -11,6 +11,11 @@ import { daysFromNow, toLocalInputValue } from '../inboxFormat';
 import { chainDates, describeBestTime, type BestTime } from '../followUpTiming';
 import { WritingScore } from './WritingScore';
 import { MAX_OUTREACH_STEPS } from '../outreachLimits';
+import { mergeFields } from '../meetingSlots';
+import { supabase } from '@/integrations/supabase/client';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
+
+interface OutreachSnippet { id: string; name: string; body: string }
 
 export interface OutreachStepInput { body: string; at: Date }
 export interface OutreachTemplateChoice { template_id: string; variables: Record<string, string> }
@@ -34,8 +39,10 @@ export const OutreachComposer: React.FC<{
   draft?: () => Promise<string>;
   whatsappThreadId?: string | null;
   hint?: React.ReactNode;
+  workspaceId?: string | null;
+  recipient?: { name?: string | null; email?: string | null };
   onSubmit: (steps: OutreachStepInput[], template: OutreachTemplateChoice | null) => Promise<void>;
-}> = ({ idPrefix, submitLabel = 'Schedule', loadBestTime, draft, whatsappThreadId, hint, onSubmit }) => {
+}> = ({ idPrefix, submitLabel = 'Schedule', loadBestTime, draft, whatsappThreadId, hint, workspaceId, recipient, onSubmit }) => {
   const [steps, setSteps] = useState<Array<{ body: string; gap: number }>>([{ body: '', gap: 3 }]);
   const [firstDays, setFirstDays] = useState<number | null>(3);
   const [custom, setCustom] = useState('');
@@ -47,6 +54,18 @@ export const OutreachComposer: React.FC<{
   const [templates, setTemplates] = useState<InboxWhatsAppTemplate[] | null>(null);
   const [templateId, setTemplateId] = useState('');
   const [vars, setVars] = useState<Record<string, string>>({});
+  const [snippets, setSnippets] = useState<OutreachSnippet[] | null>(null);
+
+  const loadSnippets = async () => {
+    if (!workspaceId || snippets) return;
+    const { data, error } = await supabase.from('inbox_snippets').select('id, name, body')
+      .eq('workspace_id', workspaceId).order('use_count', { ascending: false }).limit(40);
+    setSnippets(error ? [] : ((data ?? []) as OutreachSnippet[]));
+  };
+  const applySnippet = (i: number, sn: OutreachSnippet) => {
+    setSteps((cur) => cur.map((x, j) => (j === i ? { ...x, body: mergeFields(sn.body, recipient ?? {}) } : x)));
+    void supabase.rpc('inbox_snippet_used', { p_id: sn.id });
+  };
 
   useEffect(() => {
     if (!loadBestTime) return;
@@ -101,6 +120,28 @@ export const OutreachComposer: React.FC<{
           <div className="flex items-center gap-2">
             <Label htmlFor={`${idPrefix}-step-${i}`} className="text-xs flex-1">{steps.length > 1 ? `Follow-up ${i + 1}` : 'The message to send'}</Label>
             <WritingScore body={s.body} />
+            {workspaceId && (
+              <DropdownMenu onOpenChange={(o) => { if (o) void loadSnippets(); }}>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground" title="Start from a saved snippet">
+                    <BookmarkPlus className="w-3 h-3" />Snippet
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64 max-h-72 overflow-y-auto">
+                  <DropdownMenuLabel className="text-[11px] text-muted-foreground">Saved Snippets</DropdownMenuLabel>
+                  {snippets === null && <DropdownMenuItem disabled><Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />Loading…</DropdownMenuItem>}
+                  {snippets?.length === 0 && <DropdownMenuItem disabled>No snippets yet. Save one from the reply box.</DropdownMenuItem>}
+                  {snippets?.map((sn) => (
+                    <DropdownMenuItem key={sn.id} onSelect={() => applySnippet(i, sn)}>
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-medium">{sn.name}</div>
+                        <div className="truncate text-[11px] text-muted-foreground">{sn.body}</div>
+                      </div>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             {draft && (
               <button type="button" className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-50" disabled={drafting !== null} onClick={() => { void write(i); }} title="Write this follow-up from the conversation">
                 {drafting === i ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}Write it for me

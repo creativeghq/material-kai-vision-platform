@@ -36,6 +36,7 @@ import { FollowUpButton } from '@/pages/Inbox/components/FollowUpButton';
 import { useTeammates } from '@/pages/Inbox/components/AssigneePicker';
 import { inboxApi, type InboxThread } from '@/services/inboxApi';
 import { LeadFollowUpControl } from '../components/LeadFollowUp';
+import { LeadTasksPanel } from '../components/LeadTasksPanel';
 
 const quoteLabel = (q: LeadQuote) => [q.quote_number, q.name].filter(Boolean).join(' · ') || 'Quote';
 
@@ -404,7 +405,7 @@ export const LeadDetailPage: React.FC = () => {
                 : whatsappThread
                   ? <Button asChild size="sm" variant="outline" className="flex-1"><Link to={`/inbox?thread=${whatsappThread}`}><MessagesSquare className="mr-1.5 h-4 w-4" />Open in Inbox</Link></Button>
                   : <Button asChild size="sm" variant="outline" className="flex-1"><a href={`https://mail.google.com/mail/u/0/#all/${gmailThread}`} target="_blank" rel="noopener noreferrer"><MessagesSquare className="mr-1.5 h-4 w-4" />Open in Gmail</a></Button>}
-              {thread && !converted && <FollowUpButton thread={thread} onChanged={() => void loadThread()} />}
+              {thread && !converted && <FollowUpButton thread={thread} recipient={{ name: lead.name, email: lead.email }} onChanged={() => void loadThread()} />}
             </div>
             {thread && !converted && (
               <p className="mt-2 text-xs text-muted-foreground">The clock chases this conversation: bring it back on a date, or send up to five follow-ups that stop when they reply.</p>
@@ -417,6 +418,7 @@ export const LeadDetailPage: React.FC = () => {
             </p>}
           </HubPanel>
         )}
+        <LeadTasksPanel lead={lead} canEdit={!converted} />
         <FollowUpsCard key={followUpsKey} leadId={lead.id} />
         </>
       }

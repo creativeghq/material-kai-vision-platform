@@ -245,6 +245,17 @@ const KAI_TOOLS: AgentToolEntry[] = [
     ],
   },
   {
+    id: 'manage_leads', name: 'Leads', category: 'CRM',
+    moduleSlug: 'crm',
+    desc: 'Enquiries not yet converted: which to chase today (follow-up or task due), set a follow-up with a note, change status or owner, add and tick off tasks, and schedule up to five follow-up messages from a saved snippet that stop when they reply (asks before sending).',
+    examples: [
+      'Which leads should I chase today?',
+      'Follow up with Maria Papadopoulou on Friday: send the revised quote',
+      'Add a task to the Kalamaki villa lead: send samples by Thursday',
+      'Schedule the price-reminder snippet to Nikos in 3 days and again a week later',
+    ],
+  },
+  {
     id: 'create_company_from_vat', name: 'Company from VAT', category: 'CRM',
     moduleSlug: 'crm',
     desc: 'Add a company to the CRM from a VAT / ΑΦΜ number — looks it up on ΑΑΔΕ (Greek) or VIES (EU) for the legal name + address, then creates it via crm-api.',
@@ -2285,7 +2296,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     description: 'Add companies from a VAT/ΑΦΜ (ΑΑΔΕ/VIES) and refresh existing companies from ΑΑΔΕ.',
     icon: 'Building2',
     moduleSlug: 'crm',
-    tool_ids: ['create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'customer_health', 'manage_counterparty_bank_account'],
+    tool_ids: ['create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health', 'manage_counterparty_bank_account'],
     quick_starts: [
       { label: 'Company from VAT', description: 'Look up a VAT/ΑΦΜ and add the company', prompt: 'Add a company to the CRM from a VAT or ΑΦΜ number — ask me for it.', icon: 'Plus' },
       {
@@ -2295,6 +2306,13 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'How is {{company_query}} doing?',
         run: { tool: 'customer_health' },
         autoFields: true,
+      },
+      {
+        label: 'Leads to Chase Today', description: 'Follow-ups and tasks due today or overdue', icon: 'UserPlus',
+        prompt: 'Which leads should I chase today?',
+        done: 'Here are the leads whose follow-up or task is due.',
+        promptTemplate: 'Which leads should I chase today?',
+        run: { tool: 'manage_leads', fixedArgs: { action: 'list', attention: true } },
       },
       {
         label: 'Deal Pipeline', description: 'Open deals and the weighted forecast', icon: 'FolderKanban',

@@ -408,6 +408,12 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   crm_deal_saved: 'Deal Updated',
   crm_deal_documents: 'Deal Documents',
   crm_deal_pipeline_stats: 'Pipeline Analytics',
+  crm_leads_list: 'Leads',
+  crm_lead_detail: 'Lead',
+  crm_lead_saved: 'Lead Updated',
+  crm_lead_task_saved: 'Lead Task Saved',
+  crm_lead_outreach_scheduled: 'Follow-Ups Scheduled',
+  inbox_snippets_list: 'Saved Snippets',
   // Counterparty bank accounts. The "Bank accounts" quick-start is a DIRECT run, so this card is
   // the only thing that puts them on screen; the saved card is how the operator sees what the
   // approval they just gave actually wrote.

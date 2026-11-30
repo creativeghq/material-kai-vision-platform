@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlarmClock, ArrowRightCircle, FileText, Kanban, List, Plus, Trash2, UserPlus } from 'lucide-react';
+import { AlarmClock, ArrowRightCircle, FileText, ListChecks, Kanban, List, Plus, Trash2, UserPlus } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -72,6 +72,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   const [leads, setLeads] = useState<Lead[]>([]);
   const leadCf = useCustomFieldColumns('lead', leads);
   const [quoteCounts, setQuoteCounts] = useState<Map<string, number>>(new Map());
+  const [taskSummary, setTaskSummary] = useState<Map<string, { open: number; nextDue: string | null }>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilterState] = useState<StatusFilter>(() => {
@@ -99,9 +100,12 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
     if (!workspaceId) { setLeads([]); setLoading(false); return; }
     setLoading(true);
     try {
-      const [rows, counts] = await Promise.all([crmLeadsService.list(workspaceId), crmLeadsService.quoteCounts(workspaceId)]);
+      const [rows, counts, tasks] = await Promise.all([
+        crmLeadsService.list(workspaceId), crmLeadsService.quoteCounts(workspaceId), crmLeadsService.openTaskSummary(workspaceId),
+      ]);
       setLeads(rows);
       setQuoteCounts(counts);
+      setTaskSummary(tasks);
     } catch (e) {
       toast({ title: 'Could not load leads', description: (e as Error).message, variant: 'destructive' });
     } finally {
@@ -137,15 +141,22 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
     return l.status === statusFilter;
   }), [cfMatching, statusFilter]);
 
+  const today = todayLocalISO();
+  const needsAttention = useCallback((l: Lead) => {
+    if (!OPEN.has(l.status)) return false;
+    const fu = leadFollowUpState(l.follow_up_on, true);
+    const nextTask = taskSummary.get(l.id)?.nextDue ?? null;
+    return fu === 'overdue' || fu === 'today' || (!!nextTask && nextTask <= today);
+  }, [taskSummary, today]);
   const scoped = useMemo(() => cfMatching.filter((l) => {
     if (ownerFilter === 'mine' && l.owner_user_id !== myId) return false;
     if (ownerFilter === 'unassigned' && l.owner_user_id) return false;
     const fu = leadFollowUpState(l.follow_up_on, OPEN.has(l.status));
-    if (followUpFilter === 'due') return fu === 'overdue' || fu === 'today';
+    if (followUpFilter === 'due') return needsAttention(l);
     if (followUpFilter === 'upcoming') return fu === 'upcoming';
     if (followUpFilter === 'none') return OPEN.has(l.status) && !l.follow_up_on;
     return true;
-  }), [cfMatching, ownerFilter, followUpFilter, myId]);
+  }), [cfMatching, ownerFilter, followUpFilter, myId, needsAttention]);
   const scopedVisible = useMemo(() => {
     const ids = new Set(visible.map((l) => l.id));
     return scoped.filter((l) => ids.has(l.id));
@@ -154,10 +165,8 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   const shown = view === 'board' ? scoped : scopedVisible;
   const filtered = search.trim() !== '' || cfActive > 0 || ownerFilter !== 'all' || followUpFilter !== 'any'
     || (view === 'list' && statusFilter !== 'all');
-  const dueCount = useMemo(() => leads.filter((l) => {
-    const fu = leadFollowUpState(l.follow_up_on, OPEN.has(l.status));
-    return (fu === 'overdue' || fu === 'today') && (ownerFilter !== 'mine' || l.owner_user_id === myId);
-  }).length, [leads, ownerFilter, myId]);
+  const dueCount = useMemo(() => leads.filter((l) => needsAttention(l) && (ownerFilter !== 'mine' || l.owner_user_id === myId)).length,
+    [leads, ownerFilter, myId, needsAttention]);
 
   const shownIds = useMemo(() => new Set(shown.map((l) => l.id)), [shown]);
   const selectedIds = useMemo(() => [...selected].filter((id) => shownIds.has(id)), [selected, shownIds]);
@@ -210,7 +219,6 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
     if (!window.confirm(`Delete ${n} lead${n === 1 ? '' : 's'}? This cannot be undone.`)) return;
     await runBulk(() => crmLeadsService.removeMany(selectedIds), `${n} lead${n === 1 ? '' : 's'} deleted`);
   };
-  const today = todayLocalISO();
   const open = (l: Lead) => navigate(leadUrl(l.id));
 
   const newCustomFields = useCreateFormCustomFields('lead');
@@ -294,7 +302,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
             <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="any">Any Follow-Up</SelectItem>
-              <SelectItem value="due">Due Today or Overdue{dueCount ? ` (${dueCount})` : ''}</SelectItem>
+              <SelectItem value="due">Needs Attention Today{dueCount ? ` (${dueCount})` : ''}</SelectItem>
               <SelectItem value="upcoming">Follow-Up Upcoming</SelectItem>
               <SelectItem value="none">Open, No Follow-Up</SelectItem>
             </SelectContent>
@@ -346,6 +354,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
                 <TableHead>Owner</TableHead>
                 <TableHead className="text-right">Est. Value</TableHead>
                 <TableHead className="text-right">Quotes</TableHead>
+                <TableHead className="text-right">Tasks</TableHead>
                 <TableHead>Follow-up</TableHead>
                 <TableHead>Received</TableHead>
                 {leadCf.columns.map((d) => <TableHead key={d.id} className={leadCf.isNumeric(d) ? 'text-right' : undefined}>{d.label}</TableHead>)}
@@ -374,6 +383,14 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
                     <TableCell className="text-right tabular-nums">{formatMoney(l.estimated_value, l.currency, { decimals: 0, maxDecimals: 0 })}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {quotes > 0 ? <span className="inline-flex items-center gap-1"><FileText className="h-3.5 w-3.5" />{quotes}</span> : <HubCellEmpty />}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {taskSummary.get(l.id) ? (
+                        <span className={`inline-flex items-center gap-1 ${(taskSummary.get(l.id)!.nextDue ?? '9999') < today ? 'text-[hsl(var(--error))]' : ''}`}
+                          title={taskSummary.get(l.id)!.nextDue ? `Next due ${formatDate(fromLocalISODate(taskSummary.get(l.id)!.nextDue!))}` : 'No due date'}>
+                          <ListChecks className="h-3.5 w-3.5" />{taskSummary.get(l.id)!.open}
+                        </span>
+                      ) : <HubCellEmpty />}
                     </TableCell>
                     <TableCell className={fu === 'overdue' ? 'text-[hsl(var(--error))]' : fu === 'today' ? 'text-[hsl(var(--warning))]' : undefined}
                       title={l.follow_up_note ?? undefined}>

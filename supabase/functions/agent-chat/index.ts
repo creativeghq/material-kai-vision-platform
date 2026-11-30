@@ -1105,7 +1105,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       // CRM roster query — "which businesses have ΚΑΔ X?" + create-from-VAT (all users; workspace-scoped)
-      'search_crm_by_kad', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'customer_health',
+      'search_crm_by_kad', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health',
       // Where we pay a counterparty. A cluster is the unit the picker offers, so an owner of the
       // CRM cluster binds all of it — and this one is why: routed to a specialist that did not
       // list it, "add these bank accounts" had no verb at all.
@@ -1413,7 +1413,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'find_hiring_companies', 'find_companies_using_technology', 'find_companies_in_market', 'company_signals', 'manage_signal', 'describe_signal',
       'price_lookup', 'submit_price_proposal', 'product_analysis', 'business_analysis', 'dispatch_background_task',
       // Price monitoring + CRM-from-VAT (Pepper is the product/business agent)
-      'track_product_prices', 'get_price_summary', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'customer_health',
+      'track_product_prices', 'get_price_summary', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health',
       // Pepper is a declared OWNER of the crm cluster, and a cluster is the unit the picker
       // offers — bind all of it or the quick-start answers "not available for this agent".
       'manage_counterparty_bank_account',
@@ -2353,7 +2353,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   const needsMyHr = config.tools.includes('manage_my_hr');
   const needsStock = config.tools.includes('manage_stock');
   const needsRealEstate = config.tools.includes('manage_real_estate');
-  const needsCrm = config.tools.some((t: string) => ['search_crm_by_kad', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'customer_health', 'manage_counterparty_bank_account'].includes(t));
+  const needsCrm = config.tools.some((t: string) => ['search_crm_by_kad', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health', 'manage_counterparty_bank_account'].includes(t));
   const needsQuotes = config.tools.some((t: string) => ['create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight'].includes(t));
   const needsSocial = config.tools.includes('manage_social');
   const needsBrand = config.tools.includes('propose_brand_change');
@@ -2684,6 +2684,9 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   }
   if (config.tools.includes('manage_deal') && crmToolsMod?.createManageDealTool) {
     tools.push(crmToolsMod.createManageDealTool(userId, workspaceId, userJwt, onChunk));
+  }
+  if (config.tools.includes('manage_leads') && crmToolsMod?.createManageLeadsTool) {
+    tools.push(crmToolsMod.createManageLeadsTool(userId, workspaceId, userJwt, onChunk));
   }
   // One derivation of a customer RELATIONSHIP. The records that answer it live in six tables,
   // so before this the question took six tool calls and nothing put the answer together.
