@@ -14,6 +14,7 @@ import {
   Mail,
   Building2,
   Tag,
+  Inbox,
   ScrollText,
   Receipt,
   Loader2,
@@ -101,6 +102,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   company_detached: Unlink,
   company_deleted: Trash2,
   lead_status_changed: Tag,
+  lead_event: Inbox,
   lead_owner_changed: UserCheck,
   follow_up_set: AlarmClock,
   // Deal pipeline history, written by the crm_deals stage trigger (#311). Without these the
@@ -453,7 +455,7 @@ export const CrmActivityTimeline: React.FC<Props> = ({ target, refreshKey = 0, o
             {items.map((a, i) => {
               const Icon = ICONS[a.activity_type] ?? Activity;
               const isNote = a.source === 'note';
-              const readsAsText = isNote || a.activity_type === 'conversation_update';
+              const readsAsText = isNote || a.activity_type === 'conversation_update' || a.activity_type === 'lead_event';
               const href = hrefFor(a.entity_kind, a.entity_id, financeBase);
               return (
                 <div key={a.id} className="flex gap-3">

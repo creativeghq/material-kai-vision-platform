@@ -265,15 +265,24 @@ export const crmLeadsService = {
     return { quoteId: quote.id, linesNotAdded };
   },
 
-  async suggestProducts(leadId: string, query?: string): Promise<{ query: string; suggestions: LeadProductSuggestion[] }> {
+  /** No `query`: matches across the lead's whole conversation (cached server-side). `query`: a live search for those words. */
+  async suggestProducts(leadId: string, opts: { query?: string; refresh?: boolean } = {}): Promise<LeadProductSuggestions> {
     const { data, error } = await supabase.functions.invoke('crm-api/leads/suggest-products', {
       method: 'POST',
-      body: { lead_id: leadId, ...(query?.trim() ? { query: query.trim() } : {}) },
+      body: { lead_id: leadId, ...(opts.query?.trim() ? { query: opts.query.trim() } : {}), ...(opts.refresh ? { refresh: true } : {}) },
     });
     if (error) throw await edgeError(error, 'Could not load suggested products');
-    return data as { query: string; suggestions: LeadProductSuggestion[] };
+    return data as LeadProductSuggestions;
   },
 };
+
+export interface LeadProductSuggestions {
+  query: string;
+  suggestions: LeadProductSuggestion[];
+  cached: boolean;
+  sources?: number;
+  computed_at?: string;
+}
 
 export interface LeadProductSuggestion {
   product_id: string;

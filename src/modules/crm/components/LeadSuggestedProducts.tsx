@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, ImageOff, Loader2, Package, Search } from 'lucide-react';
+import { Check, ImageOff, Loader2, Package, RefreshCw, Search } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { HubEmptyState } from '@/components/core/hub';
 import { crmLeadsService, type LeadProductSuggestion } from '@/services/crmLeadsService';
+import { formatDate } from '@/utils/datetime';
 
-/** Catalogue products matching what the lead asked for; picked ones become the first lines of a new quote. */
+/** Catalogue products mentioned anywhere in the lead's conversation; picked ones become the first lines of a new quote. */
 export const LeadSuggestedProducts: React.FC<{
   leadId: string;
   canQuote: boolean;
@@ -19,14 +20,15 @@ export const LeadSuggestedProducts: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  const [basis, setBasis] = useState<{ typed: string | null; sources?: number; at?: string }>({ typed: null });
 
-  const search = useCallback(async (q?: string) => {
+  const search = useCallback(async (opts: { query?: string; refresh?: boolean } = {}) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await crmLeadsService.suggestProducts(leadId, q);
+      const res = await crmLeadsService.suggestProducts(leadId, opts);
       setSuggestions(res.suggestions);
-      if (q === undefined) setQuery(res.query);
+      setBasis({ typed: opts.query?.trim() || null, sources: res.sources, at: res.computed_at });
       setPicked([]);
     } catch (e) {
       setSuggestions(null);
@@ -78,22 +80,43 @@ export const LeadSuggestedProducts: React.FC<{
       <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
         <div>
           <CardTitle>Suggested Products</CardTitle>
-          <CardDescription>From your catalogue, matched to what they asked for. Pick some to start a quote with them.</CardDescription>
+          <CardDescription>Products from your catalogue mentioned in their request and in the conversation since. Pick any to add them to a new quote.</CardDescription>
         </div>
         {canQuote && (
-          <Button size="sm" disabled={busy || picked.length === 0} onClick={() => onCreateQuote(picked)}>
+          <Button size="sm" disabled={busy} onClick={() => onCreateQuote(picked)}>
             {picked.length ? `Create quote with ${picked.length}` : 'Create quote'}
           </Button>
         )}
       </CardHeader>
       <CardContent className="space-y-3">
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void search(query); }}>
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void search({ query }); }}>
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="What are they looking for?" className="pl-9" aria-label="Search the catalogue" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search for something else, such as a brand or model" className="pl-9" aria-label="Search the catalogue" />
           </div>
           <Button type="submit" variant="outline" disabled={loading || query.trim().length < 2}>Search</Button>
         </form>
+
+        {!loading && !error && (
+          <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+            {basis.typed ? (
+              <>
+                <span>Results for “{basis.typed}”.</span>
+                <button type="button" className="text-primary hover:underline" onClick={() => { setQuery(''); void search(); }}>Back to the conversation matches</button>
+              </>
+            ) : (
+              <>
+                <span>
+                  Matched across {basis.sources ?? 0} {basis.sources === 1 ? 'message' : 'messages'} of this lead
+                  {basis.at ? `, checked ${formatDate(basis.at, { withTime: true })}` : ''}. Updates when the conversation changes.
+                </span>
+                <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => void search({ refresh: true })}>
+                  <RefreshCw className="h-3 w-3" />Check again
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
         {loading ? (
           <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRightCircle, FileText, Link2, Loader2, Mail, MessagesSquare, Pencil, Phone, Trash2, Unlink, UserPlus } from 'lucide-react';
+import { ArrowRightCircle, FileText, Link2, Loader2, Mail, MessagesSquare, Pencil, Phone, Plus, Trash2, Unlink, UserPlus } from 'lucide-react';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -12,7 +12,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
 import {
-  HubEmptyState, HubPanel, HubPanelAddAction, HubProperty, HubPropertyList, HubRecordIdentity, HubRecordPage,
+  HubEmptyState, HubPanel, HubProperty, HubPropertyList, HubRecordIdentity, HubRecordPage,
 } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
@@ -353,9 +353,9 @@ export const LeadDetailPage: React.FC = () => {
       }
       right={
         <>
-        <HubPanel title="Quotes" action={!converted ? <HubPanelAddAction label="Create quote" onClick={() => void createQuote()} /> : undefined}>
+        <HubPanel title="Quotes">
           {quotes.length === 0 ? (
-            <p className="py-2 text-sm text-muted-foreground">No quote yet. Create one, or link a quote you already made.</p>
+            <p className="py-2 text-sm text-muted-foreground">No quote yet. Start a new one, or link a quote you already made.</p>
           ) : (
             <ul className="divide-y divide-hairline">
               {quotes.map((q) => (
@@ -378,9 +378,14 @@ export const LeadDetailPage: React.FC = () => {
             </ul>
           )}
           {!converted && (
-            <Button size="sm" variant="ghost" className="mt-2 w-full" onClick={() => void openPicker()} disabled={busy}>
-              <Link2 className="mr-1.5 h-4 w-4" />Link existing quote
-            </Button>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <Button size="sm" onClick={() => void createQuote()} disabled={busy}>
+                <Plus className="mr-1.5 h-4 w-4" />New quote
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => void openPicker()} disabled={busy}>
+                <Link2 className="mr-1.5 h-4 w-4" />Link existing
+              </Button>
+            </div>
           )}
         </HubPanel>
         {(synced || thread) && (
@@ -440,15 +445,6 @@ export const LeadDetailPage: React.FC = () => {
       </Card>
 
       <LeadSuggestedProducts leadId={lead.id} canQuote={!converted} busy={busy} onCreateQuote={(ids) => void createQuote(ids)} />
-
-      {lead.notes && (
-        <Card>
-          <CardHeader><CardTitle>Earlier Notes</CardTitle></CardHeader>
-          <CardContent>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed">{lead.notes}</p>
-          </CardContent>
-        </Card>
-      )}
 
       <CustomFieldsGateNotice recordType="lead" recordId={lead.id} watch={[lead.status, lead.converted_at]} />
 
