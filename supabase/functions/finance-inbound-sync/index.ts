@@ -486,8 +486,9 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       }
       return n;
     };
-    const receivedFloor = cronOk && !dated ? await markFloor('mydata') : null;
-    const transmittedFloor = cronOk && !dated ? await markFloor('mydata_self') : null;
+    // Every run, the nightly one and "Fetch from myAADE" alike: a cancellation must not wait for 05:00.
+    const receivedFloor = await markFloor('mydata');
+    const transmittedFloor = await markFloor('mydata_self');
     if (receivedFloor) {
       const r = await fetchAllDocPages(baseUrl, 'RequestDocs', c, new URLSearchParams({ mark: receivedFloor }));
       if (!r.ok) {

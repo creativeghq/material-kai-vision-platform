@@ -112,6 +112,12 @@ describe('a cancelled inbound document', () => {
       expect(src).toMatch(/recordCancellations\(t\.blocks, 'mydata_self'\)/);
     });
 
+    it('runs on the manual fetch too, not only the nightly cron', () => {
+      const src = code(SYNC);
+      expect(src).toMatch(/const receivedFloor = await markFloor\('mydata'\);/);
+      expect(src).toMatch(/const transmittedFloor = await markFloor\('mydata_self'\);/);
+    });
+
     it('the recheck only marks held rows; it never inserts history into the intake queue', () => {
       const src = code(SYNC);
       const body = src.slice(src.indexOf('const recordCancellations'), src.indexOf('const receivedFloor'));
