@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 import { blankComments } from '../helpers/stripComments';
 import {
-  isNetworkFailure, ownLegProblems, ownScanActions, qrKey, resolveScan, type ScanIndex,
+  isNetworkFailure, movementNeedsAttention, nextStepLabel, ownLegProblems, ownScanActions, qrKey, resolveScan,
+  type ScanIndex,
 } from '../../src/modules/stock/movementScanRules';
+import { invoiceBeforeDeliveryWarning } from '../../src/modules/finance/deliveryLifecycleRules';
 
 const ROOT = process.cwd();
 const code = (rel: string) => blankComments(readFileSync(join(ROOT, rel), 'utf8'));
@@ -98,3 +100,29 @@ describe('one scanner', () => {
 
 
 });
+
+describe('movements in transit (#621 phase 4)', () => {
+  it('a closed movement drops off the list only once every leg is filed', () => {
+    expect(movementNeedsAttention(life(8))).toBe(false);
+    expect(movementNeedsAttention(life(2))).toBe(false);
+    expect(movementNeedsAttention(life(8, { events_pending_transmission: 1 }))).toBe(true);
+    for (const s of [1, 3, 4, 5, 7, 9]) expect(movementNeedsAttention(life(s))).toBe(true);
+  });
+
+  it('names the next step, and an unfiled leg comes first', () => {
+    expect(nextStepLabel(life(3, { events_pending_transmission: 2 }))).toMatch(/File the recorded legs/);
+    expect(nextStepLabel(life(1))).toMatch(/Load/);
+    expect(nextStepLabel(life(5))).toMatch(/customer to confirm/);
+  });
+
+  it('invoicing a note that has not arrived warns, and never blocks', () => {
+    for (const s of [3, 9, 5, 7, 4]) expect(invoiceBeforeDeliveryWarning({ status_code: s })).toBeTruthy();
+    for (const s of [1, 8, 2]) expect(invoiceBeforeDeliveryWarning({ status_code: s })).toBeNull();
+    expect(invoiceBeforeDeliveryWarning(null)).toBeNull();
+    const page = code('src/modules/finance/pages/DeliveryNoteDetailPage.tsx');
+    const fn = page.slice(page.indexOf('const toInvoice'), page.indexOf('return (', page.indexOf('const toInvoice')));
+    expect(fn.indexOf('invoiceBeforeDeliveryWarning(')).toBeGreaterThan(-1);
+    expect(fn.indexOf('invoiceBeforeDeliveryWarning(')).toBeLessThan(fn.indexOf('deliveryNotesService.toInvoice('));
+  });
+});
+

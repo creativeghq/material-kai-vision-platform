@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { FileText, Loader2, Pencil, Truck } from 'lucide-react';
+import { FileText, Loader2, Pencil, Route, Truck } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -17,6 +17,9 @@ import { FiscalRecordPanel, useFiscalAuthCode } from '@/modules/finance/componen
 import { CustomerLinkPanel } from '@/modules/finance/components/CustomerLinkPanel';
 import { issuedToast, transmitAfterIssue } from '@/modules/finance/services/fiscalAutoSend';
 import { movePurposeLabel, movementDocTypeLabel } from '@/services/fiscal/fiscalVocabulary';
+import { MovementLifecycleDialog } from '@/modules/finance/components/MovementLifecycleDialog';
+import { deliveryLifecycleService } from '@/modules/finance/services/deliveryLifecycleService';
+import { invoiceBeforeDeliveryWarning } from '@/modules/finance/deliveryLifecycleRules';
 
 const STATUS_VARIANT: Record<string, 'neutral' | 'info' | 'success' | 'error'> = {
   draft: 'neutral', issued: 'info', invoiced: 'success', void: 'error',
@@ -83,6 +86,7 @@ export const DeliveryNoteDetailPage: React.FC = () => {
   const [note, setNote] = useState<DeliveryNoteDetail | null | 'missing'>(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [lifecycleOpen, setLifecycleOpen] = useState(false);
   const authCode = useFiscalAuthCode('delivery_notes', id ?? '', note && note !== 'missing' ? note.fiscal_mark : null);
 
   const load = useCallback(async () => {
@@ -145,6 +149,10 @@ export const DeliveryNoteDetailPage: React.FC = () => {
     if (url) window.open(url, '_blank', 'noopener');
   });
   const toInvoice = () => run('invoice', async () => {
+    if (note.fiscal_mark) {
+      const warning = invoiceBeforeDeliveryWarning(await deliveryLifecycleService.lifecycle(note.id).catch(() => null));
+      if (warning && !confirm(`${warning} Create the invoice anyway?`)) return;
+    }
     const invId = await deliveryNotesService.toInvoice(note.id);
     navigate(`${FINANCE_BASE}/invoices/${invId}`);
   });
@@ -172,6 +180,11 @@ export const DeliveryNoteDetailPage: React.FC = () => {
               Issue &amp; send to myDATA
             </Button>
           )}
+          {note.fiscal_mark && !note.fiscal_cancellation_mark && (
+            <Button variant="outline" size="sm" onClick={() => setLifecycleOpen(true)}>
+              <Route className="mr-1.5 h-4 w-4" />Movement
+            </Button>
+          )}
           {!isDraft && (
             <Button variant="outline" size="sm" onClick={pdf} disabled={!!busy}>
               {busy === 'pdf' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <FileText className="mr-1.5 h-4 w-4" />}PDF
@@ -184,6 +197,14 @@ export const DeliveryNoteDetailPage: React.FC = () => {
         </>
       }
       overlays={
+        <>
+        {lifecycleOpen && (
+          <MovementLifecycleDialog
+            deliveryNoteId={note.id}
+            deliveryNoteNumber={note.delivery_note_number}
+            onClose={() => setLifecycleOpen(false)}
+          />
+        )}
         <NewDeliveryNoteDialog
           workspaceId={note.workspace_id}
           open={editing}
@@ -191,6 +212,7 @@ export const DeliveryNoteDetailPage: React.FC = () => {
           onOpenChange={setEditing}
           onCreated={() => { setEditing(false); void load(); }}
         />
+        </>
       }
       left={
         <HubPanel title="Details">

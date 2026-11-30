@@ -89,6 +89,24 @@ export function ownScanActions(life: OwnMovementEntry['lifecycle'] | null): OwnS
   }
 }
 
+/** Closed (8) and cancelled (2) are done only once every leg is filed. */
+export function movementNeedsAttention(life: OwnMovementEntry['lifecycle']): boolean {
+  return ![2, 8].includes(life.status_code) || life.events_pending_transmission > 0;
+}
+
+export function nextStepLabel(life: OwnMovementEntry['lifecycle']): string {
+  if (life.events_pending_transmission > 0) return 'File the recorded legs with AADE';
+  switch (life.status_code) {
+    case 1: return 'Load it on the vehicle';
+    case 3: return 'Record the delivery';
+    case 5: return life.carrier_partial ? 'Bring the rest back (return leg)' : 'Waiting for the customer to confirm';
+    case 4: return 'Rejected: bring the goods back';
+    case 7: return 'Delivery failed: bring the goods back';
+    case 9: return 'Returning: the issuer confirms the return';
+    default: return '—';
+  }
+}
+
 export interface PackagingRow { packagingType: number; quantity: number; otherPackagingTypeTitle?: string | null }
 
 /** What the driver must still supply before a leg can be filed; empty means it can go. */

@@ -88,3 +88,20 @@ export function deliveryFilingState(e: {
   }
   return e.transmission_error ? 'refused' : 'not_sent';
 }
+
+/** Invoicing a movement that has not arrived is allowed; the operator is told what they are billing. */
+export function invoiceBeforeDeliveryWarning(life: Pick<DeliveryLifecycleState, 'status_code'> | null): string | null {
+  switch (life?.status_code) {
+    case DELIVERY_STATUS_IN_TRANSIT:
+    case DELIVERY_STATUS_IN_TRANSIT_RETURN:
+      return 'The goods on this note are still in transit.';
+    case DELIVERY_STATUS_DELIVERED_BY_CARRIER:
+      return 'The carrier delivered, but the customer has not confirmed receipt yet.';
+    case DELIVERY_STATUS_FAILED:
+      return 'The delivery failed: the carrier declared nothing was delivered.';
+    case DELIVERY_STATUS_REJECTED:
+      return 'The customer rejected this delivery.';
+    default:
+      return null;
+  }
+}
