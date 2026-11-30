@@ -18,6 +18,7 @@ import { TrackOpensToggle, useTrackOpens } from './OpenTracking';
 import { FollowUpOnSend, applyPlatformPlan, describePlan, type SendFollowUpPlan } from './FollowUpOnSend';
 import { WritingScore } from './WritingScore';
 import type { ComposeEmailSeed } from '../composeLink';
+import { crmLeadsService } from '@/services/crmLeadsService';
 
 type Suggestion = { id: string; label: string; email: string };
 
@@ -58,6 +59,15 @@ export const ComposeEmailForm: React.FC<{
       .then((r) => setFrom(r.address?.is_active ? r.address.full_address : null))
       .catch(() => setFrom(null));
   }, [workspaceId]);
+
+  useEffect(() => {
+    if (!seed?.leadId) return;
+    let cancelled = false;
+    crmLeadsService.replySubject(seed.leadId)
+      .then((s) => { if (!cancelled && s) setSubject((cur) => cur || s); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [seed?.leadId]);
 
   useEffect(() => {
     const term = to.trim();

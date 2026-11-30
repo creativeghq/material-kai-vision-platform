@@ -148,6 +148,17 @@ export const crmLeadsService = {
     return (data as Lead | null) ?? null;
   },
 
+  /** Subject for an email to the lead: a reply to the last Inbox email on it, else to the subject they wrote. */
+  async replySubject(leadId: string): Promise<string> {
+    const [lead, { data: thread }] = await Promise.all([
+      crmLeadsService.get(leadId),
+      supabase.from('inbox_threads').select('subject')
+        .eq('metadata->>lead_id', leadId).not('subject', 'is', null)
+        .order('last_message_at', { ascending: false, nullsFirst: false }).limit(1).maybeSingle(),
+    ]);
+    return replySubjectFrom((thread as { subject?: string | null } | null)?.subject ?? lead?.title ?? null);
+  },
+
   async setStatus(leadId: string, status: Exclude<LeadStatus, 'converted'>, lostReason?: string | null): Promise<void> {
     const { error } = await supabase
       .from('crm_leads')
@@ -243,4 +254,9 @@ async function markQuoted(leadId: string): Promise<void> {
     .eq('id', leadId)
     .in('status', ['new', 'contacted']);
   if (error) throw error;
+}
+
+export function replySubjectFrom(subject: string | null | undefined): string {
+  const bare = (subject ?? '').replace(/^\s*((re|fwd?|απ|σχετ)\s*:\s*)+/i, '').trim();
+  return bare ? `Re: ${bare}` : '';
 }
