@@ -42,9 +42,10 @@ export const CUSTOM_FIELD_MODULE_RECORDS: Record<CustomFieldModule, readonly Cus
   real_estate: ['property'],
 };
 
-/** Conversions whose SQL creator carries every key whose field applies to both records. */
+/** Conversions that carry every value whose field applies to both records (trg_transfer_custom_fields*). The target's own value wins. */
 export const CUSTOM_FIELD_CONVERSIONS: readonly (readonly [CustomFieldRecordType, CustomFieldRecordType])[] = [
   ['lead', 'contact'],
+  ['lead', 'deal'],
   ['quote', 'order'],
   ['quote', 'invoice'],
   ['order', 'invoice'],

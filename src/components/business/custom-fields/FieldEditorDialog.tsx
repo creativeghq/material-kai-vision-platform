@@ -12,6 +12,7 @@ import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layo
 import { useToast } from '@/hooks/use-toast';
 import {
   CUSTOM_FIELD_CONTROLS,
+  CUSTOM_FIELD_CONVERSIONS,
   CUSTOM_FIELD_GATES,
   CUSTOM_FIELD_GATE_LABELS,
   CUSTOM_FIELD_MODULE_RECORDS,
@@ -106,6 +107,8 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
   const gates = useMemo(() => [...new Set(form.applies_to.flatMap((rt) => CUSTOM_FIELD_GATES[rt]))], [form.applies_to]);
   const groupChoices = groups.filter((g) => g.is_active && form.applies_to.every((rt) => g.applies_to.includes(rt)));
   const restricted = form.access === 'restricted';
+  const carries = CUSTOM_FIELD_CONVERSIONS.filter(([from, to]) => form.applies_to.includes(from) && form.applies_to.includes(to))
+    .map(([from, to]) => `${CUSTOM_FIELD_RECORD_LABELS[from]} → ${CUSTOM_FIELD_RECORD_LABELS[to]}`);
 
   const toggleRecord = (rt: CustomFieldRecordType, on: boolean) => {
     const applies = on ? [...form.applies_to, rt] : form.applies_to.filter((r) => r !== rt);
@@ -205,7 +208,7 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
                 <Input value={form.label_i18n.el ?? ''} onChange={(e) => set('label_i18n', { ...form.label_i18n, el: e.target.value })} />
               </FormField>
             </FormGrid>
-            <FormField label="Appears On">
+            <FormField label="Appears On" hint={carries.length ? `The value carries over when converting: ${carries.join(', ')}.` : undefined}>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 {records.map((rt) => (
                   <label key={rt} className="flex items-center gap-2 text-sm">
