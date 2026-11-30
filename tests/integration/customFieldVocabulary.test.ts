@@ -82,6 +82,17 @@ suite('custom field vocabulary · TypeScript equals the SQL twins', () => {
     }
   });
 
+  it('the filter matcher refuses a field that is not a filter, and anonymous callers', async () => {
+    const ws = '00000000-0000-0000-0000-000000000000';
+    const filters = [{ key: 'no_such_field', op: 'contains', value: 'x' }];
+    const unknown = await svc.rpc('custom_field_match_ids' as never, { p_workspace_id: ws, p_record_type: 'contact', p_filters: filters } as never);
+    expect(unknown.error?.message).toMatch(/is not a filter on contact/);
+    const anon = await anonClient().rpc('custom_field_match_ids' as never, { p_workspace_id: ws, p_record_type: 'contact', p_filters: filters } as never);
+    expect(anon.error).not.toBeNull();
+    const facets = await anonClient().rpc('custom_field_filter_facets' as never, { p_workspace_id: ws, p_record_type: 'contact' } as never);
+    expect(facets.error).not.toBeNull();
+  });
+
   it('the surface projection refuses a non-public surface and anonymous callers', async () => {
     const id = '00000000-0000-0000-0000-000000000000';
     const internal = await svc.rpc('custom_fields_for_surface' as never, { p_record_type: 'quote', p_record_id: id, p_surface: 'quote_list_column' } as never);

@@ -2486,6 +2486,10 @@
       {
         "name": "p_payment_status",
         "type": "text"
+      },
+      {
+        "name": "p_ids",
+        "type": "uuid[]"
       }
     ]
   },

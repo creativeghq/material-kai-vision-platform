@@ -333,7 +333,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
       // ── Properties ─────────────────────────────────────────────────────
       case 'list-properties': {
         let q = supabase.from('properties')
-          .select('id, reference_code, title, property_type, subtype, transaction_type, listing_status, price, currency, town, region, is_public, in_discovery, syndicate_to, listing_agent_id, created_by, open_for_all, view_count, updated_at, created_at')
+          .select('id, reference_code, title, property_type, subtype, transaction_type, listing_status, price, currency, town, region, is_public, in_discovery, syndicate_to, listing_agent_id, created_by, open_for_all, view_count, custom_fields, updated_at, created_at')
           .eq('workspace_id', workspaceId)
           .order('updated_at', { ascending: false });
         if (body.status) q = q.eq('listing_status', String(body.status));

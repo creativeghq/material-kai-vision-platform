@@ -23,6 +23,7 @@ import { parseDecimal } from '@/utils/decimal';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
+import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
 import { buildEmployeeFilters } from './hrFilters';
 import { Badge } from '@/components/core/ui/badge';
 import { statusBadgeVariant } from '@/utils/recordDisplay';
@@ -71,7 +72,10 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
 
   const deptName = useCallback((id: string | null) => departments.find((d) => d.id === id)?.name ?? '—', [departments]);
 
-  const filterGroups = useMemo(() => buildEmployeeFilters(employees, departments), [employees, departments]);
+  const employeeCfGroup = useCustomFieldFilters('employee', employees).group;
+  const filterGroups = useMemo(
+    () => [...buildEmployeeFilters(employees, departments), ...(employeeCfGroup ? [employeeCfGroup] : [])],
+    [employees, departments, employeeCfGroup]);
   const { values: filterValues, setValues: setFilterValues, filtered, previewCount, activeCount, reset: resetFilters } =
     useFilters<Employee>(employees, filterGroups);
   // A narrowed roster is a different list — restart at the first page.

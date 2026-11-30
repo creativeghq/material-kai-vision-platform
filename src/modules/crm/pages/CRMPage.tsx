@@ -4,6 +4,8 @@ import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { Users, Building2, Trash2, Tags, Plus, Kanban, UserPlus, Settings } from 'lucide-react';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
+import { customFieldFilterSpecs, useCustomFieldFilters, useCustomFieldMatchIds } from '@/components/business/custom-fields/customFieldFilters';
+import { CustomFieldMatchNotice } from '@/components/business/custom-fields/CustomFieldMatchNotice';
 
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
@@ -196,12 +198,18 @@ export const CRMManagement: React.FC = () => {
 
   // The `ids` allowlists sent to the server, one per tab. `undefined` = no membership
   // filter active; `[]` = the active filters matched nothing (→ empty page).
+  const contactCfGroup = useCustomFieldFilters('contact', [], 'server').group;
+  const companyCfGroup = useCustomFieldFilters('company', [], 'server').group;
+  const contactCfMatch = useCustomFieldMatchIds(activeWorkspaceId, 'contact', useMemo(
+    () => customFieldFilterSpecs(contactCfGroup, contactValues), [contactCfGroup, contactValues]));
+  const companyCfMatch = useCustomFieldMatchIds(activeWorkspaceId, 'company', useMemo(
+    () => customFieldFilterSpecs(companyCfGroup, companyValues), [companyCfGroup, companyValues]));
   const contactIdsFilter = useMemo(
-    () => intersectIds(contactCatIds),
-    [contactCatIds]);
+    () => intersectIds(contactCatIds, contactCfMatch.ids),
+    [contactCatIds, contactCfMatch.ids]);
   const companyIdsFilter = useMemo(
-    () => intersectIds(companyCatIds, companyIndustryIds),
-    [companyCatIds, companyIndustryIds]);
+    () => intersectIds(companyCatIds, companyIndustryIds, companyCfMatch.ids),
+    [companyCatIds, companyIndustryIds, companyCfMatch.ids]);
 
   // The pass-through filter fields (no accessor, no column) are read straight out of the
   // values bag here — this is the only place they are interpreted.
@@ -270,8 +278,8 @@ export const CRMManagement: React.FC = () => {
   useEffect(() => { loadCategories(); }, [activeWorkspaceId]);
 
   // Re-fetch whenever the page or any server-side filter changes.
-  useEffect(() => { loadContacts(); }, [loadContacts]);
-  useEffect(() => { loadCompanies(); }, [loadCompanies]);
+  useEffect(() => { if (!contactCfMatch.pending) void loadContacts(); }, [loadContacts, contactCfMatch.pending]);
+  useEffect(() => { if (!companyCfMatch.pending) void loadCompanies(); }, [loadCompanies, companyCfMatch.pending]);
 
   // Membership dimensions are resolved client-side into the server's `ids[]` allowlist —
   // the list endpoint knows nothing about category membership.
@@ -349,15 +357,16 @@ export const CRMManagement: React.FC = () => {
     [companyLookup]);
   // ── filter groups ─────────────────────────────────────────────────────────
   const contactGroups = useMemo(
-    () => buildContactFilters({ categoryOptions: contactCategoryOptions, companyNameOptions }),
-    [contactCategoryOptions, companyNameOptions]);
+    () => [...buildContactFilters({ categoryOptions: contactCategoryOptions, companyNameOptions }),
+      ...(contactCfGroup ? [contactCfGroup] : [])],
+    [contactCategoryOptions, companyNameOptions, contactCfGroup]);
   const companyGroups = useMemo(
-    () => buildCompanyFilters({
+    () => [...buildCompanyFilters({
       categoryOptions: companyCategoryOptions,
       industryOptions,
       professionOptions: companyProfessionOptions,
-    }),
-    [companyCategoryOptions, industryOptions, companyProfessionOptions]);
+    }), ...(companyCfGroup ? [companyCfGroup] : [])],
+    [companyCategoryOptions, industryOptions, companyProfessionOptions, companyCfGroup]);
 
   const newPartyScope = useMemo(() => {
     const onCompanies = activeTab === CRM_TAB.companies;
@@ -563,6 +572,7 @@ export const CRMManagement: React.FC = () => {
                     <Plus className="h-4 w-4 mr-2" /> Add contact
                   </Button>
                 </div>
+                <CustomFieldMatchNotice match={contactCfMatch} noun="contacts" />
                 {selContacts.size > 0 && (
                   <CrmBulkBar
                     count={selContacts.size} actions={contactBulkActions} busy={bulkBusy}
@@ -660,6 +670,7 @@ export const CRMManagement: React.FC = () => {
                     <Plus className="h-4 w-4 mr-2" /> Add company
                   </Button>
                 </div>
+                <CustomFieldMatchNotice match={companyCfMatch} noun="companies" />
                 {selCompanies.size > 0 && (
                   <CrmBulkBar
                     count={selCompanies.size} actions={companyBulkActions} busy={bulkBusy}

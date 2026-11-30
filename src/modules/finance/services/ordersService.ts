@@ -451,6 +451,7 @@ export interface OrderSearchOptions extends OrderListOptions {
   currency?: string;
   /** Collections segment: 'unpaid' | 'partial' | 'paid'. Reads orders.payment_status. */
   paymentStatus?: OrderPaymentStatus;
+  ids?: string[];
 }
 
 /**
@@ -529,6 +530,7 @@ export const ordersService = {
       p_total_max: opts.totalMax ?? null,
       p_currency: opts.currency ?? null,
       p_payment_status: opts.paymentStatus ?? null,
+      p_ids: opts.ids ?? undefined,
     });
     if (error) throw error;
     const raw = (data ?? []) as Array<{ order_row: Order; party_name: string | null; total_count: number }>;

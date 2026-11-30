@@ -2662,6 +2662,10 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
       {
         "name": "p_payment_status",
         "type": "text"
+      },
+      {
+        "name": "p_ids",
+        "type": "uuid[]"
       }
     ]
   },

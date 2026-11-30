@@ -54,6 +54,8 @@ interface Props {
 
 const NO_GROUP = '__none__';
 const PUBLIC = new Set<string>(CUSTOM_FIELD_PUBLIC_SURFACES);
+/** Surfaces that read the value off the record row, where a restricted value never is. */
+const readsRow = (s: string) => s.endsWith('_list_column') || s.endsWith('_filters') || s === 'deal_pipeline_card';
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'BGN', 'RON', 'TRY'];
 
 const blank = (module: CustomFieldModule, groupId: string | null): DefinitionInput => ({
@@ -156,7 +158,7 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
     setSaving(true);
     try {
       const options = form.options.map((o, i): CustomFieldOption => ({ ...o, label: o.label.trim(), sort: i }));
-      const input: DefinitionInput = { ...form, label: form.label.trim(), options, surfaces: restricted ? form.surfaces.filter((s) => !PUBLIC.has(s)) : form.surfaces };
+      const input: DefinitionInput = { ...form, label: form.label.trim(), options, surfaces: restricted ? form.surfaces.filter((s) => !PUBLIC.has(s) && !readsRow(s)) : form.surfaces };
       if (!isEdit) {
         const sort = allFields.filter((f) => f.group_id === input.group_id).reduce((m, f) => Math.max(m, f.sort_order), 0) + 1;
         await customFieldsService.createDefinition(workspaceId, { ...input, sort_order: sort });
@@ -302,13 +304,16 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
             </FormSection>
           )}
 
-          <FormSection title="Where It Shows" description="The record's own Custom fields area and create form always show it.">
+          <FormSection title="Where It Shows" description={restricted
+            ? "A restricted field shows only in the record's own Custom fields area, to people allowed to see it."
+            : "The record's own Custom fields area and create form always show it."}>
             <div className="grid gap-2 sm:grid-cols-2">
               {surfaces.map((s) => {
                 const pub = PUBLIC.has(s);
+                const blocked = restricted && (pub || readsRow(s));
                 return (
                   <label key={s} className="flex items-center gap-2 text-sm">
-                    <Checkbox checked={form.surfaces.includes(s)} disabled={pub && restricted}
+                    <Checkbox checked={form.surfaces.includes(s) && !blocked} disabled={blocked}
                       onCheckedChange={(c) => set('surfaces', c ? [...form.surfaces, s] : form.surfaces.filter((x) => x !== s))} />
                     {CUSTOM_FIELD_SURFACE_LABELS[s] ?? s}
                     {pub && <Badge variant="info">Customer Sees It</Badge>}

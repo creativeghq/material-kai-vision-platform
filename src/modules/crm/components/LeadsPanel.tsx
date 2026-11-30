@@ -9,6 +9,8 @@ import { Badge } from '@/components/core/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
+import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
+import { FilterBar, useFilters } from '@/components/core/filters';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -77,14 +79,19 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
       .some((v) => v?.toLowerCase().includes(q)));
   }, [leads, search]);
 
-  const visible = useMemo(() => matching.filter((l) => {
+  const leadCfGroup = useCustomFieldFilters('lead', leads).group;
+  const cfGroups = useMemo(() => (leadCfGroup ? [leadCfGroup] : []), [leadCfGroup]);
+  const { values: cfValues, setValues: setCfValues, filtered: cfMatching, previewCount: cfPreview, activeCount: cfActive, reset: resetCf } =
+    useFilters<Lead>(matching, cfGroups);
+
+  const visible = useMemo(() => cfMatching.filter((l) => {
     if (statusFilter === 'all') return true;
     if (statusFilter === 'open') return OPEN.has(l.status);
     return l.status === statusFilter;
-  }), [matching, statusFilter]);
+  }), [cfMatching, statusFilter]);
 
-  const shown = view === 'board' ? matching : visible;
-  const filtered = search.trim() !== '' || (view === 'list' && statusFilter !== 'all');
+  const shown = view === 'board' ? cfMatching : visible;
+  const filtered = search.trim() !== '' || cfActive > 0 || (view === 'list' && statusFilter !== 'all');
   const today = todayLocalISO();
   const open = (l: Lead) => navigate(leadUrl(l.id));
 
@@ -156,6 +163,10 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
               </SelectContent>
             </Select>
           )}
+          {leadCfGroup && (
+            <FilterBar groups={cfGroups} values={cfValues} onChange={setCfValues} previewCount={cfPreview}
+              searchKey={null} title="Filter leads" />
+          )}
           <div className="ml-auto flex gap-1">
             {view === 'list' && leadCf.picker}
             <Button size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} onClick={() => setView('list')}><List className="h-4 w-4 mr-1" />List</Button>
@@ -169,10 +180,10 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
             icon={UserPlus}
             title={leads.length > 0 && filtered ? 'No leads match' : 'No leads yet'}
             description={leads.length > 0 && filtered
-              ? 'Your search or status filter excluded every lead.'
+              ? 'Your search or filters excluded every lead.'
               : 'Record an enquiry here instead of creating a contact for it.'}
             action={leads.length > 0 && filtered
-              ? <Button size="sm" variant="outline" onClick={() => { setSearch(''); setStatusFilter('all'); }}>Clear filters</Button>
+              ? <Button size="sm" variant="outline" onClick={() => { setSearch(''); setStatusFilter('all'); resetCf(); }}>Clear filters</Button>
               : <Button size="sm" onClick={openNew} disabled={!workspaceId}><Plus className="h-4 w-4 mr-1" />New lead</Button>}
           />
         ) : view === 'board' ? (

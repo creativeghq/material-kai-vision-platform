@@ -71,6 +71,7 @@ import { statusTone } from '@/utils/statusTone';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, scopedFilterValue, useFilters, type DateRangeValue } from '@/components/core/filters';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
+import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
 import { buildDocumentFilters, type DocFilterType } from '@/modules/finance/components/documentFilters';
 import { formatDate } from '@/utils/datetime';
 import { edgeErrorMessage } from '@/utils/edgeError';
@@ -402,9 +403,13 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
 
   // myDATA code → name, so the document-type filter offers "Sales Invoice", not a bare "1.1".
   const mydataTypes = useMydataTypeLabels();
+  const invoiceCfGroup = useCustomFieldFilters('invoice', type === 'invoices' || type === 'receipts' ? baseRows : []).group;
   const filterGroups = useMemo(
-    () => buildDocumentFilters(type as DocFilterType, { rows: baseRows, categories: sideCategories, categoryName, mydataTypes }),
-    [type, baseRows, sideCategories, categoryMap, mydataTypes],
+    () => [
+      ...buildDocumentFilters(type as DocFilterType, { rows: baseRows, categories: sideCategories, categoryName, mydataTypes }),
+      ...((type === 'invoices' || type === 'receipts') && invoiceCfGroup ? [invoiceCfGroup] : []),
+    ],
+    [type, baseRows, sideCategories, categoryMap, mydataTypes, invoiceCfGroup],
   );
   const { values: filterValues, setValues: setFilterValues, filtered: activeRows, previewCount, activeCount, reset: resetFilters } =
     useFilters<any>(baseRows, filterGroups);

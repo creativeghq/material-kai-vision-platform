@@ -9,6 +9,10 @@ import { suggestVatExemption, type ExemptionSuggestion, type SupplyKind } from '
 import { Loader2, Plus, ShoppingCart, Coins, CalendarDays, Trash2, Search, Truck, Banknote, FileText, Receipt, PackageCheck, ChevronDown, MoreHorizontal, MoreVertical, CheckCircle2, Pencil, Package, FileClock, Building2, ArrowDownLeft, ArrowUpRight, Send, AlertTriangle, RotateCcw, PackagePlus, Link2, Unlink, Layers, MessageSquare, ShieldCheck, Percent, TrendingUp, Wallet } from 'lucide-react';
 import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
+import {
+  customFieldFilterSpecs, matchCustomFieldIds, useCustomFieldFilters, useCustomFieldMatchIds,
+} from '@/components/business/custom-fields/customFieldFilters';
+import { CustomFieldMatchNotice } from '@/components/business/custom-fields/CustomFieldMatchNotice';
 import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { customerLinkMenuActions } from '@/modules/finance/components/customerLinkActions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -215,6 +219,10 @@ export const OrdersPanel: React.FC<{
   // `filterValues.q` is what the user is typing; `searchQ` is the debounced value the query
   // actually runs on, so a fast typist doesn't fire a round trip per keystroke.
   const search = (filterValues.q as string | undefined) ?? '';
+  const orderCfGroup = useCustomFieldFilters('order', [], 'server').group;
+  const orderGroups = useMemo(() => [...ORDER_FILTER_GROUPS, ...(orderCfGroup ? [orderCfGroup] : [])], [orderCfGroup]);
+  const cfSpecs = useMemo(() => customFieldFilterSpecs(orderCfGroup, filterValues), [orderCfGroup, filterValues]);
+  const cfMatch = useCustomFieldMatchIds(workspaceId, 'order', cfSpecs);
   const [searchQ, setSearchQ] = useState('');
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
@@ -297,12 +305,13 @@ export const OrdersPanel: React.FC<{
   // Everything — filters, free text, paging AND the party-name join — runs in SQL, so the browser
   // only ever holds one page and the filters always cover the WHOLE workspace, not a capped slice.
   const load = async () => {
-    if (!workspaceId) return;
+    if (!workspaceId || cfMatch.pending) return;
     try {
       setLoading(true);
       const res = await ordersService.search({
         workspaceId, companyId, contactId, projectId,
         ...orderSearchParams(filterValues),
+        ids: cfMatch.ids ? [...cfMatch.ids] : undefined,
         ...(fixedType ? { orderType: fixedType } : {}),
         search: searchQ || undefined,
         limit: TABLE_PAGE_SIZE,
@@ -345,8 +354,9 @@ export const OrdersPanel: React.FC<{
   };
   // One key for every server-side filter parameter, so adding a dimension to the group def can't
   // leave the query stale the way an ad-hoc dependency list would.
-  const filterKey = JSON.stringify(orderSearchParams(filterValues));
-  useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [workspaceId, companyId, contactId, projectId, fixedType, filterKey, searchQ, page]);
+  const filterKey = JSON.stringify([orderSearchParams(filterValues), cfSpecs]);
+  const cfIdsKey = cfMatch.ids ? [...cfMatch.ids].join(',') : 'none';
+  useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [workspaceId, companyId, contactId, projectId, fixedType, filterKey, searchQ, page, cfIdsKey, cfMatch.pending]);
   // A narrowed set is a different list — restart at the first page.
   useEffect(() => { setPage(1); }, [filterKey]);
 
@@ -365,9 +375,12 @@ export const OrdersPanel: React.FC<{
   // The modal's live count comes from the server too (one row, exact total) — a client-side count
   // would only ever see the current page.
   const previewCount = async (v: FilterValues) => {
+    const specs = customFieldFilterSpecs(orderCfGroup, v);
+    const ids = specs.length && workspaceId ? (await matchCustomFieldIds(workspaceId, 'order', specs)).ids : undefined;
     const res = await ordersService.search({
       workspaceId, companyId, contactId, projectId,
       ...orderSearchParams(v),
+      ids,
       search: (v.q as string | undefined)?.trim() || undefined,
       limit: 1, offset: 0,
     });
@@ -391,7 +404,7 @@ export const OrdersPanel: React.FC<{
                 short and already scoped — the dropdowns are just noise there. */}
             {!embedded && (
               <FilterBar
-                groups={ORDER_FILTER_GROUPS}
+                groups={orderGroups}
                 values={filterValues}
                 onChange={(next) => { setFilterValues(next); setPage(1); }}
                 previewCount={previewCount}
@@ -399,6 +412,7 @@ export const OrdersPanel: React.FC<{
                 title="Filter orders"
               >{orderCf.picker}</FilterBar>
             )}
+            {!embedded && <CustomFieldMatchNotice match={cfMatch} noun="orders" />}
             {/* One entry point, one dropdown — the order kind is an explicit choice in the menu
                 (a "pre-order" is just a sales order saved as a draft). */}
             {fixedType === 'purchase' ? (

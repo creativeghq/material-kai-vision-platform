@@ -43,6 +43,7 @@ export interface PropertyListItem {
   syndicate_to: string[];
   listing_agent_id: string | null;
   view_count: number;
+  custom_fields?: Record<string, unknown>;
   updated_at: string;
   created_at: string;
 }

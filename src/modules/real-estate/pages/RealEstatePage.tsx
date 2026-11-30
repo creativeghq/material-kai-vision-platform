@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Building2, Plus, Eye, Globe, Inbox, CalendarClock, LayoutDashboard, Loader2, Store, Handshake, KeyRound, Users, Wrench, Lock, LineChart, Columns3, Link as LinkIcon, Trash2, Pencil, Upload, Percent, Layers, UserPlus, Contact, ShieldCheck } from 'lucide-react';
@@ -27,6 +27,8 @@ import { realEstateService, feedUrl, inboundLeadUrl, KYC_TYPE_LABELS, type Prope
 import { statusTone } from '@/utils/statusTone';
 import { Rss, Copy, RefreshCw, Settings } from 'lucide-react';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
+import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
+import { FilterBar, optionsFromRows, useFilters, type FilterGroupDef } from '@/components/core/filters';
 import { TemplatePickerDialog } from '@/components/features/templates/TemplatePickerDialog';
 import { formatDate } from '@/utils/datetime';
 import { propertyName } from '@/utils/propertyLabel';
@@ -363,6 +365,26 @@ const ListingsPanel: React.FC<{ ws: string | null; canManage: boolean; creating:
     catch (e) { toast({ title: 'Failed to load listings', description: (e as Error).message, variant: 'destructive' }); setRows([]); }
   }, [ws, toast]);
   useEffect(() => { void load(); }, [load]);
+  const listed = useMemo(() => rows ?? [], [rows]);
+  const cfGroup = useCustomFieldFilters('property', listed).group;
+  const filterGroups = useMemo<FilterGroupDef[]>(() => [
+    {
+      key: 'general', label: 'General', icon: Building2,
+      fields: [
+        { key: 'q', type: 'text', label: 'Search', placeholder: 'Search listings…',
+          accessor: (r: PropertyListItem) => [propertyName(r), r.reference_code, r.town, r.region] },
+        { key: 'status', type: 'multi', label: 'Status', accessor: (r: PropertyListItem) => r.listing_status,
+          options: optionsFromRows(listed, (r) => r.listing_status, (v) => v.replace('_', ' ')) },
+        { key: 'type', type: 'multi', label: 'Property Type', accessor: (r: PropertyListItem) => r.property_type,
+          options: optionsFromRows(listed, (r) => r.property_type) },
+        { key: 'transaction', type: 'multi', label: 'Transaction', accessor: (r: PropertyListItem) => r.transaction_type,
+          options: optionsFromRows(listed, (r) => r.transaction_type, (v) => v.replace('_', ' ')) },
+      ],
+    },
+    ...(cfGroup ? [cfGroup] : []),
+  ], [listed, cfGroup]);
+  const { values: filterValues, setValues: setFilterValues, filtered: shown, previewCount, reset: resetFilters } =
+    useFilters<PropertyListItem>(listed, filterGroups);
 
   // The importer belongs on BOTH states. An agency arriving with an existing book hits the empty
   // screen first, and "create your first property" is the wrong instruction for someone holding a
@@ -385,14 +407,21 @@ const ListingsPanel: React.FC<{ ws: string | null; canManage: boolean; creating:
   );
   return (
     <>
-    {canManage && (
-      <div className="mb-3 flex justify-end">
-        <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}><Upload className="mr-1.5 h-4 w-4" /> Import</Button>
-      </div>
-    )}
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <FilterBar groups={filterGroups} values={filterValues} onChange={setFilterValues} previewCount={previewCount}
+        title="Filter listings" searchPlaceholder="Search listings…" />
+      {canManage && <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}><Upload className="mr-1.5 h-4 w-4" /> Import</Button>}
+    </div>
     {importer}
+    {shown.length === 0 ? (
+      <Card><CardContent className="p-0">
+        <HubEmptyState variant="filtered" icon={Building2} title="No listings match your filters"
+          description="Your filters excluded every listing."
+          action={<Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button>} />
+      </CardContent></Card>
+    ) : (
     <Card><CardContent className="p-0"><div className="divide-y divide-border">
-      {rows.map((r) => (
+      {shown.map((r) => (
         <button key={r.id} onClick={() => navigate(`/properties/${r.id}`)} className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-muted/40">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2"><span className="truncate font-medium">{propertyName(r)}</span>{r.reference_code && <span className="shrink-0 text-xs text-muted-foreground">#{r.reference_code}</span>}</div>
@@ -407,6 +436,7 @@ const ListingsPanel: React.FC<{ ws: string | null; canManage: boolean; creating:
         </button>
       ))}
     </div></CardContent></Card>
+    )}
     </>
   );
 };

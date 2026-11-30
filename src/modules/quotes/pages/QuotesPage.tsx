@@ -21,6 +21,7 @@ import { Button } from '@/components/core/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
+import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
 import { buildQuoteFilters } from '../components/quoteFilters';
 import { QUOTES_TAB, QUOTES_FILTER_KEY, quoteUrl } from '../routes';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
@@ -131,7 +132,9 @@ export const QuotesPage: React.FC = () => {
     return () => { cancelled = true; };
   }, [quotes.map((q) => q.workspace_id).join(',')]);
 
-  const filterGroups = useMemo(() => buildQuoteFilters(quotes), [quotes]);
+  const quoteCfGroup = useCustomFieldFilters('quote', quotes).group;
+  const filterGroups = useMemo(
+    () => [...buildQuoteFilters(quotes), ...(quoteCfGroup ? [quoteCfGroup] : [])], [quotes, quoteCfGroup]);
   // Mirrored into `?qf=` so a filtered list is shareable and, more to the point, addressable:
   // the dashboard's Quotes block links straight to the submitted / accepted slice.
   const { values: filterValues, setValues: setFilterValues, filtered: filteredQuotes, previewCount } =

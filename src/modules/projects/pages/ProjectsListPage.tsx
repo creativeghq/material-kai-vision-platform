@@ -40,6 +40,7 @@ import { buildProjectFilters, clientName } from '../components/projectFilters';
 import { CreateProjectModal } from '../components/CreateProjectModal';
 import { projectSectionPath } from '../projectSections';
 import { ProjectCategoryManager } from '../components/ProjectCategoryManager';
+import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
 import { ProjectCard, projectCoverSrc } from '../components/ProjectCard';
 import { PROJECT_STATUS_BADGE, PROJECT_STATUS_LABELS, PROJECT_STATUS_ORDER } from '../projectStatus';
 import {
@@ -180,7 +181,9 @@ export const ProjectsListPage: React.FC = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  const filterGroups = useMemo(() => buildProjectFilters(projects), [projects]);
+  const projectCfGroup = useCustomFieldFilters('project', projects).group;
+  const filterGroups = useMemo(
+    () => [...buildProjectFilters(projects), ...(projectCfGroup ? [projectCfGroup] : [])], [projects, projectCfGroup]);
   // Archived is seeded off so the default view matches the old "Show archived" behaviour.
   const { values: filterValues, setValues: setFilterValues, filtered: visible, previewCount, activeCount } =
     useFilters<ProjectWithClient>(projects, filterGroups, { initial: { archived: false } });

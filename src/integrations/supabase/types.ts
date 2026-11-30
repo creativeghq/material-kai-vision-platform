@@ -36047,6 +36047,14 @@ export type Database = {
         Args: { p_record_id: string; p_record_type: string }
         Returns: Json
       }
+      custom_field_filter_facets: {
+        Args: { p_record_type: string; p_workspace_id: string }
+        Returns: Json
+      }
+      custom_field_match_ids: {
+        Args: { p_filters: Json; p_limit?: number; p_record_type: string; p_workspace_id: string }
+        Returns: Json
+      }
       custom_field_member_directory: {
         Args: { p_workspace_id: string }
         Returns: { email: string | null; full_name: string; user_id: string }[]
@@ -40985,54 +40993,31 @@ export type Database = {
           workspace_id: string
         }[]
       }
-      search_orders:
-        | {
-            Args: {
-              p_company_id?: string
-              p_contact_id?: string
-              p_created_from?: string
-              p_created_to?: string
-              p_currency?: string
-              p_limit?: number
-              p_offset?: number
-              p_order_type?: string
-              p_project_id?: string
-              p_search?: string
-              p_status?: string
-              p_total_max?: number
-              p_total_min?: number
-              p_workspace_id: string
-            }
-            Returns: {
-              order_row: Database["public"]["Tables"]["orders"]["Row"]
-              party_name: string
-              total_count: number
-            }[]
-          }
-        | {
-            Args: {
-              p_company_id?: string
-              p_contact_id?: string
-              p_created_from?: string
-              p_created_to?: string
-              p_currency?: string
-              p_limit?: number
-              p_offset?: number
-              p_order_type?: string
-              p_payment_status?: string
-              p_project_id?: string
-              p_search?: string
-              p_status?: string
-              p_total_max?: number
-              p_total_min?: number
-              p_workspace_id: string
-            }
-            Returns: {
-              order_row: Database["public"]["Tables"]["orders"]["Row"]
-              party_name: string
-              total_count: number
-            }[]
-          }
+      search_orders: {
+        Args: {
+          p_company_id?: string
+          p_contact_id?: string
+          p_created_from?: string
+          p_created_to?: string
+          p_currency?: string
+          p_ids?: string[]
+          p_limit?: number
+          p_offset?: number
+          p_order_type?: string
+          p_payment_status?: string
+          p_project_id?: string
+          p_search?: string
+          p_status?: string
+          p_total_max?: number
+          p_total_min?: number
+          p_workspace_id: string
+        }
+        Returns: {
+          order_row: Database["public"]["Tables"]["orders"]["Row"]
+          party_name: string
+          total_count: number
+        }[]
+      }
       search_products_by_embedding: {
         Args: {
           p_limit?: number
