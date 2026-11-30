@@ -1,3 +1,4 @@
+import type { SurfaceField } from '../_shared/custom-fields-surface.ts';
 export interface QuotePDFRequest {
   quote_id?: string;
   regenerate?: boolean;
@@ -36,6 +37,8 @@ export interface QuoteData {
   created_at: string;
   items: QuoteItemData[];
   client: ClientData;
+  /** Projected for 'quote_pdf' by custom_fields_for_surface; never the raw blob. */
+  custom_fields: SurfaceField[];
 }
 
 export interface QuoteItemData {
@@ -79,6 +82,8 @@ export interface ClientData {
   postal_code: string | null;
   country: string | null;
   vat_number: string | null;
+  /** Projected for 'quote_customer_block'. */
+  extra: SurfaceField[];
 }
 
 export interface TemplateConfig {

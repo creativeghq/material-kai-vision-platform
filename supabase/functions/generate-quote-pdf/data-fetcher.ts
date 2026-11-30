@@ -6,6 +6,7 @@ import { HttpError } from '../_shared/api-logger.ts';
 import { fetchImageGuardedOrNull } from '../_shared/fetch-image.ts';
 import { lineDetailLabel } from '../_shared/finance/configured-options.ts';
 import { partsNotInName } from '../_shared/finance/line-name.ts';
+import { customFieldsForSurface, customerBlockFields } from '../_shared/custom-fields-surface.ts';
 /**
  * Fetch complete quote data including items with product details
  */
@@ -83,11 +84,12 @@ export async function fetchQuoteData(
     );
   }
 
-  const client = await fetchClientData(
-    supabase,
-    quote.customer_company_id ?? null,
-    quote.customer_contact_id ?? null,
-  );
+  const [baseClient, customFields, customerFields] = await Promise.all([
+    fetchClientData(supabase, quote.customer_company_id ?? null, quote.customer_contact_id ?? null),
+    customFieldsForSurface(supabase, 'quote', quote.id, 'quote_pdf'),
+    customerBlockFields(supabase, quote.customer_company_id, quote.customer_contact_id),
+  ]);
+  const client = { ...baseClient, extra: customerFields };
 
   // Keyed by LINE through `get_product_variant_images` (the quote screen's derivation too): two
   // variants of one product are two photos, and the variant key is derived only in SQL.
@@ -205,6 +207,7 @@ export async function fetchQuoteData(
     created_at: quote.created_at,
     items: mappedItems,
     client,
+    custom_fields: customFields,
   };
 }
 
@@ -218,8 +221,8 @@ async function fetchClientData(
   supabase: DbClient,
   customerCompanyId?: string | null,
   customerContactId?: string | null,
-): Promise<ClientData> {
-  const client: ClientData = {
+): Promise<Omit<ClientData, 'extra'>> {
+  const client: Omit<ClientData, 'extra'> = {
     contact_name: null,
     company_name: null,
     email: null,

@@ -66,8 +66,10 @@ function mapQuoteToBrandedDoc(quote: QuoteData, branding: BrandingConfig): Brand
       postal_code: quote.client?.postal_code ?? null,
       country: quote.client?.country ?? null,
       vat_number: quote.client?.vat_number ?? null,
+      extra: (quote.client?.extra ?? []).map(({ label, value }) => ({ label, value })),
     },
     show_client_page: true,
+    detail_fields: (quote.custom_fields ?? []).map(({ label, value }) => ({ label, value })),
     notes: quote.notes ?? null,
     terms: quote.terms ?? null,
     sections: [{ items }],
@@ -397,8 +399,9 @@ function buildSampleQuote(workspaceId: string | null, vatRate: number): QuoteDat
     client: {
       contact_name: 'Sample Client', company_name: 'Acme Interiors Ltd', email: 'client@example.com',
       phone: '+30 210 0000000', address: '123 Sample Street', city: 'Athens', postal_code: '10431',
-      country: 'Greece', vat_number: 'EL000000000',
+      country: 'Greece', vat_number: 'EL000000000', extra: [],
     },
+    custom_fields: [],
   };
 }
 

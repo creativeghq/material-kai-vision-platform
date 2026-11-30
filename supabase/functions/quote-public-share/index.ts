@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { getTrustedClientIp } from '../_shared/client-ip.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
+import { customFieldsForSurface, customerBlockFields } from '../_shared/custom-fields-surface.ts';
 
 /** A draft has not been offered, and a rejected or expired one is closed; only these may be signed. */
 const ACCEPTABLE_QUOTE_STATUSES = new Set(['submitted', 'quoted', 'accepted']);
@@ -401,6 +402,11 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     if (appr) { signed_by = appr.signer_name; signed_at = appr.signed_at; }
   }
 
+  const [custom_fields, customer_fields] = await Promise.all([
+    customFieldsForSurface(supabase, 'quote', quote.id, 'quote_public_page'),
+    customerBlockFields(supabase, quote.customer_company_id, quote.customer_contact_id),
+  ]);
+
   return jsonResponse({
     quote: {
       id: quote.id,
@@ -425,6 +431,8 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       created_at: quote.created_at,
       client_name,
       client_email,
+      customer_fields,
+      custom_fields,
       notes: quote.notes ?? null,
       terms: quote.terms ?? null,
       items,

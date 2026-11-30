@@ -81,6 +81,8 @@ export interface InvoiceRenderData {
   notes?: string | null;
   /** Customer note entered when the order was placed (shown under the invoice notes). */
   orderNotes?: string | null;
+  /** Custom fields projected by the server for this document's surface (#290); never the raw blob. */
+  customFields?: Array<{ label: string; value: string }> | null;
   infoBox?: string | null;
   /** True when ΦΠΑ is suspended (art. 39a etc.) — prints a legal note on the document. */
   vatSuspended?: boolean;

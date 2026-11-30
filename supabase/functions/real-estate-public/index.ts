@@ -20,6 +20,7 @@ import { findOrCreateParty, normalizeEmail } from '../_shared/crm-party.ts';
 import { getTrustedClientIp } from '../_shared/client-ip.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
 import { buildSceneWalkthrough } from '../_shared/scene-walkthrough.ts';
+import { customFieldsForSurface } from '../_shared/custom-fields-surface.ts';
 
 
 /** RE T1-1 — per-IP throttle for the anonymous lead-capture writes. Returns a 429 Response when the
@@ -466,7 +467,10 @@ Deno.serve(withApiLogging('real-estate-public', async (req) => {
     const walkthrough = property.walkthrough_floor_plan_id
       ? await buildSceneWalkthrough(supabase, property.walkthrough_floor_plan_id, property.workspace_id)
       : null;
-    return json({ listing: toPublic(property), photos: signed, walkthrough });
+    // toPublic never carries custom_fields; the listing's opted-in ones come from the allowlist projection.
+    const custom_fields = await customFieldsForSurface(supabase, 'property', property.id, 'property_public_listing',
+      body?.lang === 'el' ? 'el' : 'en');
+    return json({ listing: toPublic(property), photos: signed, walkthrough, custom_fields });
   }
 
   if (action === 'inquire') {

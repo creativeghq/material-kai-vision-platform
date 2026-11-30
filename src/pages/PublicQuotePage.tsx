@@ -54,6 +54,8 @@ interface PublicQuote {
   created_at: string | null;
   client_name: string | null;
   client_email?: string | null;
+  customer_fields?: SurfaceField[];
+  custom_fields?: SurfaceField[];
   notes?: string | null;
   terms?: string | null;
   items: PublicQuoteItem[];
@@ -80,6 +82,7 @@ interface IssuedDocument {
 import { formatMoney as money } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { safeHref } from '@/utils/safeUrl';
+import { CustomFieldFactList, CustomFieldFactsCard, type SurfaceField } from '@/components/business/custom-fields/CustomFieldFacts';
 
 export default function PublicQuotePage() {
   const { token } = useParams<{ token: string }>();
@@ -242,6 +245,7 @@ export default function PublicQuotePage() {
             {quote.expires_at && <span>Valid until {formatDate(quote.expires_at)}</span>}
           </div>
         )}
+        <CustomFieldFactList fields={quote.customer_fields} className="text-xs" />
 
         {/* Issued-document indicator: the quote has been turned into a real invoice/receipt. */}
         {issuedDoc && (
@@ -335,6 +339,8 @@ export default function PublicQuotePage() {
             ))}
           </div>
         </div>
+
+        <CustomFieldFactsCard fields={quote.custom_fields} />
 
         {(quote.notes?.trim() || quote.terms?.trim()) && (
           <Card className="dashboard-card border border-hairline p-4 space-y-4 text-sm">

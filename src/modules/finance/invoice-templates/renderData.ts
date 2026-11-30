@@ -55,6 +55,7 @@ export interface BuildRenderInput {
   branch?: Record<string, any> | null;
   /** Linked order (orders row) when invoice.order_id is set — for the order number + note. */
   order?: Record<string, any> | null;
+  customFields?: Array<{ label: string; value: string }> | null;
   /** Public/signed URL for the business logo, if available. */
   logoUrl?: string | null;
   /** Treasury accounts flagged "Show on invoice" — the single source of printed bank
@@ -427,6 +428,7 @@ export function buildInvoiceRenderData(input: BuildRenderInput): InvoiceRenderDa
     // Effective notes: invoice notes, else the workspace default footer.
     notes: inv.print_terms !== false ? (inv.notes || fs?.default_invoice_notes || null) : null,
     orderNotes: order?.notes || null,
+    customFields: input.customFields?.length ? input.customFields : null,
     infoBox: inv.info_box || null,
     vatSuspended: !!inv.vat_payment_suspension,
     priorBalance: !movementOnly && typeof priorBalance === 'number' && Math.abs(priorBalance) >= 0.01 ? priorBalance : null,

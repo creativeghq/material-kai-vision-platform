@@ -17,6 +17,7 @@ export interface PublicDocumentPayload {
   address_unit: Record<string, any> | null;
   branch: Record<string, any> | null;
   order: { order_number: string | null; notes: string | null } | null;
+  custom_fields?: Array<{ key: string; label: string; value: string }>;
   bank_accounts: Array<{ name: string; kind: string; iban: string | null; account_ref: string | null }>;
   auth_code: string | null;
   provider_attribution: string | null;
@@ -74,6 +75,7 @@ export const publicDocumentService = {
         posPayments: p.pos_payments,
         branch: p.branch,
         order: p.order,
+        customFields: p.custom_fields ?? null,
         logoUrl: p.logo_url,
         bankAccounts: p.bank_accounts,
         timezone: p.timezone,

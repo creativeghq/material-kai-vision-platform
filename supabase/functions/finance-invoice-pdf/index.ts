@@ -173,6 +173,7 @@ import {
   type PaymentMethod, isPaymentMethod, mydataPaymentLabel,
 } from '../_shared/paymentVocabulary.generated.ts';
 import { movePurposeLabel, MYDATA_MOVE_PURPOSE_OTHER, receivingNotePurposeLabel, MYDATA_RECEIVING_NOTE_PURPOSE_OTHER } from '../_shared/fiscal/fiscalVocabulary.generated.ts';
+import { customFieldsForSurface, type SurfaceField } from '../_shared/custom-fields-surface.ts';
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   bank_transfer: 'Bank Transfer', cash: 'Cash', card: 'Card', check: 'Check', iris: 'IRIS', other: 'Other',
@@ -630,6 +631,14 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
       if (ord?.order_number) inv.order_number = ord.order_number;
       if (ord?.notes) inv.order_notes = ord.notes;
     }
+
+    // Custom fields the workspace chose to print, projected by the server allowlist (#290).
+    const cfLang = inv.doc_language === 'el' ? 'el' : 'en';
+    inv._custom_fields = kind === 'invoice'
+      ? await customFieldsForSurface(supabase, 'invoice', inv.id, 'invoice_pdf', cfLang)
+      : kind === 'delivery_note' && inv.order_id
+        ? await customFieldsForSurface(supabase, 'order', inv.order_id, 'delivery_note', cfLang)
+        : [];
 
     // Business logo (generation-images/business-logos/…) — embedded in the header.
     // Not on a self-billed document: the header is the SUPPLIER's identity, and our mark on it
@@ -1364,6 +1373,10 @@ async function buildPdf(d: { inv: any; items: any[]; documentTaxes?: any[]; fs: 
         text(L.orderNotes, M, vy, 8, bold, colors.accent); vy -= 12;
         for (const nl of wrap(String(inv.order_notes), font, 8.5, right - M - 240)) { text(nl, M, vy, 8.5, font, MUTED); vy -= 11; }
       }
+      for (const f of (inv._custom_fields ?? []) as SurfaceField[]) {
+        vy -= 3;
+        for (const nl of wrap(`${f.label}: ${f.value}`, font, 8.5, right - M - 240)) { text(nl, M, vy, 8.5, font, MUTED); vy -= 11; }
+      }
     }
 
     // Totals (right box)
@@ -1585,6 +1598,13 @@ async function buildPdf(d: { inv: any; items: any[]; documentTaxes?: any[]; fs: 
     text(L.orderNotes, M, y, 8, bold, MUTED); y -= 12;
     for (const nl of wrap(String(inv.order_notes), font, 8.5, right - M - 130)) { text(nl, M, y, 8.5, font, MUTED); y -= 11; }
     y -= 2;
+  }
+  if (!isCommercial) {
+    for (const f of (inv._custom_fields ?? []) as SurfaceField[]) {
+      if (y < M + 80) newPage();
+      for (const nl of wrap(`${f.label}: ${f.value}`, font, 8.5, right - M - 130)) { text(nl, M, y, 8.5, font, MUTED); y -= 11; }
+      y -= 2;
+    }
   }
   if (inv.info_box) {
     if (y < M + 80) newPage();

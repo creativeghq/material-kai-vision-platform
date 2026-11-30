@@ -17,6 +17,17 @@ import {
  * (always light "paper" regardless of app theme) driven by the same template spec +
  * colors + normalized render data the PDF uses, so the two stay visually similar.
  */
+
+/** The custom fields this document prints, one "Label: value" line each — same as the PDF. */
+const CustomFieldLines: React.FC<{ fields?: Array<{ label: string; value: string }> | null; fontSize: number; style: React.CSSProperties }> = ({ fields, fontSize, style }) => {
+  if (!fields?.length) return null;
+  return (
+    <div style={{ marginTop: 6 }}>
+      {fields.map((f) => <div key={f.label} style={{ fontSize, ...style, whiteSpace: 'pre-wrap' }}>{f.label}: {f.value}</div>)}
+    </div>
+  );
+};
+
 export function InvoiceDocument({
   spec,
   colors,
@@ -478,7 +489,7 @@ export function InvoiceDocument({
   };
 
   const Notes = () => {
-    if (!data.notes && !data.orderNotes && !data.infoBox) return null;
+    if (!data.notes && !data.orderNotes && !data.infoBox && !data.customFields?.length) return null;
     return (
       <div style={{ marginBottom: 12 }}>
         {data.notes && (
@@ -493,6 +504,7 @@ export function InvoiceDocument({
             <div style={{ fontSize: 9.5, ...muted, whiteSpace: 'pre-wrap' }}>{data.orderNotes}</div>
           </div>
         )}
+        <CustomFieldLines fields={data.customFields} fontSize={9.5} style={muted} />
         {data.infoBox && <div style={{ fontSize: 9, ...muted, marginTop: 4, whiteSpace: 'pre-wrap' }}>{data.infoBox}</div>}
       </div>
     );
@@ -708,6 +720,7 @@ export function InvoiceDocument({
                 <div style={{ fontSize: 9, ...muted, whiteSpace: 'pre-wrap' }}>{data.orderNotes}</div>
               </div>
             )}
+            <CustomFieldLines fields={data.customFields} fontSize={9} style={muted} />
           </div>
           <div style={{ width: 250 }}>
             {data.totals.discount > 0 ? (

@@ -15,6 +15,7 @@ const ScrollWalkthrough = lazy(() => import('@/components/features/scenestudio/S
 const money = (n: number | null, ccy: string) => formatMoney(n, ccy || 'EUR', { decimals: 0, fallback: 'Price on Request' });
 
 import { httpUrlOrNull } from '@/utils/safeUrl';
+import { CustomFieldFactList } from '@/components/business/custom-fields/CustomFieldFacts';
 
 /** Privacy-friendly embed URL for the two providers we support; anything else renders as a link.
  *  The id is constrained to [\w-] so the built URL can only point at the provider's player. */
@@ -110,6 +111,10 @@ export default function PublicListingPage() {
               <div><h2 className="mb-2 font-semibold">Features</h2>
                 <div className="flex flex-wrap gap-2">{l.features.map((f: string) => <span key={f} className="rounded-full bg-muted px-3 py-1 text-xs">{f}</span>)}</div>
               </div>
+            )}
+
+            {!!data.custom_fields?.length && (
+              <div><h2 className="mb-2 font-semibold">Details</h2><CustomFieldFactList fields={data.custom_fields} /></div>
             )}
           </div>
 

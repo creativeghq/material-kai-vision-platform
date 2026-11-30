@@ -17,6 +17,7 @@ import {
 } from '../invoice-templates';
 import { financeService } from '../services/financeService';
 import { InvoiceDocument } from './InvoiceDocument';
+import { customFieldsService } from '@/services/customFieldsService';
 
 interface Resolved {
   number: string | null;
@@ -215,11 +216,15 @@ export function InvoicePreviewModal({
           } catch { /* informational only */ }
         }
 
+        const customFields = await customFieldsService.forSurface(
+          'invoice', invoice.id, 'invoice_pdf', invoice.doc_language === 'el' ? 'el' : 'en');
+
         const data = buildInvoiceRenderData({
           providerAttribution, posPayments, timezone,
           invoice, items: items ?? [], settings, customer, selfBillSupplier, addressUnit, authCode,
           branch, order, logoUrl, bankAccounts, payUrl, priorBalance,
           documentTaxes: documentTaxes ?? null,
+          customFields,
         });
 
         if (!cancelled) setResolved({ number: invoice.internal_number ?? null, spec, colors, data });

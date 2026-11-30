@@ -303,6 +303,15 @@ export const customFieldsService = {
     return data as unknown as { ok: boolean; value: Record<string, unknown>; dropped_keys: string[]; errors: Array<{ key: string; message: string }> };
   },
 
+  /** What a customer-facing surface shows: the server's allowlist projection, never the raw blob. */
+  async forSurface(recordType: CustomFieldRecordType, recordId: string, surface: string, lang = 'en'): Promise<Array<{ key: string; label: string; value: string }>> {
+    const { data, error } = await supabase.rpc('custom_fields_for_surface', {
+      p_record_type: recordType, p_record_id: recordId, p_surface: surface, p_lang: lang,
+    });
+    if (error) throw error;
+    return (data ?? []) as unknown as Array<{ key: string; label: string; value: string }>;
+  },
+
   /** Gates this record has already passed with a required field still empty (derived in SQL). */
   async gateStatus(recordType: CustomFieldRecordType, recordId: string): Promise<CustomFieldGateShortfall[]> {
     const { data, error } = await supabase.rpc('custom_fields_gate_status', { p_record_type: recordType, p_record_id: recordId });

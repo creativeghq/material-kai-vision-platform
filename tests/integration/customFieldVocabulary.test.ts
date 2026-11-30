@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { hasCreds, serviceClient } from './_harness';
+import { anonClient, hasCreds, serviceClient } from './_harness';
 import {
   CUSTOM_FIELD_CONDITION_BUILTINS,
   CUSTOM_FIELD_CONTROLS,
@@ -81,4 +81,15 @@ suite('custom field vocabulary · TypeScript equals the SQL twins', () => {
       expect(sql, JSON.stringify(c)).toBe(evaluateCustomFieldConditions(c, record, values));
     }
   });
+
+  it('the surface projection refuses a non-public surface and anonymous callers', async () => {
+    const id = '00000000-0000-0000-0000-000000000000';
+    const internal = await svc.rpc('custom_fields_for_surface' as never, { p_record_type: 'quote', p_record_id: id, p_surface: 'quote_list_column' } as never);
+    expect(internal.error?.message).toMatch(/not a public surface/);
+    const anon = await anonClient().rpc('custom_fields_for_surface' as never, { p_record_type: 'quote', p_record_id: id, p_surface: 'quote_pdf' } as never);
+    expect(anon.error).not.toBeNull();
+    const inner = await anonClient().rpc('_cf_project_surface' as never, { p_record_type: 'quote', p_record_id: id, p_surface: 'quote_pdf', p_lang: 'en' } as never);
+    expect(inner.error).not.toBeNull();
+  });
 });
+

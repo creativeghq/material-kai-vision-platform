@@ -351,7 +351,9 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
 
           <FormSection title="Access">
             <FormGrid cols={3}>
-              <FormField label="Who Can See It">
+              <FormField label="Who Can See It"
+                hint={restricted ? 'Stored apart from the record; never printed or shown to a customer.'
+                  : 'Includes customer logins that can open the record. Use Restricted for margins, commissions or private notes.'}>
                 <Select value={form.access} onValueChange={(v) => setForm((f) => ({
                   ...f, access: v as CustomFieldAccess,
                   read_capability: v === 'restricted' ? (f.read_capability ?? 'workspace.manage') : null,

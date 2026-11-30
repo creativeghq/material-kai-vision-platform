@@ -11,6 +11,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
+import { customFieldsForSurface } from '../_shared/custom-fields-surface.ts';
 
 export const DOC_FIELDS = [
   'id', 'status', 'doc_language', 'currency', 'activity_kad', 'self_billed_supplier_company_id',
@@ -173,6 +174,12 @@ async function loadDocument(db: any, kind: Kind, id: string) {
   }
 
   const ws = doc.workspace_id as string;
+  // Custom fields reach the customer only through the server allowlist projection (#290).
+  const cfLang = doc.doc_language === 'el' ? 'el' : 'en';
+  const customFields = kind === 'invoice' ? await customFieldsForSurface(db, 'invoice', id, 'invoice_pay_page', cfLang)
+    : kind === 'sales_order' ? await customFieldsForSurface(db, 'order', id, 'order_confirmation', cfLang)
+    : kind === 'delivery_note' && doc.order_id ? await customFieldsForSurface(db, 'order', doc.order_id, 'delivery_note', cfLang)
+    : [];
   const [{ data: fs }, { data: hr }, customer] = await Promise.all([
     db.from('finance_settings').select('*').eq('workspace_id', ws).maybeSingle(),
     db.from('hr_settings').select('timezone').eq('workspace_id', ws).maybeSingle(),
@@ -250,6 +257,7 @@ async function loadDocument(db: any, kind: Kind, id: string) {
     address_unit: pick(addressUnit, ADDRESS_UNIT_FIELDS),
     branch: pick(branch, BRANCH_FIELDS),
     order: order ? { order_number: order.order_number ?? null, notes: order.notes ?? null } : null,
+    custom_fields: customFields,
     bank_accounts: bankAccounts,
     auth_code: authCode,
     provider_attribution: providerAttribution,

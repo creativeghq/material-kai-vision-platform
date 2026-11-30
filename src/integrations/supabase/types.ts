@@ -35600,6 +35600,10 @@ export type Database = {
         Args: { p_workspace_id: string }
         Returns: Json
       }
+      custom_fields_for_surface: {
+        Args: { p_lang?: string; p_record_id: string; p_record_type: string; p_surface: string }
+        Returns: Json
+      }
       custom_fields_gate_missing: {
         Args: { p_gate: string; p_record_id: string; p_record_type: string }
         Returns: string[]

@@ -143,7 +143,9 @@ export interface BrandedTotals {
   discount_total?: number;        // Σ line discounts
   currency: string;
 }
-export interface BrandedClient { contact_name?: string | null; company_name?: string | null; email?: string | null; phone?: string | null; address?: string | null; city?: string | null; postal_code?: string | null; country?: string | null; vat_number?: string | null; }
+export interface BrandedClient { contact_name?: string | null; company_name?: string | null; email?: string | null; phone?: string | null; address?: string | null; city?: string | null; postal_code?: string | null; country?: string | null; vat_number?: string | null; extra?: BrandedField[] | null; }
+/** A custom field already projected for this document (custom_fields_for_surface). */
+export interface BrandedField { label: string; value: string }
 export interface BrandedCompany { name?: string | null; address?: string | null; phone?: string | null; email?: string | null; vat?: string | null; }
 export interface BrandedDoc {
   doc_label: string;
@@ -156,6 +158,7 @@ export interface BrandedDoc {
   company: BrandedCompany;
   client?: BrandedClient | null;
   show_client_page?: boolean;
+  detail_fields?: BrandedField[] | null;
   notes?: string | null;
   /** Terms & Conditions, printed after the totals. */
   terms?: string | null;
@@ -299,6 +302,7 @@ function drawClientPage(pdfDoc: PDFDocument, g: Geom, doc: BrandedDoc, font: PDF
     if (cityLine) { page.drawText(cityLine, { x: colLeftX, y: leftY, size: 10, font: fontBold, color: COLOR_BLACK }); leftY -= 14; }
     if (client.country) { page.drawText(client.country, { x: colLeftX, y: leftY, size: 10, font: fontBold, color: COLOR_BLACK }); leftY -= 14; }
   }
+  if (client.extra?.length) { leftY -= 8; leftY = fieldList(page, client.extra, colLeftX, leftY, g.CONTENT_W / 2 - 15, font, fontBold); }
 
   let rightY = y;
   rightY = sectionHeader(page, 'COMPANY DETAILS', colRightX, rightY, fontBold);
@@ -312,6 +316,12 @@ function drawClientPage(pdfDoc: PDFDocument, g: Geom, doc: BrandedDoc, font: PDF
   if (co.phone) rightY = labelValue(page, 'Phone', co.phone, colRightX, rightY, font, fontBold);
   if (co.email) rightY = labelValue(page, 'Email', co.email, colRightX, rightY, font, fontBold);
   if (co.vat) rightY = labelValue(page, 'VAT', co.vat, colRightX, rightY, font, fontBold);
+
+  if (doc.detail_fields?.length) {
+    const detailsY = Math.min(leftY, rightY) - 40;
+    page.drawLine({ start: { x: g.MARGIN, y: detailsY + 15 }, end: { x: g.PAGE_W - g.MARGIN, y: detailsY + 15 }, thickness: 0.5, color: COLOR_LIGHT_GRAY });
+    leftY = rightY = fieldList(page, doc.detail_fields, g.MARGIN, sectionHeader(page, 'DETAILS', g.MARGIN, detailsY, fontBold), g.CONTENT_W, font, fontBold);
+  }
 
   if (doc.notes) {
     const notesY = Math.min(leftY, rightY) - 40;
@@ -749,6 +759,14 @@ function drawHeadingWithRule(page: PDFPage, g: Geom, title: string, y: number, f
 function sectionHeader(page: PDFPage, title: string, x: number, y: number, fontBold: PDFFont): number {
   page.drawText(title, { x, y, size: 10, font: fontBold, color: COLOR_DARK });
   return y - 22;
+}
+function fieldList(page: PDFPage, fields: BrandedField[], x: number, y: number, width: number, font: PDFFont, fontBold: PDFFont): number {
+  for (const f of fields) {
+    page.drawText(f.label, { x, y, size: 8, font, color: COLOR_GRAY }); y -= 14;
+    for (const line of wrapText(f.value, fontBold, 10, width)) { page.drawText(line, { x, y, size: 10, font: fontBold, color: COLOR_BLACK }); y -= 14; }
+    y -= 4;
+  }
+  return y;
 }
 function labelValue(page: PDFPage, label: string, value: string | null, x: number, y: number, font: PDFFont, fontBold: PDFFont): number {
   page.drawText(label, { x, y, size: 8, font, color: COLOR_GRAY }); y -= 14;

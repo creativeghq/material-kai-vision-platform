@@ -23,6 +23,8 @@ import { QuoteEmailButton } from '../components/QuoteEmailButton';
 import { trackQuoteView } from '@/services/quoteAnalyticsService';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
 import { formatDate } from '@/utils/datetime';
+import { CustomFieldFactsCard, type SurfaceField } from '@/components/business/custom-fields/CustomFieldFacts';
+import { customFieldsService } from '@/services/customFieldsService';
 
 /**
  * Customer-facing Quote Detail Page
@@ -46,6 +48,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
   const [showAddProducts, setShowAddProducts] = useState(false);
   const [openInvoice, setOpenInvoice] = useState<{ id: string; internal_number: string; amount_due: number; currency: string; status: string } | null>(null);
   const [payingNow, setPayingNow] = useState(false);
+  const [portalFields, setPortalFields] = useState<SurfaceField[]>([]);
 
   useEffect(() => {
     if (id) {
@@ -65,6 +68,9 @@ export const QuoteDetailCustomerPage: React.FC = () => {
         quotesService.getQuoteTotals(id),
       ]);
       setQuote(quoteData);
+      customFieldsService.forSurface('quote', id, 'quote_portal')
+        .then(setPortalFields)
+        .catch((err) => console.error('[QuoteDetailCustomerPage] custom fields failed', err));
       setQuoteUpsells(upsells);
       setQuoteTimeline(timeline);
       setTotals(quoteTotals);
@@ -460,6 +466,8 @@ export const QuoteDetailCustomerPage: React.FC = () => {
         {/* E-sign audit trail (self-hides when the quote has no approvals) */}
         <QuoteApprovalsCard quoteId={quote.id} />
         {/* Tabs */}
+        <CustomFieldFactsCard fields={portalFields} className="mt-2" />
+
         <Tabs defaultValue="items" className="w-full mt-2">
           <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
             <TabsTrigger value="items" className="flex items-center gap-2">
