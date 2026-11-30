@@ -11,6 +11,7 @@ import { handleUsers } from './handlers/users-api-handler.ts';
 import { handleCrmStripe } from './handlers/stripe-api-handler.ts';
 import { handleAddressUnits } from './handlers/address-units-api-handler.ts';
 import { handleGoogleBusiness } from './handlers/google-business-api-handler.ts';
+import { handleLeads } from './handlers/leads-api-handler.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 
 const ROUTES: Record<string, (req: Request) => Promise<Response>> = {
@@ -20,6 +21,7 @@ const ROUTES: Record<string, (req: Request) => Promise<Response>> = {
   stripe: handleCrmStripe,
   'address-units': handleAddressUnits,
   'google-business': handleGoogleBusiness,
+  leads: handleLeads,
 };
 
 Deno.serve(withApiLogging('crm-api', async (req) => {

@@ -2209,7 +2209,7 @@
         ],
         "summary": "REST CRM resource router for companies, contacts, users, and Stripe.",
         "operationId": "get_crm_api",
-        "description": "Path-routed REST API dispatching to four resource handlers: /companies (GET/POST/PATCH/DELETE for company CRUD, requires admin or factory role), /contacts (contact CRUD), /users (user profile CRUD), /stripe (Stripe customer/subscription operations). Each handler performs its own auth and RLS enforcement.\n\n**Sub-paths:** `/crm-api/companies`, `/crm-api/contacts`, `/crm-api/users`, `/crm-api/stripe`, `/crm-api/address-units`, `/crm-api/google-business`\n\n**Response:** `{}`",
+        "description": "Path-routed REST API dispatching to four resource handlers: /companies (GET/POST/PATCH/DELETE for company CRUD, requires admin or factory role), /contacts (contact CRUD), /users (user profile CRUD), /stripe (Stripe customer/subscription operations). Each handler performs its own auth and RLS enforcement.\n\n**Sub-paths:** `/crm-api/companies`, `/crm-api/contacts`, `/crm-api/users`, `/crm-api/stripe`, `/crm-api/address-units`, `/crm-api/google-business`, `/crm-api/leads`\n\n**Response:** `{}`",
         "security": [
           {
             "supabaseJwt": []
@@ -2280,7 +2280,7 @@
         ],
         "summary": "REST CRM resource router for companies, contacts, users, and Stripe.",
         "operationId": "post_crm_api",
-        "description": "Path-routed REST API dispatching to four resource handlers: /companies (GET/POST/PATCH/DELETE for company CRUD, requires admin or factory role), /contacts (contact CRUD), /users (user profile CRUD), /stripe (Stripe customer/subscription operations). Each handler performs its own auth and RLS enforcement.\n\n**Sub-paths:** `/crm-api/companies`, `/crm-api/contacts`, `/crm-api/users`, `/crm-api/stripe`, `/crm-api/address-units`, `/crm-api/google-business`\n\n**Response:** `{}`",
+        "description": "Path-routed REST API dispatching to four resource handlers: /companies (GET/POST/PATCH/DELETE for company CRUD, requires admin or factory role), /contacts (contact CRUD), /users (user profile CRUD), /stripe (Stripe customer/subscription operations). Each handler performs its own auth and RLS enforcement.\n\n**Sub-paths:** `/crm-api/companies`, `/crm-api/contacts`, `/crm-api/users`, `/crm-api/stripe`, `/crm-api/address-units`, `/crm-api/google-business`, `/crm-api/leads`\n\n**Response:** `{}`",
         "security": [
           {
             "supabaseJwt": []
@@ -2351,7 +2351,7 @@
         ],
         "summary": "REST CRM resource router for companies, contacts, users, and Stripe.",
         "operationId": "patch_crm_api",
-        "description": "Path-routed REST API dispatching to four resource handlers: /companies (GET/POST/PATCH/DELETE for company CRUD, requires admin or factory role), /contacts (contact CRUD), /users (user profile CRUD), /stripe (Stripe customer/subscription operations). Each handler performs its own auth and RLS enforcement.\n\n**Sub-paths:** `/crm-api/companies`, `/crm-api/contacts`, `/crm-api/users`, `/crm-api/stripe`, `/crm-api/address-units`, `/crm-api/google-business`\n\n**Response:** `{}`",
+        "description": "Path-routed REST API dispatching to four resource handlers: /companies (GET/POST/PATCH/DELETE for company CRUD, requires admin or factory role), /contacts (contact CRUD), /users (user profile CRUD), /stripe (Stripe customer/subscription operations). Each handler performs its own auth and RLS enforcement.\n\n**Sub-paths:** `/crm-api/companies`, `/crm-api/contacts`, `/crm-api/users`, `/crm-api/stripe`, `/crm-api/address-units`, `/crm-api/google-business`, `/crm-api/leads`\n\n**Response:** `{}`",
         "security": [
           {
             "supabaseJwt": []
@@ -2422,7 +2422,7 @@
         ],
         "summary": "REST CRM resource router for companies, contacts, users, and Stripe.",
         "operationId": "delete_crm_api",
-        "description": "Path-routed REST API dispatching to four resource handlers: /companies (GET/POST/PATCH/DELETE for company CRUD, requires admin or factory role), /contacts (contact CRUD), /users (user profile CRUD), /stripe (Stripe customer/subscription operations). Each handler performs its own auth and RLS enforcement.\n\n**Sub-paths:** `/crm-api/companies`, `/crm-api/contacts`, `/crm-api/users`, `/crm-api/stripe`, `/crm-api/address-units`, `/crm-api/google-business`\n\n**Response:** `{}`",
+        "description": "Path-routed REST API dispatching to four resource handlers: /companies (GET/POST/PATCH/DELETE for company CRUD, requires admin or factory role), /contacts (contact CRUD), /users (user profile CRUD), /stripe (Stripe customer/subscription operations). Each handler performs its own auth and RLS enforcement.\n\n**Sub-paths:** `/crm-api/companies`, `/crm-api/contacts`, `/crm-api/users`, `/crm-api/stripe`, `/crm-api/address-units`, `/crm-api/google-business`, `/crm-api/leads`\n\n**Response:** `{}`",
         "security": [
           {
             "supabaseJwt": []

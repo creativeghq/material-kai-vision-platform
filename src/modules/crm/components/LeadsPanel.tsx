@@ -182,7 +182,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="open">Open</SelectItem>
-                <SelectItem value="closed">Closed (Lost or Converted)</SelectItem>
+                <SelectItem value="closed">Closed (Won, Lost or Converted)</SelectItem>
                 {LEAD_STATUSES.map((s) => <SelectItem key={s} value={s}>{LEAD_STATUS_LABEL[s]}</SelectItem>)}
               </SelectContent>
             </Select>

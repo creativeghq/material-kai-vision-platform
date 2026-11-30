@@ -13,7 +13,7 @@ const mivaaAuthHeaders = (): Record<string, string> => {
 };
 
 /** Above this, the top hit is taken as the line's product. Below, a human picks. */
-const CONFIDENT_SCORE = 0.72;
+export const CONFIDENT_SCORE = 0.72;
 /** A conversation is not a batch job; a slow search must not hold the whole intake open. */
 const SEARCH_TIMEOUT_MS = 20_000;
 

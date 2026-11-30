@@ -1,11 +1,11 @@
-export const LEAD_STATUSES = ['new', 'contacted', 'quoted', 'lost', 'converted'] as const;
+export const LEAD_STATUSES = ['new', 'contacted', 'quoted', 'won', 'lost', 'converted'] as const;
 export type LeadStatus = typeof LEAD_STATUSES[number];
 
 export const LEAD_SOURCES = ['email', 'phone', 'website', 'whatsapp', 'walk_in', 'referral', 'social', 'other'] as const;
 export type LeadSource = typeof LEAD_SOURCES[number];
 
 export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
-  new: 'New', contacted: 'Contacted', quoted: 'Quoted', lost: 'Lost', converted: 'Converted',
+  new: 'New', contacted: 'Contacted', quoted: 'Quoted', won: 'Won', lost: 'Lost', converted: 'Converted',
 };
 
 export const LEAD_SOURCE_LABEL: Record<LeadSource, string> = {
@@ -14,7 +14,7 @@ export const LEAD_SOURCE_LABEL: Record<LeadSource, string> = {
 };
 
 export const LEAD_STATUS_VARIANT: Record<LeadStatus, 'info' | 'warning' | 'success' | 'neutral'> = {
-  new: 'info', contacted: 'warning', quoted: 'warning', converted: 'success', lost: 'neutral',
+  new: 'info', contacted: 'warning', quoted: 'warning', won: 'success', converted: 'success', lost: 'neutral',
 };
 
 export const LEAD_CAPTURE_CHANNELS = ['email', 'whatsapp'] as const;

@@ -26,6 +26,7 @@ import {
   EDITABLE_LEAD_STATUSES, LeadFormFields, formToLeadInput, leadToForm, type EditableLeadStatus, type LeadFormState,
 } from '../components/LeadFormFields';
 import { ConvertLeadDialog } from '../components/ConvertLeadDialog';
+import { LeadSuggestedProducts } from '../components/LeadSuggestedProducts';
 import { LostReasonDialog } from '@/components/business/crm/LostReasonDialog';
 import { CrmRecordActivity } from '@/components/business/crm/CrmRecordActivity';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
@@ -84,7 +85,7 @@ export const LeadDetailPage: React.FC = () => {
   const whatsappThread = lead.source_ref?.startsWith('whatsapp:') ? lead.source_ref.slice('whatsapp:'.length) : null;
   const gmailThread = lead.source_ref?.startsWith('gmail:') ? lead.source_ref.slice('gmail:'.length) : null;
   const synced = !!(whatsappThread || gmailThread);
-  const overdue =!!lead.follow_up_on && !converted && lead.status !== 'lost' && lead.follow_up_on < todayLocalISO();
+  const overdue =!!lead.follow_up_on && !converted && lead.status !== 'lost' && lead.status !== 'won' && lead.follow_up_on < todayLocalISO();
 
   const run = async (fn: () => Promise<unknown>, failTitle: string) => {
     setBusy(true);
@@ -106,10 +107,14 @@ export const LeadDetailPage: React.FC = () => {
     }
   };
 
-  const createQuote = async () => {
+  const createQuote = async (productIds: string[] = []) => {
     setBusy(true);
     try {
-      navigate(quoteUrl(await crmLeadsService.createQuote(lead)));
+      const { quoteId, linesNotAdded } = await crmLeadsService.createQuote(lead, productIds);
+      if (linesNotAdded > 0) {
+        toast({ title: 'Quote created, but some products were not added', description: `${linesNotAdded} of ${productIds.length} could not be added. Add them from the quote.`, variant: 'destructive' });
+      }
+      navigate(quoteUrl(quoteId));
     } catch (e) {
       toast({ title: 'Could not create quote', description: (e as Error).message, variant: 'destructive' });
       setBusy(false);
@@ -360,9 +365,17 @@ export const LeadDetailPage: React.FC = () => {
         <CardContent>
           {lead.request
             ? <p className="whitespace-pre-wrap text-sm leading-relaxed">{lead.request}</p>
+            : lead.title ? (
+              <div className="space-y-1">
+                <p className="text-sm leading-relaxed">{lead.title}</p>
+                <p className="text-[11px] text-muted-foreground">They sent no message. This is the subject they wrote, which is all they asked.</p>
+              </div>
+            )
             : <HubEmptyState icon={FileText} title="No request recorded" description="Add what they asked for." action={!converted ? <Button size="sm" variant="outline" onClick={() => setEditForm(leadToForm(lead))}>Edit lead</Button> : undefined} />}
         </CardContent>
       </Card>
+
+      <LeadSuggestedProducts leadId={lead.id} canQuote={!converted} busy={busy} onCreateQuote={(ids) => void createQuote(ids)} />
 
       {lead.notes && (
         <Card>

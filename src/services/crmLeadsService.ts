@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { edgeError } from '@/utils/edgeError';
 import { quotesService } from '@/modules/quotes/services/QuotesService';
 import type { LeadSource, LeadStatus } from '@/modules/crm/leadVocabulary';
 
@@ -196,17 +197,44 @@ export const crmLeadsService = {
     if (lead) await markQuoted(lead.id);
   },
 
-  async createQuote(lead: Lead): Promise<string> {
+  /** A draft quote for the lead; `productIds` become its first lines. A line that fails to add is counted, never hidden. */
+  async createQuote(lead: Lead, productIds: readonly string[] = []): Promise<{ quoteId: string; linesNotAdded: number }> {
     const quote = await quotesService.createQuote({
       name: lead.title ?? `Quote — ${lead.name}`,
       workspace_id: lead.workspace_id,
-      custom_request_text: lead.request ?? undefined,
+      custom_request_text: lead.request ?? lead.title ?? undefined,
       lead_id: lead.id,
     });
     await markQuoted(lead.id);
-    return quote.id;
+    let linesNotAdded = 0;
+    for (const product_id of productIds) {
+      try {
+        await quotesService.addItem({ quote_id: quote.id, product_id, quantity: 1, added_from: 'search' });
+      } catch {
+        linesNotAdded += 1;
+      }
+    }
+    return { quoteId: quote.id, linesNotAdded };
+  },
+
+  async suggestProducts(leadId: string, query?: string): Promise<{ query: string; suggestions: LeadProductSuggestion[] }> {
+    const { data, error } = await supabase.functions.invoke('crm-api/leads/suggest-products', {
+      method: 'POST',
+      body: { lead_id: leadId, ...(query?.trim() ? { query: query.trim() } : {}) },
+    });
+    if (error) throw await edgeError(error, 'Could not load suggested products');
+    return data as { query: string; suggestions: LeadProductSuggestion[] };
   },
 };
+
+export interface LeadProductSuggestion {
+  product_id: string;
+  name: string;
+  sku: string | null;
+  image_url: string | null;
+  score: number | null;
+  strength: 'strong' | 'weak' | 'name';
+}
 
 async function markQuoted(leadId: string): Promise<void> {
   const { error } = await supabase

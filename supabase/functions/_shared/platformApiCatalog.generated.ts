@@ -481,7 +481,8 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "users",
       "stripe",
       "address-units",
-      "google-business"
+      "google-business",
+      "leads"
     ]
   },
   {

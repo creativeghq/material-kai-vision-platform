@@ -18,7 +18,7 @@ interface Props {
   onMove: (lead: Lead, to: LeadStatus) => void;
 }
 
-const BOARD_ORDER: LeadStatus[] = ['new', 'contacted', 'quoted', 'converted', 'lost'];
+const BOARD_ORDER: LeadStatus[] = ['new', 'contacted', 'quoted', 'won', 'converted', 'lost'];
 
 export const LeadsBoard: React.FC<Props> = ({ leads, quoteCounts, today, onOpen, onMove }) => {
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export const LeadsBoard: React.FC<Props> = ({ leads, quoteCounts, today, onOpen,
               {column.map((l) => (
                 <LeadCard
                   key={l.id} lead={l} quotes={quoteCounts.get(l.id) ?? 0}
-                  overdue={!!l.follow_up_on && l.status !== 'converted' && l.status !== 'lost' && l.follow_up_on < today}
+                  overdue={!!l.follow_up_on && l.status !== 'converted' && l.status !== 'won' && l.status !== 'lost' && l.follow_up_on < today}
                   onOpen={() => onOpen(l)}
                 />
               ))}
