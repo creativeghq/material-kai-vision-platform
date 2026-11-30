@@ -88,8 +88,12 @@ describe('the fiscal identifiers that were already right stay right', () => {
   // `fiscal_aade_qr_url`, not `fiscal_qr_url`: the QR now encodes AADE's validation URL. The
   // provider's own link opens THEIR rendering of the document, which is never shown — see
   // tests/unit/providerCopyNeverSurfaced.test.ts.
-  it.each(['fiscal_mark', 'authentication_code', 'fiscal_uid', 'fiscal_aade_qr_url'])(
+  it.each(['fiscal_mark', 'authentication_code', 'fiscal_uid'])(
     'still prints %s',
     (field) => { expect(pdfSrc).toContain(field); },
   );
+
+  it('picks the QR through printedQrUrl, which reads fiscal_aade_qr_url', () => {
+    expect(pdfSrc).toMatch(/const fiscalQr = printedQrUrl\(inv,/);
+  });
 });

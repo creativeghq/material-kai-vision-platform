@@ -30,7 +30,10 @@ const VERIFY_LINKS = [
 describe('the printed QR opens the provider\'s filed copy', () => {
   it('the PDF draws fiscal_qr_url, falling back to ΑΑΔΕ\'s link only when there is none', () => {
     const pdf = read('supabase/functions/finance-invoice-pdf/index.ts');
-    expect(pdf).toMatch(/const fiscalQr = String\(inv\.fiscal_qr_url \|\| inv\.fiscal_aade_qr_url/);
+    expect(pdf).toMatch(/const fiscalQr = printedQrUrl\(inv, movementOnly \|\| inv\.is_delivery_note === true\)/);
+    // A movement prints AADE's QR (carriers scan it into AADE's API); everything else the provider's copy.
+    expect(read('supabase/functions/_shared/fiscal/delivery-lifecycle.ts'))
+      .toMatch(/return doc\.fiscal_qr_url \|\| doc\.fiscal_aade_qr_url \|\| null;/);
     expect((pdf.match(/drawQr\(page, fiscalQr,/g) ?? []).length).toBe(2);
     expect(pdf).not.toMatch(/drawQr\(page, String\(inv\.fiscal_aade_qr_url\)/);
   });
