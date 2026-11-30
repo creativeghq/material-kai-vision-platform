@@ -32,7 +32,7 @@ describe('the light map of a home', () => {
   it('the client link, the recorder and the editor read the bake only while the home still matches it', () => {
     expect(blankedSource('src/components/features/scenestudio/ScrollWalkthrough.tsx')).toMatch(/data\.lightmap\.home_sig === homeSignature\(/);
     expect(blankedSource('src/components/features/scenestudio/WalkthroughRecorder.tsx')).toMatch(/lightmap=\{lightmap\}/);
-    expect(blankedSource('src/components/features/scenestudio/SceneEditor.tsx')).toMatch(/lightmap=\{lightCurrent && !photo \? lightmap : null\}/);
+    expect(blankedSource('src/components/features/scenestudio/SceneEditor.tsx')).toMatch(/lightmap=\{lightCurrent && !photo && !night \? lightmap : null\}/);
     expect(blankedSource('supabase/functions/_shared/scene-walkthrough.ts')).toMatch(/from\('scene_lightmaps'\)/);
   });
 });
