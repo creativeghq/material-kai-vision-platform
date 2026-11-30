@@ -18,6 +18,8 @@ import { CustomerLinkPanel } from '@/modules/finance/components/CustomerLinkPane
 import { issuedToast, transmitAfterIssue } from '@/modules/finance/services/fiscalAutoSend';
 import { movePurposeLabel, movementDocTypeLabel } from '@/services/fiscal/fiscalVocabulary';
 import { MovementLifecycleDialog } from '@/modules/finance/components/MovementLifecycleDialog';
+import { ReturnToStockPanel } from '@/modules/finance/components/ReturnToStockPanel';
+import { usePermissions } from '@/hooks/usePermissions';
 import { deliveryLifecycleService } from '@/modules/finance/services/deliveryLifecycleService';
 import { invoiceBeforeDeliveryWarning } from '@/modules/finance/deliveryLifecycleRules';
 
@@ -87,6 +89,7 @@ export const DeliveryNoteDetailPage: React.FC = () => {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [lifecycleOpen, setLifecycleOpen] = useState(false);
+  const { can } = usePermissions();
   const authCode = useFiscalAuthCode('delivery_notes', id ?? '', note && note !== 'missing' ? note.fiscal_mark : null);
 
   const load = useCallback(async () => {
@@ -270,6 +273,9 @@ export const DeliveryNoteDetailPage: React.FC = () => {
             />
           )}
           {isReturn && <SupplierCreditPanel noteId={note.id} />}
+          {!isDraft && !isReturn && note.kind === 'dispatch' && (
+            <ReturnToStockPanel deliveryNoteId={note.id} canReturn={can('warehouse.manage')} />
+          )}
         </>
       )}
     >

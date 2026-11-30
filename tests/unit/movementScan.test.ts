@@ -165,3 +165,18 @@ describe('counting a supplier delivery (#621 phase 4, steps 3-4)', () => {
   });
 });
 
+describe('goods coming back on an outbound movement (#621 phase 4, step 5)', () => {
+  const panel = code('src/modules/finance/components/ReturnToStockPanel.tsx');
+  it('returns through the one RPC with an idempotency key, renewed only after success', () => {
+    expect(panel).toMatch(/rpc\('return_undelivered_to_stock'/);
+    expect(panel).toMatch(/p_client_token: token\.current/);
+    const submit = panel.slice(panel.indexOf('const submit'), panel.indexOf('return (', panel.indexOf('const submit')));
+    expect(submit.indexOf('if (error) throw error;')).toBeLessThan(submit.indexOf('token.current = crypto.randomUUID()'));
+  });
+
+  it('flags the invoice for a credit note and never issues one', () => {
+    expect(panel).toMatch(/Prepare a credit note/);
+    expect(panel).not.toMatch(/issue_credit_note|creditNotesService/);
+  });
+});
+
