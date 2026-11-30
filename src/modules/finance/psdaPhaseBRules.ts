@@ -6,8 +6,7 @@
  * classification Β2 asks for. Import-free so the predicates can be tested without a client.
  */
 
-export type PsdaRouteStatus =
-  | 'routed' | 'provider_unconfirmed' | 'credentials_missing' | 'undecided';
+export type PsdaRouteStatus = 'routed' | 'credentials_missing' | 'provider_cannot_carry';
 
 export type PsdaRoute = 'provider' | 'direct_mydata';
 
@@ -40,10 +39,9 @@ export interface CnCoverage {
 }
 
 export const ROUTE_STATUS_LABEL: Record<PsdaRouteStatus, string> = {
-  routed: 'A route is on file',
-  provider_unconfirmed: 'Provider Route Unconfirmed',
-  credentials_missing: 'Direct route, no credential',
-  undecided: 'No route decided',
+  routed: 'Filed Directly to myDATA',
+  credentials_missing: 'No myDATA Connection',
+  provider_cannot_carry: 'Set to a Route That Cannot Carry Legs',
 };
 
 export const ROUTE_LABEL: Record<PsdaRoute, string> = {
@@ -58,10 +56,7 @@ export const CN_STATUS_LABEL: Record<CnCoverageStatus, string> = {
   no_movements: 'No movements to measure',
 };
 
-/**
- * Recording an event works whatever the route is, which is precisely why an undecided route is
- * invisible: the ledger looks complete either way and nothing has been filed.
- */
+/** Recording a leg works either way, so a route that cannot file is invisible from the ledger alone. */
 export const routeNeedsDecision = (p: PsdaRoutePosition | null): boolean =>
   !!p && p.status !== 'routed';
 
@@ -72,17 +67,17 @@ export const cnNeedsWork = (c: CnCoverage | null): boolean =>
   !!c && (c.status === 'classification_needed' || c.status === 'copyable_from_product');
 
 /** Phase Β1 — φόρτωση, μεταφόρτωση, παραλαβή, ποσοτικός και ποιοτικός έλεγχος. */
-export const PHASE_B1_FROM = '2026-10-12';
+export const PHASE_B1_FROM = '2027-01-01';
 /** Phase Β2 — Ενιαία Κωδικοποίηση Ειδών, a CN code on every movement line. */
-export const PHASE_B2_FROM = '2027-01-01';
+export const PHASE_B2_FROM = '2028-01-01';
 
 export const PENALTY_IS_PER_AUDIT =
   'The penalty is €5.000 / €10.000 ανά φορολογικό έλεγχο — per audit, not per document (άρθρο 57 '
   + 'ν.5104/2024), so the exposure does not scale with how few movements went unfiled.';
 
 export const DATE_MOVES_LATE =
-  'Α.1094/29.04.2026 moved a deadline one day before it fell. Re-check the AADE decisions index in '
-  + 'the first week of October rather than treating 12/10 as settled.';
+  'Β1 has moved twice already (1/5/2026, then 12/10/2026, Α.1094 published one day before it fell); '
+  + 'Α.1198/2026 set 1/1/2027. Re-check the AADE decisions index in December before relying on it.';
 
 /**
  * A line born from a classified product is stamped at insert. `copyable_from_product` therefore

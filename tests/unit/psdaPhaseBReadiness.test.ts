@@ -36,21 +36,21 @@ const coverage = (over: Partial<CnCoverage>): CnCoverage => ({
   status: 'ready', reason: '', legal_basis: '', ...over,
 });
 
-describe('an undecided route is an exposure, not a default', () => {
-  it('anything short of routed needs a decision', () => {
-    expect(routeNeedsDecision(route({ status: 'undecided' }))).toBe(true);
-    expect(routeNeedsDecision(route({ status: 'provider_unconfirmed' }))).toBe(true);
+describe('a route that cannot file is an exposure, not a default', () => {
+  it('anything short of routed needs action', () => {
+    expect(routeNeedsDecision(route({ status: 'provider_cannot_carry' }))).toBe(true);
     expect(routeNeedsDecision(route({ status: 'credentials_missing' }))).toBe(true);
     expect(routeNeedsDecision(route({}))).toBe(false);
-    const statuses: PsdaRouteStatus[] =
-      ['routed', 'provider_unconfirmed', 'credentials_missing', 'undecided'];
+    const statuses: PsdaRouteStatus[] = ['routed', 'credentials_missing', 'provider_cannot_carry'];
     for (const s of statuses) expect(ROUTE_STATUS_LABEL[s]).toBeTruthy();
     for (const r of ['provider', 'direct_mydata'] as const) expect(ROUTE_LABEL[r]).toBeTruthy();
   });
 
-  it('the two routes are different credentials, not one pointed elsewhere', () => {
+  it('the card offers the one fix each status needs, never a route picker', () => {
     expect(ROUTE_LABEL.direct_mydata).toMatch(/ERP developer/);
-    expect(card).toMatch(/which stored key, not the key/);
+    expect(card).toMatch(/setRoute\(workspaceId, 'direct_mydata'\)/);
+    expect(card).toContain('/profile?tab=keys');
+    expect(card).not.toMatch(/SelectItem value="provider"/);
   });
 
   it('stranded events are named', () => {
@@ -92,8 +92,8 @@ describe('the CN code is derived from the TARIC, not typed again', () => {
 
 describe('the dates and the penalty are stated where they change a decision', () => {
   it('Β1 and Β2 are different dates', () => {
-    expect(PHASE_B1_FROM).toBe('2026-10-12');
-    expect(PHASE_B2_FROM).toBe('2027-01-01');
+    expect(PHASE_B1_FROM).toBe('2027-01-01');
+    expect(PHASE_B2_FROM).toBe('2028-01-01');
   });
 
   it('the penalty is per audit, so a small volume is not a small exposure', () => {
@@ -102,6 +102,7 @@ describe('the dates and the penalty are stated where they change a decision', ()
 
   it('the deadline is treated as movable', () => {
     expect(DATE_MOVES_LATE).toMatch(/one day before it fell/);
+    expect(DATE_MOVES_LATE).toMatch(/Α\.1198\/2026/);
     expect(card).toContain('DATE_MOVES_LATE');
   });
 

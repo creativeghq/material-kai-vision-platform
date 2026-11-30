@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   buildDeliveryRequest, deliveryRequestProblems, matchHistoryEvent, parseDeliveryResponse,
-  parseDeliveryStatus, type DeliveryEventForFiling,
+  parseDeliveryStatus, mydataEnvironmentOf, printedQrUrl, type DeliveryEventForFiling,
 } from '../../supabase/functions/_shared/fiscal/delivery-lifecycle';
 import { MYDATA_DELIVERY_EVENT_METHODS } from '../../supabase/functions/_shared/fiscal/fiscalVocabulary.generated';
 import { deliveryFilingState } from '../../src/modules/finance/deliveryLifecycleRules';
@@ -216,5 +216,50 @@ describe('the edge function', () => {
   it('uses only the workspace\'s own credentials', () => {
     expect(src).toMatch(/workspace_inbound_credentials/);
     expect(src).not.toMatch(/resolveSecret|Deno\.env/);
+  });
+});
+
+describe('Phase Β1 foundations (#621)', () => {
+  const src = blankComments(readFileSync(join(ROOT, 'supabase/functions/finance-mydata-delivery/index.ts'), 'utf8'));
+  const pdf = blankComments(readFileSync(join(ROOT, 'supabase/functions/finance-invoice-pdf/index.ts'), 'utf8'));
+
+  it('tells the AADE environments apart by host, and nothing else', () => {
+    expect(mydataEnvironmentOf('https://mydatapi.aade.gr/myDATA/TimologioQR/QRInfo?q=x')).toBe('production');
+    expect(mydataEnvironmentOf('https://mydataapidev.aade.gr/myDATA')).toBe('sandbox');
+    expect(mydataEnvironmentOf('https://provider-dev.timologisi.online/api/v1/x')).toBeNull();
+    expect(mydataEnvironmentOf('not a url')).toBeNull();
+    expect(mydataEnvironmentOf(null)).toBeNull();
+  });
+
+  it('a movement prints AADE\'s QR or none; an invoice keeps the provider\'s registered copy', () => {
+    const doc = { fiscal_qr_url: 'https://provider.timologisi.online/x', fiscal_aade_qr_url: 'https://mydatapi.aade.gr/q' };
+    expect(printedQrUrl(doc, true)).toBe(doc.fiscal_aade_qr_url);
+    expect(printedQrUrl({ ...doc, fiscal_aade_qr_url: null }, true)).toBeNull();
+    expect(printedQrUrl(doc, false)).toBe(doc.fiscal_qr_url);
+    expect(pdf).toMatch(/printedQrUrl\(inv, movementOnly \|\| inv\.is_delivery_note === true\)/);
+    expect(pdf).not.toMatch(/fiscal_qr_url \|\| inv\.fiscal_aade_qr_url/);
+  });
+
+  it('a leg is filed under movement.record, not invoicing or finance management', () => {
+    expect(src).toMatch(/userHasWorkspaceCapability\(service, auth\.userId, workspaceId, 'movement\.record'\)/);
+    expect(src).not.toMatch(/'invoice\.issue'|is_workspace_finance_manager/);
+  });
+
+  it('reads the route, and refuses one that cannot carry legs', () => {
+    expect(src).toMatch(/select\('psda_event_route'\)/);
+    expect(src).toMatch(/if \(route !== 'direct_mydata'\)/);
+  });
+
+  it('refuses a leg in another AADE environment than its note, BEFORE claiming it', () => {
+    const env = src.indexOf('noteEnv !== legEnv');
+    const claim = src.indexOf('transmission_claim_token: token');
+    expect(env).toBeGreaterThan(-1);
+    expect(env).toBeLessThan(claim);
+  });
+
+  it('a refused or unanswered leg raises fiscal_document_rejected for the people who act on it', () => {
+    expect(src).toMatch(/emitFlowEventToWorkspaceRoles\(\s*workspaceId, \['owner', 'admin', 'accountant', 'warehouse'\], 'fiscal_document_rejected'/);
+    expect((src.match(/await alert\(/g) ?? []).length).toBe(3);
+    expect(src).toMatch(/workspace_id: workspaceId/);
   });
 });

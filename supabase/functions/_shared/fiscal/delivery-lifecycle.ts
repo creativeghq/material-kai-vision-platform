@@ -37,6 +37,25 @@ function xmlText(v: string): string {
 
 const el = (name: string, value: string | number | boolean) => `<${name}>${xmlText(String(value))}</${name}>`;
 
+export type MydataEnvironment = 'production' | 'sandbox';
+
+/** Which AADE environment a URL belongs to; null for any other host. */
+export function mydataEnvironmentOf(url: string | null | undefined): MydataEnvironment | null {
+  let host = '';
+  try { host = new URL(String(url ?? '')).hostname.toLowerCase(); } catch { return null; }
+  if (host === 'mydataapidev.aade.gr') return 'sandbox';
+  if (host === 'mydatapi.aade.gr') return 'production';
+  return null;
+}
+
+/** A movement prints AADE's QR, since carriers and receivers scan it into AADE's API; never the provider's. */
+export function printedQrUrl(
+  doc: { fiscal_qr_url?: string | null; fiscal_aade_qr_url?: string | null }, isMovement: boolean,
+): string | null {
+  if (isMovement) return doc.fiscal_aade_qr_url || null;
+  return doc.fiscal_qr_url || doc.fiscal_aade_qr_url || null;
+}
+
 export function normalizeVat(v: string | null | undefined): string {
   const s = String(v ?? '').replace(/\s+/g, '').toUpperCase();
   return /^(EL|GR)\d+$/.test(s) ? s.slice(2) : s;

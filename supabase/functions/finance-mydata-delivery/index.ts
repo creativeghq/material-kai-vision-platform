@@ -4,8 +4,9 @@ import { HttpError, withApiLogging } from '../_shared/api-logger.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { jsonResponse } from '../_shared/http.ts';
+import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 import {
-  buildDeliveryRequest, deliveryRequestProblems, matchHistoryEvent,
+  buildDeliveryRequest, deliveryRequestProblems, matchHistoryEvent, mydataEnvironmentOf,
   normalizeVat, parseDeliveryResponse, parseDeliveryStatus,
   type DeliveryEventForFiling, type DeliveryNoteForFiling,
 } from '../_shared/fiscal/delivery-lifecycle.ts';
@@ -49,9 +50,11 @@ async function baseOf(creds: Creds): Promise<string> {
 async function loadNote(service: any, noteId: string) {
   const { data } = await service
     .from('delivery_notes')
-    .select('id, workspace_id, fiscal_mark, fiscal_aade_qr_url, fiscal_cancellation_mark')
+    .select('id, workspace_id, delivery_note_number, fiscal_mark, fiscal_aade_qr_url, fiscal_cancellation_mark')
     .eq('id', noteId).maybeSingle();
-  return data as (DeliveryNoteForFiling & { id: string; workspace_id: string; fiscal_cancellation_mark: string | null }) | null;
+  return data as (DeliveryNoteForFiling & {
+    id: string; workspace_id: string; delivery_note_number: string | null; fiscal_cancellation_mark: string | null;
+  }) | null;
 }
 
 async function ourVatFor(service: any, workspaceId: string): Promise<string> {
@@ -109,12 +112,18 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
   if (!note) throw new HttpError(404, 'not found');
 
   const workspaceId = note.workspace_id;
-  if (!(await userHasWorkspaceCapability(service, auth.userId, workspaceId, 'invoice.issue'))) throw new HttpError(404, 'not found');
-  const { data: isMgr } = await auth.supabaseAsUser!
-    .rpc('is_workspace_finance_manager', { p_workspace_id: workspaceId });
-  if (!isMgr) throw new HttpError(404, 'not found');
+  // Legs are not money: a warehouse login files them, under movement.record.
+  if (!(await userHasWorkspaceCapability(service, auth.userId, workspaceId, 'movement.record'))) throw new HttpError(404, 'not found');
   if (!(await isWorkspaceEntitled(service, workspaceId, 'sales-finance'))) {
     throw new HttpError(402, 'The Finance module is not enabled for this workspace');
+  }
+  const { data: routeRow } = await service.from('finance_settings')
+    .select('psda_event_route').eq('workspace_id', workspaceId).maybeSingle();
+  const route = routeRow?.psda_event_route ?? 'direct_mydata';
+  if (route !== 'direct_mydata') {
+    throw new HttpError(409, `Movement legs are set to go through "${route}", which cannot carry them: AADE takes `
+      + 'loading, delivery and rejection only through each business’ own myDATA connection. Set the route to direct '
+      + 'myDATA in Finance → Settings.');
   }
 
   if (action === 'status') {
@@ -202,6 +211,23 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
   const request = buildDeliveryRequest(event, note);
   const creds = await credentialsFor(service, workspaceId);
   const base = await baseOf(creds);
+  const noteEnv = mydataEnvironmentOf(note.fiscal_aade_qr_url);
+  const legEnv = mydataEnvironmentOf(base);
+  if (noteEnv && legEnv && noteEnv !== legEnv) {
+    throw new HttpError(409, `This movement was issued in AADE's ${noteEnv} environment and your myDATA connection `
+      + `points at ${legEnv}. AADE refuses a leg filed in the other environment; it is not sent.`);
+  }
+
+  const alert = (title: string, why: string) => emitFlowEventToWorkspaceRoles(
+    workspaceId, ['owner', 'admin', 'accountant', 'warehouse'], 'fiscal_document_rejected',
+    (uid) => ({
+      type: 'fiscal_document_rejected', user_id: uid, reason: 'movement_leg', title,
+      body: `${why} Open the movement to see what happened.`,
+      action_url: `/finance/delivery-notes/${note!.id}`,
+      workspace_id: workspaceId,
+    }),
+  ).catch(() => {});
+  const noteLabel = note.delivery_note_number ?? note.id;
 
   const token = crypto.randomUUID();
   const claimedAt = new Date().toISOString();
@@ -232,6 +258,7 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
       transmission_status_code: httpStatus ? `HTTP ${httpStatus}` : 'no_response',
       transmission_error: reason,
     });
+    await alert(`Movement ${noteLabel}: AADE did not answer`, `${reason} Check it with AADE before sending it again.`);
     return jsonResponse({ ok: false, outcome: 'indeterminate', error: reason }, 200);
   }
 
@@ -253,11 +280,13 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
       transmission_claim_token: null, transmission_claimed_at: null, transmission_indeterminate_at: null,
       transmission_status_code: outcome.statusCode, transmission_error: outcome.errors.join(' · '),
     });
+    await alert(`Movement ${noteLabel}: AADE refused the ${request.method} leg`, `AADE answered: ${outcome.errors.join(' · ')}.`);
     return jsonResponse({ ok: false, outcome: 'refused', errors: outcome.errors, status: outcome.statusCode }, 200);
   }
   await stamp({
     transmission_indeterminate_at: new Date().toISOString(),
     transmission_status_code: outcome.statusCode, transmission_error: outcome.reason,
   });
+  await alert(`Movement ${noteLabel}: AADE's answer was unclear`, `${outcome.reason} AADE may hold the leg; check before resending.`);
   return jsonResponse({ ok: false, outcome: 'indeterminate', error: outcome.reason }, 200);
 }));

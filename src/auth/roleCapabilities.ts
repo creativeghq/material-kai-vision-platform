@@ -17,6 +17,7 @@ export const CAPABILITIES = [
   'invoice.issue',
   'crm.view',
   'warehouse.manage',
+  'movement.record',
   'marketplace.browse',
   'quotes.use',
   'sales.portal',
@@ -44,7 +45,7 @@ export type Capability = typeof CAPABILITIES[number];
  */
 export const BUSINESS_CAPABILITIES: readonly Capability[] = [
   'workspace.manage', 'workspace.read', 'network.manage', 'pricing.manage', 'finance.manage',
-  'finance.operate', 'invoice.issue',
+  'finance.operate', 'invoice.issue', 'movement.record',
   'crm.view', 'warehouse.manage', 'marketplace.browse', 'quotes.use', 'projects.use',
   'moodboards.use', 'agent.use', 'inbox.use', 'hr.view', 'hr.manage', 'marketing.email', 'marketing.seo',
   'realestate.view', 'realestate.listings.manage', 'realestate.leads.view',
@@ -73,12 +74,12 @@ export const WORKSPACE_ROLE_CAPABILITIES: Readonly<Record<string, readonly Capab
   admin: BUSINESS_CAPABILITIES,
   member: MEMBER_CAPABILITIES,
   support: MEMBER_CAPABILITIES,
-  accountant: ['workspace.read', 'finance.manage', 'finance.operate', 'invoice.issue'],
+  accountant: ['workspace.read', 'finance.manage', 'finance.operate', 'invoice.issue', 'movement.record'],
   sales: SALES_CAPABILITIES,
   sales_manager: [...SALES_CAPABILITIES, 'sales.team.view'],
   hr: ['workspace.read', 'hr.view', 'agent.use'],
   hr_manager: ['workspace.read', 'hr.view', 'hr.manage', 'agent.use'],
-  warehouse: ['workspace.read', 'warehouse.manage', 'agent.use'],
+  warehouse: ['workspace.read', 'warehouse.manage', 'movement.record', 'agent.use'],
   marketing: ['workspace.read', 'marketing.email', 'marketing.seo', 'agent.use'],
   employee: ['hr.self', 'agent.use'],
   realestate_agent: [

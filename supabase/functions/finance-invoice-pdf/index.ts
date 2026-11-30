@@ -27,6 +27,7 @@ import { normalizeVat } from '../_shared/crm/vatNormalize.generated.ts';
 import { mydataExemptionLabel } from '../_shared/finance/vat-exemptions.ts';
 import { buildInvoiceInputFromDb, buildCreditNoteInputFromDb } from '../_shared/fiscal/invoice-builder.ts';
 import { serialiseEn16931Ubl } from '../_shared/fiscal/en16931-ubl.ts';
+import { printedQrUrl } from '../_shared/fiscal/delivery-lifecycle.ts';
 import { lineDetailLabel } from '../_shared/finance/configured-options.ts';
 import { partsNotInName } from '../_shared/finance/line-name.ts';
 
@@ -720,12 +721,11 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
 
 async function buildPdf(d: { inv: any; items: any[]; documentTaxes?: any[]; fs: any; customer: any; selfBillSupplier?: any; addressUnit?: any; authCode?: string | null; transmissionFailure?: 1 | 2 | null; providerAttribution?: string | null; posPayments?: any[]; tz?: string | null; branch: any; lang: Lang; logo?: Uint8Array | null; spec: TemplateSpec; colors: InvoicePdfColors; priorBalance?: number | null; payUrl?: string | null; rfCode?: string | null }): Promise<Uint8Array> {
   const { inv, items, fs, customer, selfBillSupplier, addressUnit, authCode, transmissionFailure, providerAttribution, posPayments, tz, branch, lang, logo, spec, colors, priorBalance, payUrl, rfCode } = d;
-  // The provider's registered copy (Α.1128/2025 downloadingInvoiceUrl) — the provider requires its
-  // invoiceUrl as the QR on a self-printed document. AADE's link only for a document from before it.
-  const fiscalQr = String(inv.fiscal_qr_url || inv.fiscal_aade_qr_url || '') || null;
   const L = LABELS[lang];
   const isCommercial = spec.headerStyle === 'commercial';
   const movementOnly = !!inv._movement_only;
+  // An invoice prints the provider's registered copy (Α.1128/2025); a movement prints AADE's QR or none.
+  const fiscalQr = printedQrUrl(inv, movementOnly || inv.is_delivery_note === true);
 
   /**
    * The movement purpose as the customer's copy must state it — ONE builder for both layouts.

@@ -6,23 +6,18 @@
  * it. So the route is stated, with the reason it is still open.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, AlertTriangle, CheckCircle2, Truck, Save } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Loader2, AlertTriangle, CheckCircle2, Truck } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Input } from '@/components/core/ui/input';
-import { Label } from '@/components/core/ui/label';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { todayLocalISO } from '@/utils/datetime';
 import {
   psdaPhaseBService, ROUTE_STATUS_LABEL, ROUTE_LABEL, CN_STATUS_LABEL,
   routeNeedsDecision, eventsAreStranded, cnNeedsWork,
   PHASE_B1_FROM, PHASE_B2_FROM, PENALTY_IS_PER_AUDIT, DATE_MOVES_LATE,
   COPYABLE_IS_HISTORIC, SUPPRESSION_BASIS,
-  type PsdaRoutePosition, type CnCoverage, type PsdaRoute,
+  type PsdaRoutePosition, type CnCoverage,
 } from '@/modules/finance/services/psdaPhaseBService';
 
 export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
@@ -32,7 +27,6 @@ export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspace
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState({ route: '', credential: '' });
 
   const load = useCallback(async () => {
     if (!workspaceId) return;
@@ -50,16 +44,12 @@ export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspace
 
   useEffect(() => { void load(); }, [load]);
 
-  const save = async () => {
-    if (!draft.route) return;
+  const switchToDirect = async () => {
     setBusy(true);
     try {
-      await psdaPhaseBService.setRoute(workspaceId, draft.route as PsdaRoute, {
-        confirmedOn: draft.route === 'provider' ? todayLocalISO() : null,
-        credentialRef: draft.route === 'direct_mydata' ? (draft.credential || null) : null,
-      });
+      await psdaPhaseBService.setRoute(workspaceId, 'direct_mydata');
       await load();
-      toast({ title: 'Route recorded' });
+      toast({ title: 'Legs now go directly to myDATA' });
     } catch (err: unknown) {
       toast({
         title: 'Could not record the route',
@@ -126,34 +116,16 @@ export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspace
               </p>
             )}
 
-            <div className="flex flex-wrap items-end gap-2 pt-1">
-              <div>
-                <Label htmlFor="psda-route" className="text-xs">Route</Label>
-                <Select value={draft.route} onValueChange={(v) => setDraft((d) => ({ ...d, route: v }))}>
-                  <SelectTrigger id="psda-route" className="mt-1 h-8 w-64 text-xs">
-                    <SelectValue placeholder="Not decided" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="provider">{ROUTE_LABEL.provider}</SelectItem>
-                    <SelectItem value="direct_mydata">{ROUTE_LABEL.direct_mydata}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {draft.route === 'direct_mydata' && (
-                <div>
-                  <Label htmlFor="psda-cred" className="text-xs">Credential Reference</Label>
-                  <Input
-                    id="psda-cred" className="mt-1 h-8 w-56 text-xs"
-                    placeholder="which stored key, not the key"
-                    value={draft.credential}
-                    onChange={(e) => setDraft((d) => ({ ...d, credential: e.target.value }))}
-                  />
-                </div>
-              )}
-              <Button size="sm" onClick={save} disabled={busy || !draft.route}>
-                <Save className="mr-1 h-3 w-3" /> Record the route
+            {route.status === 'provider_cannot_carry' && (
+              <Button size="sm" variant="outline" onClick={switchToDirect} disabled={busy}>
+                Send legs directly to myDATA
               </Button>
-            </div>
+            )}
+            {route.status === 'credentials_missing' && (
+              <Button size="sm" variant="outline" asChild>
+                <Link to="/profile?tab=keys">Add the myDATA keys</Link>
+              </Button>
+            )}
           </div>
         )}
 
