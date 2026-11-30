@@ -20,17 +20,17 @@ export {
 
 export const psdaPhaseBService = {
   async route(workspaceId: string): Promise<PsdaRoutePosition> {
-    const { data, error } = await supabase.rpc('psda_transmission_route' as never, {
+    const { data, error } = await supabase.rpc('psda_transmission_route', {
       p_workspace: workspaceId,
-    } as never);
+    });
     if (error) throw error;
     return data as unknown as PsdaRoutePosition;
   },
 
   async cnCoverage(workspaceId: string, from?: string, to?: string): Promise<CnCoverage> {
-    const { data, error } = await supabase.rpc('movement_cn_coverage' as never, {
+    const { data, error } = await supabase.rpc('movement_cn_coverage', {
       p_workspace: workspaceId, p_from: from ?? null, p_to: to ?? null,
-    } as never);
+    });
     if (error) throw error;
     return data as unknown as CnCoverage;
   },

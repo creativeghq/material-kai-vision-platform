@@ -6430,6 +6430,127 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_note_events: {
+        Row: {
+          actor_role: string | null
+          actor_vat: string | null
+          carrier_vat_number: string | null
+          client_token: string | null
+          created_at: string
+          created_by: string | null
+          delivered_without_recipient: boolean | null
+          delivery_note_id: string | null
+          event_timestamp: string
+          event_type: string
+          id: string
+          inbound_document_id: string | null
+          issued_offline: boolean
+          location_latitude: number | null
+          location_longitude: number | null
+          mark: string | null
+          outcome: string | null
+          p_number: string | null
+          packaging: Json
+          rejection_reason: string | null
+          transmission_claim_token: string | null
+          transmission_claimed_at: string | null
+          transmission_error: string | null
+          transmission_indeterminate_at: string | null
+          transmission_status_code: string | null
+          transmitted_at: string | null
+          transmitted_by: string | null
+          transport_type: number | null
+          vehicle_number: string | null
+          workspace_id: string
+        }
+        Insert: {
+          actor_role?: string | null
+          actor_vat?: string | null
+          carrier_vat_number?: string | null
+          client_token?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivered_without_recipient?: boolean | null
+          delivery_note_id?: string | null
+          event_timestamp?: string
+          event_type: string
+          id?: string
+          inbound_document_id?: string | null
+          issued_offline?: boolean
+          location_latitude?: number | null
+          location_longitude?: number | null
+          mark?: string | null
+          outcome?: string | null
+          p_number?: string | null
+          packaging?: Json
+          rejection_reason?: string | null
+          transmission_claim_token?: string | null
+          transmission_claimed_at?: string | null
+          transmission_error?: string | null
+          transmission_indeterminate_at?: string | null
+          transmission_status_code?: string | null
+          transmitted_at?: string | null
+          transmitted_by?: string | null
+          transport_type?: number | null
+          vehicle_number?: string | null
+          workspace_id: string
+        }
+        Update: {
+          actor_role?: string | null
+          actor_vat?: string | null
+          carrier_vat_number?: string | null
+          client_token?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivered_without_recipient?: boolean | null
+          delivery_note_id?: string | null
+          event_timestamp?: string
+          event_type?: string
+          id?: string
+          inbound_document_id?: string | null
+          issued_offline?: boolean
+          location_latitude?: number | null
+          location_longitude?: number | null
+          mark?: string | null
+          outcome?: string | null
+          p_number?: string | null
+          packaging?: Json
+          rejection_reason?: string | null
+          transmission_claim_token?: string | null
+          transmission_claimed_at?: string | null
+          transmission_error?: string | null
+          transmission_indeterminate_at?: string | null
+          transmission_status_code?: string | null
+          transmitted_at?: string | null
+          transmitted_by?: string | null
+          transport_type?: number | null
+          vehicle_number?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_note_events_delivery_note_id_fkey"
+            columns: ["delivery_note_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_note_events_inbound_document_id_fkey"
+            columns: ["inbound_document_id"]
+            isOneToOne: false
+            referencedRelation: "inbound_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_note_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       delivery_note_items: {
         Row: {
           country_of_origin: string | null
@@ -6492,6 +6613,129 @@ export type Database = {
             columns: ["warehouse_item_id"]
             isOneToOne: false
             referencedRelation: "warehouse_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_note_parties: {
+        Row: {
+          company_id: string | null
+          contact_id: string | null
+          created_at: string
+          delivery_note_id: string
+          id: string
+          name: string | null
+          role: string
+          sequence: number
+          vat_number: string | null
+          workspace_id: string
+        }
+        Insert: {
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          delivery_note_id: string
+          id?: string
+          name?: string | null
+          role: string
+          sequence?: number
+          vat_number?: string | null
+          workspace_id: string
+        }
+        Update: {
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          delivery_note_id?: string
+          id?: string
+          name?: string | null
+          role?: string
+          sequence?: number
+          vat_number?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_note_parties_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_note_parties_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "crm_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_note_parties_delivery_note_id_fkey"
+            columns: ["delivery_note_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_note_parties_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_note_returns: {
+        Row: {
+          client_token: string
+          created_at: string
+          created_by: string | null
+          delivery_note_id: string
+          delivery_note_item_id: string
+          id: string
+          quantity: number
+          workspace_id: string
+        }
+        Insert: {
+          client_token: string
+          created_at?: string
+          created_by?: string | null
+          delivery_note_id: string
+          delivery_note_item_id: string
+          id?: string
+          quantity: number
+          workspace_id: string
+        }
+        Update: {
+          client_token?: string
+          created_at?: string
+          created_by?: string | null
+          delivery_note_id?: string
+          delivery_note_item_id?: string
+          id?: string
+          quantity?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_note_returns_delivery_note_id_fkey"
+            columns: ["delivery_note_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_note_returns_delivery_note_item_id_fkey"
+            columns: ["delivery_note_item_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_note_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_note_returns_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -8965,6 +9209,9 @@ export type Database = {
           default_income_classification_type: string | null
           default_invoice_notes: string | null
           default_quote_terms: string | null
+          psda_direct_credential_ref: string | null
+          psda_event_route: string | null
+          psda_route_confirmed_on: string | null
           quote_validity_days: number | null
           default_markup_pct: number
           default_payment_terms_days: number
@@ -9086,6 +9333,9 @@ export type Database = {
           default_income_classification_type?: string | null
           default_invoice_notes?: string | null
           default_quote_terms?: string | null
+          psda_direct_credential_ref?: string | null
+          psda_event_route?: string | null
+          psda_route_confirmed_on?: string | null
           quote_validity_days?: number | null
           default_markup_pct?: number
           default_payment_terms_days?: number
@@ -9207,6 +9457,9 @@ export type Database = {
           default_income_classification_type?: string | null
           default_invoice_notes?: string | null
           default_quote_terms?: string | null
+          psda_direct_credential_ref?: string | null
+          psda_event_route?: string | null
+          psda_route_confirmed_on?: string | null
           quote_validity_days?: number | null
           default_markup_pct?: number
           default_payment_terms_days?: number
@@ -12091,6 +12344,125 @@ export type Database = {
           },
           {
             foreignKeyName: "inbound_issuer_category_defaults_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inbound_receipt_lines: {
+        Row: {
+          counted_qty: number
+          damaged_qty: number
+          description: string | null
+          expected_qty: number | null
+          id: string
+          item_code: string | null
+          line_number: number
+          note: string | null
+          receipt_id: string
+          workspace_id: string
+        }
+        Insert: {
+          counted_qty: number
+          damaged_qty?: number
+          description?: string | null
+          expected_qty?: number | null
+          id?: string
+          item_code?: string | null
+          line_number: number
+          note?: string | null
+          receipt_id: string
+          workspace_id: string
+        }
+        Update: {
+          counted_qty?: number
+          damaged_qty?: number
+          description?: string | null
+          expected_qty?: number | null
+          id?: string
+          item_code?: string | null
+          line_number?: number
+          note?: string | null
+          receipt_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbound_receipt_lines_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "inbound_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbound_receipt_lines_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inbound_receipts: {
+        Row: {
+          counted_at: string
+          counted_by: string | null
+          created_at: string
+          difference_alerted_at: string | null
+          id: string
+          inbound_document_id: string
+          receiving_note_id: string | null
+          supplier_claim_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          counted_at?: string
+          counted_by?: string | null
+          created_at?: string
+          difference_alerted_at?: string | null
+          id?: string
+          inbound_document_id: string
+          receiving_note_id?: string | null
+          supplier_claim_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          counted_at?: string
+          counted_by?: string | null
+          created_at?: string
+          difference_alerted_at?: string | null
+          id?: string
+          inbound_document_id?: string
+          receiving_note_id?: string | null
+          supplier_claim_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbound_receipts_inbound_document_id_fkey"
+            columns: ["inbound_document_id"]
+            isOneToOne: true
+            referencedRelation: "inbound_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbound_receipts_receiving_note_id_fkey"
+            columns: ["receiving_note_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbound_receipts_supplier_claim_id_fkey"
+            columns: ["supplier_claim_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbound_receipts_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -35580,6 +35952,69 @@ export type Database = {
       }
     }
     Functions: {
+      delivery_note_lifecycle: { Args: { p_note: string }; Returns: Json }
+      delivery_note_returnable: { Args: { p_note: string }; Returns: Json }
+      discard_unfiled_delivery_event: {
+        Args: { p_event: string }
+        Returns: undefined
+      }
+      inbound_receipt_differences: {
+        Args: { p_open_only?: boolean; p_workspace: string }
+        Returns: Json
+      }
+      list_inbound_movements: {
+        Args: { p_limit?: number; p_scope?: string; p_workspace: string }
+        Returns: Json
+      }
+      movement_cn_coverage: {
+        Args: { p_from?: string; p_to?: string; p_workspace: string }
+        Returns: Json
+      }
+      movement_scan_index: { Args: { p_workspace: string }; Returns: Json }
+      open_receiving_note_for_difference: {
+        Args: { p_doc: string }
+        Returns: string
+      }
+      open_supplier_claim_for_difference: {
+        Args: { p_doc: string }
+        Returns: string
+      }
+      psda_phase_b1_from: { Args: never; Returns: string }
+      psda_transmission_route: { Args: { p_workspace: string }; Returns: Json }
+      record_delivery_event: {
+        Args: {
+          p_actor_role?: string
+          p_client_token?: string
+          p_details?: Json
+          p_event_timestamp?: string
+          p_event_type: string
+          p_issued_offline?: boolean
+          p_note: string
+          p_outcome?: string
+          p_packaging?: Json
+        }
+        Returns: Json
+      }
+      record_inbound_delivery_event: {
+        Args: {
+          p_client_token?: string
+          p_doc: string
+          p_event_timestamp?: string
+          p_event_type: string
+          p_issued_offline?: boolean
+          p_outcome?: string
+          p_rejection_reason?: string
+        }
+        Returns: Json
+      }
+      record_inbound_receipt_counts: {
+        Args: { p_doc: string; p_lines: Json }
+        Returns: Json
+      }
+      return_undelivered_to_stock: {
+        Args: { p_client_token: string; p_lines: Json; p_note: string }
+        Returns: Json
+      }
       validate_custom_fields: {
         Args: { p_input: Json; p_record_type: string; p_workspace_id: string }
         Returns: Json

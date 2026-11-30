@@ -97,6 +97,7 @@ export type TriggerType =
   | 'receipt_issued'
   | 'credit_note_issued'
   | 'delivery_note_issued'
+  | 'delivery_movement_attention'
   | 'sales_order_confirmed'
   | 'purchase_order_confirmed'
   | 'payment_received'
@@ -431,6 +432,7 @@ export interface InvoiceIssuedTriggerConfig {}
 export interface ReceiptIssuedTriggerConfig {}
 export interface CreditNoteIssuedTriggerConfig {}
 export interface DeliveryNoteIssuedTriggerConfig {}
+export interface DeliveryMovementAttentionTriggerConfig {}
 export interface SalesOrderConfirmedTriggerConfig {}
 export interface PurchaseOrderConfirmedTriggerConfig {}
 export interface PaymentReceivedTriggerConfig {}
@@ -646,6 +648,7 @@ export type TriggerConfigMap = {
   receipt_issued: ReceiptIssuedTriggerConfig;
   credit_note_issued: CreditNoteIssuedTriggerConfig;
   delivery_note_issued: DeliveryNoteIssuedTriggerConfig;
+  delivery_movement_attention: DeliveryMovementAttentionTriggerConfig;
   sales_order_confirmed: SalesOrderConfirmedTriggerConfig;
   purchase_order_confirmed: PurchaseOrderConfirmedTriggerConfig;
   payment_received: PaymentReceivedTriggerConfig;

@@ -20,23 +20,23 @@ export type SubmitOutcome =
 
 async function recordLeg(item: OutboxItem): Promise<string> {
   if (item.kind === 'own' && item.own) {
-    const { data, error } = await supabase.rpc('record_delivery_event' as never, {
+    const { data, error } = await supabase.rpc('record_delivery_event', {
       p_note: item.subjectId,
       p_event_type: item.own.eventType,
       p_actor_role: 'carrier',
       p_outcome: item.own.outcome ?? null,
-      p_details: item.own.details as never,
-      p_packaging: item.own.packaging as never,
+      p_details: item.own.details,
+      p_packaging: item.own.packaging,
       p_event_timestamp: item.eventTimestamp,
       p_issued_offline: item.issuedOffline,
       p_client_token: item.clientToken,
-    } as never);
+    });
     if (error) throw error;
     return (data as unknown as { event_id: string }).event_id;
   }
   if (item.kind === 'inbound' && item.inbound) {
     const answer = item.inbound;
-    const { data, error } = await supabase.rpc('record_inbound_delivery_event' as never, {
+    const { data, error } = await supabase.rpc('record_inbound_delivery_event', {
       p_doc: item.subjectId,
       p_event_type: answer.kind === 'confirm' ? 'ConfirmOutcome' : 'Rejection',
       p_outcome: answer.kind === 'confirm' ? 'FULL' : null,
@@ -44,7 +44,7 @@ async function recordLeg(item: OutboxItem): Promise<string> {
       p_event_timestamp: item.eventTimestamp,
       p_issued_offline: item.issuedOffline,
       p_client_token: item.clientToken,
-    } as never);
+    });
     if (error) throw error;
     return (data as unknown as { event_id: string }).event_id;
   }
@@ -59,7 +59,7 @@ const fromTransmit = (r: DeliveryTransmitResult): SubmitOutcome => {
 
 export const movementScanService = {
   async loadIndex(workspaceId: string): Promise<ScanIndex> {
-    const { data, error } = await supabase.rpc('movement_scan_index' as never, { p_workspace: workspaceId } as never);
+    const { data, error } = await supabase.rpc('movement_scan_index', { p_workspace: workspaceId });
     if (error) throw error;
     const index = data as unknown as ScanIndex;
     writeJson(INDEX_KEY(workspaceId), index);

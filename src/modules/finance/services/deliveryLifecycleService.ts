@@ -9,6 +9,7 @@
  * Penalty is €5.000/€10.000 **ανά φορολογικό έλεγχο** — per audit, not per document.
  */
 import { supabase } from '@/integrations/supabase/client';
+import type { Tables } from '@/integrations/supabase/types';
 import { edgeError } from '@/utils/edgeError';
 import {
   MYDATA_DELIVERY_STATUSES, MYDATA_DELIVERY_EVENT_TYPES, MYDATA_DELIVERY_OUTCOMES,
@@ -61,28 +62,12 @@ export interface DeliveryLifecycle {
   events_pending_transmission: number;
 }
 
-export interface DeliveryEventRow {
-  id: string;
+export type DeliveryEventRow = Omit<Tables<'delivery_note_events'>, 'event_type' | 'actor_role' | 'outcome' | 'packaging'> & {
   event_type: DeliveryEventType;
-  event_timestamp: string;
-  actor_vat: string | null;
   actor_role: MovementPartyRole | null;
-  mark: string | null;
-  vehicle_number: string | null;
-  transport_type: number | null;
-  carrier_vat_number: string | null;
   outcome: DeliveryOutcome | null;
-  delivered_without_recipient: boolean | null;
-  rejection_reason: string | null;
   packaging: MovementPackaging[];
-  transmitted_at: string | null;
-  transmission_error: string | null;
-  transmission_claim_token: string | null;
-  transmission_claimed_at: string | null;
-  transmission_indeterminate_at: string | null;
-  transmission_status_code: string | null;
-  issued_offline: boolean;
-}
+};
 
 export interface DeliveryTransmitResult {
   ok: boolean;
@@ -104,9 +89,9 @@ export interface AadeDeliveryStatus {
 export const deliveryLifecycleService = {
   /** The derived state. One answer, shared by every surface that asks where a load is. */
   async lifecycle(deliveryNoteId: string): Promise<DeliveryLifecycle> {
-    const { data, error } = await supabase.rpc('delivery_note_lifecycle' as never, {
+    const { data, error } = await supabase.rpc('delivery_note_lifecycle', {
       p_note: deliveryNoteId,
-    } as never);
+    });
     if (error) throw error;
     return data as unknown as DeliveryLifecycle;
   },
@@ -139,16 +124,16 @@ export const deliveryLifecycleService = {
     eventTimestamp?: string;
     issuedOffline?: boolean;
   }): Promise<{ event_id: string; lifecycle: DeliveryLifecycle }> {
-    const { data, error } = await supabase.rpc('record_delivery_event' as never, {
+    const { data, error } = await supabase.rpc('record_delivery_event', {
       p_note: input.deliveryNoteId,
       p_event_type: input.eventType,
       p_actor_role: input.actorRole ?? null,
       p_outcome: input.outcome ?? null,
-      p_details: (input.details ?? {}) as never,
-      p_packaging: (input.packaging ?? []) as never,
+      p_details: (input.details ?? {}),
+      p_packaging: (input.packaging ?? []),
       p_event_timestamp: input.eventTimestamp ?? null,
       p_issued_offline: input.issuedOffline ?? false,
-    } as never);
+    });
     if (error) throw error;
     return data as unknown as { event_id: string; lifecycle: DeliveryLifecycle };
   },

@@ -89,6 +89,7 @@ export const triggerIcons: Record<TriggerType, React.ElementType> = {
   receipt_issued: FileCheck,
   credit_note_issued: FileMinus,
   delivery_note_issued: Truck,
+  delivery_movement_attention: Truck,
   sales_order_confirmed: ClipboardCheck,
   purchase_order_confirmed: ClipboardList,
   payment_received: CheckCircle2,

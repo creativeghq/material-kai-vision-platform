@@ -25,7 +25,7 @@ export const ReturnToStockPanel: React.FC<{ deliveryNoteId: string; canReturn: b
   const token = useRef<string>(crypto.randomUUID());
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('delivery_note_returnable' as never, { p_note: deliveryNoteId } as never);
+    const { data, error } = await supabase.rpc('delivery_note_returnable', { p_note: deliveryNoteId });
     if (!error) setState(data as unknown as Returnable);
   }, [deliveryNoteId]);
   useEffect(() => { void load(); }, [load]);
@@ -37,9 +37,9 @@ export const ReturnToStockPanel: React.FC<{ deliveryNoteId: string; canReturn: b
     if (!lines.length) return;
     setBusy(true);
     try {
-      const { error } = await supabase.rpc('return_undelivered_to_stock' as never, {
+      const { error } = await supabase.rpc('return_undelivered_to_stock', {
         p_note: deliveryNoteId, p_lines: lines, p_client_token: token.current,
-      } as never);
+      });
       if (error) throw error;
       token.current = crypto.randomUUID();
       setQty({});
