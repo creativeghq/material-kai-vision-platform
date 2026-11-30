@@ -41,7 +41,7 @@ function readStored(key: string): string | null {
   try { return window.localStorage.getItem(key); } catch { return null; }
 }
 function writeStored(key: string, value: string): void {
-  try { window.localStorage.setItem(key, value); } catch { /* storage unavailable */ }
+  try { window.localStorage.setItem(key, value); } catch { return; }
 }
 function isStatusFilter(v: string | null): v is StatusFilter {
   return v === 'open' || v === 'closed' || v === 'all' || (LEAD_STATUSES as readonly string[]).includes(v ?? '');
