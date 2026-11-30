@@ -36,6 +36,7 @@ const CATEGORY_ICON: Record<string, string> = {
   'B2B Research': 'Building2',
   'Brand': 'BadgeCheck',
   'CRM': 'Users',
+  'Custom Fields': 'ListChecks',
   'Calculators': 'Calculator',
   'Catalogs': 'BookOpen',
   'Contracts': 'FileText',
