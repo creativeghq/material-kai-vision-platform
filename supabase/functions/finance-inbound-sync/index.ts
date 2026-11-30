@@ -49,8 +49,8 @@ const SELF_TRANSMITTED_EXPENSE_FAMILIES = new Set(['13', '14', '16', '17']);
 const MAX_PAGES = 40;
 
 /** How far back each nightly run re-reads received documents for late cancellations. */
-/** A cancellation can come months late, so the recheck covers every year still open to correction. */
-const recheckFrom = (now: Date) => `${now.getUTCFullYear() - 1}-01-01`;
+/** A document can be cancelled up to ~1 month after it is FILED; the margin covers sync lag. */
+const RECHECK_FILED_WITHIN_DAYS = 35;
 
 interface DocFetch {
   ok: boolean;
@@ -455,20 +455,20 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       : null;
 
     // A cancellation lands on the ORIGINAL document's record, whose MARK is already behind the
-    // watermark, so the watermark pull never sees it. Re-read a trailing window by issue date.
-    type Recheck = { from: string; found: number; cancellations_recorded: number; truncated?: boolean } | { error: string };
+    // watermark. MARKs are sequential, so "filed in the last N days" is every MARK above the lowest
+    // one we received in that span; the issue date is useless here (a 14.1 is filed weeks late).
+    type Recheck = { from_mark: string; found: number; cancellations_recorded: number; truncated?: boolean } | { error: string };
     let recheck: Recheck | null = null;
     let transmittedRecheck: Recheck | null = null;
-    const now = new Date();
-    const from = recheckFrom(now);
-    const recheckParams = () => {
-      const params = new URLSearchParams({ mark: '0' });
-      params.set('dateFrom', toAadeDate(from)!);
-      params.set('dateTo', toAadeDate(now.toISOString().slice(0, 10))!);
-      return params;
+    const markFloor = async (source: 'mydata' | 'mydata_self'): Promise<string | null> => {
+      const since = new Date(Date.now() - RECHECK_FILED_WITHIN_DAYS * 86_400_000).toISOString();
+      const { data } = await supabase.from('inbound_documents').select('mark')
+        .eq('workspace_id', workspaceId).eq('source', source).gte('created_at', since)
+        .order('mark', { ascending: true }).limit(1);
+      const low = (data as Array<{ mark: string }> | null)?.[0]?.mark;
+      return low && /^\d+$/.test(low) ? (BigInt(low) - 1n).toString() : null;
     };
-    // Updates documents we already hold and inserts nothing: the window reaches years we never
-    // imported, and pulling those in would fill the intake queue with history nobody ordered.
+    // Updates documents we already hold and inserts nothing.
     const recordCancellations = async (blocks: string[], source: 'mydata' | 'mydata_self') => {
       let n = 0;
       for (const b of blocks) {
@@ -486,22 +486,26 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       }
       return n;
     };
-    if (cronOk && !dated) {
-      const r = await fetchAllDocPages(baseUrl, 'RequestDocs', c, recheckParams());
+    const receivedFloor = cronOk && !dated ? await markFloor('mydata') : null;
+    const transmittedFloor = cronOk && !dated ? await markFloor('mydata_self') : null;
+    if (receivedFloor) {
+      const r = await fetchAllDocPages(baseUrl, 'RequestDocs', c, new URLSearchParams({ mark: receivedFloor }));
       if (!r.ok) {
         console.error('[inbound-sync] cancellation recheck failed', workspaceId, r.error);
         recheck = { error: r.error ?? 'RequestDocs recheck failed' };
       } else {
         const n = await recordCancellations(r.blocks, 'mydata');
-        recheck = { from, found: r.blocks.length, cancellations_recorded: n, ...(r.capped ? { truncated: true } : {}) };
+        recheck = { from_mark: receivedFloor, found: r.blocks.length, cancellations_recorded: n, ...(r.capped ? { truncated: true } : {}) };
       }
-      const t = await fetchAllDocPages(baseUrl, 'RequestTransmittedDocs', c, recheckParams());
+    }
+    if (transmittedFloor) {
+      const t = await fetchAllDocPages(baseUrl, 'RequestTransmittedDocs', c, new URLSearchParams({ mark: transmittedFloor }));
       if (!t.ok) {
         console.error('[inbound-sync] transmitted cancellation recheck failed', workspaceId, t.error);
         transmittedRecheck = { error: t.error ?? 'RequestTransmittedDocs recheck failed' };
       } else {
         const n = await recordCancellations(t.blocks, 'mydata_self');
-        transmittedRecheck = { from, found: t.blocks.length, cancellations_recorded: n, ...(t.capped ? { truncated: true } : {}) };
+        transmittedRecheck = { from_mark: transmittedFloor, found: t.blocks.length, cancellations_recorded: n, ...(t.capped ? { truncated: true } : {}) };
       }
     }
 

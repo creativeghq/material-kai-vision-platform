@@ -99,20 +99,22 @@ describe('a cancelled inbound document', () => {
       const src = code(SYNC);
       expect(src).toMatch(/\.update\(\{ cancelled_by_mark: row\.cancelled_by_mark \}\)/);
       expect(src).toMatch(/\.is\('cancelled_by_mark', null\)/);
-      expect(src).toMatch(/recheckFrom = \(now: Date\) => `\$\{now\.getUTCFullYear\(\) - 1\}-01-01`/);
+      // Keyed to when a document was FILED (its MARK), never its issue date: a 14.1 is filed weeks late.
+      expect(src).toMatch(/const RECHECK_FILED_WITHIN_DAYS = \d+;/);
+      expect(src).toMatch(/\.gte\('created_at', since\)\s*\.order\('mark', \{ ascending: true \}\)/);
     });
 
     it('re-reads BOTH endpoints, so a cancelled self-filed entry (14.x) is caught too', () => {
       const src = code(SYNC);
-      expect(src).toMatch(/fetchAllDocPages\(baseUrl, 'RequestDocs', c, recheckParams\(\)\)/);
-      expect(src).toMatch(/fetchAllDocPages\(baseUrl, 'RequestTransmittedDocs', c, recheckParams\(\)\)/);
+      expect(src).toMatch(/fetchAllDocPages\(baseUrl, 'RequestDocs', c, new URLSearchParams\(\{ mark: receivedFloor \}\)\)/);
+      expect(src).toMatch(/fetchAllDocPages\(baseUrl, 'RequestTransmittedDocs', c, new URLSearchParams\(\{ mark: transmittedFloor \}\)\)/);
       expect(src).toMatch(/recordCancellations\(r\.blocks, 'mydata'\)/);
       expect(src).toMatch(/recordCancellations\(t\.blocks, 'mydata_self'\)/);
     });
 
     it('the recheck only marks held rows; it never inserts history into the intake queue', () => {
       const src = code(SYNC);
-      const body = src.slice(src.indexOf('const recordCancellations'), src.indexOf("if (cronOk && !dated)"));
+      const body = src.slice(src.indexOf('const recordCancellations'), src.indexOf('const receivedFloor'));
       expect(body.length).toBeGreaterThan(100);
       expect(body).toMatch(/\.update\(\{ cancelled_by_mark: cancelledBy \}\)/);
       expect(body).not.toMatch(/\.upsert\(|\.insert\(|ingest\(/);
