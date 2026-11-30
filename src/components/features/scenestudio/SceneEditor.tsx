@@ -89,7 +89,7 @@ export interface SceneIntent {
 const INTENT_FRESH_MS = 120_000;
 const TOUR_STOP_MS = 4000;
 const LIGHT_PRESETS: Array<{ label: string; hour: number | null }> = [
-  { label: 'Studio', hour: null }, { label: 'Morning', hour: 8 }, { label: 'Midday', hour: 13 }, { label: 'Golden hour', hour: 19 },
+  { label: 'Studio', hour: null }, { label: 'Morning', hour: 8 }, { label: 'Midday', hour: 13 }, { label: 'Golden Hour', hour: 19 },
 ];
 const PHOTO_LIMIT_MS = 600_000;
 
