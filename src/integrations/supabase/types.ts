@@ -5082,6 +5082,9 @@ export type Database = {
           email: string | null
           estimated_value: number | null
           follow_up_on: string | null
+          follow_up_fired_on: string | null
+          follow_up_note: string | null
+          follow_up_set_by: string | null
           id: string
           lost_reason: string | null
           name: string
@@ -5112,6 +5115,9 @@ export type Database = {
           email?: string | null
           estimated_value?: number | null
           follow_up_on?: string | null
+          follow_up_fired_on?: string | null
+          follow_up_note?: string | null
+          follow_up_set_by?: string | null
           id?: string
           lost_reason?: string | null
           name: string
@@ -5142,6 +5148,9 @@ export type Database = {
           email?: string | null
           estimated_value?: number | null
           follow_up_on?: string | null
+          follow_up_fired_on?: string | null
+          follow_up_note?: string | null
+          follow_up_set_by?: string | null
           id?: string
           lost_reason?: string | null
           name?: string

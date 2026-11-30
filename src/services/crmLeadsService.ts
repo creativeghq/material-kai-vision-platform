@@ -22,6 +22,8 @@ export interface Lead {
   status: LeadStatus;
   lost_reason: string | null;
   follow_up_on: string | null;
+  follow_up_note: string | null;
+  owner_user_id: string | null;
   source_ref: string | null;
   created_at: string;
   updated_at: string;
@@ -70,7 +72,7 @@ export interface LeadQuote {
 const LEAD_QUOTE_SELECT = 'id, quote_number, name, status, grand_total, currency, created_at';
 
 const LEAD_SELECT =
-  'id, workspace_id, name, email, phone, company_name, source, title, request, notes, estimated_value, currency, status, lost_reason, follow_up_on, source_ref, created_at, updated_at, converted_at, converted_contact_id, converted_deal_id, capture_flow_id, conversation_summary, conversation_synced_at, auto_tracking, custom_fields';
+  'id, workspace_id, name, email, phone, company_name, source, title, request, notes, estimated_value, currency, status, lost_reason, follow_up_on, follow_up_note, owner_user_id, source_ref, created_at, updated_at, converted_at, converted_contact_id, converted_deal_id, capture_flow_id, conversation_summary, conversation_synced_at, auto_tracking, custom_fields';
 
 const blank = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
 
@@ -166,6 +168,41 @@ export const crmLeadsService = {
       .eq('id', leadId)
       .is('converted_at', null);
     if (error) throw error;
+  },
+
+  async setFollowUp(leadIds: string[], on: string | null, note?: string | null): Promise<void> {
+    if (!leadIds.length) return;
+    const patch = note === undefined ? { follow_up_on: on } : { follow_up_on: on, follow_up_note: note?.trim() || null };
+    const { error } = await supabase.from('crm_leads').update(patch).in('id', leadIds).is('converted_at', null);
+    if (error) throw error;
+  },
+
+  async setOwner(leadIds: string[], userId: string | null): Promise<void> {
+    if (!leadIds.length) return;
+    const { error } = await supabase.from('crm_leads').update({ owner_user_id: userId }).in('id', leadIds);
+    if (error) throw error;
+  },
+
+  async setStatusMany(leadIds: string[], status: Exclude<LeadStatus, 'converted' | 'lost'>): Promise<void> {
+    if (!leadIds.length) return;
+    const { error } = await supabase.from('crm_leads').update({ status, lost_reason: null }).in('id', leadIds).is('converted_at', null);
+    if (error) throw error;
+  },
+
+  async removeMany(leadIds: string[]): Promise<void> {
+    if (!leadIds.length) return;
+    const { error } = await supabase.from('crm_leads').delete().in('id', leadIds);
+    if (error) throw error;
+  },
+
+  /** The platform conversation this lead lives in: its WhatsApp thread, else the newest one opened from it. */
+  async conversationThreadId(lead: Pick<Lead, 'id' | 'source_ref'>): Promise<string | null> {
+    if (lead.source_ref?.startsWith('whatsapp:')) return lead.source_ref.slice('whatsapp:'.length);
+    const { data, error } = await supabase.from('inbox_threads').select('id')
+      .eq('metadata->>lead_id', lead.id).is('archived_at', null)
+      .order('last_message_at', { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    return (data as { id: string } | null)?.id ?? null;
   },
 
   async quotes(leadId: string): Promise<LeadQuote[]> {

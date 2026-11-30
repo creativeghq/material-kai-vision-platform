@@ -24,21 +24,21 @@ function verdict(r: FollowUpRow): { label: string; variant: 'success' | 'warning
   return { label: 'Cancelled', variant: 'neutral' };
 }
 
-/** Follow-ups on this contact's or deal's conversations: what is waiting, and how each one ended. */
-export const FollowUpsCard: React.FC<{ contactId?: string | null; dealId?: string | null }> = ({ contactId, dealId }) => {
+/** Follow-ups on this contact's, deal's or lead's conversations: what is waiting, and how each one ended. */
+export const FollowUpsCard: React.FC<{ contactId?: string | null; dealId?: string | null; leadId?: string | null }> = ({ contactId, dealId, leadId }) => {
   const [rows, setRows] = useState<FollowUpRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!contactId && !dealId) { setRows([]); return; }
+    if (!contactId && !dealId && !leadId) { setRows([]); return; }
     let live = true;
-    supabase.rpc('crm_follow_ups' as never, { p_contact_id: contactId ?? null, p_deal_id: dealId ?? null } as never)
+    supabase.rpc('crm_follow_ups' as never, { p_contact_id: contactId ?? null, p_deal_id: dealId ?? null, p_lead_id: leadId ?? null } as never)
       .then(({ data, error: e }) => {
         if (!live) return;
         if (e) { setError(e.message); setRows([]); } else setRows((data as unknown as FollowUpRow[] | null) ?? []);
       });
     return () => { live = false; };
-  }, [contactId, dealId]);
+  }, [contactId, dealId, leadId]);
 
   return (
     <Card>

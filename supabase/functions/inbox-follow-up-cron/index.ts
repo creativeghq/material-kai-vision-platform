@@ -19,6 +19,16 @@ interface ClaimedRow {
   follow_up_set_by: string | null;
 }
 
+interface LeadClaimedRow {
+  lead_id: string;
+  workspace_id: string;
+  name: string;
+  title: string | null;
+  follow_up_on: string;
+  follow_up_note: string | null;
+  recipient_user_id: string | null;
+}
+
 /** Send the chase through inbox-api rather than by writing a row. */
 async function sendChase(
   threadId: string,
@@ -130,6 +140,30 @@ Deno.serve(withApiLogging('inbox-follow-up-cron', async (req: Request) => {
     }
   }
 
+  const { data: leadClaimed, error: leadErr } = await db.rpc('claim_due_lead_follow_ups', { p_limit: BATCH });
+  if (leadErr) {
+    return new Response(JSON.stringify({ success: false, error: `lead follow-ups: ${leadErr.message}` }), {
+      status: 500, headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  const leads = (leadClaimed || []) as LeadClaimedRow[];
+  let leadNotifyFailed = 0;
+  for (const l of leads) {
+    if (!l.recipient_user_id) { leadNotifyFailed++; continue; }
+    const res = await emitFlowEvent('crm.lead_follow_up_due', {
+      user_id: l.recipient_user_id,
+      workspace_id: l.workspace_id,
+      type: 'lead_follow_up',
+      title: `Follow up with ${l.name}`,
+      body: l.follow_up_note || l.title || 'Lead follow-up is due today',
+      action_url: `/crm/leads/${l.lead_id}`,
+      lead_id: l.lead_id,
+      follow_up_on: l.follow_up_on,
+      note: l.follow_up_note,
+    });
+    if (res === null) leadNotifyFailed++;
+  }
+
   return new Response(
     JSON.stringify({
       success: true,
@@ -138,6 +172,8 @@ Deno.serve(withApiLogging('inbox-follow-up-cron', async (req: Request) => {
       reminded_only: remindedOnly,
       send_failed: sendFailed,
       notify_failed: notifyFailed,
+      leads_claimed: leads.length,
+      leads_notify_failed: leadNotifyFailed,
     }),
     { status: 200, headers: { 'Content-Type': 'application/json' } },
   );

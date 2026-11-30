@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRightCircle, FileText, Kanban, List, Plus, Trash2, UserPlus } from 'lucide-react';
+import { AlarmClock, ArrowRightCircle, FileText, Kanban, List, Plus, Trash2, UserPlus } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Badge } from '@/components/core/ui/badge';
+import { Checkbox } from '@/components/core/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
@@ -28,6 +29,10 @@ import { LeadFormFields, EMPTY_LEAD_FORM, formToLeadInput, type LeadFormState } 
 import { LeadsBoard } from './LeadsBoard';
 import { ConvertLeadDialog } from './ConvertLeadDialog';
 import { LostReasonDialog } from '@/components/business/crm/LostReasonDialog';
+import { useAuth } from '@/contexts/AuthContext';
+import { useTeammates } from '@/pages/Inbox/components/AssigneePicker';
+import { CrmBulkBar, type BulkSelectAction } from './CrmBulkBar';
+import { LEAD_FOLLOW_UP_PRESETS, followUpPresetDate, leadFollowUpState } from './LeadFollowUp';
 
 type StatusFilter = 'open' | 'closed' | 'all' | LeadStatus;
 
@@ -36,6 +41,15 @@ const OPEN: ReadonlySet<LeadStatus> = new Set(['new', 'contacted', 'quoted']);
 type LeadsView = 'list' | 'board';
 const VIEW_KEY = 'crm.leads.view';
 const STATUS_KEY = 'crm.leads.status';
+const OWNER_KEY = 'crm.leads.owner';
+const FOLLOW_UP_KEY = 'crm.leads.followUp';
+
+type OwnerFilter = 'all' | 'mine' | 'unassigned';
+type FollowUpFilter = 'any' | 'due' | 'upcoming' | 'none';
+const OWNER_FILTERS: readonly OwnerFilter[] = ['all', 'mine', 'unassigned'];
+const FOLLOW_UP_FILTERS: readonly FollowUpFilter[] = ['any', 'due', 'upcoming', 'none'];
+const pick = <T extends string>(allowed: readonly T[], v: string | null, fallback: T): T =>
+  (allowed as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
 
 function readStored(key: string): string | null {
   try { return window.localStorage.getItem(key); } catch { return null; }
@@ -65,6 +79,16 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
     return isStatusFilter(stored) ? stored : 'all';
   });
   const setStatusFilter = (v: StatusFilter) => { setStatusFilterState(v); writeStored(STATUS_KEY, v); };
+  const [ownerFilter, setOwnerFilterState] = useState<OwnerFilter>(() => pick(OWNER_FILTERS, readStored(OWNER_KEY), 'all'));
+  const setOwnerFilter = (v: OwnerFilter) => { setOwnerFilterState(v); writeStored(OWNER_KEY, v); };
+  const [followUpFilter, setFollowUpFilterState] = useState<FollowUpFilter>(() => pick(FOLLOW_UP_FILTERS, readStored(FOLLOW_UP_KEY), 'any'));
+  const setFollowUpFilter = (v: FollowUpFilter) => { setFollowUpFilterState(v); writeStored(FOLLOW_UP_KEY, v); };
+  const { user } = useAuth();
+  const myId = user?.id ?? null;
+  const teammates = useTeammates(workspaceId);
+  const ownerName = useMemo(() => new Map(teammates.map((t) => [t.user_id, t.label])), [teammates]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<LeadFormState>(EMPTY_LEAD_FORM);
   const [saving, setSaving] = useState(false);
@@ -113,8 +137,79 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
     return l.status === statusFilter;
   }), [cfMatching, statusFilter]);
 
-  const shown = view === 'board' ? cfMatching : visible;
-  const filtered = search.trim() !== '' || cfActive > 0 || (view === 'list' && statusFilter !== 'all');
+  const scoped = useMemo(() => cfMatching.filter((l) => {
+    if (ownerFilter === 'mine' && l.owner_user_id !== myId) return false;
+    if (ownerFilter === 'unassigned' && l.owner_user_id) return false;
+    const fu = leadFollowUpState(l.follow_up_on, OPEN.has(l.status));
+    if (followUpFilter === 'due') return fu === 'overdue' || fu === 'today';
+    if (followUpFilter === 'upcoming') return fu === 'upcoming';
+    if (followUpFilter === 'none') return OPEN.has(l.status) && !l.follow_up_on;
+    return true;
+  }), [cfMatching, ownerFilter, followUpFilter, myId]);
+  const scopedVisible = useMemo(() => {
+    const ids = new Set(visible.map((l) => l.id));
+    return scoped.filter((l) => ids.has(l.id));
+  }, [scoped, visible]);
+
+  const shown = view === 'board' ? scoped : scopedVisible;
+  const filtered = search.trim() !== '' || cfActive > 0 || ownerFilter !== 'all' || followUpFilter !== 'any'
+    || (view === 'list' && statusFilter !== 'all');
+  const dueCount = useMemo(() => leads.filter((l) => {
+    const fu = leadFollowUpState(l.follow_up_on, OPEN.has(l.status));
+    return (fu === 'overdue' || fu === 'today') && (ownerFilter !== 'mine' || l.owner_user_id === myId);
+  }).length, [leads, ownerFilter, myId]);
+
+  const shownIds = useMemo(() => new Set(shown.map((l) => l.id)), [shown]);
+  const selectedIds = useMemo(() => [...selected].filter((id) => shownIds.has(id)), [selected, shownIds]);
+  const allSelected = shown.length > 0 && selectedIds.length === shown.length;
+  const toggleOne = (id: string) => setSelected((s) => {
+    const n = new Set(s);
+    if (n.has(id)) n.delete(id); else n.add(id);
+    return n;
+  });
+
+  const bulkActions: BulkSelectAction[] = [
+    { key: 'status', label: 'Set status', placeholder: 'Status',
+      options: (['new', 'contacted', 'quoted'] as const).map((s) => ({ value: s, label: LEAD_STATUS_LABEL[s] })) },
+    { key: 'owner', label: 'Assign owner', placeholder: 'Owner',
+      options: [{ value: '__none', label: 'Unassigned' }, ...teammates.map((t) => ({ value: t.user_id, label: t.label }))] },
+    { key: 'follow_up', label: 'Set follow-up', placeholder: 'When',
+      options: [...LEAD_FOLLOW_UP_PRESETS.map((p) => ({ value: String(p.days), label: p.label })), { value: 'clear', label: 'Clear Follow-Up' }] },
+  ];
+
+  const runBulk = async (fn: () => Promise<void>, done: string) => {
+    if (!selectedIds.length) return;
+    setBulkBusy(true);
+    try {
+      await fn();
+      toast({ title: done });
+      setSelected(new Set());
+      await load();
+    } catch (e) {
+      toast({ title: 'Could not update the leads', description: (e as Error).message, variant: 'destructive' });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const applyBulk = async (key: string, value: string) => {
+    const n = selectedIds.length;
+    const noun = `${n} lead${n === 1 ? '' : 's'}`;
+    if (key === 'status') {
+      await runBulk(() => crmLeadsService.setStatusMany(selectedIds, value as 'new' | 'contacted' | 'quoted'), `${noun} moved to ${LEAD_STATUS_LABEL[value as LeadStatus]}`);
+    } else if (key === 'owner') {
+      await runBulk(() => crmLeadsService.setOwner(selectedIds, value === '__none' ? null : value), `${noun} reassigned`);
+    } else if (key === 'follow_up') {
+      const on = value === 'clear' ? null : followUpPresetDate(Number(value));
+      await runBulk(() => crmLeadsService.setFollowUp(selectedIds, on), on ? `Follow-up set on ${noun}` : `Follow-up cleared on ${noun}`);
+    }
+  };
+
+  const deleteBulk = async () => {
+    const n = selectedIds.length;
+    if (!window.confirm(`Delete ${n} lead${n === 1 ? '' : 's'}? This cannot be undone.`)) return;
+    await runBulk(() => crmLeadsService.removeMany(selectedIds), `${n} lead${n === 1 ? '' : 's'} deleted`);
+  };
   const today = todayLocalISO();
   const open = (l: Lead) => navigate(leadUrl(l.id));
 
@@ -187,6 +282,23 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
               </SelectContent>
             </Select>
           )}
+          <Select value={ownerFilter} onValueChange={(v) => setOwnerFilter(v as OwnerFilter)}>
+            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Owners</SelectItem>
+              <SelectItem value="mine">Mine</SelectItem>
+              <SelectItem value="unassigned">Unassigned</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={followUpFilter} onValueChange={(v) => setFollowUpFilter(v as FollowUpFilter)}>
+            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">Any Follow-Up</SelectItem>
+              <SelectItem value="due">Due Today or Overdue{dueCount ? ` (${dueCount})` : ''}</SelectItem>
+              <SelectItem value="upcoming">Follow-Up Upcoming</SelectItem>
+              <SelectItem value="none">Open, No Follow-Up</SelectItem>
+            </SelectContent>
+          </Select>
           {leadCfGroup && (
             <FilterBar groups={cfGroups} values={cfValues} onChange={setCfValues} previewCount={cfPreview}
               searchKey={null} title="Filter leads" />
@@ -207,19 +319,31 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
               ? 'Your search or filters excluded every lead.'
               : 'Record an enquiry here instead of creating a contact for it.'}
             action={leads.length > 0 && filtered
-              ? <Button size="sm" variant="outline" onClick={() => { setSearch(''); setStatusFilter('all'); resetCf(); }}>Clear filters</Button>
+              ? <Button size="sm" variant="outline" onClick={() => { setSearch(''); setStatusFilter('all'); setOwnerFilter('all'); setFollowUpFilter('any'); resetCf(); }}>Clear filters</Button>
               : <Button size="sm" onClick={openNew} disabled={!workspaceId}><Plus className="h-4 w-4 mr-1" />New lead</Button>}
           />
         ) : view === 'board' ? (
           <LeadsBoard leads={shown} quoteCounts={quoteCounts} today={today} onOpen={open} onMove={(l, to) => void move(l, to)} />
         ) : (
+          <>
+          {selectedIds.length > 0 && (
+            <CrmBulkBar
+              count={selectedIds.length} actions={bulkActions} busy={bulkBusy}
+              onApply={applyBulk} onDelete={deleteBulk} onClear={() => setSelected(new Set())}
+            />
+          )}
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox checked={allSelected} aria-label="Select all leads"
+                    onCheckedChange={(v) => setSelected(v ? new Set(shown.map((l) => l.id)) : new Set())} />
+                </TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Interest</TableHead>
                 <TableHead>Source</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Owner</TableHead>
                 <TableHead className="text-right">Est. Value</TableHead>
                 <TableHead className="text-right">Quotes</TableHead>
                 <TableHead>Follow-up</TableHead>
@@ -230,10 +354,13 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
             </TableHeader>
             <TableBody>
               {shown.map((l) => {
-                const overdue = !!l.follow_up_on && OPEN.has(l.status) && l.follow_up_on < today;
+                const fu = leadFollowUpState(l.follow_up_on, OPEN.has(l.status));
                 const quotes = quoteCounts.get(l.id) ?? 0;
                 return (
-                  <TableRow key={l.id} className="cursor-pointer" onClick={() => open(l)}>
+                  <TableRow key={l.id} className="cursor-pointer" onClick={() => open(l)} data-state={selected.has(l.id) ? 'selected' : undefined}>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Checkbox checked={selected.has(l.id)} onCheckedChange={() => toggleOne(l.id)} aria-label={`Select ${l.name}`} />
+                    </TableCell>
                     <TableCell>
                       <div className="font-medium">{l.name}</div>
                       <div className="text-xs text-muted-foreground">{[l.email, l.phone].filter(Boolean).join(' · ') || '—'}</div>
@@ -241,12 +368,21 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
                     <TableCell className="max-w-[280px] truncate" title={l.request ?? undefined}>{l.title ?? <HubCellEmpty />}</TableCell>
                     <TableCell>{LEAD_SOURCE_LABEL[l.source]}</TableCell>
                     <TableCell><Badge variant={LEAD_STATUS_VARIANT[l.status]}>{LEAD_STATUS_LABEL[l.status]}</Badge></TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {l.owner_user_id ? (ownerName.get(l.owner_user_id) ?? 'Former Member') : <HubCellEmpty />}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">{formatMoney(l.estimated_value, l.currency, { decimals: 0, maxDecimals: 0 })}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {quotes > 0 ? <span className="inline-flex items-center gap-1"><FileText className="h-3.5 w-3.5" />{quotes}</span> : <HubCellEmpty />}
                     </TableCell>
-                    <TableCell className={overdue ? 'text-[hsl(var(--error))]' : undefined}>
-                      {l.follow_up_on ? formatDate(fromLocalISODate(l.follow_up_on)) : <HubCellEmpty />}
+                    <TableCell className={fu === 'overdue' ? 'text-[hsl(var(--error))]' : fu === 'today' ? 'text-[hsl(var(--warning))]' : undefined}
+                      title={l.follow_up_note ?? undefined}>
+                      {l.follow_up_on ? (
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          {fu === 'overdue' || fu === 'today' ? <AlarmClock className="h-3.5 w-3.5" /> : null}
+                          {formatDate(fromLocalISODate(l.follow_up_on))}
+                        </span>
+                      ) : <HubCellEmpty />}
                     </TableCell>
                     <TableCell>{formatDate(l.created_at)}</TableCell>
                     {leadCf.columns.map((d) => <TableCell key={d.id} className={leadCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{leadCf.cell(l, d)}</TableCell>)}
@@ -263,6 +399,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
               })}
             </TableBody>
           </Table>
+          </>
         )}
       </CardContent>
 

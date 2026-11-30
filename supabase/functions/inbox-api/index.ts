@@ -3441,19 +3441,7 @@ async function handleJwtAction(
         for (const r of (fileRows || []) as Array<{ thread_id: string }>) withFiles.add(r.thread_id);
       }
 
-      const outreachByThread = new Map<string, Array<Record<string, unknown>>>();
-      if (threadIds.length) {
-        const { data: oRows, error: oErr } = await db.from('mail_scheduled_sends')
-          .select('id, inbox_thread_id, send_at, step, sequence_id, summary, payload')
-          .in('inbox_thread_id', threadIds).eq('if_no_reply', true).eq('status', 'pending').order('send_at');
-        if (oErr) console.error('[inbox-api] pending follow-ups unavailable:', oErr.message);
-        for (const r of (oRows || []) as Array<Record<string, unknown>>) {
-          const list = outreachByThread.get(String(r.inbox_thread_id)) ?? [];
-          const p = (r.payload ?? {}) as Json;
-          list.push({ id: r.id, send_at: r.send_at, step: r.step, sequence_id: r.sequence_id, preview: String(p.body ?? r.summary ?? '').slice(0, 140), wa_template: !!p.wa_template });
-          outreachByThread.set(String(r.inbox_thread_id), list);
-        }
-      }
+      const outreachByThread = await pendingOutreachByThread(db, threadIds);
 
       const photos = await photosP;
       const enriched = (threads || []).map((t: Record<string, unknown>) => {
@@ -3633,6 +3621,7 @@ async function handleJwtAction(
 
       const threadForCaller = isMember ? {
         ...thread,
+        outreach: (await pendingOutreachByThread(db, [threadId])).get(threadId) ?? [],
         counterparty_photo_url: cpPhoto,
         agent_draft_is_current: draftIsCurrent,
         counterparty_participant_id: counterpartyId,
@@ -7093,6 +7082,22 @@ async function handler(req: Request): Promise<Response> {
     return json({ error: auth.error || 'Unauthorized' }, 401);
   }
   return handleJwtAction(db, auth.userId, action, payload, auth.supabaseAsUser);
+}
+
+async function pendingOutreachByThread(db: DbClient, threadIds: string[]): Promise<Map<string, Array<Record<string, unknown>>>> {
+  const byThread = new Map<string, Array<Record<string, unknown>>>();
+  if (!threadIds.length) return byThread;
+  const { data: oRows, error: oErr } = await db.from('mail_scheduled_sends')
+    .select('id, inbox_thread_id, send_at, step, sequence_id, summary, payload')
+    .in('inbox_thread_id', threadIds).eq('if_no_reply', true).eq('status', 'pending').order('send_at');
+  if (oErr) console.error('[inbox-api] pending follow-ups unavailable:', oErr.message);
+  for (const r of (oRows || []) as Array<Record<string, unknown>>) {
+    const list = byThread.get(String(r.inbox_thread_id)) ?? [];
+    const p = (r.payload ?? {}) as Json;
+    list.push({ id: r.id, send_at: r.send_at, step: r.step, sequence_id: r.sequence_id, preview: String(p.body ?? r.summary ?? '').slice(0, 140), wa_template: !!p.wa_template });
+    byThread.set(String(r.inbox_thread_id), list);
+  }
+  return byThread;
 }
 
 Deno.serve(withApiLogging('inbox-api', handler));

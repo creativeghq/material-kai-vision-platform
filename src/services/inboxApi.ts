@@ -681,6 +681,10 @@ export const inboxApi = {
       message_opens?: Record<string, MailOpens>;
     }>('get_thread', { thread_id });
   },
+  /** Read a conversation without marking it read or sending a read receipt. */
+  peekThread(thread_id: string) {
+    return call<{ thread: InboxThread }>('get_thread', { thread_id, peek: true });
+  },
   getOlderMessages(thread_id: string, before: string) {
     return call<{ messages: InboxMessage[]; older_cursor: string | null; starred_message_ids?: string[]; message_opens?: Record<string, MailOpens> }>(
       'get_thread', { thread_id, before, limit: 20 },

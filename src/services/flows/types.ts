@@ -21,6 +21,7 @@ export type TriggerType =
   | 'quote_rejected'
   // Deal pipeline (#311). Emitted by dealsService when a deal changes stage or closes.
   | 'deal_stage_changed'
+  | 'crm.lead_follow_up_due'
   | 'deal_won'
   | 'deal_lost'
   | 'contract_signed'
@@ -411,6 +412,7 @@ export interface InboxThreadLabeledTriggerConfig {}
  * mode being added later.
  */
 export interface InboxFollowUpDueTriggerConfig {}
+export interface LeadFollowUpDueTriggerConfig {}
 export interface MailReceivedTriggerConfig {}
 export interface InboxOrderIntakeReadyTriggerConfig {}
 export interface ReviewReceivedTriggerConfig {
@@ -634,6 +636,7 @@ export type TriggerConfigMap = {
   'inbox.thread_assigned': InboxThreadAssignedTriggerConfig;
   'inbox.thread_labeled': InboxThreadLabeledTriggerConfig;
   'inbox.follow_up_due': InboxFollowUpDueTriggerConfig;
+  'crm.lead_follow_up_due': LeadFollowUpDueTriggerConfig;
   'mail.received': MailReceivedTriggerConfig;
   'inbox.order_intake_ready': InboxOrderIntakeReadyTriggerConfig;
   review_received: ReviewReceivedTriggerConfig;

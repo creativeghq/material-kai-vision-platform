@@ -16,7 +16,7 @@ import {
 } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
-import { formatDate, fromLocalISODate, todayLocalISO } from '@/utils/datetime';
+import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
 import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, LEAD_STATUS_VARIANT } from '@/modules/crm/leadVocabulary';
 import { CRM_BASE, CRM_TAB, crmTabUrl } from '@/modules/crm/routes';
@@ -31,6 +31,11 @@ import { LostReasonDialog } from '@/components/business/crm/LostReasonDialog';
 import { CrmRecordActivity } from '@/components/business/crm/CrmRecordActivity';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
+import { FollowUpsCard } from '@/components/business/crm/FollowUpsCard';
+import { FollowUpButton } from '@/pages/Inbox/components/FollowUpButton';
+import { useTeammates } from '@/pages/Inbox/components/AssigneePicker';
+import { inboxApi, type InboxThread } from '@/services/inboxApi';
+import { LeadFollowUpControl } from '../components/LeadFollowUp';
 
 const quoteLabel = (q: LeadQuote) => [q.quote_number, q.name].filter(Boolean).join(' · ') || 'Quote';
 
@@ -48,6 +53,9 @@ export const LeadDetailPage: React.FC = () => {
   const [linkable, setLinkable] = useState<LeadQuote[] | null>(null);
   const [pickSearch, setPickSearch] = useState('');
   const [losing, setLosing] = useState<'mark' | 'edit' | null>(null);
+  const [thread, setThread] = useState<InboxThread | null>(null);
+  const [followUpsKey, setFollowUpsKey] = useState(0);
+  const teammates = useTeammates(lead && lead !== 'missing' ? lead.workspace_id : null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -62,6 +70,21 @@ export const LeadDetailPage: React.FC = () => {
   }, [id]);
 
   useEffect(() => { void load(); }, [load]);
+
+  const leadRef = lead && lead !== 'missing' ? { id: lead.id, source_ref: lead.source_ref } : null;
+  const leadRefId = leadRef?.id;
+  const leadRefSource = leadRef?.source_ref ?? null;
+  const loadThread = useCallback(async () => {
+    if (!leadRefId) return;
+    try {
+      const threadId = await crmLeadsService.conversationThreadId({ id: leadRefId, source_ref: leadRefSource });
+      setThread(threadId ? (await inboxApi.peekThread(threadId)).thread : null);
+    } catch {
+      setThread(null);
+    }
+    setFollowUpsKey((k) => k + 1);
+  }, [leadRefId, leadRefSource]);
+  useEffect(() => { void loadThread(); }, [loadThread]);
 
   const pickable = useMemo(() => {
     const q = pickSearch.trim().toLowerCase();
@@ -85,7 +108,7 @@ export const LeadDetailPage: React.FC = () => {
   const whatsappThread = lead.source_ref?.startsWith('whatsapp:') ? lead.source_ref.slice('whatsapp:'.length) : null;
   const gmailThread = lead.source_ref?.startsWith('gmail:') ? lead.source_ref.slice('gmail:'.length) : null;
   const synced = !!(whatsappThread || gmailThread);
-  const overdue =!!lead.follow_up_on && !converted && lead.status !== 'lost' && lead.status !== 'won' && lead.follow_up_on < todayLocalISO();
+  const isOpen = !converted && lead.status !== 'lost' && lead.status !== 'won';
 
   const run = async (fn: () => Promise<unknown>, failTitle: string) => {
     setBusy(true);
@@ -285,10 +308,42 @@ export const LeadDetailPage: React.FC = () => {
               <HubProperty label="Estimated Value">
                 {lead.estimated_value == null ? null : <span className="tabular-nums">{formatMoney(lead.estimated_value, lead.currency)}</span>}
               </HubProperty>
-              <HubProperty label="Follow-Up On">
-                {lead.follow_up_on
-                  ? <span className={overdue ? 'text-[hsl(var(--error))]' : undefined}>{formatDate(fromLocalISODate(lead.follow_up_on))}{overdue ? ' · overdue' : ''}</span>
-                  : null}
+              <HubProperty label="Follow-Up">
+                <LeadFollowUpControl
+                  on={lead.follow_up_on}
+                  note={lead.follow_up_note}
+                  open={isOpen}
+                  disabled={converted || busy}
+                  onSave={async (on, note) => {
+                    try {
+                      await crmLeadsService.setFollowUp([lead.id], on, note);
+                      await load();
+                      toast({ title: on ? 'Follow-up set' : 'Follow-up cleared' });
+                    } catch (e) {
+                      toast({ title: 'Could not set the follow-up', description: (e as Error).message, variant: 'destructive' });
+                      throw e;
+                    }
+                  }}
+                />
+                {lead.follow_up_on && lead.follow_up_note && (
+                  <div className="mt-0.5 whitespace-pre-wrap text-xs text-muted-foreground">{lead.follow_up_note}</div>
+                )}
+              </HubProperty>
+              <HubProperty label="Owner">
+                <Select
+                  value={lead.owner_user_id ?? '__none'}
+                  disabled={busy}
+                  onValueChange={(v) => void run(() => crmLeadsService.setOwner([lead.id], v === '__none' ? null : v), 'Could not change the owner')}
+                >
+                  <SelectTrigger className="mt-1 h-8"><SelectValue placeholder="Unassigned" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none">Unassigned</SelectItem>
+                    {teammates.map((t) => <SelectItem key={t.user_id} value={t.user_id}>{t.label}</SelectItem>)}
+                    {lead.owner_user_id && !teammates.some((t) => t.user_id === lead.owner_user_id) && (
+                      <SelectItem value={lead.owner_user_id}>Former Member</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
               </HubProperty>
               <HubProperty label="Received">{formatDate(lead.created_at)}</HubProperty>
               {lead.source_ref && !synced && <HubProperty label="Source Reference">{lead.source_ref}</HubProperty>}
@@ -328,27 +383,36 @@ export const LeadDetailPage: React.FC = () => {
             </Button>
           )}
         </HubPanel>
-        {synced && (
+        {(synced || thread) && (
           <HubPanel
             title="Conversation"
-            action={!converted ? (
+            action={!converted && synced ? (
               <Button size="sm" variant="ghost" disabled={busy}
                 onClick={() => void run(() => crmLeadsService.setAutoTracking(lead.id, !lead.auto_tracking), 'Could not change syncing')}>
                 {lead.auto_tracking ? 'Stop syncing' : 'Resume syncing'}
               </Button>
             ) : undefined}
           >
-            {whatsappThread
-              ? <Button asChild size="sm" variant="outline" className="w-full"><Link to={`/inbox?thread=${whatsappThread}`}><MessagesSquare className="mr-1.5 h-4 w-4" />Open in Inbox</Link></Button>
-              : <Button asChild size="sm" variant="outline" className="w-full"><a href={`https://mail.google.com/mail/u/0/#all/${gmailThread}`} target="_blank" rel="noopener noreferrer"><MessagesSquare className="mr-1.5 h-4 w-4" />Open in Gmail</a></Button>}
-            <p className="mt-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2">
+              {thread
+                ? <Button asChild size="sm" variant="outline" className="flex-1"><Link to={`/inbox?thread=${thread.id}`}><MessagesSquare className="mr-1.5 h-4 w-4" />Open in Inbox</Link></Button>
+                : whatsappThread
+                  ? <Button asChild size="sm" variant="outline" className="flex-1"><Link to={`/inbox?thread=${whatsappThread}`}><MessagesSquare className="mr-1.5 h-4 w-4" />Open in Inbox</Link></Button>
+                  : <Button asChild size="sm" variant="outline" className="flex-1"><a href={`https://mail.google.com/mail/u/0/#all/${gmailThread}`} target="_blank" rel="noopener noreferrer"><MessagesSquare className="mr-1.5 h-4 w-4" />Open in Gmail</a></Button>}
+              {thread && !converted && <FollowUpButton thread={thread} onChanged={() => void loadThread()} />}
+            </div>
+            {thread && !converted && (
+              <p className="mt-2 text-xs text-muted-foreground">The clock chases this conversation: bring it back on a date, or send up to five follow-ups that stop when they reply.</p>
+            )}
+            {synced && <p className="mt-2 text-xs text-muted-foreground">
               {lead.auto_tracking && !converted
                 ? 'Each new exchange is added to the activity below, and status and follow-up follow the conversation.'
                 : 'Not synced: the status was set by hand. Resume to let the conversation update it again.'}
               {lead.conversation_synced_at ? ` Last read ${formatDate(lead.conversation_synced_at)}.` : ''}
-            </p>
+            </p>}
           </HubPanel>
         )}
+        <FollowUpsCard key={followUpsKey} leadId={lead.id} />
         </>
       }
     >

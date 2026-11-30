@@ -46,6 +46,8 @@ import {
   XCircle,
   RotateCcw,
   MessagesSquare,
+  AlarmClock,
+  UserCheck,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -99,6 +101,8 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   company_detached: Unlink,
   company_deleted: Trash2,
   lead_status_changed: Tag,
+  lead_owner_changed: UserCheck,
+  follow_up_set: AlarmClock,
   // Deal pipeline history, written by the crm_deals stage trigger (#311). Without these the
   // whole story of a deal renders with the generic fallback icon.
   deal_stage_changed: ArrowRight,

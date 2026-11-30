@@ -27,7 +27,7 @@ export const TENANT_TRIGGERS = [
   'mail.received',
   // CRM, deals & contracts
   'crm_contact_created', 'crm_company_created', 'contract_signed', 'review_received',
-  'deal_won', 'deal_lost', 'deal_stage_changed',
+  'deal_won', 'deal_lost', 'deal_stage_changed', 'crm.lead_follow_up_due',
   // HR
   'hr.employee_added', 'hr.departure_recorded', 'hr.absence_requested', 'hr.absence_reviewed',
   'hr.overtime_recorded', 'hr.applicant_stage_changed', 'hr_late_checkin',

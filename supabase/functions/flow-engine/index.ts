@@ -2182,7 +2182,7 @@ const SERVER_ONLY_EVENTS = new Set<string>([
   'video_generation_completed', 'video_generation_failed',
   'virtual_staging_completed', 'svbrdf_extraction_complete',
   'agent_search_completed', 'daily_brief', 'inbox.message_received', 'inbox.thread_assigned',
-  'inbox.thread_labeled', 'inbox.follow_up_due', 'inquiry_received',
+  'inbox.thread_labeled', 'inbox.follow_up_due', 'inquiry_received', 'crm.lead_follow_up_due',
   'seo.ranking_movement', 'seo.backlink_movement', 'seo.site_health_changed',
   'seo.article_refresh_due', 'seo.refresh_ready',
 ]);
