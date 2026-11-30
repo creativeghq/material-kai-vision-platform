@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
+import { CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, ExternalLink, Loader2, Pencil, Users, Mail, Send } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -22,6 +22,7 @@ import { ErganiFilingDialog } from './ErganiFilingDialog';
 import { parseDecimal } from '@/utils/decimal';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
+import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { buildEmployeeFilters } from './hrFilters';
 import { Badge } from '@/components/core/ui/badge';
 import { statusBadgeVariant } from '@/utils/recordDisplay';
@@ -32,6 +33,7 @@ const empName = (e: Employee) => e.contact?.name || [e.contact?.first_name, e.co
 export function EmployeesSection({ workspaceId, canManage }: { workspaceId: string | null; canManage: boolean }) {
   const { toast } = useToast();
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const employeeCf = useCustomFieldColumns('employee', employees);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Employee | null>(null);
@@ -110,7 +112,7 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
           previewCount={previewCount}
           title="Filter employees"
           searchPlaceholder="Search employees…"
-        />
+        >{employeeCf.picker}</FilterBar>
       )}
       <Card>
         <CardContent className="p-0">
@@ -141,7 +143,9 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
                 <TableHead aria-sort={ariaSort('status')}>{sortHead('status', 'Status')}</TableHead>
                 <TableHead className="hidden md:table-cell text-right" aria-sort={ariaSort('absence')}>{sortHead('absence', 'Absence', 'right')}</TableHead>
                 <TableHead className="hidden sm:table-cell text-right" aria-sort={ariaSort('leave')}>{sortHead('leave', 'Leave left', 'right')}</TableHead>
-                {erganiOn && <TableHead className="hidden md:table-cell">Ε3</TableHead>}<TableHead />
+                {erganiOn && <TableHead className="hidden md:table-cell">Ε3</TableHead>}
+                {employeeCf.columns.map((d) => <TableHead key={d.id} className={employeeCf.isNumeric(d) ? 'text-right' : undefined}>{d.label}</TableHead>)}
+                <TableHead />
               </TableRow></TableHeader>
               <TableBody>
                 {paginate(t.rows, page).map((e) => (
@@ -178,6 +182,7 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
                             : <HubCellEmpty />}
                       </TableCell>
                     )}
+                    {employeeCf.columns.map((d) => <TableCell key={d.id} className={employeeCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{employeeCf.cell(e, d)}</TableCell>)}
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         {canManage && workspaceId && <InviteButton workspaceId={workspaceId} employee={e} onDone={load} />}
@@ -220,10 +225,13 @@ function AddEmployeeDialog({ workspaceId, departments, onDone, departmentId, emp
   }, [searchParams, setSearchParams]);
   const [workDays, setWorkDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const upd = (k: string, v: string) => setF((p) => ({ ...p, [k]: v }));
-  const reset = () => { setF(blankForm()); setWorkDays([1, 2, 3, 4, 5]); };
+  const newCustomFields = useCreateFormCustomFields('employee');
+  const reset = () => { setF(blankForm()); setWorkDays([1, 2, 3, 4, 5]); newCustomFields.reset(); };
 
   const submit = async () => {
     if (!f.name.trim()) { toast({ title: 'Name is required', variant: 'destructive' }); return; }
+    const missingCf = newCustomFields.missing();
+    if (missingCf.length) { toast({ title: 'Fill in the required fields', description: missingCf.join(', '), variant: 'destructive' }); return; }
     setSaving(true);
     try {
       await hrService.createEmployee(workspaceId, {
@@ -236,6 +244,7 @@ function AddEmployeeDialog({ workspaceId, departments, onDone, departmentId, emp
         weekly_hours: f.pay_basis === 'hourly' ? parseDecimal(f.weekly) : null,
         amka: f.amka.trim() || null, dependent_children: Number(f.children) || 0,
         work_start_time: f.workStart || null, work_end_time: f.workEnd || null, work_days: workDays,
+        custom_fields: newCustomFields.value,
       });
       toast({ title: 'Employee added' }); setOpen(false); reset(); onDone();
     } catch (e) { toast({ title: 'Could not add employee', description: (e as Error).message, variant: 'destructive' }); }
@@ -296,6 +305,7 @@ function AddEmployeeDialog({ workspaceId, departments, onDone, departmentId, emp
               <FormField label="Dependent Children" hint="Tax credit."><Input type="number" min={0} value={f.children} onChange={(e) => upd('children', e.target.value)} /></FormField>
             </FormGrid>
           </FormSection>
+          {newCustomFields.section}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>

@@ -327,3 +327,17 @@ export function missingOnCreate(definitions: CustomFieldDefinition[], recordType
     .filter((d) => isEmptyCustomValue(value[d.field_key]))
     .map((d) => d.label);
 }
+
+/** Everything a create form needs: the section to render, the value to send with the insert, and the on-create check. */
+export function useCreateFormCustomFields(recordType: CustomFieldRecordType, record?: Record<string, unknown> | null) {
+  const { definitions } = useRecordCustomFields(recordType);
+  const [value, setValue] = useState<Record<string, unknown>>({});
+  const section = <CustomFieldsFormSection recordType={recordType} value={value} onChange={setValue} record={record} />;
+  return {
+    value,
+    section,
+    missing: () => missingOnCreate(definitions, recordType, value, record),
+    reset: () => setValue({}),
+    prefill: (v: Record<string, unknown> | null | undefined) => setValue({ ...(v ?? {}) }),
+  };
+}

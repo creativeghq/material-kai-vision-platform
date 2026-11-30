@@ -893,6 +893,7 @@ export const ordersService = {
   async create(input: {
     workspaceId: string;
     orderType: OrderType;
+    customFields?: Record<string, unknown>;
     status?: OrderStatus;
     customerCompanyId?: string | null;
     customerContactId?: string | null;
@@ -939,6 +940,7 @@ export const ordersService = {
         notes: input.notes ?? null,
         category_id: input.categoryId ?? null,
         expected_payment_date: input.expectedPaymentDate ?? null,
+        custom_fields: (input.customFields ?? {}) as never,
       })
       .select('id, order_number')
       .single();

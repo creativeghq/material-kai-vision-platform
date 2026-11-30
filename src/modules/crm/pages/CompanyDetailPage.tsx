@@ -4,7 +4,7 @@ import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
 import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus } from 'lucide-react';
-import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
+import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { PartyProjectsCard } from '@/modules/projects/components/PartyProjectsCard';
 import { PartyWorkTab } from '@/modules/crm/components/PartyWorkTab';
 import { WarrantiesTab } from '@/components/business/crm/WarrantiesTab';
@@ -303,10 +303,16 @@ export const CompanyDetailPage: React.FC = () => {
   };
 
   // Create-new only. Existing companies self-save per field (view-first inline edit).
+  const newCustomFields = useCreateFormCustomFields('company', company as unknown as Record<string, unknown> | null);
   const handleSave = async (allowDuplicate = false) => {
     if (!company) return;
     if (!company.name || company.name.trim() === '') {
       toast({ title: 'Validation Error', description: 'Company name is required', variant: 'destructive' });
+      return;
+    }
+    const missingCf = newCustomFields.missing();
+    if (missingCf.length) {
+      toast({ title: 'Fill in the required fields', description: missingCf.join(', '), variant: 'destructive' });
       return;
     }
     try {
@@ -315,7 +321,7 @@ export const CompanyDetailPage: React.FC = () => {
       // Name the workspace. crm-api used to default to `scope.workspaceIds[0]` when a create
       // omitted it, which filed the company in whichever workspace sorted first (#366 BU-10).
       const response = await companiesAPI.createCompany({
-        ...company, workspace_id: activeWorkspaceId, ...(allowDuplicate ? { allow_duplicate: true } : {}),
+        ...company, workspace_id: activeWorkspaceId, custom_fields: newCustomFields.value, ...(allowDuplicate ? { allow_duplicate: true } : {}),
       });
       if (scopedCategoryIds.length) {
         await crmCategoriesService.setCompanyMembershipsWithinScope(response.data.id, scopedCategoryIds, scopedCategoryIds).catch((e) => {
@@ -969,6 +975,7 @@ export const CompanyDetailPage: React.FC = () => {
                       {activeWorkspaceId && (
                         <CrmPhonesCard workspaceId={activeWorkspaceId} companyId={isNew ? undefined : id} />
                       )}
+                      {isNew && newCustomFields.section}
                       {!isNew && company.id && <CustomFieldsPanel recordType="company" recordId={company.id} record={company as unknown as Record<string, unknown>} placement="details" />}
                     </TabsContent>
 

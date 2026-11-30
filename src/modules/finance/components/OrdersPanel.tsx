@@ -8,6 +8,8 @@ import { MYDATA_EXEMPTION_CATEGORIES, mydataExemptionLabel } from '@/lib/mydataE
 import { suggestVatExemption, type ExemptionSuggestion, type SupplyKind } from '@/modules/finance/utils/vatExemptionRules';
 import { Loader2, Plus, ShoppingCart, Coins, CalendarDays, Trash2, Search, Truck, Banknote, FileText, Receipt, PackageCheck, ChevronDown, MoreHorizontal, MoreVertical, CheckCircle2, Pencil, Package, FileClock, Building2, ArrowDownLeft, ArrowUpRight, Send, AlertTriangle, RotateCcw, PackagePlus, Link2, Unlink, Layers, MessageSquare, ShieldCheck, Percent, TrendingUp, Wallet } from 'lucide-react';
 import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
+import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
+import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { customerLinkMenuActions } from '@/modules/finance/components/customerLinkActions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -190,6 +192,7 @@ export const OrdersPanel: React.FC<{
 }> = ({ workspaceId, companyId, contactId, projectId, projectName, partyRoles, orderType: fixedType, onChanged }) => {
   const { toast } = useToast();
   const [rows, setRows] = useState<OrderListRow[]>([]);
+  const orderCf = useCustomFieldColumns('order', rows);
   // Outstanding € per order for the visible page (total − settled), so the list doubles as a
   // collections worklist. Keyed by order id; filled after each page load.
   /** Full derived settlement per order — outstanding AND the payment_status the ledger implies. */
@@ -393,7 +396,7 @@ export const OrdersPanel: React.FC<{
                 previewCount={previewCount}
                 searchPlaceholder="Party or number"
                 title="Filter orders"
-              />
+              >{orderCf.picker}</FilterBar>
             )}
             {/* One entry point, one dropdown — the order kind is an explicit choice in the menu
                 (a "pre-order" is just a sales order saved as a draft). */}
@@ -469,6 +472,7 @@ export const OrdersPanel: React.FC<{
                   <th className="px-4 py-2 text-right">Total</th>
                   <th className="px-4 py-2 text-right" title="Still to collect (sales) or pay (purchase) — total minus settled">Outstanding</th>
                   <th className="px-4 py-2 text-right">Created</th>
+                  {orderCf.columns.map((d) => <th key={d.id} className={`px-4 py-2 ${orderCf.isNumeric(d) ? 'text-right' : 'text-left'}`}>{d.label}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -545,6 +549,7 @@ export const OrdersPanel: React.FC<{
                       })()}
                     </td>
                     <td className="px-4 py-2 text-right text-xs text-muted-foreground">{formatDate(r.created_at)}</td>
+                    {orderCf.columns.map((d) => <td key={d.id} className={`px-4 py-2 ${orderCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}`}>{orderCf.cell(r, d)}</td>)}
                   </tr>
                 ))}
               </tbody>
@@ -1038,6 +1043,7 @@ export const NewOrderModal: React.FC<{
     : null;
 
   // status: 'draft' = pre-order (not yet committed); 'confirmed' = a live order.
+  const newCustomFields = useCreateFormCustomFields('order');
   const save = async (status: OrderStatus) => {
     // ── A cost OF an order that already exists ───────────────────────────────────────────────
     // Nothing is created here: the document becomes an expense (or reuses the one it already
@@ -1074,6 +1080,8 @@ export const NewOrderModal: React.FC<{
     if (!party) { toast({ title: isSales ? 'Pick a customer' : 'Pick a supplier', variant: 'destructive' }); return; }
     const clean = items.filter((it) => it.description.trim() && (Number(it.quantity) || 0) > 0);
     if (clean.length === 0) { toast({ title: 'Add at least one product', variant: 'destructive' }); return; }
+    const missingCf = newCustomFields.missing();
+    if (missingCf.length) { toast({ title: 'Fill in the required fields', description: missingCf.join(', '), variant: 'destructive' }); return; }
     const variantProblems = await lineIdentityService.problems(clean.map((it, i) => ({
       key: String(i), productId: it.product_id, attributes: it.selected_attributes, text: it.description,
     }))).catch((e: unknown) => [e instanceof Error ? e.message : 'Could not check colour and size']);
@@ -1200,6 +1208,7 @@ export const NewOrderModal: React.FC<{
         supplierCompanyId: !isSales ? coId : null,
         supplierContactId: !isSales ? ctId : null,
         items: lineItems,
+        customFields: newCustomFields.value,
       });
       // Bought for a sale that already existed: it has lines of its own that nothing mirrored, so
       // the supplier crosses by stamp instead. (The 'customer' branch above mirrored the lines and
@@ -1681,6 +1690,7 @@ export const NewOrderModal: React.FC<{
             />
           )}
           </FormSection>
+          {link.kind !== 'cost_of_order' && newCustomFields.section}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { Users, Building2, Trash2, Tags, Plus, Kanban, UserPlus, Settings } from 'lucide-react';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
+import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
@@ -132,6 +133,8 @@ export const CRMManagement: React.FC = () => {
   const [loadingCompanies, setLoadingCompanies] = useState(true);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [companies, setCompanies] = useState<any[]>([]);
+  const contactCf = useCustomFieldColumns('contact', contacts);
+  const companyCf = useCustomFieldColumns('company', companies);
   // Total row counts for the CURRENT filter set, straight off the API's exact count.
   // `contacts`/`companies` now hold one page only, so they can't be counted locally.
   const [contactsTotal, setContactsTotal] = useState(0);
@@ -555,6 +558,7 @@ export const CRMManagement: React.FC = () => {
                     groups={contactGroups} values={contactValues} onChange={onContactFilters}
                     title="Filter contacts" searchPlaceholder="Search contacts…" className="flex-1"
                   />
+                  {contactCf.picker}
                   <Button size="sm" onClick={() => setShowAddParty(true)}>
                     <Plus className="h-4 w-4 mr-2" /> Add contact
                   </Button>
@@ -584,14 +588,15 @@ export const CRMManagement: React.FC = () => {
                         <TableHead className="hidden sm:table-cell">Company</TableHead>
                         {/* `profession` — the party's declared activity, not an app type. */}
                         <TableHead className="hidden xl:table-cell">Activity</TableHead>
+                        {contactCf.columns.map((d) => <TableHead key={d.id} className={contactCf.isNumeric(d) ? 'text-right' : undefined}>{d.label}</TableHead>)}
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {loadingContacts ? (
-                        <TableRow><TableCell colSpan={7} className="text-center py-4">Loading...</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={7 + contactCf.columns.length} className="text-center py-4">Loading...</TableCell></TableRow>
                       ) : contacts.length === 0 ? (
-                        <TableRow className="hover:bg-transparent"><TableCell colSpan={7} className="p-0">
+                        <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + contactCf.columns.length} className="p-0">
                           <HubEmptyState
                             variant={Object.keys(contactValues).length ? 'filtered' : 'empty'}
                             icon={Users}
@@ -623,6 +628,7 @@ export const CRMManagement: React.FC = () => {
                           <TableCell className="hidden whitespace-nowrap lg:table-cell">{contact.phone ? <a href={`tel:${contact.phone}`} className="text-primary hover:underline">{contact.phone}</a> : <HubCellEmpty />}</TableCell>
                           <TableCell className="hidden max-w-[16rem] break-words sm:table-cell">{contactCompanyName(contact) || <HubCellEmpty />}</TableCell>
                           <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">{professionalTypeLabel(contact.profession) || contact.profession || <HubCellEmpty />}</TableCell>
+                          {contactCf.columns.map((d) => <TableCell key={d.id} className={contactCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{contactCf.cell(contact, d)}</TableCell>)}
                           <TableCell className="text-right">
                             <Button variant="ghost" size="sm" onClick={() => handleDeleteContact(contact.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>
                           </TableCell>
@@ -649,6 +655,7 @@ export const CRMManagement: React.FC = () => {
                     groups={companyGroups} values={companyValues} onChange={onCompanyFilters}
                     title="Filter companies" searchPlaceholder="Search companies…" className="flex-1"
                   />
+                  {companyCf.picker}
                   <Button size="sm" onClick={() => setShowAddParty(true)}>
                     <Plus className="h-4 w-4 mr-2" /> Add company
                   </Button>
@@ -677,14 +684,15 @@ export const CRMManagement: React.FC = () => {
                         <TableHead className="hidden xl:table-cell">Website</TableHead>
                         {/* ΑΑΔΕ ΚΑΔ activity (falls back to industry when unresolved). */}
                         <TableHead className="hidden sm:table-cell">Activity</TableHead>
+                        {companyCf.columns.map((d) => <TableHead key={d.id} className={companyCf.isNumeric(d) ? 'text-right' : undefined}>{d.label}</TableHead>)}
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {loadingCompanies ? (
-                        <TableRow><TableCell colSpan={7} className="text-center py-4">Loading...</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={7 + companyCf.columns.length} className="text-center py-4">Loading...</TableCell></TableRow>
                       ) : companies.length === 0 ? (
-                        <TableRow className="hover:bg-transparent"><TableCell colSpan={7} className="p-0">
+                        <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + companyCf.columns.length} className="p-0">
                           <HubEmptyState
                             variant={Object.keys(companyValues).length ? 'filtered' : 'empty'}
                             icon={Building2}
@@ -714,6 +722,7 @@ export const CRMManagement: React.FC = () => {
                           <TableCell className="hidden whitespace-nowrap lg:table-cell">{company.phone ? <a href={`tel:${company.phone}`} className="text-primary hover:underline">{company.phone}</a> : <HubCellEmpty />}</TableCell>
                           <TableCell className="hidden max-w-[16rem] break-all xl:table-cell">{company.website ? <a href={company.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{company.website}</a> : <HubCellEmpty />}</TableCell>
                           <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">{professionalTypeLabel(company.profession) || company.profession || company.industry || <HubCellEmpty />}</TableCell>
+                          {companyCf.columns.map((d) => <TableCell key={d.id} className={companyCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{companyCf.cell(company, d)}</TableCell>)}
                           <TableCell className="text-right">
                             <Button variant="ghost" size="sm" onClick={() => handleDeleteCompany(company.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>
                           </TableCell>

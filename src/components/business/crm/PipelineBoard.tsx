@@ -1,6 +1,7 @@
 /** Deal pipeline board (#311) — one board for every deal type. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import {
   DndContext,
   DragOverlay,
@@ -675,6 +676,7 @@ const DealDialog: React.FC<{
     setF((p) => ({ ...p, property_id: '', project_id: '' }));
   };
 
+  const newCustomFields = useCreateFormCustomFields('deal');
   const save = async () => {
     if (!type) { toast({ title: 'Pick a deal type', variant: 'destructive' }); return; }
     // A deal is always attached to a party — the DB enforces it too (crm_deals_party_check).
@@ -683,6 +685,8 @@ const DealDialog: React.FC<{
       toast({ title: subjectKind === 'property' ? 'Pick a property' : 'Pick a project', variant: 'destructive' });
       return;
     }
+    const missingCf = deal ? [] : newCustomFields.missing();
+    if (missingCf.length) { toast({ title: 'Fill in the required fields', description: missingCf.join(', '), variant: 'destructive' }); return; }
     setBusy(true);
     try {
       const patch = {
@@ -699,7 +703,7 @@ const DealDialog: React.FC<{
         expected_close_date: f.expected_close_date || null,
       };
       if (deal) await dealsService.updateDeal(deal.id, patch);
-      else await dealsService.createDeal(ws, { ...patch, deal_type_id: type.id, stage: f.stage || stages[0]?.key });
+      else await dealsService.createDeal(ws, { ...patch, deal_type_id: type.id, stage: f.stage || stages[0]?.key, custom_fields: newCustomFields.value });
       toast({ title: deal ? 'Deal updated' : 'Deal created' });
       onSaved();
     } catch (e) {
@@ -822,6 +826,7 @@ const DealDialog: React.FC<{
             <Label className="text-xs" htmlFor="deal-notes">Notes</Label>
             <Textarea id="deal-notes" rows={3} value={f.notes ?? ''} onChange={(e) => setF((p) => ({ ...p, notes: e.target.value }))} />
           </div>
+          {!deal && newCustomFields.section}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>

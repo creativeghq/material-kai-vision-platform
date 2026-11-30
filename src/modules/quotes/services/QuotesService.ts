@@ -337,6 +337,7 @@ export class QuotesService {
     /** Source moodboard, when the quote was generated from one (real FK, not a name match). */
     moodboard_id?: string | null;
     lead_id?: string | null;
+    custom_fields?: Record<string, unknown>;
   }): Promise<Quote> {
     // user_id is required by the RLS policy on quotes
     const { data: { user } } = await supabase.auth.getUser();
@@ -357,6 +358,7 @@ export class QuotesService {
         customer_company_id: data?.customer_company_id ?? null,
         moodboard_id: data?.moodboard_id ?? null,
         lead_id: data?.lead_id ?? null,
+        custom_fields: data?.custom_fields ?? {},
         status: 'draft',
       } as any)
       .select()

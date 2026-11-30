@@ -92,6 +92,7 @@ export interface Absence {
 
 
 export interface CreateEmployeeInput {
+  custom_fields?: Record<string, unknown>;
   // Provide either an existing contact to attach…
   crm_contact_id?: string;
   // …or the fields to create a new one.

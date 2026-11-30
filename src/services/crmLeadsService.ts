@@ -6,6 +6,7 @@ export * from '@/modules/crm/leadVocabulary';
 
 export interface Lead {
   id: string;
+  custom_fields?: Record<string, unknown>;
   workspace_id: string;
   name: string;
   email: string | null;
@@ -68,7 +69,7 @@ export interface LeadQuote {
 const LEAD_QUOTE_SELECT = 'id, quote_number, name, status, grand_total, currency, created_at';
 
 const LEAD_SELECT =
-  'id, workspace_id, name, email, phone, company_name, source, title, request, notes, estimated_value, currency, status, lost_reason, follow_up_on, source_ref, created_at, updated_at, converted_at, converted_contact_id, converted_deal_id, capture_flow_id, conversation_summary, conversation_synced_at, auto_tracking';
+  'id, workspace_id, name, email, phone, company_name, source, title, request, notes, estimated_value, currency, status, lost_reason, follow_up_on, source_ref, created_at, updated_at, converted_at, converted_contact_id, converted_deal_id, capture_flow_id, conversation_summary, conversation_synced_at, auto_tracking, custom_fields';
 
 const blank = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
 
@@ -101,11 +102,11 @@ export const crmLeadsService = {
     return (data ?? []) as Lead[];
   },
 
-  async create(workspaceId: string, input: LeadInput): Promise<Lead> {
+  async create(workspaceId: string, input: LeadInput, customFields?: Record<string, unknown>): Promise<Lead> {
     const { data: { user } } = await supabase.auth.getUser();
     const { data, error } = await supabase
       .from('crm_leads')
-      .insert({ ...payload(input), workspace_id: workspaceId, owner_user_id: user?.id ?? null })
+      .insert({ ...payload(input), workspace_id: workspaceId, owner_user_id: user?.id ?? null, custom_fields: (customFields ?? {}) as never })
       .select(LEAD_SELECT)
       .single();
     if (error) throw error;

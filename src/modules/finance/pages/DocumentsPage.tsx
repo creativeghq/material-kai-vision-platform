@@ -70,6 +70,7 @@ import { humanizeLabel } from '@/utils/humanize';
 import { statusTone } from '@/utils/statusTone';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, scopedFilterValue, useFilters, type DateRangeValue } from '@/components/core/filters';
+import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { buildDocumentFilters, type DocFilterType } from '@/modules/finance/components/documentFilters';
 import { formatDate } from '@/utils/datetime';
 import { edgeErrorMessage } from '@/utils/edgeError';
@@ -469,6 +470,9 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
   }, [activeWorkspaceId, issuedFrom, issuedTo, type]);
 
   const rows = activeRows as Invoice[];
+  const isInvoiceList = type === 'invoices' || type === 'receipts';
+  const invoiceCf = useCustomFieldColumns('invoice', isInvoiceList ? rows : []);
+  const invoiceCols = isInvoiceList ? invoiceCf.columns : [];
   const filteredInbound = activeRows as InboundDocument[];
   const filteredPayments = activeRows as PaymentWithAllocation[];
 
@@ -549,7 +553,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
           onChange={setFilterValues}
           previewCount={previewCount}
           title={`Filter ${DOC_LABEL[type].toLowerCase()}`}
-        />
+        >{isInvoiceList ? invoiceCf.picker : null}</FilterBar>
       )}
       {type === 'receipts' && !isAccountant && (
         <Link to="/pos"><Button size="sm" variant="outline"><Receipt className="h-3.5 w-3.5 mr-1" /> Open POS</Button></Link>
@@ -744,12 +748,13 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                         <th className="px-4 py-2 text-center">Status</th>
                         <th className="px-4 py-2 text-center">mD</th>
                         <th className="px-4 py-2 text-center">Sent</th>
+                        {invoiceCols.map((d) => <th key={d.id} className={`px-4 py-2 ${invoiceCf.isNumeric(d) ? 'text-right' : 'text-left'}`}>{d.label}</th>)}
                         <th className="px-4 py-2 w-10"><span className="sr-only">Actions</span></th>
                       </tr>
                     </thead>
                     <tbody>
                       {rows.length === 0 && (
-                        <tr><td colSpan={10} className="px-4 py-10 text-center text-muted-foreground">No {DOC_LABEL[type].toLowerCase()} yet.</td></tr>
+                        <tr><td colSpan={10 + invoiceCols.length} className="px-4 py-10 text-center text-muted-foreground">No {DOC_LABEL[type].toLowerCase()} yet.</td></tr>
                       )}
                       {paginate(rows, page).map((i) => (
                         <tr
@@ -779,6 +784,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                           <td className="px-4 py-2 text-center"><span className={`text-[10px] ${statusTone(i.status)}`}>{humanizeLabel(i.status)}</span>{(i as any).exclude_from_pnl && <span className="mt-0.5 block text-[10px] text-muted-foreground" title="Left out of P&L and profit totals">Not in P&amp;L</span>}</td>
                           <td className="px-4 py-2 text-center"><FiscalCell status={(i as any).fiscal_status} error={(i as any).fiscal_error} /></td>
                           <td className="px-4 py-2 text-center"><DeliveryTrailCell trail={trails[i.id]} /></td>
+                          {invoiceCols.map((d) => <td key={d.id} className={`px-4 py-2 ${invoiceCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}`}>{invoiceCf.cell(i, d)}</td>)}
                           <td className="px-4 py-2 text-right">
                             <InvoiceActionsMenu invoiceId={i.id} financeBase={financeBase} status={i.status} fiscalStatus={(i as any).fiscal_status ?? null} fiscalMark={(i as any).fiscal_mark ?? null} onChanged={load} />
                           </td>

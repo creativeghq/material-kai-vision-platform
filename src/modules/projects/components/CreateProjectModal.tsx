@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { ChevronDown, Home, Layers, Loader2, Plus, Tags, X } from 'lucide-react';
 
 import {
@@ -160,9 +161,15 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     if (!name.trim() && typeof tpl.payload?.name === 'string') setName(tpl.payload.name);
   };
 
+  const newCustomFields = useCreateFormCustomFields('project');
   const handleCreate = async () => {
     if (!name.trim()) {
       toast({ title: 'Project name required', variant: 'destructive' });
+      return;
+    }
+    const missingCf = newCustomFields.missing();
+    if (missingCf.length) {
+      toast({ title: 'Fill in the required fields', description: missingCf.join(', '), variant: 'destructive' });
       return;
     }
     if (!isAdmin && !client.client_company_id && !client.client_contact_id) {
@@ -198,6 +205,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
       } else {
         const project = await projectsService.createProject({
           name: name.trim(),
+          custom_fields: newCustomFields.value,
           description: fields.description ?? undefined,
           kind,
           client_company_id: client.client_company_id,
@@ -447,6 +455,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               </FormSection>
             </>
           )}
+          {newCustomFields.section}
         </div>
 
         <DialogFooter>

@@ -67,6 +67,7 @@ import { projectIdentity, variantKey, availabilityKey, SIZE_KEYS, COLOR_KEYS, ty
 import { lineIdentityService } from '@/services/lineIdentityService';
 import { ordersService } from '@/modules/finance/services/ordersService';
 import { productUomService } from '@/services/productUomService';
+import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 
 interface Customer {
   type: 'contact' | 'company';
@@ -1285,8 +1286,15 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
 
   const allowedIncTypes = useMemo(() => incTypes.filter((t) => mydataIncomeTypeAllowed(documentType, t.code)), [incTypes, documentType]);
 
+  const newCustomFields = useCreateFormCustomFields('invoice');
   const handleSave = async (draftOnly = false) => {
     const issuing = !draftOnly;
+    const missingCf = editInvoiceId ? [] : newCustomFields.missing();
+    if (missingCf.length) {
+      setTab('options');
+      toast({ title: 'Fill in the required fields', description: missingCf.join(', '), variant: 'destructive' });
+      return;
+    }
     // A self-billed document has no customer — the counterpart is us. It needs the supplier
     // instead, and the flag without one is the arrangement αυτοτιμολόγηση cannot be.
     if (selfPricing && !selfBillSupplierId) {
@@ -1552,6 +1560,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
         template_id: snapshotTemplateId, template_colors: snapshotTemplateColors,
         issued_at: null,
         due_at: null,
+        custom_fields: newCustomFields.value as never,
       }).select().single();
       if (insErr) throw insErr;
 
@@ -2668,6 +2677,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                 )}
               </FormSection>
             )}
+                {!editInvoiceId && newCustomFields.section}
               </TabsContent>
             </Tabs>
           </div>

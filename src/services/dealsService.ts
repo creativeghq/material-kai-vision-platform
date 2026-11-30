@@ -25,6 +25,7 @@ export interface DealStage {
 
 export interface Deal {
   id: string;
+  custom_fields?: Record<string, unknown>;
   workspace_id: string;
   deal_type_id: string;
   title: string | null;
@@ -62,6 +63,7 @@ export interface DealTask {
 /** Fields a caller may set. Identity and tenancy (`workspace_id`, `created_by`) are server-side. */
 export interface DealInput {
   deal_type_id: string;
+  custom_fields?: Record<string, unknown>;
   stage: string;
   title?: string | null;
   contact_id?: string | null;
@@ -80,7 +82,7 @@ export interface DealInput {
 const DEAL_SELECT =
   'id, workspace_id, deal_type_id, title, stage, status, value, currency, probability, ' +
   'expected_close_date, lost_reason, notes, contact_id, company_id, property_id, project_id, ' +
-  'owner_user_id, created_at, updated_at, ' +
+  'owner_user_id, created_at, updated_at, custom_fields, ' +
   'contact:crm_contacts!crm_deals_contact_id_fkey ( id, name, email ), ' +
   'company:crm_companies ( id, name ), ' +
   'property:properties ( id, title, reference_code, town ), ' +
@@ -277,6 +279,7 @@ export const dealsService = {
         status: input.status ?? 'open',
         owner_user_id: user?.id ?? null,
         created_by: user?.id ?? null,
+        custom_fields: (input.custom_fields ?? {}) as never,
       })
       .select(DEAL_SELECT)
       .single();

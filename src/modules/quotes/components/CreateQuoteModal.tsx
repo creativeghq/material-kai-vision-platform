@@ -21,6 +21,7 @@ import { TemplatePickerDialog } from '@/components/features/templates/TemplatePi
 import { entityTemplatesService } from '@/services/entityTemplatesService';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 
 interface CreateQuoteModalProps {
   open: boolean;
@@ -106,6 +107,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
     return () => { cancelled = true; };
   }, [projectId, customer]);
 
+  const newCustomFields = useCreateFormCustomFields('quote');
   const handleCreate = async () => {
     if (!quoteName.trim()) {
       toast({
@@ -115,10 +117,16 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
       });
       return;
     }
+    const missingCf = newCustomFields.missing();
+    if (missingCf.length) {
+      toast({ title: 'Fill in the required fields', description: missingCf.join(', '), variant: 'destructive' });
+      return;
+    }
 
     try {
       setProcessing(true);
       const newQuote = await quotesService.createQuote({
+        custom_fields: newCustomFields.value,
         name: quoteName,
         notes: notes || undefined,
         project_id: projectId,
@@ -135,6 +143,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
       setQuoteName('');
       setNotes('');
       setCustomer(null);
+      newCustomFields.reset();
       onClose();
     } catch (error) {
       console.error('Error creating quote:', error);
@@ -151,7 +160,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
   return (
     <>
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Create New Quote</DialogTitle>
           <DialogDescription>
@@ -201,6 +210,8 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
 
           <CustomerPicker value={customer} onChange={setCustomer} disabled={processing} />
           <p className="-mt-2 text-[11px] text-muted-foreground">Sets customer-level pricing, the email recipient, and the bill-to on invoicing.</p>
+
+          {newCustomFields.section}
 
           <div className="flex gap-3 pt-4">
             <Button

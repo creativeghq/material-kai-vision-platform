@@ -20,6 +20,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/core/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
+import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { buildQuoteFilters } from '../components/quoteFilters';
 import { QUOTES_TAB, QUOTES_FILTER_KEY, quoteUrl } from '../routes';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
@@ -80,6 +81,7 @@ export const QuotesPage: React.FC = () => {
 
   // State
   const [quotes, setQuotes] = useState<QuoteWithItems[]>([]);
+  const quoteCf = useCustomFieldColumns('quote', quotes);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [page, setPage] = useState(1);
@@ -308,7 +310,7 @@ export const QuotesPage: React.FC = () => {
               onChange={setFilterValues}
               previewCount={previewCount}
               title="Filter quotes"
-            />
+            >{quoteCf.picker}</FilterBar>
           </div>
           <div className="overflow-hidden -mx-3 sm:-mx-6 -mb-6 mt-2">
             {filteredQuotes.length === 0 ? (
@@ -340,6 +342,7 @@ export const QuotesPage: React.FC = () => {
                     <th className="text-left px-3 py-2.5 font-medium">Created</th>
                     <th className="text-left px-3 py-2.5 font-medium">Expires</th>
                     <th className="text-center px-3 py-2.5 font-medium">Sent</th>
+                    {quoteCf.columns.map((d) => <th key={d.id} className={`${quoteCf.isNumeric(d) ? 'text-right' : 'text-left'} px-3 py-2.5 font-medium`}>{d.label}</th>)}
                     <th className="text-right px-6 py-2.5 font-medium">Actions</th>
                   </tr>
                 </thead>
@@ -368,6 +371,7 @@ export const QuotesPage: React.FC = () => {
                       <td className="px-3 py-2.5 text-muted-foreground">{formatDate(quote.created_at)}</td>
                       <td className="px-3 py-2.5 text-muted-foreground">{formatDate(quote.expires_at)}</td>
                       <td className="px-3 py-2.5 text-center"><DeliveryTrailCell trail={trails[quote.id]} /></td>
+                      {quoteCf.columns.map((d) => <td key={d.id} className={`px-3 py-2.5 ${quoteCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}`}>{quoteCf.cell(quote, d)}</td>)}
                       <td className="px-6 py-2.5 text-right">
                         {quote.workspace_id && operatorWs.has(quote.workspace_id) ? (
                           <div className="flex items-center justify-end">

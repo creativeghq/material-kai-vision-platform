@@ -31958,6 +31958,33 @@ export type Database = {
         }
         Relationships: []
       }
+      user_column_preferences: {
+        Row: {
+          hidden: string[]
+          scope_key: string
+          shown: string[]
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          hidden?: string[]
+          scope_key: string
+          shown?: string[]
+          updated_at?: string
+          user_id?: string
+          workspace_id: string
+        }
+        Update: {
+          hidden?: string[]
+          scope_key?: string
+          shown?: string[]
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       user_contact_links_audit: {
         Row: {
           action: string

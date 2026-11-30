@@ -7,6 +7,8 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Badge } from '@/components/core/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
+import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
+import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -34,6 +36,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get('view') === 'board' ? 'board' : 'list';
   const [leads, setLeads] = useState<Lead[]>([]);
+  const leadCf = useCustomFieldColumns('lead', leads);
   const [quoteCounts, setQuoteCounts] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -83,13 +86,19 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   const today = todayLocalISO();
   const open = (l: Lead) => navigate(leadUrl(l.id));
 
-  const openNew = () => { setForm(EMPTY_LEAD_FORM); setCreating(true); };
+  const newCustomFields = useCreateFormCustomFields('lead');
+  const openNew = () => { setForm(EMPTY_LEAD_FORM); newCustomFields.reset(); setCreating(true); };
 
   const save = async () => {
     if (!workspaceId || !form.name.trim() || saving) return;
+    const missingCf = newCustomFields.missing();
+    if (missingCf.length) {
+      toast({ title: 'Fill in the required fields', description: missingCf.join(', '), variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
-      const lead = await crmLeadsService.create(workspaceId, formToLeadInput(form));
+      const lead = await crmLeadsService.create(workspaceId, formToLeadInput(form), newCustomFields.value);
       setCreating(false);
       navigate(leadUrl(lead.id));
     } catch (e) {
@@ -145,6 +154,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
             </Select>
           )}
           <div className="ml-auto flex gap-1">
+            {view === 'list' && leadCf.picker}
             <Button size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} onClick={() => setView('list')}><List className="h-4 w-4 mr-1" />List</Button>
             <Button size="sm" variant={view === 'board' ? 'secondary' : 'ghost'} onClick={() => setView('board')}><Kanban className="h-4 w-4 mr-1" />Board</Button>
           </div>
@@ -176,6 +186,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
                 <TableHead className="text-right">Quotes</TableHead>
                 <TableHead>Follow-up</TableHead>
                 <TableHead>Received</TableHead>
+                {leadCf.columns.map((d) => <TableHead key={d.id} className={leadCf.isNumeric(d) ? 'text-right' : undefined}>{d.label}</TableHead>)}
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -200,6 +211,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
                       {l.follow_up_on ? formatDate(fromLocalISODate(l.follow_up_on)) : <HubCellEmpty />}
                     </TableCell>
                     <TableCell>{formatDate(l.created_at)}</TableCell>
+                    {leadCf.columns.map((d) => <TableCell key={d.id} className={leadCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{leadCf.cell(l, d)}</TableCell>)}
                     <TableCell className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       {l.status !== 'converted' && (
                         <Button size="sm" variant="outline" onClick={() => setConverting(l)}>
@@ -223,6 +235,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
             <DialogDescription>A lead stays out of your contacts until you convert it.</DialogDescription>
           </DialogHeader>
           <LeadFormFields form={form} onChange={setForm} />
+          {newCustomFields.section}
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreating(false)}>Cancel</Button>
             <Button onClick={() => void save()} disabled={saving || !form.name.trim()}>{saving ? 'Saving…' : 'Create lead'}</Button>

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Home, Package, ListPlus } from 'lucide-react';
-import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
+import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
 import { PartyAccountTabs } from '@/modules/finance/components/PartyAccountTabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -279,15 +279,21 @@ export const ContactDetailPage: React.FC = () => {
   };
 
   // Create-new only. Existing contacts self-save per field (view-first inline edit).
+  const newCustomFields = useCreateFormCustomFields('contact', contact as unknown as Record<string, unknown> | null);
   const handleSave = async () => {
     if (!contact) return;
     if (!contact.name || contact.name.trim() === '') {
       toast({ title: 'Validation Error', description: 'Contact name is required', variant: 'destructive' });
       return;
     }
+    const missingCf = newCustomFields.missing();
+    if (missingCf.length) {
+      toast({ title: 'Fill in the required fields', description: missingCf.join(', '), variant: 'destructive' });
+      return;
+    }
     try {
       setSaving(true);
-      const response = await contactsAPI.createContact(contact);
+      const response = await contactsAPI.createContact({ ...contact, custom_fields: newCustomFields.value } as typeof contact);
       // item 5 — attach the company picked during creation, now that we have an id.
       if (pendingCompanyId) {
         await companiesAPI.attachContact(pendingCompanyId, response.data.id, undefined, true, '').catch(() => {});
@@ -962,6 +968,7 @@ export const ContactDetailPage: React.FC = () => {
                         )}
                         </CardContent>
                       </Card>
+                      {isNew && <div className="mt-4">{newCustomFields.section}</div>}
                       {!isNew && contact.id && <CustomFieldsPanel recordType="contact" recordId={contact.id} record={contact as unknown as Record<string, unknown>} placement="details" className="mt-4" />}
                     </TabsContent>
 

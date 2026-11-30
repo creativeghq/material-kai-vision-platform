@@ -485,6 +485,7 @@ export interface ProjectSetup {
 
 export interface CreateProjectInput {
   name: string;
+  custom_fields?: Record<string, unknown>;
   description?: string;
   client_company_id?: string | null;
   client_contact_id?: string | null;
@@ -811,6 +812,7 @@ class ProjectsService {
         deadline: input.deadline ?? null,
         budget_amount: input.budget_amount ?? null,
         budget_currency: input.budget_currency ?? 'EUR',
+        custom_fields: input.custom_fields ?? {},
         ...(input.kind ? { kind: input.kind } : {}),
       })
       .select()
