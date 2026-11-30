@@ -65,6 +65,7 @@ import { previewTotalsBreakdown } from '@/modules/quotes/utils/quoteTotals';
 import { formatDate } from '@/utils/datetime';
 import { PnlExclusionToggle } from '@/modules/finance/components/PnlExclusionToggle';
 import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
+import { RelatedPartyFields } from '@/components/business/custom-fields/RelatedPartyFields';
 
 const sendQuoteNotification = (userId: string, title: string, quoteId: string) => {
   supabase.from('user_notifications').insert({
@@ -962,6 +963,7 @@ export const QuoteDetailPage: React.FC = () => {
       )}
     >
         <CustomFieldsGateNotice recordType="quote" recordId={quote.id} watch={quote.status} className="mb-4" />
+        <RelatedPartyFields companyId={quote.customer_company_id} contactId={quote.customer_contact_id} className="mb-4" />
         {/* Tabs */}
         <Tabs defaultValue="items" className="w-full mt-2">
           <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">

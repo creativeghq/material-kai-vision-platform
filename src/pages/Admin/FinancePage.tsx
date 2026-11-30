@@ -1537,6 +1537,7 @@ const FinancePage: React.FC = () => {
         initialCustomer={newDocScope.party ?? null}
         initialDocType={invoicePrefill?.documentType}
         initialNotes={invoicePrefill?.notes}
+        initialCustomFields={invoicePrefill?.customFields}
         onCreated={(invoiceId) => { setNewInvoiceOpen(false); setInvoicePrefill(null); setNewDocScope({}); navigate(`${financeBase}/invoices/${invoiceId}`); }}
       />
       {saveExpenseTemplateFor && (

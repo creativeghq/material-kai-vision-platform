@@ -69,6 +69,14 @@ export const pickDeclared = (
   return out;
 };
 
+/** Custom values from a stored payload: only well-formed field keys. The host's validator still checks every value. */
+export const customValues = (v: unknown): Record<string, unknown> => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out: Record<string, unknown> = {};
+  for (const [k, val] of Object.entries(v as Record<string, unknown>)) if (/^[a-z][a-z0-9_]{0,48}$/.test(k)) out[k] = val;
+  return out;
+};
+
 /** Read a child array out of an untrusted payload without assuming anything about its shape. */
 export const childRows = (payload: Record<string, unknown>, table: string): Record<string, unknown>[] => {
   const v = payload[table];

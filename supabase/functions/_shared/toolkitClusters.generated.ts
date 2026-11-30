@@ -138,6 +138,10 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
     capability: ['crm.view'],
     tool_ids: ['describe_signal', 'manage_signal'],
   },
+  'custom-fields': {
+    capability: ['crm.view'],
+    tool_ids: ['manage_custom_fields'],
+  },
   'my-hr': {
     tool_ids: ['manage_my_hr'],
   },

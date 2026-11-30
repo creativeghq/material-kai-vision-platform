@@ -21,6 +21,8 @@ export type TriggerType =
   | 'quote_rejected'
   // Deal pipeline (#311). Emitted by dealsService when a deal changes stage or closes.
   | 'deal_stage_changed'
+  // A value of an unrestricted custom field changed on a record (#290). Emitted from SQL.
+  | 'custom_field_changed'
   | 'crm.lead_follow_up_due'
   | 'deal_won'
   | 'deal_lost'
@@ -495,6 +497,7 @@ export interface QuoteApprovedTriggerConfig {}
  * against the same-named key in the event payload (flow-engine), so these names are not
  * decorative — `stage` filters on `trigger.data.stage`. Blank means "any".
  */
+export interface CustomFieldChangedTriggerConfig {}
 export interface DealStageChangedTriggerConfig { deal_type_key?: string; stage?: string }
 export interface DealWonTriggerConfig { deal_type_key?: string }
 export interface DealLostTriggerConfig { deal_type_key?: string }
@@ -589,6 +592,7 @@ export type TriggerConfigMap = {
   quote_approved: QuoteApprovedTriggerConfig;
   quote_rejected: QuoteRejectedTriggerConfig;
   deal_stage_changed: DealStageChangedTriggerConfig;
+  custom_field_changed: CustomFieldChangedTriggerConfig;
   deal_won: DealWonTriggerConfig;
   deal_lost: DealLostTriggerConfig;
   contract_signed: ContractSignedTriggerConfig;

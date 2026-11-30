@@ -1188,6 +1188,8 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'manage_job_sites',
       // Signals (#462): hiring / technographics / intent, module-gated inside each tool
       'find_hiring_companies', 'find_companies_using_technology', 'find_companies_in_market', 'company_signals', 'manage_signal', 'describe_signal',
+      // Custom fields (#290), module-gated custom-fields inside the tool
+      'manage_custom_fields',
       // Flows toolkit (module-gated flows-toolkit + workspace entitlement; workspace-scoped)
       'manage_flows',
       // HR toolkit (module-gated hr + workspace entitlement; owner/admin RBAC enforced in hr-api)
@@ -1476,6 +1478,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'web_search', 'web_fetch', 'web_research_validate',
       // Trinity quotes and invoices, so it must be able to FIND one by number or customer name.
       'find_records',
+      'manage_custom_fields',
       'discover_platform_api', 'call_platform_api',
       'discover_platform_data', 'call_platform_rpc',
       'create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight',
@@ -2336,6 +2339,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   const needsInbox = config.tools.includes('manage_inbox');
   const needsReviews = config.tools.includes('manage_reviews');
   const needsAppointments = config.tools.includes('manage_appointments');
+  const needsCustomFields = config.tools.includes('manage_custom_fields');
   const needsSignals = config.tools.some((t: string) => ['find_hiring_companies', 'find_companies_using_technology', 'find_companies_in_market', 'company_signals', 'manage_signal', 'describe_signal'].includes(t));
   const needsJobResearch = config.tools.some((t: string) => ['track_job_search', 'list_my_job_searches', 'find_jobs', 'get_job_digest_preview', 'manage_job_sites'].includes(t));
   const needsProjects = config.tools.some((t: string) => ['create_project', 'list_my_projects', 'find_project', 'add_task',
@@ -2363,7 +2367,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   ];
   const needsCatalog = isAdmin && config.tools.some((t: string) => CATALOG_TOOL_NAMES.includes(t));
 
-  const [searchMod, generationMod, opsMod, dbMod, subAgentMod, b2bMod, matScrapeMod, webResearchMod, seoMod, seoAgentMod, bgMod, priceMod, presentationMod, mentionMod, catalogMod, jobResearchMod, projectsMod, techRadarMod, sourcingMod, docsMod, flowsMod, hrToolsMod, myHrToolsMod, stockToolsMod, realEstateToolsMod, crmToolsMod, quotesMod, socialMod, priceMonitoringMod, emailMarketingMod, financeMod, messagingMod, contractsMod, inboxMod, reviewsMod, appointmentsMod, recordSearchMod, constructionMod, platformApiMod, platformRpcMod, brandToolsMod, signalsMod]: any[] = await Promise.all([
+  const [searchMod, generationMod, opsMod, dbMod, subAgentMod, b2bMod, matScrapeMod, webResearchMod, seoMod, seoAgentMod, bgMod, priceMod, presentationMod, mentionMod, catalogMod, jobResearchMod, projectsMod, techRadarMod, sourcingMod, docsMod, flowsMod, hrToolsMod, myHrToolsMod, stockToolsMod, realEstateToolsMod, crmToolsMod, quotesMod, socialMod, priceMonitoringMod, emailMarketingMod, financeMod, messagingMod, contractsMod, inboxMod, reviewsMod, appointmentsMod, recordSearchMod, constructionMod, platformApiMod, platformRpcMod, brandToolsMod, signalsMod, customFieldsMod]: any[] = await Promise.all([
     needsSearch       ? import('../_shared/tools/search-tools.ts') : null,
     needsGen          ? import('../_shared/tools/generation-tools.ts') : null,
     needsOps          ? import('../_shared/tools/ops-tools.ts') : null,
@@ -2406,6 +2410,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     needsPlatformRpc ? import('../_shared/tools/platform-rpc-tools.ts') : null,
     needsBrand ? import('../_shared/tools/brand-tools.ts') : null,
     needsSignals ? import('../_shared/tools/signals-tools.ts') : null,
+    needsCustomFields ? import('../_shared/tools/custom-fields-tools.ts') : null,
   ]);
 
   const createDocsSearchTool = docsMod?.createDocsSearchTool;
@@ -3042,6 +3047,9 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   }
   if (config.tools.includes('describe_signal') && createDescribeSignalTool) {
     tools.push(createDescribeSignalTool(userId, workspaceId ?? null, userJwt, onChunk));
+  }
+  if (config.tools.includes('manage_custom_fields') && customFieldsMod?.createManageCustomFieldsTool) {
+    tools.push(customFieldsMod.createManageCustomFieldsTool(userId, workspaceId ?? null, userJwt, onChunk));
   }
   // Flows toolkit (module-gated flows-toolkit + workspace entitlement enforced inside the tool)
   if (config.tools.includes('manage_flows') && createManageFlowsTool) {

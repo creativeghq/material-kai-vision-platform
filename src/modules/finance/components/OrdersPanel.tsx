@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { round2 as r2 } from '@/utils/decimal';
 import { vatOf } from '@/modules/finance/lib/vatMath';
@@ -13,6 +13,7 @@ import {
   customFieldFilterSpecs, matchCustomFieldIds, useCustomFieldFilters, useCustomFieldMatchIds,
 } from '@/components/business/custom-fields/customFieldFilters';
 import { CustomFieldMatchNotice } from '@/components/business/custom-fields/CustomFieldMatchNotice';
+import { RelatedPartyFields } from '@/components/business/custom-fields/RelatedPartyFields';
 import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { customerLinkMenuActions } from '@/modules/finance/components/customerLinkActions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -587,6 +588,7 @@ export const OrdersPanel: React.FC<{
         prefill={templatePrefill ? {
           currency: templatePrefill.currency,
           notes: templatePrefill.notes,
+          customFields: templatePrefill.customFields,
           lines: templatePrefill.lines.map(({ vat_percent, ...rest }) => ({ ...rest, vat_code: vatCodeOf(vat_percent) })),
         } : undefined}
         categories={categories}
@@ -654,6 +656,7 @@ export const NewOrderModal: React.FC<{
     fromDocument?: boolean;
     /** Source myDATA document — its AI line→stock matches pre-select the product pickers. */
     inboundDocumentId?: string;
+    customFields?: Record<string, unknown>;
   };
   categories: FinanceCategory[];
   open: boolean;
@@ -1059,6 +1062,10 @@ export const NewOrderModal: React.FC<{
 
   // status: 'draft' = pre-order (not yet committed); 'confirmed' = a live order.
   const newCustomFields = useCreateFormCustomFields('order');
+  const cfPrefillKey = JSON.stringify(prefill?.customFields ?? null);
+  const applyCfPrefill = useRef(newCustomFields.prefill);
+  applyCfPrefill.current = newCustomFields.prefill;
+  useEffect(() => { if (open) applyCfPrefill.current(JSON.parse(cfPrefillKey)); }, [open, cfPrefillKey]);
   const save = async (status: OrderStatus) => {
     // ── A cost OF an order that already exists ───────────────────────────────────────────────
     // Nothing is created here: the document becomes an expense (or reuses the one it already
@@ -3323,6 +3330,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
             </div>
 
             <CustomFieldsGateNotice recordType="order" recordId={order.id} watch={order.status} />
+            <RelatedPartyFields companyId={order.customer_company_id ?? order.supplier_company_id}
+              contactId={order.customer_contact_id ?? order.supplier_contact_id} />
 
             <Tabs value={currentTab} onValueChange={setActiveTab} className="w-full">
               {/* gap-1: the shared TabsList packs its triggers flush, so with this many the active

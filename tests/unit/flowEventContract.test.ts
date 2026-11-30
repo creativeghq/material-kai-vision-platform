@@ -177,6 +177,7 @@ describe('tenant flow vocabulary', () => {
     'plan.due_tomorrow', 'vat.return_ready',
     // mail-scheduler, shared Gmail mailboxes only; stamps the mailbox workspace_id.
     'mail.received',
+    'custom_field_changed',
   ];
   const RPC_ACTIONS = [
     'send_email', 'send_whatsapp', 'create_notification', 'send_agent_message', 'send_campaign',
@@ -321,6 +322,7 @@ describe('tenant flow vocabulary', () => {
       rfq_lines_priced:      'same site as rfq_lines_requested (the other status branch)',
       'seo.ranking_movement': "eventType parameter of maybeAlert(), supabase/functions/seo-domain-tracker — payload carries workspace_id: website.workspace_id",
       'seo.backlink_movement': 'same maybeAlert() helper as seo.ranking_movement',
+      custom_field_changed:  "SQL: public._tg_cf_changed_flow_event — payload carries 'workspace_id', new.workspace_id (unrestricted fields only)",
       order_dispatched:      "SQL: public._notify_order_dispatched — payload carries 'workspace_id'; confirmed against live flow_runs.trigger_event_data, which holds it on all 4,760 runs",
     };
 

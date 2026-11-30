@@ -14,6 +14,7 @@ import { guardDuplicateParty } from './_partyDedupe.ts';
 import { fetchTextGuarded } from '../../_shared/fetch-image.ts';
 import { toVatPrefix } from '../../_shared/vatCountries.generated.ts';
 import { canReplace, type FieldSource } from '../../_shared/crm/identityCheck.ts';
+import { customFieldsForUser } from '../../_shared/custom-fields-surface.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -302,6 +303,7 @@ export async function handleCompanies(req: Request): Promise<Response> {
           void runInBackground(emitFlowEvent('crm_company_created', {
             type: 'crm_company_created', workspace_id: targetWs, user_id: auth.userId,
             company_id: created.id, company_name: created.name, email: created.email ?? null,
+            custom_fields: created.custom_fields ?? {},
             title: `New company: ${created.name}`,
             body: `${created.name} was added to your CRM.`,
             action_url: `/crm/companies/${created.id}`,
@@ -443,6 +445,8 @@ export async function handleCompanies(req: Request): Promise<Response> {
       }));
       delete (data as { crm_company_contacts?: unknown }).crm_company_contacts;
       (data as { contacts?: unknown }).contacts = contacts;
+      (data as { custom_fields?: unknown }).custom_fields = await customFieldsForUser(
+        supabase, userId, 'company', companyId, (data as { custom_fields?: unknown }).custom_fields);
 
       return new Response(
         JSON.stringify({ data }),

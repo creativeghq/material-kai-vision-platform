@@ -39,6 +39,7 @@ import { SendOnWhatsAppButton } from '@/modules/messaging/components/SendOnWhats
 import { resolvePrintedCounterparty } from '@/modules/finance/invoice-templates/counterparty';
 import { formatDate } from '@/utils/datetime';
 import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
+import { RelatedPartyFields } from '@/components/business/custom-fields/RelatedPartyFields';
 
 const STATUS_VARIANT: Record<string, 'success' | 'info' | 'warning' | 'error' | 'neutral'> = {
   paid: 'success', issued: 'info', sent: 'info', partially_paid: 'warning', overdue: 'error',
@@ -492,6 +493,8 @@ const InvoiceDetailPage: React.FC = () => {
       </Card>
 
       <CustomFieldsGateNotice recordType="invoice" recordId={invoice.id} watch={[invoice.status, invoice.issued_at]} />
+
+      <RelatedPartyFields companyId={invoice.customer_company_id} contactId={invoice.customer_contact_id} />
 
       <CustomFieldsPanel recordType="invoice" recordId={invoice.id} record={invoice as unknown as Record<string, unknown>} placement="all" asCard />
 

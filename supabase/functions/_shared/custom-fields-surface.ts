@@ -41,3 +41,26 @@ export function customerBlockFields(
     ? customFieldsForSurface(db, 'company', companyId, 'quote_customer_block', lang)
     : customFieldsForSurface(db, 'contact', contactId, 'quote_customer_block', lang);
 }
+
+/**
+ * A record's custom values for a service-role API response: unrestricted ones plus the restricted
+ * ones this user's role may read. Call only after deciding the user may see the record.
+ */
+export async function customFieldsForUser(
+  db: DbClient,
+  userId: string | null | undefined,
+  recordType: string,
+  recordId: string,
+  fallback: unknown,
+): Promise<Record<string, unknown>> {
+  const base = fallback && typeof fallback === 'object' && !Array.isArray(fallback) ? fallback as Record<string, unknown> : {};
+  if (!userId) return base;
+  const { data, error } = await db.rpc('custom_fields_for_user', {
+    p_user_id: userId, p_record_type: recordType, p_record_ids: [recordId],
+  });
+  if (error) {
+    console.error('[custom-fields] values for user failed', recordType, error.message);
+    return base;
+  }
+  return ((data as Record<string, Record<string, unknown>> | null)?.[recordId]) ?? base;
+}

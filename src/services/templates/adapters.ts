@@ -9,7 +9,7 @@ import { realEstateService } from '@/modules/real-estate/services/realEstateServ
 import { projectsService } from '@/modules/projects/services/projectsService';
 
 import { captureRecord, filterVisibleIds } from './capture';
-import { childRows, depositPct, num, oneOf, positiveQty, str } from './coerce';
+import { childRows, customValues, depositPct, num, oneOf, positiveQty, str } from './coerce';
 import { TEMPLATE_SCHEMAS } from './schema';
 import type { TemplateAdapter, TemplateApplyResult } from './types';
 import { CONTRACT_CONTEXTS } from '@/services/contracts/contractVocabulary';
@@ -26,6 +26,7 @@ import { PROJECT_KINDS } from '@/modules/projects/projectKinds';
 // ---------------------------------------------------------------------------
 
 export interface InvoiceTemplatePayload {
+  custom_fields?: Record<string, unknown> | null;
   document_type?: string | null;
   currency?: string | null;
   vat_rate?: number | null;
@@ -60,6 +61,7 @@ export interface InvoicePrefillLine {
 export interface InvoicePrefill {
   documentType?: string;
   notes?: string;
+  customFields: Record<string, unknown>;
   items: InvoicePrefillLine[];
 }
 
@@ -108,6 +110,7 @@ export async function buildInvoicePrefill(payload: InvoiceTemplatePayload): Prom
   return {
     documentType: str(payload.document_type) ?? undefined,
     notes: str(payload.notes) ?? undefined,
+    customFields: customValues(payload.custom_fields),
     items,
   };
 }
@@ -117,6 +120,7 @@ export async function buildInvoicePrefill(payload: InvoiceTemplatePayload): Prom
 // ---------------------------------------------------------------------------
 
 export interface QuoteTemplatePayload {
+  custom_fields?: Record<string, unknown> | null;
   name?: string | null;
   notes?: string | null;
   custom_request_text?: string | null;
@@ -150,6 +154,7 @@ export const quoteAdapter: TemplateAdapter<QuoteTemplatePayload> = {
         customer_company_id: ctx.customer?.companyId ?? null,
         customer_contact_id: ctx.customer?.companyId ? null : (ctx.customer?.contactId ?? null),
         status: 'draft',
+        custom_fields: customValues(payload.custom_fields),
       } as never)
       .select('id')
       .single();
@@ -210,6 +215,7 @@ const projectKind = oneOf(PROJECT_KINDS);
 const roomType = oneOf(['bedroom', 'bathroom', 'kitchen', 'living', 'dining', 'office', 'outdoor', 'hallway', 'other'] as const);
 
 export interface ProjectTemplatePayload {
+  custom_fields?: Record<string, unknown> | null;
   name?: string | null;
   description?: string | null;
   budget_amount?: number | null;
@@ -239,6 +245,7 @@ export const projectAdapter: TemplateAdapter<ProjectTemplatePayload> = {
       budget_amount: o.budget_amount ?? (payload.budget_amount != null ? num(payload.budget_amount) : null),
       budget_currency: o.budget_currency ?? str(payload.budget_currency) ?? 'EUR',
       workspace_id: ctx.workspaceId,
+      custom_fields: customValues(payload.custom_fields),
       rooms: [
         ...rooms.map((r) => ({ name: str(r.name) ?? 'Room', room_type: roomType(r.room_type) as never })),
         ...(o.rooms ?? []).map((r) => ({ name: r.name, room_type: roomType(r.room_type) as never })),
@@ -369,6 +376,7 @@ export const moodboardAdapter: TemplateAdapter<MoodboardTemplatePayload> = {
 // ---------------------------------------------------------------------------
 
 export interface OrderTemplatePayload {
+  custom_fields?: Record<string, unknown> | null;
   order_type?: string | null;
   currency?: string | null;
   notes?: string | null;
@@ -398,6 +406,7 @@ export interface OrderPrefill {
   orderType: 'sales' | 'purchase';
   currency: string;
   notes: string;
+  customFields: Record<string, unknown>;
   lines: OrderPrefillLine[];
 }
 
@@ -444,6 +453,7 @@ export async function buildOrderPrefill(payload: OrderTemplatePayload): Promise<
     orderType: orderKind(payload.order_type) ?? 'purchase',
     currency: str(payload.currency) ?? 'EUR',
     notes: str(payload.notes) ?? '',
+    customFields: customValues(payload.custom_fields),
     lines,
   };
 }
@@ -606,6 +616,7 @@ export const hrOnboardingAdapter: TemplateAdapter<HrOnboardingTemplatePayload> =
 // is nothing here that needs the operator's sign-off first.
 
 export interface PropertyListingTemplatePayload {
+  custom_fields?: Record<string, unknown> | null;
   property_type?: string | null;
   subtype?: string | null;
   transaction_type?: string | null;
@@ -649,6 +660,7 @@ export const propertyListingAdapter: TemplateAdapter<PropertyListingTemplatePayl
         ? payload.description_i18n : {},
       features: Array.isArray(payload.features) ? payload.features.filter((f) => typeof f === 'string') : [],
       amenities: Array.isArray(payload.amenities) ? payload.amenities.filter((a) => typeof a === 'string') : [],
+      custom_fields: customValues(payload.custom_fields),
     });
     return {
       kind: 'created',

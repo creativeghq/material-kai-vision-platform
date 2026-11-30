@@ -31,6 +31,7 @@ export const triggerIcons: Record<TriggerType, React.ElementType> = {
   quote_requested: FileText,
   quote_approved: CheckCircle2,
   deal_stage_changed: CheckCircle2,
+  custom_field_changed: Tag,
   deal_won: CheckCircle2,
   deal_lost: CheckCircle2,
   quote_rejected: XCircle,

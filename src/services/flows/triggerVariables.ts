@@ -532,6 +532,7 @@ export const TRIGGER_TITLES: Record<string, string> = {
   appointment_cancelled: 'Appointment Cancelled',
   quote_approved: 'Quote Accepted',
   deal_stage_changed: 'Deal Moved Stage',
+  custom_field_changed: 'Custom Field Changed',
   deal_won: 'Deal Won',
   deal_lost: 'Deal Lost',
   quote_rejected: 'Quote Declined',

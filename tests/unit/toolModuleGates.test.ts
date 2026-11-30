@@ -39,7 +39,8 @@ const pageSlugs = new Set<string>([
  * Modules that legitimately have no page — the agent is their only surface. Each entry is a real
  * `public.modules` row; the list is meant to shrink, and adding to it should feel deliberate.
  */
-const AGENT_ONLY_SLUGS = new Set(['job-research', 'deals', 'projects', 'real-estate']);
+// custom-fields: an add-on with no page of its own; its manager sits inside each host module's settings.
+const AGENT_ONLY_SLUGS = new Set(['job-research', 'deals', 'projects', 'real-estate', 'custom-fields']);
 
 /** tool id → declared moduleSlug, from entries AND from the toolkit that contains them. */
 function declaredModules(): Map<string, string> {

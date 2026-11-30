@@ -8,6 +8,7 @@ import { runInBackground } from '../../_shared/background.ts';
 import { foldForSearch, escapeLike } from '../../_shared/searchFold.ts';
 import { guardDuplicateParty } from './_partyDedupe.ts';
 import { noteMatchedTargetIds } from './_noteSearch.ts';
+import { customFieldsForUser } from '../../_shared/custom-fields-surface.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -234,6 +235,7 @@ export async function handleContacts(req: Request): Promise<Response> {
             type: 'crm_contact_created', workspace_id: targetWs, user_id: userId || undefined,
             contact_id: created.id, contact_name: created.name, email: created.email ?? null,
             lead_source: created.lead_source ?? null, lead_status: created.lead_status ?? null,
+            custom_fields: created.custom_fields ?? {},
             title: `New contact: ${created.name}`,
             body: `${created.name}${created.lead_source ? ` (${created.lead_source})` : ''} was added to your CRM.`,
             action_url: `/crm/contacts/${created.id}`,
@@ -459,6 +461,8 @@ export async function handleContacts(req: Request): Promise<Response> {
       }));
       delete (data as { crm_company_contacts?: unknown }).crm_company_contacts;
       (data as { companies?: unknown }).companies = companies;
+      (data as { custom_fields?: unknown }).custom_fields = await customFieldsForUser(
+        supabase, userId, 'contact', contactId, (data as { custom_fields?: unknown }).custom_fields);
 
       return new Response(
         JSON.stringify({ data }),

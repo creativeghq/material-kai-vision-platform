@@ -34,6 +34,7 @@ const TRIGGER_LABELS: Record<string, string> = {
   payment_reversed: 'Payment Reversed',
   quote_approved: 'Quote Approved',
   deal_stage_changed: 'Deal Moved Stage',
+  custom_field_changed: 'Custom Field Changed',
   deal_won: 'Deal Won',
   deal_lost: 'Deal Lost',
   'inbox.message_received': 'Inbox Message',

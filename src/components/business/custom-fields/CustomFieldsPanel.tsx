@@ -142,7 +142,10 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
     (async () => {
       try {
         const [v, p] = await Promise.all([
-          recordCustom ? Promise.resolve(recordCustom) : customFieldsService.loadValues(recordType, recordId),
+          recordCustom
+            ? Promise.resolve(Object.fromEntries(Object.entries(recordCustom).filter(([k]) =>
+              !definitions.some((d) => d.field_key === k && d.access === 'restricted'))))
+            : customFieldsService.loadValues(recordType, recordId),
           definitions.some((d) => d.access === 'restricted') ? customFieldsService.loadPrivateValues(recordType, recordId) : Promise.resolve({}),
         ]);
         if (!alive) return;

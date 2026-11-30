@@ -47,6 +47,8 @@ export const TENANT_TRIGGERS = [
   'order_dispatched', 'quote_requested', 'quote_pdf_generated',
   'moodboard_created', 'moodboard_shared', 'freight_quote_requested',
   'video_generation_completed', 'video_generation_failed',
+  // Stamped by _tg_cf_changed_flow_event (SQL), unrestricted fields only.
+  'custom_field_changed',
 ] as const;
 
 /** Actions a workspace-owned flow may run. Mirrors `tenant_flow_allowed_actions()`. */

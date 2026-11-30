@@ -59,6 +59,7 @@ export const TEMPLATE_SCHEMAS: Record<LiveTemplateEntityType, TemplateSchema> = 
     captureFields: [
       'document_type', 'currency', 'vat_rate', 'payment_terms_days', 'notes', 'doc_language',
       'prices_include_vat', 'branch_code', 'payment_method_code', 'payment_method_info', 'info_box',
+      'custom_fields',
     ],
     captureChildren: [{
       table: 'invoice_items',
@@ -91,7 +92,7 @@ export const TEMPLATE_SCHEMAS: Record<LiveTemplateEntityType, TemplateSchema> = 
       // side can read (#358 PQ-2) — and a stored template payload is untrusted input, so a
       // capture field is also an apply field.
       'name', 'notes', 'custom_request_text', 'currency', 'vat_rate',
-      'deposit_pct', 'cash_discount_pct',
+      'deposit_pct', 'cash_discount_pct', 'custom_fields',
     ],
     captureChildren: [{
       table: 'quote_items',
@@ -120,7 +121,7 @@ export const TEMPLATE_SCHEMAS: Record<LiveTemplateEntityType, TemplateSchema> = 
     moduleSlug: 'projects',
     // `deadline` is captured by nobody on purpose: an absolute date is meaningless when the
     // template is reused next quarter, and a silently stale deadline reads as a real commitment.
-    captureFields: ['name', 'description', 'kind', 'budget_amount', 'budget_currency'],
+    captureFields: ['name', 'description', 'kind', 'budget_amount', 'budget_currency', 'custom_fields'],
     captureChildren: [
       {
         table: 'project_rooms',
@@ -173,7 +174,7 @@ export const TEMPLATE_SCHEMAS: Record<LiveTemplateEntityType, TemplateSchema> = 
     sourceTable: 'orders',
     capability: 'finance.manage',
     moduleSlug: 'sales-finance',
-    captureFields: ['order_type', 'currency', 'notes', 'discount_type', 'discount_value'],
+    captureFields: ['order_type', 'currency', 'notes', 'discount_type', 'discount_value', 'custom_fields'],
     captureChildren: [{
       table: 'order_items',
       fk: 'order_id',
@@ -262,7 +263,7 @@ export const TEMPLATE_SCHEMAS: Record<LiveTemplateEntityType, TemplateSchema> = 
     captureFields: [
       'property_type', 'subtype', 'transaction_type', 'currency', 'country_code',
       'condition', 'energy_class', 'heating_type', 'furnished', 'description_i18n',
-      'features', 'amenities',
+      'features', 'amenities', 'custom_fields',
     ],
     editableFields: [
       { key: 'subtype', label: 'Subtype', kind: 'text' },

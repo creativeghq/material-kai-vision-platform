@@ -108,6 +108,18 @@ suite('custom field vocabulary · TypeScript equals the SQL twins', () => {
     expect(tooMany.error?.message).toMatch(/at most 500/);
   });
 
+  it('the breakdown report and the per-user projection are closed to anonymous callers', async () => {
+    const anon = anonClient();
+    const id = '00000000-0000-0000-0000-000000000000';
+    const breakdown = await anon.rpc('custom_field_breakdown' as never, { p_workspace_id: id, p_record_type: 'quote', p_field_key: 'x' } as never);
+    expect(breakdown.error).not.toBeNull();
+    const forUser = await anon.rpc('custom_fields_for_user' as never, { p_user_id: id, p_record_type: 'contact', p_record_ids: [id] } as never);
+    expect(forUser.error).not.toBeNull();
+    const svcCall = await svc.rpc('custom_fields_for_user' as never, { p_user_id: id, p_record_type: 'contact', p_record_ids: [id] } as never);
+    expect(svcCall.error).toBeNull();
+    expect(svcCall.data).toEqual({});
+  });
+
   it('the surface projection refuses a non-public surface and anonymous callers', async () => {
     const id = '00000000-0000-0000-0000-000000000000';
     const internal = await svc.rpc('custom_fields_for_surface' as never, { p_record_type: 'quote', p_record_id: id, p_surface: 'quote_list_column' } as never);

@@ -152,6 +152,7 @@ interface Props {
   initialDocType?: string;
   /** Pre-fill the invoice notes. */
   initialNotes?: string;
+  initialCustomFields?: Record<string, unknown>;
   initialCategoryId?: string;
   /** Edit this invoice instead of creating one. Allowed until it has a myDATA MARK. */
   editInvoiceId?: string | null;
@@ -289,7 +290,7 @@ function pickFromMeta(meta: any): { color?: string; size?: string } {
   return { color: typeof color === 'string' ? color : '', size: typeof size === 'string' ? size : '' };
 }
 
-export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenChange, onCreated, initialCustomer, initialItems, initialDocType, initialNotes, initialCategoryId, editInvoiceId }) => {
+export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenChange, onCreated, initialCustomer, initialItems, initialDocType, initialNotes, initialCustomFields, initialCategoryId, editInvoiceId }) => {
   const { toast } = useToast();
   /** Out of credits is an offer, not a wall — see CreditTopUpDialog. */
   const [topUpRequest, setTopUpRequest] = useState<CreditTopUpRequest | null>(null);
@@ -1287,6 +1288,10 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
   const allowedIncTypes = useMemo(() => incTypes.filter((t) => mydataIncomeTypeAllowed(documentType, t.code)), [incTypes, documentType]);
 
   const newCustomFields = useCreateFormCustomFields('invoice');
+  const cfPrefillKey = JSON.stringify(initialCustomFields ?? null);
+  const applyCfPrefill = useRef(newCustomFields.prefill);
+  applyCfPrefill.current = newCustomFields.prefill;
+  useEffect(() => { if (open && !editInvoiceId) applyCfPrefill.current(JSON.parse(cfPrefillKey)); }, [open, editInvoiceId, cfPrefillKey]);
   const handleSave = async (draftOnly = false) => {
     const issuing = !draftOnly;
     const missingCf = editInvoiceId ? [] : newCustomFields.missing();

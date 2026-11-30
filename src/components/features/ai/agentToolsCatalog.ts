@@ -432,6 +432,16 @@ const KAI_TOOLS: AgentToolEntry[] = [
     ],
   },
   {
+    id: 'manage_custom_fields', name: 'Custom Fields', category: 'Custom Fields',
+    moduleSlug: 'custom-fields',
+    desc: 'Your own fields on leads, contacts, companies, deals, quotes, invoices, orders, projects, employees and properties: read or set them, find records by them, see who changed what, and add new fields.',
+    examples: [
+      'Set the customer tier of Papadopoulos SA to Gold',
+      'Which quotes have the installation type set to Outdoor?',
+      'Add a dropdown "Lead Temperature" with Hot, Warm and Cold to leads',
+    ],
+  },
+  {
     id: 'describe_signal', name: 'Describe a Signal', category: 'Signals',
     moduleSlug: 'signals-described',
     desc: 'Create a signal from a plain-language description: drafts the rules, tests them on the last 30 days, shows the credit cost, then saves on your say-so.',
@@ -2580,6 +2590,39 @@ export const TOOLKITS: ToolkitDefinition[] = [
     ],
   },
   {
+    id: 'custom-fields',
+    name: 'Custom Fields',
+    description: 'Read, set and search your own fields on any record, see their change history, and add new fields from chat.',
+    icon: 'ListChecks',
+    moduleSlug: 'custom-fields',
+    capability: 'crm.view',
+    tool_ids: ['manage_custom_fields'],
+    quick_starts: [
+      {
+        label: 'My Fields', description: 'Every custom field in this workspace', icon: 'ListChecks',
+        prompt: 'List the custom fields in this workspace.',
+        done: 'Here are your custom fields.',
+        run: { tool: 'manage_custom_fields', fixedArgs: { action: 'list_fields' } },
+      },
+      {
+        label: 'Find by a field', description: 'Records with a given value', icon: 'Search',
+        prompt: 'Find records by one of my custom fields.',
+        promptTemplate: 'Find the records where {{criteria}}. Use my custom fields.',
+        form: [
+          { key: 'criteria', label: 'What to find', kind: 'text', required: true, placeholder: 'contacts whose Customer Tier is Gold' },
+        ],
+      },
+      {
+        label: 'Add a field', description: 'A new field on a record type', icon: 'Plus',
+        prompt: 'Add a new custom field for me.',
+        promptTemplate: 'Add a custom field: {{field}}. Confirm the record type, field type and options with me first.',
+        form: [
+          { key: 'field', label: 'Field', kind: 'text', required: true, placeholder: 'a dropdown "Lead Temperature" with Hot, Warm, Cold on leads' },
+        ],
+      },
+    ],
+  },
+  {
     // Employee self-service counterpart of the `hr` toolkit below. NOT adminOnly — this is for the
     // hr.self persona (an invited employee with no hr.view/hr.manage). Every action is hard-scoped
     // server-side to the caller's own hr_employees row, so it can never read a colleague.
@@ -4384,6 +4427,7 @@ export const TOOLKIT_HUB: Record<string, HubId> = {
   'website-embed': 'marketing',
   // Sales
   quotes: 'sales', 'knowledge-graph': 'sales', b2b: 'sales', crm: 'sales', appointments: 'sales',
+  'custom-fields': 'sales',
   'real-estate': 'sales', sourcing: 'sales', calculators: 'sales',
   // Web Research sits beside B2B rather than under Marketing: the questions it answers here are
   // sourcing and competitor ones — who makes this, who already represents it in our market — and
