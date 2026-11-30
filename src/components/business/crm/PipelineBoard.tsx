@@ -38,6 +38,7 @@ import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Label } from '@/components/core/ui/label';
 import { Badge } from '@/components/core/ui/badge';
+import { LostReasonDialog } from './LostReasonDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
@@ -509,38 +510,13 @@ const DealCard: React.FC<{
       </div>
       {deal.expected_close_date && <div className="mt-1.5 text-[10px] text-muted-foreground">Close ~ {formatDate(deal.expected_close_date)}</div>}
       {losing && (
-        <LostDialog
+        <LostReasonDialog
+          subject="deal"
           onClose={() => setLosing(false)}
           onConfirm={(reason) => { setLosing(false); void guard(() => dealsService.markLost(deal.id, reason)); }}
         />
       )}
     </div>
-  );
-};
-
-/** Why a deal was lost is the only thing a lost deal is worth reading later, and the board
- *  rendered `lost_reason` from the first day while nothing ever wrote it. */
-const LostDialog: React.FC<{ onClose: () => void; onConfirm: (reason: string | null) => void }> = ({ onClose, onConfirm }) => {
-  const [reason, setReason] = useState('');
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader><DialogTitle>Mark this deal lost</DialogTitle></DialogHeader>
-        <div>
-          <Label className="text-xs" htmlFor="lost-reason">Reason</Label>
-          <Input
-            id="lost-reason" value={reason} autoFocus
-            onChange={(e) => setReason(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') onConfirm(reason.trim() || null); }}
-            placeholder="Price, timing, went elsewhere…"
-          />
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => onConfirm(reason.trim() || null)}>Mark lost</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 };
 

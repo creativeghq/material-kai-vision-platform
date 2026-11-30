@@ -25,6 +25,7 @@ import { crmLeadsService, type Lead } from '@/services/crmLeadsService';
 import { LeadFormFields, EMPTY_LEAD_FORM, formToLeadInput, type LeadFormState } from './LeadFormFields';
 import { LeadsBoard } from './LeadsBoard';
 import { ConvertLeadDialog } from './ConvertLeadDialog';
+import { LostReasonDialog } from '@/components/business/crm/LostReasonDialog';
 
 type StatusFilter = 'open' | 'all' | LeadStatus;
 
@@ -45,6 +46,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   const [form, setForm] = useState<LeadFormState>(EMPTY_LEAD_FORM);
   const [saving, setSaving] = useState(false);
   const [converting, setConverting] = useState<Lead | null>(null);
+  const [losing, setLosing] = useState<Lead | null>(null);
 
   const load = useCallback(async () => {
     if (!workspaceId) { setLeads([]); setLoading(false); return; }
@@ -118,13 +120,14 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
     }
   };
 
-  const move = async (lead: Lead, to: LeadStatus) => {
+  const move = async (lead: Lead, to: LeadStatus, lostReason?: string | null) => {
     if (to === 'converted') { setConverting(lead); return; }
     if (lead.status === 'converted') return;
+    if (to === 'lost' && lostReason === undefined) { setLosing(lead); return; }
     const previous = leads;
-    setLeads((rows) => rows.map((r) => (r.id === lead.id ? { ...r, status: to } : r)));
+    setLeads((rows) => rows.map((r) => (r.id === lead.id ? { ...r, status: to, lost_reason: to === 'lost' ? lostReason ?? null : null } : r)));
     try {
-      await crmLeadsService.setStatus(lead.id, to);
+      await crmLeadsService.setStatus(lead.id, to, lostReason);
     } catch (e) {
       setLeads(previous);
       toast({ title: 'Could not move the lead', description: (e as Error).message, variant: 'destructive' });
@@ -244,6 +247,13 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
       </Dialog>
 
       <ConvertLeadDialog lead={converting} onClose={() => { setConverting(null); void load(); }} />
+      {losing && (
+        <LostReasonDialog
+          subject="lead"
+          onClose={() => setLosing(null)}
+          onConfirm={(reason) => { const l = losing; setLosing(null); void move(l, 'lost', reason); }}
+        />
+      )}
     </Card>
   );
 };

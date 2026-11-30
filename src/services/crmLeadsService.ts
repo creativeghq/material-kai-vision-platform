@@ -147,10 +147,10 @@ export const crmLeadsService = {
     return (data as Lead | null) ?? null;
   },
 
-  async setStatus(leadId: string, status: Exclude<LeadStatus, 'converted'>): Promise<void> {
+  async setStatus(leadId: string, status: Exclude<LeadStatus, 'converted'>, lostReason?: string | null): Promise<void> {
     const { error } = await supabase
       .from('crm_leads')
-      .update(status === 'lost' ? { status } : { status, lost_reason: null })
+      .update(status === 'lost' ? { status, lost_reason: lostReason?.trim() || null } : { status, lost_reason: null })
       .eq('id', leadId)
       .is('converted_at', null);
     if (error) throw error;

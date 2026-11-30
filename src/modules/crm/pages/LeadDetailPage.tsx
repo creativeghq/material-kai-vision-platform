@@ -26,6 +26,7 @@ import {
   EDITABLE_LEAD_STATUSES, LeadFormFields, formToLeadInput, leadToForm, type EditableLeadStatus, type LeadFormState,
 } from '../components/LeadFormFields';
 import { ConvertLeadDialog } from '../components/ConvertLeadDialog';
+import { LostReasonDialog } from '@/components/business/crm/LostReasonDialog';
 import { CrmRecordActivity } from '@/components/business/crm/CrmRecordActivity';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
@@ -45,6 +46,7 @@ export const LeadDetailPage: React.FC = () => {
   const [picking, setPicking] = useState(false);
   const [linkable, setLinkable] = useState<LeadQuote[] | null>(null);
   const [pickSearch, setPickSearch] = useState('');
+  const [losing, setLosing] = useState<'mark' | 'edit' | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -202,6 +204,21 @@ export const LeadDetailPage: React.FC = () => {
           </Dialog>
 
           <ConvertLeadDialog lead={converting} onClose={() => { setConverting(null); void load(); }} />
+
+          {losing && (
+            <LostReasonDialog
+              subject="lead"
+              initialReason={losing === 'edit' ? lead.lost_reason : undefined}
+              onClose={() => setLosing(null)}
+              onConfirm={(reason) => {
+                setLosing(null);
+                void run(async () => {
+                  await crmLeadsService.setStatus(lead.id, 'lost', reason);
+                  toast({ title: losing === 'edit' ? 'Lost reason saved' : 'Lead marked lost' });
+                }, 'Could not mark the lead lost');
+              }}
+            />
+          )}
         </>
       }
       left={
@@ -254,7 +271,9 @@ export const LeadDetailPage: React.FC = () => {
                   <Select
                     value={lead.status}
                     disabled={busy}
-                    onValueChange={(v) => void run(() => crmLeadsService.setStatus(lead.id, v as EditableLeadStatus), 'Could not change status')}
+                    onValueChange={(v) => (v === 'lost'
+                      ? setLosing('mark')
+                      : void run(() => crmLeadsService.setStatus(lead.id, v as EditableLeadStatus), 'Could not change status'))}
                   >
                     <SelectTrigger className="mt-1 h-8"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -263,7 +282,16 @@ export const LeadDetailPage: React.FC = () => {
                   </Select>
                 )}
               </HubProperty>
-              {lead.status === 'lost' && <HubProperty label="Lost Reason">{lead.lost_reason}</HubProperty>}
+              {lead.status === 'lost' && (
+                <HubProperty label="Lost Reason">
+                  <span className="inline-flex items-center gap-2">
+                    {lead.lost_reason ?? <span className="text-muted-foreground">—</span>}
+                    <button type="button" className="text-xs text-primary hover:underline" disabled={busy} onClick={() => setLosing('edit')}>
+                      {lead.lost_reason ? 'Change' : 'Add reason'}
+                    </button>
+                  </span>
+                </HubProperty>
+              )}
               <HubProperty label="Email">{lead.email}</HubProperty>
               <HubProperty label="Phone">{lead.phone}</HubProperty>
               <HubProperty label="Company">{lead.company_name}</HubProperty>
