@@ -79,6 +79,7 @@ export interface SceneIntent {
   room_id?: string | null;
   fronts?: FrontsState;
   sun_hour?: number;
+  night?: boolean;
   style?: string;
   style_reference_url?: string;
   save?: boolean;
@@ -88,8 +89,9 @@ export interface SceneIntent {
 
 const INTENT_FRESH_MS = 120_000;
 const TOUR_STOP_MS = 4000;
-const LIGHT_PRESETS: Array<{ label: string; hour: number | null }> = [
+const LIGHT_PRESETS: Array<{ label: string; hour: number | null; night?: true }> = [
   { label: 'Studio', hour: null }, { label: 'Morning', hour: 8 }, { label: 'Midday', hour: 13 }, { label: 'Golden Hour', hour: 19 },
+  { label: 'Night', hour: null, night: true },
 ];
 const PHOTO_LIMIT_MS = 600_000;
 
@@ -200,6 +202,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [drawingsSet, setDrawingsSet] = useState<'drawings' | 'assembly'>('drawings');
   const [recording, setRecording] = useState<{ auto: boolean } | null>(null);
   const [sunHour, setSunHour] = useState<number | null>(null);
+  const [night, setNight] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeRenderId, setActiveRenderId] = useState<string | null>(null);
   const [showRender, setShowRender] = useState(false);
@@ -883,7 +886,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     if (!intent || !data || handledIntent.current === intent.nonce) return;
     handledIntent.current = intent.nonce;
     if (intent.fronts) setFronts(intent.fronts);
-    if (intent.sun_hour != null) setSunHour(Math.min(20, Math.max(6, intent.sun_hour)));
+    if (intent.sun_hour != null) { setNight(false); setSunHour(Math.min(20, Math.max(6, intent.sun_hour))); }
+    if (intent.night) setNight(true);
     const fresh = Date.now() - intent.nonce < INTENT_FRESH_MS;
     if (intent.mode === 'drawings') { setDrawingsSet(intent.set === 'assembly' ? 'assembly' : 'drawings'); setDrawingsAutoSave(!!intent.save && fresh); setDrawingsOpen(true); return; }
     if (intent.mode === 'record_walkthrough') { setRecording({ auto: fresh }); return; }
@@ -1226,8 +1230,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <div className="space-y-1">
           <div className="flex items-center justify-between">
             <Label htmlFor="scene-sun" className="text-xs">Time of Day</Label>
-            <button type="button" className="text-[11px] text-muted-foreground hover:text-foreground" onClick={() => setSunHour(null)}>
-              {sunHour == null ? 'Studio light' : `${String(Math.floor(sunHour)).padStart(2, '0')}:${sunHour % 1 ? '30' : '00'} · reset`}
+            <button type="button" className="text-[11px] text-muted-foreground hover:text-foreground" onClick={() => { setNight(false); setSunHour(null); }}>
+              {night ? 'Night · reset' : sunHour == null ? 'Studio light' : `${String(Math.floor(sunHour)).padStart(2, '0')}:${sunHour % 1 ? '30' : '00'} · reset`}
             </button>
           </div>
           <input
@@ -1237,7 +1241,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
             max={20}
             step={0.5}
             value={sunHour ?? 13}
-            onChange={(e) => setSunHour(Number(e.target.value))}
+            onChange={(e) => { setNight(false); setSunHour(Number(e.target.value)); }}
             className="w-full accent-primary"
           />
         </div>
@@ -1464,8 +1468,9 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 modelUrls={modelUrls}
                 frontsOpen={FRONTS_OPEN[fronts]}
                 sunHour={sunHour}
+                night={night}
                 cabinetHardware={scene.cabinet_hardware}
-                lightmap={lightCurrent && !photo ? lightmap : null}
+                lightmap={lightCurrent && !photo && !night ? lightmap : null}
                 walkRoomId={walkRoomId}
                 onWalkEnd={() => setWalkRoomId(undefined)}
                 labels={labels && !clean && !walking && !photo ? roomLabels : null}
@@ -1596,7 +1601,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           <div className="flex items-center gap-1 overflow-x-auto rounded-md border border-hairline bg-card p-1">
             <span className="shrink-0 px-2 text-[11px] font-semibold text-muted-foreground">Light</span>
             {LIGHT_PRESETS.map((p) => (
-              <Button key={p.label} size="sm" variant={sunHour === p.hour ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setSunHour(p.hour)}>{p.label}</Button>
+              <Button key={p.label} size="sm" variant={(p.night ? night : !night && sunHour === p.hour) ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => { setNight(!!p.night); setSunHour(p.hour); }}>{p.label}</Button>
             ))}
             <span className="mx-1 h-5 w-px shrink-0 bg-hairline" />
             <Button size="sm" variant={touring ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" disabled={walking} onClick={() => setTouring((t) => !t)}>{touring ? 'Stop tour' : 'Play tour'}</Button>

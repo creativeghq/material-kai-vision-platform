@@ -104,7 +104,7 @@ export const createManageScenesTool = (
   onChunk?: (chunk: any) => void,
   uploads: string[] = [],
 ) => tool(
-  async ({ action, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page }) => {
+  async ({ action, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -162,7 +162,7 @@ export const createManageScenesTool = (
         if (!hit) return JSON.stringify({ success: false, error: `No space called "${room}" in this 3D room.`, spaces: list.map((r) => r.name) });
         roomId = hit.id;
       }
-      const intent = { mode: mode ?? 'view', object_id: target?.id ?? null, room_id: roomId, ...(fronts ? { fronts } : {}), ...(sun_hour != null ? { sun_hour } : {}), nonce: Date.now() };
+      const intent = { mode: mode ?? 'view', object_id: target?.id ?? null, room_id: roomId, ...(fronts ? { fronts } : {}), ...(sun_hour != null ? { sun_hour } : {}), ...(night ? { night: true } : {}), nonce: Date.now() };
       onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent }, timestamp: Date.now() });
       const next = mode === 'make_3d'
         ? `${target?.label ?? 'The object'} is selected in the room; the user presses "Make 3D (10 credits)" to confirm.`
@@ -680,6 +680,7 @@ export const createManageScenesTool = (
       line: z.string().max(200).optional().describe('price_line: the ready-made cabinet line, by name (e.g. Trend Line).'),
       series: z.string().max(120).optional().describe('price_line: the front series of that line (e.g. BONO).'),
       sun_hour: z.number().min(6).max(20).optional().describe('open: light the room by the sun at this hour of the day (6 to 20).'),
+      night: z.boolean().optional().describe('open: show the room at night, lit by its own lamps and pendants (and a ceiling light in every space without one).'),
       style: z.string().max(200).optional().describe('render: the style, by name (e.g. Japandi) or in a few words.'),
       style_reference_url: z.string().url().optional().describe('render: an image whose look the render follows, instead of a style name.'),
       drawing: z.string().max(200).optional().describe('create: a project drawing (number, title or revision id) to read instead of image_url.'),

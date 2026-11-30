@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import {
   CanvasTexture, CatmullRomCurve3, DoubleSide, LatheGeometry, PlaneGeometry, SRGBColorSpace, TubeGeometry, Vector2, Vector3, type BufferGeometry,
 } from 'three';
@@ -127,12 +127,21 @@ const Turned: React.FC<{ pts: Array<[number, number]>; common: Common; y?: numbe
   return <mesh {...common} geometry={g} position={[0, y, 0]}>{children}</mesh>;
 };
 
+/** Night: every lamp and pendant is switched on and lights the room. */
+export const NightContext = createContext(false);
+export const FITTING_GLOW = '#ffb978';
+
+const Glow: React.FC<{ y: number; intensity: number }> = ({ y, intensity }) => (
+  useContext(NightContext) ? <pointLight position={[0, y, 0]} color={FITTING_GLOW} intensity={intensity} distance={6} decay={2} /> : null
+);
+
 const Bulb: React.FC<{ y: number; r: number; common: Common }> = ({ y, r, common }) => (
   <mesh position={[0, y, 0]} userData={common.userData}><sphereGeometry args={[r, 20, 14]} /><meshStandardMaterial color="#fff3dc" emissive="#ffd59a" emissiveIntensity={5} /></mesh>
 );
 
 /** A floor lamp when tall, a table lamp when not. */
 export const Lamp: React.FC<{ w: number; h: number; baseHex?: string | null; shadeHex?: string | null; wireframe: boolean; common: Common }> = ({ w, h, baseHex, shadeHex, wireframe, common }) => {
+  const night = useContext(NightContext);
   const floor = h > 0.9;
   const shadeH = floor ? Math.min(0.32, h * 0.22) : h * 0.45;
   const r = w / 2; const stem = h - shadeH;
@@ -148,9 +157,10 @@ export const Lamp: React.FC<{ w: number; h: number; baseHex?: string | null; sha
         <Turned pts={[[0, 0], [r * 0.42, 0], [r * 0.5, stem * 0.12], [r * 0.62, stem * 0.42], [r * 0.46, stem * 0.72], [r * 0.16, stem * 0.9], [r * 0.12, stem]]} common={common}>{base}</Turned>
       )}
       <Turned pts={[[r, 0], [r * 0.8, shadeH]]} common={common} y={stem}>
-        <meshStandardMaterial color={shadeHex ?? '#f3e9d8'} roughness={0.95} emissive="#ffcf8f" emissiveIntensity={0.35} side={DoubleSide} wireframe={wireframe} />
+        <meshStandardMaterial color={shadeHex ?? '#f3e9d8'} roughness={0.95} emissive="#ffcf8f" emissiveIntensity={night ? 1.4 : 0.35} side={DoubleSide} wireframe={wireframe} />
       </Turned>
       <Bulb y={stem + shadeH * 0.45} r={Math.min(0.03, r * 0.3)} common={common} />
+      {!wireframe && <Glow y={stem + shadeH * 0.45} intensity={floor ? 3 : 2} />}
     </group>
   );
 };
@@ -165,6 +175,7 @@ export const Pendant: React.FC<{ w: number; h: number; hex: string; wireframe: b
         <meshStandardMaterial color={hex} roughness={0.5} side={DoubleSide} wireframe={wireframe} />
       </Turned>
       <Bulb y={shade * 0.35} r={Math.min(0.045, r * 0.3)} common={common} />
+      {!wireframe && <Glow y={shade * 0.2} intensity={5} />}
     </group>
   );
 };

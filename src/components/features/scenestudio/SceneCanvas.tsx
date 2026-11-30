@@ -14,6 +14,7 @@ import { litRoomAt, type LitRoom } from '@/lib/scene/roomLight';
 import { PhotoMode } from '@/components/features/scenestudio/PhotoMode';
 import { bakeLight, isBaked, loadLightMap, showBakedLight, surfaceCharts, atlasOf, type Bake } from '@/components/features/scenestudio/bakedLight';
 import { AssetContext } from '@/components/features/scenestudio/assetContext';
+import { FITTING_GLOW, NightContext } from '@/components/features/scenestudio/fixtures';
 import { MeshModel } from '@/components/features/scenestudio/meshModel';
 import { BAKED_SURFACES as BAKED_KINDS } from '@/components/features/scenestudio/bakedLight';
 import { CabinetViewContext } from '@/components/features/scenestudio/cabinetMesh';
@@ -94,6 +95,8 @@ interface Props {
   cabinetHardware?: string | null;
   /** Time of day for the sun, 6–20; null keeps the studio light. */
   sunHour?: number | null;
+  /** Dark outside; the lamps, pendants and a ceiling light in every room without one are on. */
+  night?: boolean;
   /** Read-only playback (the client walkthrough): camera, wall height and unit rise are read from this ref every frame. */
   script?: React.MutableRefObject<ScriptFrame | null>;
   /** How many furniture models are still loading; a failed one counts as done. */
@@ -742,7 +745,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     rooms, walls, openings, surfaces, finishes = [], objects, products, defaultWallHeightMm, viewCamera, tool, wireframe, selectedId,
     onSelect, onMoveObject, onRemoveObject, onPaint, onFocusRoom, modelUrls = {}, walkRoomId, onWalkEnd,
     paintScope = 'wall', splashBand = { fromMm: 900, toMm: 1500 }, photo = false, onPhotoProgress,
-    frontsOpen = 0, cabinetHardware, sunHour = null, script, onAssets, adaptive = false, lightmap = null, labels = null, autoRotate = false,
+    frontsOpen = 0, cabinetHardware, sunHour = null, script, onAssets, adaptive = false, lightmap = null, labels = null, autoRotate = false, night = false,
   } = props;
   const loading = useRef(new Set<string>());
   const reportAssets = useRef(onAssets);
@@ -896,7 +899,12 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
   const litRooms = useMemo<LitRoom[]>(() => rooms.filter((r) => r.outline.length > 2).map((r) => ({
     id: r.id, outline: r.outline.map(([x, y]) => toScene(x, y, frame)), centre: toScene(...polygonCentroid(r.outline), frame), height: (r.height_mm ?? defaultWallHeightMm) / 1000,
   })), [rooms, frame, defaultWallHeightMm]);
-  const lightVersion = useMemo(() => ({ surfaces, finishes, objects, products, sunHour }), [surfaces, finishes, objects, products, sunHour]);
+  const lightVersion = useMemo(() => ({ surfaces, finishes, objects, products, sunHour, night }), [surfaces, finishes, objects, products, sunHour, night]);
+  const ceilingLights = useMemo(() => {
+    if (!night) return [];
+    const fitted = new Set(objects.filter((o) => !o.removed_at && (o.kind === 'lamp' || o.kind === 'pendant')).map((o) => o.room_id));
+    return litRooms.filter((r) => !fitted.has(r.id));
+  }, [night, objects, litRooms]);
   const lightReady = useCallback(() => !!drawn.current?.visible && (wallsGroup.current?.scale.y ?? 0) > 0.99, []);
 
   const roomOfPoint = (xMm: number, yMm: number) => rooms.find((r) => pointInPolygon(xMm, yMm, r.outline))?.id ?? null;
@@ -911,11 +919,14 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       onPointerMissed={() => onSelect(null)}
       style={{ touchAction: 'none' }}
     >
-      <color attach="background" args={['#e9e6e1']} />
+      <color attach="background" args={[night ? '#141821' : '#e9e6e1']} />
       {adaptive && loaded && !photo && <PerformanceMonitor onChange={({ factor }) => setDpr(Math.round((MIN_DPR + (sharp - MIN_DPR) * factor) * 4) / 4)} factor={1} flipflops={4} onFallback={() => setDpr(Math.min(1, sharp))} />}
       {lightmap && !photo && !wireframe && <BakedLight lightmap={lightmap} ready={lightReady} rooms={litRooms} />}
-      <RoomLighting span={span} sunHour={sunHour} rooms={litRooms} version={lightVersion} solid={lightReady} lit={lit} loaded={loaded} />
-      {!wireframe && windowLights.map(({ id, ...l }) => <WindowLight key={id} {...l} />)}
+      <RoomLighting span={span} sunHour={sunHour} night={night} rooms={litRooms} version={lightVersion} solid={lightReady} lit={lit} loaded={loaded} />
+      {!wireframe && !night && windowLights.map(({ id, ...l }) => <WindowLight key={id} {...l} />)}
+      {!wireframe && ceilingLights.map((r) => (
+        <pointLight key={`ceiling-${r.id}`} position={[r.centre[0], r.height - 0.25, r.centre[1]]} color={FITTING_GLOW} intensity={6} distance={7} decay={2} />
+      ))}
       {photo && !wireframe && <PhotoMode ceilingHeight={defaultWallHeightMm / 1000} onProgress={(n, settled, preparing) => onPhotoProgress?.(n, settled, preparing)} />}
       <AssetContext.Provider value={track}>
       <group ref={drawn}>
@@ -1028,7 +1039,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         return wall ? <OpeningMesh key={o.id} wall={wall} opening={o} frame={frame} wireframe={wireframe} /> : null;
       })}
       </group>
-      <CabinetViewContext.Provider value={cabinetView}>
+      <NightContext.Provider value={night}><CabinetViewContext.Provider value={cabinetView}>
       <group ref={objectsGroup}>
       {objects.filter((o) => !o.removed_at).map((o) => (
         <ObjectMesh
@@ -1054,7 +1065,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         />
       ))}
       </group>
-      </CabinetViewContext.Provider>
+      </CabinetViewContext.Provider></NightContext.Provider>
       </group>
       </AssetContext.Provider>
       {script && <ScriptDriver script={script} walls={wallsGroup} objects={objectsGroup} />}

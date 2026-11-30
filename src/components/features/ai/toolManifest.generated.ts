@@ -1699,6 +1699,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'line', type: 'string', optional: true, description: 'price_line: the ready-made cabinet line, by name (e.g. Trend Line).' },
       { name: 'series', type: 'string', optional: true, description: 'price_line: the front series of that line (e.g. BONO).' },
       { name: 'sun_hour', type: 'number', optional: true, description: 'open: light the room by the sun at this hour of the day (6 to 20).' },
+      { name: 'night', type: 'boolean', optional: true, description: 'open: show the room at night, lit by its own lamps and pendants (and a ceiling light in every space without one).' },
       { name: 'style', type: 'string', optional: true, description: 'render: the style, by name (e.g. Japandi) or in a few words.' },
       { name: 'style_reference_url', type: 'string', optional: true, description: 'render: an image whose look the render follows, instead of a style name.' },
       { name: 'drawing', type: 'string', optional: true, description: 'create: a project drawing (number, title or revision id) to read instead of image_url.' },

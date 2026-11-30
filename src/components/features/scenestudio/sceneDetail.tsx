@@ -24,7 +24,7 @@ const INTERIOR_ENV = '/env/interior.hdr';
 const OUTDOOR = '/env/garden.webp';
 
 /** The view through the windows, shown only from inside the home. */
-const Outdoors: React.FC<{ span: number }> = ({ span }) => {
+const Outdoors: React.FC<{ span: number; night: boolean }> = ({ span, night }) => {
   const ref = useRef<Group>(null);
   const ground = useRef<Mesh>(null);
   const { scene } = useThree();
@@ -51,11 +51,11 @@ const Outdoors: React.FC<{ span: number }> = ({ span }) => {
     <group ref={ref} visible={false} userData={{ outdoors: true }}>
       <mesh userData={{ helper: true, outdoors: true }} raycast={() => null} position={[0, 1.5, 0]}>
         <sphereGeometry args={[60, 48, 24]} />
-        <meshBasicMaterial map={map} side={BackSide} depthWrite={false} fog={false} />
+        <meshBasicMaterial map={map} color={night ? '#1f2636' : '#ffffff'} side={BackSide} depthWrite={false} fog={false} />
       </mesh>
       <mesh ref={ground} userData={{ helper: true, ground: true }} raycast={() => null} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[1, 1]} />
-        <meshStandardMaterial color="#8f8678" roughness={0.9} />
+        <meshStandardMaterial color={night ? '#2a2c30' : '#8f8678'} roughness={0.9} />
       </mesh>
     </group>
   );
@@ -69,7 +69,7 @@ function showWindowsOf(scene: Object3D, room: string | null) {
 }
 
 /** Lights the room the camera stands in with what that room itself looks like, so the floor warms the walls and the window side stays brighter. */
-function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, lit?: React.MutableRefObject<boolean>, loaded = false) {
+function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, lit?: React.MutableRefObject<boolean>, loaded = false, night = false) {
   const { gl, scene, camera } = useThree();
   const base = useRef<Texture | null>(null);
   const own = useRef(new Set<Texture>());
@@ -197,21 +197,22 @@ function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, 
     }
     const probe = room ? probes.current.get(room.id) : null;
     scene.environment = probe?.texture ?? base.current;
-    scene.environmentIntensity = probe ? ROOM_LIGHT : BASE_LIGHT;
+    scene.environmentIntensity = (probe ? ROOM_LIGHT : BASE_LIGHT) * (night ? NIGHT_ENV : 1);
   });
 }
 
 const BASE_LIGHT = 0.75;
 const ROOM_LIGHT = 0.95;
+const NIGHT_ENV = 0.12;
 
-export const RoomLighting: React.FC<{ span: number; sunHour?: number | null; rooms: LitRoom[]; version: unknown; solid(): boolean; lit?: React.MutableRefObject<boolean>; loaded?: boolean }> = ({ span, sunHour, rooms, version, solid, lit, loaded }) => {
-  useRoomLight(rooms, version, solid, lit, loaded);
+export const RoomLighting: React.FC<{ span: number; sunHour?: number | null; night?: boolean; rooms: LitRoom[]; version: unknown; solid(): boolean; lit?: React.MutableRefObject<boolean>; loaded?: boolean }> = ({ span, sunHour, night = false, rooms, version, solid, lit, loaded }) => {
+  useRoomLight(rooms, version, solid, lit, loaded, night);
   const s = Math.max(span, 4);
-  const sun = sunHour == null ? null : sunAt(sunHour, span);
+  const sun = night ? { position: [-s * 0.5, s * 1.4, s * 0.6] as [number, number, number], colour: '#a9bdf0', intensity: 0.1, sky: 0.12 } : sunHour == null ? null : sunAt(sunHour, span);
   return (
     <>
-      <Outdoors span={span} />
-      <hemisphereLight args={['#fff7ec', '#bfae97', (sun?.sky ?? 0.35) * 0.4]} />
+      <Outdoors span={span} night={night} />
+      <hemisphereLight args={night ? ['#5a6b94', '#1b1712', 0.05] : ['#fff7ec', '#bfae97', (sun?.sky ?? 0.35) * 0.4]} />
       <directionalLight
         position={sun?.position ?? [s * 0.55, s * 1.1, s * 0.35]}
         intensity={(sun?.intensity ?? 1.7) * 1.4}
