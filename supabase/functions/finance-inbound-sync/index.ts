@@ -49,7 +49,8 @@ const SELF_TRANSMITTED_EXPENSE_FAMILIES = new Set(['13', '14', '16', '17']);
 const MAX_PAGES = 40;
 
 /** How far back each nightly run re-reads received documents for late cancellations. */
-const CANCELLATION_RECHECK_DAYS = 30;
+/** A cancellation can come months late, so the recheck covers every year still open to correction. */
+const recheckFrom = (now: Date) => `${now.getUTCFullYear() - 1}-01-01`;
 
 interface DocFetch {
   ok: boolean;
@@ -455,21 +456,52 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
 
     // A cancellation lands on the ORIGINAL document's record, whose MARK is already behind the
     // watermark, so the watermark pull never sees it. Re-read a trailing window by issue date.
-    let recheck: { days: number; found: number; cancellations_recorded: number } | { error: string } | null = null;
-    if (cronOk && !dated) {
-      const to = new Date();
-      const from = new Date(to.getTime());
-      from.setUTCDate(from.getUTCDate() - CANCELLATION_RECHECK_DAYS);
+    type Recheck = { from: string; found: number; cancellations_recorded: number; truncated?: boolean } | { error: string };
+    let recheck: Recheck | null = null;
+    let transmittedRecheck: Recheck | null = null;
+    const now = new Date();
+    const from = recheckFrom(now);
+    const recheckParams = () => {
       const params = new URLSearchParams({ mark: '0' });
-      params.set('dateFrom', toAadeDate(from.toISOString().slice(0, 10))!);
-      params.set('dateTo', toAadeDate(to.toISOString().slice(0, 10))!);
-      const r = await fetchAllDocPages(baseUrl, 'RequestDocs', c, params);
+      params.set('dateFrom', toAadeDate(from)!);
+      params.set('dateTo', toAadeDate(now.toISOString().slice(0, 10))!);
+      return params;
+    };
+    // Updates documents we already hold and inserts nothing: the window reaches years we never
+    // imported, and pulling those in would fill the intake queue with history nobody ordered.
+    const recordCancellations = async (blocks: string[], source: 'mydata' | 'mydata_self') => {
+      let n = 0;
+      for (const b of blocks) {
+        const mark = pickTag(b, 'mark');
+        const cancelledBy = pickTag(b, 'cancelledByMark');
+        if (!mark || !cancelledBy) continue;
+        const { data: upd, error: cErr } = await supabase
+          .from('inbound_documents')
+          .update({ cancelled_by_mark: cancelledBy })
+          .eq('workspace_id', workspaceId).eq('source', source).eq('mark', mark)
+          .is('cancelled_by_mark', null)
+          .select('id');
+        if (cErr) console.error('[inbound-sync] cancellation update failed', source, mark, cErr.message);
+        else n += (upd ?? []).length;
+      }
+      return n;
+    };
+    if (cronOk && !dated) {
+      const r = await fetchAllDocPages(baseUrl, 'RequestDocs', c, recheckParams());
       if (!r.ok) {
         console.error('[inbound-sync] cancellation recheck failed', workspaceId, r.error);
         recheck = { error: r.error ?? 'RequestDocs recheck failed' };
       } else {
-        const res = await ingest(r.blocks, 'mydata', watermark);
-        recheck = { days: CANCELLATION_RECHECK_DAYS, found: res.found, cancellations_recorded: res.cancellationsRecorded };
+        const n = await recordCancellations(r.blocks, 'mydata');
+        recheck = { from, found: r.blocks.length, cancellations_recorded: n, ...(r.capped ? { truncated: true } : {}) };
+      }
+      const t = await fetchAllDocPages(baseUrl, 'RequestTransmittedDocs', c, recheckParams());
+      if (!t.ok) {
+        console.error('[inbound-sync] transmitted cancellation recheck failed', workspaceId, t.error);
+        transmittedRecheck = { error: t.error ?? 'RequestTransmittedDocs recheck failed' };
+      } else {
+        const n = await recordCancellations(t.blocks, 'mydata_self');
+        transmittedRecheck = { from, found: t.blocks.length, cancellations_recorded: n, ...(t.capped ? { truncated: true } : {}) };
       }
     }
 
@@ -746,6 +778,7 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
         : { error: transmitted.error ?? 'RequestTransmittedDocs failed' },
       cancellations_recorded: receivedResult.cancellationsRecorded + (transmittedResult?.cancellationsRecorded ?? 0),
       ...(recheck ? { cancellation_recheck: recheck } : {}),
+      ...(transmittedRecheck ? { transmitted_cancellation_recheck: transmittedRecheck } : {}),
       auto_billed: autoBilled,
       // Reported separately because they are different claims: `aade` is the issuer's own
       // statement and needs nobody, `suggested` is ours and is waiting on an operator. One
