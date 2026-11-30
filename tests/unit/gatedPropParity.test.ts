@@ -14,6 +14,10 @@ const SRC = join(ROOT, 'src');
  * capability is given a home, never on to quieten a new one.
  */
 const EXEMPT: Record<string, string> = {
+  'CustomFieldInput.onAddOption':
+    'CustomerFieldsForm renders the input for an ANONYMOUS customer on /q/:token. Adding an option '
+    + 'edits the workspace\'s field definition, which only an owner/admin may do — a customer typing '
+    + 'a new choice would rewrite the tenant\'s vocabulary. Staff hosts pass it via useInlineOptionAdder.',
   'OrderLinkPicker.allowCostOf':
     'Each mount is a SEPARATE labelled control writing ONE column — Project, Trip, Property, For '
     + 'customer. The groups are off per control by design, and the one control that tried to write '
