@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRightCircle, FileText, Link2, Loader2, Mail, Pencil, Phone, Trash2, Unlink, UserPlus } from 'lucide-react';
+import { ArrowRightCircle, FileText, Link2, Loader2, Mail, MessagesSquare, Pencil, Phone, Trash2, Unlink, UserPlus } from 'lucide-react';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -81,7 +81,10 @@ export const LeadDetailPage: React.FC = () => {
 
   const converted = lead.status === 'converted';
   const emailInInbox = lead.email ? () => navigate(inboxComposeEmailUrl({ to: lead.email!, leadId: lead.id })) : undefined;
-  const overdue = !!lead.follow_up_on && !converted && lead.status !== 'lost' && lead.follow_up_on < todayLocalISO();
+  const whatsappThread = lead.source_ref?.startsWith('whatsapp:') ? lead.source_ref.slice('whatsapp:'.length) : null;
+  const gmailThread = lead.source_ref?.startsWith('gmail:') ? lead.source_ref.slice('gmail:'.length) : null;
+  const synced = !!(whatsappThread || gmailThread);
+  const overdue =!!lead.follow_up_on && !converted && lead.status !== 'lost' && lead.follow_up_on < todayLocalISO();
 
   const run = async (fn: () => Promise<unknown>, failTitle: string) => {
     setBusy(true);
@@ -243,27 +246,6 @@ export const LeadDetailPage: React.FC = () => {
               </>
             }
           />
-          {(lead.source_ref?.startsWith('gmail:') || lead.source_ref?.startsWith('whatsapp:')) && !converted && (
-            <HubPanel
-              title="Conversation"
-              action={
-                <Button size="sm" variant="ghost" disabled={busy}
-                  onClick={() => void run(() => crmLeadsService.setAutoTracking(lead.id, !lead.auto_tracking), 'Could not change syncing')}>
-                  {lead.auto_tracking ? 'Stop syncing' : 'Resume syncing'}
-                </Button>
-              }
-            >
-              <p className="text-xs text-muted-foreground">
-                {lead.auto_tracking
-                  ? 'Summary, status and follow-up are kept in step with the conversation automatically.'
-                  : 'Not synced: the status was set by hand. Resume to let the conversation update it again.'}
-                {lead.conversation_synced_at ? ` Last read ${formatDate(lead.conversation_synced_at)}.` : ''}
-              </p>
-              {lead.conversation_summary
-                ? <p className="mt-2 whitespace-pre-wrap text-sm">{lead.conversation_summary}</p>
-                : <p className="mt-2 text-sm text-muted-foreground">—</p>}
-            </HubPanel>
-          )}
           <HubPanel title="Details">
             <HubPropertyList>
               <HubProperty label="Status">
@@ -304,18 +286,13 @@ export const LeadDetailPage: React.FC = () => {
                   : null}
               </HubProperty>
               <HubProperty label="Received">{formatDate(lead.created_at)}</HubProperty>
-              <HubProperty label="Conversation">
-                {lead.source_ref?.startsWith('whatsapp:')
-                  ? <Link className="text-primary hover:underline" to={`/inbox?thread=${lead.source_ref.slice('whatsapp:'.length)}`}>Open in Inbox</Link>
-                  : lead.source_ref?.startsWith('gmail:')
-                    ? <a className="text-primary hover:underline" href={`https://mail.google.com/mail/u/0/#all/${lead.source_ref.slice('gmail:'.length)}`} target="_blank" rel="noopener noreferrer">Open in Gmail</a>
-                    : lead.source_ref}
-              </HubProperty>
+              {lead.source_ref && !synced && <HubProperty label="Source Reference">{lead.source_ref}</HubProperty>}
             </HubPropertyList>
           </HubPanel>
         </>
       }
       right={
+        <>
         <HubPanel title="Quotes" action={!converted ? <HubPanelAddAction label="Create quote" onClick={() => void createQuote()} /> : undefined}>
           {quotes.length === 0 ? (
             <p className="py-2 text-sm text-muted-foreground">No quote yet. Create one, or link a quote you already made.</p>
@@ -346,6 +323,28 @@ export const LeadDetailPage: React.FC = () => {
             </Button>
           )}
         </HubPanel>
+        {synced && (
+          <HubPanel
+            title="Conversation"
+            action={!converted ? (
+              <Button size="sm" variant="ghost" disabled={busy}
+                onClick={() => void run(() => crmLeadsService.setAutoTracking(lead.id, !lead.auto_tracking), 'Could not change syncing')}>
+                {lead.auto_tracking ? 'Stop syncing' : 'Resume syncing'}
+              </Button>
+            ) : undefined}
+          >
+            {whatsappThread
+              ? <Button asChild size="sm" variant="outline" className="w-full"><Link to={`/inbox?thread=${whatsappThread}`}><MessagesSquare className="mr-1.5 h-4 w-4" />Open in Inbox</Link></Button>
+              : <Button asChild size="sm" variant="outline" className="w-full"><a href={`https://mail.google.com/mail/u/0/#all/${gmailThread}`} target="_blank" rel="noopener noreferrer"><MessagesSquare className="mr-1.5 h-4 w-4" />Open in Gmail</a></Button>}
+            <p className="mt-2 text-xs text-muted-foreground">
+              {lead.auto_tracking && !converted
+                ? 'Each new exchange is added to the activity below, and status and follow-up follow the conversation.'
+                : 'Not synced: the status was set by hand. Resume to let the conversation update it again.'}
+              {lead.conversation_synced_at ? ` Last read ${formatDate(lead.conversation_synced_at)}.` : ''}
+            </p>
+          </HubPanel>
+        )}
+        </>
       }
     >
       {converted && (

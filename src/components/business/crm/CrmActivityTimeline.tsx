@@ -45,6 +45,7 @@ import {
   Trophy,
   XCircle,
   RotateCcw,
+  MessagesSquare,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -90,6 +91,7 @@ interface Props {
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   note_added: FileText,
+  conversation_update: MessagesSquare,
   call_logged: Phone,
   meeting_logged: CalendarDays,
   email_sent: Mail,
@@ -152,6 +154,7 @@ const TONES: Record<string, string> = {
   client_feedback: 'bg-sky-500/15 text-sky-500',
   moodboard_quote_requested: 'bg-sky-500/15 text-sky-500',
   email_bounced: 'bg-destructive/15 text-destructive',
+  conversation_update: 'bg-primary/10 text-primary',
 };
 
 /** Entities that have a page of their own — the rest are read-only feed lines. */
@@ -446,6 +449,7 @@ export const CrmActivityTimeline: React.FC<Props> = ({ target, refreshKey = 0, o
             {items.map((a, i) => {
               const Icon = ICONS[a.activity_type] ?? Activity;
               const isNote = a.source === 'note';
+              const readsAsText = isNote || a.activity_type === 'conversation_update';
               const href = hrefFor(a.entity_kind, a.entity_id, financeBase);
               return (
                 <div key={a.id} className="flex gap-3">
@@ -465,7 +469,7 @@ export const CrmActivityTimeline: React.FC<Props> = ({ target, refreshKey = 0, o
                       )}
                     </div>
                     {a.description && (
-                      <div className={`text-xs mt-0.5 ${isNote ? 'text-foreground whitespace-pre-wrap' : 'text-muted-foreground'}`}>
+                      <div className={`text-xs mt-0.5 ${readsAsText ? 'text-foreground whitespace-pre-wrap' : 'text-muted-foreground'}`}>
                         {href ? <Link to={href} className="hover:text-primary hover:underline">{a.description}</Link> : a.description}
                       </div>
                     )}
