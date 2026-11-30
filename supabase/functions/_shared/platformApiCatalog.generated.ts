@@ -1000,11 +1000,15 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "event_id": {
         "type": "string",
-        "description": "The delivery_note_events row to file. The workspace is read from it."
+        "description": "The delivery_note_events row to file: a leg of our own movement, or our confirmation or rejection of a supplier's. The w"
       },
       "delivery_note_id": {
         "type": "string",
-        "description": "The delivery note whose MARK is looked up."
+        "description": "Our delivery note whose MARK is looked up. Give this or inbound_document_id."
+      },
+      "inbound_document_id": {
+        "type": "string",
+        "description": "A supplier's movement we received; AADE is asked with the issuer's ΑΦΜ."
       }
     }
   },

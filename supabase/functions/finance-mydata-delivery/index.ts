@@ -47,15 +47,36 @@ async function baseOf(creds: Creds): Promise<string> {
   }
 }
 
-async function loadNote(service: any, noteId: string) {
+type Subject = DeliveryNoteForFiling & {
+  id: string; workspace_id: string; delivery_note_number: string | null; fiscal_cancellation_mark: string | null;
+  /** Set for a supplier's movement we RECEIVED; legs then key on inbound_document_id. */
+  inbound: boolean; issuer_vat: string | null;
+};
+
+async function loadNote(service: any, noteId: string): Promise<Subject | null> {
   const { data } = await service
     .from('delivery_notes')
     .select('id, workspace_id, delivery_note_number, fiscal_mark, fiscal_aade_qr_url, fiscal_cancellation_mark')
     .eq('id', noteId).maybeSingle();
-  return data as (DeliveryNoteForFiling & {
-    id: string; workspace_id: string; delivery_note_number: string | null; fiscal_cancellation_mark: string | null;
-  }) | null;
+  return data ? { ...data, inbound: false, issuer_vat: null } : null;
 }
+
+async function loadInbound(service: any, docId: string): Promise<Subject | null> {
+  const { data } = await service
+    .from('inbound_documents')
+    .select('id, workspace_id, series, aa, mark, qr_code_url, cancelled_by_mark, issuer_vat, is_delivery_note')
+    .eq('id', docId).maybeSingle();
+  if (!data?.is_delivery_note) return null;
+  return {
+    id: data.id, workspace_id: data.workspace_id,
+    delivery_note_number: [data.series, data.aa].filter(Boolean).join('-') || null,
+    fiscal_mark: data.mark ?? null, fiscal_aade_qr_url: data.qr_code_url ?? null,
+    fiscal_cancellation_mark: data.cancelled_by_mark ?? null,
+    inbound: true, issuer_vat: data.issuer_vat ?? null,
+  };
+}
+
+const subjectColumn = (s: Subject) => (s.inbound ? 'inbound_document_id' : 'delivery_note_id');
 
 async function ourVatFor(service: any, workspaceId: string): Promise<string> {
   const { data } = await service
@@ -63,9 +84,12 @@ async function ourVatFor(service: any, workspaceId: string): Promise<string> {
   return normalizeVat(data?.business_vat);
 }
 
-async function fetchStatus(creds: Creds, mark: string) {
+/** A party that is not the issuer names the issuer, or AADE cannot find the mark. */
+async function fetchStatus(creds: Creds, mark: string, issuerVat?: string | null) {
   const base = await baseOf(creds);
-  const res = await mydataFetch(`${base}/GetDeliveryNoteStatus?mark=${encodeURIComponent(mark)}`, {
+  const q = new URLSearchParams({ mark });
+  if (issuerVat) q.set('issuerVatNumber', normalizeVat(issuerVat));
+  const res = await mydataFetch(`${base}/GetDeliveryNoteStatus?${q}`, {
     method: 'GET',
     headers: aadeHeaders(creds),
     signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
@@ -93,7 +117,7 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const action = String(body?.action ?? '');
 
-  let note: Awaited<ReturnType<typeof loadNote>> = null;
+  let note: Subject | null = null;
   let event: (DeliveryEventForFiling & Record<string, any>) | null = null;
   if (action === 'transmit') {
     const eventId = String(body?.event_id ?? '');
@@ -101,11 +125,14 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
     const { data } = await service.from('delivery_note_events').select('*').eq('id', eventId).maybeSingle();
     if (!data) throw new HttpError(404, 'not found');
     event = data;
-    note = await loadNote(service, String(data.delivery_note_id));
+    note = data.inbound_document_id
+      ? await loadInbound(service, String(data.inbound_document_id))
+      : await loadNote(service, String(data.delivery_note_id));
   } else if (action === 'status' || action === 'reconcile') {
     const noteId = String(body?.delivery_note_id ?? '');
-    if (!noteId) throw new HttpError(400, 'delivery_note_id is required');
-    note = await loadNote(service, noteId);
+    const docId = String(body?.inbound_document_id ?? '');
+    if (!noteId && !docId) throw new HttpError(400, 'delivery_note_id or inbound_document_id is required');
+    note = docId ? await loadInbound(service, docId) : await loadNote(service, noteId);
   } else {
     throw new HttpError(400, `unknown action ${action}`);
   }
@@ -129,7 +156,7 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
   if (action === 'status') {
     if (!note.fiscal_mark) throw new HttpError(409, 'The movement has no MARK yet, so AADE has no status for it.');
     const creds = await credentialsFor(service, workspaceId);
-    return jsonResponse({ ok: true, status: await fetchStatus(creds, note.fiscal_mark) });
+    return jsonResponse({ ok: true, status: await fetchStatus(creds, note.fiscal_mark, note.issuer_vat) });
   }
 
   const ourVat = await ourVatFor(service, workspaceId);
@@ -139,7 +166,7 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
     const cutoff = new Date(Date.now() - RECONCILE_AFTER_MS).toISOString();
     const { data: open } = await service.from('delivery_note_events')
       .select('id, event_type, event_timestamp, transmission_claim_token, transmission_claimed_at')
-      .eq('delivery_note_id', note.id)
+      .eq(subjectColumn(note), note.id)
       .is('transmitted_at', null)
       .not('transmission_claim_token', 'is', null)
       .lt('transmission_claimed_at', cutoff)
@@ -147,9 +174,9 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
     if (!open?.length) return jsonResponse({ ok: true, resolved: [], released: [] });
 
     const creds = await credentialsFor(service, workspaceId);
-    const status = await fetchStatus(creds, note.fiscal_mark);
+    const status = await fetchStatus(creds, note.fiscal_mark, note.issuer_vat);
     const { data: held } = await service.from('delivery_note_events')
-      .select('mark').eq('delivery_note_id', note.id).not('mark', 'is', null);
+      .select('mark').eq(subjectColumn(note), note.id).not('mark', 'is', null);
     const inUse = new Set<string>((held ?? []).map((r: { mark: string }) => String(r.mark)));
     const resolved: { event_id: string; mark: string }[] = [];
     const released: string[] = [];
@@ -193,7 +220,7 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
   if (note.fiscal_cancellation_mark) throw new HttpError(409, 'This movement was cancelled with AADE; it has no lifecycle to file.');
 
   const { data: unfiled } = await service.from('delivery_note_events')
-    .select('id, event_timestamp, created_at, actor_vat').eq('delivery_note_id', note.id).is('transmitted_at', null);
+    .select('id, event_timestamp, created_at, actor_vat').eq(subjectColumn(note), note.id).is('transmitted_at', null);
   const at = (r: { event_timestamp: string; created_at: string }) =>
     [new Date(r.event_timestamp).getTime(), new Date(r.created_at).getTime()];
   const [ts, cs] = at(event as any);
@@ -223,7 +250,7 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
     (uid) => ({
       type: 'fiscal_document_rejected', user_id: uid, reason: 'movement_leg', title,
       body: `${why} Open the movement to see what happened.`,
-      action_url: `/finance/delivery-notes/${note!.id}`,
+      action_url: note!.inbound ? '/warehouse?tab=inbound' : `/finance/delivery-notes/${note!.id}`,
       workspace_id: workspaceId,
     }),
   ).catch(() => {});

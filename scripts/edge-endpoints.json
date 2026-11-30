@@ -1639,7 +1639,7 @@
             "name": "event_id",
             "type": "string",
             "required": true,
-            "desc": "The delivery_note_events row to file. The workspace is read from it."
+            "desc": "The delivery_note_events row to file: a leg of our own movement, or our confirmation or rejection of a supplier's. The workspace is read from it."
           }
         ],
         "response": "{ok, outcome: accepted|refused|indeterminate, mark?, errors?, error?}"
@@ -1651,8 +1651,14 @@
           {
             "name": "delivery_note_id",
             "type": "string",
-            "required": true,
-            "desc": "The delivery note whose MARK is looked up."
+            "required": false,
+            "desc": "Our delivery note whose MARK is looked up. Give this or inbound_document_id."
+          },
+          {
+            "name": "inbound_document_id",
+            "type": "string",
+            "required": false,
+            "desc": "A supplier's movement we received; AADE is asked with the issuer's ΑΦΜ."
           }
         ],
         "response": "{ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark}]}}"
@@ -1664,8 +1670,14 @@
           {
             "name": "delivery_note_id",
             "type": "string",
-            "required": true,
-            "desc": "The delivery note whose unresolved legs are checked."
+            "required": false,
+            "desc": "Our delivery note whose unresolved legs are checked. Give this or inbound_document_id."
+          },
+          {
+            "name": "inbound_document_id",
+            "type": "string",
+            "required": false,
+            "desc": "A supplier's movement we received; AADE is asked with the issuer's ΑΦΜ."
           }
         ],
         "response": "{ok, resolved: [{event_id, mark}], released: [event_id], aade_status?}"

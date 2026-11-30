@@ -7,6 +7,7 @@ import {
 } from '../../supabase/functions/_shared/fiscal/delivery-lifecycle';
 import { MYDATA_DELIVERY_EVENT_METHODS } from '../../supabase/functions/_shared/fiscal/fiscalVocabulary.generated';
 import { deliveryFilingState } from '../../src/modules/finance/deliveryLifecycleRules';
+import { receiptActions, RECEIPT_STATE_LABEL, type InboundReceiptState } from '../../src/modules/stock/inboundReceiptRules';
 import { blankComments } from '../helpers/stripComments';
 
 const ROOT = process.cwd();
@@ -263,3 +264,60 @@ describe('Phase Β1 foundations (#621)', () => {
     expect(src).toMatch(/workspace_id: workspaceId/);
   });
 });
+
+describe('the receiver side: a supplier movement is confirmed or rejected as its own leg (#621)', () => {
+  const src = blankComments(readFileSync(join(ROOT, 'supabase/functions/finance-mydata-delivery/index.ts'), 'utf8'));
+  const service = blankComments(readFileSync(join(ROOT, 'src/modules/stock/services/inboundMovementService.ts'), 'utf8'));
+  const panel = blankComments(readFileSync(join(ROOT, 'src/modules/stock/components/InboundMovementsPanel.tsx'), 'utf8'));
+  const rules = blankComments(readFileSync(join(ROOT, 'src/modules/stock/inboundReceiptRules.ts'), 'utf8'));
+  const m = (state: InboundReceiptState, over: Partial<{ cancelled: boolean; has_qr: boolean; mark: string | null }> = {}) =>
+    ({ cancelled: false, has_qr: true, mark: '400001', receipt: { state }, ...over });
+
+  it('offers one answer while nothing is recorded, and never a resend of an unclear filing', () => {
+    expect(receiptActions(m('awaiting'))).toEqual(['confirm', 'reject']);
+    expect(receiptActions(m('recorded'))).toEqual(['file', 'discard']);
+    expect(receiptActions(m('unclear'))).toEqual(['check']);
+    for (const s of ['filing', 'confirmed', 'rejected'] as const) expect(receiptActions(m(s))).toEqual([]);
+    expect(receiptActions(m('awaiting', { cancelled: true }))).toEqual([]);
+    expect(receiptActions(m('awaiting', { has_qr: false, mark: null }))).toEqual([]);
+    expect(Object.keys(RECEIPT_STATE_LABEL).sort())
+      .toEqual(['awaiting', 'confirmed', 'filing', 'recorded', 'rejected', 'unclear']);
+  });
+
+  it('the receiver confirms in FULL or rejects; it never sends PARTIAL', () => {
+    expect(service).toMatch(/p_event_type: answer\.kind === 'confirm' \? 'ConfirmOutcome' : 'Rejection'/);
+    expect(service).toMatch(/p_outcome: answer\.kind === 'confirm' \? 'FULL' : null/);
+    expect(service).not.toMatch(/PARTIAL/);
+  });
+
+  it('the warehouse projection carries quantities, never money', () => {
+    expect(rules).not.toMatch(/net_value|vat_amount|total_|price/);
+    expect(service).toMatch(/rpc\('list_inbound_movements'/);
+    expect(service).not.toMatch(/from\('inbound_documents'\)/);
+  });
+
+  it('a filing to AADE only follows an explicit answer in the dialog', () => {
+    expect(panel).toMatch(/onClick=\{\(\) => setAsk\(\{ kind: 'confirm', movement: m \}\)\}/);
+    expect(panel).not.toMatch(/onClick=\{\(\) => void inboundMovementService\.record/);
+    const submit = panel.slice(panel.indexOf('const submit'), panel.indexOf('const act'));
+    expect(submit.indexOf('inboundMovementService.record(')).toBeLessThan(submit.indexOf('await file('));
+  });
+
+  it('the filer resolves a leg to our note OR the supplier document, and keys every query on that subject', () => {
+    expect(src).toMatch(/data\.inbound_document_id\s*\? await loadInbound\(service, String\(data\.inbound_document_id\)\)/);
+    expect(src).toMatch(/if \(!data\?\.is_delivery_note\) return null;/);
+    expect(src).toMatch(/fiscal_aade_qr_url: data\.qr_code_url/);
+    expect((src.match(/\.eq\(subjectColumn\(note\), note\.id\)/g) ?? []).length).toBe(3);
+    expect(src).not.toMatch(/\.eq\('delivery_note_id'/);
+  });
+
+  it('asks AADE about a supplier movement with the issuer ΑΦΜ, since we are not the issuer', () => {
+    expect(src).toMatch(/if \(issuerVat\) q\.set\('issuerVatNumber', normalizeVat\(issuerVat\)\)/);
+    expect((src.match(/fetchStatus\(creds, note\.fiscal_mark, note\.issuer_vat\)/g) ?? []).length).toBe(2);
+  });
+
+  it('an alert about a received movement points at the warehouse, not a note we never issued', () => {
+    expect(src).toMatch(/action_url: note!\.inbound \? '\/warehouse\?tab=inbound'/);
+  });
+});
+
