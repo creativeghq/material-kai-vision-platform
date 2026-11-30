@@ -56,6 +56,7 @@ interface PublicQuote {
   client_email?: string | null;
   customer_fields?: SurfaceField[];
   custom_fields?: SurfaceField[];
+  customer_form?: CustomerFormField[];
   notes?: string | null;
   terms?: string | null;
   items: PublicQuoteItem[];
@@ -83,6 +84,9 @@ import { formatMoney as money } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { safeHref } from '@/utils/safeUrl';
 import { CustomFieldFactList, CustomFieldFactsCard, type SurfaceField } from '@/components/business/custom-fields/CustomFieldFacts';
+import { CustomerFieldsForm, type CustomerFormField } from '@/components/business/custom-fields/CustomerFieldsForm';
+import { parseEdgeError } from '@/utils/edgeError';
+import { useToast } from '@/hooks/use-toast';
 
 export default function PublicQuotePage() {
   const { token } = useParams<{ token: string }>();
@@ -106,6 +110,7 @@ export default function PublicQuotePage() {
     typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}`,
   );
 
+  const { toast } = useToast();
   const [signerName, setSignerName] = useState('');
   const [signerEmail, setSignerEmail] = useState('');
   const [accepting, setAccepting] = useState(false);
@@ -153,6 +158,14 @@ export default function PublicQuotePage() {
     } finally {
       setAccepting(false);
     }
+  };
+
+  const saveCustomerFields = async (values: Record<string, unknown>): Promise<CustomerFormField[]> => {
+    const { data, error } = await supabase.functions.invoke('quote-public-share', {
+      body: { token, event: 'custom_fields', values },
+    });
+    if (error) throw new Error((await parseEdgeError(error, 'Your answer could not be saved.')).message);
+    return (data?.customer_form ?? []) as CustomerFormField[];
   };
 
   const handleDownload = async () => {
@@ -341,6 +354,10 @@ export default function PublicQuotePage() {
         </div>
 
         <CustomFieldFactsCard fields={quote.custom_fields} />
+
+        <CustomerFieldsForm fields={quote.customer_form ?? []} onSave={saveCustomerFields}
+          disabled={['accepted', 'rejected', 'expired', 'superseded'].includes(quote.status)}
+          onError={(message) => toast({ title: 'Answer not saved', description: message, variant: 'destructive' })} />
 
         {(quote.notes?.trim() || quote.terms?.trim()) && (
           <Card className="dashboard-card border border-hairline p-4 space-y-4 text-sm">

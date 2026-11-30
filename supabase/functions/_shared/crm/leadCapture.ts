@@ -17,6 +17,8 @@ export interface CapturedLeadFields {
   phone: string | null;
   title: string | null;
   request: string | null;
+  /** Answers aimed at lead custom fields, keyed by field key or question label; the server keeps customer-fillable ones only. */
+  custom_fields?: Record<string, unknown>;
 }
 
 const fold = (s: string) => s.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('el');
@@ -76,6 +78,17 @@ export function parseContactFormText(text: string): Partial<Record<FormLabel, st
   return out.Name || out.Email || out.Phone ? out : null;
 }
 
+/** `Label: value` lines beyond the five standard ones; the server matches them to lead fields by label. */
+export function extraFormAnswers(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const standard = new Set<string>(FORM_LABELS);
+  for (const m of text.replace(/\*/g, '').matchAll(/^[ \t]*([^:\n]{1,60}?):[ \t]*(\S[^\n]*)$/gm)) {
+    const label = m[1].trim();
+    if (!standard.has(label) && !(label in out)) out[label] = m[2].trim();
+  }
+  return out;
+}
+
 export function leadFromEmail(input: {
   subject: string; html: string | null; text: string | null; fromName: string | null; fromAddress: string | null; rulePattern: string;
 }): CapturedLeadFields {
@@ -89,6 +102,7 @@ export function leadFromEmail(input: {
       phone: normalizePhone(form.Phone),
       title: form.Subject ?? (subjectTail || input.subject),
       request: form.Message ?? null,
+      custom_fields: extraFormAnswers(body),
     };
   }
   return {
@@ -104,6 +118,29 @@ export function parseWhatsAppPageCard(text: string): { pageTitle: string | null;
   const title = /«([^»]+)»/.exec(text)?.[1]?.trim() ?? null;
   const url = /(https?:\/\/[^\s]+)/.exec(text)?.[1] ?? null;
   return { pageTitle: title, url };
+}
+
+/** What a WhatsApp form question saves to on the lead: a lead column or `cf:<field_key>`. */
+export interface MappedFormField { key: string; maps_to?: string | null }
+
+/** A submitted WhatsApp form, mapped question by question onto the lead. Unmapped answers stay in the request text. */
+export function leadFromWhatsAppForm(input: {
+  text: string; profileName: string | null; phone: string | null; fields: MappedFormField[]; answers: Record<string, unknown>;
+}): CapturedLeadFields {
+  const base = leadFromWhatsApp(input);
+  const custom: Record<string, unknown> = {};
+  const answer = (k: string) => { const v = input.answers[k]; return v == null || v === '' ? null : v; };
+  for (const f of input.fields) {
+    const v = answer(f.key);
+    if (v == null || !f.maps_to) continue;
+    if (f.maps_to.startsWith('cf:')) { custom[f.maps_to.slice(3)] = v; continue; }
+    const s = Array.isArray(v) ? v.join(', ') : String(v);
+    if (f.maps_to === 'name') base.name = s;
+    else if (f.maps_to === 'email') base.email = s.toLowerCase();
+    else if (f.maps_to === 'phone') base.phone = normalizePhone(s) ?? base.phone;
+    else if (f.maps_to === 'title') base.title = s;
+  }
+  return { ...base, custom_fields: custom };
 }
 
 export function leadFromWhatsApp(input: { text: string; profileName: string | null; phone: string | null }): CapturedLeadFields {

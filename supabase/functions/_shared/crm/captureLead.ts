@@ -47,6 +47,7 @@ export async function reportInquiry(
     lead_phone: fields.phone ?? '',
     lead_title: fields.title ?? '',
     lead_request: fields.request ?? '',
+    lead_custom_fields: fields.custom_fields ?? {},
     title: `New lead via ${via}: ${who}`,
     body: fields.title ?? fields.request?.slice(0, 200) ?? '',
     action_url: sourceRef.startsWith('whatsapp:') ? `/inbox?thread=${sourceRef.slice('whatsapp:'.length)}` : '/inbox?src=gmail',

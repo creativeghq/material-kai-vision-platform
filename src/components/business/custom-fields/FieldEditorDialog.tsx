@@ -385,10 +385,10 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
               )}
             </FormGrid>
             {restricted && <p className="text-xs text-muted-foreground">Restricted values are stored apart from the record and never printed on documents or public pages.</p>}
-            {!restricted && (form.applies_to.includes('lead') || form.applies_to.includes('quote')) && (
+            {!restricted && kind !== 'reference' && (form.applies_to.includes('lead') || form.applies_to.includes('quote')) && (
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox checked={form.customer_fillable} onCheckedChange={(c) => set('customer_fillable', !!c)} />
-                Customers may fill it in (lead forms, the public quote page)
+                Customers may fill it in (WhatsApp and website lead forms, the public quote page)
               </label>
             )}
           </FormSection>

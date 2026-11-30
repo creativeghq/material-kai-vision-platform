@@ -50,5 +50,23 @@ describe('custom fields · write paths and public projections', () => {
     expect(gate).toBeLessThan(src.indexOf("functions.invoke('email-api'"));
     expect(gate).toBeLessThan(src.indexOf('public_share_enabled: true'));
   });
+
+  it('a customer answer on the public quote page writes only through set_customer_custom_fields', () => {
+    const src = strippedSource('supabase/functions/quote-public-share/index.ts');
+    expect(src).toContain("rpc('set_customer_custom_fields'");
+    expect(src).not.toMatch(/\.update\(\{[^}]*custom_fields/);
+    expect(src.indexOf("rpc('consume_user_rate_limit'")).toBeLessThan(src.indexOf("rpc('set_customer_custom_fields'"));
+  });
+
+  it('a WhatsApp form question can only save to an allowlisted lead target', () => {
+    const src = strippedSource('supabase/functions/messaging-api/index.ts');
+    expect(src).toMatch(/maps_to: mapsTo\(/);
+    expect(src).toContain(".eq('customer_fillable', true)");
+  });
+
+  it('captured lead answers reach the lead through create_lead_from_inquiry, which filters them', () => {
+    expect(strippedSource('supabase/functions/flow-engine/index.ts')).toContain('p_custom_fields:');
+    expect(strippedSource('supabase/functions/_shared/crm/captureLead.ts')).toContain('lead_custom_fields:');
+  });
 });
 

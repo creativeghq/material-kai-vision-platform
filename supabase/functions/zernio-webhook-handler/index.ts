@@ -15,7 +15,7 @@ import {
 } from '../_shared/zernio.ts';
 import { emitFlowEvent, emitFlowEventToWorkspaceRoles, emitInboxMessageEvent } from '../_shared/flow-events.ts';
 import { loadInquirySources, reportInquiry } from '../_shared/crm/captureLead.ts';
-import { firstMatchingSource, leadFromWhatsApp } from '../_shared/crm/leadCapture.ts';
+import { firstMatchingSource, leadFromWhatsApp, leadFromWhatsAppForm } from '../_shared/crm/leadCapture.ts';
 import { fetchImageGuardedOrNull } from '../_shared/fetch-image.ts';
 import {
   bucketForAttachment, materialiseInlineAttachments, extensionFor, storeParticipantPicture,
@@ -782,7 +782,10 @@ async function handleInboundMessage(supabase: any, payload: any): Promise<Inboun
         const rule = firstMatchingSource(await loadInquirySources(supabase, { channel: 'whatsapp', workspaceId }), { body: bodyText });
         if (rule) {
           await reportInquiry(rule, `whatsapp:${threadId}`,
-            leadFromWhatsApp({ text: bodyText, profileName: contactName, phone }), new Date().toISOString());
+            submission?.formId
+              ? leadFromWhatsAppForm({ text: bodyText, profileName: contactName, phone, fields: submission.fields, answers: submission.data })
+              : leadFromWhatsApp({ text: bodyText, profileName: contactName, phone }),
+            new Date().toISOString());
         }
       } catch (err) {
         console.error('[zernio-webhook] lead capture failed', threadId, err instanceof Error ? err.message : String(err));
@@ -1563,6 +1566,7 @@ async function readFormSubmission(supabase: any, workspaceId: string, msg: any) 
     formName: known?.name ?? null,
     token: typeof token === 'string' ? token : null,
     data: fields,
+    fields: known?.fields ?? [],
   };
 }
 

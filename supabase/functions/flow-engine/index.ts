@@ -336,6 +336,8 @@ const PRODUCT_UPDATABLE = [
   'barcode', 'measurement_unit_code', 'work_category',
 ];
 
+const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
 async function executeAction(
   supabase: DbClient,
   node: FlowNode,
@@ -1341,6 +1343,9 @@ async function executeAction(
       const { data, error } = await supabase.rpc('create_lead_from_inquiry', {
         p_flow_id: scope.flowId, p_source_ref: sourceRef, p_name: text('name'), p_email: text('email'), p_phone: text('phone'),
         p_title: text('title'), p_request: text('request'), p_received_at: text('received_at') ?? new Date().toISOString(),
+        // Customer answers for lead custom fields; the RPC keeps only customer-fillable keys.
+        p_custom_fields: isPlainObject(resolved.custom_fields) ? resolved.custom_fields
+          : isPlainObject(context.trigger?.data?.lead_custom_fields) ? context.trigger.data.lead_custom_fields : null,
       });
       if (error) throw new Error(`create_lead failed: ${error.message}`);
       const r = (data ?? {}) as { lead_id?: string; created?: boolean; owner_user_id?: string | null };

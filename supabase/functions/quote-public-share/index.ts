@@ -23,7 +23,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   if (req.method !== 'POST') return jsonResponse({ error: 'POST only' }, 405);
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-  const { token, event, session_id, signer_name, signer_email } = await req.json().catch(() => ({}));
+  const { token, event, session_id, signer_name, signer_email, values } = await req.json().catch(() => ({}));
 
   if (!token || typeof token !== 'string' || token.length < 32) {
     return jsonResponse({ error: 'Invalid token' }, 400);
@@ -38,6 +38,24 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
 
   if (error || !quote || !quote.public_share_enabled) {
     return jsonResponse({ quote: null, pdf_url: null, not_found: true });
+  }
+
+  // ── The customer answers the quote's customer-fillable fields (#290 phase 8) ──
+  // set_customer_custom_fields writes ONLY those keys on THIS quote and refuses anything else.
+  if (event === 'custom_fields') {
+    if (!values || typeof values !== 'object' || Array.isArray(values)) return jsonResponse({ error: 'values must be an object' }, 400);
+    const { data: allowed } = await supabase.rpc('consume_user_rate_limit', {
+      p_user_id: quote.id, p_bucket: 'quote_customer_fields', p_limit: 30, p_window_seconds: 600,
+    });
+    if (allowed === false) return jsonResponse({ error: 'Too many changes in a short time. Please try again in a few minutes.' }, 429);
+    const { data: form, error: saveErr } = await supabase.rpc('set_customer_custom_fields', {
+      p_record_type: 'quote', p_record_id: quote.id, p_values: values,
+    });
+    if (saveErr) {
+      const status = saveErr.code === '42501' ? 403 : saveErr.code === 'P0002' ? 404 : 400;
+      return jsonResponse({ error: saveErr.message }, status);
+    }
+    return jsonResponse({ customer_form: form ?? [] });
   }
 
   // Fetch items (catalog + custom).
@@ -402,10 +420,12 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     if (appr) { signed_by = appr.signer_name; signed_at = appr.signed_at; }
   }
 
-  const [custom_fields, customer_fields] = await Promise.all([
+  const [custom_fields, customer_fields, customerForm] = await Promise.all([
     customFieldsForSurface(supabase, 'quote', quote.id, 'quote_public_page'),
     customerBlockFields(supabase, quote.customer_company_id, quote.customer_contact_id),
+    supabase.rpc('custom_fields_customer_form', { p_record_type: 'quote', p_record_id: quote.id, p_lang: 'en' }),
   ]);
+  if (customerForm.error) console.error('[quote-public-share] customer form failed', customerForm.error.message);
 
   return jsonResponse({
     quote: {
@@ -433,6 +453,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       client_email,
       customer_fields,
       custom_fields,
+      customer_form: customerForm.data ?? [],
       notes: quote.notes ?? null,
       terms: quote.terms ?? null,
       items,

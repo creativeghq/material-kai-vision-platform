@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  firstMatchingSource, leadFromEmail, leadFromWhatsApp, normalizePhone, sourceMatches, type InquirySource,
+  firstMatchingSource, leadFromEmail, leadFromWhatsApp, leadFromWhatsAppForm, normalizePhone, sourceMatches, type InquirySource,
 } from '../../supabase/functions/_shared/crm/leadCapture';
 import { LEAD_SOURCES } from '../../src/modules/crm/leadVocabulary';
 
@@ -48,7 +48,26 @@ describe('lead capture parsing', () => {
       phone: '+306945301929',
       title: 'Κατάλογος: Ανοίγματα & Εξαρτήματα',
       request: 'Καλημέρα θα μπορούσα να έχω πληροφορίες\nγια ένα διαχωριστικό 250x240',
+      custom_fields: {},
     });
+  });
+
+  it('passes extra form lines on by label, for the server to match to lead custom fields', () => {
+    const lead = leadFromEmail({
+      subject: 'MaterialsHub inquiry — x', html: null, rulePattern: 'MaterialsHub inquiry', fromName: null, fromAddress: null,
+      text: 'Name: Ann\nEmail: ann@x.com\nBudget: 5000\nRoom Type: Kitchen\nMessage: Hello',
+    });
+    expect(lead.custom_fields).toEqual({ Budget: '5000', 'Room Type': 'Kitchen' });
+  });
+
+  it('maps a WhatsApp form answer to the lead column or custom field its question saves to', () => {
+    const lead = leadFromWhatsAppForm({
+      text: 'Form submitted', profileName: 'Wa Name', phone: '+306900000000',
+      fields: [{ key: 'full_name', maps_to: 'name' }, { key: 'mail', maps_to: 'email' }, { key: 'size', maps_to: 'cf:room_size' }, { key: 'note' }],
+      answers: { full_name: 'Maria P', mail: 'Maria@X.gr', size: '12', note: 'call after 5' },
+    });
+    expect(lead).toMatchObject({ name: 'Maria P', email: 'maria@x.gr', phone: '+306900000000', custom_fields: { room_size: '12' } });
+    expect(lead.request).toBe('Form submitted');
   });
 
   it('falls back to the sender, never the form relay, when the mail is not the form', () => {

@@ -32,7 +32,7 @@ import {
 } from '../_shared/whatsapp-templates.ts';
 import { checkChannelSeat } from '../_shared/channel-seats.ts';
 import {
-  WHATSAPP_FORM_FIELD_KINDS, WHATSAPP_FORM_LIMITS, WHATSAPP_FORM_PURPOSES, buildWhatsAppFlowJson, fieldKeyFrom,
+  WHATSAPP_FORM_FIELD_KINDS, WHATSAPP_FORM_LEAD_TARGETS, WHATSAPP_FORM_LIMITS, WHATSAPP_FORM_PURPOSES, buildWhatsAppFlowJson, fieldKeyFrom,
   metaFlowCategory, validateWhatsAppForm,
   type WhatsAppFormField, type WhatsAppFormFieldKind, type WhatsAppFormPurpose,
 } from '../_shared/whatsappForms.generated.ts';
@@ -2139,6 +2139,15 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
         if (cta.length > WHATSAPP_FORM_LIMITS.cta) throw new HttpError(400, `The button text is longer than ${WHATSAPP_FORM_LIMITS.cta} characters.`);
         if (submitLabel.length > WHATSAPP_FORM_LIMITS.submit) throw new HttpError(400, `The submit label is longer than ${WHATSAPP_FORM_LIMITS.submit} characters.`);
 
+        // A question may save to a lead column or a customer-fillable lead custom field (#290); anything else is refused.
+        const { data: fillable } = await supabaseClient.from('custom_field_definitions').select('field_key')
+          .eq('workspace_id', wsId).eq('is_active', true).eq('access', 'everyone').eq('customer_fillable', true)
+          .contains('applies_to', ['lead']).neq('storage_kind', 'reference');
+        const mapTargets = new Set<string>([...WHATSAPP_FORM_LEAD_TARGETS, ...(fillable ?? []).map((d: { field_key: string }) => `cf:${d.field_key}`)]);
+        const mapsTo = (target: string, label: string) => {
+          if (!mapTargets.has(target)) throw new HttpError(400, `"${label}" saves to a lead field that customers cannot fill in. Pick another, or tick "Customers may fill it in" on the field.`);
+          return target;
+        };
         const taken = new Set<string>();
         const fields: WhatsAppFormField[] = (Array.isArray(requestBody.fields) ? requestBody.fields : []).map((raw: any) => {
           const label = String(raw?.label ?? '').trim();
@@ -2150,6 +2159,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
             key, label, kind, required: raw?.required === true,
             ...(kind === 'dropdown' ? { options: (Array.isArray(raw?.options) ? raw.options : []).map((o: unknown) => String(o).trim()).filter(Boolean) } : {}),
             ...(raw?.helper ? { helper: String(raw.helper).trim() } : {}),
+            ...(raw?.maps_to ? { maps_to: mapsTo(String(raw.maps_to), label) } : {}),
           };
         });
         const problems = validateWhatsAppForm({ title: name, fields });

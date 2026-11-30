@@ -52,7 +52,13 @@ export interface WhatsAppFormField {
   required: boolean;
   options?: string[];
   helper?: string;
+  maps_to?: string;
 }
+
+export const WHATSAPP_FORM_LEAD_TARGETS = ['name', 'email', 'phone', 'title'] as const;
+export const WHATSAPP_FORM_LEAD_TARGET_LABELS: Record<(typeof WHATSAPP_FORM_LEAD_TARGETS)[number], string> = {
+  name: 'Lead Name', email: 'Lead Email', phone: 'Lead Phone', title: 'Lead Subject',
+};
 
 export const WHATSAPP_FORM_LIMITS = {
   fields: 20,

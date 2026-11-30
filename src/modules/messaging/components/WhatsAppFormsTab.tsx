@@ -19,10 +19,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { formatDate } from '@/utils/datetime';
 import { messagingService } from '../services/messagingService';
 import {
-  WHATSAPP_FORM_FIELD_KINDS, WHATSAPP_FORM_FIELD_LABELS, WHATSAPP_FORM_LIMITS, WHATSAPP_FORM_PURPOSES,
+  WHATSAPP_FORM_FIELD_KINDS, WHATSAPP_FORM_FIELD_LABELS, WHATSAPP_FORM_LEAD_TARGETS, WHATSAPP_FORM_LEAD_TARGET_LABELS,
+  WHATSAPP_FORM_LIMITS, WHATSAPP_FORM_PURPOSES,
   WHATSAPP_FORM_PURPOSE_LABELS, fieldKeyFrom, renderWhatsAppFormSubmission, validateWhatsAppForm,
   type WhatsAppFormField, type WhatsAppFormFieldKind, type WhatsAppFormPurpose, type WhatsAppFormStatus,
 } from '../whatsappForms';
+import { useRecordCustomFields } from '@/hooks/useCustomFieldDefinitions';
 
 interface FormRow {
   id: string; name: string; purpose: WhatsAppFormPurpose; intro: string; cta: string; submit_label: string;
@@ -41,6 +43,8 @@ type Draft = {
   channelId: string; fields: Array<WhatsAppFormField & { optionsText?: string }>;
 };
 
+const NO_MAPPING = '__none__';
+
 const blankDraft = (channelId: string): Draft => ({
   name: '', purpose: 'order', intro: '', cta: 'Open form', submitLabel: 'Send', channelId,
   fields: [{ key: 'name', label: 'Your Name', kind: 'text', required: true }],
@@ -54,6 +58,7 @@ function toFields(d: Draft): WhatsAppFormField[] {
     const out: WhatsAppFormField = { key, label: f.label, kind: f.kind, required: f.required };
     if (f.kind === 'dropdown') out.options = (f.optionsText ?? (f.options ?? []).join('\n')).split('\n').map((o) => o.trim()).filter(Boolean);
     if (f.helper?.trim()) out.helper = f.helper.trim();
+    if (f.maps_to) out.maps_to = f.maps_to;
     return out;
   });
 }
@@ -61,6 +66,8 @@ function toFields(d: Draft): WhatsAppFormField[] {
 export const WhatsAppFormsTab: React.FC = () => {
   const { toast } = useToast();
   const { activeWorkspaceId } = useWorkspace();
+  const { definitions: leadDefinitions } = useRecordCustomFields('lead');
+  const leadFields = leadDefinitions.filter((d) => d.customer_fillable && d.access === 'everyone' && d.storage_kind !== 'reference');
   const [forms, setForms] = useState<FormRow[] | null>(null);
   const [responses, setResponses] = useState<ResponseRow[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -327,6 +334,17 @@ export const WhatsAppFormsTab: React.FC = () => {
                       onChange={(e) => setField(i, { optionsText: e.target.value })} />
                   )}
                   <Input value={f.helper ?? ''} maxLength={WHATSAPP_FORM_LIMITS.helper} placeholder="Hint (optional)" onChange={(e) => setField(i, { helper: e.target.value })} />
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">Saves To</span>
+                    <Select value={f.maps_to ?? NO_MAPPING} onValueChange={(v) => setField(i, { maps_to: v === NO_MAPPING ? undefined : v })}>
+                      <SelectTrigger className="h-8 w-56"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NO_MAPPING}>Only the message</SelectItem>
+                        {WHATSAPP_FORM_LEAD_TARGETS.map((t) => <SelectItem key={t} value={t}>{WHATSAPP_FORM_LEAD_TARGET_LABELS[t]}</SelectItem>)}
+                        {leadFields.map((d) => <SelectItem key={d.field_key} value={`cf:${d.field_key}`}>{d.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               ))}
               {draft.fields.length < WHATSAPP_FORM_LIMITS.fields && (
