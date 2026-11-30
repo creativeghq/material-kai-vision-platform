@@ -238,7 +238,6 @@ export const ContactDetailPage: React.FC = () => {
     }
   }, [id, isNew]);
 
-  // Load linked user when contact loads
   useEffect(() => {
     if (contact?.user_id) {
       loadLinkedUser(contact.user_id);

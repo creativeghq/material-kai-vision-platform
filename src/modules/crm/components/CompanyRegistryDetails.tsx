@@ -41,7 +41,6 @@ export const CompanyRegistryDetails: React.FC<{
 
   const codes = useMemo<KadEntry[]>(() => {
     const list = Array.isArray(kadAll) ? kadAll.filter((k) => k && k.code) : [];
-    // primary first, then by code
     return [...list].sort((a, b) => (Number(!!b.primary) - Number(!!a.primary)) || String(a.code).localeCompare(String(b.code)));
   }, [kadAll]);
 

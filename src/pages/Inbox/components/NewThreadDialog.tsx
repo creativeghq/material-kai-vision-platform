@@ -18,6 +18,13 @@ import { ComposeEmailForm } from './ComposeEmailForm';
 import { ComposeWhatsAppForm } from './ComposeWhatsAppForm';
 import type { ComposeEmailSeed } from '../composeLink';
 
+const MODE_HINT: Record<'team' | 'customer' | 'email' | 'whatsapp', string> = {
+  team: 'A private chat with your teammates. Customers never see it.',
+  customer: 'A chat with a CRM contact here on the platform: they reply from their account, or through a private link if they have none. Nothing goes to their mailbox.',
+  email: 'A real email sent from your Inbox address to any address. Replies come back into this conversation.',
+  whatsapp: 'A WhatsApp message sent from your connected number.',
+};
+
 export interface ContactOption { id: string; label: string; email: string | null; hasAccount: boolean; }
 
 export const NewThreadDialog: React.FC<{
@@ -131,9 +138,11 @@ export const NewThreadDialog: React.FC<{
   const modeBtn = (m: 'team' | 'customer' | 'email' | 'whatsapp', label: string) => (
     <button
       role="tab"
+      type="button"
       aria-selected={mode === m}
+      data-state={mode === m ? 'active' : 'inactive'}
       onClick={() => setMode(m)}
-      className="flex-1 text-xs py-1.5"
+      className="flex-1 text-xs py-2"
     >
       {label}
     </button>
@@ -141,7 +150,7 @@ export const NewThreadDialog: React.FC<{
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-2xl overflow-x-hidden">
         {shareUrl ? (
           <>
             <DialogHeader>
@@ -169,10 +178,11 @@ export const NewThreadDialog: React.FC<{
             </DialogHeader>
             <div role="tablist" className="flex items-center gap-1 border-b border-hairline">
               {modeBtn('team', 'Team')}
-              {modeBtn('customer', 'Customer')}
+              {modeBtn('customer', 'Customer Chat')}
               {modeBtn('email', 'Email')}
               {modeBtn('whatsapp', 'WhatsApp')}
             </div>
+            <p className="text-[11px] text-muted-foreground -mt-1">{MODE_HINT[mode]}</p>
 
             {mode === 'whatsapp' ? (
               <ComposeWhatsAppForm workspaceId={workspaceId} onCancel={onClose} onOpened={async (id) => { await applyScopedLabel(id); onCreated(id); }} />

@@ -21,7 +21,7 @@ export function useTrackOpens(): [boolean, (v: boolean) => void] {
 export const TrackOpensToggle: React.FC<{ on: boolean; onChange: (v: boolean) => void; className?: string }> = ({ on, onChange, className }) => (
   <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)}
     title={on ? `Opens are tracked. ${APPROXIMATE}` : 'Track when this email is opened'}
-    className={`inline-flex items-center gap-1 h-7 px-2 rounded-sm text-xs border ${on ? 'border-primary/40 text-primary bg-primary/[0.08]' : 'border-hairline text-muted-foreground hover:text-foreground'} ${className ?? ''}`}>
+    className={`inline-flex shrink-0 items-center gap-1 h-7 px-2 whitespace-nowrap rounded-sm text-xs border ${on ? 'border-primary/40 text-primary bg-primary/[0.08]' : 'border-hairline text-muted-foreground hover:text-foreground'} ${className ?? ''}`}>
     {on ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
     Track opens
   </button>

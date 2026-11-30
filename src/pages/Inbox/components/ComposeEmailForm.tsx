@@ -154,19 +154,19 @@ export const ComposeEmailForm: React.FC<{
           <Label htmlFor="compose-subject" className="text-xs text-muted-foreground">Subject</Label>
           <Input id="compose-subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <EmailFormatBar textareaRef={bodyRef} value={body} onChange={setBody} preview={preview} onPreview={setPreview} />
           <ComposerInsertMenu workspaceId={workspaceId} currentText={body} recipient={{ email: to.trim() || null }} onInsert={(t) => setBody((d) => (d.trim() ? `${d.trimEnd()}\n\n${t}` : t))} />
-          <TrackOpensToggle on={trackOpens} onChange={setTrackOpens} />
-          <label htmlFor="compose-include-signature" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Checkbox id="compose-include-signature" checked={includeSignature} onCheckedChange={(v) => setIncludeSignature(v === true)} />
-            Add my signature
-          </label>
         </div>
         {preview
           ? <EmailPreview value={body} onEdit={() => setPreview(false)} />
           : <Textarea ref={bodyRef} aria-label="Message" placeholder="Write your email…" value={body} onChange={(e) => setBody(e.target.value)} className="min-h-[140px] resize-y" />}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+          <TrackOpensToggle on={trackOpens} onChange={setTrackOpens} />
+          <label htmlFor="compose-include-signature" className="inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground cursor-pointer">
+            <Checkbox id="compose-include-signature" checked={includeSignature} onCheckedChange={(v) => setIncludeSignature(v === true)} />
+            Add my signature
+          </label>
           <label className="inline-flex items-center gap-1 cursor-pointer text-muted-foreground hover:text-foreground">
             <Paperclip className="w-3.5 h-3.5" /> Attach files
             <input type="file" multiple className="hidden" onChange={(e) => { const picked = Array.from(e.target.files ?? []); setFiles((f) => [...f, ...picked]); e.target.value = ''; }} />
@@ -182,9 +182,9 @@ export const ComposeEmailForm: React.FC<{
         </div>
       </div>
       <DialogFooter>
-        <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <WritingScore body={body} subject={subject} className="mr-auto self-center" />
         <FollowUpOnSend value={followUp} onChange={setFollowUp} />
+        <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button onClick={send} disabled={busy || !canSend}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send email'}
         </Button>
