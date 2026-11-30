@@ -64,6 +64,15 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
     return json({ success: false, error: 'Not authorized for this quote' }, 403);
   }
 
+  // Emailing a quote IS sending it, so the custom-field before_send gate applies here too.
+  const { data: missing, error: gateErr } = await supabase.rpc('custom_fields_gate_missing', {
+    p_record_type: 'quote', p_record_id: quote.id, p_gate: 'before_send',
+  });
+  if (gateErr) return json({ success: false, error: `Could not check the required fields, so the email was not sent (${gateErr.message}).` }, 500);
+  if (Array.isArray(missing) && missing.length > 0) {
+    return json({ success: false, code: 'custom_fields_required', missing, error: `Fill in the required fields before sending: ${missing.join(', ')}.` }, 422);
+  }
+
   // --- Resolve recipient (explicit > customer > owner) ---
   let recipient = (body.to || '').trim();
   let recipientName: string | null = null;

@@ -38,6 +38,7 @@ import { ACCESS_CAPABILITY_LABELS } from './customFieldDisplay';
 import { OptionsEditor } from './OptionsEditor';
 import { ConditionsEditor } from './ConditionsEditor';
 import { REFERENCE_TARGET_LABELS } from './referenceLookup';
+import { dealsService } from '@/services/dealsService';
 
 interface Props {
   open: boolean;
@@ -105,6 +106,21 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
   const savedOptionValues = useMemo(() => new Set((field?.options ?? []).map((o) => o.value)), [field]);
   const surfaces = useMemo(() => [...new Set(form.applies_to.flatMap((rt) => CUSTOM_FIELD_SURFACES[rt]))], [form.applies_to]);
   const gates = useMemo(() => [...new Set(form.applies_to.flatMap((rt) => CUSTOM_FIELD_GATES[rt]))], [form.applies_to]);
+  const hasDeal = form.applies_to.includes('deal');
+  const [dealStages, setDealStages] = useState<Array<{ key: string; label: string }>>([]);
+  useEffect(() => {
+    if (!open || !hasDeal) return;
+    let alive = true;
+    (async () => {
+      const types = await dealsService.listTypes(workspaceId);
+      const stages = (await Promise.all(types.map((t) => dealsService.listStages(t.id)))).flat();
+      const byKey = new Map<string, string>();
+      for (const st of stages) if (!st.is_won && !st.is_lost && !byKey.has(st.key)) byKey.set(st.key, st.label);
+      if (alive) setDealStages([...byKey].map(([key, label]) => ({ key, label })));
+    })().catch((err) => console.error('[FieldEditorDialog] deal stages failed', err));
+    return () => { alive = false; };
+  }, [open, hasDeal, workspaceId]);
+  const toggleGate = (g: string, on: boolean) => set('required_at', on ? [...form.required_at, g] : form.required_at.filter((x) => x !== g));
   const groupChoices = groups.filter((g) => g.is_active && form.applies_to.every((rt) => g.applies_to.includes(rt)));
   const restricted = form.access === 'restricted';
   const carries = CUSTOM_FIELD_CONVERSIONS.filter(([from, to]) => form.applies_to.includes(from) && form.applies_to.includes(to))
@@ -119,7 +135,7 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
       ...f,
       applies_to: applies,
       surfaces: f.surfaces.filter((s) => allowedSurfaces.has(s)),
-      required_at: f.required_at.filter((g) => allowedGates.has(g)),
+      required_at: f.required_at.filter((g) => allowedGates.has(g) || (g.startsWith('before_stage:') && applies.includes('deal'))),
       group_id: group && applies.every((r) => group.applies_to.includes(r)) ? f.group_id : null,
     }));
   };
@@ -306,12 +322,26 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               {gates.map((g) => (
                 <label key={g} className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={form.required_at.includes(g)}
-                    onCheckedChange={(c) => set('required_at', c ? [...form.required_at, g] : form.required_at.filter((x) => x !== g))} />
+                  <Checkbox checked={form.required_at.includes(g)} onCheckedChange={(c) => toggleGate(g, !!c)} />
                   {CUSTOM_FIELD_GATE_LABELS[g] ?? g}
                 </label>
               ))}
             </div>
+            {hasDeal && dealStages.length > 0 && (
+              <FormField label="Before Moving a Deal To">
+                <div className="flex flex-wrap gap-x-5 gap-y-2">
+                  {dealStages.map((st) => {
+                    const g = `before_stage:${st.key}`;
+                    return (
+                      <label key={g} className="flex items-center gap-2 text-sm">
+                        <Checkbox checked={form.required_at.includes(g)} onCheckedChange={(c) => toggleGate(g, !!c)} />
+                        {st.label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </FormField>
+            )}
           </FormSection>
 
           <FormSection title="Show Only When" description="A hidden field keeps its value; it is just not shown, required or printed.">

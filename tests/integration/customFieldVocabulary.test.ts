@@ -11,6 +11,7 @@ import {
   CUSTOM_FIELD_RECORD_TYPES,
   CUSTOM_FIELD_SURFACES,
 } from '../../src/config/customFieldVocabulary';
+import { evaluateCustomFieldConditions, type CustomFieldConditions } from '../../src/config/customFieldConditions';
 
 const suite = hasCreds ? describe : describe.skip;
 
@@ -50,6 +51,34 @@ suite('custom field vocabulary · TypeScript equals the SQL twins', () => {
       expect(sorted(await rpc('_cf_record_surfaces', { p_rt: rt })), `${rt} surfaces`).toEqual(sorted(CUSTOM_FIELD_SURFACES[rt]));
       expect(sorted(await rpc('_cf_record_gates', { p_rt: rt })), `${rt} gates`).toEqual(sorted(CUSTOM_FIELD_GATES[rt]));
       expect(sorted(await rpc('_cf_condition_builtins', { p_rt: rt })), `${rt} builtins`).toEqual(sorted(CUSTOM_FIELD_CONDITION_BUILTINS[rt]));
+    }
+  });
+
+  it('the condition evaluator agrees with _cf_conditions_hold on a truth table', async () => {
+    const record = { status: 'open', stage: 'won' };
+    const values: Record<string, unknown> = { size: 'xl', tags: ['a', 'b'], n: 3, yes: true, empty: '', none: [] };
+    const cases: CustomFieldConditions[] = [
+      {},
+      { all: [{ source: 'cf:size', op: 'equals', value: 'xl' }] },
+      { all: [{ source: 'cf:size', op: 'not_equals', value: 'xl' }] },
+      { all: [{ source: 'cf:tags', op: 'equals', value: 'b' }] },
+      { all: [{ source: 'cf:tags', op: 'not_equals', value: 'c' }] },
+      { all: [{ source: 'cf:tags', op: 'in', value: ['c', 'a'] }] },
+      { all: [{ source: 'cf:size', op: 'in', value: 'xl' }] },
+      { all: [{ source: 'cf:n', op: 'equals', value: 3 }] },
+      { all: [{ source: 'cf:n', op: 'equals', value: '3' }] },
+      { all: [{ source: 'cf:yes', op: 'equals', value: true }] },
+      { all: [{ source: 'cf:empty', op: 'is_empty' }] },
+      { all: [{ source: 'cf:none', op: 'is_empty' }] },
+      { all: [{ source: 'cf:missing', op: 'is_empty' }] },
+      { all: [{ source: 'cf:missing', op: 'is_set' }] },
+      { all: [{ source: 'cf:missing', op: 'not_equals', value: 'x' }] },
+      { all: [{ source: 'builtin:status', op: 'equals', value: 'open' }, { source: 'cf:size', op: 'equals', value: 's' }] },
+      { all: [{ source: 'builtin:stage', op: 'in', value: ['won', 'lost'] }, { source: 'cf:yes', op: 'is_set' }] },
+    ];
+    for (const c of cases) {
+      const sql = await rpc('_cf_conditions_hold', { p_conditions: c, p_record: record, p_values: values });
+      expect(sql, JSON.stringify(c)).toBe(evaluateCustomFieldConditions(c, record, values));
     }
   });
 });

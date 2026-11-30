@@ -9,12 +9,13 @@ import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { TabsContent, TabsTrigger } from '@/components/core/ui/tabs';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
-import { CUSTOM_FIELD_GATE_LABELS, type CustomFieldRecordType } from '@/config/customFieldVocabulary';
+import { type CustomFieldRecordType } from '@/config/customFieldVocabulary';
 import { evaluateCustomFieldConditions } from '@/config/customFieldConditions';
 import { useRecordCustomFields, refreshCustomFieldDefinitions } from '@/hooks/useCustomFieldDefinitions';
 import { customFieldsService, type CustomFieldDefinition, type CustomFieldGroup } from '@/services/customFieldsService';
 import { CustomFieldInput } from './CustomFieldInput';
 import { isEmptyCustomValue } from './customFieldDisplay';
+import { customFieldGateLabel, announceCustomFieldsSaved } from './CustomFieldsGateNotice';
 
 type Placement = 'custom_tab' | 'details' | 'all' | { groupId: string };
 
@@ -183,6 +184,7 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
       try {
         const stored = await customFieldsService.savePrivateValues(recordType, recordId, { [def.field_key]: next });
         setPrivateValues((p) => ({ ...p, [def.id]: stored[def.field_key] ?? null }));
+        announceCustomFieldsSaved(recordType, recordId);
       } catch (err) {
         setPrivateValues((p) => ({ ...p, [def.id]: prev }));
         toast({ title: `Could not save ${def.label}`, description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
@@ -198,6 +200,7 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
       saved.current = stored;
       setValues(stored);
       onSaved?.(stored);
+      announceCustomFieldsSaved(recordType, recordId);
     } catch (err) {
       setValues(prevAll);
       toast({ title: `Could not save ${def.label}`, description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
@@ -242,7 +245,7 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
                             {d.access === 'restricted' && <Lock className="h-3 w-3 text-muted-foreground" aria-label="Restricted" />}
                             {d.required_at.includes('on_create') && isEmptyCustomValue(v) && <Badge variant="warning">Required</Badge>}
                             {gates.map((g) => (
-                              <Badge key={g} variant="neutral">{CUSTOM_FIELD_GATE_LABELS[g] ?? g.replace('before_stage:', 'Before ')}</Badge>
+                              <Badge key={g} variant="neutral">{customFieldGateLabel(g)}</Badge>
                             ))}
                           </span>
                         }

@@ -28,6 +28,7 @@ import {
 import { ConvertLeadDialog } from '../components/ConvertLeadDialog';
 import { CrmRecordActivity } from '@/components/business/crm/CrmRecordActivity';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
+import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
 
 const quoteLabel = (q: LeadQuote) => [q.quote_number, q.name].filter(Boolean).join(' · ') || 'Quote';
 
@@ -344,6 +345,8 @@ export const LeadDetailPage: React.FC = () => {
           </CardContent>
         </Card>
       )}
+
+      <CustomFieldsGateNotice recordType="lead" recordId={lead.id} watch={[lead.status, lead.converted_at]} />
 
       <CustomFieldsPanel recordType="lead" recordId={lead.id} record={lead as unknown as Record<string, unknown>} placement="all" asCard canEdit={!converted} />
 

@@ -35600,6 +35600,14 @@ export type Database = {
         Args: { p_workspace_id: string }
         Returns: Json
       }
+      custom_fields_gate_missing: {
+        Args: { p_gate: string; p_record_id: string; p_record_type: string }
+        Returns: string[]
+      }
+      custom_fields_gate_status: {
+        Args: { p_record_id: string; p_record_type: string }
+        Returns: Json
+      }
       custom_field_member_directory: {
         Args: { p_workspace_id: string }
         Returns: { email: string | null; full_name: string; user_id: string }[]

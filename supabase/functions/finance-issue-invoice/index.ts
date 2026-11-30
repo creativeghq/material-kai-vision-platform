@@ -1230,6 +1230,7 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
         const { error: issueErr } = await supabase.rpc('mark_invoice_issued', {
           p_invoice_id: invoiceId,
         });
+        if (issueErr?.hint === 'custom_fields_required') return json({ error: issueErr.message, code: 'custom_fields_required' }, 422);
         if (issueErr) return json({ error: `mark_invoice_issued failed: ${issueErr.message}` }, 500);
         // Notify + email the customer via the seeded flow (fire-and-forget).
         await emitDocumentIssued(supabase, invoiceId);

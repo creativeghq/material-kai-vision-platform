@@ -20,6 +20,7 @@ import {
   dealsService, getDeal, type Deal, type DealStage, type DealType,
 } from '@/services/dealsService';
 import { FollowUpsCard } from '@/components/business/crm/FollowUpsCard';
+import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
 
 export const DealDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -196,6 +197,8 @@ export const DealDetailPage: React.FC = () => {
             companyId={deal.company_id ?? null}
             contactId={deal.contact_id ?? null}
           />
+
+          <CustomFieldsGateNotice recordType="deal" recordId={deal.id} watch={[deal.status, deal.stage]} />
 
           <CustomFieldsPanel recordType="deal" recordId={deal.id} record={deal as unknown as Record<string, unknown>} placement="all" asCard />
 

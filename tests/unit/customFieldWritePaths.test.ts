@@ -42,4 +42,13 @@ describe('custom fields · write paths and public projections', () => {
     for (const s of CUSTOM_FIELD_PUBLIC_SURFACES) expect(all.has(s), s).toBe(true);
     expect(Object.keys(CUSTOM_FIELD_HOST_TABLES).sort()).toEqual(Object.keys(CUSTOM_FIELD_SURFACES).sort());
   });
+
+  it('emailing a quote checks the before_send gate BEFORE the email is dispatched', () => {
+    const src = strippedSource('supabase/functions/send-quote-email/index.ts');
+    const gate = src.indexOf("rpc('custom_fields_gate_missing'");
+    expect(gate, 'gate call').toBeGreaterThanOrEqual(0);
+    expect(gate).toBeLessThan(src.indexOf("functions.invoke('email-api'"));
+    expect(gate).toBeLessThan(src.indexOf('public_share_enabled: true'));
+  });
 });
+

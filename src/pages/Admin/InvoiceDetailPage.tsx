@@ -38,6 +38,7 @@ import { mintCustomerLink } from '@/modules/finance/services/customerLinks';
 import { SendOnWhatsAppButton } from '@/modules/messaging/components/SendOnWhatsAppButton';
 import { resolvePrintedCounterparty } from '@/modules/finance/invoice-templates/counterparty';
 import { formatDate } from '@/utils/datetime';
+import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
 
 const STATUS_VARIANT: Record<string, 'success' | 'info' | 'warning' | 'error' | 'neutral'> = {
   paid: 'success', issued: 'info', sent: 'info', partially_paid: 'warning', overdue: 'error',
@@ -489,6 +490,8 @@ const InvoiceDetailPage: React.FC = () => {
           </dl>
         </CardContent>
       </Card>
+
+      <CustomFieldsGateNotice recordType="invoice" recordId={invoice.id} watch={[invoice.status, invoice.issued_at]} />
 
       <CustomFieldsPanel recordType="invoice" recordId={invoice.id} record={invoice as unknown as Record<string, unknown>} placement="all" asCard />
 

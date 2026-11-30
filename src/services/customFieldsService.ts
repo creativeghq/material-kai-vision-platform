@@ -302,4 +302,17 @@ export const customFieldsService = {
     if (error) throw error;
     return data as unknown as { ok: boolean; value: Record<string, unknown>; dropped_keys: string[]; errors: Array<{ key: string; message: string }> };
   },
+
+  /** Gates this record has already passed with a required field still empty (derived in SQL). */
+  async gateStatus(recordType: CustomFieldRecordType, recordId: string): Promise<CustomFieldGateShortfall[]> {
+    const { data, error } = await supabase.rpc('custom_fields_gate_status', { p_record_type: recordType, p_record_id: recordId });
+    if (error) throw error;
+    return (data ?? []) as unknown as CustomFieldGateShortfall[];
+  },
 };
+
+export interface CustomFieldGateShortfall {
+  gate: string;
+  stage_label: string | null;
+  missing: string[];
+}

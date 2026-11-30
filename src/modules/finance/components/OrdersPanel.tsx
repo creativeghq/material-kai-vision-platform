@@ -98,6 +98,7 @@ import {
 import { invoiceGenerationErrorMessage } from '@/modules/finance/utils/invoiceGateMessage';
 import { HubEmptyState } from '@/components/core/hub';
 import { configuredOptionsLabel } from '@/modules/finance/invoice-templates/configuredOptions';
+import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
 
 /**
  * Orders filter every dimension in SQL (`search_orders` RPC), so NO field carries an accessor —
@@ -3306,6 +3307,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 </DropdownMenu>
               </div>
             </div>
+
+            <CustomFieldsGateNotice recordType="order" recordId={order.id} watch={order.status} />
 
             <Tabs value={currentTab} onValueChange={setActiveTab} className="w-full">
               {/* gap-1: the shared TabsList packs its triggers flush, so with this many the active
