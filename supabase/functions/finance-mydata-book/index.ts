@@ -259,6 +259,7 @@ function issuedDocFromInvoice(b: string): Record<string, unknown> | null {
     };
   });
   const correlated = pickAllTagBlocks(header, 'correlatedInvoices').map((m) => m.trim()).filter(Boolean);
+  const paymentType = pickTag(pickTag(b, 'paymentMethodDetails') ?? '', 'type');
   return {
     mark,
     uid: pickTag(b, 'uid'),
@@ -282,6 +283,7 @@ function issuedDocFromInvoice(b: string): Record<string, unknown> | null {
     cancelled_by_mark: pickTag(b, 'cancelledByMark'),
     correlated_marks: correlated.length ? correlated : null,
     lines: lines.length ? lines : null,
+    payment_method_code: paymentType != null ? num(paymentType) || null : null,
   };
 }
 

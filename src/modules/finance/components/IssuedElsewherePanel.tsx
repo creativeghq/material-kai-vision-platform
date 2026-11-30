@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Download, Loader2, RefreshCw, UserPlus } from 'lucide-react';
+import { CheckCircle2, Download, Loader2, RefreshCw, UserPlus, Users } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
@@ -7,6 +7,9 @@ import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { AddPartyModal } from '@/modules/crm/components/AddPartyModal';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
+import { lookupBusinessIdentity } from '@/services/identity/registry';
+import { companiesAPI, type CreatePartyError } from '@/services/crm.service';
+import { companyIdentityPayload, emptyCompanyIdentity } from '@/components/business/crm/companyIdentity';
 import {
   mydataBookService, type IssuedElsewhereDoc, type IssuedElsewhereState,
 } from '@/modules/finance/services/mydataBookService';
@@ -22,11 +25,15 @@ const STATE: Record<IssuedElsewhereState, { label: string; variant: 'success' | 
 
 interface CustomerGap { vat: string; name: string | null; country: string; docs: number; net: number }
 
+interface AddReport { added: string[]; existed: string[]; manual: { vat: string; name: string | null; reason: string }[] }
+
 export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: () => void }> = ({ workspaceId, onImported }) => {
   const { toast } = useToast();
   const [docs, setDocs] = useState<IssuedElsewhereDoc[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState<'import' | 'refresh' | null>(null);
+  const [busy, setBusy] = useState<'import' | 'refresh' | 'customers' | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [report, setReport] = useState<AddReport | null>(null);
   const [addFor, setAddFor] = useState<CustomerGap | null>(null);
 
   const load = useCallback(() => {
@@ -75,8 +82,49 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
     }
   };
 
+  const addAllCustomers = async () => {
+    setBusy('customers');
+    const out: AddReport = { added: [], existed: [], manual: [] };
+    try {
+      for (const [i, g] of customerGaps.entries()) {
+        setProgress(`Adding ${i + 1} of ${customerGaps.length}: ${g.name ?? g.vat}`);
+        if (!/^\d{9}$/.test(g.vat)) {
+          out.manual.push({ vat: g.vat, name: g.name, reason: 'Not a Greek ΑΦΜ; add it by hand.' });
+          continue;
+        }
+        const res = await lookupBusinessIdentity({ countryCode: 'EL', vatNumber: g.vat, workspaceId }).catch(() => null);
+        if (!res || res.valid !== true) {
+          out.manual.push({
+            vat: g.vat, name: g.name,
+            reason: res?.valid === false ? 'AADE does not recognise this ΑΦΜ.' : 'The AADE registry did not answer; try again or add it by hand.',
+          });
+          continue;
+        }
+        const payload = companyIdentityPayload(
+          emptyCompanyIdentity({ vatNumber: g.vat, countryCode: 'EL', name: res.legalName ?? g.name ?? '', fields: res.fields ?? {} }),
+          { is_customer: true, is_supplier: false },
+        );
+        try {
+          await companiesAPI.createCompany({ ...payload, workspace_id: workspaceId });
+          out.added.push(res.legalName ?? g.vat);
+        } catch (e) {
+          const dup = e as CreatePartyError;
+          if (dup.code === 'duplicate_company' && dup.matchedOn === 'vat') out.existed.push(dup.existing?.name ?? g.vat);
+          else if (dup.code === 'duplicate_company') {
+            out.manual.push({ vat: g.vat, name: g.name, reason: `Same name as "${dup.existing?.name}" in the CRM; check whether it is the same business.` });
+          } else out.manual.push({ vat: g.vat, name: g.name, reason: dup.message || 'Could not be saved.' });
+        }
+      }
+    } finally {
+      setProgress(null);
+      setBusy(null);
+      setReport(out);
+      load();
+    }
+  };
+
   const readLines = async () => {
-    const dates = unread.map((d) => d.issue_date).sort();
+    const dates = (docs ?? []).map((d) => d.issue_date).sort();
     if (!dates.length) return;
     setBusy('refresh');
     try {
@@ -131,20 +179,40 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
               {unread.length > 0 ? `${unread.length} document(s) still need it.` : 'Done.'}
             </span>
           </span>
-          {unread.length > 0 && (
-            <Button size="sm" variant="outline" onClick={readLines} disabled={busy !== null}>
-              {busy === 'refresh' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
-              Read lines from AADE
-            </Button>
-          )}
+          <Button size="sm" variant="outline" onClick={readLines} disabled={busy !== null}>
+            {busy === 'refresh' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
+            {unread.length > 0 ? 'Read lines from AADE' : 'Read again from AADE'}
+          </Button>
         </li>
-        <li>
-          <span className="font-semibold">2. Add the customers the CRM does not have.</span>{' '}
-          <span className="text-muted-foreground">
-            {customerGaps.length > 0
-              ? `${customerGaps.length} customer(s), listed below, hold ${count('needs_customer')} document(s).`
-              : 'None missing.'}
-          </span>
+        <li className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <span className="font-semibold">2. Add the customers the CRM does not have.</span>{' '}
+              <span className="text-muted-foreground">
+                {progress ?? (customerGaps.length > 0
+                  ? `${customerGaps.length} customer(s), listed below, hold ${count('needs_customer')} document(s). Each is looked up in AADE's registry by ΑΦΜ and saved with its legal name, address and ΔΟΥ; an ΑΦΜ already in the CRM is never added twice.`
+                  : 'None missing.')}
+              </span>
+            </span>
+            {customerGaps.length > 0 && (
+              <Button size="sm" variant="outline" onClick={addAllCustomers} disabled={busy !== null}>
+                {busy === 'customers' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Users className="mr-1 h-3.5 w-3.5" />}
+                Add all {customerGaps.length} from AADE
+              </Button>
+            )}
+          </div>
+          {report && (
+            <div className="rounded-sm border border-hairline p-2 text-xs">
+              <div>
+                Added {report.added.length}
+                {report.existed.length > 0 && `; ${report.existed.length} were already in the CRM`}
+                {report.manual.length > 0 && `; ${report.manual.length} need you`}.
+              </div>
+              {report.manual.map((m) => (
+                <div key={m.vat} className="text-amber-800 dark:text-amber-300">{m.vat} {m.name ?? ''}: {m.reason}</div>
+              ))}
+            </div>
+          )}
         </li>
         <li className="flex flex-wrap items-center justify-between gap-2">
           <span>
