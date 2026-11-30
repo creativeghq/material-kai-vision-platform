@@ -202,7 +202,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   },
   'quotes': {
     capability: ['quotes.use'],
-    tool_ids: ['create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order'],
+    tool_ids: ['create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight'],
   },
   'presentation-sheets': {
     capability: ['moodboards.use', 'projects.use', 'quotes.use'],

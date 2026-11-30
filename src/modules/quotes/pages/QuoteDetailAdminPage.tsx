@@ -30,6 +30,7 @@ import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { QuoteItemsList } from '../components/QuoteItemsList';
 import { AddProductsSheet } from '../components/AddProductsSheet';
 import { QuoteShippingCard } from '../components/QuoteShippingCard';
+import { QuoteRoadFreightCard } from '../components/QuoteRoadFreightCard';
 import { QuoteTermsEditor } from '../components/QuoteTermsEditor';
 import { QuoteStatusMenu } from '../components/QuoteStatusActions';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
@@ -1247,6 +1248,12 @@ export const QuoteDetailPage: React.FC = () => {
 
           {/* Extras Tab */}
           <TabsContent value="extras" className="space-y-5 mt-5">
+            <QuoteRoadFreightCard
+              quoteId={quote.id}
+              editable={quote.status !== 'accepted' && quote.status !== 'rejected' && quote.status !== 'superseded'}
+              onApplied={() => { void loadQuoteDetails(); void loadQuoteUpsells(); }}
+            />
+
             {/* Shipping — freight quote (SeaRates BYOK → instant; else operator) → add as a quote line */}
             <QuoteShippingCard
               quoteId={quote.id}

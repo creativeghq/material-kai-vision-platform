@@ -234,6 +234,47 @@ export interface Upsell {
   updated_at: string;
 }
 
+export type RoadFreightStatus = 'ok' | 'partial' | 'choose_origin' | 'no_weight' | 'no_rate' | 'over_capacity';
+
+export interface RoadFreightLine {
+  item_id: string;
+  name: string | null;
+  size: string | null;
+  quantity: number;
+  unit: string | null;
+  kg_per_m2: number | null;
+  kg: number | null;
+  weight_source: string | null;
+  excluded_reason: string | null;
+}
+
+export interface RoadFreightEstimate {
+  quote_id: string;
+  origin: string | null;
+  origin_label: string | null;
+  origins: Array<{ country: string; label: string; carrier: string }>;
+  status: RoadFreightStatus;
+  total_kg: number;
+  lines_weighed: number;
+  lines_excluded: number;
+  amount: number | null;
+  currency: string;
+  rate: {
+    row_id: number;
+    carrier: string;
+    price_list: string;
+    effective_date: string | null;
+    basis: 'per_kg' | 'per_shipment';
+    net: number;
+    unit: string | null;
+    vat_rate: number | null;
+    kg_min: string | null;
+    kg_max: string | null;
+  } | null;
+  lines: RoadFreightLine[];
+  warnings: string[];
+}
+
 export interface QuoteUpsell {
   id: string;
   quote_id: string;
@@ -1532,6 +1573,24 @@ export class QuotesService {
       .select('*, upsell:upsells(*)')
       .single();
 
+    if (error) throw error;
+    return data;
+  }
+
+  async roadFreightEstimate(quoteId: string, origin: string | null): Promise<RoadFreightEstimate> {
+    const { data, error } = await (supabase as any).rpc('quote_road_freight_estimate', {
+      p_quote_id: quoteId,
+      p_origin: origin,
+    });
+    if (error) throw error;
+    return data as RoadFreightEstimate;
+  }
+
+  async applyRoadFreight(quoteId: string, origin: string): Promise<{ quote_upsell_id: string; name: string; estimate: RoadFreightEstimate }> {
+    const { data, error } = await (supabase as any).rpc('apply_quote_road_freight', {
+      p_quote_id: quoteId,
+      p_origin: origin,
+    });
     if (error) throw error;
     return data;
   }

@@ -1222,7 +1222,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'assess_property', 'get_property_assessment',
       'list_assessment_actions', 'apply_assessment_action',
       // Quotes (all users; 0 cr — creates real quotes + branded PDF, opens on canvas)
-      'create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order',
+      'create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight',
       // Generation / design (so JARVIS handles 3D renders and lighting inline —
       // no "switch to another agent". Interior-designer remains the specialist.)
       // generate_gemini + virtual_staging are instantiated by the `generate_3d` branch
@@ -1478,7 +1478,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'find_records',
       'discover_platform_api', 'call_platform_api',
       'discover_platform_data', 'call_platform_rpc',
-      'create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order',
+      'create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight',
       // The verdict half of the same flow: Trinity quotes, so Trinity must be able to find out
       // whether there is a price to quote before it says one out loud.
       'price_my_spec',
@@ -2350,7 +2350,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   const needsStock = config.tools.includes('manage_stock');
   const needsRealEstate = config.tools.includes('manage_real_estate');
   const needsCrm = config.tools.some((t: string) => ['search_crm_by_kad', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'customer_health', 'manage_counterparty_bank_account'].includes(t));
-  const needsQuotes = config.tools.some((t: string) => ['create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order'].includes(t));
+  const needsQuotes = config.tools.some((t: string) => ['create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight'].includes(t));
   const needsSocial = config.tools.includes('manage_social');
   const needsBrand = config.tools.includes('propose_brand_change');
   // Tech Radar spends real Anthropic + web-search $ per call with no credit debit
@@ -3071,6 +3071,9 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   }
   if (config.tools.includes('convert_quote_to_order') && quotesMod?.createConvertQuoteToOrderTool) {
     tools.push(quotesMod.createConvertQuoteToOrderTool(userId, workspaceId, userJwt, onChunk));
+  }
+  if (config.tools.includes('quote_road_freight') && quotesMod?.createQuoteRoadFreightTool) {
+    tools.push(quotesMod.createQuoteRoadFreightTool(userId, workspaceId, userJwt, onChunk));
   }
   if (config.tools.includes('generate_quote_pdf') && createGenerateQuotePdfTool) {
     tools.push(createGenerateQuotePdfTool(userId, workspaceId, userJwt, onChunk));

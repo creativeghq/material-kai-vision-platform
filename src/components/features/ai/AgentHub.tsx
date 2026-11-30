@@ -373,6 +373,7 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   // The capability ledger. Renders through the generic structured card below.
   workspace_capabilities: 'What this workspace can do',
   ingestion_report: 'Ingestion Corrections',
+  quote_road_freight: 'Road Transport',
   ingestion_job: 'Catalogue Ingestion',
   data_import_result: 'Catalogue Import',
   data_export_ready: 'Catalogue Export',

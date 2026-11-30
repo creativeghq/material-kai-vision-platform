@@ -1998,6 +1998,18 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'quote_road_freight',
+    file: 'supabase/functions/_shared/tools/quote-tools.ts',
+    factory: 'createQuoteRoadFreightTool',
+    description: 'Price road transport for a quote from the weight of its lines and the carrier price on file (Italy, Spain, …), at cost.',
+    params: [
+      { name: 'quote_id', type: 'string', optional: false, description: 'The quote (create_quote or list_my_quotes return it).' },
+      { name: 'origin', type: 'string', optional: true, description: 'Country code the goods ship from, e.g. IT or ES. Omit to list the origins on file.' },
+      { name: 'apply', type: 'boolean', optional: true, description: 'Add the transport to the quote as an extra (asks the user to Approve).' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'raise_quote_request',
     file: 'supabase/functions/_shared/tools/quote-tools.ts',
     factory: 'createRaiseQuoteRequestTool',

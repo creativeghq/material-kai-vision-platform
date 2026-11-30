@@ -1,10 +1,11 @@
 {
   "_comment": "Derived reads (public RPCs the platform computes in SQL) vs the ones an agent tool reads. `exposed` is scanned from supabase/functions/_shared/tools by scripts/audit-agent-data-coverage.mjs; `known_gaps` must each carry a reason — \"todo: …\" records an intention, \"unreviewed\" fails the script. Regenerate with: node scripts/audit-agent-data-coverage.mjs --write-baseline",
-  "generated_at": "2026-11-13T18:52:14.016783Z",
+  "generated_at": "2026-11-30T18:07:19.367Z",
   "exposed": [
     "acknowledge_ingestion_corrections",
     "add_configuration_to_quote",
     "apply_assessment_action",
+    "apply_quote_road_freight",
     "attach_order_to_inbound_doc",
     "attach_payment_to_inbound_doc",
     "brand_overview",
@@ -123,6 +124,7 @@
     "price_supplier_hints",
     "product_sale_unit",
     "project_takeoff_room_areas",
+    "quote_road_freight_estimate",
     "record_payment_fx",
     "refund_credits",
     "resolve_campaign_audience",

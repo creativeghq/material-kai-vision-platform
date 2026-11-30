@@ -900,3 +900,52 @@ export const createConvertQuoteToOrderTool = (
     },
   );
 };
+
+export const createQuoteRoadFreightTool = (
+  userId: string,
+  workspaceId: string,
+  jwt: string | undefined,
+  onChunk?: (chunk: any) => void,
+) => {
+  return tool(
+    async (input: { quote_id: string; origin?: string; apply?: boolean; confirm?: boolean }) => {
+      const denied = await moduleGate(workspaceId, 'quotes');
+      if (denied) return denied;
+      if (!jwt) return JSON.stringify({ success: false, error: 'Pricing transport needs a signed-in user.' });
+      const asUser = callerDbClient(jwt, userId, workspaceId);
+      const origin = input.origin ? input.origin.trim().toUpperCase() : null;
+      const { data: est, error } = await asUser.rpc('quote_road_freight_estimate', { p_quote_id: input.quote_id, p_origin: origin });
+      if (error) return JSON.stringify({ success: false, error: error.message });
+      onChunk?.({ type: 'quote_road_freight', ...(est as Record<string, unknown>), timestamp: Date.now() });
+      if (input.apply !== true) return JSON.stringify({ success: true, estimate: est });
+      if (!origin) return JSON.stringify({ success: false, error: 'Say where the goods ship from (origin) before adding transport.', origins: (est as any)?.origins });
+      if ((est as any)?.amount == null) return JSON.stringify({ success: false, error: `No transport cost: ${(est as any)?.status}`, estimate: est });
+      if (input.confirm !== true) {
+        onChunk?.({
+          type: 'action_confirmation',
+          tool: 'quote_road_freight',
+          input: { quote_id: input.quote_id, origin, apply: true },
+          title: `Add road transport from ${(est as any).origin_label ?? origin} to this quote?`,
+          summary: `${(est as any).total_kg} kg, ${(est as any).amount} ${(est as any).currency ?? 'EUR'} at cost, added as an included extra. ${(est as any).lines_excluded ? `${(est as any).lines_excluded} line(s) have no weight and are not counted.` : ''}`.trim(),
+          danger: false,
+          toolkit_id: 'quotes',
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval to add transport. Do not retry.' });
+      }
+      const { data: applied, error: applyErr } = await asUser.rpc('apply_quote_road_freight', { p_quote_id: input.quote_id, p_origin: origin });
+      if (applyErr) return JSON.stringify({ success: false, error: applyErr.message });
+      return JSON.stringify({ success: true, applied });
+    },
+    {
+      name: 'quote_road_freight',
+      description: 'Price road transport for a quote from the weight of its lines and the carrier price on file (Italy, Spain, …), at cost. Without apply it only estimates and shows the per-line weights; with apply it adds or updates ONE "Road Transport From <origin>" extra on the quote after the user approves.',
+      schema: z.object({
+        quote_id: z.string().uuid().describe('The quote (create_quote or list_my_quotes return it).'),
+        origin: z.string().optional().describe('Country code the goods ship from, e.g. IT or ES. Omit to list the origins on file.'),
+        apply: z.boolean().optional().describe('Add the transport to the quote as an extra (asks the user to Approve).'),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
+      }),
+    },
+  );
+};
