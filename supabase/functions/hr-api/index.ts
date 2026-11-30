@@ -60,6 +60,7 @@ const EMPLOYEE_WRITABLE = [
   'dependent_children', // drives the payroll income-tax credit
   'work_start_time', 'work_end_time', 'work_days', // working-time window (lateness + kiosk expected)
   'ergani_e3', // per-employee Ergani field overrides (see normalizeErganiFields)
+  'custom_fields', // #290 — validated per key by trg_validate_custom_fields_*
 ] as const;
 
 /**

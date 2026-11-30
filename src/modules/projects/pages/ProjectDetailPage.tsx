@@ -36,6 +36,7 @@ import {
   GitCompareArrows,
   SlidersHorizontal,
 } from 'lucide-react';
+import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePermissions } from '@/hooks/usePermissions';
 
@@ -447,7 +448,9 @@ export const ProjectDetailPage: React.FC = () => {
                 }).catch(() => {});
               },
             } : undefined}
-            onProjectPatched={(patch) => setProject(prev => prev ? { ...prev, ...patch } : null)} /></TabsContent>
+            onProjectPatched={(patch) => setProject(prev => prev ? { ...prev, ...patch } : null)} />
+            <CustomFieldsPanel recordType="project" recordId={project.id} record={project as unknown as Record<string, unknown>} placement="all" asCard canEdit={isManager} className="mt-4" />
+          </TabsContent>
           <TabsContent value="timeline"><TimelineTab projectId={project.id} /></TabsContent>
           <TabsContent value="assessment"><ModuleTabGate moduleSlug="project-assessment" moduleName="AI Assessment" blurb="Ask whether this project is on track and what to fix first."><AssessmentPanel subject="project" subjectId={project.id} canRun={isManager} subjectName={project.name} /></ModuleTabGate></TabsContent>
           <TabsContent value="rooms"><RoomsTab projectId={project.id} budgetCurrency={project.budget_currency} isOwner={isTeam} showBudget={canFinance} /></TabsContent>

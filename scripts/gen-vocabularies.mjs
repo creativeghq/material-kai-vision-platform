@@ -11,6 +11,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** [source, target] pairs, repo-relative. One line per vocabulary. */
 export const VOCABULARIES = [
   ['src/auth/roleCapabilities.ts', 'supabase/functions/_shared/roleCapabilities.generated.ts'],
+  ['src/config/customFieldVocabulary.ts', 'supabase/functions/_shared/customFieldVocabulary.generated.ts'],
+  ['src/config/customFieldConditions.ts', 'supabase/functions/_shared/customFieldConditions.generated.ts'],
   ['src/modules/crm/leadVocabulary.ts', 'supabase/functions/_shared/crm/leadVocabulary.generated.ts'],
   ['src/lib/installation/guideSchema.ts', 'supabase/functions/_shared/installationGuideSchema.generated.ts'],
   ['src/lib/scene/sceneReadSchema.ts', 'supabase/functions/_shared/sceneReadSchema.generated.ts'],

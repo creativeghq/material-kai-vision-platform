@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Users, LayoutDashboard, CalendarDays, Network, Briefcase, ClipboardCheck, FolderOpen, Wallet, Clock, Receipt, Landmark, Package,
-  CalendarClock, Timer, UserMinus,
+  CalendarClock, Timer, UserMinus, Settings,
 } from 'lucide-react';
+import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -37,6 +38,7 @@ export default function HRPage() {
   const { activeWorkspaceId, loading: wsLoading } = useWorkspace();
   const { can } = usePermissions();
   const canManage = can('hr.manage');
+  const canConfigure = can('workspace.manage');
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'overview';
 
@@ -101,6 +103,9 @@ export default function HRPage() {
             <HubRailSectionLabel>Compliance</HubRailSectionLabel>
             <TabsTrigger value="separations" className="w-full justify-start"><UserMinus className="h-4 w-4 mr-2" /> Departures</TabsTrigger>
             <TabsTrigger value="ergani" className="w-full justify-start"><Landmark className="h-4 w-4 mr-2" /> Ergani</TabsTrigger>
+
+            {canConfigure && <HubRailSectionLabel>Setup</HubRailSectionLabel>}
+            {canConfigure && <TabsTrigger value="settings" className="w-full justify-start"><Settings className="h-4 w-4 mr-2" /> Settings</TabsTrigger>}
           </TabsList>
 
           {/*
@@ -131,6 +136,7 @@ export default function HRPage() {
             <TabsContent value="payroll" forceMount={fm('payroll')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><PayrollSection {...sectionProps} /></TabsContent>
             <TabsContent value="accounting" forceMount={fm('accounting')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><AccountingSection {...sectionProps} /></TabsContent>
             <TabsContent value="ergani" forceMount={fm('ergani')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><ErganiSection {...sectionProps} /></TabsContent>
+            {canConfigure && <TabsContent value="settings" className="mt-0 space-y-4"><CustomFieldsManager module="hr" /></TabsContent>}
           </div>
         </Tabs>
       </div>

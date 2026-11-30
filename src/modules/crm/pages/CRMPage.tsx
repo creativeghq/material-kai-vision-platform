@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { Users, Building2, Trash2, Tags, Plus, Kanban, UserPlus } from 'lucide-react';
+import { Users, Building2, Trash2, Tags, Plus, Kanban, UserPlus, Settings } from 'lucide-react';
+import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
@@ -41,7 +42,7 @@ import { HubCellEmpty, HubCellLink, HubEmptyState } from '@/components/core/hub'
 // Pipeline renders FIRST, but contacts is the landing tab: bare `/crm` is the main nav target,
 // and defaulting to a module-gated tab would show an upsell as the front door of a free module.
 const TAB_VALUES = [
-  CRM_TAB.pipeline, CRM_TAB.leads, CRM_TAB.users, CRM_TAB.contacts, CRM_TAB.companies, CRM_TAB.categories,
+  CRM_TAB.pipeline, CRM_TAB.leads, CRM_TAB.users, CRM_TAB.contacts, CRM_TAB.companies, CRM_TAB.categories, CRM_TAB.settings,
 ] as const;
 type TabValue = typeof TAB_VALUES[number];
 
@@ -512,6 +513,7 @@ export const CRMManagement: React.FC = () => {
             <TabsTrigger value="contacts"><Building2 className="h-4 w-4 mr-2" />Contacts</TabsTrigger>
             <TabsTrigger value="companies"><Building2 className="h-4 w-4 mr-2" />Companies</TabsTrigger>
             <TabsTrigger value="categories"><Tags className="h-4 w-4 mr-2" />Categories</TabsTrigger>
+            {isWsAdmin && <TabsTrigger value="settings"><Settings className="h-4 w-4 mr-2" />Settings</TabsTrigger>}
           </TabsList>
 
           {/* Pipeline — the deal board. One object across CRM and Real Estate, segmented by deal
@@ -729,6 +731,11 @@ export const CRMManagement: React.FC = () => {
           <TabsContent value="categories" className="space-y-4 mt-6">
             <CategoriesPanel />
           </TabsContent>
+          {isWsAdmin && (
+            <TabsContent value="settings" className="space-y-4 mt-6">
+              <CustomFieldsManager module="crm" />
+            </TabsContent>
+          )}
         </Tabs>
 
       </div>

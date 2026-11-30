@@ -4104,6 +4104,7 @@ export type Database = {
       }
       crm_companies: {
         Row: {
+          custom_fields: Json
           aade_data: Json | null
           aade_data_at: string | null
           address: string | null
@@ -4191,6 +4192,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          custom_fields?: Json
           aade_data?: Json | null
           aade_data_at?: string | null
           address?: string | null
@@ -4278,6 +4280,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          custom_fields?: Json
           aade_data?: Json | null
           aade_data_at?: string | null
           address?: string | null
@@ -4566,6 +4569,7 @@ export type Database = {
       }
       crm_contacts: {
         Row: {
+          custom_fields: Json
           address: string | null
           annual_revenue: string | null
           billing_city: string | null
@@ -4639,6 +4643,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          custom_fields?: Json
           address?: string | null
           annual_revenue?: string | null
           billing_city?: string | null
@@ -4712,6 +4717,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          custom_fields?: Json
           address?: string | null
           annual_revenue?: string | null
           billing_city?: string | null
@@ -4939,6 +4945,7 @@ export type Database = {
       }
       crm_deals: {
         Row: {
+          custom_fields: Json
           company_id: string | null
           contact_id: string | null
           created_at: string
@@ -4961,6 +4968,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          custom_fields?: Json
           company_id?: string | null
           contact_id?: string | null
           created_at?: string
@@ -4983,6 +4991,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          custom_fields?: Json
           company_id?: string | null
           contact_id?: string | null
           created_at?: string
@@ -5058,6 +5067,7 @@ export type Database = {
       }
       crm_leads: {
         Row: {
+          custom_fields: Json
           auto_tracking: boolean
           capture_flow_id: string | null
           conversation_summary: string | null
@@ -5087,6 +5097,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          custom_fields?: Json
           auto_tracking?: boolean
           capture_flow_id?: string | null
           conversation_summary?: string | null
@@ -5116,6 +5127,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          custom_fields?: Json
           auto_tracking?: boolean
           capture_flow_id?: string | null
           conversation_summary?: string | null
@@ -5380,6 +5392,185 @@ export type Database = {
           expected_module_slug?: string | null
           metered?: boolean
           updated_at?: string
+        }
+        Relationships: []
+      }
+      custom_field_definitions: {
+        Row: {
+          access: string
+          applies_to: string[]
+          config: Json
+          conditions: Json
+          control: string
+          created_at: string
+          created_by: string | null
+          customer_fillable: boolean
+          default_value: Json | null
+          description: string | null
+          field_key: string
+          group_id: string | null
+          id: string
+          is_active: boolean
+          label: string
+          label_i18n: Json
+          module: string
+          options: Json
+          read_capability: string | null
+          required_at: string[]
+          sort_order: number
+          storage_kind: string
+          surfaces: string[]
+          updated_at: string
+          workspace_id: string
+          write_capability: string | null
+        }
+        Insert: {
+          access?: string
+          applies_to: string[]
+          config?: Json
+          conditions?: Json
+          control: string
+          created_at?: string
+          created_by?: string | null
+          customer_fillable?: boolean
+          default_value?: Json | null
+          description?: string | null
+          field_key: string
+          group_id?: string | null
+          id?: string
+          is_active?: boolean
+          label: string
+          label_i18n?: Json
+          module: string
+          options?: Json
+          read_capability?: string | null
+          required_at?: string[]
+          sort_order?: number
+          storage_kind?: string
+          surfaces?: string[]
+          updated_at?: string
+          workspace_id: string
+          write_capability?: string | null
+        }
+        Update: {
+          access?: string
+          applies_to?: string[]
+          config?: Json
+          conditions?: Json
+          control?: string
+          created_at?: string
+          created_by?: string | null
+          customer_fillable?: boolean
+          default_value?: Json | null
+          description?: string | null
+          field_key?: string
+          group_id?: string | null
+          id?: string
+          is_active?: boolean
+          label?: string
+          label_i18n?: Json
+          module?: string
+          options?: Json
+          read_capability?: string | null
+          required_at?: string[]
+          sort_order?: number
+          storage_kind?: string
+          surfaces?: string[]
+          updated_at?: string
+          workspace_id?: string
+          write_capability?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_field_definitions_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "custom_field_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      custom_field_groups: {
+        Row: {
+          applies_to: string[]
+          collapsed_by_default: boolean
+          conditions: Json
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          label_i18n: Json
+          module: string
+          name: string
+          placement: string
+          sort_order: number
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          applies_to: string[]
+          collapsed_by_default?: boolean
+          conditions?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          label_i18n?: Json
+          module: string
+          name: string
+          placement?: string
+          sort_order?: number
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          applies_to?: string[]
+          collapsed_by_default?: boolean
+          conditions?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          label_i18n?: Json
+          module?: string
+          name?: string
+          placement?: string
+          sort_order?: number
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      custom_field_private_values: {
+        Row: {
+          field_id: string
+          record_id: string
+          record_type: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+          workspace_id: string
+        }
+        Insert: {
+          field_id: string
+          record_id: string
+          record_type: string
+          updated_at?: string
+          updated_by?: string | null
+          value: Json
+          workspace_id: string
+        }
+        Update: {
+          field_id?: string
+          record_id?: string
+          record_type?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+          workspace_id?: string
         }
         Relationships: []
       }
@@ -10637,6 +10828,7 @@ export type Database = {
       }
       hr_employees: {
         Row: {
+          custom_fields: Json
           amka: string | null
           annual_leave_allowance_days: number
           clock_pin_hash: string | null
@@ -10664,6 +10856,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          custom_fields?: Json
           amka?: string | null
           annual_leave_allowance_days?: number
           clock_pin_hash?: string | null
@@ -10691,6 +10884,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          custom_fields?: Json
           amka?: string | null
           annual_leave_allowance_days?: number
           clock_pin_hash?: string | null
@@ -12993,6 +13187,7 @@ export type Database = {
       }
       invoices: {
         Row: {
+          custom_fields: Json
           exclude_from_pnl: boolean
           invoice_variation_type: number | null
           is_delivery_note: boolean
@@ -13110,6 +13305,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          custom_fields?: Json
           exclude_from_pnl?: boolean
           invoice_variation_type?: number | null
           is_delivery_note?: boolean
@@ -13227,6 +13423,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          custom_fields?: Json
           exclude_from_pnl?: boolean
           invoice_variation_type?: number | null
           is_delivery_note?: boolean
@@ -17403,6 +17600,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          custom_fields: Json
           exclude_from_pnl: boolean
           category_id: string | null
           covers_order_id: string | null
@@ -17439,6 +17637,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          custom_fields?: Json
           exclude_from_pnl?: boolean
           category_id?: string | null
           covers_order_id?: string | null
@@ -17475,6 +17674,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          custom_fields?: Json
           exclude_from_pnl?: boolean
           category_id?: string | null
           covers_order_id?: string | null
@@ -23060,6 +23260,7 @@ export type Database = {
       }
       projects: {
         Row: {
+          custom_fields: Json
           accepted_quote_count: number
           actual_amount: number
           baseline_note: string | null
@@ -23090,6 +23291,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          custom_fields?: Json
           accepted_quote_count?: number
           actual_amount?: number
           baseline_note?: string | null
@@ -23120,6 +23322,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          custom_fields?: Json
           accepted_quote_count?: number
           actual_amount?: number
           baseline_note?: string | null
@@ -23311,6 +23514,7 @@ export type Database = {
       }
       properties: {
         Row: {
+          custom_fields: Json
           accessibility_amea: boolean | null
           address: string | null
           agency_logo_url: string | null
@@ -23484,6 +23688,7 @@ export type Database = {
           year_renovated: number | null
         }
         Insert: {
+          custom_fields?: Json
           accessibility_amea?: boolean | null
           address?: string | null
           agency_logo_url?: string | null
@@ -23657,6 +23862,7 @@ export type Database = {
           year_renovated?: number | null
         }
         Update: {
+          custom_fields?: Json
           accessibility_amea?: boolean | null
           address?: string | null
           agency_logo_url?: string | null
@@ -26220,6 +26426,7 @@ export type Database = {
       }
       quotes: {
         Row: {
+          custom_fields: Json
           exclude_from_pnl: boolean
           accepted_at: string | null
           cash_discount_pct: number
@@ -26271,6 +26478,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          custom_fields?: Json
           exclude_from_pnl?: boolean
           accepted_at?: string | null
           cash_discount_pct?: number
@@ -26322,6 +26530,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          custom_fields?: Json
           exclude_from_pnl?: boolean
           accepted_at?: string | null
           cash_discount_pct?: number
@@ -35344,6 +35553,34 @@ export type Database = {
       }
     }
     Functions: {
+      validate_custom_fields: {
+        Args: { p_input: Json; p_record_type: string; p_workspace_id: string }
+        Returns: Json
+      }
+      set_custom_field_private_values: {
+        Args: { p_record_id: string; p_record_type: string; p_values: Json }
+        Returns: Json
+      }
+      set_custom_field_access: {
+        Args: { p_access: string; p_field_id: string; p_read_capability?: string | null; p_write_capability?: string | null }
+        Returns: Json
+      }
+      reorder_custom_fields: {
+        Args: { p_items: Json }
+        Returns: number
+      }
+      custom_fields_capabilities: {
+        Args: { p_workspace_id: string }
+        Returns: Json
+      }
+      custom_field_member_directory: {
+        Args: { p_workspace_id: string }
+        Returns: { email: string | null; full_name: string; user_id: string }[]
+      }
+      add_custom_field_option: {
+        Args: { p_field_id: string; p_label: string }
+        Returns: Json
+      }
       search_board_decors: {
         Args: { p_workspace_id: string; p_query?: string; p_limit?: number }
         Returns: {

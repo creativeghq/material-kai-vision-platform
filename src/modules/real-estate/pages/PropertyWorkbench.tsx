@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { AssessmentPanel } from '@/components/features/assessment/AssessmentPanel';
@@ -538,6 +539,8 @@ export default function PropertyWorkbench() {
                 Same rule as the card above: renders nothing until something is linked. */}
             <PropertyProjectsCard propertyId={id} />
             </div>
+
+            {id && <CustomFieldsPanel recordType="property" recordId={id} record={property as unknown as Record<string, unknown>} placement="all" asCard canEdit={canManage} />}
 
             {/* Form sections as a side rail beside the fields. */}
             <Tabs value={stepId} onValueChange={(v) => setStep(Math.max(0, STEPS.findIndex((x) => x.id === v)))} orientation="vertical" className="flex flex-col gap-4 lg:flex-row lg:items-start">

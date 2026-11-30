@@ -9,7 +9,10 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, FolderKanban, LayoutGrid, List as ListIcon, ListTodo, Plus, ScanLine, Tags } from 'lucide-react';
+import { ClipboardList, FolderKanban, LayoutGrid, List as ListIcon, ListPlus, ListTodo, Plus, ScanLine, Tags } from 'lucide-react';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/core/ui/sheet';
+import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
+import { usePermissions } from '@/hooks/usePermissions';
 
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/core/ui/button';
@@ -130,6 +133,8 @@ export const ProjectsListPage: React.FC = () => {
   const [showCreate, setShowCreate] = useState(false);
   const [fromDrawings, setFromDrawings] = useState(false);
   const [managingCategories, setManagingCategories] = useState(false);
+  const [managingFields, setManagingFields] = useState(false);
+  const { can } = usePermissions();
   const [searchParams, setSearchParams] = useSearchParams();
   const { activeWorkspaceId } = useWorkspace();
 
@@ -325,6 +330,12 @@ export const ProjectsListPage: React.FC = () => {
                 Categories
               </Button>
             )}
+            {activeWorkspaceId && can('workspace.manage') && (
+              <Button variant="outline" size="sm" onClick={() => setManagingFields(true)}>
+                <ListPlus className="h-4 w-4 mr-2" />
+                Custom fields
+              </Button>
+            )}
             <Button variant="secondary" size="sm" onClick={() => { setFromDrawings(true); setShowCreate(true); }}>
               <ScanLine className="h-4 w-4 mr-2" />
               Start from drawings
@@ -454,6 +465,16 @@ export const ProjectsListPage: React.FC = () => {
           lockClient={false}
         />
       )}
+
+      <Sheet open={managingFields} onOpenChange={setManagingFields}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-3xl">
+          <SheetHeader>
+            <SheetTitle>Project Custom Fields</SheetTitle>
+            <SheetDescription>Fields every project in this workspace can carry.</SheetDescription>
+          </SheetHeader>
+          <div className="mt-4"><CustomFieldsManager module="projects" /></div>
+        </SheetContent>
+      </Sheet>
 
       {managingCategories && activeWorkspaceId && (
         <ProjectCategoryManager

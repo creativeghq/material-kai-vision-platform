@@ -1,0 +1,9 @@
+{
+  "slug": "custom-fields",
+  "name": "Custom Fields",
+  "description": "Add your own fields to leads, contacts, companies, deals, quotes, orders, invoices, projects, employees and properties. Fields are defined in each module's settings, grouped into sections, and can be restricted to the people who hold a capability.",
+  "category": "productivity",
+  "priceTier": "pro",
+  "icon": "SlidersHorizontal",
+  "version": "0.1.0"
+}

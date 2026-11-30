@@ -9,6 +9,7 @@ export const CRM_TAB = {
   contacts: 'contacts',
   companies: 'companies',
   categories: 'categories',
+  settings: 'settings',
 } as const;
 
 /** `?<key>=` params the CRM lists read their filter bag out of (see `filterUrl`). */

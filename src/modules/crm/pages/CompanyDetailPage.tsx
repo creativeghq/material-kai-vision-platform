@@ -3,7 +3,8 @@ import { useParams, useNavigate, useLocation, useSearchParams } from 'react-rout
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
-import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar } from 'lucide-react';
+import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus } from 'lucide-react';
+import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { PartyProjectsCard } from '@/modules/projects/components/PartyProjectsCard';
 import { PartyWorkTab } from '@/modules/crm/components/PartyWorkTab';
 import { WarrantiesTab } from '@/components/business/crm/WarrantiesTab';
@@ -929,6 +930,7 @@ export const CompanyDetailPage: React.FC = () => {
                     {showSupplierFeatures && (
                       <TabsTrigger value="factory" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Package className="h-4 w-4 mr-2"/>Supplier profile</TabsTrigger>
                     )}
+                    {!isNew && company.id && <CustomFieldTabTriggers recordType="company" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" icon={<ListPlus className="h-4 w-4 mr-2" />} />}
                   </TabsList>
 
                   <div className="min-w-0 w-full flex-1 space-y-4">
@@ -967,6 +969,7 @@ export const CompanyDetailPage: React.FC = () => {
                       {activeWorkspaceId && (
                         <CrmPhonesCard workspaceId={activeWorkspaceId} companyId={isNew ? undefined : id} />
                       )}
+                      {!isNew && company.id && <CustomFieldsPanel recordType="company" recordId={company.id} record={company as unknown as Record<string, unknown>} placement="details" />}
                     </TabsContent>
 
                     <TabsContent value="tax" className="mt-0 space-y-4">
@@ -1162,6 +1165,7 @@ export const CompanyDetailPage: React.FC = () => {
                         <FactoryLinkCard value={company.factory_names ?? []} supplierName={company.name} workspaceId={activeWorkspaceId ?? ''} onChange={handleFactoryPinChange} />
                       </TabsContent>
                     )}
+                    {!isNew && company.id && <CustomFieldTabContents recordType="company" recordId={company.id} record={company as unknown as Record<string, unknown>} contentClassName="mt-0" />}
                   </div>
                 </Tabs>
               </TabsContent>

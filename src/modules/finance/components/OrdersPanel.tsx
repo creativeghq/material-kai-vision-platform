@@ -7,6 +7,7 @@ import { AllocateProfitDialog } from '@/modules/finance/components/AllocateProfi
 import { MYDATA_EXEMPTION_CATEGORIES, mydataExemptionLabel } from '@/lib/mydataExemptionCategories';
 import { suggestVatExemption, type ExemptionSuggestion, type SupplyKind } from '@/modules/finance/utils/vatExemptionRules';
 import { Loader2, Plus, ShoppingCart, Coins, CalendarDays, Trash2, Search, Truck, Banknote, FileText, Receipt, PackageCheck, ChevronDown, MoreHorizontal, MoreVertical, CheckCircle2, Pencil, Package, FileClock, Building2, ArrowDownLeft, ArrowUpRight, Send, AlertTriangle, RotateCcw, PackagePlus, Link2, Unlink, Layers, MessageSquare, ShieldCheck, Percent, TrendingUp, Wallet } from 'lucide-react';
+import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { customerLinkMenuActions } from '@/modules/finance/components/customerLinkActions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -3310,6 +3311,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 <TabsTrigger value="customs">Customs</TabsTrigger>
                 <TabsTrigger value="shipping">Shipping</TabsTrigger>
                 <TabsTrigger value="contracts">Contracts</TabsTrigger>
+                <CustomFieldTabTriggers recordType="order" />
               </TabsList>
 
               <TabsContent value="details" className="mt-3 space-y-4">
@@ -4652,6 +4654,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   defaultCounterparty={{ name: partyName }}
                 />
               </TabsContent>
+
+              <CustomFieldTabContents recordType="order" recordId={order.id} record={order as unknown as Record<string, unknown>} contentClassName="mt-3" />
             </Tabs>
           </div>
         )}

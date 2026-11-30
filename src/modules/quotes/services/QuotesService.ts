@@ -2083,6 +2083,7 @@ export class QuotesService {
         customer_contact_id: source.customer_contact_id ?? null,
         currency: source.currency ?? 'EUR',
         vat_rate: source.vat_rate ?? null,
+        custom_fields: (source as { custom_fields?: unknown }).custom_fields ?? {},
         status: 'draft',
       })
       .select()

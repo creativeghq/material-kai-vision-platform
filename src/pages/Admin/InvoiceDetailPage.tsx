@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle, CheckCircle2, Eye, FileText, Loader2, Pencil, Plus, Truck,
 } from 'lucide-react';
+import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 
 import { FINANCE_BASE, FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import { supabase } from '@/integrations/supabase/client';
@@ -488,6 +489,8 @@ const InvoiceDetailPage: React.FC = () => {
           </dl>
         </CardContent>
       </Card>
+
+      <CustomFieldsPanel recordType="invoice" recordId={invoice.id} record={invoice as unknown as Record<string, unknown>} placement="all" asCard />
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 border-b border-border/60 px-5 py-3">

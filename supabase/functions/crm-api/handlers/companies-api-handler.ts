@@ -29,6 +29,7 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey);
  */
 const COMPANY_WRITABLE_COLUMNS = [
   'name', 'website', 'industry', 'employee_count', 'annual_revenue',
+  'custom_fields', // #290 — validated per key by trg_validate_custom_fields_*
   'email', 'phone', 'address', 'city', 'state', 'postal_code', 'country', 'notes',
   'linkedin', 'twitter', 'facebook', 'description',
   'is_supplier', 'is_customer', 'discount_percent', 'discount_notes', 'credit_limit',

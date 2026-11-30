@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRightCircle, FileText, Link2, Loader2, Mail, Pencil, Phone, Trash2, Unlink, UserPlus } from 'lucide-react';
+import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -343,6 +344,8 @@ export const LeadDetailPage: React.FC = () => {
           </CardContent>
         </Card>
       )}
+
+      <CustomFieldsPanel recordType="lead" recordId={lead.id} record={lead as unknown as Record<string, unknown>} placement="all" asCard canEdit={!converted} />
 
       <CrmRecordActivity
         target={{ kind: 'lead', id: lead.id }}

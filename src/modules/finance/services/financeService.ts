@@ -998,6 +998,7 @@ const _financeServiceCore = {
         vat_amount: src.vat_amount,
         total: src.total,
         notes: src.notes,
+        custom_fields: (src as { custom_fields?: unknown }).custom_fields ?? {},
       } as any)
       .select()
       .single();

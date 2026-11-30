@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Home, Package } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Home, Package, ListPlus } from 'lucide-react';
+import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
 import { PartyAccountTabs } from '@/modules/finance/components/PartyAccountTabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -862,6 +863,7 @@ export const ContactDetailPage: React.FC = () => {
                     {!hasCompany && (
                       <TabsTrigger value="commercial" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Receipt className="h-4 w-4 mr-2" />Commercial &amp; VAT</TabsTrigger>
                     )}
+                    {!isNew && contact.id && <CustomFieldTabTriggers recordType="contact" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" icon={<ListPlus className="h-4 w-4 mr-2" />} />}
                   </TabsList>
 
                   <div className="min-w-0 w-full flex-1 space-y-4">
@@ -960,7 +962,10 @@ export const ContactDetailPage: React.FC = () => {
                         )}
                         </CardContent>
                       </Card>
+                      {!isNew && contact.id && <CustomFieldsPanel recordType="contact" recordId={contact.id} record={contact as unknown as Record<string, unknown>} placement="details" className="mt-4" />}
                     </TabsContent>
+
+                    {!isNew && contact.id && <CustomFieldTabContents recordType="contact" recordId={contact.id} record={contact as unknown as Record<string, unknown>} contentClassName="mt-0" />}
 
                     <TabsContent value="address" className="mt-0 space-y-4">
                       <Card>

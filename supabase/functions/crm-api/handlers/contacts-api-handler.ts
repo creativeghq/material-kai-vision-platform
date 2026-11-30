@@ -69,6 +69,7 @@ const CONTACT_WRITABLE_COLUMNS = [
   'billing_street_number', 'billing_postal_code', 'billing_city', 'billing_country_code',
   'industry', 'employee_count', 'annual_revenue', 'min_order_value', 'payment_terms_days',
   'finance_statement_opt_out', 'responsible_sales_user_ids', 'tags',
+  'custom_fields', // #290 — validated per key by trg_validate_custom_fields_*
 ] as const;
 
 /** Exported so the companies handler's create-and-attach path writes the exact same

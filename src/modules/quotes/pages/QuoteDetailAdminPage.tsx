@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, ScrollText, Sparkles } from 'lucide-react';
+import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, ScrollText, Sparkles, ListPlus } from 'lucide-react';
+import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { marketplacePricingService } from '@/services/marketplacePricingService';
 
 import { Button } from '@/components/core/ui/button';
@@ -973,6 +974,7 @@ export const QuoteDetailPage: React.FC = () => {
               <Gift className="h-4 w-4" />
               Extras ({quoteUpsells.length})
             </TabsTrigger>
+            <CustomFieldTabTriggers recordType="quote" className="flex items-center gap-2" icon={<ListPlus className="h-4 w-4" />} />
             <TabsTrigger value="timeline" className="flex items-center gap-2">
               <Milestone className="h-4 w-4" />
               Timeline ({quoteTimeline.length})
@@ -1238,6 +1240,8 @@ export const QuoteDetailPage: React.FC = () => {
               </div>
             </div>
           </TabsContent>
+
+          <CustomFieldTabContents recordType="quote" recordId={quote.id} record={quote as unknown as Record<string, unknown>} contentClassName="mt-5" />
 
           {/* Extras Tab */}
           <TabsContent value="extras" className="space-y-5 mt-5">

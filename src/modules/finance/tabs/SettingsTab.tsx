@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Save, Upload, Loader2, ImageIcon, Mail, Send, ExternalLink, Info, SlidersHorizontal, Building2, FileText, Tag, CreditCard, Wrench, Users, Tags, Store, FileSignature, Landmark, Ruler, ShieldCheck, ArrowUpRight, ScrollText } from 'lucide-react';
+import { Save, Upload, Loader2, ImageIcon, Mail, Send, ExternalLink, Info, SlidersHorizontal, Building2, FileText, Tag, CreditCard, Wrench, Users, Tags, Store, FileSignature, Landmark, Ruler, ShieldCheck, ArrowUpRight, ScrollText, ListPlus } from 'lucide-react';
+import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { CostCodesPanel } from '@/components/business/costCodes/CostCodesPanel';
@@ -67,6 +68,7 @@ const SETTINGS_SECTIONS = [
   { value: 'categories', label: 'Categories', icon: Tags },
   { value: 'costcodes', label: 'Cost Codes', icon: Ruler },
   { value: 'services', label: 'Services', icon: Wrench },
+  { value: 'custom_fields', label: 'Custom Fields', icon: ListPlus },
   { value: 'team', label: 'Team', icon: Users },
   { value: 'storefront', label: 'Store', icon: Store },
   { value: 'banks', label: 'Accounts', icon: Landmark },
@@ -311,6 +313,10 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
 
         <TabsContent value="services" className="mt-0">
           <ServicesCard workspaceId={workspaceId} />
+        </TabsContent>
+
+        <TabsContent value="custom_fields" className="mt-0">
+          <CustomFieldsManager module="finance" />
         </TabsContent>
 
         <TabsContent value="team" className="mt-0 space-y-4">

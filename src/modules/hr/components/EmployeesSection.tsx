@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, ExternalLink, Loader2, Pencil, Users, Mail, Send } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -425,6 +426,7 @@ function EditEmployeeDialog({ workspaceId, employee, departments, onClose, onDon
             </FormGrid>
           </FormSection>
         </div>
+        <CustomFieldsPanel recordType="employee" recordId={employee.id} record={employee as unknown as Record<string, unknown>} placement="all" asCard className="mt-4" />
         {/* Employment contracts for this employee (HR context — admin-only via RLS). */}
         <div className="border-t border-border/60 mt-4 pt-4">
           <ContractsSection workspaceId={workspaceId} context="hr" subject={{ hr_employee_id: employee.id }} heading="Employment contracts" defaultCounterparty={{ name: empName(employee), email: employee.contact?.email }} />

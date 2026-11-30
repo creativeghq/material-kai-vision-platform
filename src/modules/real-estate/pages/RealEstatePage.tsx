@@ -25,7 +25,8 @@ import { HubEmptyState } from '@/components/core/hub';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
 import { realEstateService, feedUrl, inboundLeadUrl, KYC_TYPE_LABELS, type PropertyListItem, type PropertyInquiry, type PropertyViewing, type RealEstateDashboard, type FeedSettings, type SellerLead, type PropertySale, type Tenancy, type MaintenanceWorkOrder, type BuyerRequirement, type PropertyInvestment, type InvestmentPortfolio } from '../services/realEstateService';
 import { statusTone } from '@/utils/statusTone';
-import { Rss, Copy, RefreshCw } from 'lucide-react';
+import { Rss, Copy, RefreshCw, Settings } from 'lucide-react';
+import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { TemplatePickerDialog } from '@/components/features/templates/TemplatePickerDialog';
 import { formatDate } from '@/utils/datetime';
 import { propertyName } from '@/utils/propertyLabel';
@@ -118,6 +119,7 @@ export default function RealEstatePage() {
             <TabsTrigger value="lettings" className={RE_TAB}><KeyRound className="h-4 w-4" /> Property Mgmt{!pmEnabled && <Lock className="h-3 w-3 text-muted-foreground" />}</TabsTrigger>
             <TabsTrigger value="investments" className={RE_TAB}><LineChart className="h-4 w-4" /> Investments{!investEnabled && <Lock className="h-3 w-3 text-muted-foreground" />}</TabsTrigger>
             {canManage && <TabsTrigger value="syndication" className={RE_TAB}><Rss className="h-4 w-4" /> Syndication</TabsTrigger>}
+            {isWsAdmin && <TabsTrigger value="settings" className={RE_TAB}><Settings className="h-4 w-4" /> Settings</TabsTrigger>}
           </TabsList>
           <TabsContent value="overview"><DashboardPanel ws={ws} /></TabsContent>
           {/* The board is a CRM object; Real Estate is one consumer of it, pinned to its own deal type. */}
@@ -141,6 +143,7 @@ export default function RealEstatePage() {
             </ModuleTabGate>
           </TabsContent>
           {canManage && <TabsContent value="syndication" className="space-y-4"><FeedCard ws={ws} /><KycPolicyCard ws={ws} /></TabsContent>}
+          {isWsAdmin && <TabsContent value="settings" className="space-y-4"><CustomFieldsManager module="real_estate" /></TabsContent>}
         </Tabs>
       </div>
 

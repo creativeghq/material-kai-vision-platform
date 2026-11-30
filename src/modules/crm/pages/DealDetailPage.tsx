@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ArrowLeft, Loader2, Trophy, XCircle, Building2, User, Home, FolderKanban, Percent, CalendarClock } from 'lucide-react';
+import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -195,6 +196,8 @@ export const DealDetailPage: React.FC = () => {
             companyId={deal.company_id ?? null}
             contactId={deal.contact_id ?? null}
           />
+
+          <CustomFieldsPanel recordType="deal" recordId={deal.id} record={deal as unknown as Record<string, unknown>} placement="all" asCard />
 
           <DealTeamCard dealId={deal.id} workspaceId={activeWorkspaceId} />
 

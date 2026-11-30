@@ -90,6 +90,7 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
     // question. The note above used to say Syndication had "no slug to hang it on" and dropped it
     // entirely — but a capability gate is exactly what `requireAnyCapability` is for.
     { label: 'Syndication', to: '/properties?tab=syndication', icon: Share2, requireAnyCapability: ['realestate.listings.manage'] },
+    { label: 'Settings', to: '/properties?tab=settings', icon: Settings, requireAnyCapability: ['workspace.manage'] },
   ],
   crm: [
     // The deal board is the FIRST tab on the page and was in no menu. It carries its own add-on
@@ -101,6 +102,7 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
     { label: 'Contacts', to: '/crm?tab=contacts', icon: Contact },
     { label: 'Companies', to: '/crm?tab=companies', icon: Building2 },
     { label: 'Categories', to: '/crm?tab=categories', icon: Tags },
+    { label: 'Settings', to: '/crm?tab=settings', icon: Settings, requireAnyCapability: ['workspace.manage'] },
   ],
   // DERIVED, not listed. This entry was ten hand-written chips against a rail of twenty-five, so
   // Receipts, Credit Notes, Expenses, Delivery Notes, Cheques, Planning, Assets, Time & Billing,
@@ -132,6 +134,7 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
     { label: 'Accounting', to: '/hr?tab=accounting', icon: Receipt },
     { label: 'Departures', to: '/hr?tab=separations', icon: UserMinus },
     { label: 'Ergani', to: '/hr?tab=ergani', icon: Landmark },
+    { label: 'Settings', to: '/hr?tab=settings', icon: Settings, requireAnyCapability: ['workspace.manage'] },
   ],
   'email-marketing': [
     { label: 'Campaigns', to: '/marketing/email?tab=campaigns', icon: Send },
