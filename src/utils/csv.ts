@@ -36,3 +36,8 @@ export function neutralizeCsvFormula(value: unknown): string {
   const s = String(value ?? '');
   return /^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+([.,]\d+)?$/.test(s) ? `'${s}` : s;
 }
+
+export function toCsv(rows: readonly (readonly unknown[])[]): string {
+  const cell = (v: unknown) => `"${neutralizeCsvFormula(v).replace(/"/g, '""')}"`;
+  return `﻿${rows.map((r) => r.map(cell).join(',')).join('\r\n')}`;
+}

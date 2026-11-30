@@ -93,6 +93,21 @@ suite('custom field vocabulary · TypeScript equals the SQL twins', () => {
     expect(facets.error).not.toBeNull();
   });
 
+  it('history, bulk set and the per-record reader are closed to anonymous callers', async () => {
+    const anon = anonClient();
+    const id = '00000000-0000-0000-0000-000000000000';
+    const history = await anon.from('custom_field_changes' as never).select('id').limit(1);
+    expect(history.error ?? (history.data as unknown[]).length === 0).toBeTruthy();
+    const bulk = await anon.rpc('set_custom_field_bulk' as never, { p_record_type: 'contact', p_record_ids: [id], p_field_key: 'x', p_value: 'y' } as never);
+    expect(bulk.error).not.toBeNull();
+    const read = await anon.rpc('custom_fields_for_records' as never, { p_record_type: 'contact', p_record_ids: [id] } as never);
+    expect(read.error).not.toBeNull();
+    const tooMany = await svc.rpc('set_custom_field_bulk' as never, {
+      p_record_type: 'contact', p_record_ids: Array.from({ length: 501 }, () => crypto.randomUUID()), p_field_key: 'x', p_value: 'y',
+    } as never);
+    expect(tooMany.error?.message).toMatch(/at most 500/);
+  });
+
   it('the surface projection refuses a non-public surface and anonymous callers', async () => {
     const id = '00000000-0000-0000-0000-000000000000';
     const internal = await svc.rpc('custom_fields_for_surface' as never, { p_record_type: 'quote', p_record_id: id, p_surface: 'quote_list_column' } as never);

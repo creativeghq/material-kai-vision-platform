@@ -5395,6 +5395,48 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_field_changes: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          field_id: string
+          field_key: string
+          id: string
+          new_value: Json | null
+          old_value: Json | null
+          record_id: string
+          record_type: string
+          source: string
+          workspace_id: string
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          field_id: string
+          field_key: string
+          id?: string
+          new_value?: Json | null
+          old_value?: Json | null
+          record_id: string
+          record_type: string
+          source?: string
+          workspace_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          field_id?: string
+          field_key?: string
+          id?: string
+          new_value?: Json | null
+          old_value?: Json | null
+          record_id?: string
+          record_type?: string
+          source?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       custom_field_definitions: {
         Row: {
           access: string
@@ -36053,6 +36095,14 @@ export type Database = {
       }
       custom_field_match_ids: {
         Args: { p_filters: Json; p_limit?: number; p_record_type: string; p_workspace_id: string }
+        Returns: Json
+      }
+      custom_fields_for_records: {
+        Args: { p_record_ids: string[]; p_record_type: string }
+        Returns: Json
+      }
+      set_custom_field_bulk: {
+        Args: { p_field_key: string; p_record_ids: string[]; p_record_type: string; p_value: Json }
         Returns: Json
       }
       custom_field_member_directory: {

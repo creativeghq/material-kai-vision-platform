@@ -6,6 +6,7 @@ import { CustomFieldsManager } from '@/components/business/custom-fields/CustomF
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { customFieldFilterSpecs, useCustomFieldFilters, useCustomFieldMatchIds } from '@/components/business/custom-fields/customFieldFilters';
 import { CustomFieldMatchNotice } from '@/components/business/custom-fields/CustomFieldMatchNotice';
+import { CustomFieldBulkActions } from '@/components/business/custom-fields/CustomFieldBulkActions';
 
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
@@ -579,7 +580,17 @@ export const CRMManagement: React.FC = () => {
                     onApply={applyContactBulk}
                     onDelete={() => runBulk([...selContacts], (id) => contactsAPI.deleteContact(id), 'Deleted', loadContacts, () => setSelContacts(new Set()))}
                     onClear={() => setSelContacts(new Set())}
-                  />
+                  >
+                    <CustomFieldBulkActions recordType="contact" rows={contacts.filter((c) => selContacts.has(c.id))}
+                      nameOf={(c) => c.name} exportName="contacts" onDone={() => void loadContacts()}
+                      exportColumns={[
+                        { label: 'Name', value: (c) => c.name },
+                        { label: 'Email', value: (c) => c.email },
+                        { label: 'Phone', value: (c) => c.phone },
+                        { label: 'Company', value: (c) => contactCompanyName(c) },
+                        { label: 'Profession', value: (c) => professionalTypeLabel(c.profession) || c.profession },
+                      ]} />
+                  </CrmBulkBar>
                 )}
                 <div className="rounded-md border border-hairline">
                   <Table>
@@ -677,7 +688,18 @@ export const CRMManagement: React.FC = () => {
                     onApply={applyCompanyBulk}
                     onDelete={() => runBulk([...selCompanies], (id) => companiesAPI.deleteCompany(id), 'Deleted', loadCompanies, () => setSelCompanies(new Set()))}
                     onClear={() => setSelCompanies(new Set())}
-                  />
+                  >
+                    <CustomFieldBulkActions recordType="company" rows={companies.filter((c) => selCompanies.has(c.id)) as Array<{ id: string } & Record<string, any>>}
+                      nameOf={(c) => c.name} exportName="companies" onDone={() => void loadCompanies()}
+                      exportColumns={[
+                        { label: 'Name', value: (c) => c.name },
+                        { label: 'Email', value: (c) => c.email },
+                        { label: 'Phone', value: (c) => c.phone },
+                        { label: 'Website', value: (c) => c.website },
+                        { label: 'VAT Number', value: (c) => c.vat_number },
+                        { label: 'Activity', value: (c) => professionalTypeLabel(c.profession) || c.profession || c.industry },
+                      ]} />
+                  </CrmBulkBar>
                 )}
                 <div className="rounded-md border border-hairline">
                   <Table>

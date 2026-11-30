@@ -312,6 +312,33 @@ export const customFieldsService = {
     return (data ?? []) as unknown as Array<{ key: string; label: string; value: string }>;
   },
 
+  /** Who changed which custom value on a record, newest first; RLS hides restricted fields the caller cannot read. */
+  async history(recordType: CustomFieldRecordType, recordId: string, limit = 100): Promise<CustomFieldChange[]> {
+    const { data, error } = await supabase.from('custom_field_changes')
+      .select('id, field_id, field_key, old_value, new_value, changed_by, source, changed_at')
+      .eq('record_type', recordType).eq('record_id', recordId)
+      .order('changed_at', { ascending: false }).limit(limit);
+    if (error) throw error;
+    return (data ?? []) as unknown as CustomFieldChange[];
+  },
+
+  /** One value onto many records through the validator; each refusal comes back by record. */
+  async bulkSet(recordType: CustomFieldRecordType, recordIds: string[], fieldKey: string, value: unknown): Promise<CustomFieldBulkResult> {
+    const { data, error } = await supabase.rpc('set_custom_field_bulk', {
+      p_record_type: recordType, p_record_ids: recordIds, p_field_key: fieldKey, p_value: (value ?? null) as never,
+    });
+    if (error) throw error;
+    return data as unknown as CustomFieldBulkResult;
+  },
+
+  /** Every custom value the caller may read on these records, keyed by record id then field key. */
+  async valuesForRecords(recordType: CustomFieldRecordType, recordIds: string[]): Promise<Record<string, Record<string, unknown>>> {
+    if (recordIds.length === 0) return {};
+    const { data, error } = await supabase.rpc('custom_fields_for_records', { p_record_type: recordType, p_record_ids: recordIds });
+    if (error) throw error;
+    return (data ?? {}) as unknown as Record<string, Record<string, unknown>>;
+  },
+
   /** Gates this record has already passed with a required field still empty (derived in SQL). */
   async gateStatus(recordType: CustomFieldRecordType, recordId: string): Promise<CustomFieldGateShortfall[]> {
     const { data, error } = await supabase.rpc('custom_fields_gate_status', { p_record_type: recordType, p_record_id: recordId });
@@ -319,6 +346,19 @@ export const customFieldsService = {
     return (data ?? []) as unknown as CustomFieldGateShortfall[];
   },
 };
+
+export interface CustomFieldChange {
+  id: string;
+  field_id: string;
+  field_key: string;
+  old_value: unknown;
+  new_value: unknown;
+  changed_by: string | null;
+  source: 'user' | 'customer' | 'system';
+  changed_at: string;
+}
+
+export interface CustomFieldBulkResult { updated: number; refused: Array<{ id: string; message: string }> }
 
 export interface CustomFieldGateShortfall {
   gate: string;

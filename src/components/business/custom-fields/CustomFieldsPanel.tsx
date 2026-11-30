@@ -14,6 +14,7 @@ import { evaluateCustomFieldConditions } from '@/config/customFieldConditions';
 import { useRecordCustomFields, refreshCustomFieldDefinitions } from '@/hooks/useCustomFieldDefinitions';
 import { customFieldsService, type CustomFieldDefinition, type CustomFieldGroup } from '@/services/customFieldsService';
 import { CustomFieldInput } from './CustomFieldInput';
+import { CustomFieldHistory } from './CustomFieldHistory';
 import { isEmptyCustomValue } from './customFieldDisplay';
 import { customFieldGateLabel, announceCustomFieldsSaved } from './CustomFieldsGateNotice';
 
@@ -266,6 +267,7 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
           </section>
         );
       })}
+      {(placement === 'custom_tab' || placement === 'all') && <CustomFieldHistory recordType={recordType} recordId={recordId} />}
     </div>
   );
   if (!asCard) return body;

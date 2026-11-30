@@ -16,6 +16,20 @@ export function announceCustomFieldsSaved(recordType: CustomFieldRecordType, rec
   window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: { recordType, recordId } }));
 }
 
+/** A counter that moves each time this record's custom fields are saved anywhere on the page. */
+export function useCustomFieldsSavedTick(recordType: CustomFieldRecordType, recordId: string): number {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const onSaved = (e: Event) => {
+      const d = (e as CustomEvent<{ recordType: string; recordId: string }>).detail;
+      if (d?.recordType === recordType && d.recordId === recordId) setTick((t) => t + 1);
+    };
+    window.addEventListener(SAVED_EVENT, onSaved);
+    return () => window.removeEventListener(SAVED_EVENT, onSaved);
+  }, [recordType, recordId]);
+  return tick;
+}
+
 interface Props {
   recordType: CustomFieldRecordType;
   recordId: string;
@@ -27,7 +41,7 @@ interface Props {
 /** "Missing required" for a record that passed a gate without the field — automatic paths are never refused. */
 export const CustomFieldsGateNotice: React.FC<Props> = ({ recordType, recordId, watch, className }) => {
   const [rows, setRows] = useState<CustomFieldGateShortfall[]>([]);
-  const [tick, setTick] = useState(0);
+  const tick = useCustomFieldsSavedTick(recordType, recordId);
   const watchKey = JSON.stringify(watch ?? null);
 
   useEffect(() => {
@@ -38,14 +52,6 @@ export const CustomFieldsGateNotice: React.FC<Props> = ({ recordType, recordId, 
     return () => { alive = false; };
   }, [recordType, recordId, watchKey, tick]);
 
-  useEffect(() => {
-    const onSaved = (e: Event) => {
-      const d = (e as CustomEvent<{ recordType: string; recordId: string }>).detail;
-      if (d?.recordType === recordType && d.recordId === recordId) setTick((t) => t + 1);
-    };
-    window.addEventListener(SAVED_EVENT, onSaved);
-    return () => window.removeEventListener(SAVED_EVENT, onSaved);
-  }, [recordType, recordId]);
 
   if (rows.length === 0) return null;
   return (

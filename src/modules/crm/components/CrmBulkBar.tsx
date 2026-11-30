@@ -26,13 +26,14 @@ interface Props {
   onDelete: () => Promise<void>;
   onClear: () => void;
   busy?: boolean;
+  children?: React.ReactNode;
 }
 
 /**
  * Sticky bulk-action toolbar shown when ≥1 row is selected. Picking an action reveals
  * an inline value selector; Apply runs it across the selection. Delete confirms first.
  */
-export const CrmBulkBar: React.FC<Props> = ({ count, actions, onApply, onDelete, onClear, busy }) => {
+export const CrmBulkBar: React.FC<Props> = ({ count, actions, onApply, onDelete, onClear, busy, children }) => {
   const [active, setActive] = useState<BulkSelectAction | null>(null);
   const [value, setValue] = useState('');
 
@@ -69,6 +70,7 @@ export const CrmBulkBar: React.FC<Props> = ({ count, actions, onApply, onDelete,
             {a.label}
           </Button>
         ))}
+        {children}
         <Button variant="outline" size="sm" disabled={busy} onClick={confirmDelete} className="text-red-500">
           <Trash2 className="h-4 w-4 mr-1" /> Delete
         </Button>
