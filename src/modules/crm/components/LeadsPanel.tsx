@@ -29,21 +29,42 @@ import { LeadsBoard } from './LeadsBoard';
 import { ConvertLeadDialog } from './ConvertLeadDialog';
 import { LostReasonDialog } from '@/components/business/crm/LostReasonDialog';
 
-type StatusFilter = 'open' | 'all' | LeadStatus;
+type StatusFilter = 'open' | 'closed' | 'all' | LeadStatus;
 
 const OPEN: ReadonlySet<LeadStatus> = new Set(['new', 'contacted', 'quoted']);
+
+type LeadsView = 'list' | 'board';
+const VIEW_KEY = 'crm.leads.view';
+const STATUS_KEY = 'crm.leads.status';
+
+function readStored(key: string): string | null {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+function writeStored(key: string, value: string): void {
+  try { window.localStorage.setItem(key, value); } catch { /* storage unavailable */ }
+}
+function isStatusFilter(v: string | null): v is StatusFilter {
+  return v === 'open' || v === 'closed' || v === 'all' || (LEAD_STATUSES as readonly string[]).includes(v ?? '');
+}
 
 export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspaceId }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const view = searchParams.get('view') === 'board' ? 'board' : 'list';
+  const urlView = searchParams.get('view');
+  const view: LeadsView = urlView === 'board' || urlView === 'list'
+    ? urlView
+    : readStored(VIEW_KEY) === 'board' ? 'board' : 'list';
   const [leads, setLeads] = useState<Lead[]>([]);
   const leadCf = useCustomFieldColumns('lead', leads);
   const [quoteCounts, setQuoteCounts] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('open');
+  const [statusFilter, setStatusFilterState] = useState<StatusFilter>(() => {
+    const stored = readStored(STATUS_KEY);
+    return isStatusFilter(stored) ? stored : 'all';
+  });
+  const setStatusFilter = (v: StatusFilter) => { setStatusFilterState(v); writeStored(STATUS_KEY, v); };
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<LeadFormState>(EMPTY_LEAD_FORM);
   const [saving, setSaving] = useState(false);
@@ -66,9 +87,10 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
 
   useEffect(() => { void load(); }, [load]);
 
-  const setView = (v: 'list' | 'board') => {
+  const setView = (v: LeadsView) => {
+    writeStored(VIEW_KEY, v);
     const next = new URLSearchParams(searchParams);
-    if (v === 'board') next.set('view', 'board'); else next.delete('view');
+    next.set('view', v);
     setSearchParams(next, { replace: true });
   };
 
@@ -87,6 +109,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   const visible = useMemo(() => cfMatching.filter((l) => {
     if (statusFilter === 'all') return true;
     if (statusFilter === 'open') return OPEN.has(l.status);
+    if (statusFilter === 'closed') return !OPEN.has(l.status);
     return l.status === statusFilter;
   }), [cfMatching, statusFilter]);
 
@@ -155,10 +178,11 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search leads…" className="max-w-xs" />
           {view === 'list' && (
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
-              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
               <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="open">Open</SelectItem>
-                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="closed">Closed (Lost or Converted)</SelectItem>
                 {LEAD_STATUSES.map((s) => <SelectItem key={s} value={s}>{LEAD_STATUS_LABEL[s]}</SelectItem>)}
               </SelectContent>
             </Select>
