@@ -29,6 +29,12 @@ const SKIP_DIRS = new Set(['node_modules', '__pycache__', '.git', 'dist', 'build
  * SHRINK-ONLY.
  */
 const DB_ONLY: Record<string, string> = {
+  delivery_note_returns:
+    'written by return_undelivered_to_stock, read by delivery_note_returnable',
+  inbound_receipt_lines:
+    'written by record_inbound_receipt_counts, read by _inbound_receipt_difference',
+  inbound_receipts:
+    'written by record_inbound_receipt_counts, read by inbound_receipt_differences and the payment hold',
   product_edge_rebuilds:
     'read by 3 SQL functions; the edge-rebuild queue is driven entirely in-database',
   taric_leaf_rules:
