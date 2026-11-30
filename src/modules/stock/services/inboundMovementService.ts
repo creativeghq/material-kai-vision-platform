@@ -58,12 +58,6 @@ export const inboundMovementService = {
     return data as unknown as string;
   },
 
-  async paymentHold(docId: string): Promise<{ held: boolean; reason?: string }> {
-    const { data, error } = await supabase.rpc('inbound_receipt_hold' as never, { p_doc: docId } as never);
-    if (error) throw error;
-    return data as unknown as { held: boolean; reason?: string };
-  },
-
   async reconcile(docId: string): Promise<{ resolved: { event_id: string; mark: string }[]; released: string[] }> {
     const { data, error } = await supabase.functions.invoke('finance-mydata-delivery', {
       body: { action: 'reconcile', inbound_document_id: docId },
