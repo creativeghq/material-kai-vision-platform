@@ -95,6 +95,29 @@ import { CustomerFieldsForm, type CustomerFormField } from '@/components/busines
 import { parseEdgeError } from '@/utils/edgeError';
 import { useToast } from '@/hooks/use-toast';
 
+function itemImage(it: PublicQuoteItem) {
+  if (!it.image_url) return null;
+  return (
+    <a href={safeHref(it.image_url)} target="_blank" rel="noreferrer" className="shrink-0">
+      <img src={it.image_url} alt={it.name} loading="lazy" className="h-20 w-20 rounded-sm border border-hairline object-cover bg-surface-sunken" />
+    </a>
+  );
+}
+
+function itemText(it: PublicQuoteItem) {
+  const parts = partsNotInName(
+    it.name,
+    it.variant_label ? it.variant_label.split(' · ') : [it.selected_size, it.selected_color],
+  );
+  const meta = [it.sku, it.room, ...parts, it.dimensions].filter(Boolean) as string[];
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="font-medium break-words">{it.name}</div>
+      {meta.length > 0 && <div className="text-xs text-muted-foreground mt-0.5 break-words">{meta.join(' · ')}</div>}
+    </div>
+  );
+}
+
 export default function PublicQuotePage() {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
@@ -293,56 +316,65 @@ export default function PublicQuotePage() {
           </div>
         )}
 
-        {/* Items */}
+        {/* Items: a table from sm up; stacked cards on a phone, where four columns crush the description. */}
         <Card className="dashboard-card border border-white/10 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-white/5 border-b border-white/10">
-                <tr>
-                  <th className="text-left font-medium text-muted-foreground p-3">Item</th>
-                  <th className="text-center font-medium text-muted-foreground p-3 w-16">Qty</th>
-                  <th className="text-right font-medium text-muted-foreground p-3 w-28">Unit</th>
-                  <th className="text-right font-medium text-muted-foreground p-3 w-28">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {quote.items.map((it, idx) => {
-                  const effective = it.discounted_price ?? it.unit_price;
-                  return (
-                    <tr key={it.id} className={idx % 2 ? 'bg-white/[0.02]' : ''}>
-                      <td className="p-3">
-                        <div className="flex items-start gap-3">
-                        {it.image_url && (
-                          <a href={safeHref(it.image_url)} target="_blank" rel="noreferrer" className="shrink-0">
-                            <img src={it.image_url} alt={it.name} loading="lazy" className="h-20 w-20 rounded-sm border border-hairline object-cover bg-surface-sunken" />
-                          </a>
-                        )}
-                        <div className="min-w-0">
-                        <div className="font-medium">{it.name}</div>
-                        <div className="flex gap-2 text-xs text-muted-foreground mt-0.5">
-                          {it.sku && <span>{it.sku}</span>}
-                          {it.room && <span>· {it.room}</span>}
-                          {partsNotInName(
-                            it.name,
-                            it.variant_label ? it.variant_label.split(' · ') : [it.selected_size, it.selected_color],
-                          ).map((part) => <span key={part}>· {part}</span>)}
-                          {it.dimensions && <span>· {it.dimensions}</span>}
-                        </div>
-                        </div>
-                        </div>
-                      </td>
-                      <td className="p-3 text-center whitespace-nowrap">{it.quantity}{it.unit ? ` ${it.unit}` : ''}</td>
-                      <td className="p-3 text-right">{money(effective, currency)}</td>
-                      <td className="p-3 text-right font-medium">{money(it.line_total, currency)}</td>
+          {quote.items.length === 0 ? (
+            <div className="p-6 text-center text-muted-foreground text-sm">No items on this quote.</div>
+          ) : (
+            <>
+              <ul className="sm:hidden divide-y divide-hairline">
+                {quote.items.map((it) => (
+                  <li key={it.id} className="p-4 space-y-3">
+                    <div className="flex items-start gap-3">
+                      {itemImage(it)}
+                      {itemText(it)}
+                    </div>
+                    <dl className="grid grid-cols-3 gap-2 text-sm">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Qty</dt>
+                        <dd className="tabular-nums">{it.quantity}{it.unit ? ` ${it.unit}` : ''}</dd>
+                      </div>
+                      <div className="text-right">
+                        <dt className="text-xs text-muted-foreground">Unit</dt>
+                        <dd className="tabular-nums">{money(it.discounted_price ?? it.unit_price, currency)}</dd>
+                      </div>
+                      <div className="text-right">
+                        <dt className="text-xs text-muted-foreground">Total</dt>
+                        <dd className="tabular-nums font-medium">{money(it.line_total, currency)}</dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden sm:block table-scroll">
+                <table className="w-full text-sm">
+                  <thead className="bg-white/5 border-b border-white/10">
+                    <tr>
+                      <th className="text-left font-medium text-muted-foreground p-3">Item</th>
+                      <th className="text-right font-medium text-muted-foreground p-3 w-28">Qty</th>
+                      <th className="text-right font-medium text-muted-foreground p-3 w-28">Unit</th>
+                      <th className="text-right font-medium text-muted-foreground p-3 w-32">Total</th>
                     </tr>
-                  );
-                })}
-                {quote.items.length === 0 && (
-                  <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">No items on this quote.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {quote.items.map((it) => (
+                      <tr key={it.id} className="border-b border-hairline last:border-0 align-top">
+                        <td className="p-3">
+                          <div className="flex items-start gap-3">
+                            {itemImage(it)}
+                            {itemText(it)}
+                          </div>
+                        </td>
+                        <td className="p-3 text-right tabular-nums whitespace-nowrap">{it.quantity}{it.unit ? ` ${it.unit}` : ''}</td>
+                        <td className="p-3 text-right tabular-nums whitespace-nowrap">{money(it.discounted_price ?? it.unit_price, currency)}</td>
+                        <td className="p-3 text-right tabular-nums whitespace-nowrap font-medium">{money(it.line_total, currency)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </Card>
 
         {/* Totals — universal 5-line breakdown */}

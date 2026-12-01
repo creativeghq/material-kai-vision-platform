@@ -111,24 +111,104 @@ const WHITE: RGB = rgb(1, 1, 1);
 const BODY = 9.5, BODY_LH = 13.5;
 const H = { 1: { size: 18, before: 0, after: 14 }, 2: { size: 12.5, before: 14, after: 7 }, 3: { size: 10.5, before: 10, after: 5 } } as const;
 const CELL_FS = 8, CELL_LH = 10.5, CELL_PAD = 5;
+const TABLE_GAP = 4;
+const BULLET_INDENT = 12;
+/** Fewest lines of one paragraph allowed on either side of a page break. */
+const MIN_LINES = 2;
 
-/** Lays out `blocks`; returns the number of pages added. */
+interface TableMetrics { widths: number[]; headH: number; rowHs: number[] }
+
+function measureTable(b: Extract<ProseBlock, { kind: 'table' }>, width: number, font: PDFFont, bold: PDFFont): TableMetrics {
+  const cols = Math.max(b.header.length, ...b.rows.map((r) => r.length));
+  const weight = Array.from({ length: cols }, (_, c) => {
+    const lens = [b.header[c] ?? '', ...b.rows.map((r) => r[c] ?? '')].map((s) => s.replace(/\*\*/g, '').length);
+    return Math.min(60, Math.max(8, Math.max(...lens)));
+  });
+  const total = weight.reduce((a, v) => a + v, 0);
+  const widths = weight.map((v) => (v / total) * width);
+  const rowH = (cells: string[], isHead: boolean) =>
+    Math.max(...widths.map((w, c) => wrapRich(cells[c] ?? '', font, bold, CELL_FS, w - 2 * CELL_PAD, isHead).length)) * CELL_LH + 2 * CELL_PAD;
+  return { widths, headH: rowH(b.header, true), rowHs: b.rows.map((r) => rowH(r, false)) };
+}
+
+const sum = (xs: number[]) => xs.reduce((a, v) => a + v, 0);
+
+/**
+ * Lays out `blocks`; returns the number of pages added. A paragraph never leaves fewer than
+ * MIN_LINES on either side of a break, a heading never ends a page, and a table that fits on one
+ * page is never split (a taller one repeats its header and never strands a single row).
+ */
 export function drawProse(blocks: ProseBlock[], frame: ProseFrame, font: PDFFont, bold: PDFFont): number {
   let pages = 1;
   let page = frame.newPage();
   let y = frame.top;
+  const pageH = frame.top - frame.bottom;
+  const atTop = () => y >= frame.top;
   const fresh = () => { page = frame.newPage(); pages++; y = frame.top; };
-  const need = (h: number) => { if (y - h < frame.bottom && y < frame.top) fresh(); };
+  const room = () => y - frame.bottom;
+  const need = (h: number) => { if (h > room() && !atTop()) fresh(); };
+
+  const textLines = (b: ProseBlock): Line[] =>
+    b.kind === 'para' ? b.lines.flatMap((src) => wrapRich(src, font, bold, BODY, frame.width))
+    : b.kind === 'bullet' ? wrapRich(b.text, font, bold, BODY, frame.width - BULLET_INDENT)
+    : [];
+  const tableHeight = (m: TableMetrics) => TABLE_GAP + m.headH + sum(m.rowHs);
+
+  /** The least of `b` that must share a page with the block before it. */
+  const leadHeight = (b: ProseBlock | undefined): number => {
+    if (!b) return 0;
+    if (b.kind === 'para' || b.kind === 'bullet') {
+      const n = textLines(b).length;
+      return (n <= 2 * MIN_LINES ? n : MIN_LINES) * BODY_LH;
+    }
+    if (b.kind === 'table') {
+      const m = measureTable(b, frame.width, font, bold);
+      const whole = tableHeight(m);
+      return whole <= pageH ? whole : TABLE_GAP + m.headH + sum(m.rowHs.slice(0, 2));
+    }
+    if (b.kind === 'heading') return H[b.level].before + H[b.level].size * 1.3 + H[b.level].after + MIN_LINES * BODY_LH;
+    return 0;
+  };
+
+  /** Draws wrapped lines, breaking pages only where both sides keep MIN_LINES; `keepNext` is room the tail must leave for what follows. */
+  const drawLines = (lines: Line[], x: number, bulletX: number | null, keepNext: number) => {
+    let i = 0;
+    while (i < lines.length) {
+      const left = lines.length - i;
+      const fit = Math.floor(room() / BODY_LH);
+      let take: number;
+      if (left <= fit) {
+        take = left;
+        if (keepNext > 0 && left * BODY_LH + keepNext > room() && !atTop()) {
+          // Carry the last MIN_LINES over with the block that leans on them, or the whole block if it is short.
+          take = left <= 2 * MIN_LINES && i === 0 ? 0 : left - MIN_LINES;
+          if (i === 0 && take < MIN_LINES) take = 0;
+        }
+      } else if (left <= 2 * MIN_LINES || fit < MIN_LINES) {
+        take = atTop() ? Math.max(1, fit) : 0;
+      } else {
+        take = Math.min(fit, left - MIN_LINES);
+      }
+      if (take <= 0) { fresh(); continue; }
+      for (let k = 0; k < take; k++, i++) {
+        y -= BODY_LH;
+        if (i === 0 && bulletX !== null) page.drawText('•', { x: bulletX, y: y + 3.5, size: BODY, font, color: INK });
+        drawLine(page, lines[i], x, y + 3.5, BODY, font, bold, INK);
+      }
+      if (i < lines.length) fresh();
+    }
+  };
 
   blocks.forEach((b, idx) => {
+    const next = blocks[idx + 1];
     switch (b.kind) {
       case 'heading': {
         const spec = H[b.level];
         const lines = wrapRich(b.text, font, bold, spec.size, frame.width, true);
         const h = lines.length * spec.size * 1.3;
-        // Keep a heading with the first lines of what follows it.
-        need((y === frame.top ? 0 : spec.before) + h + spec.after + 3 * BODY_LH);
-        if (y !== frame.top) y -= spec.before;
+        const follow = next ? leadHeight(next) : 0;
+        need((atTop() ? 0 : spec.before) + h + spec.after + Math.min(follow, pageH / 2));
+        if (!atTop()) y -= spec.before;
         if (b.level === 1) {
           page.drawRectangle({ x: frame.left, y: y - 3, width: 32, height: 3, color: INK });
           y -= 10;
@@ -138,26 +218,14 @@ export function drawProse(blocks: ProseBlock[], frame: ProseFrame, font: PDFFont
         break;
       }
       case 'para': {
-        for (const src of b.lines) {
-          for (const l of wrapRich(src, font, bold, BODY, frame.width)) {
-            need(BODY_LH);
-            y -= BODY_LH;
-            drawLine(page, l, frame.left, y + 3.5, BODY, font, bold, INK);
-          }
-        }
+        const leadIn = !!next && (next.kind === 'bullet' || next.kind === 'table') && /:\s*$/.test(b.lines[b.lines.length - 1] ?? '');
+        drawLines(textLines(b), frame.left, null, leadIn ? Math.min(leadHeight(next), pageH / 2) : 0);
         y -= BODY_LH * 0.5;
         break;
       }
       case 'bullet': {
-        const indent = 12;
-        const lines = wrapRich(b.text, font, bold, BODY, frame.width - indent);
-        lines.forEach((l, i) => {
-          need(BODY_LH);
-          y -= BODY_LH;
-          if (i === 0) page.drawText('•', { x: frame.left + 2, y: y + 3.5, size: BODY, font, color: INK });
-          drawLine(page, l, frame.left + indent, y + 3.5, BODY, font, bold, INK);
-        });
-        if (blocks[idx + 1]?.kind !== 'bullet') y -= BODY_LH * 0.5;
+        drawLines(textLines(b), frame.left + BULLET_INDENT, frame.left + 2, 0);
+        if (next?.kind !== 'bullet') y -= BODY_LH * 0.5;
         break;
       }
       case 'rule': {
@@ -168,38 +236,32 @@ export function drawProse(blocks: ProseBlock[], frame: ProseFrame, font: PDFFont
         break;
       }
       case 'table': {
-        const cols = Math.max(b.header.length, ...b.rows.map((r) => r.length));
-        const weight = Array.from({ length: cols }, (_, c) => {
-          const lens = [b.header[c] ?? '', ...b.rows.map((r) => r[c] ?? '')].map((s) => s.replace(/\*\*/g, '').length);
-          return Math.min(60, Math.max(8, Math.max(...lens)));
-        });
-        const total = weight.reduce((a, v) => a + v, 0);
-        const widths = weight.map((v) => (v / total) * frame.width);
-        const layout = (cells: string[], isHead: boolean) => {
-          const wrapped = widths.map((w, c) => wrapRich(cells[c] ?? '', font, bold, CELL_FS, w - 2 * CELL_PAD, isHead));
-          const h = Math.max(...wrapped.map((l) => l.length)) * CELL_LH + 2 * CELL_PAD;
-          return { wrapped, h };
-        };
-        const drawRow = (cells: string[], isHead: boolean, alt: boolean) => {
-          const { wrapped, h } = layout(cells, isHead);
-          page.drawRectangle({ x: frame.left, y: y - h, width: frame.width, height: h, color: isHead ? HEAD_FILL : alt ? ROW_ALT : WHITE, opacity: isHead || alt ? 1 : 0.9 });
+        const m = measureTable(b, frame.width, font, bold);
+        const drawRow = (cells: string[], isHead: boolean, alt: boolean, h: number) => {
+          page.drawRectangle({ x: frame.left, y: y - h, width: frame.width, height: h, color: isHead ? HEAD_FILL : alt ? ROW_ALT : WHITE });
           let x = frame.left;
-          wrapped.forEach((lines, c) => {
+          m.widths.forEach((w, c) => {
             let ly = y - CELL_PAD - CELL_FS;
-            for (const l of lines) { drawLine(page, l, x + CELL_PAD, ly, CELL_FS, font, bold, isHead ? WHITE : INK); ly -= CELL_LH; }
-            x += widths[c];
+            for (const l of wrapRich(cells[c] ?? '', font, bold, CELL_FS, w - 2 * CELL_PAD, isHead)) {
+              drawLine(page, l, x + CELL_PAD, ly, CELL_FS, font, bold, isHead ? WHITE : INK);
+              ly -= CELL_LH;
+            }
+            x += w;
           });
           y -= h;
           page.drawLine({ start: { x: frame.left, y }, end: { x: frame.left + frame.width, y }, thickness: 0.4, color: RULE });
         };
-        const headH = layout(b.header, true).h;
-        need(headH + (b.rows[0] ? layout(b.rows[0], false).h : 0) + 6);
-        y -= 4;
-        drawRow(b.header, true, false);
+        need(Math.min(tableHeight(m), pageH));
+        y -= TABLE_GAP;
+        drawRow(b.header, true, false, m.headH);
+        const last = m.rowHs.length - 1;
         b.rows.forEach((r, i) => {
-          const { h } = layout(r, false);
-          if (y - h < frame.bottom) { fresh(); drawRow(b.header, true, false); }
-          drawRow(r, false, i % 2 === 1);
+          const h = m.rowHs[i];
+          const overflows = y - h < frame.bottom;
+          // Break one row early rather than carry the final row onto a page by itself.
+          const strandsLast = i === last - 1 && i >= 2 && y - h - m.rowHs[last] < frame.bottom;
+          if (overflows || strandsLast) { fresh(); drawRow(b.header, true, false, m.headH); }
+          drawRow(r, false, i % 2 === 1, h);
         });
         y -= BODY_LH;
         break;
