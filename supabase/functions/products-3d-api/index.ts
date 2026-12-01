@@ -429,6 +429,13 @@ Deno.serve(withApiLogging((req) => {
           });
         }
       }
+      const unsized = ids.filter((id) => !sizeByProduct.get(id)?.width_m);
+      if (unsized.length) {
+        const { data: stated } = await supabase.rpc('product_stated_sizes', { p_ids: unsized });
+        for (const r of (stated ?? []) as Array<{ product_id: string; width_mm: number; depth_mm: number; height_mm: number }>) {
+          sizeByProduct.set(r.product_id, { width_m: Number(r.width_mm) / 1000, height_m: Number(r.height_mm) / 1000, depth_m: Number(r.depth_mm) / 1000 });
+        }
+      }
     }
 
     const cutoutByProduct = new Map<string, string>();

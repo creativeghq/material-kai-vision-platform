@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   dilateMask, effectiveSize, hexToRgb, idColour, maskBox, maskForColour, planBounds, planFrame, pointInPolygon,
-  productSizeMm, rgbToHex, rotationToPlan, rotationToScene, toPlan, toScene, walkBlocked, walkStep, wallPieces,
+  rgbToHex, rotationToPlan, rotationToScene, toPlan, toScene, walkBlocked, walkStep, wallPieces,
 } from '@/lib/scene/sceneGeometry';
 import { sanitizeSceneRead, wallsFromRooms } from '@/lib/scene/sceneReadSchema';
 import { indexSurfaces, objectSlotFinishes, resolveFinish, splashFinish, surfaceKey, targetKey, wallFaceFinish, zonesOn } from '@/lib/scene/sceneSurfaces';
@@ -42,9 +42,16 @@ describe('scene geometry', () => {
 
   it('prefers the product size over the estimate, and says so', () => {
     const obj = { width_mm: 2000, depth_mm: 900, height_mm: 800, size_source: 'estimated' as const };
-    expect(effectiveSize(obj, { attributes: { width_mm: 2400, depth_mm: 1000, height_mm: 850 } }).basis).toBe('product');
-    expect(productSizeMm({ metadata: { dimensions: { width: 240, depth: 100, height: 85, unit: 'cm' } } })).toEqual({ width_mm: 2400, depth_mm: 1000, height_mm: 850 });
-    expect(effectiveSize(obj, { attributes: { width_mm: 2400 } })).toMatchObject({ width_mm: 2000, basis: 'estimated' });
+    expect(effectiveSize(obj, { statedSizeMm: { width_mm: 2400, depth_mm: 1000, height_mm: 850 } })).toMatchObject({ width_mm: 2400, basis: 'product' });
+    expect(effectiveSize(obj, { statedSizeMm: null })).toMatchObject({ width_mm: 2000, basis: 'estimated' });
+  });
+
+  it('reads a product size only from the SQL derivation, never by parsing attributes itself', () => {
+    const geo = blankComments(readFileSync('src/lib/scene/sceneGeometry.ts', 'utf8'));
+    expect(geo).not.toMatch(/MM_PER_UNIT|export function productSizeMm/);
+    for (const f of ['src/services/sceneStudioService.ts', 'supabase/functions/_shared/scene-walkthrough.ts', 'supabase/functions/object-3d/index.ts']) {
+      expect(blankComments(readFileSync(f, 'utf8'))).toContain("rpc('product_stated_sizes'");
+    }
   });
 
   it('gives every object a distinct non-black ID colour and finds its pixels', () => {

@@ -51,7 +51,8 @@ describe('object-3d makes a GLB mesh', () => {
   });
 
   it('sizes a product model only from a size a person stated, never an estimate', () => {
-    expect(EDGE).toContain("if (link.size_source === 'manual') target.sizeM = statedSize(link.width_mm, link.depth_mm, link.height_mm);");
+    expect(EDGE).toContain("if (own) target.sizeM = statedSize(own.width_mm, own.depth_mm, own.height_mm);");
+    expect(EDGE.indexOf("rpc('product_stated_sizes'")).toBeLessThan(EDGE.indexOf("if (link.size_source === 'manual') target.sizeM ??= statedSize(link.width_mm, link.depth_mm, link.height_mm);"));
     expect(EDGE).toContain("size_m: t.kind === 'product' ? t.sizeM ?? null : null,");
   });
 

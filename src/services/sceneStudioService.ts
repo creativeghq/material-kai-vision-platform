@@ -2,7 +2,7 @@ import type { ClientLook, RenderSource } from '@/config/sceneClientLook';
 import { supabase } from '@/integrations/supabase/client';
 import { KITCHEN_KINDS, runModulesOf, zoneOfKind, type KitchenLayout } from '@/lib/scene/kitchenComposition';
 import { edgeError, parseEdgeError } from '@/utils/edgeError';
-import type { PlanOpening, PlanRoom, PlanWall } from '@/lib/scene/sceneGeometry';
+import type { PlanOpening, PlanRoom, PlanWall, SizeMm } from '@/lib/scene/sceneGeometry';
 import type { SurfaceTarget } from '@/lib/scene/sceneSurfaces';
 import type { SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
 import type { BoardDecorRef } from '@/lib/scene/boardDecor';
@@ -113,6 +113,8 @@ export interface SceneProduct {
   colourTextures?: Record<string, { url: string; coversM: number }>;
   attributes: Record<string, unknown> | null;
   metadata: Record<string, unknown> | null;
+  /** From `product_stated_size_mm` in SQL, the one reading of a product's real size; null when nothing states it. */
+  statedSizeMm?: SizeMm | null;
 }
 
 export interface SceneRender {
@@ -241,13 +243,20 @@ function colourTextures(row: Record<string, unknown>): Record<string, { url: str
   return Object.fromEntries(list.map((c) => [c.colour_hex, { url: supabase.storage.from(c.storage_bucket).getPublicUrl(c.albedo_path).data.publicUrl, coversM: c.covers_mm / 1000 }]));
 }
 
+async function statedSizes(ids: string[]): Promise<Record<string, SizeMm>> {
+  if (!ids.length) return {};
+  const { data, error } = await supabase.rpc('product_stated_sizes', { p_ids: ids });
+  if (error) throw new Error(`Product sizes could not be loaded: ${error.message}`);
+  return Object.fromEntries(((data ?? []) as Array<SizeMm & { product_id: string }>).map((r) => [r.product_id, { width_mm: Number(r.width_mm), depth_mm: Number(r.depth_mm), height_mm: Number(r.height_mm) }]));
+}
+
 async function fetchProducts(ids: string[]): Promise<Record<string, SceneProduct>> {
   const unique = [...new Set(ids.filter(Boolean))];
   if (!unique.length) return {};
-  const { data, error } = await supabase
-    .from('products')
-    .select(PRODUCT_COLUMNS)
-    .in('id', unique);
+  const [{ data, error }, sizes] = await Promise.all([
+    supabase.from('products').select(PRODUCT_COLUMNS).in('id', unique),
+    statedSizes(unique),
+  ]);
   if (error) throw new Error(`Products could not be loaded: ${error.message}`);
   const out: Record<string, SceneProduct> = {};
   for (const r of (data ?? []) as Record<string, unknown>[]) {
@@ -259,6 +268,7 @@ async function fetchProducts(ids: string[]): Promise<Record<string, SceneProduct
       colourTextures: colourTextures(r),
       attributes: (r.attributes as Record<string, unknown>) ?? null,
       metadata: (r.metadata as Record<string, unknown>) ?? null,
+      statedSizeMm: sizes[r.id as string] ?? null,
     };
   }
   return out;
@@ -675,9 +685,12 @@ export const sceneStudioService = {
     if (q) req = req.ilike('name', `%${q.replace(/[%_,()]/g, ' ')}%`);
     const { data, error } = await req;
     if (error) throw new Error(error.message);
-    return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    const rows = (data ?? []) as Record<string, unknown>[];
+    const sizes = await statedSizes(rows.map((r) => r.id as string));
+    return rows.map((r) => ({
       id: r.id as string, name: (r.name as string) || 'Product', imageUrl: firstImage(r), ...selectedMaps(r), colourTextures: colourTextures(r),
       attributes: (r.attributes as Record<string, unknown>) ?? null, metadata: (r.metadata as Record<string, unknown>) ?? null,
+      statedSizeMm: sizes[r.id as string] ?? null,
     }));
   },
 

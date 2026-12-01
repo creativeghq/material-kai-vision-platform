@@ -113,35 +113,12 @@ export function pointInPolygon(x: number, y: number, pts: Array<[number, number]
 
 export interface SizeMm { width_mm: number; depth_mm: number; height_mm: number }
 
-const MM_PER_UNIT: Record<string, number> = { mm: 1, cm: 10, m: 1000, in: 25.4, inch: 25.4 };
-const objOf = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});
-const pos = (v: unknown): number | null => {
-  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number.parseFloat(v.replace(',', '.')) : NaN;
-  return Number.isFinite(n) && n > 0 ? n : null;
-};
-
-export function productSizeMm(row: { attributes?: unknown; metadata?: unknown } | null | undefined): SizeMm | null {
-  if (!row) return null;
-  const attributes = objOf(row.attributes);
-  const metadata = objOf(row.metadata);
-  for (const src of [attributes, objOf(metadata.dimensions), metadata]) {
-    const w = pos(src.width_mm); const d = pos(src.depth_mm); const h = pos(src.height_mm);
-    if (w && d && h) return { width_mm: w, depth_mm: d, height_mm: h };
-  }
-  for (const src of [objOf(attributes.dimensions), objOf(metadata.dimensions)]) {
-    const factor = MM_PER_UNIT[String(src.unit ?? 'cm').trim().toLowerCase()];
-    const w = pos(src.width); const d = pos(src.depth ?? src.length); const h = pos(src.height);
-    if (factor && w && d && h) return { width_mm: w * factor, depth_mm: d * factor, height_mm: h * factor };
-  }
-  return null;
-}
-
 export function effectiveSize(
   obj: SizeMm & { size_source: 'estimated' | 'manual' },
-  product: { attributes?: unknown; metadata?: unknown } | null | undefined,
+  product: { statedSizeMm?: SizeMm | null } | null | undefined,
 ): SizeMm & { basis: 'product' | 'estimated' | 'manual' } {
-  const p = productSizeMm(product);
-  if (p) return { ...p, basis: 'product' };
+  const p = product?.statedSizeMm;
+  if (p) return { width_mm: p.width_mm, depth_mm: p.depth_mm, height_mm: p.height_mm, basis: 'product' };
   return { width_mm: obj.width_mm, depth_mm: obj.depth_mm, height_mm: obj.height_mm, basis: obj.size_source };
 }
 

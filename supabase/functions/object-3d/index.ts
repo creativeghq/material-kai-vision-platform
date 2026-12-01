@@ -234,6 +234,9 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     else if (row?.status === 'processing' && Date.parse(row.updated_at) > Date.now() - STALE_MS) processing = true;
     else if (!imageUrl) throw new HttpError(409, 'This product has no photo to make a 3D model from.');
     target.rowId = row?.id ?? '';
+    const { data: stated } = await admin.rpc('product_stated_sizes', { p_ids: [product.id] });
+    const own = ((stated ?? []) as Array<{ width_mm: number; depth_mm: number; height_mm: number }>)[0];
+    if (own) target.sizeM = statedSize(own.width_mm, own.depth_mm, own.height_mm);
     if (body.floor_plan_object_id) {
       const { data: link } = await admin.from('floor_plan_objects')
         .select('id, product_id, kind, width_mm, depth_mm, height_mm, size_source, floor_plans(workspace_id)').eq('id', body.floor_plan_object_id).maybeSingle();
@@ -241,7 +244,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       if (!link || link.product_id !== product.id || linkWs !== ws) throw new HttpError(404, 'Object not found');
       target.linkObjectId = link.id;
       target.noun = String(link.kind).replace(/_/g, ' ');
-      if (link.size_source === 'manual') target.sizeM = statedSize(link.width_mm, link.depth_mm, link.height_mm);
+      if (link.size_source === 'manual') target.sizeM ??= statedSize(link.width_mm, link.depth_mm, link.height_mm);
     }
     target.sizeM ??= body.size_mm ? statedSize(body.size_mm.width, body.size_mm.depth, body.size_mm.height) : undefined;
     if (!ready && !processing && !target.noun) {

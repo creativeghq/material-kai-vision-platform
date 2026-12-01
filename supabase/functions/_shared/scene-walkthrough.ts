@@ -34,6 +34,8 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
   ].filter(Boolean))];
   const products: Record<string, unknown> = {};
   if (productIds.length) {
+    const { data: sized } = await supabase.rpc('product_stated_sizes', { p_ids: productIds });
+    const sizeOf = new Map(((sized ?? []) as any[]).map((r) => [r.product_id, { width_mm: Number(r.width_mm), depth_mm: Number(r.depth_mm), height_mm: Number(r.height_mm) }]));
     const { data: prows } = await supabase.from('products')
       .select('id, name, workspace_id, attributes, metadata, image_product_associations(overall_score, document_images(image_url)), product_material_maps(storage_bucket, albedo_path, normal_path, roughness_path, is_selected, option_value_id), product_colour_textures(colour_hex, storage_bucket, albedo_path, covers_mm)')
       .in('id', productIds);
@@ -60,6 +62,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
         colourTextures: Object.fromEntries(((p.product_colour_textures ?? []) as any[]).map((c) => [c.colour_hex, { url: supabase.storage.from(c.storage_bucket).getPublicUrl(c.albedo_path).data.publicUrl, coversM: c.covers_mm / 1000 }])),
         attributes: pick(p.attributes, FORMAT_ATTRS),
         metadata: { ...pick(p.metadata, FORMAT_META), colour_options: colourOptionsOf(p.metadata) },
+        statedSizeMm: sizeOf.get(p.id) ?? null,
       };
     }
   }

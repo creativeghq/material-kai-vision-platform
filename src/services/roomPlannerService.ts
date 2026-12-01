@@ -74,7 +74,7 @@ export interface ResolvedLayoutItem {
   effective_width_m: number;
   effective_depth_m: number;
   /** Where the footprint came from — so the UI can say "measured" rather than imply precision. */
-  footprint_source: 'override' | 'model' | 'default';
+  footprint_source: 'override' | 'model' | 'product' | 'default';
   product_name: string;
 }
 
