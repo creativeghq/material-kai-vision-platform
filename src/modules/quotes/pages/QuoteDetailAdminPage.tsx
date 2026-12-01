@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, ScrollText, Sparkles, ListPlus, Files } from 'lucide-react';
+import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, ScrollText, Sparkles, ListPlus, Files, Lock } from 'lucide-react';
 import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { marketplacePricingService } from '@/services/marketplacePricingService';
 
@@ -13,7 +13,8 @@ import { Input } from '@/components/core/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { parseDecimal, parseDecimalOr } from '@/utils/decimal';
 import { supabase } from '@/integrations/supabase/client';
-import { quotesService, QuoteWithItems, Upsell, QuoteUpsell, TimelineStep, QuoteTimeline, QuoteItemWithProduct } from '../services/QuotesService';
+import { quotesService, quoteLinesLocked, quoteCanBeAmended, QuoteWithItems, Upsell, QuoteUpsell, TimelineStep, QuoteTimeline, QuoteItemWithProduct } from '../services/QuotesService';
+import { QuoteAmendmentsCard } from '../components/QuoteAmendmentsCard';
 import { AddressUnitSelect } from '@/modules/crm/components/AddressUnitSelect';
 import { ProjectLinkField } from '@/modules/finance/components/ProjectLinkField';
 import { ContractsSection } from '@/components/features/contracts/ContractsSection';
@@ -80,6 +81,10 @@ const sendQuoteNotification = (userId: string, title: string, quoteId: string) =
   }).then(() => {});
 };
 
+/** A line with a set price. On a locked quote only lines WITHOUT one may still be priced (mirrors the DB lock). */
+const isPricedLine = (item: QuoteItemWithProduct): boolean =>
+  item.unit_price != null && (item as { pricing_status?: string | null }).pricing_status === 'priced';
+
 export const QuoteDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -132,6 +137,8 @@ export const QuoteDetailPage: React.FC = () => {
   const [itemDiscounts, setItemDiscounts] = useState<Record<string, string>>({});
   const [vatRate, setVatRate] = useState<string>('24');
   const [savingPrices, setSavingPrices] = useState(false);
+  const [addingAmendment, setAddingAmendment] = useState(false);
+  const [amendedBase, setAmendedBase] = useState<QuoteWithItems | null>(null);
   // per-line "save this typed price to the workspace catalog" so it's pulled next time.
   const [savingCatalogId, setSavingCatalogId] = useState<string | null>(null);
   // order-level paid-upfront (cash) discount
@@ -203,6 +210,12 @@ export const QuoteDetailPage: React.FC = () => {
       // asks without it (#368 follow-up).
       const data = await quotesService.getQuote(id, { includeCost: true });
       setQuote(data);
+      const baseId = data?.amends_quote_id;
+      if (baseId) {
+        void quotesService.getQuote(baseId).then(setAmendedBase).catch(() => setAmendedBase(null));
+      } else {
+        setAmendedBase(null);
+      }
       // Best-effort: the quote renders with or without them, so a failure here must not blank
       // the page. Absent simply means the accept trigger has not run for this quote.
       void quotesService.getQuoteDocuments(id)
@@ -556,7 +569,7 @@ export const QuoteDetailPage: React.FC = () => {
     }
     try {
       setSavingPrices(true);
-      const items = quote.items.map(item => {
+      const items = quote.items.filter((item) => !quoteLinesLocked(quote.status) || !isPricedLine(item)).map(item => {
         const unitPrice = parseDecimalOr(itemPrices[item.id], 0);
         const discountPct = parseDecimalOr(itemDiscounts[item.id], 0);
         const effectivePrice = getItemEffectivePrice(item.id);
@@ -733,6 +746,22 @@ export const QuoteDetailPage: React.FC = () => {
   const unpricedReason = allItemsHavePrices ? undefined : 'Price every line in the Pricing tab first';
   const procurement = hasParentNode && (quote as any).quote_role !== 'client';
   const canRevise = ['submitted', 'quoted', 'accepted', 'rejected', 'expired'].includes(quote.status);
+  const linesLocked = quoteLinesLocked(quote.status);
+  const baseQuoteId = quote.amends_quote_id ?? null;
+  const canAmend = baseQuoteId ? quoteCanBeAmended(amendedBase?.status) : quoteCanBeAmended(quote.status);
+
+  const startAmendment = async () => {
+    try {
+      setAddingAmendment(true);
+      const newId = await quotesService.createAmendment(quote.id);
+      toast({ title: 'Amendment created', description: 'Add the new items to it. The original stays as quoted.' });
+      navigate(quoteUrl(newId));
+    } catch (err) {
+      toast({ title: 'Could not create the amendment', description: err instanceof Error ? err.message : undefined, variant: 'destructive' });
+    } finally {
+      setAddingAmendment(false);
+    }
+  };
   const title = quote.name || 'Untitled Quote';
   const subtitle = [
     quote.quote_number,
@@ -798,7 +827,12 @@ export const QuoteDetailPage: React.FC = () => {
           <DropdownMenuItem onSelect={() => void downloadPdf()}>
             <Download className="mr-2 h-4 w-4" /> Download PDF
           </DropdownMenuItem>
-          {(canRevise || procurement) && <DropdownMenuSeparator />}
+          {(canRevise || canAmend || procurement) && <DropdownMenuSeparator />}
+          {canAmend && (
+            <DropdownMenuItem onSelect={() => void startAmendment()} disabled={addingAmendment}>
+              <Plus className="mr-2 h-4 w-4" /> Add amendment
+            </DropdownMenuItem>
+          )}
           {canRevise && (
             <DropdownMenuItem onSelect={() => void issueRevision()}>
               <FilePlus2 className="mr-2 h-4 w-4" /> Issue revision
@@ -831,6 +865,14 @@ export const QuoteDetailPage: React.FC = () => {
               </span>
             )}
           </HubProperty>
+          {baseQuoteId && (
+            <HubProperty label="Amends">
+              <Link to={quoteUrl(baseQuoteId)} className="text-primary hover:underline">
+                {amendedBase?.quote_number ?? 'Original quote'}
+              </Link>
+              <span className="mt-0.5 block text-xs text-muted-foreground">Amendment {quote.amendment_number}</span>
+            </HubProperty>
+          )}
           <HubProperty label="Customer">
             <QuoteCustomerRow
               quoteId={quote.id}
@@ -993,9 +1035,6 @@ export const QuoteDetailPage: React.FC = () => {
               <Eye className="h-4 w-4" />
               Analytics
             </TabsTrigger>
-            {/* `contracts.quote_id` has always existed and contracts-api has always accepted it;
-                the panel was mounted on employees, projects and the standalone page only, so the
-                agreement a quote was won under sat invisible from it (#378 L4). */}
             <TabsTrigger value="terms" className="flex items-center gap-2">
               <ScrollText className="h-4 w-4" />
               Terms
@@ -1011,33 +1050,78 @@ export const QuoteDetailPage: React.FC = () => {
           </TabsList>
 
           {/* Items Tab */}
-          <TabsContent value="items" className="mt-5">
+          <TabsContent value="items" className="mt-5 space-y-5">
+            {linesLocked && (
+              <div role="status" className="flex flex-wrap items-start gap-2 rounded-md border border-hairline bg-surface-sunken px-3 py-2 text-sm">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-[14rem] flex-1 space-y-0.5">
+                  <p className="font-medium">Lines and extras are locked</p>
+                  <p className="text-xs text-muted-foreground">
+                    {quote.status === 'superseded'
+                      ? 'This quote was replaced by a revision. Its lines are kept as they were quoted.'
+                      : canAmend
+                        ? 'This quote has been submitted. To add items or extras, create an amendment: it is quoted and accepted on its own, and this quote stays as it is.'
+                        : 'This quote has been submitted. To change it, issue a revision.'}
+                  </p>
+                </div>
+                {canAmend && (
+                  <Button size="sm" variant="secondary" onClick={() => void startAmendment()} disabled={addingAmendment}>
+                    {addingAmendment ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Plus className="h-4 w-4 mr-1" />}
+                    Add amendment
+                  </Button>
+                )}
+              </div>
+            )}
+
+            <QuoteAmendmentsCard quoteId={quote.id} refreshKey={quote} />
+
+            {baseQuoteId && <h3 className="text-sm font-semibold">New Items In This Amendment</h3>}
             <QuoteItemsList
               currency={quote.currency}
               items={quote.items || []}
               variant="detailed"
-              showAddButton={quote.status !== 'accepted' && quote.status !== 'rejected'}
+              showAddButton={!linesLocked}
               salesCanSeeCost={showCost}
               customerCompanyId={quote.customer_company_id}
               customerContactId={quote.customer_contact_id}
               onAddProducts={() => setIsAddProductsOpen(true)}
-              onUpdateQuantity={['draft', 'submitted'].includes(quote.status) ? async (itemId, quantity) => {
+              onUpdateQuantity={!linesLocked ? async (itemId, quantity) => {
                 await quotesService.updateItem(itemId, { quantity });
                 await loadQuoteDetails();
               } : undefined}
-              onUpdateItem={['draft', 'submitted'].includes(quote.status) ? async (itemId, data) => {
+              onUpdateItem={!linesLocked ? async (itemId, data) => {
                 await quotesService.updateItem(itemId, data);
                 await loadQuoteDetails();
               } : undefined}
-              onRemoveItem={async (itemId) => {
+              onRemoveItem={!linesLocked ? async (itemId) => {
                 await quotesService.removeItem(itemId);
                 await loadQuoteDetails();
-              }}
+              } : undefined}
               onRefresh={loadQuoteDetails}
-              editable={quote.status !== 'accepted' && quote.status !== 'rejected'}
+              editable={!linesLocked}
               editPricing={false}
-              editUnits={['draft', 'submitted'].includes(quote.status)}
+              editUnits={!linesLocked}
+              emptyMessage={baseQuoteId ? 'No new items yet. Add the products or services this amendment quotes.' : undefined}
             />
+
+            {baseQuoteId && amendedBase && (
+              <div className="space-y-2">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  <Lock className="h-4 w-4 text-muted-foreground" />
+                  Already Quoted In {amendedBase.quote_number ?? 'The Original'}
+                </h3>
+                <QuoteItemsList
+                  currency={amendedBase.currency}
+                  items={amendedBase.items || []}
+                  variant="detailed"
+                  showAddButton={false}
+                  salesCanSeeCost={showCost}
+                  editable={false}
+                  editPricing={false}
+                  editUnits={false}
+                />
+              </div>
+            )}
           </TabsContent>
 
           {/* Pricing Tab */}
@@ -1116,6 +1200,7 @@ export const QuoteDetailPage: React.FC = () => {
                                         placeholder="0.00"
                                         className="pl-6 h-8 w-28"
                                         value={itemPrices[item.id] || ''}
+                                        disabled={linesLocked && isPricedLine(item)}
                                         onChange={(e) => setItemPrices(prev => ({ ...prev, [item.id]: e.target.value }))}
                                       />
                                     </div>
@@ -1156,6 +1241,7 @@ export const QuoteDetailPage: React.FC = () => {
                                       placeholder="0"
                                       className="h-8 w-20 pr-6 text-right"
                                       value={itemDiscounts[item.id] || ''}
+                                      disabled={linesLocked && isPricedLine(item)}
                                       onChange={(e) => setItemDiscounts(prev => ({ ...prev, [item.id]: e.target.value }))}
                                     />
                                     <span className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
@@ -1257,18 +1343,18 @@ export const QuoteDetailPage: React.FC = () => {
           <TabsContent value="extras" className="space-y-5 mt-5">
             <QuoteRoadFreightCard
               quoteId={quote.id}
-              editable={quote.status !== 'accepted' && quote.status !== 'rejected' && quote.status !== 'superseded'}
+              editable={!linesLocked}
               onApplied={() => { void loadQuoteDetails(); void loadQuoteUpsells(); }}
             />
 
             {/* Shipping — freight quote (SeaRates BYOK → instant; else operator) → add as a quote line */}
             <QuoteShippingCard
               quoteId={quote.id}
-              editable={quote.status !== 'accepted' && quote.status !== 'rejected'}
+              editable={!linesLocked}
               onAdded={loadQuoteDetails}
             />
 
-            {quote.status !== 'accepted' && quote.status !== 'rejected' && quote.status !== 'superseded' && (
+            {!linesLocked && (
             <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
               <div className="mb-5">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
@@ -1370,7 +1456,7 @@ export const QuoteDetailPage: React.FC = () => {
                   icon={Gift}
                   title="No extras on this quote"
                   description="Installation, delivery or any service charged on top of the lines."
-                  action={['accepted', 'rejected', 'superseded'].includes(quote.status) ? undefined : (
+                  action={linesLocked ? undefined : (
                     <Button size="sm" variant="outline" onClick={() => setSelectedUpsellId(NEW_EXTRA)}>New extra</Button>
                   )}
                 />
@@ -1411,7 +1497,7 @@ export const QuoteDetailPage: React.FC = () => {
                             </SelectContent>
                           </Select>
                         )}
-                        {!locked && (
+                        {!locked && !linesLocked && (
                           <Button
                             variant="ghost"
                             size="icon"

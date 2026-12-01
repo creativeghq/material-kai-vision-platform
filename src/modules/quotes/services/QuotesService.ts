@@ -20,6 +20,9 @@ export interface Quote {
   /** Quote revisions (Phase 2). parent_quote_id points to the originating quote; revision_number starts at 1. */
   parent_quote_id?: string | null;
   revision_number?: number;
+  /** Set on an amendment: the locked quote whose NEW items this one quotes. Never superseded by it. */
+  amends_quote_id?: string | null;
+  amendment_number?: number | null;
   name?: string;
   status: 'draft' | 'submitted' | 'quoted' | 'accepted' | 'rejected' | 'expired' | 'superseded';
   status_tag_id?: string;
@@ -61,6 +64,30 @@ export interface Quote {
   deal_id?: string | null;
   rejected_at?: string | null;
   rejection_reason?: string | null;
+}
+
+/** Lines and extras are draft-only. Mirrors `public.quote_lines_locked`; the DB triggers enforce it. */
+export function quoteLinesLocked(status: Quote['status'] | null | undefined): boolean {
+  return (status ?? 'draft') !== 'draft';
+}
+
+export function quoteCanBeAmended(status: Quote['status'] | null | undefined): boolean {
+  return status === 'submitted' || status === 'quoted' || status === 'accepted';
+}
+
+export interface QuoteFamilyMember {
+  quote_id: string;
+  quote_number: string | null;
+  name: string | null;
+  status: Quote['status'];
+  amendment_number: number | null;
+  is_base: boolean;
+  line_count: number;
+  grand_total: number | null;
+  currency: string | null;
+  created_at: string;
+  accepted_at: string | null;
+  superseded_by_quote_id: string | null;
 }
 
 /** The status moves an operator makes by hand. `quoted` (Send) and `accepted` keep their own paths. */
@@ -2145,6 +2172,8 @@ export class QuotesService {
         currency: source.currency ?? 'EUR',
         vat_rate: source.vat_rate ?? null,
         custom_fields: (source as { custom_fields?: unknown }).custom_fields ?? {},
+        amends_quote_id: (source as { amends_quote_id?: string | null }).amends_quote_id ?? null,
+        amendment_number: (source as { amendment_number?: number | null }).amendment_number ?? null,
         status: 'draft',
       })
       .select()
@@ -2191,6 +2220,18 @@ export class QuotesService {
     }
 
     return newQuote as Quote;
+  }
+
+  async createAmendment(quoteId: string, name?: string): Promise<string> {
+    const { data, error } = await supabase.rpc('create_quote_amendment', { p_quote_id: quoteId, p_name: name });
+    if (error) throw error;
+    return data as string;
+  }
+
+  async getAmendments(quoteId: string): Promise<QuoteFamilyMember[]> {
+    const { data, error } = await supabase.rpc('get_quote_amendments', { p_quote_id: quoteId });
+    if (error) throw error;
+    return (data ?? []) as QuoteFamilyMember[];
   }
 
   /**

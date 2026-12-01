@@ -27043,6 +27043,8 @@ export type Database = {
           custom_fields: Json
           exclude_from_pnl: boolean
           accepted_at: string | null
+          amendment_number: number | null
+          amends_quote_id: string | null
           cash_discount_pct: number
           created_at: string
           currency: string | null
@@ -27095,6 +27097,8 @@ export type Database = {
           custom_fields?: Json
           exclude_from_pnl?: boolean
           accepted_at?: string | null
+          amendment_number?: number | null
+          amends_quote_id?: string | null
           cash_discount_pct?: number
           created_at?: string
           currency?: string | null
@@ -27147,6 +27151,8 @@ export type Database = {
           custom_fields?: Json
           exclude_from_pnl?: boolean
           accepted_at?: string | null
+          amendment_number?: number | null
+          amends_quote_id?: string | null
           cash_discount_pct?: number
           created_at?: string
           currency?: string | null
@@ -36901,6 +36907,10 @@ export type Database = {
         }
         Returns: string
       }
+      create_quote_amendment: {
+        Args: { p_name?: string; p_quote_id: string }
+        Returns: string
+      }
       create_quote_for_member: {
         Args: {
           p_custom_request_text?: string
@@ -38951,6 +38961,23 @@ export type Database = {
           storage_bucket: string
           storage_object_path: string
           title: string
+        }[]
+      }
+      get_quote_amendments: {
+        Args: { p_quote_id: string }
+        Returns: {
+          accepted_at: string | null
+          amendment_number: number | null
+          created_at: string
+          currency: string | null
+          grand_total: number | null
+          is_base: boolean
+          line_count: number
+          name: string | null
+          quote_id: string
+          quote_number: string | null
+          status: string
+          superseded_by_quote_id: string | null
         }[]
       }
       get_quote_economics: {

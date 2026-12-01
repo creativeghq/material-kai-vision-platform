@@ -17,7 +17,6 @@ import {
   Inbox,
   ScrollText,
   Receipt,
-  Loader2,
   Unlink,
   Trash2,
   Phone,
@@ -51,9 +50,13 @@ import {
   UserCheck,
   Merge,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { Button } from '@/components/core/ui/button';
-import { Textarea } from '@/components/core/ui/textarea';
+import {
+  ActivityCard,
+  ActivityComposer,
+  ActivityComposerAction,
+  ActivityFeedList,
+  activityRelativeTime,
+} from '@/components/core/activity/ActivityFeed';
 import { Input } from '@/components/core/ui/input';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
@@ -176,7 +179,6 @@ const hrefFor = (kind: string | null | undefined, id: string | null | undefined,
 };
 
 import { formatMoney as money } from '@/utils/decimal';
-import { formatDate } from '@/utils/datetime';
 
 // Composer entry types. `note` persists to crm_notes; the rest log a typed row to
 // crm_activities (activity_type / title) — all merge back into the timeline below.
@@ -190,14 +192,6 @@ const COMPOSER: Array<{
   { key: 'meeting', label: 'Meeting', icon: CalendarDays, placeholder: 'Log a meeting or event…', submit: 'Log meeting', activity: { type: 'meeting_logged', title: 'Meeting logged' } },
 ];
 
-const relativeTime = (iso: string): string => {
-  const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return 'just now';
-  const m = Math.round(s / 60); if (m < 60) return `${m}m ago`;
-  const h = Math.round(m / 60); if (h < 24) return `${h}h ago`;
-  const d = Math.round(h / 24); if (d < 30) return `${d}d ago`;
-  return formatDate(iso);
-};
 
 export const CrmActivityTimeline: React.FC<Props> = ({ target, refreshKey = 0, onComposeEmail, canEmail, people, onMeetingLogged }) => {
   const { toast } = useToast();
@@ -308,190 +302,128 @@ export const CrmActivityTimeline: React.FC<Props> = ({ target, refreshKey = 0, o
     }
   };
 
-  // Cmd/Ctrl+Enter submits from the textarea.
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); void handleSubmit(); }
-  };
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2">
-          <Activity className="h-4 w-4" /> Activity
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Inline composer — active textbox with a type switcher (Note / Call / Meeting). */}
-        {target.id && (
-          <div className="rounded-xl border bg-muted/20 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/25">
-            <div className="flex items-center gap-1 px-2 pt-2">
-              {COMPOSER.map((c) => {
-                const on = c.key === type;
-                return (
-                  <button
-                    key={c.key}
-                    type="button"
-                    onClick={() => setType(c.key)}
-                    className={[
-                      'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
-                      on ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                    ].join(' ')}
-                  >
-                    <c.icon className="h-3.5 w-3.5" /> {c.label}
-                  </button>
-                );
-              })}
-              {/* Email action — opens the composer. Recipient selection (which
-                  contact / the company inbox, one or many) happens in the dialog. */}
-              {onComposeEmail && canCompose && (
-                <button
-                  type="button"
-                  onClick={() => onComposeEmail()}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                  title="Compose and send an email — it's logged here automatically"
+  const fields = (
+    <>
+      {/* Attendees — pick which contact(s) a call/meeting is with (company record). */}
+      {type !== 'note' && attendeeCandidates.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 px-2.5 pt-2">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+            <Users className="h-3.5 w-3.5" /> With
+          </span>
+          {attendeeCandidates.map((p) => {
+            const on = attendeeIds.includes(p.id);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => toggleAttendee(p.id)}
+                className={[
+                  'border px-2.5 py-0.5 text-xs transition-colors',
+                  on ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:border-primary hover:text-foreground',
+                ].join(' ')}
+              >
+                {p.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {type === 'meeting' && (
+        <div className="space-y-2 px-2.5 pt-2">
+          <div className="flex items-center gap-2">
+            <CalendarDays className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <Input
+              type="datetime-local"
+              value={meetingAt}
+              onChange={(e) => setMeetingAt(e.target.value)}
+              className="h-8 w-auto max-w-[15rem] text-xs"
+              aria-label="Meeting date & time"
+            />
+          </div>
+          {isFutureMeeting && attendeeCandidates.some((p) => attendeeIds.includes(p.id) && (p.email ?? '').trim()) && (
+            <label htmlFor="crm-send-invites" className="flex cursor-pointer items-center gap-1.5 pl-5 text-xs text-foreground">
+              <Checkbox id="crm-send-invites" checked={sendInvites} onCheckedChange={(v) => setSendInvites(v === true)} />
+              Email a calendar invite to the selected attendee(s)
+            </label>
+          )}
+          {isFutureMeeting && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-5 text-xs text-muted-foreground">
+              <span>Remind me</span>
+              <label htmlFor="crm-remind-email" className="flex cursor-pointer items-center gap-1.5 text-foreground">
+                <Checkbox id="crm-remind-email" checked={remindEmail} onCheckedChange={(v) => setRemindEmail(v === true)} /> Email
+              </label>
+              <label htmlFor="crm-remind-whatsapp" className="flex cursor-pointer items-center gap-1.5 text-foreground">
+                <Checkbox id="crm-remind-whatsapp" checked={remindWhatsapp} onCheckedChange={(v) => setRemindWhatsapp(v === true)} /> WhatsApp
+              </label>
+              {(remindEmail || remindWhatsapp) && (
+                <select
+                  value={reminderLead}
+                  onChange={(e) => setReminderLead(Number(e.target.value))}
+                  className="h-7 rounded-md border bg-background px-1.5 text-xs"
+                  aria-label="Reminder lead time"
                 >
-                  <Mail className="h-3.5 w-3.5" /> Email
-                </button>
+                  <option value={15}>15 min before</option>
+                  <option value={60}>1 hour before</option>
+                  <option value={1440}>1 day before</option>
+                </select>
               )}
             </div>
-            {/* Attendees — pick which contact(s) a call/meeting is with (company record). */}
-            {type !== 'note' && attendeeCandidates.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 px-2.5 pt-2">
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                  <Users className="h-3.5 w-3.5" /> With
-                </span>
-                {attendeeCandidates.map((p) => {
-                  const on = attendeeIds.includes(p.id);
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => toggleAttendee(p.id)}
-                      className={[
-                        'border px-2.5 py-0.5 text-xs transition-colors',
-                        on ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground hover:border-primary hover:text-foreground',
-                      ].join(' ')}
-                    >
-                      {p.name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {type === 'meeting' && (
-              <div className="space-y-2 px-2.5 pt-2">
-                <div className="flex items-center gap-2">
-                  <CalendarDays className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  <Input
-                    type="datetime-local"
-                    value={meetingAt}
-                    onChange={(e) => setMeetingAt(e.target.value)}
-                    className="h-8 w-auto max-w-[15rem] text-xs"
-                    aria-label="Meeting date & time"
-                  />
-                </div>
-                {isFutureMeeting && attendeeCandidates.some((p) => attendeeIds.includes(p.id) && (p.email ?? '').trim()) && (
-                  <label htmlFor="crm-send-invites" className="flex cursor-pointer items-center gap-1.5 pl-5 text-xs text-foreground">
-                    <Checkbox id="crm-send-invites" checked={sendInvites} onCheckedChange={(v) => setSendInvites(v === true)} />
-                    Email a calendar invite to the selected attendee(s)
-                  </label>
-                )}
-                {isFutureMeeting && (
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-5 text-xs text-muted-foreground">
-                    <span>Remind me</span>
-                    <label htmlFor="crm-remind-email" className="flex cursor-pointer items-center gap-1.5 text-foreground">
-                      <Checkbox id="crm-remind-email" checked={remindEmail} onCheckedChange={(v) => setRemindEmail(v === true)} /> Email
-                    </label>
-                    <label htmlFor="crm-remind-whatsapp" className="flex cursor-pointer items-center gap-1.5 text-foreground">
-                      <Checkbox id="crm-remind-whatsapp" checked={remindWhatsapp} onCheckedChange={(v) => setRemindWhatsapp(v === true)} /> WhatsApp
-                    </label>
-                    {(remindEmail || remindWhatsapp) && (
-                      <select
-                        value={reminderLead}
-                        onChange={(e) => setReminderLead(Number(e.target.value))}
-                        className="h-7 rounded-md border bg-background px-1.5 text-xs"
-                        aria-label="Reminder lead time"
-                      >
-                        <option value={15}>15 min before</option>
-                        <option value={60}>1 hour before</option>
-                        <option value={1440}>1 day before</option>
-                      </select>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-            <Textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={onKeyDown}
-              rows={2}
-              placeholder={type === 'meeting' ? 'What was the meeting about? (optional)' : current.placeholder}
-              className="min-h-[2.75rem] border-0 bg-transparent shadow-none focus-visible:ring-0"
-            />
-            <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
-              <span className="text-[10.5px] text-muted-foreground">⌘/Ctrl + Enter to save</span>
-              <Button size="sm" onClick={handleSubmit} disabled={saving || !canSubmit}>
-                {saving && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-                {current.submit}
-              </Button>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
+      )}
+    </>
+  );
 
-        {loading ? (
-          <div className="flex items-center gap-2 py-3 text-muted-foreground text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-          </div>
-        ) : loadError ? (
-          <p className="text-sm text-destructive py-2">Could not load the activity feed — {loadError}</p>
-        ) : items.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-2">
-            No activity yet. Notes, calls and meetings you log show up here, alongside everything
-            this party does — quotes, orders, invoices, supplier bills, payments in and out,
-            credit notes, shipments, projects and moodboards, plus what they open: shared
-            quotes and catalogues, statements and your emails.
-          </p>
-        ) : (
-          <div className="space-y-0">
-            {items.map((a, i) => {
-              const Icon = ICONS[a.activity_type] ?? Activity;
-              const isNote = a.source === 'note';
-              const readsAsText = isNote || a.activity_type === 'conversation_update' || a.activity_type === 'lead_event' || a.activity_type === 'merge';
-              const href = hrefFor(a.entity_kind, a.entity_id, financeBase);
-              return (
-                <div key={a.id} className="flex gap-3">
-                  <div className="flex flex-col items-center">
-                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${isNote ? 'bg-amber-500/15 text-amber-500' : (TONES[a.activity_type] ?? 'bg-muted text-muted-foreground')}`}>
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
-                    {i < items.length - 1 && <span className="w-px flex-1 bg-border my-1" />}
-                  </div>
-                  <div className="pb-4 min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="min-w-0">
-                        {isNote ? <span className="font-medium">Note</span> : a.title}
-                      </span>
-                      {a.amount != null && (
-                        <span className="shrink-0 tabular-nums">{money(a.amount, a.currency)}</span>
-                      )}
-                    </div>
-                    {a.description && (
-                      <div className={`text-xs mt-0.5 ${readsAsText ? 'text-foreground whitespace-pre-wrap' : 'text-muted-foreground'}`}>
-                        {href ? <Link to={href} className="hover:text-primary hover:underline">{a.description}</Link> : a.description}
-                      </div>
-                    )}
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
-                      {relativeTime(a.created_at)}{a.actor_name ? ` · ${a.actor_name}` : ''}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+  const entries = items.map((a) => {
+    const isNote = a.source === 'note';
+    const readsAsText = isNote || a.activity_type === 'conversation_update' || a.activity_type === 'lead_event' || a.activity_type === 'merge';
+    const href = hrefFor(a.entity_kind, a.entity_id, financeBase);
+    return {
+      id: a.id,
+      icon: ICONS[a.activity_type] ?? Activity,
+      tone: isNote ? 'bg-amber-500/15 text-amber-500' : TONES[a.activity_type],
+      title: isNote ? <span className="font-medium">Note</span> : a.title,
+      aside: a.amount != null ? money(a.amount, a.currency) : undefined,
+      description: a.description
+        ? (href ? <Link to={href} className="hover:text-primary hover:underline">{a.description}</Link> : a.description)
+        : undefined,
+      descriptionIsText: readsAsText,
+      meta: `${activityRelativeTime(a.created_at)}${a.actor_name ? ` · ${a.actor_name}` : ''}`,
+    };
+  });
+
+  return (
+    <ActivityCard>
+      {target.id && (
+        <ActivityComposer<ComposerKey>
+          types={COMPOSER}
+          type={type}
+          onTypeChange={setType}
+          actions={onComposeEmail && canCompose ? (
+            <ActivityComposerAction
+              icon={Mail}
+              label="Email"
+              title="Compose and send an email — it's logged here automatically"
+              onClick={() => onComposeEmail()}
+            />
+          ) : undefined}
+          fields={fields}
+          draft={draft}
+          onDraftChange={setDraft}
+          placeholder={type === 'meeting' ? 'What was the meeting about? (optional)' : current.placeholder}
+          submitLabel={current.submit}
+          canSubmit={canSubmit}
+          saving={saving}
+          onSubmit={() => void handleSubmit()}
+        />
+      )}
+      <ActivityFeedList
+        entries={entries}
+        loading={loading}
+        error={loadError}
+        empty={'No activity yet. Notes, calls and meetings you log show up here, alongside everything this party does — quotes, orders, invoices, supplier bills, payments in and out, credit notes, shipments, projects and moodboards, plus what they open: shared quotes and catalogues, statements and your emails.'}
+      />
+    </ActivityCard>
   );
 };
 

@@ -73,7 +73,7 @@ Tracks progress for each quote through the timeline steps. The `status` field ca
 
 `/quotes/:id` is `QuoteDetailRoute`: it renders `QuoteDetailAdminPage` when `quote_viewer_is_operator` (admin of the quote's workspace) is true, else `QuoteDetailCustomerPage`. `/quotes/manage/:id` redirects. The operator page is a `HubRecordPage`: Status menu, Email, Create draft invoice and a More menu (Preview, Download PDF, Issue revision; Generate for end user / Submit to parent only when the workspace has a parent network node); a Details rail (customer, bill-to, project, pipeline, creator name, dates, P&L) and tabs Items / Pricing / Extras / Timeline / Activity / Analytics / Terms / Contracts.
 
-- **`set_quote_status`** is the one manual status writer: back to `draft` (also reopens a `rejected` or `expired` quote, with a fresh expiry if lapsed), `submitted`, and `rejected` with an optional reason. The freeze trigger allows `rejected → draft` only. `quoteStatusMoves()` in `QuoteStatusActions.tsx` mirrors it. "Sent to customer" (`quoted`) and "Accepted" go through the send / accept paths and are disabled with a reason while any line is unpriced.
+- **`set_quote_status`** is the one manual status writer: `draft` (reopens a `rejected` or `expired` quote only, with a fresh expiry if lapsed; a `submitted` or `quoted` quote never goes back to draft), `submitted`, and `rejected` with an optional reason. The freeze trigger allows `rejected → draft` only. `quoteStatusMoves()` in `QuoteStatusActions.tsx` mirrors it. "Sent to customer" (`quoted`) and "Accepted" go through the send / accept paths and are disabled with a reason while any line is unpriced.
 - **Create draft invoice** runs the accept path, i.e. the single order + pre-invoice writer `_generate_order_from_quote_core`, then opens the draft.
 - **Add to pipeline** creates a deal from the quote or attaches it to an existing one (`quotes.deal_id`).
 - **`get_quote_economics`** (DEFINER; sell-side, own-or-admin like `user_can_read_quote_costs`): per-quote net revenue (from `get_quote_totals`), cost (frozen snapshot, else live product cost, same currency only), gross profit and margin over COSTED lines, with `uncosted_revenue` and a `cost_status` stated rather than hidden.
@@ -84,6 +84,20 @@ Tracks progress for each quote through the timeline steps. The `status` field ca
 ### Revisions
 
 Issue revision copies a decided quote into a new draft (`revision_number`). Accepting a revision runs `_supersede_parent_on_revision_accept` in the same transaction as `tg_quote_accepted_create_order`: the parent becomes `superseded`; an untouched parent order is cancelled and its draft pre-invoice voided before the revision mints its own. A parent order that has moved (delivery, payment, issued invoice) is kept, no second order is minted, and the money card raises `revision_order_short`. Project contract value counts accepted (never superseded) quotes.
+
+### Locked lines and amendments
+
+A quote's lines and extras are **draft-only**. From `submitted` on, the triggers `zz_lock_submitted_quote_lines` (`quote_items`) and `zz_lock_submitted_quote_extras` (`quote_upsells`) refuse an insert, a delete, or a change to what was sold or its price, with `23514`. Three things stay open:
+
+- A line with no price yet (`unit_price` NULL or `pricing_status <> 'priced'`) may receive one. This keeps RFQ answers and operator pricing working.
+- Operational fields stay editable: `delivery_date`, `installation_requirements`, `cost_code_id`, `stock_pool_id` and the visualizer fields.
+- The customer's accept or decline on an extra.
+
+`quote_lines_locked(status)` is the predicate, mirrored by `quoteLinesLocked()` in `QuotesService.ts`.
+
+Changing what was quoted is a **revision** (above). Adding to it is an **amendment**: `create_quote_amendment(quote_id)` (workspace admin; also callable on an amendment, which amends the same original) creates a new draft quote with `amends_quote_id` = the original and the next `amendment_number`. It copies the customer, project, deal, currency, VAT, discount and terms, but no lines. The original is never edited or superseded. The amendment is priced, sent and accepted on its own, and on acceptance `tg_quote_accepted_create_order` mints an order for **its lines only**: supersede runs only on `parent_quote_id`, which an amendment does not set. `_guard_quote_amendment_link` sets the link once at insert, onto a `submitted`/`quoted`/`accepted` original in the same workspace. The link cannot be detached, except by the FK's `SET NULL` when the original is deleted.
+
+`get_quote_amendments(quote_id)` (INVOKER) returns the original plus every amendment, each with its `get_quote_totals` total. On the operator page the Items tab shows a lock notice with **Add amendment** and an **Original And Amendments** table with "Accepted So Far" and "Including Open Amendments" totals. An amendment's page shows its new items, then the original's lines read-only, plus an "Amends" link in the rail. The agent tool is `add_quote_amendment` (Approve card).
 
 ### The one quote document
 

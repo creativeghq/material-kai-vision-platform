@@ -35,13 +35,9 @@ export function quoteStatusMoves(status: Quote['status']): StatusMove[] {
     case 'draft':
       return [{ to: 'submitted', label: 'Submitted' }, { to: 'rejected', label: 'Declined…' }];
     case 'submitted':
-      return [{ to: 'draft', label: 'Draft' }, { to: 'rejected', label: 'Declined…' }];
+      return [{ to: 'rejected', label: 'Declined…' }];
     case 'quoted':
-      return [
-        { to: 'draft', label: 'Draft' },
-        { to: 'submitted', label: 'Submitted' },
-        { to: 'rejected', label: 'Declined…' },
-      ];
+      return [{ to: 'submitted', label: 'Submitted' }, { to: 'rejected', label: 'Declined…' }];
     case 'expired':
       return [{ to: 'draft', label: 'Reopen as draft' }, { to: 'rejected', label: 'Declined…' }];
     case 'rejected':

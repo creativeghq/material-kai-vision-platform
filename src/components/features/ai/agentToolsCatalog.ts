@@ -578,6 +578,11 @@ const KAI_TOOLS: AgentToolEntry[] = [
     examples: ['Turn that quote into an order'],
   },
   {
+    id: 'add_quote_amendment', name: 'Quote Amendment', category: 'Quotes',
+    desc: 'Add items or extras to a quote that is already submitted, sent or accepted, as a separate amendment. The original stays locked as quoted (asks to Approve first).',
+    examples: ['The customer wants two more vanities on that accepted quote'],
+  },
+  {
     id: 'quote_road_freight', name: 'Road Transport', category: 'Quotes',
     desc: 'Price road transport for a quote from the weight of its lines and the carrier price on file, at cost, and add it as an extra (asks to Approve first).',
     examples: ['How much is transport from Italy for this quote?', 'Add transport from Spain to that quote'],
@@ -3398,7 +3403,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     // The guard could not see it either: toolModuleGates builds its checklist FROM the declared
     // slugs, so a missing one removes the tool from what is checked instead of failing.
     moduleSlug: 'quotes',
-    tool_ids: ['create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight'],
+    tool_ids: ['create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight', 'add_quote_amendment'],
     quick_starts: [
       {
         label: 'New quote', description: 'Create a quote from products', icon: 'Plus',

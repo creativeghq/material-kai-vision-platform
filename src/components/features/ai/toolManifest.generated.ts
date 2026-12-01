@@ -93,6 +93,17 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'add_quote_amendment',
+    file: 'supabase/functions/_shared/tools/quote-tools.ts',
+    factory: 'createAddQuoteAmendmentTool',
+    description: 'Start an amendment to a quote that is already submitted, sent or accepted: a new draft quote for ADDITIONAL items or extras only.',
+    params: [
+      { name: 'quote_id', type: 'string', optional: false, description: 'The locked quote being added to (list_my_quotes returns it). An amendment id also works: the new one amends the same original.' },
+      { name: 'name', type: 'string', optional: true, description: 'Name for the amendment, e.g. "Extra bathroom tiles". Defaults to "<quote name> — Amendment N".' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'add_task',
     file: 'supabase/functions/_shared/tools/project-tools.ts',
     factory: 'createAddTaskTool',

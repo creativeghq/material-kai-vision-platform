@@ -1,28 +1,31 @@
-// Quote activity log + follow-up scheduler. Mounts on the QuoteDetailAdminPage
-// "Activity" tab. Lets admins/owners record calls/emails/notes and schedule
-// follow-up reminders that the daily cron will surface as bell notifications.
+// Quote activity on the shared activity surface (the same card, composer and feed as CRM records).
+// A Follow-up entry carries a date; the daily cron pings the quote owner when it is due.
 import React, { useEffect, useState } from 'react';
 import {
   Phone,
   Mail,
   CalendarClock,
+  CalendarDays,
   StickyNote,
   Send,
   MessageSquare,
-  Activity as ActivityIcon,
-  Loader2,
-  CheckCircle2,
   Bell,
   Eye,
   ArrowRightCircle,
 } from 'lucide-react';
-import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { statusTone } from '@/utils/statusTone';
 import { formatDate } from '@/utils/datetime';
+import {
+  ActivityCard,
+  ActivityComposer,
+  ActivityFeedList,
+  activityRelativeTime,
+  type ActivityComposerType,
+  type ActivityFeedEntry,
+} from '@/components/core/activity/ActivityFeed';
 import {
   financeService,
   type QuoteActivity,
@@ -48,14 +51,28 @@ const KIND_LABEL: Record<QuoteActivityKind, string> = {
   email: 'Email',
   sms: 'SMS',
   meeting: 'Meeting',
-  follow_up_scheduled: 'Follow-Up Scheduled',
+  follow_up_scheduled: 'Follow-Up',
   status_change: 'Status Change',
   viewed: 'Viewed',
   sent: 'Sent',
   reminder_dispatched: 'Reminder',
 };
 
-const LOGGABLE_KINDS: QuoteActivityKind[] = ['note', 'call', 'email', 'sms', 'meeting'];
+const TONES: Partial<Record<QuoteActivityKind, string>> = {
+  note: 'bg-amber-500/15 text-amber-500',
+  viewed: 'bg-sky-500/15 text-sky-500',
+};
+
+type ComposerKind = 'note' | 'call' | 'email' | 'sms' | 'meeting' | 'follow_up_scheduled';
+
+const COMPOSER: Array<ActivityComposerType<ComposerKind> & { placeholder: string; submit: string }> = [
+  { key: 'note', label: 'Note', icon: StickyNote, placeholder: 'Write an internal note — visible to your team…', submit: 'Add note' },
+  { key: 'call', label: 'Call', icon: Phone, placeholder: 'Log a call — who, and what was discussed…', submit: 'Log call' },
+  { key: 'email', label: 'Email', icon: Mail, placeholder: 'Log an email you sent or received…', submit: 'Log email' },
+  { key: 'sms', label: 'SMS', icon: MessageSquare, placeholder: 'Log a text message…', submit: 'Log SMS' },
+  { key: 'meeting', label: 'Meeting', icon: CalendarClock, placeholder: 'Log a meeting…', submit: 'Log meeting' },
+  { key: 'follow_up_scheduled', label: 'Follow-Up', icon: Bell, placeholder: 'What to follow up on (optional)…', submit: 'Schedule follow-up' },
+];
 
 interface Props {
   quoteId: string;
@@ -65,47 +82,48 @@ export const QuoteActivityPanel: React.FC<Props> = ({ quoteId }) => {
   const { toast } = useToast();
   const [activities, setActivities] = useState<QuoteActivity[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-
-  const [kind, setKind] = useState<QuoteActivityKind>('note');
-  const [body, setBody] = useState('');
-  const [scheduledFor, setScheduledFor] = useState<string>('');
-
-  useEffect(() => { void load(); }, [quoteId]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [kind, setKind] = useState<ComposerKind>('note');
+  const [draft, setDraft] = useState('');
+  const [dueAt, setDueAt] = useState('');
 
   const load = async () => {
     try {
       setLoading(true);
-      const rows = await financeService.listQuoteActivities(quoteId);
-      setActivities(rows);
-    } catch (err: any) {
-      toast({ title: 'Load failed', description: err.message, variant: 'destructive' });
+      setLoadError(null);
+      setActivities(await financeService.listQuoteActivities(quoteId));
+    } catch (err) {
+      setActivities([]);
+      setLoadError((err as Error).message);
     } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => { void load(); }, [quoteId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const isFollowUp = kind === 'follow_up_scheduled';
+  const canSubmit = isFollowUp ? !!dueAt : !!draft.trim();
+  const current = COMPOSER.find((c) => c.key === kind)!;
+
   const handleSubmit = async () => {
-    if (!body.trim() && !scheduledFor) {
-      toast({ title: 'Add a note or pick a date', variant: 'destructive' });
-      return;
-    }
+    if (!canSubmit || saving) return;
     try {
-      setBusy(true);
+      setSaving(true);
       await financeService.createQuoteActivity({
         quoteId,
-        kind: scheduledFor ? 'follow_up_scheduled' : kind,
-        body: body.trim() || null,
-        scheduledFor: scheduledFor ? new Date(scheduledFor).toISOString() : null,
+        kind,
+        body: draft.trim() || undefined,
+        scheduledFor: isFollowUp ? new Date(dueAt).toISOString() : null,
       });
-      setBody('');
-      setScheduledFor('');
-      toast({ title: 'Activity logged' });
+      setDraft('');
+      setDueAt('');
       await load();
-    } catch (err: any) {
-      toast({ title: 'Save failed', description: err.message, variant: 'destructive' });
+    } catch (err) {
+      toast({ title: 'Could not save', description: (err as Error).message, variant: 'destructive' });
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   };
 
@@ -113,96 +131,68 @@ export const QuoteActivityPanel: React.FC<Props> = ({ quoteId }) => {
     try {
       await financeService.completeQuoteActivity(id);
       await load();
-    } catch (err: any) {
-      toast({ title: 'Update failed', description: err.message, variant: 'destructive' });
+    } catch (err) {
+      toast({ title: 'Could not update', description: (err as Error).message, variant: 'destructive' });
     }
   };
 
+  const entries: ActivityFeedEntry[] = activities.map((a) => {
+    const overdue = !!a.scheduled_for && !a.completed_at && new Date(a.scheduled_for).getTime() < Date.now();
+    const scheduled = !!a.scheduled_for;
+    return {
+      id: a.id,
+      icon: KIND_ICON[a.kind] ?? StickyNote,
+      tone: overdue ? 'bg-destructive/15 text-destructive' : TONES[a.kind],
+      title: a.kind === 'note' ? <span className="font-medium">Note</span> : KIND_LABEL[a.kind] ?? a.kind,
+      aside: scheduled ? (
+        <Badge variant={a.completed_at ? 'success' : overdue ? 'error' : 'info'}>
+          {a.completed_at ? 'Done' : overdue ? 'Overdue' : 'Due'} {formatDate(a.scheduled_for!, { withTime: true })}
+        </Badge>
+      ) : undefined,
+      description: a.body ?? undefined,
+      descriptionIsText: true,
+      meta: activityRelativeTime(a.created_at),
+      footer: scheduled && !a.completed_at ? (
+        <Button size="sm" variant="ghost" className="-ml-2 mt-1 h-7 px-2 text-xs" onClick={() => void handleComplete(a.id)}>
+          Mark done
+        </Button>
+      ) : undefined,
+    };
+  });
+
   return (
-    <div className="space-y-4">
-      <Card className="border-0 dashboard-card">
-        <CardContent className="space-y-3 p-5">
-          <div className="text-sm font-semibold flex items-center gap-2">
-            <ActivityIcon className="h-4 w-4" />
-            Log activity / Schedule follow-up
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[150px_1fr_180px]">
-            <Select value={kind} onValueChange={(v: QuoteActivityKind) => setKind(v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {LOGGABLE_KINDS.map((k) => (
-                  <SelectItem key={k} value={k}>{KIND_LABEL[k]}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Input
-              placeholder="What happened? (e.g. left voicemail, sent quote PDF)"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
+    <ActivityCard>
+      <ActivityComposer<ComposerKind>
+        types={COMPOSER}
+        type={kind}
+        onTypeChange={setKind}
+        fields={isFollowUp ? (
+          <div className="flex items-center gap-2 px-2.5 pt-2">
+            <CalendarDays className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <Input
               type="datetime-local"
-              value={scheduledFor}
-              onChange={(e) => setScheduledFor(e.target.value)}
-              placeholder="Schedule follow-up"
+              value={dueAt}
+              onChange={(e) => setDueAt(e.target.value)}
+              className="h-8 w-auto max-w-[15rem] text-xs"
+              aria-label="Follow-up date & time"
             />
+            <span className="text-[11px] text-muted-foreground">The quote owner is reminded when it is due.</span>
           </div>
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-muted-foreground">
-              Picking a date converts this entry into a scheduled follow-up. The daily cron pings the quote owner when it's due.
-            </p>
-            <Button onClick={handleSubmit} disabled={busy} size="sm">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Log'}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="p-0">
-          {loading ? (
-            <div className="p-6 text-center"><Loader2 className="h-4 w-4 animate-spin inline" /></div>
-          ) : activities.length === 0 ? (
-            <div className="p-8 text-center text-sm text-muted-foreground">No activity yet. Use the form above to log a call or note.</div>
-          ) : (
-            <ul className="divide-y divide-border/40">
-              {activities.map((a) => {
-                const Icon = KIND_ICON[a.kind] ?? StickyNote;
-                const overdue =
-                  a.scheduled_for &&
-                  !a.completed_at &&
-                  new Date(a.scheduled_for).getTime() < Date.now();
-                return (
-                  <li key={a.id} className="flex gap-3 p-4">
-                    <div className={`mt-0.5 h-7 w-7 shrink-0 rounded-full ${overdue ? 'bg-destructive/15 text-destructive' : 'bg-muted text-muted-foreground'} flex items-center justify-center`}>
-                      <Icon className="h-3.5 w-3.5" />
-                    </div>
-                    <div className="flex-1 space-y-1">
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">{KIND_LABEL[a.kind]}</span>
-                        <span>· {formatDate(a.created_at, { withTime: true })}</span>
-                        {a.scheduled_for && (
-                          <span className={`text-[10px] ${statusTone(a.completed_at ? 'completed' : overdue ? 'overdue' : 'scheduled')}`}>
-                            {a.completed_at ? 'completed' : overdue ? 'overdue' : 'scheduled'}
-                            {' · '}
-                            {formatDate(a.scheduled_for, { withTime: true })}
-                          </span>
-                        )}
-                      </div>
-                      {a.body && <div className="text-sm">{a.body}</div>}
-                    </div>
-                    {a.scheduled_for && !a.completed_at && (
-                      <Button size="sm" variant="ghost" onClick={() => void handleComplete(a.id)}>
-                        <CheckCircle2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+        ) : undefined}
+        draft={draft}
+        onDraftChange={setDraft}
+        placeholder={current.placeholder}
+        submitLabel={current.submit}
+        canSubmit={canSubmit}
+        saving={saving}
+        onSubmit={() => void handleSubmit()}
+      />
+      <ActivityFeedList
+        entries={entries}
+        loading={loading}
+        error={loadError}
+        empty="No activity yet. Notes, calls, emails and follow-ups you log show up here, alongside when the quote was sent, viewed and changed status."
+      />
+    </ActivityCard>
   );
 };

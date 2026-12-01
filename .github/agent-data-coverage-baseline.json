@@ -13,6 +13,7 @@
     "catalog_names_not_held",
     "catalog_series_in_query",
     "commit_sourcing_options",
+    "create_quote_amendment",
     "create_simple_flow",
     "crm_duplicate_candidates",
     "crm_set_primary_bank_account",

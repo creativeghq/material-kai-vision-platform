@@ -901,6 +901,65 @@ export const createConvertQuoteToOrderTool = (
   );
 };
 
+// ── add_quote_amendment — new items on a submitted quote go in an amendment, never into it ────
+
+export const createAddQuoteAmendmentTool = (
+  userId: string,
+  workspaceId: string,
+  jwt: string | undefined,
+  onChunk?: (chunk: any) => void,
+) => {
+  return tool(
+    async (input: { quote_id: string; name?: string; confirm?: boolean }) => {
+      const denied = await moduleGate(workspaceId, 'quotes');
+      if (denied) return denied;
+      if (!jwt) return JSON.stringify({ success: false, error: 'Creating an amendment needs a signed-in user.' });
+      const sb = svcClient();
+      const { data: q } = await sb.from('quotes')
+        .select('id, workspace_id, name, quote_number, status, amends_quote_id')
+        .eq('id', input.quote_id).maybeSingle();
+      if (!q || q.workspace_id !== workspaceId) return JSON.stringify({ success: false, error: 'No such quote in this workspace.' });
+      if (q.status === 'draft' && !q.amends_quote_id) {
+        return JSON.stringify({ success: false, error: 'This quote is still a draft, so its lines can be edited directly. Amendments are for quotes already submitted, sent or accepted.' });
+      }
+      if (input.confirm !== true) {
+        onChunk?.({
+          type: 'action_confirmation',
+          tool: 'add_quote_amendment',
+          input: { quote_id: input.quote_id, ...(input.name ? { name: input.name } : {}) },
+          title: `Start an amendment to quote ${q.quote_number ?? q.name ?? ''}?`,
+          summary: 'Creates a new draft quote for the additional items only. The original quote and its lines stay locked as quoted; the amendment is sent and accepted on its own and creates its own order.',
+          danger: false,
+          toolkit_id: 'quotes',
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval to start the amendment. Do not retry.' });
+      }
+      const asUser = callerDbClient(jwt, userId, workspaceId);
+      const { data: amendmentId, error } = await asUser.rpc('create_quote_amendment', { p_quote_id: input.quote_id, p_name: input.name ?? null });
+      if (error) return JSON.stringify({ success: false, error: error.message });
+      const { data: a } = await sb.from('quotes').select('quote_number, amendment_number').eq('id', amendmentId).maybeSingle();
+      return JSON.stringify({
+        success: true,
+        quote_id: amendmentId,
+        quote_number: a?.quote_number ?? null,
+        amendment_number: a?.amendment_number ?? null,
+        url: `/quotes/${amendmentId}`,
+        message: `Amendment ${a?.amendment_number ?? ''} created as ${a?.quote_number ?? 'a new draft'}. Add the new items on it in Sales → Quotes.`,
+      });
+    },
+    {
+      name: 'add_quote_amendment',
+      description: 'Start an amendment to a quote that is already submitted, sent or accepted: a new draft quote for ADDITIONAL items or extras only. The original quote is locked and never edited; the amendment is priced, sent and accepted on its own and creates its own order. Use it whenever the customer wants more on a quote that is no longer a draft. Asks the user to Approve first.',
+      schema: z.object({
+        quote_id: z.string().uuid().describe('The locked quote being added to (list_my_quotes returns it). An amendment id also works: the new one amends the same original.'),
+        name: z.string().optional().describe('Name for the amendment, e.g. "Extra bathroom tiles". Defaults to "<quote name> — Amendment N".'),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
+      }),
+    },
+  );
+};
+
 export const createQuoteRoadFreightTool = (
   userId: string,
   workspaceId: string,
