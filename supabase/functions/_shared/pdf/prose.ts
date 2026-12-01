@@ -154,19 +154,27 @@ export function drawProse(blocks: ProseBlock[], frame: ProseFrame, font: PDFFont
     : [];
   const tableHeight = (m: TableMetrics) => TABLE_GAP + m.headH + sum(m.rowHs);
 
-  /** The least of `b` that must share a page with the block before it. */
-  const leadHeight = (b: ProseBlock | undefined): number => {
-    if (!b) return 0;
+  /** A paragraph ending in ':' introduces the list or table after it and travels with it. */
+  const isLeadIn = (i: number): boolean => {
+    const b = blocks[i], next = blocks[i + 1];
+    return b?.kind === 'para' && !!next && (next.kind === 'bullet' || next.kind === 'table') && /:\s*$/.test(b.lines[b.lines.length - 1] ?? '');
+  };
+
+  /** The least of block `i` (and whatever it is bound to) that must share a page with the block before it. */
+  const leadHeight = (i: number, depth = 0): number => {
+    const b = blocks[i];
+    if (!b || depth > 3) return 0;
     if (b.kind === 'para' || b.kind === 'bullet') {
       const n = textLines(b).length;
-      return (n <= 2 * MIN_LINES ? n : MIN_LINES) * BODY_LH;
+      const own = (n <= 2 * MIN_LINES ? n : MIN_LINES) * BODY_LH;
+      return isLeadIn(i) ? own + BODY_LH * 0.5 + leadHeight(i + 1, depth + 1) : own;
     }
     if (b.kind === 'table') {
       const m = measureTable(b, frame.width, font, bold);
       const whole = tableHeight(m);
       return whole <= pageH ? whole : TABLE_GAP + m.headH + sum(m.rowHs.slice(0, 2));
     }
-    if (b.kind === 'heading') return H[b.level].before + H[b.level].size * 1.3 + H[b.level].after + MIN_LINES * BODY_LH;
+    if (b.kind === 'heading') return H[b.level].before + H[b.level].size * 1.3 + H[b.level].after + leadHeight(i + 1, depth + 1);
     return 0;
   };
 
@@ -206,8 +214,10 @@ export function drawProse(blocks: ProseBlock[], frame: ProseFrame, font: PDFFont
         const spec = H[b.level];
         const lines = wrapRich(b.text, font, bold, spec.size, frame.width, true);
         const h = lines.length * spec.size * 1.3;
-        const follow = next ? leadHeight(next) : 0;
-        need((atTop() ? 0 : spec.before) + h + spec.after + Math.min(follow, pageH / 2));
+        const follow = leadHeight(idx + 1);
+        const block = (atTop() ? 0 : spec.before) + h + spec.after;
+        // The whole chain when it fits on a page, otherwise at least the first lines after the heading.
+        need(block + follow <= pageH ? block + follow : block + MIN_LINES * BODY_LH);
         if (!atTop()) y -= spec.before;
         if (b.level === 1) {
           page.drawRectangle({ x: frame.left, y: y - 3, width: 32, height: 3, color: INK });
@@ -218,8 +228,9 @@ export function drawProse(blocks: ProseBlock[], frame: ProseFrame, font: PDFFont
         break;
       }
       case 'para': {
-        const leadIn = !!next && (next.kind === 'bullet' || next.kind === 'table') && /:\s*$/.test(b.lines[b.lines.length - 1] ?? '');
-        drawLines(textLines(b), frame.left, null, leadIn ? Math.min(leadHeight(next), pageH / 2) : 0);
+        const lines = textLines(b);
+        const follow = isLeadIn(idx) ? BODY_LH * 0.5 + leadHeight(idx + 1) : 0;
+        drawLines(lines, frame.left, null, Math.min(lines.length, MIN_LINES) * BODY_LH + follow <= pageH ? follow : 0);
         y -= BODY_LH * 0.5;
         break;
       }

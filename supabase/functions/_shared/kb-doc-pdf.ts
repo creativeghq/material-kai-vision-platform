@@ -5,7 +5,7 @@ import { renderBrandedDocument, type BrandedDoc } from './pdf/document.ts';
 
 const BUCKET = 'pdf-documents';
 // Bump when the prose layout changes: a stored PDF is reused while its fingerprint matches.
-const RENDER_REVISION = '2026-12-01b';
+const RENDER_REVISION = '2026-12-01c';
 
 export interface KbDocPdf {
   docId: string;
@@ -47,7 +47,9 @@ export async function ensureKbDocPdf(svc: DbClient, docId: string): Promise<KbDo
   const { data: fs } = await svc.from('finance_settings').select('business_logo_path').eq('workspace_id', doc.workspace_id).maybeSingle();
   const logoPath: string | null = (fs as { business_logo_path?: string | null } | null)?.business_logo_path ?? null;
 
-  const body = String(doc.content_markdown || doc.content || '');
+  const text = String(doc.content_markdown || doc.content || '');
+  // Every document opens with its title; a KB body that starts at its first section gets the doc title as H1.
+  const body = /^\s*#\s/.test(text) ? text : `# ${doc.title}\n\n${text}`;
   const branded: BrandedDoc = {
     doc_label: doc.title,
     currency: 'EUR',
