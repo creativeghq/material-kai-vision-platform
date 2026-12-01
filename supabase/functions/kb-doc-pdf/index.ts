@@ -3,6 +3,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { authenticate, authFailureStatus } from '../_shared/auth.ts';
 import { ensureKbDocPdf } from '../_shared/kb-doc-pdf.ts';
+import { serviceClient } from '../_shared/supabase-client.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -35,8 +36,10 @@ Deno.serve(withApiLogging('kb-doc-pdf', async (req) => {
   }
   if (!visible && !viaQuote) return json({ error: 'not found' }, 404);
 
-  const pdf = await ensureKbDocPdf(auth.supabase, docId);
-  const { data: signed, error } = await auth.supabase.storage
+  // `auth.supabase` is the anon client for an anonymous caller; rendering reads the template and writes the PDF.
+  const svc = serviceClient();
+  const pdf = await ensureKbDocPdf(svc, docId);
+  const { data: signed, error } = await svc.storage
     .from('pdf-documents')
     .createSignedUrl(pdf.path, 60 * 60, body?.download === true ? { download: pdf.fileName } : undefined);
   if (error || !signed?.signedUrl) return json({ error: 'Could not sign the PDF link' }, 500);
