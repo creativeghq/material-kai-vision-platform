@@ -93,6 +93,18 @@ function sharedTools(caseId: string, role: Role): InnerTool[] {
       run: async () => JSON.stringify(await rpcJson('ops_recheck', { p_case_id: caseId, p_actor: role })),
     },
     {
+      name: 'gpu_usage',
+      description: 'Modal GPU state as the 10-minute GPU watch last recorded it: live containers, idle ones, live ingestion jobs, cost in the last 24h and this month, billed hours no platform call explains, and the thresholds. Read-only; it never calls a GPU, so it cannot wake one.',
+      input_schema: { type: 'object', properties: {} },
+      run: async () => {
+        const { data, error } = await svc().from('platform_service_health')
+          .select('service, status, status_since, consecutive_failures, last_checked_at, error, detail').like('service', 'modal.%');
+        if (error) return JSON.stringify({ error: error.message });
+        const { data: cfg } = await svc().from('system_settings').select('setting_value').eq('setting_key', 'gpu_watch').maybeSingle();
+        return wrapUntrusted('GPU watch', JSON.stringify({ checks: data, thresholds: cfg?.setting_value ?? null }));
+      },
+    },
+    {
       name: 'server_probe',
       description: 'For a server case: probe the server from OUTSIDE, independent of its own report. Calls its public health URL and returns the HTTP status, latency, the Server header (nginx version) and the health status MIVAA reports.',
       input_schema: { type: 'object', properties: {} },

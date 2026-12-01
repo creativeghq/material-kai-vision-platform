@@ -11,7 +11,6 @@ import { isCronAuthorized } from '../_shared/auth.ts';
 import { captureMessage } from '../_shared/sentry.ts';
 
 const ANTHROPIC_API_KEY = () => Deno.env.get('ANTHROPIC_API_KEY') || '';
-const SLIG_MODAL_URL = () => Deno.env.get('SLIG_MODAL_URL') || 'https://basilakis--slig-sligservice-web.modal.run';
 const VOYAGE_API_KEY = () => Deno.env.get('VOYAGE_API_KEY') || '';
 const MIVAA_GATEWAY_URL   = Deno.env.get('MIVAA_GATEWAY_URL')   || 'https://v1api.materialshub.gr';
 const SUPABASE_URL        = Deno.env.get('SUPABASE_URL')        || '';
@@ -107,40 +106,48 @@ async function checkClaude(): Promise<ServiceResult> {
 }
 
 
-async function checkPaddleOcr(): Promise<ServiceResult> {
-  // PaddleOCR-VL structural/OCR backbone on Modal (GET /health, unauth). 303 =
-  // scale-to-zero container cold-starting (still healthy).
-  const url = (Deno.env.get('PADDLEOCR_MODAL_URL')
-    || 'https://basilakis--paddleocr-vl-paddleservice-web.modal.run').replace(/\/$/, '');
-  const start = Date.now();
-  try {
-    const res = await fetch(`${url}/health`, { redirect: 'manual', signal: AbortSignal.timeout(8000) });
-    const latency_ms = Date.now() - start;
-    if (res.ok) return { status: 'healthy', latency_ms, message: 'PaddleOCR-VL on Modal (PP-DocLayoutV2 + 0.9B VLM)' };
-    if (res.status === 303 || res.status === 0) return { status: 'healthy', latency_ms, message: 'PaddleOCR cold-starting (Modal)' };
-    return { status: 'unhealthy', latency_ms, error: `HTTP ${res.status}` };
-  } catch (e) {
-    return { status: 'unhealthy', latency_ms: Date.now() - start, error: (e as Error).message };
-  }
+interface GpuWatchRow {
+  service: string;
+  status: string;
+  error?: string;
+  message?: string;
+  detail?: Record<string, unknown>;
 }
 
-async function checkSlig(): Promise<ServiceResult> {
-  // SLIG (SigLIP2) visual embeddings run on Modal, not HuggingFace.
-  // Probe the unauthenticated GET /health; a 303 means the scale-to-zero
-  // container is cold-starting (still healthy, just waking up).
-  const start = Date.now();
+/** Modal GPU state from Modal's account API via MIVAA. Never calls a GPU endpoint, so it cannot wake one. */
+async function readGpuWatch(admin: SupabaseClient): Promise<GpuWatchRow[]> {
+  let facts: unknown;
   try {
-    const res = await fetch(`${SLIG_MODAL_URL().replace(/\/$/, '')}/health`, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(8000),
+    const r = await resolveSecrets(admin, ['PYTHON_BACKEND_URL', 'CRON_SECRET']);
+    const base = (r.PYTHON_BACKEND_URL?.value || MIVAA_GATEWAY_URL).replace(/\/+$/, '');
+    const res = await fetch(`${base}/api/internal/gpu-watch`, {
+      headers: { 'x-cron-secret': r.CRON_SECRET?.value ?? '' },
+      signal: AbortSignal.timeout(90000),
     });
-    const latency_ms = Date.now() - start;
-    if (res.ok) return { status: 'healthy', latency_ms, message: 'SLIG on Modal (siglip2-base-512, 768D)' };
-    if (res.status === 303 || res.status === 0) return { status: 'healthy', latency_ms, message: 'SLIG cold-starting (Modal)' };
-    return { status: 'unhealthy', latency_ms, error: `HTTP ${res.status}` };
+    facts = res.ok ? await res.json() : { ok: false, error: `gpu-watch HTTP ${res.status}` };
   } catch (e) {
-    return { status: 'unhealthy', latency_ms: Date.now() - start, error: e instanceof Error ? e.message : String(e) };
+    facts = { ok: false, error: `gpu-watch unreachable: ${e instanceof Error ? e.message : String(e)}` };
   }
+  const { data, error } = await admin.rpc('gpu_watch_verdict', { p_facts: facts });
+  if (error) {
+    return ['modal.gpu_idle', 'modal.gpu_spend'].map((service) => ({ service, status: 'unknown', error: error.message }));
+  }
+  return (data ?? []) as GpuWatchRow[];
+}
+
+/** Per-app summary for the System Health tiles: a scaled-to-zero app is healthy, not unknown. */
+function gpuAppStatus(rows: GpuWatchRow[], app: string): ServiceResult {
+  const idle = rows.find((r) => r.service === 'modal.gpu_idle');
+  if (!idle || idle.status === 'unknown' || !idle.detail) {
+    return { status: 'unhealthy', latency_ms: 0, error: idle?.error ?? 'GPU watch unavailable' };
+  }
+  const containers = ((idle.detail?.containers as Array<{ app: string }> | undefined) ?? []).filter((c) => c.app === app);
+  const flagged = ((idle.detail?.idle as Array<{ app: string }> | undefined) ?? []).some((c) => c.app === app);
+  if (flagged) return { status: 'unhealthy', latency_ms: 0, error: idle.error ?? 'Idle GPU container' };
+  return {
+    status: 'healthy', latency_ms: 0,
+    message: containers.length ? `${containers.length} container(s) running on Modal` : 'Scaled to zero on Modal (not probed)',
+  };
 }
 
 async function checkVoyageAI(): Promise<ServiceResult> {
@@ -477,8 +484,6 @@ async function checkExternalService(url: string): Promise<ExternalResult> {
   }
 }
 
-const NOT_PROBED_ON_SCHEDULE: ServiceResult = { status: 'unhealthy', latency_ms: 0, error: 'not probed on schedule' };
-
 interface HealthRow {
   service: string;
   status: string;
@@ -580,16 +585,15 @@ serve(withApiLogging('health-check', async (req) => {
 
   const externalChecks = activeServices.map(svc => checkExternalService(svc.url));
 
+  const gpuAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY(), { auth: { persistSession: false } });
   const [
-    claude, slig, paddleocr, voyage_ai,
+    claude, gpu, voyage_ai,
     embeddings, ai_services,
     turnstile, emailRoutingMx, workers, inboundSpool, inboundDelivery,
     ...externalResults
   ] = await Promise.all([
     checkClaude(),
-    // Scale-to-zero GPU containers: a scheduled ping would boot one every run.
-    cronMode ? NOT_PROBED_ON_SCHEDULE : checkSlig(),
-    cronMode ? NOT_PROBED_ON_SCHEDULE : checkPaddleOcr(),
+    readGpuWatch(gpuAdmin),
     checkVoyageAI(),
     checkPythonEndpoint('/api/embeddings/health'),
     checkPythonEndpoint('/api/v1/ai-services/health'),
@@ -623,6 +627,9 @@ serve(withApiLogging('health-check', async (req) => {
     inbound_delivery: inboundDelivery ?? null,
   };
 
+  const slig = gpuAppStatus(gpu, 'slig');
+  const paddleocr = gpuAppStatus(gpu, 'paddleocr-vl');
+
   const external = activeServices.map((svc, i) => ({
     name: svc.name,
     category: svc.category,
@@ -639,6 +646,7 @@ serve(withApiLogging('health-check', async (req) => {
     ];
     await recordAndPage(supabase, [
       ...core.map(([service, r]) => ({ service, paged: true, ...r })),
+      ...gpu.map((g) => ({ ...g, latency_ms: 0, paged: true })),
       ...external.map((e) => ({ service: `external.${e.category}.${e.name.toLowerCase()}`, paged: false, ...e })),
     ]);
   }
@@ -646,6 +654,7 @@ serve(withApiLogging('health-check', async (req) => {
   return new Response(JSON.stringify({
     claude, slig, paddleocr, voyage_ai,
     embeddings, ai_services,
+    gpu,
     cloudflare,
     external,
     timestamp: new Date().toISOString(),
