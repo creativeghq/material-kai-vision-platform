@@ -5208,6 +5208,62 @@ export type Database = {
           },
         ]
       }
+      crm_merges: {
+        Row: {
+          id: string
+          workspace_id: string
+          record_type: string
+          survivor_id: string
+          merged_id: string
+          merged_name: string | null
+          snapshot: Json
+          moved: Json
+          dropped: Json
+          filled: string[]
+          not_carried: Json
+          merged_by: string | null
+          merged_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          record_type: string
+          survivor_id: string
+          merged_id: string
+          merged_name?: string | null
+          snapshot: Json
+          moved?: Json
+          dropped?: Json
+          filled?: string[]
+          not_carried?: Json
+          merged_by?: string | null
+          merged_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          record_type?: string
+          survivor_id?: string
+          merged_id?: string
+          merged_name?: string | null
+          snapshot?: Json
+          moved?: Json
+          dropped?: Json
+          filled?: string[]
+          not_carried?: Json
+          merged_by?: string | null
+          merged_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_merges_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_meetings: {
         Row: {
           attendee_contact_ids: string[]
@@ -36881,6 +36937,15 @@ export type Database = {
         }
         Returns: Json
       }
+      crm_duplicate_candidates: {
+        Args: {
+          p_limit?: number
+          p_record_id?: string
+          p_record_type: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       crm_categories_resolve_recipients_ws: {
         Args: { p_category_ids: string[]; p_workspace_id: string }
         Returns: {
@@ -39784,6 +39849,15 @@ export type Database = {
       merge_import_job_metadata: {
         Args: { p_job_id: string; p_metadata: Json }
         Returns: undefined
+      }
+      merge_crm_records: {
+        Args: {
+          p_apply?: boolean
+          p_merged_id: string
+          p_record_type: string
+          p_survivor_id: string
+        }
+        Returns: Json
       }
       mint_document_share_token: {
         Args: { p_kind: string; p_id: string; p_rotate?: boolean }

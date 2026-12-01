@@ -2359,6 +2359,19 @@ export const TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
+        label: 'Find Duplicates', description: 'Contacts or companies entered twice, ready to merge', icon: 'Users',
+        prompt: 'Find duplicate records in the CRM.',
+        done: 'Here are the likely duplicates. Tell me which to merge and which record to keep.',
+        promptTemplate: 'Find duplicate {{record_type}} records in the CRM.',
+        run: { tool: 'manage_crm', fixedArgs: { action: 'find_duplicates' } },
+        form: [
+          { key: 'record_type', label: 'Records', kind: 'select', default: 'contact', options: [
+            { value: 'contact', label: 'Contacts' },
+            { value: 'company', label: 'Companies' },
+          ] },
+        ],
+      },
+      {
         label: 'Bank Accounts', description: 'See or add where we pay a counterparty', icon: 'Landmark',
         prompt: 'Show me the bank accounts on file for one of our counterparties — I will say which.',
         done: 'Here are the bank accounts on file.',

@@ -3,7 +3,9 @@ import { useParams, useNavigate, useLocation, useSearchParams } from 'react-rout
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
-import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus } from 'lucide-react';
+import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge } from 'lucide-react';
+import { MergeRecordsDialog } from '@/components/business/crm/MergeRecordsDialog';
+import { crmMergeService } from '@/services/crmMergeService';
 import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { PartyProjectsCard } from '@/modules/projects/components/PartyProjectsCard';
 import { PartyWorkTab } from '@/modules/crm/components/PartyWorkTab';
@@ -213,6 +215,7 @@ export const CompanyDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [viesBusy, setViesBusy] = useState(false);
+  const [showMerge, setShowMerge] = useState(false);
   const [peppolBusy, setPeppolBusy] = useState(false);
   const [aadeBusy, setAadeBusy] = useState(false);
   // Sub-phase label while the research chain runs ("Checking ΓΕΜΗ registry…").
@@ -291,6 +294,12 @@ export const CompanyDetailPage: React.FC = () => {
       const response = await companiesAPI.getCompany(id);
       setCompany(response.data);
     } catch (error) {
+      const survivor = await crmMergeService.survivorOf('company', id).catch(() => null);
+      if (survivor) {
+        toast({ title: 'This company was merged', description: 'Showing the record it was merged into.' });
+        navigate(`/crm/companies/${survivor}`, { replace: true });
+        return;
+      }
       console.error('Error loading company:', error);
       toast({
         title: 'Error',
@@ -790,6 +799,12 @@ export const CompanyDetailPage: React.FC = () => {
                   {aadeBusy ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <RefreshCw className="h-4 w-4 mr-2"/>}
                   {aadeBusy ? 'Researching…' : 'Refresh research'}
                 </Button>
+                <Button variant="outline" onClick={() => setShowMerge(true)} title="Merge a duplicate of this company into one record">
+                  <Merge className="h-4 w-4 mr-2"/>
+                  Merge
+                </Button>
+                <MergeRecordsDialog recordType="company" current={{ id: company.id, name: company.name || '' }}
+                  open={showMerge} onOpenChange={setShowMerge} onMerged={(sid) => { if (sid !== company.id) { navigate(`/crm/companies/${sid}`, { replace: true }); return; } void loadCompany(); bumpActivity(); }} />
               </div>
               {researchSummary && !aadeBusy && (
                 <p className="text-[11px] text-muted-foreground max-w-md text-right leading-snug">{researchSummary}</p>

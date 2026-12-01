@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Home, Package, ListPlus } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Merge, Home, Package, ListPlus } from 'lucide-react';
 import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
 import { PartyAccountTabs } from '@/modules/finance/components/PartyAccountTabs';
@@ -64,6 +64,8 @@ import { researchCompany, summarizeResearch, greekAfm } from '@/modules/crm/serv
 import { flowEventService } from '@/services/flows/flowEventService';
 import { formatDate } from '@/utils/datetime';
 import { LIFECYCLE_STAGE_OPTIONS } from '@/modules/crm/crmConstants';
+import { MergeRecordsDialog } from '@/components/business/crm/MergeRecordsDialog';
+import { crmMergeService } from '@/services/crmMergeService';
 import { PartyDealsCard } from '@/components/business/crm/PartyDealsCard';
 import { FollowUpsCard } from '@/components/business/crm/FollowUpsCard';
 
@@ -203,6 +205,7 @@ export const ContactDetailPage: React.FC = () => {
   const [primaryCompany, setPrimaryCompany] = useState<any>(null);
   const [linking, setLinking] = useState(false);
   const [showInviteDialog, setShowInviteDialog] = useState(false);
+  const [showMerge, setShowMerge] = useState(false);
   // item 5 — company chosen while creating a brand-new contact, attached right after create.
   const [pendingCompanyId, setPendingCompanyId] = useState<string>(
     () => (location.state as { companyId?: string } | null)?.companyId ?? '',
@@ -266,6 +269,12 @@ export const ContactDetailPage: React.FC = () => {
       const response = await contactsAPI.getContact(id);
       setContact(response.data);
     } catch (error) {
+      const survivor = await crmMergeService.survivorOf('contact', id).catch(() => null);
+      if (survivor) {
+        toast({ title: 'This contact was merged', description: 'Showing the record it was merged into.' });
+        navigate(`/crm/contacts/${survivor}`, { replace: true });
+        return;
+      }
       console.error('Error loading contact:', error);
       toast({
         title: 'Error',
@@ -697,6 +706,12 @@ export const ContactDetailPage: React.FC = () => {
                 {researchBusy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
                 {researchBusy ? 'Researching…' : 'Refresh research'}
               </Button>
+              <Button variant="outline" onClick={() => setShowMerge(true)} title="Merge a duplicate of this contact into one record">
+                <Merge className="h-4 w-4 mr-2" />
+                Merge
+              </Button>
+              <MergeRecordsDialog recordType="contact" current={{ id: contact.id, name: contact.name || '' }}
+                open={showMerge} onOpenChange={setShowMerge} onMerged={(sid) => { if (sid !== contact.id) { navigate(`/crm/contacts/${sid}`, { replace: true }); return; } void loadContact(); bumpActivity(); }} />
             </div>
           )}
         </div>

@@ -14,6 +14,12 @@ const SRC = join(ROOT, 'src');
  * capability is given a home, never on to quieten a new one.
  */
 const EXEMPT: Record<string, string> = {
+  'ContactSearchDropdown.allowCreate':
+    'The merge dialog picks an EXISTING duplicate to fold into this record. A party created from '
+    + 'that search would be empty, so there would be nothing to merge.',
+  'CompanySearchDropdown.allowCreate':
+    'The merge dialog picks an EXISTING duplicate to fold into this record. A party created from '
+    + 'that search would be empty, so there would be nothing to merge.',
   'CustomFieldInput.onAddOption':
     'CustomerFieldsForm renders the input for an ANONYMOUS customer on /q/:token. Adding an option '
     + 'edits the workspace\'s field definition, which only an owner/admin may do — a customer typing '

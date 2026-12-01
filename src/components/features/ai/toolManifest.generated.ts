@@ -1433,7 +1433,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     factory: 'createManageCrmTool',
     description: 'Core CRM actions from chat: create_contact (add a person to the CRM — name required, optional email/phone/company_name) and log_activity (record a note/call/email/meeting against a contact — give contact_id or contact…',
     params: [
-      { name: 'action', type: 'enum', enum: ['create_contact', 'log_activity'], optional: false },
+      { name: 'action', type: 'enum', enum: ['create_contact', 'log_activity', 'find_duplicates', 'merge'], optional: false },
       { name: 'name', type: 'string', optional: true, description: 'create_contact: the person\'s full name (required).' },
       { name: 'email', type: 'string', optional: true, description: 'create_contact: email.' },
       { name: 'phone', type: 'string', optional: true, description: 'create_contact: phone.' },
@@ -1443,6 +1443,10 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'kind', type: 'enum', enum: ['note', 'call', 'email', 'meeting'], optional: true, description: 'log_activity: activity kind (default note).' },
       { name: 'title', type: 'string', optional: true, description: 'log_activity: short title.' },
       { name: 'note', type: 'string', optional: true, description: 'log_activity: the detail/body.' },
+      { name: 'record_type', type: 'enum', enum: ['contact', 'company'], optional: true, description: 'find_duplicates / merge: which records (default contact).' },
+      { name: 'keep_id', type: 'string', optional: true, description: 'merge: the record that stays.' },
+      { name: 'merge_id', type: 'string', optional: true, description: 'merge: the duplicate that is merged away.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'merge: true only after the user approved the preview.' },
     ],
   },
   {

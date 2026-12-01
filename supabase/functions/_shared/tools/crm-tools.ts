@@ -308,9 +308,40 @@ export const createManageCrmTool = (
   onChunk?: (chunk: AnyRow) => void,
 ) => {
   return tool(
-    async ({ action, name, email, phone, company_name, contact_id, contact_query, kind, title, note }: AnyRow) => {
+    async ({ action, name, email, phone, company_name, contact_id, contact_query, kind, title, note, record_type, keep_id, merge_id, confirm }: AnyRow) => {
       const denied = await moduleGate(workspaceId, 'crm');
       if (denied) return denied;
+      if (action === 'find_duplicates') {
+        if (!jwt) return JSON.stringify({ success: false, error: 'Finding duplicates needs a signed-in user session and this request has none.' });
+        const rt = record_type === 'company' ? 'company' : 'contact';
+        const { data, error } = await callerDbClient(jwt, userId, workspaceId)
+          .rpc('crm_duplicate_candidates', { p_workspace_id: workspaceId, p_record_type: rt, p_limit: 25 });
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        const pairs = (data ?? []) as AnyRow[];
+        onChunk?.({ type: 'crm_duplicates', data: { record_type: rt, pairs }, timestamp: Date.now() });
+        return JSON.stringify({ success: true, record_type: rt, count: pairs.length, pairs });
+      }
+
+      if (action === 'merge') {
+        if (!jwt) return JSON.stringify({ success: false, error: 'Merging needs a signed-in user session and this request has none.' });
+        if (!keep_id || !merge_id) return JSON.stringify({ success: false, error: 'merge needs keep_id (the record that stays) and merge_id (the duplicate). Call find_duplicates first.' });
+        const rt = record_type === 'company' ? 'company' : 'contact';
+        const apply = confirm === true;
+        const { data, error } = await callerDbClient(jwt, userId, workspaceId).rpc('merge_crm_records', {
+          p_record_type: rt, p_survivor_id: String(keep_id), p_merged_id: String(merge_id), p_apply: apply,
+        });
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        const result = (data ?? {}) as AnyRow;
+        if (result.blocked) return JSON.stringify({ success: false, error: result.blocked });
+        if (apply) {
+          onChunk?.({ type: 'crm_merged', data: { record_type: rt, ...result }, timestamp: Date.now() });
+          return JSON.stringify({ success: true, merged: result, message: `Merged "${result.merged_name ?? 'the duplicate'}" into the kept ${rt}.` });
+        }
+        onChunk?.({ type: 'crm_merge_preview', data: { record_type: rt, ...result }, timestamp: Date.now() });
+        return JSON.stringify({ success: true, preview: result, requires_confirmation: true,
+          message: 'This is a preview. Show the user what moves and ask them to confirm before calling merge again with confirm: true.' });
+      }
+
       if (action === 'create_contact') {
         if (!name) return JSON.stringify({ success: false, error: 'create_contact needs a name.' });
         const created = await callEdge('crm-api/contacts', {
@@ -381,10 +412,12 @@ export const createManageCrmTool = (
         'Core CRM actions from chat: create_contact (add a person to the CRM — name required, optional '
         + 'email/phone/company_name) and log_activity (record a note/call/email/meeting against a contact — '
         + 'give contact_id or contact_query + kind + optional title/note). Use for "add John Smith as a '
-        + 'contact" / "log that I called Maria about the quote". For adding a COMPANY from a VAT number use '
-        + 'create_company_from_vat instead.',
+        + 'contact" / "log that I called Maria about the quote". find_duplicates lists likely twin contacts '
+        + 'or companies (record_type). merge combines a duplicate (merge_id) into the record that stays (keep_id): '
+        + 'without confirm it returns a preview of what moves; only call it with confirm: true after the user '
+        + 'approved that preview. For adding a COMPANY from a VAT number use create_company_from_vat instead.',
       schema: z.object({
-        action: z.enum(['create_contact', 'log_activity']),
+        action: z.enum(['create_contact', 'log_activity', 'find_duplicates', 'merge']),
         name: z.string().optional().describe('create_contact: the person\'s full name (required).'),
         email: z.string().optional().describe('create_contact: email.'),
         phone: z.string().optional().describe('create_contact: phone.'),
@@ -394,6 +427,10 @@ export const createManageCrmTool = (
         kind: z.enum(['note', 'call', 'email', 'meeting']).optional().describe('log_activity: activity kind (default note).'),
         title: z.string().optional().describe('log_activity: short title.'),
         note: z.string().optional().describe('log_activity: the detail/body.'),
+        record_type: z.enum(['contact', 'company']).optional().describe('find_duplicates / merge: which records (default contact).'),
+        keep_id: z.string().optional().describe('merge: the record that stays.'),
+        merge_id: z.string().optional().describe('merge: the duplicate that is merged away.'),
+        confirm: z.boolean().optional().describe('merge: true only after the user approved the preview.'),
       }),
     },
   );

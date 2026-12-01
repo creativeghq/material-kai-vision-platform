@@ -7,6 +7,7 @@ import { useCustomFieldColumns } from '@/components/business/custom-fields/Custo
 import { customFieldFilterSpecs, useCustomFieldFilters, useCustomFieldMatchIds } from '@/components/business/custom-fields/customFieldFilters';
 import { CustomFieldMatchNotice } from '@/components/business/custom-fields/CustomFieldMatchNotice';
 import { CustomFieldBulkActions } from '@/components/business/custom-fields/CustomFieldBulkActions';
+import { FindDuplicatesButton, MergeSelectedButton } from '@/components/business/crm/MergeRecordsDialog';
 
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
@@ -569,6 +570,7 @@ export const CRMManagement: React.FC = () => {
                     title="Filter contacts" searchPlaceholder="Search contacts…" className="flex-1"
                   />
                   {contactCf.picker}
+                  <FindDuplicatesButton recordType="contact" onMerged={() => void loadContacts()} />
                   <Button size="sm" onClick={() => setShowAddParty(true)}>
                     <Plus className="h-4 w-4 mr-2" /> Add contact
                   </Button>
@@ -581,6 +583,8 @@ export const CRMManagement: React.FC = () => {
                     onDelete={() => runBulk([...selContacts], (id) => contactsAPI.deleteContact(id), 'Deleted', loadContacts, () => setSelContacts(new Set()))}
                     onClear={() => setSelContacts(new Set())}
                   >
+                    <MergeSelectedButton recordType="contact" rows={contacts.filter((c) => selContacts.has(c.id))}
+                      onMerged={() => { setSelContacts(new Set()); void loadContacts(); }} />
                     <CustomFieldBulkActions recordType="contact" rows={contacts.filter((c) => selContacts.has(c.id))}
                       nameOf={(c) => c.name} exportName="contacts" onDone={() => void loadContacts()}
                       exportColumns={[
@@ -677,6 +681,7 @@ export const CRMManagement: React.FC = () => {
                     title="Filter companies" searchPlaceholder="Search companies…" className="flex-1"
                   />
                   {companyCf.picker}
+                  <FindDuplicatesButton recordType="company" onMerged={() => void loadCompanies()} />
                   <Button size="sm" onClick={() => setShowAddParty(true)}>
                     <Plus className="h-4 w-4 mr-2" /> Add company
                   </Button>
@@ -689,6 +694,8 @@ export const CRMManagement: React.FC = () => {
                     onDelete={() => runBulk([...selCompanies], (id) => companiesAPI.deleteCompany(id), 'Deleted', loadCompanies, () => setSelCompanies(new Set()))}
                     onClear={() => setSelCompanies(new Set())}
                   >
+                    <MergeSelectedButton recordType="company" rows={companies.filter((c) => selCompanies.has(c.id))}
+                      onMerged={() => { setSelCompanies(new Set()); void loadCompanies(); }} />
                     <CustomFieldBulkActions recordType="company" rows={companies.filter((c) => selCompanies.has(c.id)) as Array<{ id: string } & Record<string, any>>}
                       nameOf={(c) => c.name} exportName="companies" onDone={() => void loadCompanies()}
                       exportColumns={[

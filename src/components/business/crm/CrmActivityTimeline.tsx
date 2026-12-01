@@ -49,6 +49,7 @@ import {
   MessagesSquare,
   AlarmClock,
   UserCheck,
+  Merge,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -105,6 +106,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   lead_event: Inbox,
   lead_owner_changed: UserCheck,
   follow_up_set: AlarmClock,
+  merge: Merge,
   // Deal pipeline history, written by the crm_deals stage trigger (#311). Without these the
   // whole story of a deal renders with the generic fallback icon.
   deal_stage_changed: ArrowRight,
@@ -455,7 +457,7 @@ export const CrmActivityTimeline: React.FC<Props> = ({ target, refreshKey = 0, o
             {items.map((a, i) => {
               const Icon = ICONS[a.activity_type] ?? Activity;
               const isNote = a.source === 'note';
-              const readsAsText = isNote || a.activity_type === 'conversation_update' || a.activity_type === 'lead_event';
+              const readsAsText = isNote || a.activity_type === 'conversation_update' || a.activity_type === 'lead_event' || a.activity_type === 'merge';
               const href = hrefFor(a.entity_kind, a.entity_id, financeBase);
               return (
                 <div key={a.id} className="flex gap-3">
