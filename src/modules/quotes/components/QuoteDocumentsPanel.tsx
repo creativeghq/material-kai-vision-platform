@@ -165,6 +165,13 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                         <Button size="sm" variant="ghost" title="Download" disabled={!!busy} onClick={() => void open(d, true)}>
                           {busy === `dl-${id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                         </Button>
+                        {d.kb_slug && (
+                          <Button size="sm" variant="ghost" title={d.kb_public ? 'Open the knowledge base page' : 'Open the knowledge base page (not public: customers cannot open it)'} asChild>
+                            <a href={`/knowledge-base/${encodeURIComponent(d.kb_slug)}`} target="_blank" rel="noopener noreferrer">
+                              <BookOpen className="h-4 w-4" />
+                            </a>
+                          </Button>
+                        )}
                         {d.kb_doc_id && canSetDefaults && (
                           <Button
                             size="sm"

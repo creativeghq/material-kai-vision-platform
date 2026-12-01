@@ -75,6 +75,8 @@ interface QuoteDocumentLink {
   file_name: string;
   url: string | null;
   error: string | null;
+  /** Public knowledge-base page of the document, when it has one. */
+  kb_slug?: string | null;
 }
 
 interface IssuedDocument {
@@ -422,9 +424,18 @@ export default function PublicQuotePage() {
             <h3 className="font-semibold">Documents</h3>
             <ul className="divide-y divide-hairline">
               {documents.map((d) => (
-                <li key={`${d.title}-${d.file_name}`} className="flex items-center gap-3 py-2">
+                <li key={`${d.title}-${d.file_name}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
                   <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <span className="flex-1 min-w-0 truncate">{d.title}</span>
+                  <span className="flex-1 min-w-[10rem] break-words">{d.title}</span>
+                  <div className="flex gap-2 ml-auto">
+                  {d.kb_slug && (
+                    <Button size="sm" variant="ghost" className="gap-2" asChild>
+                      <a href={`/knowledge-base/${encodeURIComponent(d.kb_slug)}`} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-4 w-4" />
+                        Open page
+                      </a>
+                    </Button>
+                  )}
                   {d.url ? (
                     <Button size="sm" variant="outline" className="gap-2" asChild>
                       <a href={safeHref(d.url)} target="_blank" rel="noopener noreferrer" download={d.file_name}>
@@ -435,6 +446,7 @@ export default function PublicQuotePage() {
                   ) : (
                     <span className="text-xs text-muted-foreground">{d.error ?? 'Unavailable'}</span>
                   )}
+                  </div>
                 </li>
               ))}
             </ul>

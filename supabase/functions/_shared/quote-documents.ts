@@ -13,6 +13,9 @@ export interface QuoteDocRow {
   mime_type: string | null;
   size_bytes: number | null;
   client_visible: boolean;
+  kb_slug: string | null;
+  /** The KB page is open to anyone (published, public doc, public category). */
+  kb_public: boolean;
 }
 
 export interface ResolvedQuoteDoc {
@@ -24,6 +27,8 @@ export interface ResolvedQuoteDoc {
   error: string | null;
   bucket: string | null;
   path: string | null;
+  /** Slug of the public KB page, only when a customer can open it. */
+  kb_slug: string | null;
 }
 
 export async function listQuoteDocuments(svc: DbClient, quoteId: string, opts: { clientOnly: boolean }): Promise<QuoteDocRow[]> {
@@ -40,18 +45,19 @@ export async function resolveQuoteDocuments(
 ): Promise<ResolvedQuoteDoc[]> {
   const rows = await listQuoteDocuments(svc, quoteId, opts);
   return Promise.all(rows.map(async (r): Promise<ResolvedQuoteDoc> => {
+    const kbSlug = r.kb_public ? r.kb_slug : null;
     let bucket = r.storage_bucket, path = r.storage_object_path, fileName = r.file_name || r.title;
     try {
       if (r.kb_doc_id) {
         const pdf = await ensureKbDocPdf(svc, r.kb_doc_id);
         bucket = 'pdf-documents'; path = pdf.path; fileName = pdf.fileName;
       }
-      if (!bucket || !path) return { source: r.source, title: r.title, file_name: fileName, url: null, error: 'No file stored', bucket: null, path: null };
+      if (!bucket || !path) return { source: r.source, title: r.title, file_name: fileName, url: null, error: 'No file stored', bucket: null, path: null, kb_slug: kbSlug };
       const { data, error } = await svc.storage.from(bucket).createSignedUrl(path, opts.signSeconds, { download: fileName });
       if (error || !data?.signedUrl) throw new Error(error?.message || 'could not sign');
-      return { source: r.source, title: r.title, file_name: fileName, url: data.signedUrl, error: null, bucket, path };
+      return { source: r.source, title: r.title, file_name: fileName, url: data.signedUrl, error: null, bucket, path, kb_slug: kbSlug };
     } catch (e) {
-      return { source: r.source, title: r.title, file_name: fileName, url: null, error: e instanceof Error ? e.message : String(e), bucket, path };
+      return { source: r.source, title: r.title, file_name: fileName, url: null, error: e instanceof Error ? e.message : String(e), bucket, path, kb_slug: kbSlug };
     }
   }));
 }

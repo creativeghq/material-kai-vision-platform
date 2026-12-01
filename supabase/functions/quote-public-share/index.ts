@@ -428,10 +428,10 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   ]);
   if (customerForm.error) console.error('[quote-public-share] customer form failed', customerForm.error.message);
 
-  let documents: Array<{ title: string; file_name: string; url: string | null; error: string | null }> = [];
+  let documents: Array<{ title: string; file_name: string; url: string | null; error: string | null; kb_slug: string | null }> = [];
   try {
     documents = (await resolveQuoteDocuments(supabase, quote.id, { clientOnly: true, signSeconds: 60 * 60 }))
-      .map((d) => ({ title: d.title, file_name: d.file_name, url: d.url, error: d.error ? 'This document is temporarily unavailable.' : null }));
+      .map((d) => ({ title: d.title, file_name: d.file_name, url: d.url, error: d.error ? 'This document is temporarily unavailable.' : null, kb_slug: d.kb_slug }));
   } catch (err) {
     console.error('[quote-public-share] documents failed', err instanceof Error ? err.message : err);
   }

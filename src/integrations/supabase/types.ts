@@ -38942,6 +38942,8 @@ export type Database = {
           created_at: string
           file_name: string
           kb_doc_id: string
+          kb_public: boolean
+          kb_slug: string
           mime_type: string
           quote_document_id: string
           size_bytes: number
