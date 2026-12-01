@@ -14,6 +14,18 @@ const SRC = join(ROOT, 'src');
  * capability is given a home, never on to quieten a new one.
  */
 const EXEMPT: Record<string, string> = {
+  'QuoteItemsList.onAddProducts':
+    'The amendment page also lists the ORIGINAL quote lines, read-only: they are locked by '
+    + '`zz_lock_submitted_quote_lines` once submitted, so add/edit/remove there could only raise the '
+    + 'trigger 23514. New items go on the amendment list itself, which passes these.',
+  'QuoteItemsList.onUpdateItem':
+    'The amendment page also lists the ORIGINAL quote lines, read-only: they are locked by '
+    + '`zz_lock_submitted_quote_lines` once submitted, so add/edit/remove there could only raise the '
+    + 'trigger 23514. New items go on the amendment list itself, which passes these.',
+  'QuoteItemsList.onRemoveItem':
+    'The amendment page also lists the ORIGINAL quote lines, read-only: they are locked by '
+    + '`zz_lock_submitted_quote_lines` once submitted, so add/edit/remove there could only raise the '
+    + 'trigger 23514. New items go on the amendment list itself, which passes these.',
   'ContactSearchDropdown.allowCreate':
     'The merge dialog picks an EXISTING duplicate to fold into this record. A party created from '
     + 'that search would be empty, so there would be nothing to merge.',
