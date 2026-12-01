@@ -191,6 +191,12 @@ export const MergeRecordsDialog: React.FC<{
                   <div className="mt-1 text-xs text-muted-foreground">{preview.filled!.map(mergeFieldLabel).join(', ')}</div>
                 </div>
               )}
+              {(preview.phones_added?.length ?? 0) > 0 && (
+                <div>
+                  <div className="text-xs font-semibold">Kept as extra phones</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{preview.phones_added!.join(', ')}</div>
+                </div>
+              )}
               {(preview.not_kept?.length ?? 0) > 0 && (
                 <div>
                   <div className="text-xs font-semibold">Different on the duplicate, saved as a note</div>

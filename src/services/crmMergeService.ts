@@ -19,6 +19,7 @@ export interface MergeResult {
   filled?: string[];
   not_carried?: string[];
   not_kept?: string[];
+  phones_added?: string[];
 }
 
 export interface DuplicateParty { id: string; name: string; email: string | null; phone: string | null; vat_number: string | null; city: string | null }

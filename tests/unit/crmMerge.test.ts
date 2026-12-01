@@ -25,6 +25,7 @@ describe('CRM merge · surfaces', () => {
     const src = strippedSource('src/components/business/crm/MergeRecordsDialog.tsx');
     expect(src).toContain('crmMergeService.preview(');
     expect(src).toMatch(/disabled=\{!preview \|\| !!preview\.blocked/);
+    expect(src).toContain('preview.phones_added');
   });
 });
 
