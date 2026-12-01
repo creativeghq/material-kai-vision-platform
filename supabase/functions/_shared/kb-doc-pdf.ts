@@ -5,7 +5,7 @@ import { renderBrandedDocument, type BrandedDoc } from './pdf/document.ts';
 
 const BUCKET = 'pdf-documents';
 // Bump when the prose layout changes: a stored PDF is reused while its fingerprint matches.
-const RENDER_REVISION = '2026-12-01c';
+const RENDER_REVISION = '2026-12-01d';
 
 export interface KbDocPdf {
   docId: string;

@@ -160,10 +160,19 @@ export function drawProse(blocks: ProseBlock[], frame: ProseFrame, font: PDFFont
     return b?.kind === 'para' && !!next && (next.kind === 'bullet' || next.kind === 'table') && /:\s*$/.test(b.lines[b.lines.length - 1] ?? '');
   };
 
+  /** Height of the bullet list starting at `i`; a short list (up to a third of a page) is kept on one page. */
+  const listHeight = (i: number): number => {
+    let h = 0;
+    for (let k = i; blocks[k]?.kind === 'bullet'; k++) h += textLines(blocks[k]).length * BODY_LH;
+    return h;
+  };
+  const keepListWhole = (i: number) => blocks[i]?.kind === 'bullet' && blocks[i - 1]?.kind !== 'bullet' && listHeight(i) <= pageH / 3;
+
   /** The least of block `i` (and whatever it is bound to) that must share a page with the block before it. */
   const leadHeight = (i: number, depth = 0): number => {
     const b = blocks[i];
     if (!b || depth > 3) return 0;
+    if (keepListWhole(i)) return listHeight(i);
     if (b.kind === 'para' || b.kind === 'bullet') {
       const n = textLines(b).length;
       const own = (n <= 2 * MIN_LINES ? n : MIN_LINES) * BODY_LH;
@@ -235,6 +244,7 @@ export function drawProse(blocks: ProseBlock[], frame: ProseFrame, font: PDFFont
         break;
       }
       case 'bullet': {
+        if (keepListWhole(idx)) need(listHeight(idx));
         drawLines(textLines(b), frame.left + BULLET_INDENT, frame.left + 2, 0);
         if (next?.kind !== 'bullet') y -= BODY_LH * 0.5;
         break;
