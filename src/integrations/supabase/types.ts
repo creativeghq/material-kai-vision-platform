@@ -14804,6 +14804,58 @@ export type Database = {
           },
         ]
       }
+      kb_doc_category_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          document_id: string
+          id: string
+          material_category_id: string
+          relationship_type: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          document_id: string
+          id?: string
+          material_category_id: string
+          relationship_type?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          document_id?: string
+          id?: string
+          material_category_id?: string
+          relationship_type?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kb_doc_category_links_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "kb_docs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kb_doc_category_links_material_category_id_fkey"
+            columns: ["material_category_id"]
+            isOneToOne: false
+            referencedRelation: "material_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kb_doc_category_links_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kb_doc_chunks: {
         Row: {
           char_end: number
@@ -38767,6 +38819,21 @@ export type Database = {
       get_product_embedding_status: {
         Args: { p_product_id: string }
         Returns: Json
+      }
+      get_product_kb_docs: {
+        Args: { p_product_id: string }
+        Returns: {
+          content: string | null
+          content_markdown: string | null
+          id: string
+          link_source: string
+          linked_category: string | null
+          metadata: Json | null
+          relationship_type: string
+          status: string
+          summary: string | null
+          title: string
+        }[]
       }
       get_product_price_break: {
         Args: {

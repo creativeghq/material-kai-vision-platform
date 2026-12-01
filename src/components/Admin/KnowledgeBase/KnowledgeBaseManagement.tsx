@@ -15,6 +15,7 @@ import { DocumentList } from './DocumentList';
 import { DocumentEditor } from './DocumentEditor';
 import { CategoryManager } from './CategoryManager';
 import { ProductAttachments } from './ProductAttachments';
+import { CategoryDocLinks } from './CategoryDocLinks';
 import { SearchInterface } from './SearchInterface';
 
 const KB_TABS: HubTabItem[] = [
@@ -169,6 +170,7 @@ export const KnowledgeBaseManagement: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="attachments" className="space-y-4">
+            <CategoryDocLinks />
             <ProductAttachments />
           </TabsContent>
 

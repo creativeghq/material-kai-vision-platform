@@ -287,6 +287,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     metadata: Record<string, unknown>;
     relationship_type: string;
     status: string;
+    link_source: 'product' | 'category';
+    linked_category: string | null;
   }>>([]);
   const [kbReload, setKbReload] = useState(0);
   const [publishingDocId, setPublishingDocId] = useState<string | null>(null);
@@ -422,28 +424,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     }
   }, [product?.id, isOpen]);
 
-  // Load KB docs attached to this product via kb_doc_attachments.
+  // The product's own attachments plus the docs linked to its material category, merged in SQL.
   // Shown in the Knowledge tab for ALL users (not admin-only).
   useEffect(() => {
     const loadKbDocs = async () => {
       if (!product?.id || !isOpen) return;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(product.id)) return;
       try {
-        const { data, error } = await supabase
-          .from('kb_doc_attachments')
-          .select(`
-            relationship_type,
-            kb_docs (
-              id,
-              title,
-              content,
-              content_markdown,
-              summary,
-              metadata,
-              status
-            )
-          `)
-          .eq('product_id', product.id);
+        const { data, error } = await supabase.rpc('get_product_kb_docs', { p_product_id: product.id });
 
         if (error) {
           console.error('[ProductDetailModal] loadKbDocs error:', error);
@@ -451,22 +439,23 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           return;
         }
 
-        const attached = (data || []).filter((row: any) => row.kb_docs);
+        const attached = data || [];
         // Catalogue-derived docs are born draft by design (#31 M17-2), and retrieval
         // cannot reach them. Dropping them silently reads as "no documents".
-        setKbDraftCount(attached.filter((row: any) => row.kb_docs.status !== 'published').length);
+        setKbDraftCount(attached.filter((row) => row.status !== 'published').length);
         // Drafts are listed too (marked), so a held document is visible rather than absent.
-        const loaded = attached
-          .map((row: any) => ({
-            id: row.kb_docs.id,
-            title: row.kb_docs.title,
-            content: row.kb_docs.content || '',
-            content_markdown: row.kb_docs.content_markdown,
-            summary: row.kb_docs.summary,
-            metadata: row.kb_docs.metadata || {},
-            relationship_type: row.relationship_type,
-            status: row.kb_docs.status,
-          }));
+        const loaded = attached.map((row) => ({
+          id: row.id,
+          title: row.title,
+          content: row.content || '',
+          content_markdown: row.content_markdown,
+          summary: row.summary,
+          metadata: (row.metadata as Record<string, unknown>) || {},
+          relationship_type: row.relationship_type,
+          status: row.status,
+          link_source: row.link_source as 'product' | 'category',
+          linked_category: row.linked_category,
+        }));
         setKbDocs(loaded);
       } catch (err) {
         console.error('[ProductDetailModal] loadKbDocs exception:', err);
@@ -2944,6 +2933,11 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                                   Draft
                                 </Badge>
                               )}
+                              {doc.link_source === 'category' && (
+                                <Badge variant="neutral" title={`Linked to every product in ${doc.linked_category ?? 'this category'}`}>
+                                  All {doc.linked_category ?? 'Category'}
+                                </Badge>
+                              )}
                             </CardTitle>
                             <div className="flex items-center gap-2">
                               {doc.status !== 'published' && canEditCertificates && (
@@ -2956,7 +2950,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                                   {publishingDocId === doc.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Publish'}
                                 </Button>
                               )}
-                              {isOwnProduct && (doc.metadata as any)?.source_document_id && (
+                              {isOwnProduct && doc.link_source === 'product' && (doc.metadata as any)?.source_document_id && (
                                 <ProductDocumentDownload productId={product.id} kbDocId={doc.id} />
                               )}
                             </div>
