@@ -9,6 +9,7 @@ import {
   FileText, TrendingUp, BookOpen, Eye, Tag,
 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
+import { KbDocPdfButton } from '@/components/Admin/KnowledgeBase/KbDocPdfButton';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -522,10 +523,13 @@ export const PublicKnowledgeBasePage: React.FC = () => {
 
             <div className="flex items-start justify-between gap-4 mb-4">
               <h1 className="text-3xl font-light tracking-tight leading-tight">{selectedDoc.title}</h1>
-              <Button className="gap-2 shrink-0" onClick={handleAskAI} disabled={askingAI}>
-                {askingAI ? <Sparkles className="h-4 w-4 animate-pulse" /> : <Bot className="h-4 w-4" />}
-                Ask AI
-              </Button>
+              <div className="flex shrink-0 gap-2">
+                <KbDocPdfButton docId={selectedDoc.id} label="PDF" variant="outline" />
+                <Button className="gap-2" onClick={handleAskAI} disabled={askingAI}>
+                  {askingAI ? <Sparkles className="h-4 w-4 animate-pulse" /> : <Bot className="h-4 w-4" />}
+                  Ask AI
+                </Button>
+              </div>
             </div>
             {selectedDoc.summary && (
               <p className="text-muted-foreground text-base mb-5 leading-relaxed">{selectedDoc.summary}</p>

@@ -5,6 +5,7 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { getTrustedClientIp } from '../_shared/client-ip.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
 import { customFieldsForSurface, customerBlockFields } from '../_shared/custom-fields-surface.ts';
+import { resolveQuoteDocuments } from '../_shared/quote-documents.ts';
 
 /** A draft has not been offered, and a rejected or expired one is closed; only these may be signed. */
 const ACCEPTABLE_QUOTE_STATUSES = new Set(['submitted', 'quoted', 'accepted']);
@@ -427,6 +428,14 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   ]);
   if (customerForm.error) console.error('[quote-public-share] customer form failed', customerForm.error.message);
 
+  let documents: Array<{ title: string; file_name: string; url: string | null; error: string | null }> = [];
+  try {
+    documents = (await resolveQuoteDocuments(supabase, quote.id, { clientOnly: true, signSeconds: 60 * 60 }))
+      .map((d) => ({ title: d.title, file_name: d.file_name, url: d.url, error: d.error ? 'This document is temporarily unavailable.' : null }));
+  } catch (err) {
+    console.error('[quote-public-share] documents failed', err instanceof Error ? err.message : err);
+  }
+
   return jsonResponse({
     quote: {
       id: quote.id,
@@ -460,6 +469,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     },
     seller,
     pdf_url,
+    documents,
     issued_document,
     payable,
     not_found: false,

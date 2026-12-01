@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Clock, Loader2, CheckCircle, XCircle, FileText, DollarSign, Gift, AlertCircle, Check, X, ShoppingCart, Tag, Boxes, Milestone, RotateCcw, CreditCard, Layers } from 'lucide-react';
+import { ArrowLeft, Clock, Loader2, CheckCircle, XCircle, FileText, DollarSign, Gift, AlertCircle, Check, X, ShoppingCart, Tag, Boxes, Milestone, RotateCcw, CreditCard, Layers, Files } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { financeService, formatMoney } from '@/modules/finance/services/financeService';
 
@@ -25,6 +25,8 @@ import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemp
 import { formatDate } from '@/utils/datetime';
 import { CustomFieldFactsCard, type SurfaceField } from '@/components/business/custom-fields/CustomFieldFacts';
 import { customFieldsService } from '@/services/customFieldsService';
+import { useAuth } from '@/contexts/AuthContext';
+import { QuoteDocumentsPanel } from '../components/QuoteDocumentsPanel';
 
 /**
  * Customer-facing Quote Detail Page
@@ -34,6 +36,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [quote, setQuote] = useState<QuoteWithItems | null>(null);
@@ -482,6 +485,10 @@ export const QuoteDetailCustomerPage: React.FC = () => {
               <Milestone className="h-4 w-4" />
               Timeline
             </TabsTrigger>
+            <TabsTrigger value="docs" className="flex items-center gap-2">
+              <Files className="h-4 w-4" />
+              Docs
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="items" className="mt-5">
@@ -722,6 +729,12 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                 </p>
               )}
             </div>
+          </TabsContent>
+
+          <TabsContent value="docs" className="mt-5">
+            {quote.workspace_id && (
+              <QuoteDocumentsPanel quoteId={quote.id} workspaceId={quote.workspace_id} readOnly={quote.user_id !== user?.id} />
+            )}
           </TabsContent>
         </Tabs>
       </div>

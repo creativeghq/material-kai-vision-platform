@@ -5,6 +5,11 @@ import { authenticate } from '../_shared/auth.ts';
 import { escapeHtml } from '../_shared/html.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
+import { downloadQuoteDocument, resolveQuoteDocuments, type ResolvedQuoteDoc } from '../_shared/quote-documents.ts';
+import { bytesToBase64 } from '../_shared/mail-mime.ts';
+
+// Resend caps a message at 40MB after base64; stay well under it and link the rest.
+const MAX_ATTACHMENT_BYTES = 18 * 1024 * 1024;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -119,6 +124,27 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
   }
   const viewUrl = `${PUBLIC_APP_URL}/q/${token}`;
 
+  // The quote's documents (workspace defaults such as the supply agreement + this quote's own) travel
+  // with it. One that cannot be prepared stops the send: a quote must not go out without its terms.
+  let docs: ResolvedQuoteDoc[];
+  try {
+    docs = await resolveQuoteDocuments(supabase, quote.id, { clientOnly: true, signSeconds: 60 * 60 });
+  } catch (err) {
+    return json({ success: false, error: `Could not load the quote's documents, so the email was not sent (${err instanceof Error ? err.message : String(err)}).` }, 500);
+  }
+  const attachments: Array<{ filename: string; content: string }> = [];
+  const linkedOnly: string[] = [];
+  let attachedBytes = 0;
+  for (const d of docs) {
+    const bytes = d.error ? null : await downloadQuoteDocument(supabase, d);
+    if (!bytes) {
+      return json({ success: false, code: 'quote_document_unavailable', error: `"${d.title}" could not be prepared, so the email was not sent${d.error ? ` (${d.error})` : ''}.` }, 502);
+    }
+    if (attachedBytes + bytes.length > MAX_ATTACHMENT_BYTES) { linkedOnly.push(d.title); continue; }
+    attachedBytes += bytes.length;
+    attachments.push({ filename: d.file_name, content: bytesToBase64(bytes) });
+  }
+
   // --- Compose + dispatch ---
   const title = quote.name || `Quote ${quote.quote_number || ''}`.trim() || 'Your quote';
   const total = quote.grand_total != null
@@ -133,6 +159,8 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
     message: body.message?.trim() || '',
     recipientName,
     viewUrl,
+    attached: docs.filter((d) => !linkedOnly.includes(d.title)).map((d) => d.title),
+    linkedOnly,
   });
 
   // Optional per-workspace override of the body. Null (the default) sends the built-in HTML
@@ -166,6 +194,7 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
         html,
         ...(templateSlug ? { templateSlug, variables: templateVars } : {}),
         emailType: 'transactional',
+        ...(attachments.length ? { attachments } : {}),
         tags: { feature: 'quotes', quote_id: quote.id },
         workspace_id: quote.workspace_id ?? undefined,
         // A quote is tenant business mail to the tenant's customer — it MUST go from the
@@ -203,7 +232,7 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
     });
   } catch { /* best-effort */ }
 
-  return json({ success: true, sent_to: recipient, view_url: viewUrl });
+  return json({ success: true, sent_to: recipient, view_url: viewUrl, attached: attachments.map((a) => a.filename), linked_only: linkedOnly });
 }));
 
 function buildHtml(p: {
@@ -214,6 +243,8 @@ function buildHtml(p: {
   message: string;
   recipientName: string | null;
   viewUrl: string;
+  attached: string[];
+  linkedOnly: string[];
 }): string {
   const esc = escapeHtml; // was a local `& < >`-only escaper (attribute-unsafe); now the shared full escaper
   const greeting = p.recipientName ? `Hi ${esc(p.recipientName.split(/\s+/)[0])},` : 'Hello,';
@@ -230,6 +261,8 @@ function buildHtml(p: {
       ${p.total ? `<p style="margin:4px 0;font-size:20px;font-weight:700;">${esc(p.total)}</p>` : ''}
       ${expires}
     </div>
+    ${p.attached.length ? `<p style="margin:4px 0 14px;font-size:13px;color:#374151;">Attached: ${p.attached.map(esc).join(', ')}</p>` : ''}
+    ${p.linkedOnly.length ? `<p style="margin:4px 0 14px;font-size:13px;color:#374151;">Available on the quote page: ${p.linkedOnly.map(esc).join(', ')}</p>` : ''}
     <a href="${p.viewUrl}" style="display:inline-block;background:#7a2e52;color:#fff;text-decoration:none;padding:12px 22px;border-radius:9999px;font-weight:600;font-size:14px;">View your quote</a>
     <p style="margin-top:20px;font-size:12px;color:#9ca3af;">Or open this link: <a href="${p.viewUrl}" style="color:#7a2e52;">${p.viewUrl}</a></p>
   </div>`;

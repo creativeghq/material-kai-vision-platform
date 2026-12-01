@@ -2914,6 +2914,30 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     }
   },
   {
+    "name": "kb-doc-pdf",
+    "tag": "Knowledge Base",
+    "methods": [
+      "POST"
+    ],
+    "summary": "Render a knowledge base document to PDF in the workspace template",
+    "description": "Renders a kb_docs row (its markdown) through the workspace's branded PDF template (cover, background and back cover from Profile → Document Templates) and returns a 1-hour signed URL. The PDF is stored at pdf-documents/kb-doc-output/{doc_id}/{fingerprint}.pdf and re-rendered only when the text or template changes. Access is the caller's own read of the doc under RLS: a member reads their workspace",
+    "fields": {
+      "doc_id": {
+        "type": "string",
+        "required": true,
+        "description": "kb_docs row to render. (string (uuid))"
+      },
+      "download": {
+        "type": "boolean",
+        "description": "Sign the URL as an attachment download with a file name."
+      },
+      "quote_id": {
+        "type": "string",
+        "description": "A quote the caller can see that carries this doc; grants access to a doc the caller could not read directly. (string (uu"
+      }
+    }
+  },
+  {
     "name": "kb-generate-embedding",
     "tag": "Knowledge Base",
     "methods": [
@@ -4420,7 +4444,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "POST"
     ],
     "summary": "Email a quote to a recipient with a public share link",
-    "description": "Sends a quote summary email to the customer (or an explicit address). Ensures a public share token exists (mints one if needed), composes inline HTML with a view-quote link and optional free-text message, and dispatches via email-api. Authorized for the quote owner or an admin.",
+    "description": "Sends a quote summary email to the customer (or an explicit address). Ensures a public share token exists (mints one if needed), composes inline HTML with a view-quote link and optional free-text message, and dispatches via email-api. Authorized for the quote owner or an admin. Every client-visible document returned by get_quote_documents (workspace defaults such as the supply agreement, KB docs l",
     "fields": {
       "quote_id": {
         "type": "string",

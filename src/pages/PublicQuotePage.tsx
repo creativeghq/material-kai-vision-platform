@@ -70,6 +70,13 @@ interface QuoteSeller {
   email: string | null;
 }
 
+interface QuoteDocumentLink {
+  title: string;
+  file_name: string;
+  url: string | null;
+  error: string | null;
+}
+
 interface IssuedDocument {
   kind: 'invoice' | 'receipt';
   number: string;
@@ -96,6 +103,7 @@ export default function PublicQuotePage() {
   const [seller, setSeller] = useState<QuoteSeller | null>(null);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [issuedDoc, setIssuedDoc] = useState<IssuedDocument | null>(null);
+  const [documents, setDocuments] = useState<QuoteDocumentLink[]>([]);
   const [payable, setPayable] = useState<{
     pay_token: string; number: string; currency: string;
     total: number; amount_due: number; deposit_pct: number | null; deposit_amount: number | null;
@@ -126,6 +134,7 @@ export default function PublicQuotePage() {
       setSeller(data?.seller ?? null);
       setPdfUrl(data?.pdf_url ?? null);
       setIssuedDoc(data?.issued_document ?? null);
+      setDocuments(Array.isArray(data?.documents) ? data.documents : []);
       setPayable(data?.payable ?? null);
       setNotFound(!!data?.not_found || !data?.quote);
     } catch {
@@ -373,6 +382,30 @@ export default function PublicQuotePage() {
                 <p className="whitespace-pre-line text-muted-foreground">{quote.terms}</p>
               </div>
             )}
+          </Card>
+        )}
+
+        {documents.length > 0 && (
+          <Card className="dashboard-card border border-hairline p-4 space-y-3 text-sm">
+            <h3 className="font-semibold">Documents</h3>
+            <ul className="divide-y divide-hairline">
+              {documents.map((d) => (
+                <li key={`${d.title}-${d.file_name}`} className="flex items-center gap-3 py-2">
+                  <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <span className="flex-1 min-w-0 truncate">{d.title}</span>
+                  {d.url ? (
+                    <Button size="sm" variant="outline" className="gap-2" asChild>
+                      <a href={safeHref(d.url)} target="_blank" rel="noopener noreferrer" download={d.file_name}>
+                        <Download className="h-4 w-4" />
+                        Download
+                      </a>
+                    </Button>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">{d.error ?? 'Unavailable'}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
           </Card>
         )}
 

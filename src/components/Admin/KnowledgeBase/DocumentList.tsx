@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Plus, Edit, Trash2, Eye, CheckCircle, XCircle, Clock, RefreshCw, ExternalLink, Globe, Lock, Unlock, Database, FileText } from 'lucide-react';
+import { KbDocPdfButton } from './KbDocPdfButton';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -715,6 +716,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                       >
                         <RefreshCw className={`h-4 w-4 ${doc.embedding_status === 'success' ? 'text-muted-foreground' : 'text-amber-500'} ${retryingIds.has(doc.id) ? 'animate-spin' : ''}`} />
                       </Button>
+                      <KbDocPdfButton docId={doc.id} />
                       <Button
                         variant="ghost"
                         size="sm"

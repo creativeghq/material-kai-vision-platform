@@ -35,7 +35,7 @@ Default rate limits: 60 req/min user (standard), 30 req/min user (streaming), we
 
 ---
 
-## 1. Supabase Edge Functions (186)
+## 1. Supabase Edge Functions (187)
 
 Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}`
 
@@ -90,6 +90,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 | Function | Auth | Summary |
 |---|---|---|
 | `embedding-drain` | secret / cron / JWT | Embed rows whose Voyage vector is missing or stale — one backlog per task |
+| `kb-doc-pdf` | JWT / public | Render a knowledge base document to PDF in the workspace template |
 | `kb-generate-embedding` | JWT / kai_* / secret | Generate or regenerate a Voyage AI 1024D embedding for a kb_docs row |
 
 **Finance**

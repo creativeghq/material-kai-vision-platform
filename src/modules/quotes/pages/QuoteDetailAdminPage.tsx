@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, ScrollText, Sparkles, ListPlus } from 'lucide-react';
+import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, ScrollText, Sparkles, ListPlus, Files } from 'lucide-react';
 import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { marketplacePricingService } from '@/services/marketplacePricingService';
 
@@ -17,6 +17,7 @@ import { quotesService, QuoteWithItems, Upsell, QuoteUpsell, TimelineStep, Quote
 import { AddressUnitSelect } from '@/modules/crm/components/AddressUnitSelect';
 import { ProjectLinkField } from '@/modules/finance/components/ProjectLinkField';
 import { ContractsSection } from '@/components/features/contracts/ContractsSection';
+import { QuoteDocumentsPanel } from '../components/QuoteDocumentsPanel';
 import { FINANCE_BASE } from '@/modules/finance/routes';
 import { CustomerPicker, type QuoteCustomer } from '@/modules/quotes/components/CustomerPicker';
 import { masterRequestsService } from '@/services/masterRequestsService';
@@ -1003,6 +1004,10 @@ export const QuoteDetailPage: React.FC = () => {
               <FileSignature className="h-4 w-4" />
               Contracts
             </TabsTrigger>
+            <TabsTrigger value="docs" className="flex items-center gap-2">
+              <Files className="h-4 w-4" />
+              Docs
+            </TabsTrigger>
           </TabsList>
 
           {/* Items Tab */}
@@ -1728,6 +1733,9 @@ export const QuoteDetailPage: React.FC = () => {
                 defaultCounterparty={{ name: quote.customer_name ?? null }}
               />
             )}
+          </TabsContent>
+          <TabsContent value="docs" className="mt-5">
+            {quote.workspace_id && <QuoteDocumentsPanel quoteId={quote.id} workspaceId={quote.workspace_id} />}
           </TabsContent>
           <TabsContent value="terms" className="mt-5">
             <QuoteTermsEditor

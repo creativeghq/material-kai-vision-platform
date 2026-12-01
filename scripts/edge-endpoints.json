@@ -4578,6 +4578,41 @@
     "response": "{ success, doc_id, dimensions, model, generation_time_ms }"
   },
   {
+    "name": "kb-doc-pdf",
+    "tag": "Knowledge Base",
+    "summary": "Render a knowledge base document to PDF in the workspace template",
+    "description": "Renders a kb_docs row (its markdown) through the workspace's branded PDF template (cover, background and back cover from Profile → Document Templates) and returns a 1-hour signed URL. The PDF is stored at pdf-documents/kb-doc-output/{doc_id}/{fingerprint}.pdf and re-rendered only when the text or template changes. Access is the caller's own read of the doc under RLS: a member reads their workspace's docs, anyone reads a published public doc.",
+    "security": [
+      "supabaseJwt",
+      "public"
+    ],
+    "docs": null,
+    "methods": [
+      "POST"
+    ],
+    "request": [
+      {
+        "name": "doc_id",
+        "type": "string (uuid)",
+        "required": true,
+        "desc": "kb_docs row to render."
+      },
+      {
+        "name": "download",
+        "type": "boolean",
+        "required": false,
+        "desc": "Sign the URL as an attachment download with a file name."
+      },
+      {
+        "name": "quote_id",
+        "type": "string (uuid)",
+        "required": false,
+        "desc": "A quote the caller can see that carries this doc; grants access to a doc the caller could not read directly."
+      }
+    ],
+    "response": "{url, file_name, title}"
+  },
+  {
     "name": "messaging-api",
     "tag": "Messaging",
     "summary": "WhatsApp messaging via Zernio — send, bulk send, channel management, and analytics.",
@@ -6733,7 +6768,7 @@
     "name": "quote-public-share",
     "tag": "Quotes",
     "summary": "Public token-based quote share lookup (anonymous-friendly)",
-    "description": "Resolves a public_share_token to a quote (with items, seller identity, and a 1-hour signed PDF URL) without requiring authentication. Logs view or download analytics events. Returns not_found when the token is invalid or sharing is disabled.",
+    "description": "Resolves a public_share_token to a quote (with items, seller identity, and a 1-hour signed PDF URL) without requiring authentication. Logs view or download analytics events. Returns not_found when the token is invalid or sharing is disabled. Also returns `documents`: the quote's client-visible documents (get_quote_documents) with 1-hour signed download URLs.",
     "security": [
       "queryToken",
       "public"
@@ -7065,7 +7100,7 @@
     "name": "send-quote-email",
     "tag": "Quotes",
     "summary": "Email a quote to a recipient with a public share link",
-    "description": "Sends a quote summary email to the customer (or an explicit address). Ensures a public share token exists (mints one if needed), composes inline HTML with a view-quote link and optional free-text message, and dispatches via email-api. Authorized for the quote owner or an admin.",
+    "description": "Sends a quote summary email to the customer (or an explicit address). Ensures a public share token exists (mints one if needed), composes inline HTML with a view-quote link and optional free-text message, and dispatches via email-api. Authorized for the quote owner or an admin. Every client-visible document returned by get_quote_documents (workspace defaults such as the supply agreement, KB docs linked to the quote rendered through the PDF template, and files uploaded to the quote) is attached; a document that cannot be prepared stops the send with code quote_document_unavailable.",
     "security": [
       "supabaseJwt",
       "apiKeyPartner"

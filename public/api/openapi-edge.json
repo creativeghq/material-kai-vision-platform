@@ -9216,6 +9216,101 @@
         }
       }
     },
+    "/kb-doc-pdf": {
+      "post": {
+        "tags": [
+          "Knowledge Base"
+        ],
+        "summary": "Render a knowledge base document to PDF in the workspace template",
+        "operationId": "post_kb_doc_pdf",
+        "description": "Renders a kb_docs row (its markdown) through the workspace's branded PDF template (cover, background and back cover from Profile → Document Templates) and returns a 1-hour signed URL. The PDF is stored at pdf-documents/kb-doc-output/{doc_id}/{fingerprint}.pdf and re-rendered only when the text or template changes. Access is the caller's own read of the doc under RLS: a member reads their workspace's docs, anyone reads a published public doc.\n\n**Response:** `{url, file_name, title}`",
+        "security": [
+          {
+            "supabaseJwt": []
+          },
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "doc_id": {
+                    "type": "string",
+                    "description": "kb_docs row to render. (string (uuid))"
+                  },
+                  "download": {
+                    "type": "boolean",
+                    "description": "Sign the URL as an attachment download with a file name."
+                  },
+                  "quote_id": {
+                    "type": "string",
+                    "description": "A quote the caller can see that carries this doc; grants access to a doc the caller could not read directly. (string (uuid))"
+                  }
+                },
+                "required": [
+                  "doc_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/messaging-api": {
       "post": {
         "tags": [
@@ -13625,7 +13720,7 @@
         ],
         "summary": "Public token-based quote share lookup (anonymous-friendly)",
         "operationId": "post_quote_public_share",
-        "description": "Resolves a public_share_token to a quote (with items, seller identity, and a 1-hour signed PDF URL) without requiring authentication. Logs view or download analytics events. Returns not_found when the token is invalid or sharing is disabled.\n\n**Response:** `{quote: {id, name, quote_number, status, currency, subtotal, vat_rate, vat_amount, grand_total, extras_total, expires_at, created_at, client_name, items}, seller, pdf_url, not_found}`",
+        "description": "Resolves a public_share_token to a quote (with items, seller identity, and a 1-hour signed PDF URL) without requiring authentication. Logs view or download analytics events. Returns not_found when the token is invalid or sharing is disabled. Also returns `documents`: the quote's client-visible documents (get_quote_documents) with 1-hour signed download URLs.\n\n**Response:** `{quote: {id, name, quote_number, status, currency, subtotal, vat_rate, vat_amount, grand_total, extras_total, expires_at, created_at, client_name, items}, seller, pdf_url, not_found}`",
         "security": [
           {
             "queryToken": []
@@ -14416,7 +14511,7 @@
         ],
         "summary": "Email a quote to a recipient with a public share link",
         "operationId": "post_send_quote_email",
-        "description": "Sends a quote summary email to the customer (or an explicit address). Ensures a public share token exists (mints one if needed), composes inline HTML with a view-quote link and optional free-text message, and dispatches via email-api. Authorized for the quote owner or an admin.\n\n**Response:** `{success, sent_to, view_url}`",
+        "description": "Sends a quote summary email to the customer (or an explicit address). Ensures a public share token exists (mints one if needed), composes inline HTML with a view-quote link and optional free-text message, and dispatches via email-api. Authorized for the quote owner or an admin. Every client-visible document returned by get_quote_documents (workspace defaults such as the supply agreement, KB docs linked to the quote rendered through the PDF template, and files uploaded to the quote) is attached; a document that cannot be prepared stops the send with code quote_document_unavailable.\n\n**Response:** `{success, sent_to, view_url}`",
         "security": [
           {
             "supabaseJwt": []

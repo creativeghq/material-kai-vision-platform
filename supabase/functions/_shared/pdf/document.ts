@@ -2,6 +2,7 @@
 import { PDFDocument, PDFFont, PDFImage, PDFPage, rgb, RGB } from 'pdf-lib';
 import { embedOpenSans } from '../fonts/open-sans.ts';
 import { formatMoney, round2 } from '../money.ts';
+import { drawProse, parseProseMarkdown } from './prose.ts';
 
 // ── Colors (immutable) ─────────────────────────────────────────────────────────
 // Neutral greys + black only — no accent hue, so the table sits on any template.
@@ -154,7 +155,9 @@ export interface BrandedDoc {
   created_at?: string | null;
   expires_at?: string | null;
   currency: string;
-  layout: 'list' | 'grid';
+  /** `prose` prints `body_markdown` on content pages; sections/totals are ignored. */
+  layout: 'list' | 'grid' | 'prose';
+  body_markdown?: string | null;
   company: BrandedCompany;
   client?: BrandedClient | null;
   show_client_page?: boolean;
@@ -225,9 +228,17 @@ export async function renderBrandedDocument(doc: BrandedDoc, assets: BrandedAsse
     drawClientPage(pdfDoc, g, doc, font, fontBold);
     pageCount++;
   }
-  pageCount += doc.layout === 'grid'
-    ? drawGridPages(pdfDoc, g, doc, bgImage, itemImages, font, fontBold)
-    : drawListPages(pdfDoc, g, doc, bgImage, itemImages, font, fontBold);
+  pageCount += doc.layout === 'prose'
+    ? drawProse(parseProseMarkdown(doc.body_markdown ?? ''), {
+        left: g.TABLE_MARGIN,
+        width: g.TABLE_W,
+        top: g.TABLE_Y_START,
+        bottom: Math.round(g.PAGE_H * 0.12),
+        newPage: () => { const p = pdfDoc.addPage([g.PAGE_W, g.PAGE_H]); drawPageBackground(p, g, bgImage); return p; },
+      }, font, fontBold)
+    : doc.layout === 'grid'
+      ? drawGridPages(pdfDoc, g, doc, bgImage, itemImages, font, fontBold)
+      : drawListPages(pdfDoc, g, doc, bgImage, itemImages, font, fontBold);
 
   pageCount += drawSpecPages(pdfDoc, g, doc, bgImage, font, fontBold);
 

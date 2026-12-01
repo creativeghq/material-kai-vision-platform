@@ -26528,6 +26528,122 @@ export type Database = {
           },
         ]
       }
+      quote_default_documents: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          kb_doc_id: string
+          sort_order: number
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          kb_doc_id: string
+          sort_order?: number
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          kb_doc_id?: string
+          sort_order?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_default_documents_kb_doc_id_fkey"
+            columns: ["kb_doc_id"]
+            isOneToOne: false
+            referencedRelation: "kb_docs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_default_documents_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_documents: {
+        Row: {
+          client_visible: boolean
+          created_at: string
+          created_by: string | null
+          file_name: string | null
+          id: string
+          kb_doc_id: string | null
+          mime_type: string | null
+          quote_id: string
+          size_bytes: number | null
+          storage_bucket: string | null
+          storage_object_path: string | null
+          title: string
+          workspace_id: string
+        }
+        Insert: {
+          client_visible?: boolean
+          created_at?: string
+          created_by?: string | null
+          file_name?: string | null
+          id?: string
+          kb_doc_id?: string | null
+          mime_type?: string | null
+          quote_id: string
+          size_bytes?: number | null
+          storage_bucket?: string | null
+          storage_object_path?: string | null
+          title: string
+          workspace_id: string
+        }
+        Update: {
+          client_visible?: boolean
+          created_at?: string
+          created_by?: string | null
+          file_name?: string | null
+          id?: string
+          kb_doc_id?: string | null
+          mime_type?: string | null
+          quote_id?: string
+          size_bytes?: number | null
+          storage_bucket?: string | null
+          storage_object_path?: string | null
+          title?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_documents_kb_doc_id_fkey"
+            columns: ["kb_doc_id"]
+            isOneToOne: false
+            referencedRelation: "kb_docs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_documents_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_documents_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "vw_quote_followup_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_documents_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quote_items: {
         Row: {
           added_at: string
@@ -38817,6 +38933,22 @@ export type Database = {
           message: string | null
           row_key: string
           status: string
+        }[]
+      }
+      get_quote_documents: {
+        Args: { p_quote_id: string }
+        Returns: {
+          client_visible: boolean
+          created_at: string
+          file_name: string
+          kb_doc_id: string
+          mime_type: string
+          quote_document_id: string
+          size_bytes: number
+          source: string
+          storage_bucket: string
+          storage_object_path: string
+          title: string
         }[]
       }
       get_quote_economics: {
