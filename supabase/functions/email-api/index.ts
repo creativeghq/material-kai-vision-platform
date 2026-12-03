@@ -396,11 +396,11 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         // PRODUCTION on purpose — that is how the suite covers real RLS — and on 2026-07-28 a
         // test flipping a delivery note to `issued` fired the seeded Order-Dispatched flow and
         // produced 134 attempted sends from the production domain.
-        if (body.workspace_id) {
+        if (attributionWorkspaceId) {
           const { data: ws } = await supabaseClient
-            .from('workspaces').select('is_fixture').eq('id', body.workspace_id).maybeSingle();
+            .from('workspaces').select('is_fixture').eq('id', attributionWorkspaceId).maybeSingle();
           if (ws?.is_fixture) {
-            console.log(`[email-api] fixture workspace ${body.workspace_id} — send suppressed`);
+            console.log(`[email-api] fixture workspace ${attributionWorkspaceId} — send suppressed`);
             return new Response(
               JSON.stringify({
                 success: true, skipped: 'fixture_workspace',
