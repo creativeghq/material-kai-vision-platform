@@ -4560,6 +4560,7 @@ export { round2, extractNet, vatCategory };
 export interface PublicBankTransfer {
   beneficiary: string | null;
   accounts: Array<{ bank_name: string | null; iban: string; bic: string | null }>;
+  revtag?: string | null;
 }
 
 export interface PublicPayLine {

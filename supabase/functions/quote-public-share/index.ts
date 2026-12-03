@@ -6,12 +6,79 @@ import { getTrustedClientIp } from '../_shared/client-ip.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
 import { customFieldsForSurface, customerBlockFields } from '../_shared/custom-fields-surface.ts';
 import { resolveQuoteDocuments } from '../_shared/quote-documents.ts';
+import { emitFlowEvent } from '../_shared/flow-events.ts';
+import { runInBackground } from '../_shared/background.ts';
 
 /** A draft has not been offered, and a rejected or expired one is closed; only these may be signed. */
 const ACCEPTABLE_QUOTE_STATUSES = new Set(['submitted', 'quoted', 'accepted']);
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+const PUBLIC_APP_URL = (Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/$/, '');
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+
+/** Tells the seller's admins (bell) and both parties (email) that the quote was signed. Runs once, on the transition. */
+async function announceAcceptance(supabase: any, quote: any, p: {
+  token: string; signerName: string; signerEmail: string | null; grandTotal: number | null;
+}): Promise<void> {
+  const ref = quote.quote_number || String(quote.id).slice(0, 8);
+  const [{ data: admins }, { data: fs }, party] = await Promise.all([
+    supabase.from('workspace_members').select('user_id')
+      .eq('workspace_id', quote.workspace_id).in('role', ['owner', 'admin']).eq('status', 'active'),
+    supabase.from('finance_settings').select('business_name, contact_email, business_email')
+      .eq('workspace_id', quote.workspace_id).maybeSingle(),
+    quote.customer_company_id
+      ? supabase.from('crm_companies').select('name, email').eq('id', quote.customer_company_id).maybeSingle()
+      : quote.customer_contact_id
+        ? supabase.from('crm_contacts').select('name, email').eq('id', quote.customer_contact_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+  ]);
+  const adminIds = [...new Set(((admins ?? []) as Array<{ user_id: string }>).map((m) => m.user_id))];
+  const customerName = (party as any)?.data?.name ?? p.signerName;
+
+  await emitFlowEvent('quote_approved', {
+    quote_id: quote.id,
+    user_id: quote.user_id,
+    workspace_id: quote.workspace_id,
+    admin_ids: adminIds,
+    type: 'quote_accepted',
+    title: `Quote ${ref} accepted`,
+    body: `${p.signerName} signed and accepted the quote${customerName && customerName !== p.signerName ? ` for ${customerName}` : ''}.`,
+    action_url: `/quotes/${quote.id}`,
+  });
+
+  let sellerEmail: string | null = (fs as any)?.contact_email || (fs as any)?.business_email || null;
+  if (!sellerEmail && quote.user_id) {
+    const { data: owner } = await supabase.auth.admin.getUserById(quote.user_id);
+    sellerEmail = owner?.user?.email ?? null;
+  }
+  const customerEmail = [p.signerEmail, (party as any)?.data?.email]
+    .map((e) => String(e ?? '').trim()).find((e) => EMAIL_RE.test(e)) ?? null;
+  const total = p.grandTotal != null
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: quote.currency || 'EUR' }).format(p.grandTotal)
+    : '';
+
+  await emitFlowEvent('quote_acceptance_confirmed', {
+    type: 'quote_accepted',
+    workspace_id: quote.workspace_id,
+    user_id: quote.user_id,
+    quote_id: quote.id,
+    quote_ref: ref,
+    quote_title: quote.name || `Quote ${ref}`,
+    total,
+    customer_email: customerEmail,
+    customer_name: customerName,
+    signer_name: p.signerName,
+    seller_name: (fs as any)?.business_name ?? '',
+    seller_email: sellerEmail,
+    view_url: `${PUBLIC_APP_URL}/q/${p.token}`,
+    admin_url: `${PUBLIC_APP_URL}/quotes/${quote.id}`,
+    title: `Quote ${ref} accepted`,
+    body: `${p.signerName} signed and accepted quote ${ref}.`,
+    action_url: `/quotes/${quote.id}`,
+  });
+}
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -33,7 +100,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   // Validate the token + that sharing is currently enabled.
   const { data: quote, error } = await supabase
     .from('quotes')
-    .select('id, name, quote_number, status, currency, vat_rate, cash_discount_pct, expires_at, created_at, pdf_storage_path, public_share_enabled, customer_company_id, customer_contact_id, workspace_id, notes, terms')
+    .select('id, user_id, name, quote_number, status, currency, vat_rate, cash_discount_pct, expires_at, created_at, pdf_storage_path, public_share_enabled, customer_company_id, customer_contact_id, workspace_id, notes, terms')
     .eq('public_share_token', token)
     .maybeSingle();
 
@@ -228,6 +295,12 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
           await supabase.from('quote_timeline').insert(steps.map((s: any) => ({ quote_id: quote.id, timeline_step_id: s.id, status: 'pending' })));
         }
       }
+      await runInBackground(announceAcceptance(supabase, quote, {
+        token,
+        signerName: signer_name.trim(),
+        signerEmail: (typeof signer_email === 'string' && signer_email.trim()) ? signer_email.trim() : null,
+        grandTotal: totals?.grand_total != null ? Number(totals.grand_total) : null,
+      }), 'quote-accepted');
     }
     return jsonResponse({ ok: true, accepted: true, signed_at: new Date().toISOString() });
   }
@@ -343,7 +416,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   {
     const { data: inv } = await supabase
       .from('invoices')
-      .select('id, internal_number, legal_number, document_type, status, total, currency, issued_at, pdf_storage_path')
+      .select('id, internal_number, legal_number, document_type, status, total, amount_due, currency, issued_at, pdf_storage_path')
       .eq('quote_id', quote.id)
       .neq('status', 'void')
       .neq('status', 'draft')
@@ -361,6 +434,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
         number: inv.legal_number ?? inv.internal_number ?? '',
         status: inv.status,
         total: inv.total != null ? Number(inv.total) : null,
+        amount_due: inv.amount_due != null ? Number(inv.amount_due) : null,
         currency: inv.currency ?? 'EUR',
         issued_at: inv.issued_at,
         pdf_url: doc_pdf_url,
@@ -368,17 +442,15 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     }
   }
 
-  // Pre-invoice (draft invoice auto-created when the quote was accepted). It carries its
-  // own pay_token, so once the customer has signed we can offer "Pay now" straight from the
-  // shared quote. Same trust level as the quote share token itself — this link is for them.
-  // Only surfaced once there is still a balance to collect.
+  // The quote's invoice (a draft pre-invoice is created on acceptance) carries its own pay_token,
+  // so the signed quote is paid from this page. Surfaced only while there is a balance to collect.
   let payable: any = null;
   {
     const { data: pre } = await supabase
       .from('invoices')
       .select('id, internal_number, currency, total, amount_due, deposit_pct, pay_token, pay_token_expires_at')
       .eq('quote_id', quote.id)
-      .eq('status', 'draft')
+      .not('status', 'in', '(void,credit_noted)')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -388,11 +460,6 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       const due = Number(pre.amount_due ?? 0);
       const pct = pre.deposit_pct != null ? Number(pre.deposit_pct) : null;
       const untouched = due >= total - 0.005;
-      const [{ data: accounts }, { data: biz }] = await Promise.all([
-        supabase.from('finance_bank_accounts').select('name, kind, iban, account_ref')
-          .eq('workspace_id', quote.workspace_id).eq('is_active', true).eq('show_on_invoice', true).order('sort_order'),
-        supabase.from('finance_settings').select('business_name').eq('workspace_id', quote.workspace_id).maybeSingle(),
-      ]);
       payable = {
         pay_token: pre.pay_token,
         number: pre.internal_number ?? '',
@@ -401,8 +468,6 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
         amount_due: due,
         deposit_pct: pct,
         deposit_amount: pct && untouched ? Math.round(total * pct) / 100 : null,
-        beneficiary: biz?.business_name ?? null,
-        bank_accounts: (accounts ?? []).map((a: any) => ({ name: a.name, kind: a.kind, iban: a.iban ?? null, account_ref: a.account_ref ?? null })),
       };
     }
   }
@@ -442,6 +507,8 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       name: quote.name,
       quote_number: quote.quote_number,
       status: quote.status,
+      can_accept: ['submitted', 'quoted'].includes(quote.status)
+        && !(quote.expires_at && new Date(quote.expires_at).getTime() < Date.now()),
       signed_by,
       signed_at,
       currency: quote.currency || 'EUR',

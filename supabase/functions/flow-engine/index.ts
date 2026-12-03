@@ -2178,7 +2178,7 @@ const SERVER_ONLY_EVENTS = new Set<string>([
   'moodboard_dormancy_warning', 'moodboard_dormancy_reminder',
   'hr_late_checkin', 'hr.applicant_stage_changed', 'background_agent_failed',
   'material_alert', 'inventory_low_stock', 'freight_quote_requested', 'order_dispatched', 'marketplace_want_match',
-  'purchase_order.sent', 'quote_pdf_generated',
+  'purchase_order.sent', 'quote_pdf_generated', 'quote_acceptance_confirmed',
   'video_generation_completed', 'video_generation_failed',
   'virtual_staging_completed', 'svbrdf_extraction_complete',
   'agent_search_completed', 'daily_brief', 'inbox.message_received', 'inbox.thread_assigned',

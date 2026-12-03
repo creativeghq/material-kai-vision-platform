@@ -230,6 +230,7 @@ export type TriggerType =
   // Catalog sent to customers; a quote emailed to its customer
   | 'catalog_sent_to_customers'
   | 'quote_sent'
+  | 'quote_acceptance_confirmed'
   // A client view (the online presentation) emailed to the client by the designer
   | 'client_view_sent'
   // Monitoring alerts (bridged from the Python dispatchers via DB triggers on the *_alert_log tables)
@@ -374,6 +375,7 @@ export interface EmailOpenedTriggerConfig {}
 export interface EmailClickedTriggerConfig {}
 export interface CatalogSentToCustomersTriggerConfig {}
 export interface QuoteSentTriggerConfig {}
+export interface QuoteAcceptanceConfirmedTriggerConfig {}
 export interface ClientViewSentTriggerConfig {}
 export interface PriceAlertTriggeredTriggerConfig {}
 export interface MentionAlertTriggeredTriggerConfig {}
@@ -729,6 +731,7 @@ export type TriggerConfigMap = {
   email_clicked: EmailClickedTriggerConfig;
   catalog_sent_to_customers: CatalogSentToCustomersTriggerConfig;
   quote_sent: QuoteSentTriggerConfig;
+  quote_acceptance_confirmed: QuoteAcceptanceConfirmedTriggerConfig;
   client_view_sent: ClientViewSentTriggerConfig;
   price_alert_triggered: PriceAlertTriggeredTriggerConfig;
   mention_alert_triggered: MentionAlertTriggeredTriggerConfig;

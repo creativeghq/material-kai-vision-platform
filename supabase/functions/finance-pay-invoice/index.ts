@@ -96,20 +96,22 @@ function sniffProof(b: Uint8Array): { mime: string; ext: string } | null {
   return null;
 }
 
-/** The seller's accounts a customer may transfer to: active, shown on invoices, in the document's currency. */
+/** Where a customer may send money by hand: the seller's invoice-visible accounts in this currency, and their Revolut username. */
 async function bankTransferDetails(supabase: any, workspaceId: string, currency: string) {
-  const [{ data: accts }, { data: fs }] = await Promise.all([
+  const [{ data: accts }, { data: fs }, { data: rev }] = await Promise.all([
     supabase.from('finance_bank_accounts')
       .select('name, iban, bic, currency, is_default, sort_order')
       .eq('workspace_id', workspaceId).eq('is_active', true).eq('show_on_invoice', true).eq('kind', 'bank')
       .order('is_default', { ascending: false }).order('sort_order', { ascending: true }),
     supabase.from('finance_settings').select('business_name').eq('workspace_id', workspaceId).maybeSingle(),
+    supabase.from('workspace_revolut_config').select('revtag, enabled').eq('workspace_id', workspaceId).maybeSingle(),
   ]);
+  const revtag = (rev as any)?.enabled ? String((rev as any)?.revtag ?? '').trim().replace(/^@/, '') || null : null;
   const accounts = ((accts ?? []) as any[])
     .filter((a) => String(a.iban ?? '').trim() && (!a.currency || a.currency === currency))
     .map((a) => ({ bank_name: a.name ?? null, iban: String(a.iban).replace(/\s+/g, ''), bic: a.bic ?? null }));
-  if (accounts.length === 0) return null;
-  return { beneficiary: (fs as any)?.business_name ?? null, accounts };
+  if (accounts.length === 0 && !revtag) return null;
+  return { beneficiary: (fs as any)?.business_name ?? null, accounts, revtag };
 }
 
 /**
