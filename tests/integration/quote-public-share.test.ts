@@ -37,8 +37,9 @@ suite('quote-public-share · anonymous token surface', () => {
     const { data, error } = await svc.from('quotes').insert({
       workspace_id: ws, user_id: owner.id, name: `E2E Quote ${rid}`,
       // valid_status CHECK: draft|submitted|quoted|accepted|rejected|expired — 'sent' is not one.
-      status: 'quoted', currency: 'EUR', vat_rate: 0,
+      currency: 'EUR', vat_rate: 0,
       ...over,
+      status: 'draft',
     }).select('id, public_share_token').single();
     if (error) throw new Error(`seed quote: ${error.message}`);
 
@@ -48,6 +49,10 @@ suite('quote-public-share · anonymous token surface', () => {
       custom_product_name: `E2E line ${rid}`, pricing_status: 'priced',
     });
     if (itemErr) throw new Error(`seed quote item: ${itemErr.message}`);
+    // Lines lock once a quote leaves draft, so the status is set after the line exists.
+    const { error: statusErr } = await svc.from('quotes')
+      .update({ status: (over.status as string | undefined) ?? 'quoted' }).eq('id', data.id);
+    if (statusErr) throw new Error(`seed quote status: ${statusErr.message}`);
     return data;
   };
 
