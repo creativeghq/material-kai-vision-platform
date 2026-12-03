@@ -49,7 +49,6 @@ suite('quote-public-share · anonymous token surface', () => {
       custom_product_name: `E2E line ${rid}`, pricing_status: 'priced',
     });
     if (itemErr) throw new Error(`seed quote item: ${itemErr.message}`);
-    // Lines lock once a quote leaves draft, so the status is set after the line exists.
     const { error: statusErr } = await svc.from('quotes')
       .update({ status: (over.status as string | undefined) ?? 'quoted' }).eq('id', data.id);
     if (statusErr) throw new Error(`seed quote status: ${statusErr.message}`);
