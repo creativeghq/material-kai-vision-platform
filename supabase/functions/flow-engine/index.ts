@@ -939,7 +939,7 @@ async function executeAction(
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 30000);
         try {
-          const response = await fetch('https://api.firecrawl.dev/v1/scrape', {
+          const response = await fetch('https://api.firecrawl.dev/v2/scrape', {
             method: 'POST',
             headers: {
               'Authorization': `Bearer ${FIRECRAWL_API_KEY()}`,

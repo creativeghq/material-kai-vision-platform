@@ -93,7 +93,7 @@ export async function scrapeToMarkdown(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), SCRAPE_TIMEOUT_MS);
   try {
-    const response = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const response = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: { Authorization: `Bearer ${firecrawlKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ url, formats: ['markdown'], onlyMainContent: true }),

@@ -89,7 +89,7 @@ describe('contact details are read off the page, not guessed', () => {
    */
   it('the scrape requests the links and does not filter the footer away', () => {
     const src = readFileSync(join(ROOT, 'supabase/functions/_shared/tools/b2b-tools.ts'), 'utf8');
-    const call = src.slice(src.indexOf('api.firecrawl.dev/v1/scrape'), src.indexOf('api.firecrawl.dev/v1/scrape') + 2200);
+    const call = src.slice(src.indexOf('api.firecrawl.dev/v2/scrape'), src.indexOf('api.firecrawl.dev/v2/scrape') + 2200);
     expect(call, 'the scrape must request `links` — that is where tel:/mailto: come from')
       .toMatch(/formats:\s*\['markdown',\s*'links'\]/);
     expect(

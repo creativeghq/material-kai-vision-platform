@@ -393,7 +393,7 @@ export const createWebFetchTool = (
       const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
       let payload: any;
       try {
-        const response = await fetch('https://api.firecrawl.dev/v1/scrape', {
+        const response = await fetch('https://api.firecrawl.dev/v2/scrape', {
           method: 'POST',
           headers: { Authorization: `Bearer ${firecrawlKey}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({

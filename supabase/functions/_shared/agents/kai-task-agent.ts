@@ -188,7 +188,7 @@ function makeWebFetchTool(firecrawlApiKey: string) {
       if (!firecrawlApiKey) throw new Error('web_fetch unavailable: FIRECRAWL_API_KEY is not configured');
       if (!/^https:\/\//i.test(url)) throw new Error('web_fetch refuses a non-https URL');
       const raw = format === 'html';
-      const res = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      const res = await fetch('https://api.firecrawl.dev/v2/scrape', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${firecrawlApiKey}` },
         body: JSON.stringify({ url, formats: raw ? ['rawHtml'] : ['markdown', 'links'], onlyMainContent: false }),
