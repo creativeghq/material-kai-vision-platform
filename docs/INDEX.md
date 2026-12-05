@@ -245,6 +245,8 @@ Complete documentation for Material Kai Vision Platform.
 - Anonymous lead writes require GDPR consent and are capped at 8/hour/IP (hashed)
 - API: [real-estate-system.md](real-estate-system.md)
 
+**[google-ads.md](google-ads.md)** — Google Ads: connect, audit, draft, launch paused, manage (2026-12, #643)
+
 **[seo-system.md](seo-system.md)** — SEO & Content ✨ NEW (2026-07)
 - **Connected Websites** is the organising unit — GSC, Site Health, Rankings, research and articles all scope to a site
 - Google Search Console with a server-side OAuth callback + full performance breakdown (device, country, appearance, trend)

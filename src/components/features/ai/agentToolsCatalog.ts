@@ -323,6 +323,37 @@ const KAI_TOOLS: AgentToolEntry[] = [
     ],
   },
 
+  {
+    id: 'google_ads_account', name: 'Google Ads Account', category: 'Google Ads',
+    moduleSlug: 'google-ads',
+    desc: 'Which Google Ads account is connected, its daily budget ceiling, and the location and language lookups a draft needs.',
+    examples: ['Is Google Ads connected?', 'Show my campaign drafts'],
+  },
+  {
+    id: 'google_ads_report', name: 'Google Ads Report', category: 'Google Ads',
+    moduleSlug: 'google-ads',
+    desc: 'Live cost, clicks, conversions and impression share by campaign, ad group, keyword, ad or search term.',
+    examples: ['How did my campaigns do this month?', 'Which search terms cost the most?'],
+  },
+  {
+    id: 'google_ads_audit', name: 'Google Ads Audit', category: 'Google Ads',
+    moduleSlug: 'google-ads',
+    desc: 'Checks tracking, wasted spend, blocked keywords, budget and ad quality; each check passes, fails or is reported unknown.',
+    examples: ['Audit my Google Ads account'],
+  },
+  {
+    id: 'google_ads_draft_campaign', name: 'Google Ads Campaign Draft', category: 'Google Ads',
+    moduleSlug: 'google-ads',
+    desc: 'Writes a Search campaign draft (keywords, ads, budget, targeting) and checks it against Google\'s rules. Nothing reaches Google.',
+    examples: ['Draft a search campaign for my porcelain tiles page'],
+  },
+  {
+    id: 'manage_google_ads', name: 'Google Ads Changes', category: 'Google Ads',
+    moduleSlug: 'google-ads',
+    desc: 'Launches a draft paused, enables or pauses campaigns, changes budgets, keywords and negatives. Every change asks for Approve/Decline first.',
+    examples: ['Launch that draft', 'Pause the brand campaign', 'Add those search terms as negatives'],
+  },
+
   // ── Reviews (module-gated; per-user via RLS; public reply confirm-gated) ──
   {
     id: 'manage_reviews', name: 'Reviews', category: 'Reviews',
@@ -1999,6 +2030,44 @@ export const TOOLKITS: ToolkitDefinition[] = [
       },
       // Replying needs a review_id only the list above can supply.
       { label: 'Reply to a review', description: 'Draft and post a public reply', prompt: 'Help me reply to a review about me.', icon: 'Send' },
+    ],
+  },
+  {
+    id: 'google-ads',
+    capability: 'marketing.seo',
+    name: 'Google Ads',
+    description: 'Read and audit your Google Ads account, draft Search campaigns from your own search data, launch them paused, and manage budgets and keywords. Every change asks to Approve first.',
+    icon: 'Megaphone',
+    moduleSlug: 'google-ads',
+    tool_ids: ['google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads'],
+    quick_starts: [
+      {
+        label: 'Account Status', description: 'Which account is connected and its budget ceiling', icon: 'BadgeCheck',
+        prompt: 'Is my Google Ads account connected?',
+        done: 'Here is your Google Ads connection.',
+        run: { tool: 'google_ads_account', fixedArgs: { action: 'status' } },
+      },
+      {
+        label: 'Campaign Performance', description: 'Cost, clicks and conversions by campaign', icon: 'BarChart3',
+        prompt: 'Show how my Google Ads campaigns performed over the last 30 days.',
+        done: 'Here are your campaigns for the last 30 days.',
+        run: { tool: 'google_ads_report', fixedArgs: { kind: 'campaigns', days: 30 } },
+      },
+      {
+        label: 'Audit My Account', description: 'Tracking, wasted spend, budgets and ad quality', icon: 'ShieldCheck',
+        prompt: 'Audit my Google Ads account.',
+        done: 'Here is the audit of your Google Ads account.',
+        run: { tool: 'google_ads_audit', fixedArgs: { days: 30 } },
+      },
+      {
+        label: 'Draft a campaign', description: 'A Search campaign built from your own pages and search data', icon: 'Pencil',
+        prompt: 'Draft a Google Ads search campaign for me.',
+        promptTemplate: 'Draft a Google Ads Search campaign for: {{goal}}. Daily budget {{budget}}. Check the connection first, use my site\'s own search queries and landing pages for the keywords and URLs, save it as a draft and show me every problem. Do not launch it.',
+        form: [
+          { key: 'goal', label: 'What Should It Sell?', kind: 'text', required: true, placeholder: 'Large-format porcelain tiles, Athens' },
+          { key: 'budget', label: 'Daily Budget', kind: 'text', required: true, placeholder: '20' },
+        ],
+      },
     ],
   },
   {
@@ -4447,6 +4516,7 @@ export const ALWAYS_ON_TOOLKIT_IDS = TOOLKITS.filter((t) => t.alwaysOn).map((t) 
  */
 export const TOOLKIT_HUB: Record<string, HubId> = {
   // Marketing
+  'google-ads': 'marketing',
   mentions: 'marketing', 'job-research': 'marketing', 'flows-toolkit': 'marketing', social: 'marketing',
   'email-marketing': 'marketing', messaging: 'service', inbox: 'service', mail: 'service', reviews: 'service',
   'price-monitoring': 'sales',
@@ -4600,6 +4670,7 @@ export const TOOLKIT_AGENTS: Record<string, string[]> = {
   // Same omission, worse consequence: with no owning agent the picker cannot scope this cluster
   // to Edith, so selecting her hid the one toolkit that answers "do LLMs mention us at all".
   'ai-visibility': ['marketing'],
+  'google-ads': ['marketing'],
   // Social + WhatsApp + Inbox + Reviews → Hermes (the comms agent)
   social: ['social-media'], messaging: ['social-media'], inbox: ['social-media'], reviews: ['social-media'],
   // Finance / quotes → Trinity

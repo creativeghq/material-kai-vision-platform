@@ -1854,6 +1854,16 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     }
   },
   {
+    "name": "google-ads-api",
+    "tag": "Marketing",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "summary": "A workspace's own Google Ads account: connect, report, audit, draft a Search campaign, launch it paused, and manage it",
+    "description": "One connection per workspace on the platform Google OAuth client (`adwords` scope); the refresh token lives in Vault and never reaches a client. Every action derives the workspace from the verified JWT and requires `marketing.seo` there plus the `google-ads` module; connecting, choosing the account, the daily budget ceiling and disconnecting require `workspace.manage`. Reads are live GAQL (`report"
+  },
+  {
     "name": "gsc-api",
     "tag": "SEO",
     "methods": [

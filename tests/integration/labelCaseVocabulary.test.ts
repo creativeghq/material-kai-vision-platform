@@ -18,6 +18,8 @@ const PLATFORM_OWNED_VOCABULARY: ReadonlyArray<readonly [table: string, column: 
   ['flow_area_registry', 'title'],
   ['subscription_plans', 'display_name'],
   ['channel_writing_rules', 'label'],
+  ['google_ads_audit_controls', 'label'],
+  ['google_ads_audit_category_weights', 'label'],
 ];
 
 const suite = hasCreds ? describe : describe.skip;

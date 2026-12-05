@@ -160,6 +160,10 @@
       "description": "Inbox functions."
     },
     {
+      "name": "Marketing",
+      "description": "Marketing functions."
+    },
+    {
       "name": "Marketplace",
       "description": "Marketplace functions."
     },
@@ -7515,6 +7519,151 @@
                     "description": "Returns: { ok, picked, picked_by_rule, dispatched, errors }"
                   }
                 ],
+                "discriminator": {
+                  "propertyName": "action"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/google-ads-api": {
+      "get": {
+        "tags": [
+          "Marketing"
+        ],
+        "summary": "A workspace's own Google Ads account: connect, report, audit, draft a Search campaign, launch it paused, and manage it",
+        "operationId": "get_google_ads_api",
+        "description": "One connection per workspace on the platform Google OAuth client (`adwords` scope); the refresh token lives in Vault and never reaches a client. Every action derives the workspace from the verified JWT and requires `marketing.seo` there plus the `google-ads` module; connecting, choosing the account, the daily budget ceiling and disconnecting require `workspace.manage`. Reads are live GAQL (`report`), nothing is mirrored. `audit` evaluates the controls in `google_ads_audit_controls`, where a read that failed makes its controls `unknown` rather than passed, and stores the result. A campaign is drafted in `google_ads_campaign_drafts` and validated against Google's limits; `launch` sends ONE atomic `googleAds:mutate` (budget, campaign, targeting, negatives, ad groups, keywords, responsive search ads, callouts) and the campaign is always created PAUSED. `validate_only` asks Google to check and creates nothing. A launch Google never answered is recorded as `launch_unknown` and the next launch looks the campaign up by name before creating anything. Enabling a campaign or raising a budget is refused when the total of enabled daily budgets would exceed `max_daily_budget`, and refused outright while that ceiling is unset. Every change is written to `google_ads_change_log` as applied, failed or unknown. The GET path is Google's OAuth callback; `state` is HMAC-signed and re-checked against the caller's capability.\n\n**Response:** `{ configured, connection, can_manage } | { auth_url } | { kind, days, currency_code, rows } | { status, health, coverage, controls } | { ok, launched, issues, google_errors, campaign_id } | { ok }`\n\n📖 [docs/google-ads.md](https://github.com/creativeghq/material-kai-vision-platform/blob/main/docs/google-ads.md)",
+        "security": [
+          {
+            "supabaseJwt": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Marketing"
+        ],
+        "summary": "A workspace's own Google Ads account: connect, report, audit, draft a Search campaign, launch it paused, and manage it",
+        "operationId": "post_google_ads_api",
+        "description": "One connection per workspace on the platform Google OAuth client (`adwords` scope); the refresh token lives in Vault and never reaches a client. Every action derives the workspace from the verified JWT and requires `marketing.seo` there plus the `google-ads` module; connecting, choosing the account, the daily budget ceiling and disconnecting require `workspace.manage`. Reads are live GAQL (`report`), nothing is mirrored. `audit` evaluates the controls in `google_ads_audit_controls`, where a read that failed makes its controls `unknown` rather than passed, and stores the result. A campaign is drafted in `google_ads_campaign_drafts` and validated against Google's limits; `launch` sends ONE atomic `googleAds:mutate` (budget, campaign, targeting, negatives, ad groups, keywords, responsive search ads, callouts) and the campaign is always created PAUSED. `validate_only` asks Google to check and creates nothing. A launch Google never answered is recorded as `launch_unknown` and the next launch looks the campaign up by name before creating anything. Enabling a campaign or raising a budget is refused when the total of enabled daily budgets would exceed `max_daily_budget`, and refused outright while that ceiling is unset. Every change is written to `google_ads_change_log` as applied, failed or unknown. The GET path is Google's OAuth callback; `state` is HMAC-signed and re-checked against the caller's capability.\n\n**Response:** `{ configured, connection, can_manage } | { auth_url } | { kind, days, currency_code, rows } | { status, health, coverage, controls } | { ok, launched, issues, google_errors, campaign_id } | { ok }`\n\n📖 [docs/google-ads.md](https://github.com/creativeghq/material-kai-vision-platform/blob/main/docs/google-ads.md)",
+        "security": [
+          {
+            "supabaseJwt": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [],
                 "discriminator": {
                   "propertyName": "action"
                 }

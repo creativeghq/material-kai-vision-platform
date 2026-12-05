@@ -1,0 +1,9 @@
+{
+  "slug": "google-ads",
+  "name": "Google Ads",
+  "description": "Connect the workspace's own Google Ads account to read performance, audit it, draft Search campaigns and launch them paused.",
+  "category": "seo",
+  "priceTier": "pro",
+  "icon": "Megaphone",
+  "version": "0.1.0"
+}

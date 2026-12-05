@@ -42,6 +42,7 @@ import strategicOptions from './skills/strategic-options/skill.ts';
 import transformationRoadmap from './skills/transformation-roadmap/skill.ts';
 import valueRealization from './skills/value-realization/skill.ts';
 import warGaming from './skills/war-gaming/skill.ts';
+import googleAdsCampaignBuilder from './skills/google-ads-campaign-builder/skill.ts';
 
 const SKILL_FILES: Record<string, string> = {
   'b2b-manufacturer-research': b2bManufacturerResearch,
@@ -51,6 +52,7 @@ const SKILL_FILES: Record<string, string> = {
   'material-spec-extraction':  materialSpecExtraction,
   'property-lead-to-viewing':  propertyLeadToViewing,
   'seo-opportunity-triage':    seoOpportunityTriage,
+  'google-ads-campaign-builder': googleAdsCampaignBuilder,
   'assumption-audit': assumptionAudit,
   'business-case-builder': businessCaseBuilder,
   'competitive-intel': competitiveIntel,

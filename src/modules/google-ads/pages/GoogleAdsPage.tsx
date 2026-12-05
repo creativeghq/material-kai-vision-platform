@@ -1,0 +1,139 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Megaphone } from 'lucide-react';
+
+import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { useToast } from '@/hooks/use-toast';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { Card } from '@/components/core/ui/card';
+import { Tabs, TabsContent } from '@/components/core/ui/tabs';
+import { HubTabNav, type HubTabItem } from '@/components/core/hub';
+
+import { ActivityTab } from '../components/ActivityTab';
+import { AdsTab } from '../components/AdsTab';
+import { AuditTab } from '../components/AuditTab';
+import { DraftsTab } from '../components/DraftsTab';
+import { KeywordsTab } from '../components/KeywordsTab';
+import { OverviewTab } from '../components/OverviewTab';
+import { SearchTermsTab } from '../components/SearchTermsTab';
+import { SettingsTab } from '../components/SettingsTab';
+import { LoadError, LoadingBlock, type GoogleAdsTabContext, type GoogleAdsTabId } from '../components/shared';
+import { errorSentence, googleAdsService, type GoogleAdsStatus } from '../services/googleAdsService';
+
+const GOOGLE_ADS_TABS: HubTabItem[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'drafts', label: 'Drafts' },
+  { id: 'search-terms', label: 'Search Terms' },
+  { id: 'keywords', label: 'Keywords' },
+  { id: 'ads', label: 'Ads' },
+  { id: 'audit', label: 'Audit' },
+  { id: 'activity', label: 'Activity' },
+  { id: 'settings', label: 'Settings' },
+];
+
+const isTab = (v: string | null): v is GoogleAdsTabId => GOOGLE_ADS_TABS.some((t) => t.id === v);
+
+const OAUTH_RESULT: Record<string, { title: string; description?: string; failed?: boolean }> = {
+  connected: { title: 'Google connected', description: 'Choose the advertiser account to work in, if it is not chosen yet.' },
+  denied: { title: 'Google sign-in was cancelled', description: 'Access was not granted, so nothing is connected.', failed: true },
+  failed: { title: 'Google sign-in failed', description: 'Google did not complete the sign-in. Try connecting again.', failed: true },
+  invalid_state: { title: 'The sign-in link expired', description: 'Start the connection again from this page as a workspace owner or admin.', failed: true },
+  no_refresh_token: {
+    title: 'Google did not grant lasting access',
+    description: 'Remove this app under your Google account security settings, then connect again.',
+    failed: true,
+  },
+  scope_missing: { title: 'Google Ads access was not ticked', description: 'Connect again and allow access to Google Ads on the consent screen.', failed: true },
+  save_failed: { title: 'The connection could not be saved', description: 'Google accepted the sign-in but storing it failed. Try connecting again.', failed: true },
+};
+
+export const GoogleAdsPage: React.FC = () => {
+  const { activeWorkspaceId } = useWorkspace();
+  const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const activeTab: GoogleAdsTabId = isTab(tabParam) ? tabParam : 'overview';
+  const [status, setStatus] = useState<GoogleAdsStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const goToTab = useCallback((tab: string) => {
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+      if (tab === 'overview') params.delete('tab'); else params.set('tab', tab);
+      return params;
+    });
+  }, [setSearchParams]);
+
+  const loadStatus = useCallback(async (quiet = false) => {
+    if (!activeWorkspaceId) { setStatus(null); setLoading(false); return; }
+    if (!quiet) setLoading(true);
+    setError(null);
+    try {
+      setStatus(await googleAdsService.status(activeWorkspaceId));
+    } catch (e) {
+      setError(errorSentence(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [activeWorkspaceId]);
+
+  useEffect(() => { void loadStatus(); }, [loadStatus]);
+
+  const oauthResult = searchParams.get('gads');
+  useEffect(() => {
+    if (!oauthResult) return;
+    const known = OAUTH_RESULT[oauthResult] ?? OAUTH_RESULT.failed;
+    toast({ title: known.title, description: known.description, variant: known.failed ? 'destructive' : undefined });
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+      params.delete('gads');
+      return params;
+    }, { replace: true });
+  }, [oauthResult, toast, setSearchParams]);
+
+  const refreshStatus = useCallback(() => { void loadStatus(true); }, [loadStatus]);
+
+  const ctx: GoogleAdsTabContext | null = activeWorkspaceId && status
+    ? { workspaceId: activeWorkspaceId, connection: status.connection, canManage: status.can_manage, goToTab }
+    : null;
+
+  return (
+    <div className="min-h-screen">
+      <PageHeader
+        icon={Megaphone}
+        title="Google Ads"
+        subtitle="Performance, audit, campaign drafts and changes for the workspace's own Google Ads account."
+      >
+        <HubTabNav items={GOOGLE_ADS_TABS} activeId={activeTab} onSelect={goToTab} aria-label="Google Ads sections" />
+      </PageHeader>
+
+      <div className="p-3 sm:p-6">
+        {loading ? (
+          <LoadingBlock text="Loading Google Ads" />
+        ) : error || !ctx || !status ? (
+          <Card>
+            <LoadError
+              what="Google Ads"
+              message={error ?? 'No workspace is selected.'}
+              onRetry={() => { void loadStatus(); }}
+            />
+          </Card>
+        ) : (
+          <Tabs value={activeTab} onValueChange={goToTab} className="w-full">
+            <TabsContent value="overview" className="mt-0"><OverviewTab ctx={ctx} /></TabsContent>
+            <TabsContent value="drafts" className="mt-0"><DraftsTab ctx={ctx} /></TabsContent>
+            <TabsContent value="search-terms" className="mt-0"><SearchTermsTab ctx={ctx} /></TabsContent>
+            <TabsContent value="keywords" className="mt-0"><KeywordsTab ctx={ctx} /></TabsContent>
+            <TabsContent value="ads" className="mt-0"><AdsTab ctx={ctx} /></TabsContent>
+            <TabsContent value="audit" className="mt-0"><AuditTab ctx={ctx} /></TabsContent>
+            <TabsContent value="activity" className="mt-0"><ActivityTab ctx={ctx} /></TabsContent>
+            <TabsContent value="settings" className="mt-0">
+              <SettingsTab workspaceId={ctx.workspaceId} status={status} onChanged={refreshStatus} />
+            </TabsContent>
+          </Tabs>
+        )}
+      </div>
+    </div>
+  );
+};

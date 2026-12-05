@@ -621,6 +621,12 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   hr_employee_added: 'Employee Added',
   // Social management
   social_accounts: 'Social Accounts',
+  google_ads_account: 'Google Ads Account',
+  google_ads_report: 'Google Ads Report',
+  google_ads_audit: 'Google Ads Audit',
+  google_ads_drafts: 'Google Ads Campaign Drafts',
+  google_ads_draft: 'Google Ads Campaign Draft',
+  google_ads_change: 'Google Ads Change',
   social_post: 'Social Post',
   social_best_time: 'Best Time to Post',
   social_insights: 'Social Insights',

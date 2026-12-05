@@ -10577,6 +10577,270 @@ export type Database = {
         }
         Relationships: []
       }
+      google_ads_audits: {
+        Row: {
+          connection_id: string | null
+          controls: Json
+          coverage: number
+          created_at: string
+          health: number | null
+          id: string
+          ran_by: string | null
+          status: string
+          window_days: number
+          workspace_id: string
+        }
+        Insert: {
+          connection_id?: string | null
+          controls: Json
+          coverage: number
+          created_at?: string
+          health?: number | null
+          id?: string
+          ran_by?: string | null
+          status: string
+          window_days: number
+          workspace_id: string
+        }
+        Update: {
+          connection_id?: string | null
+          controls?: Json
+          coverage?: number
+          created_at?: string
+          health?: number | null
+          id?: string
+          ran_by?: string | null
+          status?: string
+          window_days?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_audits_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "google_ads_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_ads_audits_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_ads_campaign_drafts: {
+        Row: {
+          campaign_id: string | null
+          campaign_resource_name: string | null
+          connection_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          issues: Json
+          last_error: string | null
+          launched_at: string | null
+          launched_by: string | null
+          name: string
+          spec: Json
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          campaign_id?: string | null
+          campaign_resource_name?: string | null
+          connection_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          issues?: Json
+          last_error?: string | null
+          launched_at?: string | null
+          launched_by?: string | null
+          name: string
+          spec: Json
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          campaign_id?: string | null
+          campaign_resource_name?: string | null
+          connection_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          issues?: Json
+          last_error?: string | null
+          launched_at?: string | null
+          launched_by?: string | null
+          name?: string
+          spec?: Json
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_campaign_drafts_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "google_ads_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_ads_campaign_drafts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_ads_change_log: {
+        Row: {
+          actor_user_id: string | null
+          connection_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          operation: string
+          request: Json | null
+          result: Json | null
+          source: string
+          status: string
+          summary: string
+          target: string | null
+          workspace_id: string
+        }
+        Insert: {
+          actor_user_id?: string | null
+          connection_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          operation: string
+          request?: Json | null
+          result?: Json | null
+          source?: string
+          status: string
+          summary: string
+          target?: string | null
+          workspace_id: string
+        }
+        Update: {
+          actor_user_id?: string | null
+          connection_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          operation?: string
+          request?: Json | null
+          result?: Json | null
+          source?: string
+          status?: string
+          summary?: string
+          target?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_change_log_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "google_ads_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_ads_change_log_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_ads_connections: {
+        Row: {
+          account_name: string | null
+          connected_by: string | null
+          created_at: string
+          currency_code: string | null
+          customer_id: string | null
+          google_email: string | null
+          id: string
+          is_test_account: boolean | null
+          last_error: string | null
+          login_customer_id: string | null
+          max_daily_budget: number | null
+          refresh_secret_id: string | null
+          scopes: string[]
+          status: string
+          time_zone: string | null
+          updated_at: string
+          website_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          account_name?: string | null
+          connected_by?: string | null
+          created_at?: string
+          currency_code?: string | null
+          customer_id?: string | null
+          google_email?: string | null
+          id?: string
+          is_test_account?: boolean | null
+          last_error?: string | null
+          login_customer_id?: string | null
+          max_daily_budget?: number | null
+          refresh_secret_id?: string | null
+          scopes?: string[]
+          status?: string
+          time_zone?: string | null
+          updated_at?: string
+          website_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          account_name?: string | null
+          connected_by?: string | null
+          created_at?: string
+          currency_code?: string | null
+          customer_id?: string | null
+          google_email?: string | null
+          id?: string
+          is_test_account?: boolean | null
+          last_error?: string | null
+          login_customer_id?: string | null
+          max_daily_budget?: number | null
+          refresh_secret_id?: string | null
+          scopes?: string[]
+          status?: string
+          time_zone?: string | null
+          updated_at?: string
+          website_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_connections_website_id_fkey"
+            columns: ["website_id"]
+            isOneToOne: false
+            referencedRelation: "user_websites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_ads_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       greek_registry_companies: {
         Row: {
           afm: string

@@ -114,6 +114,9 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
   { id: 'finance-trip-cards', breadcrumb: 'Finance → Expense Cards', route: `${FINANCE_BASE}?tab=${FINANCE_TAB.tripCards}`, aliases: ['Finance → Trip Cards'] },
   { id: 'marketing-email', breadcrumb: 'Marketing → Email', route: '/marketing/email' },
   { id: 'automations', breadcrumb: 'Marketing → Automations', route: '/automations' },
+  { id: 'google-ads-settings', breadcrumb: 'Google Ads → Settings', route: '/google-ads?tab=settings' },
+  { id: 'google-ads-drafts', breadcrumb: 'Google Ads → Drafts', route: '/google-ads?tab=drafts' },
+  { id: 'google-ads-overview', breadcrumb: 'Google Ads → Overview', route: '/google-ads?tab=overview' },
 
   // ── Operator surfaces (admin-only pages; the link still resolves, the page guards itself) ──
   {
