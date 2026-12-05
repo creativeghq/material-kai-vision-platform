@@ -19,7 +19,7 @@ import {
 
 interface PendingStatus { row: GoogleAdsCampaignRow; next: GoogleAdsEntityStatus }
 
-export const OverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
+export const GoogleAdsOverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
   const usable = isUsable(ctx.connection);
   const [windowDays, setWindowDays] = useState<WindowValue>('30');
   const days = Number(windowDays);

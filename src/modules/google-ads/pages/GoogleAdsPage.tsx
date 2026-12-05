@@ -14,7 +14,7 @@ import { AdsTab } from '../components/AdsTab';
 import { AuditTab } from '../components/AuditTab';
 import { DraftsTab } from '../components/DraftsTab';
 import { KeywordsTab } from '../components/KeywordsTab';
-import { OverviewTab } from '../components/OverviewTab';
+import { GoogleAdsOverviewTab } from '../components/OverviewTab';
 import { SearchTermsTab } from '../components/SearchTermsTab';
 import { SettingsTab } from '../components/SettingsTab';
 import { LoadError, LoadingBlock, type GoogleAdsTabContext, type GoogleAdsTabId } from '../components/shared';
@@ -121,7 +121,7 @@ export const GoogleAdsPage: React.FC = () => {
           </Card>
         ) : (
           <Tabs value={activeTab} onValueChange={goToTab} className="w-full">
-            <TabsContent value="overview" className="mt-0"><OverviewTab ctx={ctx} /></TabsContent>
+            <TabsContent value="overview" className="mt-0"><GoogleAdsOverviewTab ctx={ctx} /></TabsContent>
             <TabsContent value="drafts" className="mt-0"><DraftsTab ctx={ctx} /></TabsContent>
             <TabsContent value="search-terms" className="mt-0"><SearchTermsTab ctx={ctx} /></TabsContent>
             <TabsContent value="keywords" className="mt-0"><KeywordsTab ctx={ctx} /></TabsContent>

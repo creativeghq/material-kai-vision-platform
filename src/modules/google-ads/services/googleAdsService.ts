@@ -315,10 +315,6 @@ export const googleAdsService = {
       campaign_id: String(campaignId), daily_budget: dailyBudget,
     }),
 
-  updateCampaign: (ws: string, campaignId: string, patch: {
-    name?: string; target_cpa?: number; target_roas?: number; search_partners?: boolean; display?: boolean;
-  }) => call<{ ok: boolean; changed: string[] }>(ws, 'update_campaign', { campaign_id: String(campaignId), ...patch }),
-
   setAdStatus: (ws: string, adGroupId: string, adId: string, status: GoogleAdsEntityStatus) =>
     call<{ ok: boolean; status: string }>(ws, 'set_ad_status', { ad_group_id: String(adGroupId), ad_id: String(adId), status }),
 
@@ -329,9 +325,6 @@ export const googleAdsService = {
 
   addNegativeKeywords: (ws: string, campaignId: string, keywords: GoogleAdsKeywordSpec[]) =>
     call<{ ok: boolean; added: number }>(ws, 'add_negative_keywords', { campaign_id: String(campaignId), keywords }),
-
-  addKeywords: (ws: string, adGroupId: string, keywords: GoogleAdsKeywordSpec[]) =>
-    call<{ ok: boolean; added: number }>(ws, 'add_keywords', { ad_group_id: String(adGroupId), keywords }),
 
   createConversionAction: (ws: string, input: { name: string; category: GoogleAdsConversionCategory; default_value?: number }) =>
     call<GoogleAdsConversionActionCreated>(ws, 'create_conversion_action', input),
