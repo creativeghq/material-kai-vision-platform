@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Download, Loader2, RefreshCw, UserPlus, Users } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -61,6 +61,37 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
     }
     return [...byVat.values()].sort((a, b) => b.net - a.net);
   }, [docs]);
+
+  // AADE's issued-document feed carries the buyer's ΑΦΜ only, never a name; the registry has it.
+  const [registryNames, setRegistryNames] = useState<Record<string, string | 'unknown' | 'invalid'>>({});
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    let cancelled = false;
+    const todo = customerGaps.filter((g) => !g.name && /^\d{9}$/.test(g.vat) && !asked.current.has(g.vat));
+    void (async () => {
+      for (const g of todo) {
+        asked.current.add(g.vat);
+        const res = await lookupBusinessIdentity({ countryCode: 'EL', vatNumber: g.vat, workspaceId }).catch(() => null);
+        const v = res?.valid === true && res.legalName ? res.legalName : res?.valid === false ? 'invalid' : 'unknown';
+        if (cancelled) { asked.current.delete(g.vat); return; }
+        setRegistryNames((m) => ({ ...m, [g.vat]: v }));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [customerGaps, workspaceId]);
+
+  const gapName = (g: CustomerGap): React.ReactNode => {
+    if (g.name) return g.name;
+    const r = registryNames[g.vat];
+    if (r === undefined) return /^\d{9}$/.test(g.vat) ? <span className="text-muted-foreground">Looking up in AADE…</span> : '—';
+    if (r === 'invalid') return <span className="text-amber-800 dark:text-amber-300">ΑΦΜ not recognised by AADE</span>;
+    if (r === 'unknown') return <span className="text-muted-foreground">AADE registry did not answer</span>;
+    return r;
+  };
+  const knownName = (g: CustomerGap) => {
+    const r = registryNames[g.vat];
+    return g.name ?? (r && r !== 'invalid' && r !== 'unknown' ? r : null);
+  };
 
   const runImport = async () => {
     setBusy('import');
@@ -236,7 +267,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
             <TableHeader>
               <TableRow>
                 <TableHead>VAT Number</TableHead>
-                <TableHead>Name on AADE</TableHead>
+                <TableHead>Name (AADE Registry)</TableHead>
                 <TableHead className="text-right">Documents</TableHead>
                 <TableHead className="text-right">Net</TableHead>
                 <TableHead />
@@ -246,7 +277,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
               {customerGaps.map((g) => (
                 <TableRow key={g.vat}>
                   <TableCell className="tabular-nums">{g.vat}</TableCell>
-                  <TableCell className="font-sans">{g.name ?? '—'}</TableCell>
+                  <TableCell className="font-sans">{gapName(g)}</TableCell>
                   <TableCell className="text-right tabular-nums">{g.docs}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatMoney(g.net, 'EUR')}</TableCell>
                   <TableCell className="text-right">
@@ -284,7 +315,9 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
                     <span className="text-muted-foreground">{d.doc_type}</span> {d.doc_number ?? d.mark}
                   </TableCell>
                   <TableCell className="font-sans">
-                    {d.party_name ?? d.counterpart_name ?? (d.doc_type.startsWith('11.') ? 'Retail customer' : d.counterpart_vat ?? '—')}
+                    {d.party_name ?? d.counterpart_name
+                      ?? (d.counterpart_vat ? knownName({ vat: d.counterpart_vat, name: null, country: 'EL', docs: 0, net: 0 }) : null)
+                      ?? (d.doc_type.startsWith('11.') ? 'Retail customer' : d.counterpart_vat ?? '—')}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{formatMoney(sign * d.net, 'EUR')}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatMoney(sign * d.gross, 'EUR')}</TableCell>
@@ -300,7 +333,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
         open={addFor !== null}
         onOpenChange={(o) => { if (!o) setAddFor(null); }}
         relationship="client"
-        initialIdentity={addFor ? { vatNumber: addFor.vat, name: addFor.name ?? '', countryCode: addFor.country } : undefined}
+        initialIdentity={addFor ? { vatNumber: addFor.vat, name: knownName(addFor) ?? '', countryCode: addFor.country } : undefined}
       />
     </div>
   );
