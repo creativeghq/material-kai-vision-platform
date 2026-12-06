@@ -665,7 +665,7 @@ export class MaterialKaiAssistant extends HTMLElement {
     a.href = referralLink('/tools', this.referralCode);
     a.target = '_blank';
     a.rel = 'noopener';
-    a.textContent = 'MaterialKai';
+    a.textContent = 'MaterialsHub';
     p.append(document.createTextNode(this.copy.poweredBy), a);
     return p;
   }
