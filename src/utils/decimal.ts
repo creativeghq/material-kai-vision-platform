@@ -81,6 +81,7 @@ export interface FormatMoneyOptions {
   maxDecimals?: number;
   /** What `null`/`undefined` renders as. "—" by default; a listing might want "On request". */
   fallback?: string;
+  locale?: string;
 }
 
 /**
@@ -110,7 +111,7 @@ export function formatMoney(
   // caller asking for `decimals: 2, maxDecimals: 0` means "whole", not "crash".
   const max = Math.max(opts.maxDecimals ?? 2, min);
   try {
-    return new Intl.NumberFormat('en-IE', {
+    return new Intl.NumberFormat(opts.locale ?? 'en-IE', {
       style: 'currency',
       currency: currency || 'EUR',
       minimumFractionDigits: min,

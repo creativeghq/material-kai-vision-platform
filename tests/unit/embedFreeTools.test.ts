@@ -174,3 +174,35 @@ describe('a free-tools key reads none of the catalogue', () => {
     expect(auth).toMatch(/scopeValues: toolsKey \? \[\]/);
   });
 });
+
+describe('a pinned calculator is one the key can run, in a language the widget has words for', () => {
+  it('offers only free, catalogue-free, non-writing tools to pin', async () => {
+    const { ASSISTANT_TOOLS } = await import('../../src/components/core/Profile/embed/embedWidgets');
+    const free = toolsForKey(TOOLS_KEY).filter((t) => !t.writes).map((t) => t.name).sort();
+    expect(ASSISTANT_TOOLS.map((t) => t.name).sort()).toEqual(free);
+  });
+
+  it('labels in every language name only fields and values the schema can carry', async () => {
+    const { ASSISTANT_COPY, SHOWN_OPTIONAL_FIELDS } = await import('../../src/embed/assistantCopy');
+    const tools = blankComments(read('supabase/functions/_shared/tools/calculator-tools.ts'));
+    for (const copy of Object.values(ASSISTANT_COPY)) {
+      for (const name of Object.keys(copy.tools)) expect(PUBLIC_TOOLS.map((t) => t.name)).toContain(name);
+      for (const field of Object.keys(copy.fields)) expect(tools).toMatch(new RegExp(`\\b${field}: z`));
+      for (const [field, values] of Object.entries(copy.options)) {
+        const decl = tools.slice(tools.search(new RegExp(`\\b${field}: z`)));
+        const list = decl.slice(0, decl.indexOf(')'));
+        for (const v of Object.keys(values)) expect(list).toContain(`'${v}'`);
+      }
+    }
+    for (const [tool, fields] of Object.entries(SHOWN_OPTIONAL_FIELDS)) {
+      expect(PUBLIC_TOOLS.map((t) => t.name)).toContain(tool);
+      for (const field of Object.keys(fields)) expect(tools).toMatch(new RegExp(`\\b${field}: z`));
+    }
+  });
+
+  it('the widget pins by attribute and filters to what the key offered', () => {
+    const widget = blankComments(read('src/embed/materialkai-assistant.ts'));
+    expect(widget).toContain("getAttribute('tool')");
+    expect(widget).toMatch(/this\.tools = this\.tools\.filter\(\(t\) => t\.name === pinned\)/);
+  });
+});

@@ -71,7 +71,19 @@ export interface WidgetOptions {
   productIds?: string[];
   /** Product in Place: read the products of the shop the widget sits on instead of the catalogue. */
   fromStore?: boolean;
+  /** Calculators: show only this one, open on arrival. Empty offers every calculator the key allows. */
+  tool?: AssistantToolName | null;
+  /** Calculators: the widget's language. Unset follows the page's own `lang`. */
+  lang?: 'en' | 'el' | null;
 }
+
+/** The calculators a snippet can pin. Names are the embed-agent's; a guard test holds them equal. */
+export const ASSISTANT_TOOLS = [
+  { name: 'calculate_heat_pump_sizing', title: 'Heat Pump Sizer' },
+  { name: 'calculate_heating_cost_comparison', title: 'Heating Cost Comparison' },
+  { name: 'calculate_kitchen_cost', title: 'Kitchen Cost Calculator' },
+] as const;
+export type AssistantToolName = typeof ASSISTANT_TOOLS[number]['name'];
 
 /** The attributes the element reads; a required id nobody picked yet stays a visible placeholder. */
 export function widgetAttributes(apiKey: string, widget: EmbedWidgetId, opts: WidgetOptions = {}): Array<[string, string]> {
@@ -82,6 +94,8 @@ export function widgetAttributes(apiKey: string, widget: EmbedWidgetId, opts: Wi
   if (widget === 'configurator') attrs.push(['blueprint', opts.blueprintId || 'BLUEPRINT_ID']);
   if (widget === 'place' && opts.fromStore) attrs.push(['catalog', 'store']);
   else if (widget === 'place' && opts.productIds?.length) attrs.push(['product-ids', opts.productIds.join(',')]);
+  if (widget === 'assistant' && opts.tool) attrs.push(['tool', opts.tool]);
+  if (widget === 'assistant' && opts.lang) attrs.push(['lang', opts.lang]);
   return attrs;
 }
 

@@ -3,7 +3,7 @@ export function appOrigin(): string {
   const src = (document.currentScript as HTMLScriptElement | null)?.src
     ?? Array.from(document.querySelectorAll('script'))
       .map((s) => s.src)
-      .find((u) => u.includes('materialkai-product'));
+      .find((u) => u.includes('/embed/materialkai-'));
   try {
     if (src) return new URL(src).origin;
   } catch { /* fall through to the page's own origin */ }

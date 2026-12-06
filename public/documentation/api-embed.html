@@ -146,6 +146,17 @@
 
 &lt;materialkai-assistant api-key="mk_embed_…"&gt;&lt;/materialkai-assistant&gt;</code></pre>
 
+  <h3>One calculator, inside an article</h3>
+  <p>Add <code>tool</code> and the widget shows that one calculator with its form already open, with no row of buttons: the shape for a blog post or a product page that is about one question. Add <code>lang="el"</code> for Greek labels, numbers and results; without it the widget follows the page's own <code>lang</code>. A page that only needs the calculators can load <code>materialkai-tools.js</code>, which is about 10&nbsp;kB instead of the full bundle.</p>
+  <pre><code>&lt;script src="https://app.materialshub.gr/embed/materialkai-tools.js" defer&gt;&lt;/script&gt;
+
+&lt;materialkai-assistant
+  api-key="mk_embed_…"
+  tool="calculate_heat_pump_sizing"
+  lang="el"&gt;
+&lt;/materialkai-assistant&gt;</code></pre>
+  <p>The values for <code>tool</code> are <code>calculate_heat_pump_sizing</code>, <code>calculate_heating_cost_comparison</code> and <code>calculate_kitchen_cost</code>. The Add widget flow writes this snippet for you: pick the calculator and the language on its last step.</p>
+
   <div class="callout"><p><strong>It opens as buttons, not a chat box — and that is deliberate.</strong> Most visitors don't know what to type at a blinking cursor, and every keystroke at one would bill you for a model turn. Pressing a button runs a single calculation directly: <strong>no AI, no tokens, nothing to pay</strong>. A visitor's first useful answer costs you nothing.</p></div>
 
   <div class="table-wrap"><table>

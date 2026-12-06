@@ -2,6 +2,7 @@
 import { formatMoney } from '@/utils/decimal';
 import { referralLink } from './appOrigin';
 import { brandStyle, loadBrandFonts } from './theme';
+import { ASSISTANT_COPY, SHOWN_OPTIONAL_FIELDS, resolveAssistantLang, type AssistantCopy } from './assistantCopy';
 
 const DEFAULT_API_BASE = 'https://bgbavxtjlbvgplozizxu.supabase.co';
 
@@ -53,6 +54,7 @@ export class MaterialKaiAssistant extends HTMLElement {
    */
   private referralCode: string | null = null;
   private failure = '';
+  private lastArgs: Record<string, unknown> = {};
   private started = false;
   private disposed = false;
   private observer: IntersectionObserver | null = null;
@@ -87,6 +89,26 @@ export class MaterialKaiAssistant extends HTMLElement {
     return this.getAttribute('api-key') || '';
   }
 
+  private get copy(): AssistantCopy {
+    return ASSISTANT_COPY[resolveAssistantLang(this)];
+  }
+
+  private get pinnedTool(): string | null {
+    return this.getAttribute('tool')?.trim() || null;
+  }
+
+  private money(value: number, currency = 'EUR'): string {
+    return formatMoney(value, currency, { locale: this.copy.locale });
+  }
+
+  private num(value: unknown): string {
+    return new Intl.NumberFormat(this.copy.locale, { maximumFractionDigits: 2 }).format(Number(value ?? 0));
+  }
+
+  private toolLabel(t: PublicToolInfo): string {
+    return this.copy.tools[t.name] ?? t.label;
+  }
+
   private url(action: string): string {
     return `${this.apiBase}/functions/v1/embed-agent?action=${action}&key=${encodeURIComponent(this.apiKey)}`;
   }
@@ -94,13 +116,13 @@ export class MaterialKaiAssistant extends HTMLElement {
   private async start() {
     if (this.started || this.disposed) return;
     this.started = true;
-    if (!this.apiKey) { this.failure = 'This assistant is missing its embed key.'; this.render(); return; }
+    if (!this.apiKey) { this.failure = this.copy.missingKey; this.render(); return; }
     try {
       const res = await fetch(this.url('capabilities'));
       if (!res.ok) {
-        this.failure = res.status === 403 ? 'This website is not allowed to use this embed key.'
-          : res.status === 401 ? 'This embed key is not valid.'
-            : 'The assistant is not available right now.';
+        this.failure = res.status === 403 ? this.copy.originRefused
+          : res.status === 401 ? this.copy.invalidKey
+            : this.copy.unavailable;
         this.render();
         return;
       }
@@ -110,14 +132,20 @@ export class MaterialKaiAssistant extends HTMLElement {
       // after a result, where asking for it makes sense.
       this.tools = (body?.tools ?? []).filter((t: PublicToolInfo) => !t.writes);
       this.referralCode = typeof body?.referral_code === 'string' ? body.referral_code : null;
+      const pinned = this.pinnedTool;
+      if (pinned) {
+        this.tools = this.tools.filter((t) => t.name === pinned);
+        if (this.tools.length === 0) this.failure = this.copy.toolUnavailable;
+        else this.active = pinned;
+      }
     } catch {
-      this.failure = 'Could not reach the assistant.';
+      this.failure = this.copy.unreachable;
     }
     this.render();
   }
 
   private async run(name: string, args: Record<string, unknown>) {
-    this.busy = true; this.failure = ''; this.render();
+    this.busy = true; this.failure = ''; this.lastArgs = args; this.render();
     try {
       const res = await fetch(this.url('run'), {
         method: 'POST',
@@ -130,7 +158,7 @@ export class MaterialKaiAssistant extends HTMLElement {
       // A new result invalidates the previous explanation — it described the old one.
       this.ask = { asking: false, answer: null, pending: false };
     } catch {
-      this.failure = 'That did not work. Please try again.';
+      this.failure = this.copy.runFailed;
       this.result = null;
     } finally {
       this.busy = false;
@@ -151,7 +179,7 @@ export class MaterialKaiAssistant extends HTMLElement {
       const price = (product.price ?? product.net_price) as number | null;
       h.textContent = price == null
         ? String(product.name ?? 'Match found')
-        : formatMoney(Number(price), String(product.currency ?? 'EUR'));
+        : this.money(Number(price), String(product.currency ?? 'EUR'));
       const s = document.createElement('div');
       s.className = 'sub';
       s.textContent = `We have exactly that — ${String(product.name ?? '')}`;
@@ -186,17 +214,32 @@ export class MaterialKaiAssistant extends HTMLElement {
     const box = document.createElement('div');
     box.className = 'result';
     const currency = String(r.currency ?? 'EUR');
+    const range = r.indicative_range as Record<string, unknown> | null | undefined;
+    if (range && Number(range.high) > 0) {
+      const whole = (v: unknown) => formatMoney(Number(v), currency, { locale: this.copy.locale, decimals: 0, maxDecimals: 0 });
+      const h = document.createElement('div');
+      h.className = 'headline';
+      h.textContent = `${whole(range.low)} – ${whole(range.high)}`;
+      const s = document.createElement('div');
+      s.className = 'sub';
+      s.textContent = this.copy.kitchen.range(whole(range.per_metre_low), whole(range.per_metre_high), range.vat_included === true);
+      box.append(h, s);
+      return box;
+    }
 
     const h = document.createElement('div');
     h.className = 'headline';
-    h.textContent = formatMoney(Number(r.subtotal ?? 0), currency);
+    h.textContent = this.money(Number(r.subtotal ?? 0), currency);
     const s = document.createElement('div');
     s.className = 'sub';
     const dims = (r.dimensions ?? []) as Array<Record<string, unknown>>;
-    s.textContent = dims.map((d) => `${d.label}: ${d.value}${d.unit ? ` ${d.unit}` : ''}`).join(' · ') || 'Estimated total';
+    const kitchen = this.copy.kitchen;
+    s.textContent = kitchen.note
+      ? `${kitchen.estimated}. ${kitchen.note}`
+      : dims.map((d) => `${d.label}: ${d.value}${d.unit ? ` ${d.unit}` : ''}`).join(' · ') || kitchen.estimated;
     box.append(h, s);
 
-    const sections = (r.sections ?? []) as Array<Record<string, unknown>>;
+    const sections = (kitchen.note ? [] : (r.sections ?? [])) as Array<Record<string, unknown>>;
     if (sections.length) {
       const ul = document.createElement('ul');
       ul.className = 'rows';
@@ -206,7 +249,7 @@ export class MaterialKaiAssistant extends HTMLElement {
         l.textContent = String(sec.section ?? '');
         const n = document.createElement('span');
         n.className = 'n';
-        n.textContent = formatMoney(Number(sec.total ?? 0), currency);
+        n.textContent = this.money(Number(sec.total ?? 0), currency);
         li.append(l, n);
         ul.appendChild(li);
       }
@@ -224,20 +267,22 @@ export class MaterialKaiAssistant extends HTMLElement {
     h.className = 'headline';
     // The RANGE is the answer, not the raw load: nobody buys a 7.3 kW heat pump.
     h.textContent = range.minKW != null
-      ? `${range.minKW}–${range.maxKW} kW`
-      : `${Number(r.totalDesignKW ?? 0)} kW`;
+      ? `${this.num(range.minKW)}–${this.num(range.maxKW)} kW`
+      : `${this.num(r.totalDesignKW)} kW`;
     const sub = document.createElement('div');
     sub.className = 'sub';
-    sub.textContent = `Design load ${Number(r.totalDesignKW ?? 0)} kW · flow temperature ${Number(r.flowTempC ?? 0)}°C`;
+    const hp = this.copy.heatPump;
+    sub.textContent = hp.designLoad(this.num(r.totalDesignKW), this.num(r.flowTempC));
     box.append(h, sub);
 
     const ul = document.createElement('ul');
     ul.className = 'rows';
     for (const [label, value] of [
-      ['Space heating', `${Number(r.spaceHeatingKW ?? 0)} kW`],
-      ['Hot water', `${Number(r.dhwKW ?? 0)} kW`],
-      ['Specific load', `${Number(r.effectiveWattsPerM2 ?? 0)} W/m²`],
+      [hp.spaceHeating, `${this.num(r.spaceHeatingKW)} kW`],
+      [hp.hotWater, Number(r.dhwKW ?? 0) > 0 ? `${this.num(r.dhwKW)} kW` : ''],
+      [hp.specificLoad, `${this.num(r.effectiveWattsPerM2)} W/m²`],
     ] as Array<[string, string]>) {
+      if (!value) continue;
       const li = document.createElement('li');
       const l = document.createElement('span');
       l.textContent = label;
@@ -251,10 +296,14 @@ export class MaterialKaiAssistant extends HTMLElement {
 
     // The caveat travels with the number. A sizing figure shown without what it assumed is the
     // kind of confident answer that gets somebody the wrong unit.
-    if (typeof r.emitterNote === 'string' && r.emitterNote) {
+    const emitterNote = hp.emitterNotes
+      ? hp.emitterNotes[String(this.lastArgs.emitter ?? '')]
+      : (typeof r.emitterNote === 'string' ? r.emitterNote : '');
+    for (const text of [emitterNote, hp.estimateNote]) {
+      if (!text) continue;
       const note = document.createElement('div');
       note.className = 'sub';
-      note.textContent = r.emitterNote;
+      note.textContent = text;
       box.appendChild(note);
     }
     return box;
@@ -269,13 +318,15 @@ export class MaterialKaiAssistant extends HTMLElement {
     const h = document.createElement('div');
     h.className = 'headline';
     h.textContent = cheapest.annualCostEur != null
-      ? formatMoney(Number(cheapest.annualCostEur), 'EUR')
+      ? this.money(Number(cheapest.annualCostEur))
       : '—';
+    const hc = this.copy.heatingCost;
+    const methodLabel = (m: Record<string, unknown>) => hc.methods?.[String(m.key ?? '')] ?? String(m.label ?? '');
     const sub = document.createElement('div');
     sub.className = 'sub';
     sub.textContent = cheapest.label
-      ? `${String(cheapest.label)} is cheapest per year`
-      : 'Annual running cost';
+      ? hc.cheapest(methodLabel(cheapest))
+      : hc.annual;
     box.append(h, sub);
 
     if (methods.length) {
@@ -286,15 +337,19 @@ export class MaterialKaiAssistant extends HTMLElement {
         const li = document.createElement('li');
         const l = document.createElement('span');
         const pct = Number(m.pctVsCheapest ?? 0);
-        l.textContent = pct > 0 ? `${String(m.label)} (+${pct}%)` : String(m.label);
+        l.textContent = pct > 0 ? `${methodLabel(m)} (+${pct}%)` : methodLabel(m);
         const n = document.createElement('span');
         n.className = 'n';
-        n.textContent = formatMoney(Number(m.annualCostEur ?? 0), 'EUR');
+        n.textContent = this.money(Number(m.annualCostEur ?? 0));
         li.append(l, n);
         ul.appendChild(li);
       }
       box.appendChild(ul);
     }
+    const note = document.createElement('div');
+    note.className = 'sub';
+    note.textContent = hc.note;
+    box.appendChild(note);
     return box;
   }
 
@@ -367,7 +422,7 @@ export class MaterialKaiAssistant extends HTMLElement {
     if (shown === 0) {
       const p = document.createElement('p');
       p.className = 'sub';
-      p.textContent = 'Nothing came back for that.';
+      p.textContent = this.copy.nothingBack;
       box.appendChild(p);
       return box;
     }
@@ -397,7 +452,7 @@ export class MaterialKaiAssistant extends HTMLElement {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'act';
-      b.textContent = 'Ask about this';
+      b.textContent = this.copy.askAbout;
       b.addEventListener('click', () => { this.ask.asking = true; this.render(); });
       host.appendChild(b);
       return;
@@ -407,12 +462,12 @@ export class MaterialKaiAssistant extends HTMLElement {
     wrap.className = 'form';
     const input = document.createElement('input');
     input.type = 'text';
-    input.placeholder = 'e.g. would this suit a small bathroom?';
+    input.placeholder = this.copy.askPlaceholder;
     input.maxLength = 500;
     const go = document.createElement('button');
     go.className = 'go';
     go.type = 'button';
-    go.textContent = this.ask.pending ? 'Thinking…' : 'Ask';
+    go.textContent = this.ask.pending ? this.copy.thinking : this.copy.ask;
     go.disabled = this.ask.pending;
     const submit = () => {
       const q = input.value.trim();
@@ -471,7 +526,9 @@ export class MaterialKaiAssistant extends HTMLElement {
   private renderInput(host: HTMLElement) {
     if (!this.active) return;
     const tool = this.tools.find((t) => t.name === this.active);
-    const fields = (tool?.fields ?? []).filter((f) => f.required);
+    const optional = SHOWN_OPTIONAL_FIELDS[this.active] ?? {};
+    const fields = (tool?.fields ?? []).filter((f) => f.required || f.name in optional);
+    const copy = this.copy;
 
     const form = document.createElement('div');
     form.className = 'form';
@@ -482,7 +539,8 @@ export class MaterialKaiAssistant extends HTMLElement {
       l.className = 'f';
       const span = document.createElement('span');
       // The schema's own description, trimmed to something a label can hold.
-      span.textContent = f.description ? f.description.split(/[.;]/)[0].slice(0, 90) : f.name.replace(/_/g, ' ');
+      span.textContent = copy.fields[f.name]
+        ?? (f.description ? f.description.split(/[.;]/)[0].slice(0, 90) : f.name.replace(/_/g, ' '));
 
       let input: HTMLInputElement | HTMLSelectElement;
       if (f.type === 'enum' && f.options?.length) {
@@ -490,17 +548,23 @@ export class MaterialKaiAssistant extends HTMLElement {
         for (const opt of f.options) {
           const o = document.createElement('option');
           o.value = opt;
-          o.textContent = opt.replace(/_/g, ' ');
+          o.textContent = copy.options[f.name]?.[opt] ?? opt.replace(/_/g, ' ');
           sel.appendChild(o);
         }
+        const preset = this.lastArgs[f.name] ?? optional[f.name];
+        const initial = typeof preset === 'string' && f.options.includes(preset) ? preset : f.options[0];
+        sel.value = initial;
         // Pre-seed: a select shows its first option, so the value must match from the start or a
         // visitor who does not touch it submits nothing.
-        values[f.name] = f.options[0];
+        values[f.name] = initial;
         sel.addEventListener('change', () => { values[f.name] = sel.value; });
         input = sel;
       } else {
         const i = document.createElement('input');
         i.type = f.type === 'number' ? 'number' : 'text';
+        if (f.type === 'number') { i.min = '0'; i.step = 'any'; i.inputMode = 'decimal'; }
+        const prior = this.lastArgs[f.name];
+        if (prior !== undefined) { i.value = String(prior); values[f.name] = i.value; }
         i.addEventListener('input', () => { values[f.name] = i.value; });
         input = i;
       }
@@ -511,7 +575,7 @@ export class MaterialKaiAssistant extends HTMLElement {
     const go = document.createElement('button');
     go.className = 'go';
     go.type = 'button';
-    go.textContent = this.busy ? 'Working…' : 'Go';
+    go.textContent = this.busy ? copy.working : copy.go;
     go.disabled = this.busy;
     go.addEventListener('click', () => {
       const active = this.active!;
@@ -536,7 +600,8 @@ export class MaterialKaiAssistant extends HTMLElement {
     card.className = 'card';
 
     const h = document.createElement('h3');
-    h.textContent = 'What can we help you find?';
+    const pinned = this.pinnedTool ? this.tools.find((t) => t.name === this.pinnedTool) : undefined;
+    h.textContent = pinned ? this.toolLabel(pinned) : this.copy.title;
     card.appendChild(h);
 
     if (this.failure) {
@@ -551,7 +616,7 @@ export class MaterialKaiAssistant extends HTMLElement {
     if (this.tools.length === 0) {
       const p = document.createElement('p');
       p.className = 'hint';
-      p.textContent = 'Loading…';
+      p.textContent = this.copy.loading;
       card.appendChild(p);
       this.root.replaceChildren(style, card);
       return;
@@ -559,21 +624,22 @@ export class MaterialKaiAssistant extends HTMLElement {
 
     const actions = document.createElement('div');
     actions.className = 'actions';
-    for (const t of this.tools) {
+    for (const t of pinned ? [] : this.tools) {
       const b = document.createElement('button');
       b.className = 'act';
       b.type = 'button';
       b.setAttribute('aria-pressed', String(this.active === t.name));
-      b.textContent = t.label;
+      b.textContent = this.toolLabel(t);
       b.disabled = this.busy;
       b.addEventListener('click', () => {
         this.active = this.active === t.name ? null : t.name;
         this.result = null;
+        this.lastArgs = {};
         this.render();
       });
       actions.appendChild(b);
     }
-    card.appendChild(actions);
+    if (!pinned) card.appendChild(actions);
 
     this.renderInput(card);
 
@@ -600,7 +666,7 @@ export class MaterialKaiAssistant extends HTMLElement {
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = 'MaterialKai';
-    p.append(document.createTextNode('Powered by '), a);
+    p.append(document.createTextNode(this.copy.poweredBy), a);
     return p;
   }
 }

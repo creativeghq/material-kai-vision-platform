@@ -2,7 +2,9 @@
 import path from 'path';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const TOOLS_ONLY = mode === 'tools';
+  return {
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
     // One three.js instance, same reason as the app config.
@@ -21,10 +23,10 @@ export default defineConfig({
     // ship without transpile damage.
     target: 'es2020',
     lib: {
-      entry: path.resolve(__dirname, 'src/embed/materialkai-product.ts'),
-      name: 'MaterialKaiEmbed',
+      entry: path.resolve(__dirname, TOOLS_ONLY ? 'src/embed/materialkai-assistant.ts' : 'src/embed/materialkai-product.ts'),
+      name: TOOLS_ONLY ? 'MaterialKaiTools' : 'MaterialKaiEmbed',
       formats: ['iife'],
-      fileName: () => 'materialkai-product.js',
+      fileName: () => (TOOLS_ONLY ? 'materialkai-tools.js' : 'materialkai-product.js'),
     },
     // three.js is BUNDLED, not external. There is no CDN import map on a merchant's page and no
     // guarantee they have three at all — a self-contained file is the entire point.
@@ -37,4 +39,5 @@ export default defineConfig({
     // ignore build warnings, which is worse than the size.
     chunkSizeWarningLimit: 1200,
   },
+};
 });

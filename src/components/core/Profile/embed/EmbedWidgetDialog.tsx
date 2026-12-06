@@ -12,6 +12,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { Switch } from '@/components/core/ui/switch';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/core/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/core/ui/dialog';
@@ -29,7 +30,7 @@ import { blueprintsService } from '@/services/blueprintsService';
 import { WastageRatesCard } from '@/components/features/visualizer/WastageRatesCard';
 import { formatMoney } from '@/utils/decimal';
 import {
-  EMBED_WIDGETS, widgetDef, widgetsForKey, widgetReadiness, widgetSnippet, keyKindForWidget,
+  ASSISTANT_TOOLS, EMBED_WIDGETS, widgetDef, widgetsForKey, widgetReadiness, widgetSnippet, keyKindForWidget,
   type EmbedWidgetId, type WidgetOptions,
 } from './embedWidgets';
 import { EmbedWidgetPreview } from './EmbedWidgetPreview';
@@ -689,6 +690,37 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
     const previewAllowed = originListAllows(key.allowed_origins, appOrigin);
     return (
       <div className="space-y-4">
+        {widget === 'assistant' && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Calculator</Label>
+              <Select
+                value={options.tool ?? 'all'}
+                onValueChange={(v) => setOptions((o) => ({ ...o, tool: v === 'all' ? null : (v as typeof ASSISTANT_TOOLS[number]['name']) }))}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Calculators</SelectItem>
+                  {ASSISTANT_TOOLS.map((t) => <SelectItem key={t.name} value={t.name}>{t.title}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Language</Label>
+              <Select
+                value={options.lang ?? 'page'}
+                onValueChange={(v) => setOptions((o) => ({ ...o, lang: v === 'page' ? null : (v as 'en' | 'el') }))}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="page">Same as the Page</SelectItem>
+                  <SelectItem value="en">English</SelectItem>
+                  <SelectItem value="el">Greek</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )}
         <div className="space-y-2">
           <Label>Preview</Label>
           {previewAllowed ? (

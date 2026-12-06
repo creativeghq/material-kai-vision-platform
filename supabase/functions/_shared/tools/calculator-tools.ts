@@ -188,7 +188,7 @@ export const createKitchenCostTool = (supabase: any, onChunk: ChunkSink) => {
     }) => {
       const { data: bp } = await supabase
         .from('blueprints')
-        .select('id, title, source_currency, dimensions_schema')
+        .select('id, title, source_currency, dimensions_schema, indicative_rate')
         .eq('project_type', KITCHEN_PROJECT_TYPE)
         .eq('is_platform_starter', true)
         .eq('status', 'active')
@@ -269,8 +269,21 @@ export const createKitchenCostTool = (supabase: any, onChunk: ChunkSink) => {
       };
       if (services) assumptions.push(`Electrical and plumbing points are counted from an automatic layout of the ${run} m run${services.priced ? '' : ' and are NOT in the price'}; the real ones come from the kitchen drawing.`);
 
+      const rate = bp.indicative_rate as { low: number; high: number; vat_included?: boolean } | null;
+      const indicative_range = rate && run > 0
+        ? {
+          low: Math.round(run * rate.low),
+          high: Math.round(run * rate.high),
+          per_metre_low: rate.low,
+          per_metre_high: rate.high,
+          vat_included: rate.vat_included === true,
+          basis: 'Published indicative range for a whole fitted kitchen per running metre. Quote this range to a member of the public; `subtotal` prices only the lines of the starter list.',
+        }
+        : null;
+
       const result = {
         currency,
+        indicative_range,
         services,
         dimensions: schema.map((d) => ({ label: d.label ?? d.key, value: dims[d.key], unit: d.unit ?? null })),
         subtotal: computed.subtotal,
