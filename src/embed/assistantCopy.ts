@@ -65,7 +65,7 @@ const EN: AssistantCopy = {
   nothingBack: 'Nothing came back for that.',
   tools: {},
   fields: {
-    climate_zone: 'Climate zone',
+    climate_zone: 'Climate Zone',
     run_length_m: 'Running metres of cabinets, every wall and the island',
   },
   options: {
@@ -77,9 +77,9 @@ const EN: AssistantCopy = {
     },
     emitter: {
       underfloor: 'Underfloor heating (35 °C)',
-      fan_coil: 'Fan coils (45 °C)',
-      low_temp_radiator: 'Low-temperature radiators (50 °C)',
-      high_temp_radiator: 'Existing radiators (60 °C)',
+      fan_coil: 'Fan Coils (45 °C)',
+      low_temp_radiator: 'Low-Temperature Radiators (50 °C)',
+      high_temp_radiator: 'Existing Radiators (60 °C)',
     },
     climate_zone: {
       A: 'A — South / islands (warmest)',
@@ -152,7 +152,7 @@ const EL: AssistantCopy = {
     },
     emitter: {
       underfloor: 'Ενδοδαπέδια θέρμανση (35 °C)',
-      fan_coil: 'Fan coil (45 °C)',
+      fan_coil: 'Fan Coil (45 °C)',
       low_temp_radiator: 'Σώματα χαμηλής θερμοκρασίας (50 °C)',
       high_temp_radiator: 'Υπάρχοντα σώματα καλοριφέρ (60 °C)',
     },
