@@ -8,6 +8,7 @@ import { AddPartyModal } from '@/modules/crm/components/AddPartyModal';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
 import { lookupBusinessIdentity } from '@/services/identity/registry';
+import { aadeService } from '@/modules/myaade';
 import { companiesAPI, type CreatePartyError } from '@/services/crm.service';
 import { companyIdentityPayload, emptyCompanyIdentity } from '@/components/business/crm/companyIdentity';
 import {
@@ -62,34 +63,35 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
     return [...byVat.values()].sort((a, b) => b.net - a.net);
   }, [docs]);
 
-  const [registryNames, setRegistryNames] = useState<Record<string, string | 'unknown' | 'invalid'>>({});
+  const [registry, setRegistry] = useState<Record<string, { name: string } | { failed: string }>>({});
   const asked = useRef(new Set<string>());
   useEffect(() => {
-    let cancelled = false;
-    const todo = customerGaps.filter((g) => !g.name && /^\d{9}$/.test(g.vat) && !asked.current.has(g.vat));
-    void (async () => {
-      for (const g of todo) {
-        asked.current.add(g.vat);
-        const res = await lookupBusinessIdentity({ countryCode: 'EL', vatNumber: g.vat, workspaceId }).catch(() => null);
-        const v = res?.valid === true && res.legalName ? res.legalName : res?.valid === false ? 'invalid' : 'unknown';
-        if (cancelled) { asked.current.delete(g.vat); return; }
-        setRegistryNames((m) => ({ ...m, [g.vat]: v }));
+    const queue = customerGaps.filter((g) => !g.name && /^\d{9}$/.test(g.vat) && !asked.current.has(g.vat));
+    queue.forEach((g) => asked.current.add(g.vat));
+    const worker = async () => {
+      for (let g = queue.shift(); g; g = queue.shift()) {
+        const vat = g.vat;
+        const res = await aadeService.lookup({ afm: vat, workspaceId, reason: 'invoice_counterparty' })
+          .catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
+        const v = 'ok' in res && res.ok && res.basic_rec.onomasia
+          ? { name: res.basic_rec.onomasia }
+          : { failed: ('message' in res && res.message) || ('error' in res && res.error) || 'No name returned' };
+        setRegistry((m) => ({ ...m, [vat]: v }));
       }
-    })();
-    return () => { cancelled = true; };
+    };
+    void Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
   }, [customerGaps, workspaceId]);
 
   const gapName = (g: CustomerGap): React.ReactNode => {
     if (g.name) return g.name;
-    const r = registryNames[g.vat];
-    if (r === undefined) return /^\d{9}$/.test(g.vat) ? <span className="text-muted-foreground">Looking up in AADE…</span> : '—';
-    if (r === 'invalid') return <span className="text-amber-800 dark:text-amber-300">ΑΦΜ not recognised by AADE</span>;
-    if (r === 'unknown') return <span className="text-muted-foreground">AADE registry did not answer</span>;
-    return r;
+    const r = registry[g.vat];
+    if (!r) return /^\d{9}$/.test(g.vat) ? <span className="text-muted-foreground">Looking up in AADE…</span> : '—';
+    if ('failed' in r) return <span className="text-amber-800 dark:text-amber-300">AADE: {r.failed}</span>;
+    return r.name;
   };
   const knownName = (g: CustomerGap) => {
-    const r = registryNames[g.vat];
-    return g.name ?? (r && r !== 'invalid' && r !== 'unknown' ? r : null);
+    const r = registry[g.vat];
+    return g.name ?? (r && 'name' in r ? r.name : null);
   };
 
   const runImport = async () => {
