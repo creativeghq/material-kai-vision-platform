@@ -67,7 +67,6 @@ export const AgentLessonsPanel: React.FC<{ days: number }> = ({ days }) => {
 
   const load = useCallback(async () => {
     setLoading(true);
-    // Operator-gated inside the function (is_platform_admin).
     const { data: row, error: rpcError } = await supabase.rpc('agent_lessons_overview', { p_days: days });
     setError(rpcError ? (rpcError.message || 'Could not load the lessons overview.') : null);
     setData(rpcError ? null : (row as unknown as Overview));

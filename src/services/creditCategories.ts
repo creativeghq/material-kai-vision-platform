@@ -106,6 +106,6 @@ export function creditOperationCategory(op: string | null | undefined): CreditSp
     'diagnostic_testing') || startsWith('operator_')) return 'Account Adjustments';
 
   if (is('agent_chat', 'kai_task_agent', 'dashboard_insights', 'search_prompt_enhancement')
-    || startsWith('agent_memory') || key.endsWith('_analysis')) return 'AI Assistant';
+    || startsWith('agent_memory') || startsWith('agent_lesson') || key.endsWith('_analysis')) return 'AI Assistant';
   return 'Other';
 }

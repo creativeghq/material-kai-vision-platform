@@ -95,7 +95,6 @@ export const AgentLessonsTab: React.FC = () => {
       .order('created_at', { ascending: false });
     setError(readErr ? readErr.message : null);
     setLessons((data ?? []) as Lesson[]);
-    // A failed read leaves the column at "—", which claims nothing.
     const { data: eff } = await supabase.rpc('agent_lesson_effectiveness', { p_workspace_id: activeWorkspaceId });
     setEffects(Object.fromEntries(((eff ?? []) as Effect[]).map((e) => [e.lesson_id, e])));
   }, [activeWorkspaceId, showRetired]);
