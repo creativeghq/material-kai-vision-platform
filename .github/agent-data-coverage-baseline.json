@@ -3,6 +3,7 @@
   "generated_at": "2026-11-30T18:07:19.367Z",
   "exposed": [
     "acknowledge_ingestion_corrections",
+    "add_agent_lesson",
     "add_configuration_to_quote",
     "apply_assessment_action",
     "apply_quote_road_freight",
@@ -138,6 +139,7 @@
     "resolve_product_spec",
     "resolve_purchase_prices",
     "resolve_sourcing_options",
+    "retire_agent_lesson",
     "search_orders",
     "search_products_by_colour_hex",
     "search_products_by_specs",

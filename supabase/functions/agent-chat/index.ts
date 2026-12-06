@@ -1092,6 +1092,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Cross-entity record lookup — "find Tsatsos", "open the Botguard company". Before this the
       // agent had 171 tools and none of them answered "find the record called X".
       'find_records',
+      'my_agent_lessons',
       'discover_platform_api', 'call_platform_api',
       'discover_platform_data', 'call_platform_rpc',
       // Docs module — internal workspace docs FTS. Currently a free tool for all workspaces
@@ -1301,6 +1302,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'web_search', 'web_fetch', 'web_research_validate',
       // Core record search (see Pepper's note): every specialist the router can pick gets it.
       'find_records',
+      'my_agent_lessons',
       // The platform's own API, for work no dedicated tool covers. Every specialist the router
       // can pick gets it, for the same reason they all get find_records: which capability is
       // missing is not predictable per agent, and an agent that can only apologise for a gap
@@ -1348,6 +1350,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'web_search', 'web_fetch', 'web_research_validate',
       // Core record search (see Pepper's note): every specialist the router can pick gets it.
       'find_records',
+      'my_agent_lessons',
       // The platform's own API, for work no dedicated tool covers. Every specialist the router
       // can pick gets it, for the same reason they all get find_records: which capability is
       // missing is not predictable per agent, and an agent that can only apologise for a gap
@@ -1400,6 +1403,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // each need an id, answered "no record named Tsatsos exists" for a person KAI finds in three
       // places (golden case records.find, 2026-09-05). A confident wrong answer from a missing binding.
       'find_records',
+      'my_agent_lessons',
       // The platform's own API, for work no dedicated tool covers. Every specialist the router
       // can pick gets it, for the same reason they all get find_records: which capability is
       // missing is not predictable per agent, and an agent that can only apologise for a gap
@@ -1443,6 +1447,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'seo_serp_content_analysis',
       // Core record search (see Pepper's note): every specialist the router can pick gets it.
       'find_records',
+      'my_agent_lessons',
       // The platform's own API, for work no dedicated tool covers. Every specialist the router
       // can pick gets it, for the same reason they all get find_records: which capability is
       // missing is not predictable per agent, and an agent that can only apologise for a gap
@@ -1480,6 +1485,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'web_search', 'web_fetch', 'web_research_validate',
       // Trinity quotes and invoices, so it must be able to FIND one by number or customer name.
       'find_records',
+      'my_agent_lessons',
       'manage_custom_fields',
       'discover_platform_api', 'call_platform_api',
       'discover_platform_data', 'call_platform_rpc',
@@ -1538,6 +1544,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'web_search', 'web_fetch', 'web_research_validate',
       // Core record search (see Pepper's note): every specialist the router can pick gets it.
       'find_records',
+      'my_agent_lessons',
       // The platform's own API, for work no dedicated tool covers. Every specialist the router
       // can pick gets it, for the same reason they all get find_records: which capability is
       // missing is not predictable per agent, and an agent that can only apologise for a gap
@@ -1730,6 +1737,9 @@ async function executeAgent(
   requestedAgentId?: string;
   /** Names of the tools actually bound for this turn — surfaced for the debug panel. */
   boundTools?: string[];
+  /** How many learned lessons reached this turn's prompt (#640). */
+  lessonsInjected?: number;
+  lessonIds?: string[];
 }> {
   // Orchestrator: JARVIS routes this turn to the best specialist (or the generalist).
   // Runs before config lookup so the rest of the turn executes AS the chosen agent.
@@ -2143,7 +2153,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
 
   // Situational context and long-term memory are independent lookups, fetched concurrently.
   const clock = resolveTurnClock(clientTimezone);
-  const [userContextRead, memoryRead] = await Promise.allSettled([
+  const [userContextRead, memoryRead, lessonsRead] = await Promise.allSettled([
     !forCustomer && workspaceId
       ? loadAgentUserContext(supabase, userId, workspaceId, clock, conversation_id ?? null)
       : Promise.resolve(null),
@@ -2152,6 +2162,13 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
       limit: 10,
       conversationId: conversation_id ?? null,
     }),
+    // #640: what THIS agent has learned in THIS workspace. A customer turn carries only what
+    // people's rewrites of its customer replies taught it, never the internal lessons.
+    workspaceId
+      ? import('../_shared/agent-lessons.ts').then((m) => m.loadActiveLessons(
+          supabase, workspaceId, forCustomer ? m.INBOX_REPLY_AGENT : agentId, forCustomer ? null : userInput)
+          .then((lessons) => ({ lessons, block: m.formatLessonsForContext(lessons) })))
+      : Promise.resolve({ lessons: [], block: '' }),
   ]);
   if (!forCustomer && workspaceId) {
     if (userContextRead.status === 'rejected') console.warn('[agent-chat] user context failed:', userContextRead.reason);
@@ -2173,6 +2190,16 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   } catch (memError) {
     console.warn('⚠️ Could not load long-term memories:', memError);
     // Continue without memories - not critical
+  }
+
+  let lessonsInjected = 0;
+  let lessonIds: string[] = [];
+  if (lessonsRead.status === 'rejected') {
+    console.warn('[agent-chat] agent lessons failed to load:', lessonsRead.reason);
+  } else if (lessonsRead.value.lessons.length > 0) {
+    systemPrompt += lessonsRead.value.block;
+    lessonsInjected = lessonsRead.value.lessons.length;
+    lessonIds = lessonsRead.value.lessons.map((l) => l.id);
   }
 
   // Which toolkits are ALREADY bound. `load_toolkit` advertises every loadable cluster and says
@@ -3119,6 +3146,11 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     tools.push(createManageSocialTool(userId, workspaceId, userJwt, onChunk));
   }
 
+  if (config.tools.includes('my_agent_lessons')) {
+    const lessonsToolMod = await import('../_shared/tools/agent-lessons-tools.ts');
+    tools.push(lessonsToolMod.createMyAgentLessonsTool(userId, workspaceId, userJwt, agentId, onChunk));
+  }
+
   if (config.tools.includes('propose_brand_change') && brandToolsMod?.createProposeBrandChangeTool) {
     tools.push(brandToolsMod.createProposeBrandChangeTool(userId, workspaceId, userJwt, agentId, onChunk));
   }
@@ -4043,6 +4075,8 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
       toolResults: result.toolResults.length > 0 ? result.toolResults : undefined,
       generationJob: result.generationJob,
       boundTools: describeBoundTools(tools),
+      lessonsInjected,
+      lessonIds,
       routedAgentId: agentId,
       requestedAgentId,
       usage: {
@@ -4193,6 +4227,19 @@ async function promoteTurnToMemory(
       `🧠 Promoted ${result.promoted} memories (${result.superseded} superseding, ` +
       `${result.embedded} embedded, ${result.skipped} rejected) for ${agentId}`,
     );
+  }
+}
+
+/** Runs every lesson review that is due in the workspace and bills each like the memory distiller (#640). */
+async function reflectOnAgentLessons(userId: string, workspaceId: string) {
+  const { reflectOnDueAgents } = await import('../_shared/agent-lessons.ts');
+  for (const { agentId, result } of await reflectOnDueAgents(supabase, { workspaceId, userId })) {
+    if (result.usage && result.usage.totalTokens > 0) {
+      await logAgentUsage(userId, workspaceId, `${agentId}:lessons`, { ...result.usage, turnCount: 1 });
+    }
+    if (result.ran) {
+      console.log(`[agent-lessons] ${agentId}: ${result.status} (+${result.added ?? 0}, ~${result.superseded ?? 0}, -${result.retired ?? 0})`);
+    }
   }
 }
 
@@ -4845,6 +4892,14 @@ Deno.serve(withApiLogging('agent-chat', async (req) => {
             );
           }
 
+          // #640: review this workspace's idle, signalled turns. The SQL gate decides if a run is due.
+          if (!forCustomerTurn && !isEvalRun && !finalResult.failed && workspaceId) {
+            void runInBackground(
+              reflectOnAgentLessons(userId, workspaceId),
+              'agent-lessons',
+            );
+          }
+
           // 🔄 Emit flow events based on tool results (fire-and-forget)
           if (finalResult.toolResults?.length) {
             for (const tr of finalResult.toolResults) {
@@ -4961,6 +5016,8 @@ Deno.serve(withApiLogging('agent-chat', async (req) => {
             failureCode: finalResult.failureCode ?? null,
             error: finalResult.failed ? finalResult.text : null,
             toolCalls: finalResult.toolResults?.length ?? 0,
+            lessonsInjected: finalResult.lessonsInjected ?? null,
+            lessonIds: finalResult.lessonIds ?? null,
             inputTokens: finalResult.usage?.inputTokens ?? null,
             outputTokens: finalResult.usage?.outputTokens ?? null,
             cacheReadTokens: finalResult.usage?.cacheReadTokens ?? null,

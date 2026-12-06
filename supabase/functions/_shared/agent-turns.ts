@@ -21,6 +21,8 @@ export interface AgentTurnFinish {
   failureCode?: string | null;
   error?: string | null;
   toolCalls?: number | null;
+  lessonsInjected?: number | null;
+  lessonIds?: string[] | null;
   inputTokens?: number | null;
   outputTokens?: number | null;
   cacheReadTokens?: number | null;
@@ -104,6 +106,8 @@ export async function closeAgentTurn(
       error: f.error ? f.error.slice(0, 2000) : null,
       iterations: observer.iterations || null,
       tool_calls: f.toolCalls ?? null,
+      lessons_injected: f.lessonsInjected ?? null,
+      lesson_ids: f.lessonIds?.length ? f.lessonIds : null,
       invalid_tool_calls: observer.invalidToolCalls || null,
       ttft_ms: observer.ttftMs,
       total_ms: observer.elapsedMs,

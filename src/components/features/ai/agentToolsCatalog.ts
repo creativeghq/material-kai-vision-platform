@@ -49,6 +49,14 @@ const KAI_TOOLS: AgentToolEntry[] = [
     ],
   },
   {
+    id: 'my_agent_lessons', name: 'What I Have Learned', category: 'Search',
+    desc: 'The working rules this assistant has learned in your workspace from conversations that went wrong or were corrected. List them, or retire one that is wrong (owner or admin, with your approval).',
+    examples: [
+      'What have you learned about working with us?',
+      'That lesson about quotes is wrong — retire it',
+    ],
+  },
+  {
     id: 'knowledge_base_search', name: 'Knowledge Base', category: 'Search',
     desc: 'Search platform knowledge base documents. Best for "how do we…" / "what is…" questions about the product itself.',
     examples: [
@@ -1594,7 +1602,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     icon: 'Compass',
     alwaysOn: true,
     tool_ids: [
-      'find_records',
+      'find_records', 'my_agent_lessons',
       'knowledge_base_search', 'read_document_section', 'material_search', 'visual_search', 'analyze_inspiration_url',
     ],
     quick_starts: [
@@ -1608,6 +1616,13 @@ export const TOOLKITS: ToolkitDefinition[] = [
         form: [
           { key: 'query', label: 'Name, title or number', kind: 'text', required: true, placeholder: 'Tsatsos' },
         ],
+      },
+      {
+        label: 'What have you learned?', description: 'The working rules learned in this workspace', icon: 'BookOpen',
+        prompt: 'What have you learned about working with us?',
+        done: 'Here is what I have learned in this workspace.',
+        run: { tool: 'my_agent_lessons', fixedArgs: { action: 'list' } },
+        autoFields: true,
       },
       {
         label: 'Find materials', description: 'Search the catalog by description', icon: 'Search',

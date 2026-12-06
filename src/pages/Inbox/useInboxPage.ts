@@ -241,6 +241,7 @@ export function useInboxPage() {
   const [replyTo, setReplyTo] = useState<InboxMessage | null>(null);
   const [aiDrafting, setAiDrafting] = useState(false);
   const [aiDraftShown, setAiDraftShown] = useState(false);
+  const aiDraftText = useRef('');
   const [aiDraftAvoidHits, setAiDraftAvoidHits] = useState<string[]>([]);
   /** The member's steer for "Draft with AI" — what the reply should offer or say. Optional. */
   const [draftSteer, setDraftSteer] = useState('');
@@ -643,6 +644,7 @@ export function useInboxPage() {
           setIsNote(false);
         } else if (thread.agent_draft && thread.agent_draft_is_current) {
           setDraft(thread.agent_draft);
+          aiDraftText.current = thread.agent_draft;
           setIsNote(false);
           setAiDraftAvoidHits(thread.agent_draft_avoid_hits ?? []);
           setAiDraftShown(true);
@@ -908,6 +910,7 @@ export function useInboxPage() {
         // Picks only. The card the customer sees — price included — is resolved by inbox-api.
         cards: !isNote && pendingCards.length ? pendingCards.map((c) => ({ kind: c.kind, product_id: c.product_id })) : undefined,
         client_token: sendToken.current ?? undefined,
+        ...(!isNote && aiDraftShown && aiDraftText.current ? { agent_draft_text: aiDraftText.current } : {}),
         ...(isEmailReply ? { email_cc: splitAddresses(emailCc), email_bcc: splitAddresses(emailBcc) } : {}),
         ...(tracked ? { track_opens: true } : {}),
         ...(isEmailReply && includeSignature ? { include_signature: true } : {}),
@@ -937,7 +940,7 @@ export function useInboxPage() {
       sendInFlight.current = false;
       setSending(false);
     }
-  }, [activeId, draft, attachments, pendingCards, isNote, isMember, activeThread, replyTo, isEmailReply, emailCc, emailBcc, trackOpens, toast, resetComposer, includeSignature, sendFollowUp]);
+  }, [activeId, draft, attachments, pendingCards, isNote, isMember, activeThread, replyTo, isEmailReply, emailCc, emailBcc, trackOpens, toast, resetComposer, includeSignature, sendFollowUp, aiDraftShown]);
 
   const sendAndClose = useCallback(async () => {
     const threadId = activeId;
@@ -990,6 +993,7 @@ export function useInboxPage() {
     try {
       const { draft: suggestion, avoid_hits } = await inboxApi.suggestReply(activeId, draftSteer);
       setDraft(suggestion);
+      aiDraftText.current = suggestion;
       setIsNote(false);
       setAiDraftAvoidHits(avoid_hits ?? []);
       setAiDraftShown(true);

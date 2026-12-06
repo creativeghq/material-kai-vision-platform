@@ -434,6 +434,10 @@ Complete documentation for Material Kai Vision Platform.
 - Nightly probe `agent.reply_quality` on hedged / empty replies
 - Golden cases (`agent_eval_cases`) scored by the `agent-eval` edge function, one `agent_eval_runs` row per run
 
+**[agent-lessons.md](agent-lessons.md)** - What an agent learns about doing its job in one workspace (#640)
+- Outcome signals derived in SQL, an on-demand review, lessons fenced into the prompt
+- What the writer refuses, the working verdict per lesson, the customer-reply lessons
+
 **[prompt-enhancement-system.md](prompt-enhancement-system.md)** - Dynamic prompt system ✨ NEW
 - Database-driven extraction prompts (extraction_prompts table)
 - Custom vs default prompt priority (is_custom flag)

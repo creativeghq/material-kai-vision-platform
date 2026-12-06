@@ -278,6 +278,9 @@ export const paletteItems: NodePaletteItem[] = [
   { type: 'triggerNode', category: 'trigger', subType: 'field_registry_review_due', group: 'Catalogs',
     label: 'Field Registry Review', description: 'Every 5 days: what JARVIS decided on Field Roles and what is left for a person', icon: 'ShieldAlert', color: 'amber',
     defaultData: { label: 'Field Registry Review Due', category: 'trigger', triggerType: 'field_registry_review_due', config: {} } as TriggerNodeData },
+  { type: 'triggerNode', category: 'trigger', subType: 'agent_lesson_learned', group: 'Agents',
+    label: 'Agent Lesson Learned', description: 'An agent saved a new working rule for the workspace after reviewing its conversations', icon: 'ShieldAlert', color: 'amber',
+    defaultData: { label: 'Agent Lesson Learned', category: 'trigger', triggerType: 'agent_lesson_learned', config: {} } as TriggerNodeData },
   // Expense cards (trip / monthly / …)
   { type: 'triggerNode', category: 'trigger', subType: 'expense_card_submitted', group: 'Finance',
     label: 'Expense Card Submitted', description: 'A team member submitted an expense card for review', icon: 'ClipboardCheck', color: 'blue',

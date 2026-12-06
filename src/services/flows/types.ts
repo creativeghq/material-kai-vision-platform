@@ -109,6 +109,7 @@ export type TriggerType =
   | 'ingestion_audit_failed'
   | 'ingestion_review_waiting'
   | 'field_registry_review_due'
+  | 'agent_lesson_learned'
   // Expenses: a received myDATA document became a cost, or was deliberately kept out of the
   // books. Both are operator acts on money, which is why anyone watching the P&L wants them.
   | 'expense.booked'
@@ -448,6 +449,7 @@ export interface PaymentSentTriggerConfig {}
 export interface IngestionAuditFailedTriggerConfig {}
 export interface IngestionReviewWaitingTriggerConfig {}
 export interface FieldRegistryReviewDueTriggerConfig {}
+export interface AgentLessonLearnedTriggerConfig {}
 /** Payload-only. `count`/`total` describe the run, not one document. */
 export interface ExpenseBookedTriggerConfig {}
 export interface ExpenseSettledOutsideTriggerConfig {}
@@ -666,6 +668,7 @@ export type TriggerConfigMap = {
   ingestion_audit_failed: IngestionAuditFailedTriggerConfig;
   ingestion_review_waiting: IngestionReviewWaitingTriggerConfig;
   field_registry_review_due: FieldRegistryReviewDueTriggerConfig;
+  agent_lesson_learned: AgentLessonLearnedTriggerConfig;
   'expense.booked': ExpenseBookedTriggerConfig;
   'expense.settled_outside': ExpenseSettledOutsideTriggerConfig;
   'credit_note.received': CreditNoteReceivedTriggerConfig;

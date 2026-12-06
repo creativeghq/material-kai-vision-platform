@@ -728,6 +728,14 @@ async function buildTranscript(
  * `inbox_agent_reply`, which meant `credit_transactions` and `ai_usage_logs` disagreed about which
  * feature had run. The workspace is read off the thread below; the rest has to be passed.
  */
+/** What the composer was showing when the member started typing, next to what they sent. */
+function agentDraftStamp(draftText: unknown, sentBody: string | null, userId: string) {
+  const text = typeof draftText === 'string' ? draftText.trim().slice(0, 8000) : '';
+  if (!text || !sentBody?.trim()) return undefined;
+  const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+  return { text, edited: norm(text) !== norm(sentBody), sent_by: userId };
+}
+
 async function buildAgentDraft(
   db: DbClient,
   thread: Record<string, unknown>,
@@ -1906,6 +1914,8 @@ async function insertMessageAndNotify(
     trackOpens?: boolean;
     /** Append the sender's saved signature to an outgoing email; the stored body stays unsigned. */
     signature?: boolean;
+    /** The AI draft this reply started from, kept so the rewrite can teach the assistant (#640). */
+    agentDraft?: { text: string; edited: boolean; sent_by: string };
   },
 ): Promise<Record<string, unknown>> {
   const { thread, senderParticipantId, body, attachments, messageType, replyToWamid, replyToMessageId } = opts;
@@ -1923,11 +1933,12 @@ async function insertMessageAndNotify(
       // Recorded so the transcript can render the quoted block locally. WhatsApp shows it on the
       // customer's side from `replyTo`; without this OUR side would show a bare reply and the
       // operator could not see what they had answered.
-      ...((replyToMessageId || cards.length || opts.clientToken) ? {
+      ...((replyToMessageId || cards.length || opts.clientToken || opts.agentDraft) ? {
         metadata: {
           ...(replyToMessageId ? { reply_to: replyToMessageId } : {}),
           ...(cards.length ? { cards } : {}),
           ...(opts.clientToken ? { client_token: opts.clientToken } : {}),
+          ...(opts.agentDraft ? { agent_draft: opts.agentDraft } : {}),
         },
       } : {}),
     })
@@ -2571,6 +2582,8 @@ async function handleJwtAction(
         emailCopies,
         trackOpens: payload.track_opens === true,
         signature: access.isMember && messageType !== 'note' && payload.include_signature === true,
+        agentDraft: access.isMember && messageType !== 'note'
+          ? agentDraftStamp(payload.agent_draft_text, body, userId) : undefined,
       });
       if (messageType !== 'note') {
         const { error: draftErr } = await db.from('inbox_drafts').delete().eq('user_id', userId).eq('thread_id', threadId);

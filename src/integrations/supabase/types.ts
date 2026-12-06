@@ -328,6 +328,78 @@ export type Database = {
           },
         ]
       }
+      agent_lessons: {
+        Row: {
+          agent_id: string
+          content: string
+          created_at: string
+          embedding: unknown
+          embedding_model: string | null
+          evidence_turn_ids: string[]
+          id: string
+          kind: string
+          reflection_id: string | null
+          retired_at: string | null
+          retired_by: string | null
+          source: string
+          status: string
+          superseded_by: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          agent_id: string
+          content: string
+          created_at?: string
+          embedding?: unknown
+          embedding_model?: string | null
+          evidence_turn_ids?: string[]
+          id?: string
+          kind: string
+          reflection_id?: string | null
+          retired_at?: string | null
+          retired_by?: string | null
+          source?: string
+          status?: string
+          superseded_by?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          agent_id?: string
+          content?: string
+          created_at?: string
+          embedding?: unknown
+          embedding_model?: string | null
+          evidence_turn_ids?: string[]
+          id?: string
+          kind?: string
+          reflection_id?: string | null
+          retired_at?: string | null
+          retired_by?: string | null
+          source?: string
+          status?: string
+          superseded_by?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_lessons_superseded_by_fkey"
+            columns: ["superseded_by"]
+            isOneToOne: false
+            referencedRelation: "agent_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_lessons_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agent_project_snapshots: {
         Row: {
           agent_project_id: string
@@ -40264,6 +40336,32 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      add_agent_lesson: {
+        Args: { p_workspace_id: string; p_agent_id: string; p_kind: string; p_content: string }
+        Returns: string
+      }
+      agent_lesson_effectiveness: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          lesson_id: string
+          applied_turns: number
+          recurrences: number
+          verdict: string
+        }[]
+      }
+      agent_lessons_overview: { Args: { p_days?: number }; Returns: Json }
+      get_agent_lesson_evidence: {
+        Args: { p_lesson_id: string }
+        Returns: {
+          conversation_id: string | null
+          is_mine: boolean
+          question: string | null
+          signals: string[] | null
+          started_at: string
+          turn_id: string
+        }[]
+      }
+      retire_agent_lesson: { Args: { p_lesson_id: string }; Returns: Json }
       match_agent_memories: {
         Args: {
           p_agent_id?: string

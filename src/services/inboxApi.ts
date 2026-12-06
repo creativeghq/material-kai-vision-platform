@@ -694,6 +694,8 @@ export const inboxApi = {
     thread_id: string; body?: string; attachments?: AttachmentInput[]; message_type?: 'text' | 'note';
     /** Our id for the message being answered — resolved server-side to the platform id. */
     reply_to_message_id?: string;
+    /** The AI draft the composer was showing, so a rewrite can teach the assistant. */
+    agent_draft_text?: string;
     /** Catalog cards to send with the message — picks only; the card itself is resolved server-side. */
     cards?: InboxCardPick[];
     /**

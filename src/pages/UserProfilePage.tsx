@@ -17,6 +17,7 @@ import { WorkspaceKeysTab } from '@/components/core/Profile/WorkspaceKeysTab';
 import { WebhooksTab } from '@/components/core/Profile/WebhooksTab';
 import { AccountStatusCard } from '@/components/core/Profile/AccountStatusCard';
 import { ModulesActivationTab } from '@/components/core/Profile/ModulesActivationTab';
+import { AgentLessonsTab } from '@/components/core/Profile/AgentLessonsTab';
 import { TeamPanel } from '@/components/core/Team/TeamPanel';
 import SupplierPortalPage from './SupplierPortalPage';
 import { SchedulePanel } from '@/components/core/Profile/SchedulePanel';
@@ -66,12 +67,14 @@ export const UserProfilePage: React.FC = () => {
   // reach the Supplier Portal under Finance → Payables instead, so we only surface it here for
   // marketplace business users who are not finance-managed.
   const showSupplierPortal = can('marketplace.browse') && !can('finance.manage');
+  const showAgentLessons = can('agent.use');
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') ?? DEFAULT_PROFILE_TAB);
 
   const railRows = profileRailRows({
     team: showTeam,
     modules: showModules,
     supplierPortal: showSupplierPortal,
+    agentLessons: showAgentLessons,
   });
 
   useEffect(() => {
@@ -178,6 +181,12 @@ export const UserProfilePage: React.FC = () => {
         {showModules && (
           <TabsContent value="modules" className="space-y-6">
             <ModulesActivationTab />
+          </TabsContent>
+        )}
+
+        {showAgentLessons && (
+          <TabsContent value="agent-lessons" className="space-y-6">
+            <AgentLessonsTab />
           </TabsContent>
         )}
 

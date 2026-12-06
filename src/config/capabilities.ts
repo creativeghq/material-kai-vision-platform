@@ -232,6 +232,7 @@ const UNCREATABLE_RESULT_TYPES = new Set([
   'google_ads_audit',
   'google_ads_draft',
   'google_ads_change',
+  'agent_lessons_list',       // learned from outcomes, never typed in
 ]);
 
 /** Whether the generic result card should offer "Add {thing}" under this result's list. */

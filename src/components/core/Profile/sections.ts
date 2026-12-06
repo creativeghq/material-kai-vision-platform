@@ -1,7 +1,7 @@
 /** My Profile's section rail — ONE declaration, read by the page that renders it. */
 import {
   BadgeCheck, CalendarCheck, Coins, CreditCard, FileText, Globe, KeyRound, LayoutGrid,
-  ReceiptText, Share2, Star, Truck, User, Users, Webhook,
+  GraduationCap, ReceiptText, Share2, Star, Truck, User, Users, Webhook,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -9,10 +9,10 @@ export type ProfileTabId =
   | 'profile' | 'ambassador' | 'schedule' | 'reviews'
   | 'subscription' | 'credits' | 'billing' | 'documents'
   | 'social-accounts' | 'websites' | 'keys' | 'webhooks'
-  | 'team' | 'modules' | 'supplier-portal';
+  | 'team' | 'modules' | 'agent-lessons' | 'supplier-portal';
 
 export type ProfileGroupId = 'account' | 'connections' | 'workspace';
-export type ProfileGateId = 'team' | 'modules' | 'supplierPortal';
+export type ProfileGateId = 'team' | 'modules' | 'supplierPortal' | 'agentLessons';
 
 export interface ProfileSection {
   /** The `?tab=` key — the external contract. Notification `action_url`s spell these. */
@@ -54,6 +54,7 @@ export const PROFILE_SECTIONS: readonly ProfileSection[] = [
 
   { value: 'team', label: 'Team', icon: Users, group: 'workspace', gate: 'team' },
   { value: 'modules', label: 'Modules', icon: LayoutGrid, group: 'workspace', gate: 'modules' },
+  { value: 'agent-lessons', label: 'Agent Lessons', icon: GraduationCap, group: 'workspace', gate: 'agentLessons' },
   { value: 'supplier-portal', label: 'Supplier Portal', icon: Truck, group: 'workspace', gate: 'supplierPortal' },
 ];
 

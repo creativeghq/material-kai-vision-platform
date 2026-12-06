@@ -1923,6 +1923,20 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'my_agent_lessons',
+    file: 'supabase/functions/_shared/tools/agent-lessons-tools.ts',
+    factory: 'createMyAgentLessonsTool',
+    description: 'What the assistant has LEARNED about doing its job in this workspace — working rules distilled from earlier conversations that went wrong or were corrected.',
+    params: [
+      { name: 'action', type: 'enum', enum: ['list', 'add', 'retire'], optional: false, description: 'list the active lessons, add one the user dictated, or retire one.' },
+      { name: 'scope', type: 'enum', enum: ['this_agent', 'all_agents'], optional: true, description: 'list only: this assistant\'s lessons (default) or every assistant\'s in the workspace.' },
+      { name: 'lesson_id', type: 'string', optional: true, description: 'retire only: the lesson_id from the list.' },
+      { name: 'kind', type: 'enum', enum: ['method', 'competence'], optional: true, description: 'add only: method = how the user wants work done (default); competence = something you get wrong here.' },
+      { name: 'content', type: 'string', optional: true, description: 'add only: the rule, one sentence, 12 to 400 characters.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'ops_cases',
     file: 'supabase/functions/_shared/tools/ops-desk-tools.ts',
     factory: 'createOpsCasesTool',

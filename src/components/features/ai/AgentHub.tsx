@@ -445,6 +445,9 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   email_templates_list: 'Email Templates',
   email_campaign_created: 'Draft Campaign Created',
   brand_change_proposed: 'Brand Change Proposed',
+  agent_lessons_list: 'What I Have Learned',
+  agent_lesson_retired: 'Lesson Retired',
+  agent_lesson_saved: 'Lesson Saved',
   email_campaign_sent: 'Campaign Sending',
   email_copy_drafted: 'Email Copy Drafted',
   email_campaign_preflight: 'Pre-Send Check',
@@ -1989,6 +1992,9 @@ export const AgentHub: React.FC<AgentHubProps> = ({
   // Elapsed time tracked by ThinkingTimer component; ref avoids re-renders in parent
   const elapsedTimeRef = useRef(0);
   const [messageRatings, setMessageRatings] = useState<Record<string, 'up' | 'down' | null>>({});
+  // The optional "what was wrong?" after a thumbs-down; the answer is what the agent learns from.
+  const [ratingAsk, setRatingAsk] = useState<{ messageId: string; rowId: string; metadata: Record<string, unknown> } | null>(null);
+  const [ratingReason, setRatingReason] = useState('');
 
   // Real reasoning steps from agent (Jarvis-style)
   const [reasoningSteps, setReasoningSteps] = useState<{
@@ -2337,15 +2343,11 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       // Checked before thanking the user (#389). supabase-js resolves on an RLS denial,
       // so a refused write showed "Thanks for the feedback" for a rating that was never
       // stored — and rating data is only worth collecting if it is actually collected.
+      const ratedMetadata: Record<string, unknown> = { ...(match.metadata || {}), rating: newRating, ratedAt: new Date().toISOString() };
+      delete ratedMetadata.ratingReason;
       const { error } = await supabase
         .from('agent_chat_messages')
-        .update({
-          metadata: {
-            ...(match.metadata || {}),
-            rating: newRating,
-            ratedAt: new Date().toISOString(),
-          },
-        })
+        .update({ metadata: ratedMetadata })
         .eq('id', match.id);
 
       if (error) {
@@ -2357,13 +2359,34 @@ export const AgentHub: React.FC<AgentHubProps> = ({
         return;
       }
 
-      toast({
-        title: newRating ? (newRating === 'up' ? '👍 Thanks!' : '👎 Thanks for the feedback') : 'Rating removed',
-        description: newRating ? 'Your feedback helps improve our AI responses.' : '',
-      });
+      setRatingReason('');
+      setRatingAsk(newRating === 'down' ? { messageId, rowId: match.id, metadata: ratedMetadata } : null);
+      if (newRating !== 'down') {
+        toast({
+          title: newRating ? '👍 Thanks!' : 'Rating removed',
+          description: newRating ? 'Your feedback helps improve our AI responses.' : '',
+        });
+      }
     } catch (error) {
       console.error('Error saving rating:', error);
     }
+  };
+
+  const saveRatingReason = async () => {
+    const ask = ratingAsk;
+    const reason = ratingReason.trim().slice(0, 300);
+    if (!ask || !reason) { setRatingAsk(null); return; }
+    const { error } = await supabase
+      .from('agent_chat_messages')
+      .update({ metadata: { ...ask.metadata, ratingReason: reason } })
+      .eq('id', ask.rowId);
+    if (error) {
+      toast({ title: 'Could not save your note', description: 'Please try again.', variant: 'destructive' });
+      return;
+    }
+    setRatingAsk(null);
+    setRatingReason('');
+    toast({ title: 'Thanks for the feedback', description: 'Your agent reviews this to do better next time.' });
   };
 
   // Filter agents based on user role
@@ -6851,6 +6874,24 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                         </div>
                       )}
                     </div>
+                    {ratingAsk?.messageId === message.id && (
+                      <form
+                        className="mt-2 flex items-center gap-2"
+                        onSubmit={(e) => { e.preventDefault(); void saveRatingReason(); }}
+                      >
+                        <input
+                          autoFocus
+                          value={ratingReason}
+                          onChange={(e) => setRatingReason(e.target.value)}
+                          maxLength={300}
+                          aria-label="What was wrong with this reply (optional)"
+                          placeholder="What was wrong?"
+                          className="h-8 min-w-0 flex-1 rounded-sm border border-hairline bg-background px-2 text-xs text-foreground"
+                        />
+                        <Button type="submit" size="sm" variant="secondary" disabled={!ratingReason.trim()}>Send</Button>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => setRatingAsk(null)}>Skip</Button>
+                      </form>
+                    )}
                   </div>
                   {message.role === 'user' && (
                     <UserAvatar

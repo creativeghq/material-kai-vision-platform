@@ -34,6 +34,7 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
   { id: 'modules', breadcrumb: 'Profile → Modules', route: '/profile?tab=modules', aliases: ['Settings → Modules', 'Profile → Apps'] },
   { id: 'workspace-keys', breadcrumb: 'Profile → Keys', route: '/profile?tab=keys', aliases: ['Settings → Keys'] },
   { id: 'team', breadcrumb: 'Profile → Team', route: '/profile?tab=team' },
+  { id: 'agent-lessons', breadcrumb: 'Profile → Agent Lessons', route: '/profile?tab=agent-lessons' },
   // Calendar and Appointments are SECTIONS of the Schedule tab now, and the breadcrumb keeps
   // naming the section rather than the tab: a reply that says "Profile → Schedule" and lands on
   // Appointments would be the mismatch this file exists to remove. The tab's own name is the
