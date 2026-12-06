@@ -971,6 +971,11 @@ const _financeServiceCore = {
     return { emailed: !!party.email, email: party.email ?? null };
   },
 
+  async deleteDraftInvoice(invoiceId: string): Promise<void> {
+    const { error } = await supabase.rpc('delete_draft_invoice', { p_invoice_id: invoiceId });
+    if (error) throw error;
+  },
+
   /** "Use as template" — clone an invoice into a fresh DRAFT (no fiscal/MARK). */
   async duplicateInvoice(invoiceId: string): Promise<string> {
     const src = await this.getInvoice(invoiceId);

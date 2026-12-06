@@ -37619,6 +37619,7 @@ export type Database = {
         Returns: undefined
       }
       deduct_generation_credits: { Args: { p_job_id: string }; Returns: Json }
+      delete_draft_invoice: { Args: { p_invoice_id: string }; Returns: undefined }
       delete_simple_flow: {
         Args: { p_flow_id: string; p_workspace_id: string }
         Returns: boolean

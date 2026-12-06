@@ -11,7 +11,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { saveTextFile } from '@/utils/saveTextFile';
-import { MoreVertical, MoreHorizontal, Eye, CreditCard, Send, Copy, ExternalLink, MessageCircle, Hash, Loader2, RefreshCw, Files, Mail, Pencil, Tag, History, Info, Download, Layers, Briefcase, EyeOff } from 'lucide-react';
+import { MoreVertical, MoreHorizontal, Eye, CreditCard, Send, Copy, ExternalLink, MessageCircle, Hash, Loader2, RefreshCw, Files, Mail, Pencil, Tag, History, Info, Download, Layers, Briefcase, EyeOff, Trash2 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -36,6 +36,11 @@ import { OrderLinkPicker } from '@/modules/finance/components/OrderLinkPicker';
 import { CardTerminalPaymentDialog } from '@/modules/finance/components/CardTerminalPaymentDialog';
 import { type OrderLinkTarget } from '@/modules/finance/services/ordersService';
 import { customerLinkHandlers } from '@/modules/finance/services/customerLinks';
+import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/core/ui/alert-dialog';
 
 interface Props {
   invoiceId: string;
@@ -279,6 +284,21 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
     } finally { setSubmitting(false); }
   };
 
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const deleteDraft = async () => {
+    setDeleting(true);
+    try {
+      await financeService.deleteDraftInvoice(invoiceId);
+      toast({ title: 'Draft deleted' });
+      setDeleteOpen(false);
+      if (record) navigate(financeTabUrl(FINANCE_TAB.invoices));
+      else onChanged?.();
+    } catch (err: any) {
+      toast({ title: 'Could not delete the draft', description: err?.message, variant: 'destructive' });
+    } finally { setDeleting(false); }
+  };
+
   const [cardPay, setCardPay] = useState<{ amount: number; currency: string; label: string } | null>(null);
   const openCardPay = async () => {
     const { data } = await supabase.from('invoices')
@@ -293,6 +313,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
   const canSubmit = status !== 'draft' && status !== 'void' && !accepted;
   const settleable = status !== 'draft' && status !== 'void' && status !== 'credit_noted';
   const showPayment = canOperateFinance && (record ? !!record.onRecordPayment : settleable);
+  const canDeleteDraft = canOperateFinance && !isAccountant && status === 'draft' && !mark;
   const showCreditNote = !isAccountant && (record ? !!record.onIssueCreditNote : settleable);
 
   return (
@@ -351,8 +372,37 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
         {!isAccountant && <DropdownMenuItem onClick={duplicateAsDraft}><Files className="h-4 w-4 mr-2" /> Duplicate as draft</DropdownMenuItem>}
         {!isAccountant && <DropdownMenuItem onClick={() => setSaveTemplateOpen(true)}><Layers className="h-4 w-4 mr-2" /> Save as template</DropdownMenuItem>}
         {!isAccountant && <DropdownMenuItem onClick={sendEmail}><Mail className="h-4 w-4 mr-2" /> Send email</DropdownMenuItem>}
+        {canDeleteDraft && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteOpen(true)}>
+              <Trash2 className="h-4 w-4 mr-2" /> Delete draft
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
+
+    <AlertDialog open={deleteOpen} onOpenChange={(o) => { if (!deleting) setDeleteOpen(o); }}>
+      <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this draft?</AlertDialogTitle>
+          <AlertDialogDescription>
+            The draft and its lines are removed for good. It was never issued, so no number or myDATA record is affected.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            disabled={deleting}
+            onClick={(e) => { e.preventDefault(); void deleteDraft(); }}
+          >
+            {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Delete draft'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
 
     {cardPay && activeWorkspaceId && (
       <CardTerminalPaymentDialog
