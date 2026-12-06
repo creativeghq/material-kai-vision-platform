@@ -62,7 +62,6 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
     return [...byVat.values()].sort((a, b) => b.net - a.net);
   }, [docs]);
 
-  // AADE's issued-document feed carries the buyer's ΑΦΜ only, never a name; the registry has it.
   const [registryNames, setRegistryNames] = useState<Record<string, string | 'unknown' | 'invalid'>>({});
   const asked = useRef(new Set<string>());
   useEffect(() => {
