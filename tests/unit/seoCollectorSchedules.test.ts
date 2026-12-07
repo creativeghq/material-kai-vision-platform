@@ -24,7 +24,11 @@ describe('paid collectors run on the customer schedule (#475)', () => {
   it('a scheduled run bills the payer the schedule names', () => {
     expect(strippedSource('supabase/functions/seo-domain-tracker/index.ts')).toMatch(/user_id: s\.payer/);
     expect(strippedSource('supabase/functions/seo-site-audit/index.ts')).toMatch(/d\.payer_user_id\)/);
-    expect(strippedSource('supabase/functions/seo-rank-tracker/index.ts')).toMatch(/trackKeywords\(supabase, batch, payer, deadline\)/);
+    const rank = strippedSource('supabase/functions/seo-rank-tracker/index.ts');
+    expect(rank).toMatch(/payerOf\.set\(site\.website_id, site\.payer_user_id\)/);
+    expect(rank).toMatch(/postQueued\(supabase, batch, payer\)/);
+    expect(rank).toMatch(/await run\(live, payer\)/);
+    expect(rank).toMatch(/await run\(batch, payer, q\.prefetched\)/);
     expect(strippedSource('supabase/functions/crawl-user-website/index.ts')).toMatch(/body\.payer_user_id/);
   });
 
