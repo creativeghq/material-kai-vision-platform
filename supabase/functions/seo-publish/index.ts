@@ -11,6 +11,7 @@ import { fetchImageGuarded } from '../_shared/fetch-image.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { markContentOutcome } from '../_shared/content-outputs.ts';
 import { faqPairs, jsonLdScript, markdownToHtml } from '../_shared/seo/markdown-html.ts';
+import { submitIndexNow, type IndexNowResult, type IndexNowSite } from '../_shared/seo/indexnow.ts';
 
 const SEO_MODULE = 'seo-toolkit';
 
@@ -213,7 +214,7 @@ async function handlePublish(req: Request, body: any): Promise<Response> {
   }
 
   const { data: row, error: rowErr } = await supabase.from('seo_articles')
-    .select('title, meta_description, slug, markdown_content, publish_external_id, publish_site_url, publish_started_at, published_url, published_at, target_keyword, publish_media')
+    .select('title, meta_description, slug, markdown_content, publish_external_id, publish_site_url, publish_started_at, published_url, published_at, target_keyword, publish_media, website_id')
     .eq('id', articleId).single();
   if (rowErr || !row) return jsonResponse({ success: false, error: 'Could not read the article.' }, 500);
   let markdown = String(row.markdown_content ?? '');
@@ -311,7 +312,8 @@ async function handlePublish(req: Request, body: any): Promise<Response> {
       await markContentOutcome(supabase, { table: 'seo_articles', id: articleId }, 'published',
         drafted?.char_count != null ? [...String(row.markdown_content ?? '').trim()].length !== drafted.char_count : null);
     }
-    return jsonResponse({ success: true, external_id: externalId, status: post?.status ?? status, url: post?.link ?? null });
+    const indexnow = live && post?.link ? await pingIndexNow(supabase, row.website_id, String(post.link), actingUser) : null;
+    return jsonResponse({ success: true, external_id: externalId, status: post?.status ?? status, url: post?.link ?? null, indexnow });
   } catch (e) {
     const err = e instanceof WpError ? e : null;
     if (err && !externalId) {
@@ -321,6 +323,15 @@ async function handlePublish(req: Request, body: any): Promise<Response> {
     }
     return jsonResponse({ success: false, error: e instanceof Error ? e.message : String(e) }, err?.status ?? 502);
   }
+}
+
+/** A live page is announced to IndexNow when its website has a verified key; anything else says why not. */
+async function pingIndexNow(supabase: DbClient, websiteId: string | null, url: string, userId: string): Promise<IndexNowResult | null> {
+  if (!websiteId) return null;
+  const { data: site } = await supabase.from('user_websites')
+    .select('id, workspace_id, url, indexnow_key, indexnow_verified_at').eq('id', websiteId).maybeSingle();
+  if (!site) return null;
+  return await submitIndexNow(supabase, site as IndexNowSite, [url], { trigger: 'publish', userId });
 }
 
 const ROUTES: Record<string, (req: Request, body: any) => Promise<Response>> = {

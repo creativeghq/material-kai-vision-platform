@@ -383,7 +383,8 @@ async function refreshImages(supabase: DbClient, pages: (SitePage & { id: string
  * The article as published may only point at what exists: a link to our own site must name a live
  * page we have indexed, and a photo must be one we offered — a model that copies "exactly" still
  * pastes a page URL into an image or rebuilds a slug. Offenders are unwrapped to their text, and a
- * photo placed twice keeps its first place. Links to other sites are left alone.
+ * photo placed twice keeps its first place. Another site stays linked only when it is official or a
+ * URL in `citable` (the run's source ledger) — with or without a connected website.
  */
 export async function enforceSiteAssets(
   supabase: DbClient,
@@ -391,9 +392,10 @@ export async function enforceSiteAssets(
   siteUrl: string | null,
   markdown: string,
   pages: SitePage[],
+  citable: Set<string> = new Set(),
 ): Promise<SiteAssetResult> {
   const siteHost = siteUrl ? hostOf(siteUrl) : null;
-  if (!websiteId || !siteHost) return { markdown, removedImages: 0, unlinked: 0, unwrapped: [] };
+  if (!websiteId || !siteHost) return applySiteAssetRules(markdown, '', new Set(), new Map(), new Map(), citable);
 
   const photos = new Map(pages.flatMap((p) => p.images.map((i) => [i.src, i.alt] as const)));
   const linked = siteLinkUrls(markdown, siteHost);
@@ -418,7 +420,7 @@ export async function enforceSiteAssets(
   }
 
   const titles = new Map(pages.filter((p) => p.title).map((p) => [trimSlash(p.url), p.title as string] as const));
-  return applySiteAssetRules(markdown, siteHost, live, photos, titles);
+  return applySiteAssetRules(markdown, siteHost, live, photos, titles, citable);
 }
 
 /** One page per line for a prompt — every value is crawled page content, so it is fenced as data. */

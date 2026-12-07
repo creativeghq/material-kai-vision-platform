@@ -11,7 +11,9 @@ import {
   findFaqSection, isQuestionHeading,
 } from '../../_shared/seo/articleSections.generated.ts';
 import { normalizeContentBrief, type NormalizedBrief } from './content-brief.ts';
-import { countSiteLinks } from './site-assets.ts';
+import { countSiteLinks, hostOf } from './site-assets.ts';
+import { unsourcedStatistics } from './unsourced-stats.ts';
+import { ruleHostKind } from '../../_shared/seo/citableSources.generated.ts';
 import { textDefects, type TextDefectKind } from './text-defects.ts';
 import { ALLOWED_FOREIGN_WORDS, foreignWords, latinTerms, unaccentedKeywordUses } from './foreign-words.ts';
 import type {
@@ -176,9 +178,10 @@ export async function handleAnalyze(req: Request, body: any): Promise<Response> 
     // Run analysis
     const siteUrl = typeof body.site_url === 'string' ? body.site_url : null;
     const protectedTerms = Array.isArray(body.protected_terms) ? body.protected_terms.map(String) : null;
+    const citableCount = Number.isInteger(body.citable_source_count) ? Number(body.citable_source_count) : null;
     const analysis = analyzeContent(
       content, body.article_plan, body.serp_signals, brief, contentDatedAt, siteUrl, protectedTerms,
-      body.serp_guidelines ?? null,
+      body.serp_guidelines ?? null, citableCount,
     );
 
     console.log(`[seo-analyze] Initial score: ${analysis.overallScore}/100, ${analysis.fixes.length} issues`);
@@ -287,6 +290,8 @@ export function analyzeContent(
   protectedTerms?: Iterable<string> | null,
   /** Ranges from the pages that rank for the keyword; absent when they were not read. */
   guidelines?: SerpGuidelines | null,
+  /** How many informational sources the run offered the writer; null when unknown (not a pipeline run). */
+  citableSourceCount?: number | null,
 ): ContentAnalysisResult {
   const fixes: ContentFix[] = [];
   const content = markdown.toLowerCase();
@@ -593,17 +598,46 @@ export function analyzeContent(
   }
 
   // ── Check 12: External source citations ──
-  const externalCitations = (markdown.match(/\[SOURCE:/g) || []).length;
-  if (externalCitations < 3) {
+  // A run that found no informational source had nothing to cite; that is not the writer's gap.
+  const externalCitations = sourceCitationCount(markdown, siteUrl);
+  const citationsWanted = citableSourceCount == null ? 3 : Math.min(3, citableSourceCount);
+  if (externalCitations < citationsWanted) {
     fixes.push({
       category: 'links',
       severity: 'medium',
-      description: `Only ${externalCitations} source citations (need 3+)`,
-      suggestion: 'Add [SOURCE: description](url) citations to sources an editor has actually read',
+      description: `Only ${externalCitations} source citation${externalCitations === 1 ? '' : 's'} (${citableSourceCount == null ? 'need 3+' : `${citableSourceCount} informational sources were available`})`,
+      suggestion: 'Link the statements a source supports to that source, using only sources an editor has actually read',
       affectedSection: null,
       // A model asked for sources it never read invents them.
       autoFixable: false,
       applied: false,
+    });
+  }
+
+  // ── Check 12c: Market statistics with no source ──
+  const unsourced = unsourcedStatistics(markdown);
+  for (const u of unsourced.slice(0, MAX_ANCHORED_FIXES_PER_CHECK)) {
+    fixes.push({
+      category: 'accuracy',
+      severity: 'medium',
+      description: `A statistic with no source: «${u.sentence.slice(0, 220)}»`,
+      suggestion: 'Link the informational source that states this figure, or remove the figure. Never estimate one.',
+      affectedSection: headingAbove(markdown, u.block),
+      autoFixable: false,
+      applied: false,
+      penaltyGroup: 'accuracy:unsourced-statistics',
+    });
+  }
+  if (unsourced.length > MAX_ANCHORED_FIXES_PER_CHECK) {
+    fixes.push({
+      category: 'accuracy',
+      severity: 'medium',
+      description: `${unsourced.length} statistics have no source — ${MAX_ANCHORED_FIXES_PER_CHECK} listed individually above`,
+      suggestion: 'Source or remove every market statistic',
+      affectedSection: null,
+      autoFixable: false,
+      applied: false,
+      penaltyGroup: 'accuracy:unsourced-statistics',
     });
   }
 
@@ -793,22 +827,19 @@ export function analyzeContent(
     }
 
     // ── Check 17: AI Overview cited-source coverage ──
-    // When Google's AI Overview cites specific domains, the article should
-    // cite at least one of them as a [SOURCE:] (or directly link) so search
-    // engines see topical alignment with what the AI deems authoritative.
+    // Only the informational ones count: a shop the AI Overview cites is never ours to link.
     const aiRefs = serpSignals.aiOverviewReferences || [];
     if (aiRefs.length > 0 && serpSignals.aiOverviewBrandMentioned === false) {
-      const cited = aiRefs
-        .map((r) => (r.domain || '').toLowerCase())
-        .filter(Boolean);
-      const lowerContent = content;
-      const matched = cited.some((d) => lowerContent.includes(d));
-      if (!matched) {
+      const cited = [...new Set(aiRefs
+        .map((r) => (r.domain || (r.url ? hostOf(r.url) : '') || '').toLowerCase().replace(/^www\./, ''))
+        .filter((d) => d && ruleHostKind(d) !== null))];
+      const matched = cited.some((d) => content.includes(d));
+      if (cited.length && !matched) {
         fixes.push({
           category: 'ai_overview_alignment',
           severity: 'medium',
-          description: `Article doesn't reference any of Google's AI-Overview cited sources: ${cited.slice(0, 5).join(', ')}`,
-          suggestion: `Add one or more [SOURCE: ...](https://${cited[0] || 'domain'}/...) citations referencing the same authoritative sources Google's AI cites — drives topical-authority alignment.`,
+          description: `Article doesn't cite any of the informational sources Google's AI Overview cites: ${cited.slice(0, 5).join(', ')}`,
+          suggestion: 'Link the statements these sources support to the page the AI Overview cites, where the article makes them.',
           affectedSection: null,
           autoFixable: false,
           applied: false,
@@ -986,7 +1017,7 @@ export function analyzeContent(
   const sectionScores = buildSectionScores(fixes, plan, headings, wordCount, markdown);
 
   // ── GEO Score (AI-citation-friendliness) ──
-  const geoScore = analyzeGEO(markdown, plan, contentDatedAt);
+  const geoScore = analyzeGEO(markdown, plan, contentDatedAt, siteUrl);
 
   return {
     overallScore: score,
@@ -1033,6 +1064,13 @@ function buildSectionScores(
   };
 }
 
+/** Links to other sites (legacy `[SOURCE:` markers included): what the article cites. */
+export function sourceCitationCount(markdown: string, siteUrl?: string | null): number {
+  const own = siteUrl ? hostOf(siteUrl) : null;
+  const links = [...markdown.matchAll(/(?<!!)\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)];
+  return links.filter((m) => /^\s*SOURCE:/i.test(m[1]) || hostOf(m[2]) !== own).length;
+}
+
 // ════════════════════════════════════════════════════════════════
 // GEO SCORE — AI Citation Friendliness (10 signals, 0-100)
 // ════════════════════════════════════════════════════════════════
@@ -1043,7 +1081,7 @@ function buildSectionScores(
 // Adding it on top instead would have been silent: `overall` is clamped at 100, so a
 // stale article with strong writing signals would have kept a perfect score and the new
 // signal would only ever have bitten pages that were already scoring badly.
-function analyzeGEO(markdown: string, plan: ArticlePlan, contentDatedAt?: string): GEOScore {
+function analyzeGEO(markdown: string, plan: ArticlePlan, contentDatedAt?: string, siteUrl?: string | null): GEOScore {
   const headingTexts = [...markdown.matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) => m[1].trim());
   const content = markdown.toLowerCase();
   const recommendations: string[] = [];
@@ -1085,12 +1123,12 @@ function analyzeGEO(markdown: string, plan: ArticlePlan, contentDatedAt?: string
   const schemaCoverage = Math.min(10, schemaCount * 5);
   if (schemaCount < 2) recommendations.push('Ensure multiple schema types are generated (Article, FAQPage)');
 
-  // 7. Source citations (10 pts) — [SOURCE: ...] or [1], [2] style
-  const sourceCitations = (markdown.match(/\[SOURCE:/gi) || []).length;
+  // 7. Source citations (10 pts) — links to other sites, or [1], [2] style
+  const sourceCitations = sourceCitationCount(markdown, siteUrl);
   const bracketCitations = (markdown.match(/\[\d+\]/g) || []).length;
   const totalCitations = sourceCitations + bracketCitations;
   const sourceCitationScore = Math.min(10, totalCitations * 3);
-  if (totalCitations < 3) recommendations.push('Add source citations [SOURCE: description](url) to support claims');
+  if (totalCitations < 3) recommendations.push('Cite informational sources (public bodies, standards, universities, independent publications) for the statements they support');
 
   // 8. Direct answer blocks (10 pts) — 40-60 word paragraphs after a question
   const paragraphs = markdown.split(/\n\n+/);

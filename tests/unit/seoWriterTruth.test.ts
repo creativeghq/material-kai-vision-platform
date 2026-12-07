@@ -91,7 +91,7 @@ describe('the writer and the reviewer state only true facts about us', () => {
   });
 
   it('the writer sees what the answer engine tells searchers, without its sources', () => {
-    expect(src('pipeline.ts')).toContain('aiModeAnswer: research.aiModeAnswer?.text ? { text: research.aiModeAnswer.text, references: [] } : null');
+    expect(src('pipeline.ts')).toContain('aiModeAnswer: o.research.aiModeAnswer?.text ? { text: o.research.aiModeAnswer.text, references: [] } : null');
     expect(src('write.ts')).toContain('serpValue(research.aiModeAnswer.text, 3000)');
   });
 

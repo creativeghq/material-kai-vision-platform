@@ -8,6 +8,7 @@ import { sitePagesBlock, sitePagesDataLines, type SitePage } from './site-pages.
 import { applyReviewEdits, pagesNamedIn, type ReviewEdit } from './site-assets.ts';
 import { reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
 import { findTellPassages, loadCopyRules } from '../../_shared/copy-check.ts';
+import { sourcesDataBlock, type CitableSource } from './source-candidates.ts';
 
 const REVIEW_MODEL = 'claude-sonnet-5-5';
 const REVIEW_MAX_INPUT_TOKENS = 14000;
@@ -87,14 +88,21 @@ function applyMetaEdits(meta: ArticleMeta, edits: ReviewEdit[]): { meta: Article
   return { meta: out, applied, skipped };
 }
 
+/** The sources a part links, so the reviewer can hold each cited statement to what its page says. */
+function sourcesFor(part: string, sources: CitableSource[]): string {
+  const cited = sources.filter((s) => part.includes(`](${s.url})`));
+  return cited.length ? `\nSOURCES THIS PART CITES:${sourcesDataBlock(cited)}` : '';
+}
+
 /** Never throws: a review that cannot run leaves the article as written and says why. */
 export async function reviewArticle(
   supabase: DbClient,
   opts: {
     markdown: string; meta: ArticleMeta; sitePages: SitePage[]; brief: NormalizedBrief | null;
-    languageCode: string | null; userId: string; workspaceId: string | null;
+    languageCode: string | null; userId: string; workspaceId: string | null; sources?: CitableSource[];
   },
 ): Promise<{ markdown: string; meta: ArticleMeta; report: ReviewReport }> {
+  const sources = opts.sources ?? [];
   const wallet: StageWallet = { userId: opts.userId, workspaceId: opts.workspaceId, opType: 'seo_review' };
   const metaPart = `${META_PART}\nTITLE: ${opts.meta.title}\nMETA TITLE: ${opts.meta.metaTitle}\nMETA DESCRIPTION: ${opts.meta.metaDescription}`;
   const parts = [...sections(opts.markdown), metaPart];
@@ -127,7 +135,7 @@ export async function reviewArticle(
           system,
           messages: [{
             role: 'user',
-            content: `Article language: ${opts.languageCode ?? 'en'}\n${facts}\n`
+            content: `Article language: ${opts.languageCode ?? 'en'}\n${facts}\n${isMeta ? '' : sourcesFor(part, sources)}`
               + (isMeta
                 ? 'Review the article\'s TITLE, META TITLE and META DESCRIPTION below (the search snippet).\n'
                 : 'Review this ONE section of the article; the rest is reviewed separately.\n')
@@ -152,7 +160,7 @@ export async function reviewArticle(
 
   const actual = priced.some((c) => c === null) ? null : priced.reduce<number>((s, c) => s + (c ?? 0), 0);
   const credits = await settleStage(supabase, wallet, ceiling, actual, { sections: parts.length, failed: failures.length });
-  const body = applyReviewEdits(opts.markdown, bodyEdits);
+  const body = applyReviewEdits(opts.markdown, bodyEdits, new Set(sources.map((s) => s.url)));
   const meta = applyMetaEdits(opts.meta, metaEdits);
   const tellRules = await loadCopyRules(supabase, 'article');
   const patterns = tellRules.status === 'unavailable' ? [] : findTellPassages(body.markdown, tellRules, 'article');

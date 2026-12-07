@@ -106,6 +106,7 @@ export async function handleReanalyze(req: Request, body: any): Promise<Response
       extra?.site_url ?? null,
       extra?.protected_terms ?? null,
       (researchRow?.research_data as KeywordResearchResult | null)?.rankingContent?.guidelines ?? null,
+      article.citable_sources ? (article.citable_sources.sources ?? []).length : null,
     );
 
     // Gaps/Gains are re-derived here too. They were built from competitor PAGE TITLES with two

@@ -905,6 +905,26 @@ export const trackedKeywordStore = new KeyedStore<Set<string>>(() => new Set(), 
 export const websiteMarketStore = new KeyedStore<WebsiteMarket | null>(() => null, (websiteId) => userWebsitesService.market(websiteId));
 export const collectorEstimateStore = new KeyedStore<CollectorEstimate[] | null>(() => null, (websiteId) => userWebsitesService.scheduleEstimates(websiteId));
 
+export interface IndexNowSubmission {
+  id: string;
+  urls: string[];
+  trigger: 'publish' | 'manual' | 'agent';
+  outcome: 'accepted' | 'rejected' | 'failed';
+  http_status: number | null;
+  error: string | null;
+  submitted_at: string;
+}
+
+export interface IndexNowState {
+  website_id: string;
+  key: string;
+  key_file_url: string;
+  verified_at: string | null;
+  submissions: IndexNowSubmission[];
+  verify_error?: string;
+  result?: { outcome: 'accepted' | 'rejected' | 'failed' | 'not_sent'; submitted: string[]; skipped: { url: string; why: string }[]; http_status?: number; error?: string };
+}
+
 export const userWebsitesService = {
   /** List connected websites for a workspace (default first). Pass the active
    *  workspace id so multi-workspace users only see the current tenant's sites. */
@@ -1924,6 +1944,13 @@ export const userWebsitesService = {
     if (error) throw new Error(await edgeErrorMessage(error, 'Could not price the schedules'));
     if (data?.success === false) throw new Error(String(data.error ?? 'Could not price the schedules'));
     return data.data.collectors as CollectorEstimate[];
+  },
+
+  async indexNow(websiteId: string, op: 'status' | 'verify' | 'submit' = 'status', urls?: string[]): Promise<IndexNowState> {
+    const { data, error } = await supabase.functions.invoke('seo-api', { body: { action: 'indexnow', website_id: websiteId, op, ...(urls ? { urls } : {}) } });
+    if (error) throw new Error(await edgeErrorMessage(error, 'Could not reach IndexNow'));
+    if (data?.success === false) throw new Error(String(data.error ?? 'Could not reach IndexNow'));
+    return data.data as IndexNowState;
   },
 
   async domainTrackRun(websiteId: string): Promise<void> {

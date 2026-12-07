@@ -101,6 +101,7 @@ export const SEO_SECTIONS: readonly SeoSection[] = [
       { value: 'pages', label: 'Pages' },
       { value: 'homepage', label: 'Page Health' },
       { value: 'llms', label: 'llms.txt' },
+      { value: 'indexnow', label: 'IndexNow' },
     ],
   },
 

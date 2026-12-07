@@ -13,10 +13,12 @@ export interface OwnedArticle {
   markdown_content: string | null;
   content_brief: unknown;
   stages_data: Record<string, unknown> | null;
+  /** The run's source ledger; null for articles written before sources existed. */
+  citable_sources: { sources?: { url: string }[] } | null;
 }
 
 /** The columns every caller here needs. Kept in one place so the two handlers agree. */
-export const ARTICLE_COLUMNS = 'id, workspace_id, user_id, markdown_content, content_brief, stages_data';
+export const ARTICLE_COLUMNS = 'id, workspace_id, user_id, markdown_content, content_brief, stages_data, citable_sources';
 
 /**
  * The article, or the Response to return instead. Never a 403: a foreign id and an absent id

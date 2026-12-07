@@ -31,11 +31,12 @@ import { reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet
 import { PHOTOS_PER_PAGE } from './site-pages.ts';
 import { PHOTO_VERIFY_MAX_INPUT_TOKENS, PHOTO_VERIFY_MAX_OUTPUT_TOKENS, PHOTO_VERIFY_MODEL, type PhotoUsage } from './photo-verify.ts';
 import { PHOTO_TOPIC_MAX_INPUT_TOKENS, PHOTO_TOPIC_MAX_OUTPUT_TOKENS, PHOTO_TOPIC_MODEL } from './photo-topic.ts';
-import { WRITE_MAX_INPUT_TOKENS, WRITE_MAX_OUTPUT_TOKENS } from './write.ts';
-import { DEFAULT_CLAUDE_MODEL } from '../../_shared/ai-client.ts';
+import { writeCeilingCredits } from './write.ts';
 import { avoidListHits, brandDraftCheck, loadBrandContext } from '../../_shared/brand-context.ts';
 import { checkCopy, loadCopyRules } from '../../_shared/copy-check.ts';
 import { recordContentOutputs } from '../../_shared/content-outputs.ts';
+import { gatherCitableSources } from './sources.ts';
+import { citableUrlSet, type CitableSource, type SourceLedger } from './source-candidates.ts';
 
 /** What research + planning typically settle to before the write reservation is taken. */
 const PRE_WRITE_TYPICAL_CREDITS = 40;
@@ -167,8 +168,7 @@ export async function handlePipeline(req: Request, body: any): Promise<Response>
     }
 
     // Peak hold = write reservation + settled research/plan; refused up front, before research is paid for.
-    const peakCredits = await tokenCeiling(supabase, DEFAULT_CLAUDE_MODEL, WRITE_MAX_INPUT_TOKENS, WRITE_MAX_OUTPUT_TOKENS, 150)
-      + PRE_WRITE_TYPICAL_CREDITS;
+    const peakCredits = await writeCeilingCredits(supabase) + PRE_WRITE_TYPICAL_CREDITS;
     const { data: preflight } = await supabase.rpc('preflight_credits', {
       p_user_id: userId, p_amount: peakCredits, p_workspace_id: workspaceId,
     });
@@ -289,6 +289,7 @@ export async function handlePipeline(req: Request, body: any): Promise<Response>
         return jsonResponse({
           success: false,
           error: `${ranking.url} already ranks for "${body.target_keyword}"`
+            + `${ranking.matchKind === 'variant' && ranking.queries?.length ? ` as ${ranking.queries.slice(0, 3).map((q) => `"${q}"`).join(', ')}` : ''}`
             + `${ranking.position != null ? ` (average position ${ranking.position}` : ''}`
             + `${ranking.impressions != null ? `, ${ranking.impressions} impressions in 90 days)` : ranking.position != null ? ')' : ''}. `
             + 'Update that page instead, or pass allow_duplicate to write a new article anyway.',
@@ -430,6 +431,12 @@ async function runPipelineStages(ctx: {
       }, `Research complete: ${research.paaQuestions.length} PAA questions, ${research.serpInsights.length} competitors`);
     }
 
+    // Citable sources are classified and read while the plan is written; the writer waits for them.
+    const ledgerPending: Promise<SourceLedger & { credits: number }> = gatherCitableSources(supabase, {
+      research, siteUrl: website?.url ?? null, keyword: String(body.target_keyword),
+      wallet: { userId, workspaceId, opType: 'seo_sources' },
+    }).catch((e: unknown) => ({ sources: [], candidates: [], failed: `sources step failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`, credits: 0 }));
+
     // ────────────────────────────────────────────────────────────
     // STAGE 2: PLAN
     // ────────────────────────────────────────────────────────────
@@ -519,27 +526,30 @@ async function runPipelineStages(ctx: {
       current_stage: 'write',
     }, 'Writing article with Claude Opus...');
 
+    const ledger = await ledgerPending;
+    totalCredits += ledger.credits;
+    creditsByStage.sources = ledger.credits;
+    const citableSources: CitableSource[] = ledger.sources;
+    await updateArticle(supabase, articleId, {
+      citable_sources: { sources: ledger.sources, candidates: ledger.candidates, ...(ledger.failed ? { failed: ledger.failed } : {}) },
+    }, ledger.failed
+      ? `Citable sources: ${ledger.sources.length} (${ledger.failed})`
+      : `Citable sources: ${ledger.sources.length} informational pages of ${ledger.candidates.length} found by research`
+        + ` (${ledger.candidates.filter((c) => !c.citable).length} shops, makers, services or unclassified sites excluded)`);
+
     // Searches are typed without accents; the writer gets the correctly spelled form.
     plan.secondaryKeywords = await accentKeywords(supabase, body.language_code ?? null, plan.secondaryKeywords);
     const secondaries = research.recommendedSecondaries.slice(0, 5);
     const accented = await accentKeywords(supabase, body.language_code ?? null, secondaries.map((k) => k.term));
     const writeResult = await callStage('write', req, {
-      article_plan: plan,
-      content_brief: brief,
-      site_pages: sitePages,
-      language_code: body.language_code || undefined,
-      keyword_research_summary: {
-        targetKeyword: research.targetKeyword,
-        recommendedPrimary: research.recommendedPrimary,
-        recommendedSecondaries: secondaries.map((k, i) => ({ ...k, term: accented[i] ?? k.term })),
-        paaQuestions: research.paaQuestions,
-        serpSignals: research.serpSignals,
-        aiModeAnswer: research.aiModeAnswer?.text ? { text: research.aiModeAnswer.text, references: [] } : null,
-      },
+      ...writeStageBody({
+        plan, brief, sitePages, citableSources, languageCode: body.language_code || null, research,
+        secondaries: secondaries.map((k, i) => ({ ...k, term: accented[i] ?? k.term })),
+      }),
       user_id: userId,
     }, 300_000);
 
-    const written = await enforceSiteAssets(supabase, websiteId, website?.url ?? null, writeResult.data.content_markdown, sitePages);
+    const written = await enforceSiteAssets(supabase, websiteId, website?.url ?? null, writeResult.data.content_markdown, sitePages, citableUrlSet(ledger));
     const contentMarkdown = written.markdown;
     const wordCount = writeResult.data.word_count;
     totalCredits += Number(writeResult.data.credits_used ?? 0);
@@ -558,6 +568,7 @@ async function runPipelineStages(ctx: {
       total_credits: totalCredits, credits_by_stage: creditsByStage, start_time: startTime,
       language_code: body.language_code ?? null,
       catalogue_facts: catalogueFacts,
+      citable_sources: citableSources,
     };
     await updateArticle(supabase, articleId, { resume }, 'Draft saved; review and analysis continue');
     const handOff = await fetch(`${supabaseUrl}/functions/v1/seo-api`, {
@@ -627,7 +638,29 @@ async function readTopicPages(websiteId: string | null, keyword: string): Promis
   }
 }
 
-interface ResumeState {
+/** The write stage's request, built once for the pipeline and for the writer benchmark's replay. */
+export function writeStageBody(o: {
+  plan: ArticlePlan; brief: NormalizedBrief | null; sitePages: SitePage[]; citableSources: CitableSource[];
+  languageCode: string | null; research: KeywordResearchResult; secondaries: KeywordResearchResult['recommendedSecondaries'];
+}) {
+  return {
+    article_plan: o.plan,
+    content_brief: o.brief,
+    site_pages: o.sitePages,
+    citable_sources: o.citableSources,
+    language_code: o.languageCode || undefined,
+    keyword_research_summary: {
+      targetKeyword: o.research.targetKeyword,
+      recommendedPrimary: o.research.recommendedPrimary,
+      recommendedSecondaries: o.secondaries,
+      paaQuestions: o.research.paaQuestions,
+      serpSignals: o.research.serpSignals,
+      aiModeAnswer: o.research.aiModeAnswer?.text ? { text: o.research.aiModeAnswer.text, references: [] } : null,
+    },
+  };
+}
+
+export interface ResumeState {
   research: KeywordResearchResult;
   plan: ArticlePlan;
   site_pages: SitePage[];
@@ -637,6 +670,8 @@ interface ResumeState {
   start_time: number;
   language_code: string | null;
   catalogue_facts: string | null;
+  /** Absent on drafts saved before sources existed: those may link no other site. */
+  citable_sources?: CitableSource[];
 }
 
 async function markFailed(supabase: DbClient, articleId: string, error: unknown): Promise<void> {
@@ -711,7 +746,7 @@ async function runLateStages(ctx: {
     const reviewed = await reviewArticle(supabase, {
       markdown: ctx.contentMarkdown,
       meta: { title: plan.title, metaTitle: plan.metaTitle, metaDescription: plan.metaDescription },
-      sitePages, brief, languageCode: resume.language_code, userId, workspaceId,
+      sitePages, brief, languageCode: resume.language_code, userId, workspaceId, sources: resume.citable_sources ?? [],
     });
     totalCredits += reviewed.report.credits;
     creditsByStage.review = reviewed.report.credits;
@@ -719,7 +754,7 @@ async function runLateStages(ctx: {
     const before = imageAlts(ctx.contentMarkdown);
     const correctedPhotos = new Map([...imageAlts(reviewed.markdown)].filter(([src, alt]) => before.has(src) && before.get(src) !== alt));
     await saveCorrectedPhotoDescriptions(supabase, websiteId, sitePages, correctedPhotos, resume.language_code ?? 'en');
-    const fixed = await enforceSiteAssets(supabase, websiteId, website?.url ?? null, reviewed.markdown, sitePages);
+    const fixed = await enforceSiteAssets(supabase, websiteId, website?.url ?? null, reviewed.markdown, sitePages, citableUrlSet({ sources: resume.citable_sources }));
     // A model cannot verify its own words; the dictionary (+ our site's and approved trade terms) can.
     const lexicon = await enforceLexicon(supabase, { markdown: fixed.markdown, languageCode: resume.language_code, websiteId, workspaceId, userId });
     totalCredits += lexicon.report.credits;
@@ -765,6 +800,7 @@ async function runLateStages(ctx: {
       user_id: userId,
       serp_signals: research.serpSignals,
       serp_guidelines: research.rankingContent?.guidelines ?? null,
+      citable_source_count: resume.citable_sources?.length ?? 0,
     }, 60_000);
     const analysis: ContentAnalysisResult = scored.data.analysis;
     const finalWordCount = scored.data.word_count;
@@ -1017,7 +1053,7 @@ const ARTICLE_COLUMNS = new Set([
   'target_keyword', 'content_type', 'content_brief', 'status', 'progress_percentage',
   'current_stage', 'pipeline_log', 'stages_data', 'markdown_content', 'title',
   'meta_description', 'slug', 'seo_score', 'readability_score', 'word_count',
-  'interlinking_data', 'error_message', 'updated_at', 'completed_at', 'website_id',
+  'interlinking_data', 'error_message', 'updated_at', 'completed_at', 'website_id', 'citable_sources',
 ]);
 
 /**

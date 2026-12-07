@@ -11,31 +11,25 @@ export async function findExistingPage(
   opts: { userId: string; workspaceId: string | null; websiteId: string | null; keyword: string; searchConsoleOnly?: boolean },
 ): Promise<ExistingPage | null> {
   if (!opts.websiteId || !opts.keyword.trim()) return null;
-  const keyword = opts.keyword.trim().toLowerCase().replace(/[%_\\]/g, (c) => `\\${c}`);
-
-  const since = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
-  const { data: ranked } = await supabase
-    .from('gsc_performance')
-    .select('page, position, impressions, clicks')
-    .eq('website_id', opts.websiteId).ilike('query', keyword).gte('date', since)
-    .order('impressions', { ascending: false }).limit(50);
-  const rows = (ranked ?? []) as Array<{ page: string; position: number; impressions: number; clicks: number }>;
-  if (rows.length) {
-    const byPage = new Map<string, { impressions: number; clicks: number; weighted: number }>();
-    for (const r of rows) {
-      const p = byPage.get(r.page) ?? { impressions: 0, clicks: 0, weighted: 0 };
-      p.impressions += r.impressions; p.clicks += r.clicks; p.weighted += r.position * r.impressions;
-      byPage.set(r.page, p);
-    }
-    const [url, best] = [...byPage.entries()].sort((a, b) => b[1].impressions - a[1].impressions)[0];
+  const { data: ranked, error: rankErr } = await supabase.rpc('gsc_pages_for_keyword', {
+    p_website_id: opts.websiteId, p_keyword: opts.keyword.trim(), p_days: 90,
+  });
+  if (rankErr) console.warn('[seo-existing-page] Search Console check failed:', rankErr.message);
+  // A page ranking only for longer queries is about a narrower topic, not this keyword.
+  const holder = ((ranked ?? []) as Array<{
+    page: string; impressions: number; clicks: number; avg_position: number | null; match_kind: string; queries: string[];
+  }>).find((r) => r.match_kind === 'exact' || r.match_kind === 'variant');
+  if (holder) {
     return {
-      url,
+      url: holder.page,
       source: 'search_console',
-      position: best.impressions ? Math.round((best.weighted / best.impressions) * 10) / 10 : null,
-      impressions: best.impressions,
-      clicks: best.clicks,
+      position: holder.avg_position == null ? null : Number(holder.avg_position),
+      impressions: Number(holder.impressions),
+      clicks: Number(holder.clicks),
       similarity: null,
       title: null,
+      matchKind: holder.match_kind as 'exact' | 'variant',
+      queries: holder.queries ?? [],
     };
   }
 

@@ -44,6 +44,7 @@ import {
 } from './HarnessPanels';
 import { PriceLookupsCard } from './PriceLookupsCard';
 import { WorkQualitySection } from './WorkQualitySection';
+import { WriterBenchPanel } from './WriterBenchPanel';
 import type { HarnessOverview } from './harnessTypes';
 import { delta, fmtInt, fmtMs, fmtPct, fmtUsd, ratio } from './harnessFormat';
 
@@ -362,6 +363,7 @@ const AgentHarnessDashboard: React.FC = () => {
               subtitle="What every AI capability did in this window, what it cost, and how good the content it wrote was."
             >
               <WorkQualitySection days={Number(days)} windowCaption={windowCaption} />
+              <WriterBenchPanel />
             </HarnessSection>
 
             <HarnessSection

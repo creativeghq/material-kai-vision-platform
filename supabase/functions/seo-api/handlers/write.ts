@@ -28,6 +28,8 @@ import { getToolPrompt, getGenerationPrompt, renderPromptTemplate } from '../../
 import { DEFAULT_CLAUDE_MODEL, generateWithClaude } from '../../_shared/ai-client.ts';
 import { refundStage, reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
 import { sitePagesBlock, sitePagesDataLines, type SitePage } from './site-pages.ts';
+import { sourcesDataBlock, type CitableSource } from './source-candidates.ts';
+import { OPENING_WORDS, splitOutline, WRITE_MAX_PARTS, type PlanSection } from './write-parts.ts';
 import type {
   SEOWriteRequest,
   SEOWriteResponse,
@@ -44,8 +46,25 @@ export const WRITE_MAX_INPUT_TOKENS = 20000;
 
 const WRITE_TEMPERATURE = 0.7;
 
-/** Article output budget. */
+/** Output budget of a one-call article. */
 export const WRITE_MAX_OUTPUT_TOKENS = 32000;
+
+export const WRITE_PART_MAX_OUTPUT_TOKENS = 16000;
+
+/** Ceiling for a write of `parts` calls, used by the stage and by the pipeline's preflight. */
+export async function writeCeilingCredits(supabase: DbClient, parts = WRITE_MAX_PARTS): Promise<number> {
+  return parts > 1
+    ? await tokenCeiling(supabase, DEFAULT_CLAUDE_MODEL, parts * WRITE_MAX_INPUT_TOKENS, parts * WRITE_PART_MAX_OUTPUT_TOKENS, 150 * parts)
+    : await tokenCeiling(supabase, DEFAULT_CLAUDE_MODEL, WRITE_MAX_INPUT_TOKENS, WRITE_MAX_OUTPUT_TOKENS, 150);
+}
+
+function stripFences(text: string): string {
+  let markdown = text.trim();
+  if (markdown.startsWith('```markdown')) markdown = markdown.slice('```markdown'.length);
+  if (markdown.startsWith('```')) markdown = markdown.slice(3);
+  if (markdown.endsWith('```')) markdown = markdown.slice(0, -3);
+  return markdown.trim();
+}
 
 
 export async function handleWrite(req: Request, body: any): Promise<Response> {
@@ -100,8 +119,9 @@ export async function handleWrite(req: Request, body: any): Promise<Response> {
     workspaceId = resolvedWs ?? null;
     if (entResponse) return entResponse;
 
+    const groups = splitOutline(body.article_plan.sections, Number(body.article_plan.targetWordCount) || 0);
     wallet = { userId, workspaceId, opType: 'seo_write' };
-    const ceiling = await tokenCeiling(supabase, DEFAULT_CLAUDE_MODEL, WRITE_MAX_INPUT_TOKENS, WRITE_MAX_OUTPUT_TOKENS, 150);
+    const ceiling = await writeCeilingCredits(supabase, groups.length);
     const hold = await reserveStage(supabase, wallet, ceiling, `SEO article writing: "${body.article_plan.title}"`, {
       title: body.article_plan.title, target_keyword: body.article_plan.primaryKeyword,
     });
@@ -120,53 +140,59 @@ export async function handleWrite(req: Request, body: any): Promise<Response> {
     const baseSystemPrompt = await getToolPrompt(supabase, 'seo_writer');
     const systemPrompt = (await buildWritingSystemPrompt(supabase, baseSystemPrompt, plan, brief, research))
       + await buildSitePagesBlock(supabase, body.site_pages)
+      + await buildSourcesBlock(supabase, body.citable_sources)
       + outputLanguageBlock(body.language_code);
     const userPrompt = await buildWritingUserPrompt(supabase, plan, brief, research);
 
-    // Call Claude Opus for writing (auto-tracked)
-    const result = await generateWithClaude(userPrompt, {
-      task: 'seo_write',
-      systemPrompt,
-      temperature: WRITE_TEMPERATURE,
-      maxTokens: WRITE_MAX_OUTPUT_TOKENS,
-      model: DEFAULT_CLAUDE_MODEL,
-      userId,
-      workspaceId: workspaceId ?? undefined,
-    });
+    // A long article is written as parts in parallel, so no single call meets its output ceiling.
+    const partTemplate = groups.length > 1 ? await getGenerationPrompt(supabase, 'seo_writer_part') : '';
+    const sectionWords = (g: PlanSection[]) => g.reduce((n, sec) => n + (Number(sec.estimatedWordCount) || 0), 0);
+    const outlineWords = Math.max(1, sectionWords(plan.sections));
+    const results = await Promise.all(groups.map((group, i) => {
+      const partPrompt = groups.length > 1
+        ? renderPromptTemplate(partTemplate, {
+          part_number: i + 1,
+          part_count: groups.length,
+          part_role: i === 0 ? 'FIRST' : i === groups.length - 1 ? 'LAST' : 'MIDDLE',
+          part_scope: buildOutlineText(group, 0),
+          part_words: Math.round((plan.targetWordCount * sectionWords(group)) / outlineWords) + (i === 0 ? OPENING_WORDS : 0),
+        })
+        : '';
+      return generateWithClaude(userPrompt + partPrompt, {
+        task: 'seo_write',
+        systemPrompt,
+        temperature: WRITE_TEMPERATURE,
+        maxTokens: groups.length > 1 ? WRITE_PART_MAX_OUTPUT_TOKENS : WRITE_MAX_OUTPUT_TOKENS,
+        model: DEFAULT_CLAUDE_MODEL,
+        userId,
+        workspaceId: workspaceId ?? undefined,
+      });
+    }));
 
-    // A truncated article is a valid string, so nothing downstream can tell one from a
-    // finished one: `analyze` would score it, auto-fix it and the pipeline would publish
-    // it with a byline. Fail instead — the pipeline catch marks the row and refunds.
-    if (result.finishReason === 'length') {
+    // A truncated part is a valid string, so nothing downstream could tell it from a finished one:
+    // fail instead — the pipeline catch marks the row and refunds.
+    const cut = results.findIndex((r) => r.finishReason === 'length');
+    if (cut >= 0) {
+      const cap = groups.length > 1 ? WRITE_PART_MAX_OUTPUT_TOKENS : WRITE_MAX_OUTPUT_TOKENS;
       throw new Error(
-        `The article was cut off at the ${WRITE_MAX_OUTPUT_TOKENS}-token ceiling `
-        + `(${result.usage.outputTokens} output tokens for a ${plan.targetWordCount}-word target). `
-        + 'Lower targetWordCount or raise WRITE_MAX_OUTPUT_TOKENS.',
+        `${groups.length > 1 ? `Part ${cut + 1} of ${groups.length}` : 'The article'} was cut off at the ${cap}-token ceiling `
+        + `(${results[cut].usage.outputTokens} output tokens for a ${plan.targetWordCount}-word target). Lower targetWordCount.`,
       );
     }
+    const priced = await Promise.all(results.map((r) => tokenCredits(supabase, r.model, r.usage)));
     const creditsUsed = await settleStage(supabase, wallet, reserved,
-      await tokenCredits(supabase, result.model, result.usage), { model: result.model, title: plan.title });
+      priced.some((c) => c === null) ? null : priced.reduce<number>((n, c) => n + (c ?? 0), 0),
+      { model: results[0].model, title: plan.title, parts: groups.length });
     reserved = 0;
 
-    // Clean response — strip markdown fences if present
-    let markdown = result.text;
-    if (markdown.startsWith('```markdown')) {
-      markdown = markdown.slice('```markdown'.length);
-    }
-    if (markdown.startsWith('```')) {
-      markdown = markdown.slice(3);
-    }
-    if (markdown.endsWith('```')) {
-      markdown = markdown.slice(0, -3);
-    }
-    markdown = markdown.trim();
+    const markdown = results.map((r) => stripFences(r.text)).filter(Boolean).join('\n\n');
 
     // Calculate metrics
     const wordCount = markdown.split(/\s+/).filter(Boolean).length;
     const title = plan.title;
 
     console.log(
-      `[seo-write] Article written: ${wordCount} words, ${result.usage.totalTokens} tokens`,
+      `[seo-write] Article written: ${wordCount} words in ${groups.length} part(s), ${results.reduce((n, r) => n + r.usage.totalTokens, 0)} tokens`,
     );
 
     const response: SEOWriteResponse = {
@@ -273,6 +299,15 @@ async function buildSitePagesBlock(supabase: DbClient, raw: unknown): Promise<st
     : [];
   if (pages.length === 0) return '';
   return await getToolPrompt(supabase, 'seo_writer_site_links') + sitePagesBlock(sitePagesDataLines(pages));
+}
+
+/** The informational pages this run may cite; none means the writer links no other site. */
+async function buildSourcesBlock(supabase: DbClient, raw: unknown): Promise<string> {
+  const sources = Array.isArray(raw)
+    ? (raw as CitableSource[]).filter((s) => typeof s?.url === 'string' && /^https?:\/\//.test(s.url) && typeof s.excerpt === 'string' && s.excerpt.trim())
+    : [];
+  if (!sources.length) return '';
+  return await getToolPrompt(supabase, 'seo_writer_sources') + sourcesDataBlock(sources);
 }
 
 /** First-hand experience block — the "E" in E-E-A-T. */

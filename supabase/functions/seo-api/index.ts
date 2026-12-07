@@ -27,6 +27,8 @@ import { handleLessons } from './handlers/lessons.ts';
 import { handleSuggestionApply, handleSuggestionDismiss, handleSuggestions } from './handlers/suggestions.ts';
 import { handleUpdateArticle } from './handlers/update-article.ts';
 import { handleRefresh } from './handlers/refresh.ts';
+import { handleIndexNow } from './handlers/indexnow.ts';
+import { handleWriterBench } from './handlers/writer-bench.ts';
 
 const ROUTES: Record<string, (req: Request, body: any) => Promise<Response>> = {
   research: handleResearch,
@@ -55,6 +57,8 @@ const ROUTES: Record<string, (req: Request, body: any) => Promise<Response>> = {
   suggestion_dismiss: handleSuggestionDismiss,
   update_article: handleUpdateArticle,
   refresh: handleRefresh,
+  indexnow: handleIndexNow,
+  writer_bench: handleWriterBench,
 };
 
 Deno.serve(withApiLogging('seo-api', async (req) => {

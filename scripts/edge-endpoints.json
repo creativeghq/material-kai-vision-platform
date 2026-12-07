@@ -8144,6 +8144,68 @@
           }
         ],
         "response": "{success:boolean, data:{proposed:number, items:number, meta_proposed:boolean, meta_applied:boolean, suggestions:[], credits_used:number}}"
+      },
+      {
+        "name": "indexnow",
+        "summary": "IndexNow for one website: its key (minted on first use), a check that the site serves https://<host>/<key>.txt, and pings for its pages to Bing, Yandex, Seznam, Naver and Yep. Free; every ping is recorded in seo_indexnow_submissions.",
+        "params": [
+          {
+            "name": "website_id",
+            "type": "string",
+            "required": true,
+            "desc": "The website (user_websites.id); the caller needs marketing.seo on its workspace."
+          },
+          {
+            "name": "op",
+            "type": "string",
+            "required": false,
+            "desc": "status (default), verify (read the key file back and record the result) or submit."
+          },
+          {
+            "name": "urls",
+            "type": "array",
+            "required": false,
+            "desc": "For submit: https URLs on the website's own host, up to 1000; others are skipped with a reason."
+          }
+        ],
+        "response": "{success: boolean, data: {website_id, key, key_file_url, verified_at, submissions[], verify_error?, result?: {outcome: accepted|rejected|failed|not_sent, submitted[], skipped[], http_status?, error?}}}"
+      },
+      {
+        "name": "writer_bench",
+        "summary": "Platform operator only. Writer benchmark: freeze a finished article's write-stage inputs as a case, replay them with the current prompts (write + analyze, billed to the operator, runs in the background), and flag a score 3+ points below the case baseline.",
+        "params": [
+          {
+            "name": "op",
+            "type": "string",
+            "required": false,
+            "desc": "list (default), freeze, run, set_baseline or delete_case."
+          },
+          {
+            "name": "article_id",
+            "type": "string",
+            "required": false,
+            "desc": "For freeze: a completed seo_articles id."
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "desc": "For freeze: the case name; defaults to the article title."
+          },
+          {
+            "name": "case_id",
+            "type": "string",
+            "required": false,
+            "desc": "For run and delete_case."
+          },
+          {
+            "name": "run_id",
+            "type": "string",
+            "required": false,
+            "desc": "For set_baseline: a completed run."
+          }
+        ],
+        "response": "{success: boolean, data: {cases[], runs[], regression_points} | {case_id} | {run_id} | {case_id, baseline_score}}"
       }
     ],
     "request": {

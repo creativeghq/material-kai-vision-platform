@@ -255,7 +255,10 @@ describe('the handlers normalize instead of dereferencing the raw body', () => {
     const budget = src.match(/const WRITE_MAX_OUTPUT_TOKENS = (\d+)/);
     expect(budget, 'write.ts no longer declares WRITE_MAX_OUTPUT_TOKENS').not.toBeNull();
     expect(Number(budget![1])).toBeGreaterThanOrEqual(16000);
-    expect(src).toContain('maxTokens: WRITE_MAX_OUTPUT_TOKENS');
+    const part = src.match(/const WRITE_PART_MAX_OUTPUT_TOKENS = (\d+)/);
+    expect(part, 'write.ts no longer declares WRITE_PART_MAX_OUTPUT_TOKENS').not.toBeNull();
+    expect(Number(part![1])).toBeGreaterThanOrEqual(12000);
+    expect(src).toContain('maxTokens: groups.length > 1 ? WRITE_PART_MAX_OUTPUT_TOKENS : WRITE_MAX_OUTPUT_TOKENS');
     expect(src, 'a truncated article is accepted silently').toContain("finishReason === 'length'");
   });
 

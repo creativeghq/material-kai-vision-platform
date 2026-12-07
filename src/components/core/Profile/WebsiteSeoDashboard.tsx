@@ -13,6 +13,7 @@ import { WebsiteAiVisibilityPanel } from '@/components/core/Profile/WebsiteAiVis
 import { PresencePlanCard } from '@/components/core/Profile/seo/PresencePlanCard';
 import { WebsiteMarketControl } from '@/components/core/Profile/seo/WebsiteMarketControl';
 import { WebsiteSchedulesPanel } from '@/components/core/Profile/seo/WebsiteSchedulesPanel';
+import { WebsiteIndexNowPanel } from '@/components/core/Profile/seo/WebsiteIndexNowPanel';
 import { CompetitorGapPanel } from '@/components/core/Profile/seo/CompetitorGapPanel';
 import { WebsiteCompetitorsPanel } from '@/components/core/Profile/WebsiteCompetitorsPanel';
 import { WebsiteRankTrackerPanel } from '@/components/core/Profile/WebsiteRankTrackerPanel';
@@ -261,6 +262,7 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
           {view === 'pages' && <><PageCheckCard websiteId={website.id} /><WebsitePagesPanel website={website} /></>}
           {view === 'homepage' && <WebsiteHealthPanel website={website} />}
           {view === 'llms' && <WebsiteLlmsTxtPanel website={website} />}
+          {view === 'indexnow' && <WebsiteIndexNowPanel website={website} />}
         </TabsContent>
 
         {/* Reports are the same derivations, frozen per build so an old report keeps its own period. */}

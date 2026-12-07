@@ -19,6 +19,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { fixListState, FIX_STATE_COPY, type FixListState } from './seoFixState';
 import { ArticleSuggestionsPanel } from './ArticleSuggestionsPanel';
 import { ArticleSearchPerformance } from './ArticleSearchPerformance';
+import { ArticleSourcesPanel, type CitableSourcesLedger } from './ArticleSourcesPanel';
 import { WriterLessonsPanel } from './WriterLessonsPanel';
 import {
   findConclusionLine, findFaqSection, sectionLabelsFor, type SectionLabels,
@@ -128,6 +129,7 @@ interface SEOArticle {
   credits_used: number;
   credits_by_stage?: Record<string, number> | null;
   site_url?: string | null;
+  citable_sources?: CitableSourcesLedger | null;
   location_code?: number | null;
   processing_time_ms: number;
   error_message: string | null;
@@ -3197,6 +3199,7 @@ export default function SEOArticleViewer({ articleId, initialArticle }: SEOArtic
                               websiteId={article.website_id ?? null}
                               publishedUrl={article.published_url ?? null}
                             />
+                            <ArticleSourcesPanel ledger={article.citable_sources} markdown={article.markdown_content} />
                             <ArticleImageSlots markdown={article.markdown_content} workspaceId={article.workspace_id ?? null} onSave={saveMarkdown} />
                             <ArticleSuggestionsPanel
                               articleId={article.id}

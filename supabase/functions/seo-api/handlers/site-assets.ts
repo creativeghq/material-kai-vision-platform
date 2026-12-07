@@ -1,6 +1,7 @@
 /** Pure rules for links and photos pointing at an article's own site (unit-tested). */
 
 import { newDefects } from './text-defects.ts';
+import { normalizeSourceUrl, ruleHostKind } from '../../_shared/seo/citableSources.generated.ts';
 
 const LINK_RE = /(?<!!)\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
 const IMAGE_RE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
@@ -85,10 +86,14 @@ export function imageAlts(markdown: string): Map<string, string> {
   return new Map([...markdown.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)].map((m) => [m[2], m[1]] as const));
 }
 
-/** Reviewer edits by exact match: only text found once, and only if every URL in it survives. */
+/**
+ * Reviewer edits by exact match: only text found once, and only if every URL in it survives — except
+ * that an unsupported-claim edit may drop a link to a cited source (`droppable`), taking the claim with it.
+ */
 export function applyReviewEdits(
   markdown: string,
   edits: ReviewEdit[],
+  droppable: Set<string> = new Set(),
 ): { markdown: string; applied: ReviewEdit[]; skipped: (ReviewEdit & { why: string })[] } {
   let out = markdown;
   const applied: ReviewEdit[] = [];
@@ -104,7 +109,8 @@ export function applyReviewEdits(
       continue;
     }
     const urls = [...e.find.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
-    if (urls.some((u) => !e.replace.includes(`](${u})`))) {
+    const mayDrop = (u: string) => e.kind === 'unsupported_claim' && droppable.has(u);
+    if (urls.some((u) => !e.replace.includes(`](${u})`) && !mayDrop(u))) {
       skipped.push({ ...e, why: 'would drop a link or image' });
       continue;
     }
@@ -131,16 +137,10 @@ export function countSiteLinks(markdown: string, siteUrl?: string | null): numbe
   return host ? siteLinkUrls(markdown, host).length : 0;
 }
 
-/**
- * Keep a photo only if it is one we offered, and only its first placement; keep a link to our own
- * site only if it names a live page, and only its first link. An offending link is unwrapped to its
- * anchor text, so the sentence survives. Links to other sites are not ours to judge here.
- */
-/** Government, EU and standards-body sites: the only links an article may make outside its own site. */
-const OFFICIAL_HOST = /(^|\.)(gov|gouv|gob|govt)(\.[a-z]{2,3})?$|\.gov\.[a-z]{2}$|(^|\.)(europa\.eu|iso\.org|cen\.eu|cenelec\.eu|iec\.ch|din\.de|elot\.gr|bsigroup\.com|ansi\.org)$/;
-
+/** Government, EU and standards-body sites: linkable whether or not research read them. */
 export function isOfficialHost(host: string | null): boolean {
-  return !!host && OFFICIAL_HOST.test(host);
+  const kind = ruleHostKind(host);
+  return kind === 'official' || kind === 'standards';
 }
 
 /**
@@ -161,11 +161,17 @@ export function anchorNamesOtherPlace(anchor: string, target: string): boolean {
 export interface UnwrappedLink {
   text: string;
   url: string;
-  why: 'another site' | 'anchor names another place' | 'page already linked' | 'not a live page of the site';
+  why: 'another site' | 'source already linked' | 'anchor names another place' | 'page already linked' | 'not a live page of the site';
 }
 
 export interface SiteAssetResult { markdown: string; removedImages: number; unlinked: number; unwrapped: UnwrappedLink[] }
 
+/**
+ * Keep a photo only if it is one we offered, and only its first placement; keep a link to our own
+ * site only if it names a live page, and only its first link. Another site stays linked only when
+ * it is official or its exact URL is in the run's citable sources (`citable`, normalised URLs).
+ * An offending link is unwrapped to its anchor text, so the sentence survives.
+ */
 export function applySiteAssetRules(
   markdown: string,
   siteHost: string,
@@ -174,12 +180,13 @@ export function applySiteAssetRules(
   photos: Map<string, string>,
   /** Our page URL (no trailing slash) → its title, for checking what an anchor names. */
   titles: Map<string, string> = new Map(),
+  citable: Set<string> = new Set(),
 ): SiteAssetResult {
   let removedImages = 0;
   const unwrapped: UnwrappedLink[] = [];
   const unwrap = (text: string, url: string, why: UnwrappedLink['why']) => {
     unwrapped.push({ text, url, why });
-    return text;
+    return text.replace(/^\s*SOURCE:\s*/i, '');
   };
   const placed = new Set<string>();
   // A caption is the model describing a photo it never saw: the line right under an image goes.
@@ -194,10 +201,14 @@ export function applySiteAssetRules(
   });
   if (removedImages) out = out.replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, '\n\n');
   const linked = new Set<string>();
+  const cited = new Set<string>();
   out = out.replace(LINK_RE, (link, text: string, url: string) => {
     if (hostOf(url) !== siteHost) {
-      if (isOfficialHost(hostOf(url))) return link;
-      return unwrap(text, url, 'another site');
+      const key = normalizeSourceUrl(url);
+      if (!isOfficialHost(hostOf(url)) && !(key && citable.has(key))) return unwrap(text, url, 'another site');
+      if (key && cited.has(key)) return unwrap(text, url, 'source already linked');
+      if (key) cited.add(key);
+      return link.replace(/^\[\s*SOURCE:\s*/i, '[');
     }
     const key = trimSlash(url);
     const title = titles.get(key);

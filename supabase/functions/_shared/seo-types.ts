@@ -187,6 +187,10 @@ export interface ExistingPage {
   clicks: number | null;
   similarity: number | null;
   title: string | null;
+  /** Search Console only: the page ranks for this exact query, or for the same words in another order or inflection. */
+  matchKind?: 'exact' | 'variant';
+  /** Search Console only: the queries it ranks for that matched. */
+  queries?: string[];
 }
 
 // ════════════════════════════════════════════════════════════════
