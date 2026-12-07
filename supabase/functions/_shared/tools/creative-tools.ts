@@ -14,6 +14,7 @@ const { z } = await import('npm:zod@3.25.76');
 
 import { moduleGate } from './module-gate.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
+import { callerDbClient } from '../caller-client.ts';
 import { userHasWorkspaceCapability } from '../auth.ts';
 import { estimateServiceCredits } from '../credit-utils.ts';
 import { CREDIT_COSTS, TYPE_MODEL_PREFERENCE, type VideoModel } from '../video-models.ts';
@@ -76,6 +77,9 @@ const assetInput = z.object({
   cta: z.string().max(CREATIVE_COPY_LIMITS.cta).optional().describe('creative only: the button text. Omit to use the brand kit default CTA.'),
   price: z.string().max(CREATIVE_COPY_LIMITS.price).optional().describe('creative only: a price badge, exactly as it should print (e.g. "από 24,90 €/m²"). Only a real price the user gave.'),
   preset: z.string().max(40).optional().describe('creative only: a layout slug from the presets action. Default bottom-gradient.'),
+  product_id: z.string().uuid().optional().describe(
+    'creative / video: the catalogue product it advertises. A creative then uses the product's own cover photo as its background (no image needed in the group); a video keeps the product in shot.',
+  ),
   aspect_ratio: z.enum(CREATIVE_ASPECT_RATIOS).optional().describe('image/creative/video only. Default 1:1 for images, the group image\'s ratio for a creative, 9:16 for video.'),
   video_model: z.enum(VIDEO_MODELS).optional().describe(
     'video only. Omit it: the reel default is used. Name one only when the user asks — Seedance costs far more.',
@@ -100,6 +104,29 @@ interface AssetInput {
   cta?: string;
   price?: string;
   preset?: string;
+  product_id?: string;
+}
+
+/** The product's cover photo, read AS the user so row-level security decides what they may advertise. */
+async function attachProducts(jwt: string, userId: string, ws: string, assets: AssetInput[]): Promise<string[]> {
+  const ids = [...new Set(assets.filter((a) => a.product_id).map((a) => a.product_id!))];
+  if (!ids.length) return [];
+  const db = callerDbClient(jwt, userId, ws);
+  const problems: string[] = [];
+  const covers = new Map<string, string | null>();
+  for (const id of ids) {
+    const { data: product } = await db.from('products').select('id, name').eq('id', id).maybeSingle();
+    if (!product) { problems.push(`No product ${id} is visible to you.`); continue; }
+    const { data: images } = await db.rpc('product_image_order', { p_product_id: id });
+    covers.set(id, ((images ?? []) as any[]).find((i) => i.image_url)?.image_url ?? null);
+    if (!covers.get(id)) problems.push(`"${product.name}" has no photo to build an ad on; add an image to the group instead.`);
+  }
+  for (const a of assets) {
+    const cover = a.product_id ? covers.get(a.product_id) : null;
+    if (!cover || a.kind === 'caption' || a.kind === 'image') continue;
+    if (!a.reference_image_urls?.includes(cover)) a.reference_image_urls = [cover, ...(a.reference_image_urls ?? [])].slice(0, 10);
+  }
+  return problems;
 }
 
 async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number | null; model: string | null }> {
@@ -406,7 +433,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (assets.length === 0) return fail('propose_plan needs at least one asset.');
       if (assets.length > CREATIVE_PLAN_MAX_ASSETS) return fail(`A plan holds at most ${CREATIVE_PLAN_MAX_ASSETS} assets; split it into two plans.`);
       const ordered = orderAssets(assets.map((a) => ({ ...a, group: a.group || 'g1', channel: a.channel.toLowerCase() })));
-      const problems = planProblems(ordered);
+      const problems = [...await attachProducts(jwt, userId, workspaceId, ordered), ...planProblems(ordered)];
       const asked = [...new Set(ordered.filter((a) => a.kind === 'creative').map((a) => a.preset ?? DEFAULT_CREATIVE_PRESET))];
       if (asked.length) {
         const { data: known } = await svc.from('creative_layout_presets').select('slug').eq('is_active', true).in('slug', asked);
@@ -437,7 +464,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
           : {},
         model: a.kind === 'video' ? estimates[i].model : null,
         duration_seconds: a.kind === 'video' ? (a.duration_seconds ?? 10) : null,
-        prompt: a.prompt, reference_image_urls: a.reference_image_urls ?? [], estimated_credits: estimates[i].credits ?? 0,
+        prompt: a.prompt, product_id: a.kind === 'caption' || a.kind === 'image' ? null : a.product_id ?? null,
+        reference_image_urls: a.reference_image_urls ?? [], estimated_credits: estimates[i].credits ?? 0,
       }));
       const { error: aErr } = await svc.from('creative_assets').insert(rows);
       if (aErr) {

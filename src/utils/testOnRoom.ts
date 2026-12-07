@@ -55,3 +55,15 @@ export function buildProductStudioUrl(args: {
   if (productImage) params.set('pinned_product_image', productImage);
   return `/agent-hub?${params.toString()}`;
 }
+
+export function buildCreateAdUrl(args: { productId: string; productName: string }): string {
+  const { productId, productName } = args;
+  const params = new URLSearchParams({
+    capability: 'creative-studio',
+    prompt:
+      `Create a branded ad for "${productName}" (product_id ${productId}). ` +
+      'Check my brand kit, then propose a plan with a branded creative that uses this product\'s own photo ' +
+      '(set product_id on it) and a caption. Ask me which channel and any price or offer to show before proposing.',
+  });
+  return `/agent-hub?${params.toString()}`;
+}

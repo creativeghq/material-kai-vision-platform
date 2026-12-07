@@ -3569,6 +3569,7 @@ export type Database = {
           output_url: string | null
           plan_id: string
           position: number
+          product_id: string | null
           prompt: string
           reference_image_urls: string[]
           social_post_id: string | null
@@ -3597,6 +3598,7 @@ export type Database = {
           output_url?: string | null
           plan_id: string
           position: number
+          product_id?: string | null
           prompt: string
           reference_image_urls?: string[]
           social_post_id?: string | null
@@ -3625,6 +3627,7 @@ export type Database = {
           output_url?: string | null
           plan_id?: string
           position?: number
+          product_id?: string | null
           prompt?: string
           reference_image_urls?: string[]
           social_post_id?: string | null
@@ -3633,7 +3636,15 @@ export type Database = {
           updated_at?: string
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "creative_assets_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       creative_layout_presets: {
         Row: {

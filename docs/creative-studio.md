@@ -26,6 +26,7 @@ A `creative` asset is the group's picture with the brand ON it: logo, headline, 
 - **Layouts are data**: `creative_layout_presets` (normalised 0..1 placements, the formats each suits). A new layout is a row. Formats are pixel sizes in `CREATIVE_FORMAT_PIXELS`.
 - **Preview IS the output**: the editor (Plans → a plan → Edit overlay) calls the same function with `preview: true`, which stores nothing.
 - Saving stores the PNG under `generation-images/creative-studio/<workspace>/<asset>/` and swaps it for the bare background on the group's draft post (or opens a draft post). The video still animates the bare picture.
+- **Product → creative**: a product's **More → Create an ad** (shown when the workspace has the module) opens the agent with the product id. A `creative` or `video` asset carrying `product_id` gets the product's cover photo (`product_image_order`, read AS the user so RLS decides which products they may advertise) as its first reference image, so a creative needs no generated image at all and costs 0 credits. `creative_assets.product_id` keeps the link.
 - A creative's background is the group's generated image, else its first `reference_image_url`, which must be a **public** object in this project's storage (fetched through the public endpoint and the SSRF guard — never read with the service role).
 
 ## Brand kit
@@ -38,4 +39,4 @@ RLS on `marketing.seo` (as Google Ads). Clients read plans and assets; only the 
 
 ## Not built yet
 
-Compliance gate, product → creative bridge (rest of phase 2); video wrap, voice-over, brand films (phase 3); UGC and the performance loop (phase 4). See #344.
+Compliance gate (rest of phase 2); video wrap, voice-over, brand films (phase 3); UGC and the performance loop (phase 4). See #344.

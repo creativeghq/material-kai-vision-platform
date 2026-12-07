@@ -19,9 +19,10 @@ import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
-import { ChevronLeft, ChevronRight, Factory, Info, Activity, Loader2, BookOpen, Database, Sparkles, Video, Search, Palette, Package, Settings2, Star, Wrench, Droplets, ShoppingCart, Ruler, Layers, ShieldCheck, Wand2, Grid3x3, ChevronDown } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Factory, Info, Activity, Loader2, BookOpen, Database, Sparkles, Video, Search, Palette, Package, Settings2, Star, Wrench, Droplets, ShoppingCart, Ruler, Layers, ShieldCheck, Wand2, Grid3x3, ChevronDown, Megaphone } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { buildTestOnRoomUrl, buildProductStudioUrl } from '@/utils/testOnRoom';
+import { buildCreateAdUrl, buildTestOnRoomUrl, buildProductStudioUrl } from '@/utils/testOnRoom';
+import { useEntitlements } from '@/hooks/useEntitlements';
 import { Product } from './types';
 import { formatMaterialCategory } from '@/utils/productMetadata';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -270,6 +271,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   // category has, what each field is called here, and — the part that matters for access —
   // whether a key found in the product's jsonb is safe to render at all (#368 PD-1/PD-5).
   const fieldRegistry = useFieldRegistry();
+  const creativeStudioAvailable = useEntitlements().isModuleAvailable('creative-studio');
   const navigate = useNavigate();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   // Bumped whenever the option editor changes something, to remount the configurator preview
@@ -1956,6 +1958,15 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                     <Palette className="h-3.5 w-3.5 mr-2" />
                     Stage in a room
                   </DropdownMenuItem>
+                  {creativeStudioAvailable && (
+                    <DropdownMenuItem
+                      title="A branded social creative on this product's own photo — no image credits"
+                      onSelect={() => { navigate(buildCreateAdUrl({ productId: product.id, productName: product.name })); onClose(); }}
+                    >
+                      <Megaphone className="h-3.5 w-3.5 mr-2" />
+                      Create an ad
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

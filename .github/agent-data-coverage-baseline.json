@@ -132,6 +132,7 @@
     "merge_crm_records",
     "price_kitchen_from_line",
     "price_supplier_hints",
+    "product_image_order",
     "product_sale_unit",
     "project_takeoff_room_areas",
     "quote_road_freight_estimate",
