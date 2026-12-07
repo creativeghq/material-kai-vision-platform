@@ -3275,10 +3275,10 @@ export const TOOLKITS: ToolkitDefinition[] = [
     id: 'ops-desk',
     capability: 'workspace.manage',
     name: 'Agent Ops',
-    description: 'Work the Admin → Agent Ops cases: hand what looks broken to Stark, who investigates and fixes what is safe to fix, then to Veritas, who verifies the answer. What needs a person is left on the case. Also reports the weekly self-maintenance of the platform servers and can request a run.',
+    description: 'Work the Admin → Agent Ops cases: hand what looks broken to Stark, who investigates and fixes what is safe to fix, then to Veritas, who verifies the answer. What needs a person is left on the case. Also reports the weekly self-maintenance of the platform servers and can request a run, and runs the SEO writer benchmark, whose regressions arrive here as cases.',
     icon: 'ShieldCheck',
     adminOnly: true,
-    tool_ids: ['ops_cases', 'ask_stark', 'ask_veritas', 'server_maintenance_status', 'request_server_maintenance'],
+    tool_ids: ['ops_cases', 'ask_stark', 'ask_veritas', 'server_maintenance_status', 'request_server_maintenance', 'writer_bench'],
     quick_starts: [
       {
         label: 'Review Open Cases', description: 'Stark investigates, Veritas verifies', icon: 'ShieldCheck',
@@ -3289,6 +3289,12 @@ export const TOOLKITS: ToolkitDefinition[] = [
         label: 'What Looks Broken?', description: 'List the cases without working them', icon: 'ListChecks',
         prompt: 'List the open Agent Ops cases, worst first, without working them yet.',
         done: 'Here are the open Agent Ops cases.',
+      },
+      {
+        label: 'Writer Benchmark', description: 'Each case against its baseline', icon: 'BadgeCheck',
+        prompt: 'Show me the SEO writer benchmark: each case, its baseline and its latest score.',
+        done: 'Here is the writer benchmark.',
+        run: { tool: 'writer_bench', fixedArgs: { op: 'list' } },
       },
       {
         label: 'Server Maintenance', description: 'Last weekly run, versions and disk', icon: 'Wrench',

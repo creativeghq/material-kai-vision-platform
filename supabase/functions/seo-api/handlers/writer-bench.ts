@@ -2,7 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../../_shared/http.ts';
-import { authenticatePlatformOperator } from '../../_shared/auth.ts';
+import { authenticatePlatformOperator, isPlatformOperator } from '../../_shared/auth.ts';
 import { runInBackground } from '../../_shared/background.ts';
 import type { DbClient } from '../../_shared/supabase-client.ts';
 import { handleWrite } from './write.ts';
@@ -14,9 +14,12 @@ import { BENCH_REGRESSION_POINTS, benchVerdict } from './bench-verdict.ts';
 
 export async function handleWriterBench(req: Request, body: any): Promise<Response> {
   const auth = await authenticatePlatformOperator(req);
-  if (!auth.success || !auth.userId) return jsonResponse({ success: false, error: auth.error || 'Platform operator access required' }, 403);
-  const userId = auth.userId;
   const supabase = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
+  // The Agent Ops tools call as the service role on behalf of the operator in the chat; that user is re-checked.
+  const userId = auth.level === 'secret' && typeof body.user_id === 'string' ? body.user_id : auth.userId;
+  if (!auth.success || !userId || (auth.level === 'secret' && !(await isPlatformOperator(supabase, userId)))) {
+    return jsonResponse({ success: false, error: auth.error || 'Platform operator access required' }, 403);
+  }
   const op = String(body.op ?? 'list');
 
   if (op === 'list') {
@@ -80,6 +83,10 @@ export async function handleWriterBench(req: Request, body: any): Promise<Respon
     if (!run || run.status !== 'completed' || run.overall_score == null) return jsonResponse({ success: false, error: 'Only a completed run with a score can be the baseline.' }, 409);
     const { error } = await supabase.from('seo_writer_bench_cases').update({ baseline_run_id: run.id, baseline_score: run.overall_score }).eq('id', run.case_id);
     if (error) return jsonResponse({ success: false, error: error.message }, 500);
+    const { error: runErr } = await supabase.from('seo_writer_bench_runs')
+      .update({ baseline_score: run.overall_score, delta: null, regressed: null }).eq('id', run.id);
+    if (runErr) return jsonResponse({ success: false, error: runErr.message }, 500);
+    await supabase.rpc('ops_sync_cases');
     return jsonResponse({ success: true, data: { case_id: run.case_id, baseline_score: run.overall_score } });
   }
 
@@ -135,4 +142,7 @@ async function replay(supabase: DbClient, req: Request, userId: string, c: any, 
       status: 'failed', error: (e as Error).message.slice(0, 1000), credits_used: credits, finished_at: new Date().toISOString(),
     }).eq('id', runId);
   }
+  // A regression opens an Agent Ops case now, and a green run clears it, instead of waiting for the next sync.
+  const { error: syncErr } = await supabase.rpc('ops_sync_cases');
+  if (syncErr) console.error('[writer-bench] ops_sync_cases failed', syncErr.message);
 }

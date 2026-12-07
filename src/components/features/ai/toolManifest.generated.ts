@@ -3346,6 +3346,18 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'only_problems', type: 'boolean', optional: true, description: 'Return only the capabilities that are not working (default false).' },
     ],
   },
+  {
+    name: 'writer_bench',
+    file: 'supabase/functions/_shared/tools/ops-desk-tools.ts',
+    factory: 'createWriterBenchTool',
+    description: 'The SEO writer benchmark: frozen write inputs of finished articles, replayed with the current writer prompts and scored by the analyzer.',
+    params: [
+      { name: 'op', type: 'enum', enum: ['list', 'freeze', 'run'], optional: false, description: 'What to do.' },
+      { name: 'article_id', type: 'string', optional: true, description: 'For freeze: a completed SEO article id.' },
+      { name: 'name', type: 'string', optional: true, description: 'For freeze: the case name; defaults to the article title.' },
+      { name: 'case_id', type: 'string', optional: true, description: 'For run: the benchmark case id.' },
+    ],
+  },
 ];
 
 export const TOOL_MANIFEST_BY_NAME: Record<string, ToolManifestEntry> =

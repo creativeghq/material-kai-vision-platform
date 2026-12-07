@@ -229,3 +229,30 @@ describe('IndexNow', () => {
     expect(publish).toContain("live && post?.link ? await pingIndexNow(");
   });
 });
+
+describe('a benchmark regression is worked where the agents already work', () => {
+  const ops = () => blankComments(readFileSync(join(process.cwd(), 'supabase/functions/_shared/tools/ops-desk-tools.ts'), 'utf-8'));
+
+  it('every finished run re-syncs Agent Ops, so a regression opens a case and a green run clears it', () => {
+    const b = src('writer-bench.ts');
+    expect(b.lastIndexOf("rpc('ops_sync_cases')")).toBeGreaterThan(b.indexOf("status: 'failed'"));
+  });
+
+  it('accepting a new baseline is a person\'s call: no agent tool offers it', () => {
+    const o = ops();
+    expect(o).toContain("name: 'writer_bench'");
+    expect(o).toContain("z.enum(['list', 'freeze', 'run'])");
+    expect(o).not.toMatch(/op: 'set_baseline'|'set_baseline'/);
+    expect(o).not.toMatch(/'delete_case'/);
+  });
+
+  it('Stark and Veritas can re-run only a writer_bench case', () => {
+    const o = ops();
+    expect(o).toContain("name: 'rerun_benchmark'");
+    expect(o).toContain("c?.source_kind !== 'writer_bench'");
+  });
+
+  it('a service-role caller must still name a platform operator', () => {
+    expect(src('writer-bench.ts')).toContain("auth.level === 'secret' && !(await isPlatformOperator(supabase, userId))");
+  });
+});

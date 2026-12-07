@@ -46,7 +46,12 @@ const rpcJson = async (fn: string, args: Record<string, unknown>): Promise<{ ok:
   return error ? { ok: false, error: error.message } : { ok: true, data };
 };
 
-function sharedTools(caseId: string, role: Role): InnerTool[] {
+const writerBench = async (userId: string, body: Record<string, unknown>) => {
+  const { callSEOFunction } = await import('./seo-tools.ts');
+  return await callSEOFunction('writer_bench', { ...body, user_id: userId }, 30_000);
+};
+
+function sharedTools(caseId: string, role: Role, ctx: Ctx): InnerTool[] {
   return [
     {
       name: 'case_evidence',
@@ -93,6 +98,16 @@ function sharedTools(caseId: string, role: Role): InnerTool[] {
       run: async () => JSON.stringify(await rpcJson('ops_recheck', { p_case_id: caseId, p_actor: role })),
     },
     {
+      name: 'rerun_benchmark',
+      description: 'For a writer_bench case only: start a fresh replay of the benchmark case with the current writer prompts (billed like one article write, finishes in a few minutes). The case clears itself when that run is no longer a regression; recheck afterwards.',
+      input_schema: { type: 'object', properties: {} },
+      run: async () => {
+        const { data: c } = await svc().from('ops_cases').select('source_kind, source_key').eq('id', caseId).maybeSingle();
+        if (c?.source_kind !== 'writer_bench') return JSON.stringify({ error: 'Only a writer_bench case can be re-run.' });
+        return JSON.stringify(await writerBench(ctx.userId, { op: 'run', case_id: c.source_key }));
+      },
+    },
+    {
       name: 'gpu_usage',
       description: 'Modal GPU state as the 10-minute GPU watch last recorded it: live containers, idle ones, live ingestion jobs, cost in the last 24h and this month, billed hours no platform call explains, and the thresholds. Read-only; it never calls a GPU, so it cannot wake one.',
       input_schema: { type: 'object', properties: {} },
@@ -136,7 +151,7 @@ async function notifyServerReview(caseId: string) {
 
 function starkTools(caseId: string, ctx: Ctx): InnerTool[] {
   return [
-    ...sharedTools(caseId, 'stark'),
+    ...sharedTools(caseId, 'stark', ctx),
     {
       name: 'apply_safe_fix',
       description: 'Run the heal the operator enabled for this integrity check. Refuses for anything else; that is not a failure, it means a person or a code change must fix it.',
@@ -167,7 +182,7 @@ function starkTools(caseId: string, ctx: Ctx): InnerTool[] {
 
 function veritasTools(caseId: string, ctx: Ctx): InnerTool[] {
   return [
-    ...sharedTools(caseId, 'veritas'),
+    ...sharedTools(caseId, 'veritas', ctx),
     {
       name: 'verdict',
       description: 'Rule on Stark\'s answer. Call it exactly once, last.',
@@ -282,6 +297,49 @@ export const createOpsCasesTool = () => tool(
     description: 'Agent Ops cases waiting on the platform: what looks broken (integrity checks, providers, jobs, background agents, agent tools, server maintenance), who holds each case and what round it is on.',
     schema: z.object({
       include_escalated: z.boolean().optional().describe('Also list cases already left for a person.'),
+    }),
+  },
+);
+
+interface BenchRunRow { case_id: string; status: string; overall_score: number | null; delta: number | null; regressed: boolean | null; error: string | null; started_at: string }
+
+const benchVerdictLabel = (r: BenchRunRow | undefined) =>
+  !r ? 'Not Run' : r.status === 'running' ? 'Running' : r.status === 'failed' ? 'Failed' : r.regressed ? 'Regressed' : r.delta == null ? 'Baseline' : 'Holding';
+
+export const createWriterBenchTool = (userId: string, onChunk?: (chunk: unknown) => void) => tool(
+  async ({ op, article_id, case_id, name }) => {
+    if (op === 'freeze' && !article_id) return JSON.stringify({ success: false, error: 'article_id is required to freeze a case.' });
+    if (op === 'run' && !case_id) return JSON.stringify({ success: false, error: 'case_id is required to run a case.' });
+    const r = await writerBench(userId, { op, article_id, case_id, name });
+    if (op === 'list' && r?.success) {
+      const runs = (r.data?.runs ?? []) as BenchRunRow[];
+      onChunk?.({
+        type: 'writer_bench_board',
+        cases: (r.data?.cases ?? []).map((c: { id: string; name: string; baseline_score: number | null }) => {
+          const last = runs.find((x) => x.case_id === c.id);
+          return {
+            case: c.name,
+            baseline: c.baseline_score ?? '—',
+            latest_score: last?.overall_score ?? '—',
+            change: last?.delta ?? '—',
+            verdict: benchVerdictLabel(last),
+            last_run: last?.started_at ?? '—',
+            case_id: c.id,
+          };
+        }),
+        regression_points: r.data?.regression_points ?? 3,
+      });
+    }
+    return r?.success ? wrapUntrusted('writer benchmark', JSON.stringify(r)) : JSON.stringify(r);
+  },
+  {
+    name: 'writer_bench',
+    description: 'The SEO writer benchmark: frozen write inputs of finished articles, replayed with the current writer prompts and scored by the analyzer. list = cases, baselines and recent runs; freeze = turn a completed article into a case; run = replay one case (billed like one article write, finishes in the background in a few minutes). A run 3+ points under its baseline opens an Agent Ops case for Stark. Accepting a new baseline is left to a person in Admin.',
+    schema: z.object({
+      op: z.enum(['list', 'freeze', 'run']).describe('What to do.'),
+      article_id: z.string().uuid().optional().describe('For freeze: a completed SEO article id.'),
+      name: z.string().max(200).optional().describe('For freeze: the case name; defaults to the article title.'),
+      case_id: z.string().uuid().optional().describe('For run: the benchmark case id.'),
     }),
   },
 );

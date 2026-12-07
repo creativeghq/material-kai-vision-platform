@@ -373,6 +373,7 @@ function withDataFileMime(name: string, dataUrl: string): string {
 const AGENT_RESULT_TITLES: Record<string, string> = {
   // The capability ledger. Renders through the generic structured card below.
   workspace_capabilities: 'What this workspace can do',
+  writer_bench_board: 'Writer Benchmark',
   ingestion_report: 'Ingestion Corrections',
   quote_road_freight: 'Road Transport',
   ingestion_job: 'Catalogue Ingestion',

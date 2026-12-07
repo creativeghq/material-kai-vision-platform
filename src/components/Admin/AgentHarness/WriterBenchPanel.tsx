@@ -89,7 +89,7 @@ export const WriterBenchPanel: React.FC = () => {
   return (
     <Panel
       title="Writer Benchmark"
-      description={`Replays frozen write inputs with the current prompts, then scores them with the analyzer. A run ${list?.regression_points ?? 3}+ points below its case baseline is a regression. On demand only; each run is billed like a real write.`}
+      description={`Replays frozen write inputs with the current prompts, then scores them with the analyzer. A run ${list?.regression_points ?? 3}+ points below its case baseline opens an Agent Ops case for Stark and Veritas. Also runnable from the Agent Ops toolkit in chat. On demand only; each run is billed like a real write.`}
       actions={freezeForm}
     >
       {error && <p className="mb-3 text-sm text-[hsl(var(--error))]">{error}</p>}
