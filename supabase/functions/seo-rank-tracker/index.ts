@@ -11,37 +11,28 @@ import { agentReviewLink } from '../_shared/agent-handoff.ts';
 import { callDataForSEO, gatedGatewayPost } from '../_shared/tools/dataforseo-dispatch.ts';
 import { RANK_SERP_DEPTH, RANK_SERP_POISON_CHECK } from '../_shared/seo/serp-price.ts';
 import { resolveOwnGoto } from '../_shared/seo/serp-goto.ts';
+import { closeTask, collectQueued, markCollected, openKeywordIds, postQueued, pruneClosedTasks, type Prefetched, type QueueTask } from './queue.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
-/** Per invocation. A run that would exceed this rotates instead of billing for it. */
+/** Live checks per invocation. A run that would exceed this rotates instead of billing for it. */
 const MAX_PER_RUN = 60;
+
+/** Queued checks one scheduled run may post. Posting is one call per hundred, so the bound is spend, not time. */
+const QUEUE_MAX_PER_SITE = 1000;
+const QUEUE_MAX_PER_RUN = 2000;
 
 /** SERP calls in flight. One keyword takes ~19s and the gateway 504s at 150s, so serial checked ten of 129. */
 const CONCURRENCY = 12;
 
-/**
- * A live SERP answers in 7–15 s (measured). One that has not answered in 45 s is hung,
- * and with no timeout it holds one of the twelve workers until the PLATFORM kills the
- * whole request — so a single stuck upstream call costs the run rather than the keyword.
- */
+/** A live SERP answers in 7–15 s; one silent for 45 s is hung and would hold a worker until the platform kills the run. */
 const SERP_TIMEOUT_MS = 45_000;
 
-/**
- * Stop STARTING keywords at 120 s. The gateway cuts the request off at 150 s with a 504,
- * and a run that dies there loses its drop alerts, its retention sweep and its report to
- * the caller — while `api_usage_logs` records the 200 it never sent. Ending early costs
- * nothing: what is left is by definition the stalest, which is what the next leg takes
- * first.
- */
+/** Stop STARTING keywords at 120 s: the gateway 504s at 150 s and a run that dies there loses its alerts and its report. */
 const RUN_DEADLINE_MS = 120_000;
 
-/**
- * Below this there is no point dispatching: a live SERP needs 7–15 s, so a call sent
- * with two seconds left is a guaranteed abort that still submits — and pays for — the
- * upstream task.
- */
+/** A call sent with less than this left is a guaranteed abort that still pays for the upstream task. */
 const MIN_CALL_BUDGET_MS = 6_000;
 
 /**
@@ -307,6 +298,7 @@ async function trackKeywords(
   keywords: DueKeyword[],
   userId: string | null,
   deadline: number,
+  prefetched?: Map<string, Prefetched>,
 ): Promise<{
   checked: number; ranking: number; failed: number; writeFailed: number; advanceFailed: number; notReached: number;
   doneIdsBySite: Map<string, string[]>;
@@ -331,7 +323,7 @@ async function trackKeywords(
    * defect as storing a failed check as unranked. Finding us is never ambiguous, and a
    * keyword with no answered position yet has nothing to contradict.
    */
-  const rowFrom = (kw: DueKeyword, r: any, items: any[]): Record<string, unknown> => {
+  const rowFrom = (kw: DueKeyword, r: any, items: any[], day: string): Record<string, unknown> => {
     const host = hostFor(kw.url);
     const { position, url } = findPosition(items, host);
     const depth = Number(r.depth) || RANK_SERP_DEPTH;
@@ -343,7 +335,7 @@ async function trackKeywords(
     const features = [...new Set(items.map((i: any) => i?.type).filter(Boolean))] as string[];
     return {
       tracked_keyword_id: kw.id, website_id: kw.website_id, workspace_id: kw.workspace_id,
-      captured_at: today,
+      captured_at: day,
       position, found: position != null, url,
       serp_features: features, owned_features: ownedFeatures(items, host), error: null,
       depth_checked: depth, rechecked: false, recheck_best_position: null,
@@ -354,8 +346,11 @@ async function trackKeywords(
     let row: Record<string, unknown>;
     let triedShallow = false;
     let ourGoto: string | null = null;
+    // A queued SERP belongs to the day it was fetched, which is not always the day it is stored.
+    const pre = prefetched?.get(kw.id);
+    const day = pre?.capturedAt ?? today;
     try {
-      let r = await serpWithRetry(kw, userId, deadline);
+      let r = pre ? pre.result : await serpWithRetry(kw, userId, deadline);
       let items: any[] = r.items || [];
       // A partial page set that does not contain us says nothing about the pages that
       // did not load. Before giving up as unknown, read the top 50 — half the pages,
@@ -375,7 +370,7 @@ async function trackKeywords(
           throw new Error(String(r.partial_error || (fallbackErr instanceof Error ? fallbackErr.message : 'partial results')));
         }
       }
-      row = rowFrom(kw, r, items);
+      row = rowFrom(kw, r, items, day);
       ourGoto = findPosition(items, hostFor(kw.url)).goto;
     } catch (e) {
       // The last thing to try before recording UNKNOWN: one read of the top 50. What
@@ -388,7 +383,7 @@ async function trackKeywords(
       try {
         if (triedShallow) throw e;
         const r = await serp(kw, userId, false, 50, deadline);
-        row = rowFrom(kw, r, r.items || []);
+        row = rowFrom(kw, r, r.items || [], day);
         ourGoto = findPosition(r.items || [], hostFor(kw.url)).goto;
       } catch {
         // UNKNOWN, not unranked. `found:false` with an error set is a different fact
@@ -398,7 +393,7 @@ async function trackKeywords(
         // next to a position we are saying we could not read.
         row = {
           tracked_keyword_id: kw.id, website_id: kw.website_id, workspace_id: kw.workspace_id,
-          captured_at: today, position: null, found: false, url: null,
+          captured_at: day, position: null, found: false, url: null,
           serp_features: [], owned_features: [],
           error: String(e instanceof Error ? e.message : e).slice(0, 300),
           rechecked: false, recheck_best_position: null,
@@ -439,8 +434,10 @@ async function trackKeywords(
     // stay first in the rotation forever and starve every keyword behind it. Being
     // taken first on the next DAY's first leg is `seo_keywords_due`'s job, and it
     // reads the error row this just wrote.
-    const { error: stampErr } = await supabase.from('seo_tracked_keywords')
-      .update({ last_checked_at: new Date().toISOString() }).eq('id', kw.id);
+    const stamp = supabase.from('seo_tracked_keywords')
+      .update({ last_checked_at: pre?.checkedAt ?? new Date().toISOString() }).eq('id', kw.id);
+    // A queued result never moves the stamp backwards past a check made since it was posted.
+    const { error: stampErr } = await (pre ? stamp.or(`last_checked_at.is.null,last_checked_at.lt."${pre.checkedAt}"`) : stamp);
     if (stampErr) {
       advanceFailed++;
       console.error('[seo-rank-tracker] last_checked_at write failed — this keyword stays due:', stampErr.message);
@@ -527,41 +524,107 @@ Deno.serve(withApiLogging('seo-rank-tracker', async (req: Request) => {
   if (action === 'cron-run') {
     if (!isCronAuthorized(req)) return json({ error: 'Unauthorized' }, 401);
     const deadline = Date.now() + RUN_DEADLINE_MS;
-    // Only sites whose owner scheduled rank tracking (or the platform's own site) are read, and
-    // each site's checks are billed to whoever turned its schedule on.
+    const sites = new Map<string, { id: string; workspace_id: string; url: string }>();
+    const r = { checked: 0, ranking: 0, failed: 0, writeFailed: 0, advanceFailed: 0, notReached: 0 };
+    const doneByDay = new Map<string, Map<string, string[]>>();
+    const run = async (batch: DueKeyword[], payer: string | null, pre?: Map<string, Prefetched>): Promise<Set<string>> => {
+      const part = await trackKeywords(supabase, batch, payer, deadline, pre);
+      r.checked += part.checked; r.ranking += part.ranking; r.failed += part.failed;
+      r.writeFailed += part.writeFailed; r.advanceFailed += part.advanceFailed; r.notReached += part.notReached;
+      const done = new Set<string>();
+      for (const [site, ids] of part.doneIdsBySite) {
+        for (const id of ids) {
+          done.add(id);
+          const day = pre?.get(id)?.capturedAt ?? today;
+          const bySite = doneByDay.get(day) ?? new Map<string, string[]>();
+          doneByDay.set(day, bySite);
+          bySite.set(site, [...(bySite.get(site) ?? []), id]);
+        }
+      }
+      return done;
+    };
+
+    // ── Collect what earlier runs queued. A task with no answer is replaced by a live check. ──
+    const q = await collectQueued(supabase, deadline);
+    if (q.error) console.error('[seo-rank-tracker] queued checks could not be read:', q.error);
+    const touched = new Map<string, QueueTask>([...q.fallback, ...q.taskOf]);
+    const liveChecked = new Set<string>();
+    let collected = 0;
+    if (touched.size > 0) {
+      const siteIds = [...new Set([...touched.values()].map((t) => t.website_id))];
+      const { data: siteRows, error: sitesErr } = await supabase.from('user_websites').select('id, workspace_id, url').in('id', siteIds);
+      if (sitesErr) return json({ error: sitesErr.message }, 500);
+      for (const s of (siteRows ?? []) as { id: string; workspace_id: string; url: string }[]) sites.set(s.id, s);
+      const known = new Map<string, DueKeyword>();
+      for (const siteId of siteIds) {
+        const { data: kws, error: kwErr } = await supabase.rpc('seo_keywords_due', { p_website_id: siteId, p_limit: 100000, p_only_stale: false });
+        if (kwErr) return json({ error: kwErr.message }, 500);
+        for (const k of (kws as DueKeyword[] | null) || []) known.set(k.id, k);
+      }
+      const byPayer = new Map<string | null, DueKeyword[]>();
+      for (const [kwId, task] of touched) {
+        const kw = known.get(kwId);
+        if (!kw) {
+          if (q.taskOf.has(kwId)) await closeTask(supabase, task, 'expired', 'the keyword is no longer tracked');
+          continue;
+        }
+        byPayer.set(task.payer_user_id, [...(byPayer.get(task.payer_user_id) ?? []), kw]);
+      }
+      for (const [payer, batch] of byPayer) {
+        const done = await run(batch, payer, q.prefetched);
+        for (const kw of batch) {
+          const task = q.taskOf.get(kw.id);
+          if (!task) liveChecked.add(kw.id);
+          else if (done.has(kw.id)) {
+            await markCollected(supabase, task, q.finalCost.get(task.id) ?? null);
+            collected++;
+          }
+        }
+      }
+    }
+
+    // ── Queue what is due. Only sites whose owner scheduled rank tracking, billed to whoever turned it on. ──
     const { data: dueSites, error: siteErr } = await supabase.rpc('website_collectors_due', { p_collector: 'rank_tracking', p_limit: 500 });
     if (siteErr) return json({ error: siteErr.message }, 500);
-    const sites = new Map<string, { id: string; workspace_id: string; url: string }>();
     const payerOf = new Map<string, string | null>();
     const rows: DueKeyword[] = [];
-    const due = (dueSites ?? []) as { website_id: string; workspace_id: string; url: string; payer_user_id: string | null }[];
-    const share = Math.max(10, Math.floor(MAX_PER_RUN / Math.max(due.length, 1)));
-    for (const site of due) {
-      if (rows.length >= MAX_PER_RUN) break;
-      const { data: due, error: dueErr } = await supabase.rpc('seo_keywords_due', {
-        p_website_id: site.website_id, p_limit: Math.min(share, MAX_PER_RUN - rows.length), p_only_stale: true,
+    for (const site of (dueSites ?? []) as { website_id: string; workspace_id: string; url: string; payer_user_id: string | null }[]) {
+      if (rows.length >= QUEUE_MAX_PER_RUN) break;
+      const { data: kws, error: dueErr } = await supabase.rpc('seo_keywords_due', {
+        p_website_id: site.website_id, p_limit: Math.min(QUEUE_MAX_PER_SITE, QUEUE_MAX_PER_RUN - rows.length), p_only_stale: true,
       });
       if (dueErr) return json({ error: dueErr.message }, 500);
       sites.set(site.website_id, { id: site.website_id, workspace_id: site.workspace_id, url: site.url });
       payerOf.set(site.website_id, site.payer_user_id);
-      rows.push(...((due as DueKeyword[] | null) || []));
+      rows.push(...((kws as DueKeyword[] | null) || []));
     }
-    const work = rows;
-    const byPayer = new Map<string | null, DueKeyword[]>();
-    for (const k of work) {
+    let open: Set<string>;
+    try {
+      open = await openKeywordIds(supabase, [...payerOf.keys()]);
+    } catch (e) {
+      return json({ error: e instanceof Error ? e.message : 'queued checks could not be read' }, 500);
+    }
+    const groups = new Map<string, { payer: string | null; batch: DueKeyword[] }>();
+    for (const k of rows) {
+      if (open.has(k.id) || liveChecked.has(k.id)) continue;
       const payer = payerOf.get(k.website_id) ?? null;
-      const list = byPayer.get(payer) ?? [];
-      list.push(k);
-      byPayer.set(payer, list);
+      const key = `${payer ?? ''}|${k.workspace_id}`;
+      const group = groups.get(key) ?? { payer, batch: [] };
+      group.batch.push(k);
+      groups.set(key, group);
     }
-    const r = { checked: 0, ranking: 0, failed: 0, writeFailed: 0, advanceFailed: 0, notReached: 0, doneIdsBySite: new Map<string, string[]>() };
-    for (const [payer, batch] of byPayer) {
-      const part = await trackKeywords(supabase, batch, payer, deadline);
-      r.checked += part.checked; r.ranking += part.ranking; r.failed += part.failed;
-      r.writeFailed += part.writeFailed; r.advanceFailed += part.advanceFailed; r.notReached += part.notReached;
-      for (const [site, ids] of part.doneIdsBySite) r.doneIdsBySite.set(site, [...(r.doneIdsBySite.get(site) ?? []), ...ids]);
+    let posted = 0, skipped = 0, liveBudget = MAX_PER_RUN;
+    for (const { payer, batch } of groups.values()) {
+      const p = await postQueued(supabase, batch, payer);
+      posted += p.posted; skipped += p.skipped;
+      const refused = batch.filter((k) => p.live.has(k.id));
+      const live = refused.slice(0, liveBudget);
+      liveBudget -= live.length;
+      r.notReached += refused.length - live.length;
+      if (live.length > 0) await run(live, payer);
     }
-    // A site is done for this cadence once every keyword was attempted today, answered or failed.
+
+    // A site is done for this cadence once every keyword was answered today, by the queue or live.
     for (const siteId of sites.keys()) {
       const { data: complete } = await supabase.rpc('website_rank_run_complete', { p_website_id: siteId });
       if (complete === true) {
@@ -569,23 +632,26 @@ Deno.serve(withApiLogging('seo-rank-tracker', async (req: Request) => {
         if (markErr) console.error('[seo-rank-tracker] could not record the run:', markErr.message);
       }
     }
-    const checked = r.checked, failed = r.failed;
-    // Work was bought and none of it was stored — a 200 here would let the sweep
-    // re-buy the same calls on every leg with nothing to show and nothing raised.
-    if (r.writeFailed > 0 && checked === 0 && work.length > 0) {
+    // Work was bought and none of it was stored: a 200 would let every later run re-buy it with nothing raised.
+    if (r.writeFailed > 0 && r.checked === 0) {
       return json({ ok: false, error: 'every position write failed', write_failed: r.writeFailed, due: rows.length }, 500);
     }
-    for (const [websiteId, ids] of r.doneIdsBySite) {
-      const site = sites.get(websiteId);
-      if (site && ids.length > 0) await alertOnDrops(supabase, site, today, ids);
+    for (const [day, bySite] of doneByDay) {
+      for (const [websiteId, ids] of bySite) {
+        const site = sites.get(websiteId);
+        if (site && ids.length > 0) await alertOnDrops(supabase, site, day, ids);
+      }
     }
     // 730 days of history is the RPC's ceiling; keep a little past it and no more.
     const { error: pruneErr } = await supabase.from('seo_keyword_positions')
       .delete().lt('captured_at', new Date(Date.now() - 760 * 86400000).toISOString().slice(0, 10));
     if (pruneErr) console.error('[seo-rank-tracker] retention sweep failed:', pruneErr.message);
+    const taskPruneErr = await pruneClosedTasks(supabase);
+    if (taskPruneErr) console.error('[seo-rank-tracker] queued-check cleanup failed:', taskPruneErr);
     return json({
-      ok: true, due: rows.length, checked, failed, write_failed: r.writeFailed,
-      advance_failed: r.advanceFailed, not_reached: r.notReached, retention_error: pruneErr?.message ?? null,
+      ok: true, due: rows.length, posted, collected, waiting: q.waiting, answered_live: q.fallback.size, skipped,
+      checked: r.checked, failed: r.failed, write_failed: r.writeFailed,
+      advance_failed: r.advanceFailed, not_reached: r.notReached, retention_error: pruneErr?.message ?? taskPruneErr,
     });
   }
 

@@ -92,11 +92,31 @@ value or a stated reason there is no value" rule from CLAUDE.md:
 - **A failed check is unknown, not lost.** A check that could not run stores `error`, is excluded from every figure and counted separately. Announcing "you left the top 10" off a timed-out request is worse than saying nothing.
 - **Up is good.** Position 3 beats position 30, so the RPC inverts the raw delta **once** and no consumer has to remember which way round it is.
 
-**Cost scales with what a user types** — one SERP call per keyword per run, priced at the depth it
-reads (a depth-100 live SERP is $0.0155, plus 2 units when `resolve_poisoned_results` is on; the
-reservation, the collector estimate and the call all read one flag in `serp-price.ts`). Both paths
-cap at **60 keywords per invocation**. A manual run (Check now) takes an optional `tag` that limits it
-to active keywords carrying that tag, in the same due order and cap.
+**Cost scales with what a user types** — one SERP per keyword per run, priced at the depth it
+reads; the reservation, the collector estimate and the call all read `serp-price.ts`. A manual run
+(Check now) is **live**, because a person is waiting: $0.0155 at depth 100 plus $0.002 when
+`resolve_poisoned_results` is on, capped at **60 keywords per invocation**, with an optional `tag`
+that limits it to active keywords carrying that tag.
+
+**A scheduled run goes through DataForSEO's Standard queue (#603).** Measured 2026-12-07 on one
+Greek depth-100 keyword: $0.00525 posted and $0.0048 finally charged (against $0.0175 live), the
+answer in about four minutes, and a real URL on all 90 organic rows where a live SERP leaves
+`google.com/goto` links unresolved. Each `cron-run` leg does three things in order:
+
+1. **Collect.** Open rows of `seo_rank_serp_tasks` are matched against `tasks_ready`, fetched with
+   `task_get` (free) and stored through the same row builder a live check uses. A result is dated
+   by the day it was fetched and stamps `last_checked_at` with the time it was posted.
+2. **Replace what did not come back.** A task that failed, or is still unanswered 90 minutes after
+   posting, is closed, its charge refunded, and the keyword answered by a live check in the same leg.
+3. **Post.** Every due keyword with no open task is claimed (`status='posting'`) and then posted,
+   100 per call, tagged with its row id so a task that was created but not recorded is adopted
+   later. A batch the queue refuses falls back to live checks, capped at 60.
+
+So a keyword posted at 05:20 is stored at 07:20, and one posted by the last leg of the day is
+stored by the next morning's first leg, dated the day it was fetched. There is deliberately no
+separate collector job: collection rides the legs the customer's schedule already runs. The
+top-10 drop re-reads stay live. `seo.rank_serp_tasks_stuck` fires when tasks stay open past 20
+hours or more than a fifth of a site's queued checks in a day had to be answered live.
 
 **The cron only runs what a schedule asked for.** `cron-run` picks sites from
 `website_collectors_due('rank_tracking')` (§8.1); a website with no schedule row is checked only on

@@ -5,7 +5,7 @@ import { getServicePricing, debitOrRefuseTracked, recordExternalServiceOutcome }
 import { settleCredits } from '../credit-reserve.ts';
 import { resolveEntitledWorkspace } from '../entitlement.ts';
 import { keyWorkspaceFence } from '../request-context.ts';
-import { serpLiveAdvancedUnitsWith } from '../seo/serp-price.ts';
+import { serpLiveAdvancedUnitsWith, serpQueuedUnits } from '../seo/serp-price.ts';
 
 /** `ai_model_pricing.model_key` for DataForSEO spend. One unit = $0.001 of provider cost. */
 export const DATAFORSEO_SERVICE = 'dataforseo-request';
@@ -94,6 +94,15 @@ export function reservedCreditsFor(units: number, pricing: { cost_per_unit: numb
   return Math.round(units * pricing.cost_per_unit * (pricing.markup_multiplier || FALLBACK_MARKUP) * 100 * 100) / 100;
 }
 
+/** Credits a known provider cost is billed at. Round a charge DOWN and what was finally owed UP, so a refund never exceeds the charge. */
+export async function creditsForProviderUsd(sb: Sb, usd: number, round: 'down' | 'up'): Promise<number | null> {
+  const pricing = await getServicePricing(sb, DATAFORSEO_SERVICE).catch(() => null);
+  if (!pricing) return null;
+  if (!(usd > 0)) return 0;
+  const cents = (usd / USD_PER_UNIT) * pricing.cost_per_unit * (pricing.markup_multiplier || FALLBACK_MARKUP) * 100 * 100;
+  return (round === 'up' ? Math.ceil(cents - 1e-9) : Math.floor(cents + 1e-9)) / 100;
+}
+
 /** The most a set of calls can reserve before running them, or null when DataForSEO has no price row. */
 export async function ceilingCreditsFor(sb: Sb, calls: { kind: string; params?: Record<string, unknown> }[]): Promise<number | null> {
   const pricing = await getServicePricing(sb, DATAFORSEO_SERVICE).catch(() => null);
@@ -106,6 +115,11 @@ export function ceilingUnitsFor(kind: string, params?: Record<string, unknown>):
     const inner = params?.params as Record<string, unknown> | undefined;
     const poison = (params?.resolve_poisoned ?? inner?.resolve_poisoned) === true;
     return serpLiveAdvancedUnitsWith(Number(params?.depth ?? inner?.depth ?? 10), poison);
+  }
+  if (kind === 'serp_google_organic_task_post') {
+    const inner = (params?.params ?? params) as Record<string, unknown> | undefined;
+    const tasks = Array.isArray(inner?.tasks) ? inner.tasks.length : 1;
+    return serpQueuedUnits(tasks, Number(inner?.depth ?? 100), inner?.resolve_poisoned === true);
   }
   const base = CEILING_UNITS.find((c) => c.match.test(kind))?.units ?? DEFAULT_CEILING_UNITS;
   if (/^(composite_)?onpage/.test(kind)) {

@@ -40,9 +40,14 @@ export async function handleCollectorEstimates(req: Request, body: any): Promise
     : await (async () => {
       const kw = kwRes.count ?? 0;
       const credits = await ceilingCreditsFor(supabase, many('serp_google_organic', kw * RANK_SERP_CALLS_PER_KEYWORD_MAX, { depth: RANK_SERP_DEPTH, resolve_poisoned: RANK_SERP_POISON_CHECK }));
+      const queued = kw > 0 ? await ceilingCreditsFor(supabase, [{
+        kind: 'serp_google_organic_task_post',
+        params: { tasks: Array.from({ length: kw }), depth: RANK_SERP_DEPTH, resolve_poisoned: RANK_SERP_POISON_CHECK },
+      }]) : 0;
       return credits == null ? unknown('DataForSEO has no price row, so a run cannot be priced.') : {
         per_run_max_credits: credits, backlog_max_credits: null,
-        basis: `${kw} tracked keyword${kw === 1 ? '' : 's'}; one results page each, up to ${RANK_SERP_CALLS_PER_KEYWORD_MAX} when Google has to be asked again`,
+        basis: `${kw} tracked keyword${kw === 1 ? '' : 's'}; a scheduled run normally costs about ${queued ?? '?'} credits through the queue, `
+          + `and up to ${RANK_SERP_CALLS_PER_KEYWORD_MAX} live results pages a keyword when Google has to be asked again`,
       };
     })();
 
