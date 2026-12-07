@@ -39,6 +39,7 @@ const KEY_EXCLUDED_BY_HAND: Record<string, string> = {
   'supabase/functions/agent-chat/index.ts': 'Mail tools gate on userJwt (set only for level user); model override on auth.level === user.',
   'supabase/functions/agent-eval/index.ts': 'The operator branch is inside auth.level === user.',
   'supabase/functions/hr-api/expansion.ts': 'Receives viaApiKey from hr-api/index.ts and skips the operator test for a key.',
+  'supabase/functions/seo-api/handlers/writer-bench.ts': 'authenticatePlatformOperator refuses a key; the userId check runs only for auth.level === secret (Agent Ops acting for a named operator).',
 };
 
 describe('a kai_ key never passes a platform-operator gate', () => {
