@@ -51,7 +51,7 @@ export const CREATIVE_PLAN_STATUS_LABELS: Record<CreativePlanStatus, string> = {
   cancelled: 'Cancelled',
 };
 
-export const CREATIVE_ASSET_STATUSES = ['planned', 'running', 'rendering', 'done', 'failed', 'skipped'] as const;
+export const CREATIVE_ASSET_STATUSES = ['planned', 'running', 'rendering', 'done', 'failed', 'skipped', 'held'] as const;
 export type CreativeAssetStatus = typeof CREATIVE_ASSET_STATUSES[number];
 
 export const CREATIVE_ASSET_STATUS_LABELS: Record<CreativeAssetStatus, string> = {
@@ -61,6 +61,7 @@ export const CREATIVE_ASSET_STATUS_LABELS: Record<CreativeAssetStatus, string> =
   done: 'Done',
   failed: 'Failed',
   skipped: 'Skipped',
+  held: 'Held by Review',
 };
 
 export const CREATIVE_OPEN_ASSET_STATUSES: readonly CreativeAssetStatus[] = ['planned', 'running', 'rendering'];
@@ -97,5 +98,30 @@ export const isHexColor = (v: unknown): v is string => typeof v === 'string' && 
 export function derivePlanStatus(statuses: readonly CreativeAssetStatus[]): CreativePlanStatus {
   if (statuses.length === 0) return 'completed';
   if (statuses.some((s) => CREATIVE_OPEN_ASSET_STATUSES.includes(s))) return 'running';
-  return statuses.some((s) => s === 'failed') ? 'partially_failed' : 'completed';
+  return statuses.some((s) => s === 'failed' || s === 'held') ? 'partially_failed' : 'completed';
 }
+
+export const CREATIVE_REVIEW_CODES = [
+  'real_person', 'third_party_brand', 'unwanted_text', 'prohibited_content', 'misleading_claim',
+  'discriminatory', 'sensitive_targeting', 'unsafe_depiction',
+] as const;
+export type CreativeReviewCode = typeof CREATIVE_REVIEW_CODES[number];
+
+export const CREATIVE_REVIEW_LABELS: Record<CreativeReviewCode, string> = {
+  real_person: 'Real Person',
+  third_party_brand: 'Another Brand',
+  unwanted_text: 'Text in Image',
+  prohibited_content: 'Prohibited Content',
+  misleading_claim: 'Misleading Claim',
+  discriminatory: 'Discriminatory',
+  sensitive_targeting: 'Personal Attribute',
+  unsafe_depiction: 'Unsafe Depiction',
+};
+
+export const CREATIVE_PLAN_REVIEW_CODES: readonly CreativeReviewCode[] = [
+  'real_person', 'third_party_brand', 'prohibited_content', 'misleading_claim', 'discriminatory', 'sensitive_targeting', 'unsafe_depiction',
+];
+
+export const CREATIVE_IMAGE_REVIEW_CODES: readonly CreativeReviewCode[] = [
+  'real_person', 'third_party_brand', 'unwanted_text', 'prohibited_content', 'discriminatory', 'unsafe_depiction',
+];

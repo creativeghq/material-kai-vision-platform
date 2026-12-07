@@ -29,6 +29,14 @@ A `creative` asset is the group's picture with the brand ON it: logo, headline, 
 - **Product → creative**: a product's **More → Create an ad** (shown when the workspace has the module) opens the agent with the product id. A `creative` or `video` asset carrying `product_id` gets the product's cover photo (`product_image_order`, read AS the user so RLS decides which products they may advertise) as its first reference image, so a creative needs no generated image at all and costs 0 credits. `creative_assets.product_id` keeps the link.
 - A creative's background is the group's generated image, else its first `reference_image_url`, which must be a **public** object in this project's storage (fetched through the public endpoint and the SSRF guard — never read with the service role).
 
+## Compliance gate
+
+Every plan is reviewed against Meta / TikTok / Google / LinkedIn ad rules (`_shared/creative-studio/compliance.ts`). Claude only LISTS issues from a fixed code set (`CREATIVE_REVIEW_CODES`) under a strict `output_config.format` schema; the verdict is derived in code (any issue = blocked). A refusal or unreadable reply is a failed review, never a parse target. Prompts are DB rows (`tool/creative_compliance_plan`, `tool/creative_compliance_image`); prices are `creative-compliance-plan` / `-image`.
+
+- **On Approve, before any spend**: every prompt and every printed word. A blocked plan stays unapproved, the issues are stored on `creative_plans.compliance` and shown in the plan; it cannot be re-approved — propose a corrected plan.
+- **After each image is generated**: a vision review. A blocked image is `held`: taken off the draft post and its generation credits refunded; the group's creative and video are skipped. A review that could not run also holds the image (fail closed) but refunds nothing; `retry_failed` regenerates and reviews again.
+- Not reviewed: the branded composite (its words were reviewed on Approve and its picture already passed), product photos (the workspace's own catalogue), and video output (it animates a reviewed image from a reviewed prompt).
+
 ## Brand kit
 
 `workspace_brand_kits` holds the VISUAL brand only: logos (`generation-images` paths), `color_primary/secondary/accent/text`, font, tagline, default CTA, disclaimer. Voice stays in `workspace_brand_profile`, the business name and fallback logo in `finance_settings.business_*`. Colour columns are `color_*` because `primary_color` is a retired product-registry field name. Brand colours reach image prompts; logo, font, CTA and disclaimer reach the branded creative.
@@ -39,4 +47,4 @@ RLS on `marketing.seo` (as Google Ads). Clients read plans and assets; only the 
 
 ## Not built yet
 
-Compliance gate (rest of phase 2); video wrap, voice-over, brand films (phase 3); UGC and the performance loop (phase 4). See #344.
+ video wrap, voice-over, brand films (phase 3); UGC and the performance loop (phase 4). See #344.

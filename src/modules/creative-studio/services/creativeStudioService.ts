@@ -2,7 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
 import type { Database } from '@/integrations/supabase/types';
 
-import type { CreativeAssetView, CreativePlanViewModel } from '../components/CreativePlanView';
+import type { ComplianceReview, CreativeAssetView, CreativePlanViewModel } from '../components/CreativePlanView';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
 } from '../creativeVocabulary';
@@ -43,7 +43,10 @@ export interface BusinessIdentity {
 const BUCKET = 'generation-images';
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 
-const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, estimated_credits, status, social_post_id, output_url, output_text, credits_used, error';
+const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error';
+
+const asReview = (v: unknown): ComplianceReview | null =>
+  v && typeof v === 'object' && 'verdict' in v ? v as ComplianceReview : null;
 
 export const logoPublicUrl = (path: string | null | undefined): string | null =>
   path ? supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null;
@@ -57,9 +60,10 @@ export const creativeStudioService = {
   },
 
   async getPlan(workspaceId: string, planId: string): Promise<CreativePlanViewModel | null> {
-    const [plan, assets] = await Promise.all([
+    const [plan, assets, review] = await Promise.all([
       supabase.from('creative_plan_summaries').select('*').eq('workspace_id', workspaceId).eq('id', planId).maybeSingle(),
       supabase.from('creative_assets').select(ASSET_COLUMNS).eq('plan_id', planId).order('position'),
+      supabase.from('creative_plans').select('compliance').eq('id', planId).maybeSingle(),
     ]);
     if (plan.error) throw plan.error;
     if (assets.error) throw assets.error;
@@ -71,6 +75,7 @@ export const creativeStudioService = {
       brief: (plan.data.brief ?? null) as Record<string, unknown> | null,
       estimated_credits: Number(plan.data.estimated_credits ?? 0),
       credits_used: Number(plan.data.credits_used ?? 0),
+      compliance: asReview(review.data?.compliance),
       assets: (assets.data ?? []).map((a): CreativeAssetView => ({
         id: a.id, position: a.position, group: a.group_key, kind: a.kind as CreativeAssetKind, channel: a.channel,
         aspect_ratio: a.aspect_ratio as CreativeAspectRatio | null, model: a.model_used ?? a.model,
@@ -78,6 +83,7 @@ export const creativeStudioService = {
         layout: (a.layout ?? {}) as CreativeAssetView['layout'], estimated_credits: Number(a.estimated_credits),
         status: a.status as CreativeAssetStatus, post_id: a.social_post_id, output_url: a.output_url,
         output_text: a.output_text, credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
+        compliance: asReview(a.compliance),
       })),
     };
   },

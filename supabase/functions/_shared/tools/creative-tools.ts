@@ -17,6 +17,8 @@ import { serviceClient as svcClient } from '../supabase-client.ts';
 import { callerDbClient } from '../caller-client.ts';
 import { userHasWorkspaceCapability } from '../auth.ts';
 import { estimateServiceCredits } from '../credit-utils.ts';
+import { refundCredits } from '../credit-reserve.ts';
+import { IMAGE_REVIEW_SERVICE, PLAN_REVIEW_SERVICE, reviewImage, reviewPlan } from '../creative-studio/compliance.ts';
 import { CREDIT_COSTS, TYPE_MODEL_PREFERENCE, type VideoModel } from '../video-models.ts';
 import {
   CREATIVE_ASPECT_RATIOS, CREATIVE_ASSET_KINDS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_COPY_LIMITS, CREATIVE_KIND_ORDER,
@@ -78,7 +80,7 @@ const assetInput = z.object({
   price: z.string().max(CREATIVE_COPY_LIMITS.price).optional().describe('creative only: a price badge, exactly as it should print (e.g. "από 24,90 €/m²"). Only a real price the user gave.'),
   preset: z.string().max(40).optional().describe('creative only: a layout slug from the presets action. Default bottom-gradient.'),
   product_id: z.string().uuid().optional().describe(
-    'creative / video: the catalogue product it advertises. A creative then uses the product's own cover photo as its background (no image needed in the group); a video keeps the product in shot.',
+    'creative / video: the catalogue product it advertises. A creative then uses the product cover photo as its background (no image needed in the group); a video keeps the product in shot.',
   ),
   aspect_ratio: z.enum(CREATIVE_ASPECT_RATIOS).optional().describe('image/creative/video only. Default 1:1 for images, the group image\'s ratio for a creative, 9:16 for video.'),
   video_model: z.enum(VIDEO_MODELS).optional().describe(
@@ -131,7 +133,10 @@ async function attachProducts(jwt: string, userId: string, ws: string, assets: A
 
 async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number | null; model: string | null }> {
   if (a.kind === 'caption') return { credits: await estimateServiceCredits(svc, CAPTION_PRICING_KEY), model: null };
-  if (a.kind === 'image') return { credits: await estimateServiceCredits(svc, IMAGE_PRICING_KEY), model: IMAGE_PRICING_KEY };
+  if (a.kind === 'image') {
+    const [gen, check] = await Promise.all([estimateServiceCredits(svc, IMAGE_PRICING_KEY), estimateServiceCredits(svc, IMAGE_REVIEW_SERVICE)]);
+    return { credits: gen === null || check === null ? null : gen + check, model: IMAGE_PRICING_KEY };
+  }
   if (a.kind === 'creative') return { credits: 0, model: 'compose' };
   const model = (a.video_model ?? DEFAULT_REEL_MODEL) as VideoModel;
   return { credits: CREDIT_COSTS[model] ?? null, model };
@@ -172,11 +177,11 @@ function planProblems(assets: AssetInput[]): string[] {
 
 async function readPlan(svc: any, ws: string, planId: string) {
   const { data: plan, error } = await svc.from('creative_plans')
-    .select('id, title, status, brief, language, approved_at, created_at').eq('id', planId).eq('workspace_id', ws).maybeSingle();
+    .select('id, title, status, brief, language, approved_at, created_at, compliance').eq('id', planId).eq('workspace_id', ws).maybeSingle();
   if (error) return { error: `Could not read the plan: ${error.message}` };
   if (!plan) return { error: 'No such plan in this workspace.' };
   const { data: assets, error: aErr } = await svc.from('creative_assets')
-    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at')
+    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at')
     .eq('plan_id', planId).order('position');
   if (aErr) return { error: `Could not read the plan's assets: ${aErr.message}` };
   return { plan, assets: (assets ?? []) as any[] };
@@ -191,6 +196,7 @@ function planView(plan: any, assets: any[]) {
     status: plan.status as CreativePlanStatus,
     status_label: CREATIVE_PLAN_STATUS_LABELS[plan.status as CreativePlanStatus] ?? plan.status,
     brief: plan.brief,
+    compliance: plan.compliance && Object.keys(plan.compliance).length ? plan.compliance : null,
     estimated_credits: Math.round(estimated * 100) / 100,
     credits_used: Math.round(used * 100) / 100,
     assets: assets.map((a) => ({
@@ -201,6 +207,7 @@ function planView(plan: any, assets: any[]) {
       status_label: CREATIVE_ASSET_STATUS_LABELS[a.status as CreativeAssetStatus] ?? a.status,
       post_id: a.social_post_id, output_url: a.output_url, output_text: a.output_text,
       credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
+      compliance: a.compliance && Object.keys(a.compliance).length ? a.compliance : null,
     })),
   };
 }
@@ -223,7 +230,7 @@ function firstCaption(data: any): string | null {
 
 type Outcome = { status: CreativeAssetStatus; patch: Record<string, unknown>; stopRun?: string };
 
-async function runAsset(svc: any, jwt: string, ws: string, plan: any, asset: any, siblings: any[]): Promise<Outcome> {
+async function runAsset(svc: any, jwt: string, userId: string, ws: string, plan: any, asset: any, siblings: any[]): Promise<Outcome> {
   const groupPost = siblings.find((s) => s.social_post_id)?.social_post_id ?? null;
   const hasVideo = siblings.some((s) => s.kind === 'video');
   let res: Edge;
@@ -244,15 +251,16 @@ async function runAsset(svc: any, jwt: string, ws: string, plan: any, asset: any
       aspect_ratio: asset.aspect_ratio ?? '1:1', workspace_id: ws, post_id: groupPost ?? undefined,
     });
     if (!res.ok) return failed(res);
-    return {
-      status: 'done',
-      patch: {
-        social_post_id: res.data.post_id ?? groupPost, output_url: res.data.image_url ?? res.data.url ?? null,
-        credits_used: res.data.credits_used ?? null, model_used: res.data.model_used ?? null,
-      },
-    };
+    const url: string | null = res.data.image_url ?? res.data.url ?? null;
+    const postId = res.data.post_id ?? groupPost;
+    const patch = { social_post_id: postId, output_url: url, credits_used: res.data.credits_used ?? null, model_used: res.data.model_used ?? null };
+    if (!url) return { status: 'failed', patch: { ...patch, error: 'The generator returned no image.' } };
+    return gateImage(svc, userId, ws, plan, asset, url, postId, patch);
   }
   if (asset.kind === 'creative') {
+    if (siblings.some((s) => s.kind === 'image' && s.status === 'held')) {
+      return { status: 'skipped', patch: { error: 'The post\'s image was held by the compliance review, so there is nothing to brand.' } };
+    }
     res = await callEdge(jwt, 'compose-creative', { asset_id: asset.id });
     if (!res.ok) return failed(res);
     return {
@@ -279,6 +287,32 @@ async function runAsset(svc: any, jwt: string, ws: string, plan: any, asset: any
     error: d.attach_error ?? null,
   };
   return { status: d.status === 'completed' || d.video_url ? 'done' : 'rendering', patch };
+}
+
+/** Fail closed: an image that was blocked, or could not be reviewed, leaves the draft post. Only a blocked one is refunded. */
+async function gateImage(svc: any, userId: string, ws: string, plan: any, asset: any, url: string, postId: string | null, patch: Record<string, unknown>): Promise<Outcome> {
+  const checked = await reviewImage(svc, { userId, workspaceId: ws, meta: { plan_id: plan.id, asset_id: asset.id } }, url, asset.prompt);
+  if (checked.ok && checked.review.verdict === 'pass') return { status: 'done', patch: { ...patch, compliance: checked.review } };
+  if (postId) {
+    const { data: post } = await svc.from('social_posts').select('image_urls').eq('id', postId).eq('workspace_id', ws).maybeSingle();
+    if (post) await svc.from('social_posts').update({ image_urls: (post.image_urls ?? []).filter((u: string) => u !== url) }).eq('id', postId);
+  }
+  if (!checked.ok) {
+    return {
+      status: 'held',
+      patch: { ...patch, error: `${checked.error} The image was kept off the post; retry the asset to generate and review it again.` },
+      ...(checked.outOfCredits ? { stopRun: 'The workspace ran out of credits. Top up, then run the plan again to continue.' } : {}),
+    };
+  }
+  const credits = Number(patch.credits_used ?? 0);
+  await refundCredits(svc, userId, ws, credits, 'social_image_generation_refund', { plan_id: plan.id, asset_id: asset.id });
+  return {
+    status: 'held',
+    patch: {
+      ...patch, compliance: checked.review, credits_used: 0,
+      error: `Held by the compliance review (${credits} credits refunded): ${checked.review.issues.map((i) => i.detail).join(' ')}`,
+    },
+  };
 }
 
 function failed(res: Edge & { ok: false }): Outcome {
@@ -322,7 +356,7 @@ async function settlePlanStatus(svc: any, planId: string): Promise<void> {
   await svc.from('creative_plans').update({ status: next }).eq('id', planId).not('status', 'in', '("draft","cancelled")');
 }
 
-async function runPlan(svc: any, jwt: string, ws: string, planId: string, onChunk?: Chunk): Promise<string> {
+async function runPlan(svc: any, jwt: string, userId: string, ws: string, planId: string, onChunk?: Chunk): Promise<string> {
   const started = Date.now();
   await releaseStale(svc, planId);
   let loaded = await readPlan(svc, ws, planId);
@@ -348,7 +382,7 @@ async function runPlan(svc: any, jwt: string, ws: string, planId: string, onChun
     const siblings = 'error' in fresh ? [] : fresh.assets.filter((s: any) => s.group_key === asset.group_key && s.id !== asset.id);
     let outcome: Outcome;
     try {
-      outcome = await runAsset(svc, jwt, ws, loaded.plan, asset, siblings);
+      outcome = await runAsset(svc, jwt, userId, ws, loaded.plan, asset, siblings);
     } catch (e) {
       outcome = { status: 'failed', patch: { error: (e as Error).message } };
     }
@@ -501,26 +535,41 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
     if (action === 'approve') {
       if (loaded.plan.status !== 'draft') return fail(`This plan is already ${CREATIVE_PLAN_STATUS_LABELS[loaded.plan.status as CreativePlanStatus]}.`);
       const view = planView(loaded.plan, loaded.assets);
+      const reviewCredits = await estimateServiceCredits(svc, PLAN_REVIEW_SERVICE) ?? 0;
       if (confirm !== true) {
         onChunk?.({
           type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id },
           title: 'Generate campaign plan',
-          summary: `Generate "${view.title}": ${view.assets.length} asset(s), about ${view.estimated_credits} credits. Every result is a draft post; nothing is published.`,
+          summary: `Generate "${view.title}": ${view.assets.length} asset(s), about ${Math.round((view.estimated_credits + reviewCredits) * 100) / 100} credits including the compliance review. Every result is a draft post; nothing is published.`,
           timestamp: Date.now(),
         });
         return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
+      }
+      if (loaded.plan.compliance?.verdict === 'blocked') {
+        return fail('This plan was blocked by the compliance review. Propose a corrected plan instead.', { compliance: loaded.plan.compliance });
+      }
+      const checked = await reviewPlan(svc, { userId, workspaceId, meta: { plan_id: input.plan_id } }, loaded.assets);
+      if (!checked.ok) return fail(checked.error);
+      await svc.from('creative_plans').update({ compliance: checked.review }).eq('id', input.plan_id);
+      if (checked.review.verdict === 'blocked') {
+        const again = await readPlan(svc, workspaceId, input.plan_id);
+        if (!('error' in again)) onChunk?.({ type: 'creative_plan', plan: planView(again.plan, again.assets), timestamp: Date.now() });
+        return fail('The compliance review blocked this plan before anything was generated. Nothing else was charged.', {
+          issues: checked.review.issues,
+          next: 'Tell the user each issue with its asset position, then propose a corrected plan (propose_plan) and approve that one.',
+        });
       }
       const { data: approved } = await svc.from('creative_plans')
         .update({ status: 'approved', approved_by: userId, approved_at: new Date().toISOString() })
         .eq('id', input.plan_id).eq('status', 'draft').select('id');
       if (!approved?.length) return fail('The plan changed while it was being approved; read it again.');
-      return runPlan(svc, jwt, workspaceId, input.plan_id, onChunk);
+      return runPlan(svc, jwt, userId, workspaceId, input.plan_id, onChunk);
     }
 
-    if (action === 'run') return runPlan(svc, jwt, workspaceId, input.plan_id, onChunk);
+    if (action === 'run') return runPlan(svc, jwt, userId, workspaceId, input.plan_id, onChunk);
 
     if (action === 'retry_failed') {
-      const failedAssets = loaded.assets.filter((a) => a.status === 'failed' || a.status === 'skipped');
+      const failedAssets = loaded.assets.filter((a) => a.status === 'failed' || a.status === 'skipped' || a.status === 'held');
       if (!failedAssets.length) return fail('Nothing in this plan failed.');
       if (!loaded.plan.approved_at) return fail('Approve the plan first.');
       const credits = failedAssets.reduce((s, a) => s + Number(a.estimated_credits || 0), 0);
@@ -534,8 +583,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
       }
       await svc.from('creative_assets').update({ status: 'planned', error: null, job_id: null })
-        .in('id', failedAssets.map((a) => a.id)).in('status', ['failed', 'skipped']);
-      return runPlan(svc, jwt, workspaceId, input.plan_id, onChunk);
+        .in('id', failedAssets.map((a) => a.id)).in('status', ['failed', 'skipped', 'held']);
+      return runPlan(svc, jwt, userId, workspaceId, input.plan_id, onChunk);
     }
 
     if (action === 'cancel') {
@@ -557,7 +606,9 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '                 A `creative` is the group image with the brand ON it: logo, headline, subhead, CTA button, price, disclaimer.',
       '                 It costs 0 credits; write its words in the post language. Without one the image goes out bare.',
       '                 Assets sharing a `group` become ONE draft post. Returns the estimate. Generates NOTHING.',
-      '  approve      → asks the user to Approve/Decline the estimate, then starts generating. Never set confirm yourself.',
+      '  approve      → asks the user to Approve/Decline the estimate, then a compliance review of every prompt and printed word',
+      '                 runs BEFORE any spend; a blocked plan names each issue: propose a corrected plan. Never set confirm yourself.',
+      '                 Each generated image is reviewed too; one that breaks ad rules is HELD (kept off the post, refunded).',
       '  run          → continue an approved plan (a run stops after ~100s; call again until nothing is left).',
       '  status       → the plan, each asset and its result; collects videos that finished rendering.',
       '  retry_failed → re-run failed assets (asks for approval).   cancel → stop a plan.   list_plans → recent plans.',

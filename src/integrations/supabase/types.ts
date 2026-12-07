@@ -3552,6 +3552,7 @@ export type Database = {
         Row: {
           aspect_ratio: string | null
           channel: string
+          compliance: Json
           created_at: string
           credits_used: number | null
           duration_seconds: number | null
@@ -3581,6 +3582,7 @@ export type Database = {
         Insert: {
           aspect_ratio?: string | null
           channel: string
+          compliance?: Json
           created_at?: string
           credits_used?: number | null
           duration_seconds?: number | null
@@ -3610,6 +3612,7 @@ export type Database = {
         Update: {
           aspect_ratio?: string | null
           channel?: string
+          compliance?: Json
           created_at?: string
           credits_used?: number | null
           duration_seconds?: number | null
@@ -3687,6 +3690,7 @@ export type Database = {
           approved_at: string | null
           approved_by: string | null
           brief: Json
+          compliance: Json
           conversation_id: string | null
           created_at: string
           created_by: string | null
@@ -3701,6 +3705,7 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           brief?: Json
+          compliance?: Json
           conversation_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -3715,6 +3720,7 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           brief?: Json
+          compliance?: Json
           conversation_id?: string | null
           created_at?: string
           created_by?: string | null

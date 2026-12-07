@@ -7,9 +7,15 @@ import { Button } from '@/components/core/ui/button';
 import { PlatformIcon, platformLabel } from '@/components/core/icons/PlatformIcon';
 import { formatNumber } from '@/utils/decimal';
 import {
-  CREATIVE_ASPECT_LABELS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_KIND_LABELS, CREATIVE_PLAN_STATUS_LABELS,
-  type CreativeAspectRatio, type CreativeAssetKind, type CreativeAssetStatus, type CreativeCopyField, type CreativePlanStatus,
+  CREATIVE_ASPECT_LABELS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_KIND_LABELS, CREATIVE_PLAN_STATUS_LABELS, CREATIVE_REVIEW_LABELS,
+  type CreativeAspectRatio, type CreativeReviewCode, type CreativeAssetKind, type CreativeAssetStatus, type CreativeCopyField, type CreativePlanStatus,
 } from '../creativeVocabulary';
+
+export interface ComplianceReview {
+  reviewed_at: string;
+  verdict: 'pass' | 'blocked';
+  issues: Array<{ code: CreativeReviewCode; detail: string; position?: number }>;
+}
 
 export interface CreativeAssetView {
   id: string;
@@ -29,6 +35,7 @@ export interface CreativeAssetView {
   output_text: string | null;
   credits_used: number | null;
   error: string | null;
+  compliance?: ComplianceReview | null;
 }
 
 export interface CreativePlanViewModel {
@@ -38,6 +45,7 @@ export interface CreativePlanViewModel {
   brief?: Record<string, unknown> | null;
   estimated_credits: number;
   credits_used: number;
+  compliance?: ComplianceReview | null;
   assets: CreativeAssetView[];
 }
 
@@ -64,6 +72,7 @@ const ASSET_STATUS_VARIANT: Record<CreativeAssetStatus, 'success' | 'warning' | 
   done: 'success',
   failed: 'error',
   skipped: 'neutral',
+  held: 'warning',
 };
 
 const credits = (n: number | null | undefined) => formatNumber(n == null ? null : Number(n));
@@ -72,7 +81,7 @@ function AssetResult({ asset, onEdit }: { asset: CreativeAssetView; onEdit?: (as
   const edit = onEdit && asset.kind === 'creative' && asset.status !== 'running' && (
     <Button variant="outline" size="sm" className="mt-1" onClick={() => onEdit(asset)}><PencilLine className="mr-1 h-3.5 w-3.5" />Edit overlay</Button>
   );
-  if (asset.status === 'failed' || asset.status === 'skipped') {
+  if (asset.status === 'failed' || asset.status === 'skipped' || asset.status === 'held') {
     return <div><span className="text-xs text-muted-foreground">{asset.error ?? '—'}</span>{edit}</div>;
   }
   if (asset.kind === 'creative' && asset.output_url) {
@@ -116,6 +125,21 @@ export const CreativePlanView: React.FC<{
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">
             Estimate {credits(plan.estimated_credits)} credits · Used {credits(plan.credits_used)}
           </span>
+        </div>
+      )}
+      {plan.compliance?.verdict === 'blocked' && (
+        <div className="space-y-1 border-b border-hairline px-3 py-2 text-xs">
+          <p className="font-medium">The compliance review blocked this plan before anything was generated:</p>
+          <ul className="space-y-1">
+            {plan.compliance.issues.map((i, n) => (
+              <li key={n} className="flex flex-wrap items-center gap-1.5">
+                <Badge variant="error">{CREATIVE_REVIEW_LABELS[i.code] ?? i.code}</Badge>
+                {i.position != null && <span className="text-muted-foreground">Asset {i.position}</span>}
+                <span>{i.detail}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-muted-foreground">Ask the agent to propose a corrected plan.</p>
         </div>
       )}
       <div className="table-scroll">
