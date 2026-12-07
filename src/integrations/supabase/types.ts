@@ -8334,6 +8334,7 @@ export type Database = {
           error_message: string | null
           from_email: string
           from_name: string | null
+          provider: string | null
           html_body: string | null
           id: string
           message_id: string | null
@@ -8370,6 +8371,7 @@ export type Database = {
           error_message?: string | null
           from_email: string
           from_name?: string | null
+          provider?: string | null
           html_body?: string | null
           id?: string
           message_id?: string | null
@@ -8406,6 +8408,7 @@ export type Database = {
           error_message?: string | null
           from_email?: string
           from_name?: string | null
+          provider?: string | null
           html_body?: string | null
           id?: string
           message_id?: string | null
@@ -34876,8 +34879,11 @@ export type Database = {
           enabled: boolean
           from_email: string | null
           from_name: string | null
+          has_active_key: boolean | null
           reply_to: string | null
+          provider: string
           resend_api_key: string | null
+          sendio_api_key: string | null
           resend_audience_id: string | null
           updated_at: string
           workspace_id: string
@@ -34893,7 +34899,9 @@ export type Database = {
           from_email?: string | null
           from_name?: string | null
           reply_to?: string | null
+          provider?: string
           resend_api_key?: string | null
+          sendio_api_key?: string | null
           resend_audience_id?: string | null
           updated_at?: string
           workspace_id: string
@@ -34909,7 +34917,9 @@ export type Database = {
           from_email?: string | null
           from_name?: string | null
           reply_to?: string | null
+          provider?: string
           resend_api_key?: string | null
+          sendio_api_key?: string | null
           resend_audience_id?: string | null
           updated_at?: string
           workspace_id?: string
@@ -39975,9 +39985,12 @@ export type Database = {
           from_email: string
           from_name: string
           has_api_key: boolean
+          has_resend_key: boolean
+          has_sendio_key: boolean
           platform_from_email: string
           platform_from_name: string
           platform_reply_to: string
+          provider: string
           reply_to: string
           sent_today: number
           source: string

@@ -1,11 +1,7 @@
 /**
- * Per-workspace Resend BYOK config. A workspace can bring its OWN Resend API key + verified
- * sender so its mail (invoices, statements, quotes, catalog sends) goes out from its own
- * account/domain. When unset, sends fall back to the platform sender.
- *
- * Finance-manager-gated; the API key is stored in workspace_email_config and never returned to
- * the browser (only `has_api_key`). The daily send cap is platform-controlled and shown
- * read-only here.
+ * Per-workspace email BYOK: the workspace picks a provider (Resend or send.io) and brings its own
+ * key + verified sender. Keys are never returned to the browser, only whether one is set; each
+ * provider keeps its own key, so switching back does not ask for it again.
  */
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -14,12 +10,15 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Switch } from '@/components/core/ui/switch';
 import { Badge } from '@/components/core/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Loader2, Save, Mail, ExternalLink, ShieldCheck, Send, SlidersHorizontal } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { emailService, isSenderNotConfigured } from '@/modules/email/services/emailService';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { Link } from 'react-router-dom';
+import { EMAIL_PROVIDERS, EMAIL_PROVIDER_IDS, emailProviderOf } from '@/modules/email/emailProviders';
+import type { EmailProviderId } from '@/modules/email/emailProviders';
 
 export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?: () => void }> = ({ workspaceId, onSaved }) => {
   const { toast } = useToast();
@@ -30,7 +29,9 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
   const [fromEmail, setFromEmail] = useState('');
   const [fromName, setFromName] = useState('');
   const [replyTo, setReplyTo] = useState('');
-  const [hasKey, setHasKey] = useState(false);
+  const [provider, setProvider] = useState<EmailProviderId>('resend');
+  const [savedProvider, setSavedProvider] = useState<EmailProviderId>('resend');
+  const [keysSet, setKeysSet] = useState<Record<EmailProviderId, boolean>>({ resend: false, sendio: false });
   const [enabled, setEnabled] = useState(true);
   const [limit, setLimit] = useState<number | null>(null);
   const [sentToday, setSentToday] = useState<number>(0);
@@ -52,7 +53,10 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
       setFromName(c?.from_name ?? '');
       setReplyTo(c?.reply_to ?? '');
       setApiKey('');
-      setHasKey(!!c?.has_api_key);
+      const p = emailProviderOf(c?.provider).id;
+      setProvider(p);
+      setSavedProvider(p);
+      setKeysSet({ resend: !!c?.has_resend_key, sendio: !!c?.has_sendio_key });
       setEnabled(c?.enabled ?? true);
       setLimit(c?.effective_daily_limit ?? null);
       setSentToday(c?.sent_today ?? 0);
@@ -76,7 +80,7 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
       toast({ title: 'Test email sent', description: `Check ${testTo.trim()} (and spam).` });
     } catch (err: any) {
       if (isSenderNotConfigured(err)) {
-        toast({ title: 'Connect your email first', description: 'Save a Resend API key + verified sender above, then test.', variant: 'destructive' });
+        toast({ title: 'Connect your email first', description: `Save a ${EMAIL_PROVIDERS[provider].label} API key + verified sender above, then test.`, variant: 'destructive' });
       } else {
         toast({ title: 'Test failed', description: err?.message ?? 'Unknown error', variant: 'destructive' });
       }
@@ -85,19 +89,21 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
 
   const save = async () => {
     if (!fromEmail.trim()) {
-      toast({ title: 'Sender email required', description: 'Enter the verified sender address on your Resend domain.', variant: 'destructive' });
+      toast({ title: 'Sender email required', description: `Enter the verified sender address on your ${EMAIL_PROVIDERS[provider].label} domain.`, variant: 'destructive' });
       return;
     }
     setSaving(true);
     try {
       await emailService.saveWorkspaceConfig(workspaceId, {
+        provider,
         apiKey: apiKey.trim() || undefined,
         fromEmail: fromEmail.trim(),
         fromName: fromName.trim() || null,
         replyTo: replyTo.trim() || null,
         enabled,
       });
-      if (apiKey.trim()) setHasKey(true);
+      if (apiKey.trim()) setKeysSet((k) => ({ ...k, [provider]: true }));
+      setSavedProvider(provider);
       setApiKey('');
       toast({ title: 'Email settings saved' });
       onSaved?.();
@@ -114,11 +120,13 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
   const effectiveFrom = fromEmail.trim() || platformSender?.email || '';
   const effectiveName = fromName.trim() || (fromEmail.trim() ? '' : platformSender?.name || '');
   const platformReplyTo = platformSender ? platformReply : '';
+  const info = EMAIL_PROVIDERS[provider];
+  const hasKey = keysSet[provider];
 
   return (
     <Card>
       <CardHeader className="border-b border-border/60 px-5 py-3">
-        <CardTitle className="flex items-center gap-2"><Mail className="h-4 w-4" /> Email Sender (Bring Your Own Resend)</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Mail className="h-4 w-4" /> Email Sender (Bring Your Own Provider)</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 p-5">
         {/* ALWAYS shown when a send currently resolves to the platform sender. This used to be
@@ -136,7 +144,7 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
             <p className="text-xs text-muted-foreground">
               Your emails currently go out as{' '}
               <code className="font-mono">{platformSender.name ? `${platformSender.name} <${platformSender.email ?? ''}>` : platformSender.email}</code>.
-              Nothing to set up — add your own Resend below only to send from your own domain instead.
+              Nothing to set up — connect your own Resend or send.io below only to send from your own domain instead.
             </p>
             {/* For the operator this IS their sending identity, and it is editable — just not
                 here. Without the link the page showed the address and no way to change it, which
@@ -157,15 +165,43 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
             after everything is already unlocked. Activation copy belongs at the activation step. */}
         <p className="text-xs text-muted-foreground">
           Send your invoices, statements, quotes, catalog emails and bulk campaigns from <strong>your own</strong>{' '}
-          <a href="https://resend.com/api-keys" target="_blank" rel="noreferrer" className="text-primary underline inline-flex items-center gap-1">
-            Resend account <ExternalLink className="h-3 w-3" />
-          </a>{' '}— paste a Resend API key and a sender address on a domain you've verified in Resend.
-          Tenant marketing campaigns require this; transactional mail falls back to the platform sender without it.
+          email provider account — pick the provider, paste its API key and a sender address on a domain
+          you've verified there. Tenant marketing campaigns require this; transactional mail falls back
+          to the platform sender without it.
         </p>
-        <div className="space-y-1">
-          <Label className="text-xs">Resend API Key</Label>
-          <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="new-password" placeholder={hasKey ? '•••••••• (configured — leave blank to keep)' : 're_...'} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <Label className="text-xs">Provider</Label>
+            <Select value={provider} onValueChange={(v) => { setProvider(v as EmailProviderId); setApiKey(''); }}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {EMAIL_PROVIDER_IDS.map((id) => (
+                  <SelectItem key={id} value={id}>
+                    {EMAIL_PROVIDERS[id].label}{keysSet[id] ? ' · Key Saved' : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">{info.label} API Key</Label>
+            <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="new-password" placeholder={hasKey ? '•••••••• (configured — leave blank to keep)' : `${info.keyPrefix}...`} />
+          </div>
         </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          <a href={info.keysUrl} target="_blank" rel="noreferrer" className="text-primary underline inline-flex items-center gap-1">
+            Create a {info.label} API key <ExternalLink className="h-3 w-3" />
+          </a>
+          <a href={info.domainsUrl} target="_blank" rel="noreferrer" className="text-primary underline inline-flex items-center gap-1">
+            Verify your domain at {info.label} <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+        {provider !== savedProvider && (
+          <p className="text-xs text-amber-800 dark:text-amber-300">
+            Saving switches every send from {EMAIL_PROVIDERS[savedProvider].label} to {info.label}
+            {hasKey ? '.' : ` — paste a ${info.label} key first, or this workspace has no sender of its own.`}
+          </p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Placeholders show the INHERITED value, not an invented example. An empty field under
               a "sender configured" banner reads as broken; the same field showing the address that
@@ -203,7 +239,7 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
           </div>
         )}
         <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
-          <div className="text-sm">Use my Resend account</div>
+          <div className="text-sm">Use my {info.label} account</div>
           <Switch checked={enabled} onCheckedChange={setEnabled} />
         </div>
         {limit != null && (

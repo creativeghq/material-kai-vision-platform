@@ -462,11 +462,11 @@ async function executeAction(
               feature: 'automations',
               action_url: '/profile?tab=keys',
               title: 'Connect your email to send',
-              body: 'An automation tried to send an email, but this workspace hasn\'t connected its own email sender yet. Connect Resend under Profile → Keys to start sending from your own address.',
+              body: 'An automation tried to send an email, but this workspace hasn\'t connected its own email sender yet. Connect Resend or send.io under Profile → Keys to start sending from your own address.',
               type: 'email_sender_not_configured',
             }).catch(() => { /* best-effort bell */ });
           }
-          throw new Error('email_sender_not_configured: This automation can\'t send email because your workspace has no email sender connected. Connect your Resend account under Profile → Keys, then re-run this automation.');
+          throw new Error('email_sender_not_configured: This automation can\'t send email because your workspace has no email sender connected. Connect your Resend or send.io account under Profile → Keys, then re-run this automation.');
         }
         emailWorkspaceId = tenantWorkspaceId; // strict BYOK below
       } else {

@@ -1,12 +1,18 @@
-/** Per-workspace Resend BYOK resolution + send-cap enforcement. */
+/** Per-workspace email BYOK resolution (Resend or send.io) + send-cap enforcement. */
 
 import type { LayoutBrand } from './email-layout.ts';
+import { EMAIL_PROVIDERS, emailProviderOf } from './emailProviders.generated.ts';
+import type { EmailProviderId } from './emailProviders.generated.ts';
 
 // deno-lint-ignore no-explicit-any
 type SupabaseLike = any;
 
 export interface ResolvedEmailSender {
   apiKey: string;
+  /** Who `apiKey` belongs to; every call made with it goes to `apiBase`. */
+  provider: EmailProviderId;
+  providerLabel: string;
+  apiBase: string;
   fromEmail: string;
   fromName: string;
   /** Reply-To to apply as the default when the caller didn't set one. '' = none (reply to From). */
@@ -110,8 +116,8 @@ async function platformSender(supabase: SupabaseLike): Promise<PlatformIdentity>
 }
 
 /**
- * Resolve which Resend key + sender to use for a send.
- * Workspace BYOK wins (when enabled + key + from_email present); otherwise the platform default.
+ * Resolve which provider key + sender to use for a send. Workspace BYOK wins (enabled + the
+ * SELECTED provider's key + from_email); otherwise the platform default, which is Resend.
  */
 export async function resolveWorkspaceEmailSender(
   supabase: SupabaseLike,
@@ -122,15 +128,19 @@ export async function resolveWorkspaceEmailSender(
   if (workspaceId) {
     const { data: cfg } = await supabase
       .from('workspace_email_config')
-      .select('resend_api_key, from_email, from_name, reply_to, enabled, layout_html, brand_url, brand_logo_url, brand_footer_note')
+      .select('provider, resend_api_key, sendio_api_key, from_email, from_name, reply_to, enabled, layout_html, brand_url, brand_logo_url, brand_footer_note')
       .eq('workspace_id', workspaceId)
       .maybeSingle();
-    const key = (cfg?.resend_api_key ?? '').trim();
+    const provider = emailProviderOf(cfg?.provider);
+    const key = String(cfg?.[provider.keyColumn] ?? '').trim();
     const fromEmail = (cfg?.from_email ?? '').trim();
     if (cfg && cfg.enabled !== false && key && fromEmail) {
       const fromName = (cfg.from_name ?? '').trim() || fromEmail;
       return {
         apiKey: key,
+        provider: provider.id,
+        providerLabel: provider.label,
+        apiBase: provider.apiBase,
         fromEmail,
         fromName,
         replyTo: (cfg.reply_to ?? '').trim(),
@@ -156,8 +166,14 @@ export async function resolveWorkspaceEmailSender(
     const { data: ws } = await supabase
       .from('workspaces').select('is_root').eq('id', workspaceId).maybeSingle();
     if (ws?.is_root !== true) {
+      const chosen = emailProviderOf(
+        (await supabase.from('workspace_email_config').select('provider').eq('workspace_id', workspaceId).maybeSingle()).data?.provider,
+      );
       return {
         apiKey: '',
+        provider: chosen.id,
+        providerLabel: chosen.label,
+        apiBase: chosen.apiBase,
         fromEmail: '',
         fromName: '',
         replyTo: '',
@@ -167,8 +183,8 @@ export async function resolveWorkspaceEmailSender(
           brandName: '', brandUrl: '', logoUrl: '', logoDarkUrl: '',
           senderName: '', senderEmail: '', footerNote: '', businessLines: [], legalLinks: [],
         },
-        reason: 'This workspace has no verified email sender of its own. Add a Resend API key and '
-          + 'a verified From address in Profile → Keys. Mail is never sent from the platform '
+        reason: `This workspace has no verified email sender of its own. Add a ${chosen.label} API key `
+          + 'and a verified From address in Profile → Keys. Mail is never sent from the platform '
           + "domain on a workspace's behalf.",
       };
     }
@@ -178,6 +194,9 @@ export async function resolveWorkspaceEmailSender(
   const appBase = (Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/+$/, '');
   return {
     apiKey: platformKey,
+    provider: 'resend',
+    providerLabel: EMAIL_PROVIDERS.resend.label,
+    apiBase: EMAIL_PROVIDERS.resend.apiBase,
     fromEmail: p.fromEmail,
     fromName: p.fromName,
     replyTo: p.replyTo,

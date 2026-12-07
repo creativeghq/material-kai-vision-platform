@@ -119,7 +119,7 @@ serve(withApiLogging('campaign-processor', async (req) => {
       if (!(await canWorkspaceSendMarketing(supabase, campaign.workspace_id))) {
         await blockCampaign(
           supabase, campaign, 'workspace_sender_required',
-          'Configure your workspace Resend account (API key + verified sender) to send this campaign.',
+          'Connect your workspace email provider (Resend or send.io API key + verified sender) to send this campaign.',
         );
         continue;
       }
@@ -348,7 +348,7 @@ serve(withApiLogging('campaign-processor', async (req) => {
             await supabase.from('campaign_recipients').update({ status: 'pending' }).eq('id', recipient.id);
             await blockCampaign(
               supabase, campaign, 'workspace_sender_required',
-              'Configure your workspace Resend account (API key + verified sender) to send this campaign.',
+              'Connect your workspace email provider (Resend or send.io API key + verified sender) to send this campaign.',
             );
             break;
           } else if (emailResponse.status === 429 && result?.code === 'workspace_email_quota_exceeded') {

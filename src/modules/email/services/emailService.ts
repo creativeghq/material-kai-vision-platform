@@ -8,6 +8,8 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
+import { emailProviderOf } from '@/modules/email/emailProviders';
+import type { EmailProviderId } from '@/modules/email/emailProviders';
 
 // Types
 export interface EmailDomain {
@@ -286,6 +288,9 @@ export class EmailService {
     reply_to: string | null;
     enabled: boolean;
     has_api_key: boolean;
+    provider: EmailProviderId;
+    has_resend_key: boolean;
+    has_sendio_key: boolean;
     effective_daily_limit: number;
     sent_today: number;
     /** Which sender a real send resolves to right now: own Resend key or the platform default. */
@@ -305,6 +310,9 @@ export class EmailService {
       reply_to: row.reply_to ?? null,
       enabled: row.enabled ?? true,
       has_api_key: !!row.has_api_key,
+      provider: emailProviderOf(row.provider).id,
+      has_resend_key: !!row.has_resend_key,
+      has_sendio_key: !!row.has_sendio_key,
       effective_daily_limit: row.effective_daily_limit ?? 0,
       sent_today: row.sent_today ?? 0,
       source: row.source === 'workspace' ? 'workspace' : 'platform',
@@ -332,11 +340,13 @@ export class EmailService {
     });
   }
 
-  /** Save this workspace's Resend BYOK config. The API key is only written when a new value is
-   *  provided — a blank key preserves the stored one (the masked form never wipes a secret). */
-  async saveWorkspaceConfig(workspaceId: string, input: { apiKey?: string; fromEmail: string; fromName?: string | null; replyTo?: string | null; enabled: boolean }): Promise<void> {
+  /** Save this workspace's BYOK config. The key is written to the CHOSEN provider's column and only
+   *  when a new value is provided — a blank key preserves the stored one. */
+  async saveWorkspaceConfig(workspaceId: string, input: { provider: EmailProviderId; apiKey?: string; fromEmail: string; fromName?: string | null; replyTo?: string | null; enabled: boolean }): Promise<void> {
+    const provider = emailProviderOf(input.provider);
     const payload: Record<string, any> = {
       workspace_id: workspaceId,
+      provider: provider.id,
       from_email: input.fromEmail || null,
       from_name: input.fromName || null,
       reply_to: input.replyTo || null,
@@ -344,7 +354,7 @@ export class EmailService {
       updated_at: new Date().toISOString(),
     };
     if (input.apiKey && input.apiKey.trim()) {
-      payload.resend_api_key = input.apiKey.trim();
+      payload[provider.keyColumn] = input.apiKey.trim();
     }
     const { error } = await supabase.from('workspace_email_config').upsert(payload, { onConflict: 'workspace_id' });
     if (error) throw error;

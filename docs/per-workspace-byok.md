@@ -23,18 +23,20 @@ Every BYOK card self-gates via RLS (finance-manager or workspace-admin, per cred
 
 ## 2. The four BYOK cards
 
-### Resend email — `workspace_email_config` (PK `workspace_id`)
-Bring your own Resend API key + verified sender so invoices, statements, quotes and catalog emails go out from your own domain.
+### Email sender (Resend or send.io) — `workspace_email_config` (PK `workspace_id`)
+Bring your own provider key + verified sender so invoices, statements, quotes and catalog emails go out from your own domain. `provider` (`resend` | `sendio`, ids in [`src/modules/email/emailProviders.ts`](../src/modules/email/emailProviders.ts), mirrored to Deno) picks which one sends; each provider keeps its own key column, so switching back does not ask for the key again. send.io speaks Resend's wire format for `/emails`, `/emails/{id}`, `/audiences` and contacts, so every call is the same request sent to `apiBase`. `email_logs.provider` records who accepted each send — a message id is only meaningful there, and the campaign stats poll skips ids from a provider the workspace has since left.
 
 | Column | Notes |
 |---|---|
-| `resend_api_key` | secret; never returned to the browser |
+| `provider` | `resend` (default) or `sendio` |
+| `resend_api_key`, `sendio_api_key` | secrets; never returned to the browser |
+| `has_active_key` | GENERATED: the SELECTED provider's key is set — the one predicate every "has a sender" check reads |
 | `from_email` / `from_name` | verified sender |
 | `enabled` | toggle BYOK on/off |
 | `daily_send_limit` | **platform-controlled** per-workspace override of the daily cap |
 | `resend_audience_id`, `contacts_auto_sync`, `contacts_*` | Resend contacts sync bookkeeping |
 
-Server resolver: [`_shared/email-sender.ts → resolveWorkspaceEmailSender`](../supabase/functions/_shared/email-sender.ts). Workspace BYOK wins **only when** `enabled ≠ false` **and** `resend_api_key` **and** `from_email` are all present; otherwise the platform `RESEND_API_KEY` + global `email_settings` sender. `checkWorkspaceSendQuota` enforces the daily cap off `email_logs.workspace_id`. The daily cap is **not** tenant-editable — shown read-only in the card.
+Server resolver: [`_shared/email-sender.ts → resolveWorkspaceEmailSender`](../supabase/functions/_shared/email-sender.ts). Workspace BYOK wins **only when** `enabled ≠ false` **and** the selected provider's key **and** `from_email` are all present; otherwise the platform `RESEND_API_KEY` + global `email_settings` sender. `checkWorkspaceSendQuota` enforces the daily cap off `email_logs.workspace_id`. The daily cap is **not** tenant-editable — shown read-only in the card.
 
 ### AADE Special Access Codes — `workspace_aade_credentials` (PK `workspace_id`)
 "Ειδικοί Κωδικοί Πρόσβασης ΑΑΔΕ" for the **RgWsPublic2** SOAP registry/VAT lookup (SOAP 1.2 + WS-Security UsernameToken). Every lookup runs under the tenant's own TAXISnet account — its monthly quota, its audit inbox.

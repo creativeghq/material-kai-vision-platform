@@ -646,7 +646,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "GET"
     ],
     "summary": "Action-discriminated email sending, domain management, logs, and analytics via Resend.",
-    "description": "Accepts a JSON body with an `action` field (or path suffix) to select the operation. Requires `RESEND_API_KEY`; returns 503 with `provider_not_configured` when absent. Supports optional React Email templates resolved by slug from `email_templates`.",
+    "description": "Accepts a JSON body with an `action` field (or path suffix) to select the operation. Sends through the workspace's chosen provider (Resend or send.io BYOK) or the platform `RESEND_API_KEY`; returns 503 with `provider_not_configured` when no key resolves. Supports optional React Email templates resolved by slug from `email_templates`.",
     "fields": {
       "action": {
         "type": "string",

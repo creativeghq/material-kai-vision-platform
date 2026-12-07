@@ -26,6 +26,7 @@ export const VOCABULARIES = [
   ['src/config/flowEdgeFunctions.ts', 'supabase/functions/_shared/flowEdgeFunctions.generated.ts'],
   ['src/config/catalogueCsvImport.ts', 'supabase/functions/_shared/catalogueCsvImport.generated.ts'],
   ['src/utils/csv.ts', 'supabase/functions/_shared/csv.generated.ts'],
+  ['src/modules/email/emailProviders.ts', 'supabase/functions/_shared/emailProviders.generated.ts'],
   ['src/modules/messaging/whatsappForms.ts', 'supabase/functions/_shared/whatsappForms.generated.ts'],
   ['src/services/seo/pageReviewVocabulary.ts', 'supabase/functions/_shared/seo/pageReviewVocabulary.generated.ts'],
   ['src/modules/travel/travelVocabulary.ts', 'supabase/functions/_shared/travel/travelVocabulary.generated.ts'],

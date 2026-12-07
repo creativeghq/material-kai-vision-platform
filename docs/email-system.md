@@ -220,7 +220,7 @@ Get email analytics for a date range.
 
 **Purpose:** Process Resend webhook events (delivery, bounce, complaint, open, click)
 
-**Authentication:** Svix HMAC-SHA256 signature verification using `RESEND_WEBHOOK_SECRET`
+**Authentication:** Svix HMAC-SHA256 signature verification; a delivery is accepted if it verifies under `RESEND_WEBHOOK_SECRET` or `SENDIO_WEBHOOK_SECRET` (send.io signs with the same Svix scheme). Neither set → 503, fail closed.
 
 **Supported Events:**
 

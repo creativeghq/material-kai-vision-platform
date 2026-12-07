@@ -1092,7 +1092,7 @@
     "name": "email-api",
     "tag": "Email",
     "summary": "Action-discriminated email sending, domain management, logs, and analytics via Resend.",
-    "description": "Accepts a JSON body with an `action` field (or path suffix) to select the operation. Requires `RESEND_API_KEY`; returns 503 with `provider_not_configured` when absent. Supports optional React Email templates resolved by slug from `email_templates`.",
+    "description": "Accepts a JSON body with an `action` field (or path suffix) to select the operation. Sends through the workspace's chosen provider (Resend or send.io BYOK) or the platform `RESEND_API_KEY`; returns 503 with `provider_not_configured` when no key resolves. Supports optional React Email templates resolved by slug from `email_templates`.",
     "security": [
       "supabaseJwt",
       "apiKeyPartner",
@@ -1363,7 +1363,7 @@
     "name": "email-webhooks",
     "tag": "Email",
     "summary": "Receives Resend delivery event webhooks and updates email_logs.",
-    "description": "Accepts POST from Resend (Svix-signed). Verifies HMAC-SHA256 signature using `RESEND_WEBHOOK_SECRET` and rejects requests with missing or invalid Svix headers. Maps Resend event types (sent, delivered, bounced, complained, opened, clicked) to internal `email_events` rows and updates `email_logs` status accordingly.",
+    "description": "Accepts POST from Resend or send.io (both Svix-signed). Verifies the HMAC-SHA256 signature against `RESEND_WEBHOOK_SECRET` or `SENDIO_WEBHOOK_SECRET` and rejects requests with missing or invalid Svix headers. Maps provider event types (sent, delivered, bounced, complained, opened, clicked) to internal `email_events` rows and updates `email_logs` status accordingly.",
     "security": [
       "svixSignature"
     ],

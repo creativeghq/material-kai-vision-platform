@@ -1,6 +1,7 @@
 /**
  * Email API Edge Function
- * Handles email sending, domain management, and analytics via Resend
+ * Handles email sending, contacts and analytics via the workspace's provider (Resend or send.io);
+ * platform domain management stays on the operator's Resend account
  *
  * Authentication:
  * - Secret key (apikey header): Full admin access
@@ -48,8 +49,6 @@ function resolveEntityLink(body: SendEmailRequest): { entityType: DocumentEntity
   if (!type || !id || !known.has(type) || !UUID_RE.test(id)) return { entityType: null, entityId: null };
   return { entityType: type as DocumentEntityType, entityId: id };
 }
-
-const resendApiKey = () => Deno.env.get('RESEND_API_KEY') || '';
 
 interface SendEmailRequest {
   to: string | string[];
@@ -103,7 +102,10 @@ interface SendEmailRequest {
   attribution_workspace_id?: string;
 }
 
-async function sendViaResend(apiKey: string, payload: {
+/** The provider a call goes to, from the resolved sender — never a hardcoded host. */
+interface ProviderCreds { apiKey: string; apiBase: string; label: string }
+
+async function sendViaProvider(creds: ProviderCreds, payload: {
   from: string;
   to: string[];
   subject: string;
@@ -117,22 +119,22 @@ async function sendViaResend(apiKey: string, payload: {
   /** Custom SMTP headers (e.g. List-Unsubscribe for marketing compliance). */
   headers?: Record<string, string>;
 }): Promise<string> {
-  if (!apiKey) throw new HttpError(503, 'RESEND_API_KEY is not configured');
+  if (!creds.apiKey) throw new HttpError(503, `${creds.label} API key is not configured`);
 
-  const res = await fetch('https://api.resend.com/emails', {
+  const res = await fetch(`${creds.apiBase}/emails`, {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${apiKey}`,
+      'Authorization': `Bearer ${creds.apiKey}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(payload),
   });
 
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    console.error('Resend API error response:', JSON.stringify({ status: res.status, data }));
-    const detail = data.message || data.name || `Resend API error: ${res.status} - ${JSON.stringify(data)}`;
+    console.error(`${creds.label} API error response:`, JSON.stringify({ status: res.status, data }));
+    const detail = data.message || data.name || `${creds.label} API error: ${res.status} - ${JSON.stringify(data)}`;
     // Resend's own 400/422 is a verdict on THIS payload — an `example.com` recipient, a sender
     // domain nobody verified (KAI-R4, KAI-R6). That is the caller's to fix, so it is a 422
     // here, which api-logger does not page for. Everything else — 401/403 (our key), 429,
@@ -209,7 +211,6 @@ function mapResendEventToPatch(lastEvent: string, nowISO: string): StatsPatch | 
 // ── Resend Audience/Contacts sync ───────────────────────────────────────
 // deno-lint-ignore no-explicit-any
 type AnyClient = any;
-const RESEND = 'https://api.resend.com';
 const CONTACT_SYNC_CAP = 150; // Resend writes per run: 150 × ~0.6s fits the 150s edge ceiling
 const CONTACT_WRITE_SPACING_MS = 600;
 /** Roles that send mail to customers in their workspace: all but client, employee and the hr (read-only) role. */
@@ -221,33 +222,35 @@ const EMAIL_SENDER_CAPABILITIES = [
 /** Resolve which Resend key to use for CONTACTS ops: the workspace's own BYOK, or — only for the
  *  operator ROOT workspace — the platform key. A non-root workspace without BYOK is NOT allowed
  *  (we must never sync a tenant's CRM into the shared platform audience). */
-async function resolveContactsKey(supabase: AnyClient, workspaceId: string): Promise<{ apiKey: string | null; allowed: boolean }> {
+async function resolveContactsKey(supabase: AnyClient, workspaceId: string): Promise<{ apiKey: string | null; allowed: boolean; creds: ProviderCreds }> {
   // The root exemption lives in the resolver now (#357 AE-1) — it was duplicated here and in the
   // send gate, and two copies of "who may use the platform key" is exactly the rule that must
   // never disagree with itself.
   const sender = await resolveWorkspaceEmailSender(supabase, workspaceId);
-  if (sender.source === 'unconfigured') return { apiKey: null, allowed: false };
-  return { apiKey: sender.apiKey || null, allowed: true };
+  const creds = { apiKey: sender.apiKey, apiBase: sender.apiBase, label: sender.providerLabel };
+  if (sender.source === 'unconfigured') return { apiKey: null, allowed: false, creds };
+  return { apiKey: sender.apiKey || null, allowed: true, creds };
 }
 
 /** Get-or-create the workspace's Resend audience id (validated; recreated if stale). Persists it on
  *  workspace_email_config (upsert — a root workspace may have no row yet). */
-async function ensureAudience(supabase: AnyClient, workspaceId: string, apiKey: string): Promise<string> {
+async function ensureAudience(supabase: AnyClient, workspaceId: string, creds: ProviderCreds): Promise<string> {
+  const { apiKey, apiBase } = creds;
   const { data: cfg } = await supabase
     .from('workspace_email_config').select('resend_audience_id').eq('workspace_id', workspaceId).maybeSingle();
   let audienceId: string | null = cfg?.resend_audience_id || null;
   if (audienceId) {
-    const check = await fetch(`${RESEND}/audiences/${audienceId}`, { headers: { 'Authorization': `Bearer ${apiKey}` } });
+    const check = await fetch(`${apiBase}/audiences/${audienceId}`, { headers: { 'Authorization': `Bearer ${apiKey}` } });
     if (check.ok) return audienceId;
-    audienceId = null; // stale (deleted in Resend) → recreate
+    audienceId = null; // stale (deleted, or the workspace switched provider) → recreate
   }
-  const res = await fetch(`${RESEND}/audiences`, {
+  const res = await fetch(`${apiBase}/audiences`, {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: `Materials Hub — ${workspaceId.slice(0, 8)}` }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data?.id) throw new HttpError(502, `Resend audience create failed: ${data?.message || res.status}`);
+  if (!res.ok || !data?.id) throw new HttpError(502, `${creds.label} audience create failed: ${data?.message || res.status}`);
   audienceId = data.id as string;
   await supabase.from('workspace_email_config').upsert(
     { workspace_id: workspaceId, resend_audience_id: audienceId, updated_at: new Date().toISOString() },
@@ -256,10 +259,10 @@ async function ensureAudience(supabase: AnyClient, workspaceId: string, apiKey: 
   return audienceId;
 }
 
-async function listAudienceContacts(audienceId: string, apiKey: string): Promise<any[]> {
-  const res = await fetch(`${RESEND}/audiences/${audienceId}/contacts`, { headers: { 'Authorization': `Bearer ${apiKey}` } });
+async function listAudienceContacts(audienceId: string, creds: ProviderCreds): Promise<any[]> {
+  const res = await fetch(`${creds.apiBase}/audiences/${audienceId}/contacts`, { headers: { 'Authorization': `Bearer ${creds.apiKey}` } });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new HttpError(502, `Resend contacts list failed: ${data?.message || res.status}`);
+  if (!res.ok) throw new HttpError(502, `${creds.label} contacts list failed: ${data?.message || res.status}`);
   return (data?.data ?? []) as any[];
 }
 
@@ -291,12 +294,12 @@ async function resendWrite(url: string, method: 'POST' | 'PATCH', apiKey: string
 /** Mirror `resend_audience_sync_set` (CRM contacts + companies, with the campaign consent verdict)
  *  into the Resend audience. Never deletes; a non-mailable address is added or kept as unsubscribed. */
 async function syncCrmContactsToResend(supabase: AnyClient, workspaceId: string): Promise<{ audience_id: string; added: number; already: number; unsubscribed: number; failed: number; total_crm: number; capped: boolean }> {
-  const { apiKey, allowed } = await resolveContactsKey(supabase, workspaceId);
+  const { apiKey, allowed, creds } = await resolveContactsKey(supabase, workspaceId);
   if (!allowed || !apiKey) throw new HttpError(503, 'workspace_sender_required');
-  const audienceId = await ensureAudience(supabase, workspaceId, apiKey);
+  const audienceId = await ensureAudience(supabase, workspaceId, creds);
 
   const existing = new Map<string, { id: string; unsubscribed: boolean }>();
-  for (const c of await listAudienceContacts(audienceId, apiKey)) {
+  for (const c of await listAudienceContacts(audienceId, creds)) {
     if (c?.email) existing.set(String(c.email).trim().toLowerCase(), { id: c.id, unsubscribed: !!c.unsubscribed });
   }
 
@@ -312,11 +315,11 @@ async function syncCrmContactsToResend(supabase: AnyClient, workspaceId: string)
     writes++;
     let err: string | null;
     if (have) {
-      err = await resendWrite(`${RESEND}/audiences/${audienceId}/contacts/${have.id}`, 'PATCH', apiKey, { unsubscribed: true });
+      err = await resendWrite(`${creds.apiBase}/audiences/${audienceId}/contacts/${have.id}`, 'PATCH', apiKey, { unsubscribed: true });
       if (!err) unsubscribed++;
     } else {
       const { first, last } = splitName(row.display_name);
-      err = await resendWrite(`${RESEND}/audiences/${audienceId}/contacts`, 'POST', apiKey,
+      err = await resendWrite(`${creds.apiBase}/audiences/${audienceId}/contacts`, 'POST', apiKey,
         { email: row.email, first_name: first, last_name: last, unsubscribed: !row.mailable });
       if (!err) { if (row.mailable) added++; else unsubscribed++; }
     }
@@ -326,7 +329,7 @@ async function syncCrmContactsToResend(supabase: AnyClient, workspaceId: string)
   await supabase.from('workspace_email_config').update({
     contacts_last_synced_at: new Date().toISOString(),
     contacts_last_sync_count: added,
-    contacts_last_sync_error: failed ? `${failed} address(es) not written to Resend — first: ${firstError}`.slice(0, 500) : null,
+    contacts_last_sync_error: failed ? `${failed} address(es) not written to ${creds.label} — first: ${firstError}`.slice(0, 500) : null,
   }).eq('workspace_id', workspaceId);
 
   return { audience_id: audienceId, added, already, unsubscribed, failed, total_crm: (book ?? []).length, capped };
@@ -454,8 +457,8 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         if (!sender.apiKey) {
           return notConfiguredResponse(
             {
-              provider: 'Resend',
-              envVarHint: 'Set RESEND_API_KEY on the host, paste it',
+              provider: sender.providerLabel,
+              envVarHint: sender.provider === 'resend' ? 'Set RESEND_API_KEY on the host, paste it' : `Paste the ${sender.providerLabel} API key`,
               settingsPath: '/admin/modules/email/settings → Keys (or your workspace email settings)',
             },
             corsHeaders,
@@ -763,6 +766,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
             variables: body.variables || {},
             // `skipped_full_document` is the queryable trace of a body that bypassed the brand.
             metadata: { layout_source: layoutSource },
+            provider: sender.provider,
             workspace_id: attributionWorkspaceId,
             // Delivery trail: which document this email is about. Real columns,
             // not a `tags` jsonb probe — the webhook fans provider events to
@@ -787,7 +791,6 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           throw new HttpError(500, `Failed to create email log: ${logError?.message ?? 'insert returned no row (check email_logs RLS)'}`);
         }
 
-        // Send via Resend
         const tags = Object.entries(body.tags || {}).map(([name, value]) => ({ name, value }));
         if (!tags.some(t => t.name === 'type')) {
           tags.push({ name: 'type', value: body.emailType || 'transactional' });
@@ -801,7 +804,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         // `updated_at == created_at` forever, and the caller's 500 was the only trace.
         let messageId: string;
         try {
-          messageId = await sendViaResend(sender.apiKey, {
+          messageId = await sendViaProvider({ apiKey: sender.apiKey, apiBase: sender.apiBase, label: sender.providerLabel }, {
             from: fromAddress,
             to: toAddresses,
             subject,
@@ -900,14 +903,14 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           const { data: ws } = await supabaseClient.from('workspaces').select('is_root').eq('id', wsId).maybeSingle();
           if (ws?.is_root !== true) {
             return new Response(
-              JSON.stringify({ success: false, code: 'workspace_sender_required', error: 'Configure your workspace Resend account to sync stats.' }),
+              JSON.stringify({ success: false, code: 'workspace_sender_required', error: 'Configure your workspace email provider to sync stats.' }),
               { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
             );
           }
         }
         if (!statsSender.apiKey) {
           return new Response(
-            JSON.stringify({ success: false, code: 'provider_not_configured', error: 'No Resend API key configured.' }),
+            JSON.stringify({ success: false, code: 'provider_not_configured', error: `No ${statsSender.providerLabel} API key configured.` }),
             { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
           );
         }
@@ -933,9 +936,14 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           .limit(STATS_POLL_CAP);
         const logIds = [...new Set((recips ?? []).map((r: any) => r.email_log_id).filter(Boolean))];
         const { data: logs } = logIds.length
-          ? await supabaseClient.from('email_logs').select('id, message_id').in('id', logIds)
+          ? await supabaseClient.from('email_logs').select('id, message_id, provider').in('id', logIds)
           : { data: [] as any[] };
-        const msgByLog = new Map((logs ?? []).map((l: any) => [l.id, l.message_id]));
+        // A message id is only meaningful at the provider that issued it; a NULL provider predates
+        // the column and was Resend. Sends from a provider the workspace has since left are skipped.
+        const msgByLog = new Map((logs ?? [])
+          .filter((l: any) => (l.provider ?? 'resend') === statsSender.provider)
+          .map((l: any) => [l.id, l.message_id]));
+        const otherProvider = (logs ?? []).length - msgByLog.size;
 
         const nowISO = new Date().toISOString();
         let updated = 0;
@@ -945,7 +953,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           if (!messageId) continue;
           let ev = '';
           try {
-            const res = await fetch(`https://api.resend.com/emails/${messageId}`, {
+            const res = await fetch(`${statsSender.apiBase}/emails/${messageId}`, {
               headers: { 'Authorization': `Bearer ${statsSender.apiKey}` },
             });
             if (!res.ok) continue;
@@ -977,6 +985,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           JSON.stringify({
             success: true, updated, synced: (recips ?? []).length, by_status: byStatus,
             total_dispatched: totalDispatched ?? null, capped,
+            skipped_other_provider: otherProvider,
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
         );
@@ -997,7 +1006,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           const ent = await assertEntitled(supabaseClient, wsId, 'email-marketing');
           if (!ent.ok) return ent.response;
         }
-        const { apiKey, allowed } = await resolveContactsKey(supabaseClient, wsId);
+        const { apiKey, allowed, creds } = await resolveContactsKey(supabaseClient, wsId);
         const { data: cfg } = await supabaseClient
           .from('workspace_email_config')
           .select('contacts_auto_sync, contacts_last_synced_at, contacts_last_sync_count, contacts_last_sync_error, resend_audience_id')
@@ -1010,8 +1019,8 @@ Deno.serve(withApiLogging('email-api', async (req) => {
             { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
           );
         }
-        const audienceId = await ensureAudience(supabaseClient, wsId, apiKey);
-        const contacts = (await listAudienceContacts(audienceId, apiKey)).map((c: any) => ({
+        const audienceId = await ensureAudience(supabaseClient, wsId, creds);
+        const contacts = (await listAudienceContacts(audienceId, creds)).map((c: any) => ({
           id: c.id, email: c.email, first_name: c.first_name ?? null, last_name: c.last_name ?? null,
           unsubscribed: !!c.unsubscribed, created_at: c.created_at ?? null,
         }));

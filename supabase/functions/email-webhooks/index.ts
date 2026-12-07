@@ -340,9 +340,11 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
     // Read raw body (needed for signature verification)
     const rawBody = await req.text();
 
-    // Verify Resend webhook signature if secret is configured
-    const webhookSecret = Deno.env.get('RESEND_WEBHOOK_SECRET');
-    if (webhookSecret) {
+    // Resend and send.io both sign with Svix; a delivery is genuine if ANY configured secret verifies.
+    const webhookSecrets = ['RESEND_WEBHOOK_SECRET', 'SENDIO_WEBHOOK_SECRET']
+      .map((k) => (Deno.env.get(k) ?? '').trim())
+      .filter(Boolean);
+    if (webhookSecrets.length) {
       const svixId = req.headers.get('svix-id') ?? '';
       const svixTimestamp = req.headers.get('svix-timestamp') ?? '';
       const svixSignature = req.headers.get('svix-signature') ?? '';
@@ -364,7 +366,10 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
         });
       }
 
-      const valid = await verifyResendSignature(rawBody, svixId, svixTimestamp, svixSignature, webhookSecret);
+      let valid = false;
+      for (const secret of webhookSecrets) {
+        if (await verifyResendSignature(rawBody, svixId, svixTimestamp, svixSignature, secret)) { valid = true; break; }
+      }
       if (!valid) {
         console.warn('Invalid webhook signature');
         return new Response(JSON.stringify({ error: 'Invalid webhook signature' }), {
@@ -375,7 +380,7 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
     } else {
       // Fail CLOSED — an unset secret must never fall through to processing an unsigned
       // webhook. Mirrors stripe-webhooks.
-      console.error('RESEND_WEBHOOK_SECRET not set — refusing to process unsigned webhook');
+      console.error('Neither RESEND_WEBHOOK_SECRET nor SENDIO_WEBHOOK_SECRET is set — refusing to process unsigned webhook');
       return new Response(
         JSON.stringify({ error: 'Webhook signature verification not configured' }),
         { status: 503, headers: { 'Content-Type': 'application/json' } },

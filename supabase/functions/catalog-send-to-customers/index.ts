@@ -188,7 +188,7 @@ Deno.serve(withApiLogging('catalog-send-to-customers', async (req) => {
       if (sender.source === 'unconfigured') {
         return jsonResponse({
           success: false, code: 'workspace_sender_required',
-          error: 'Connect your workspace email (Resend API key + verified sender) before sending catalogs to customers.',
+          error: 'Connect your workspace email (Resend or send.io API key + verified sender) before sending catalogs to customers.',
         }, 200);
       }
     }
