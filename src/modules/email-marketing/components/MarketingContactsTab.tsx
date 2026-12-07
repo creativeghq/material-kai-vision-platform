@@ -20,6 +20,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
   const [syncing, setSyncing] = useState(false);
   const [savingToggle, setSavingToggle] = useState(false);
   const [page, setPage] = useState(1);
+  const provider = data?.provider_label ?? 'Your Provider';
 
   const load = async () => {
     setLoading(true);
@@ -49,7 +50,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
       });
       await load();
     } catch (e: any) {
-      toast({ title: 'Sync failed', description: e?.message || 'Could not sync to Resend', variant: 'destructive' });
+      toast({ title: 'Sync failed', description: e?.message || `Could not sync to ${provider}`, variant: 'destructive' });
     } finally {
       setSyncing(false);
     }
@@ -60,7 +61,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
     try {
       await marketingService.setContactAutoSync(workspaceId, on);
       setData((d) => (d ? { ...d, auto_sync: on } : d));
-      toast({ title: on ? 'Auto-sync enabled' : 'Auto-sync disabled', description: on ? 'CRM contacts and companies sync to Resend daily.' : undefined });
+      toast({ title: on ? 'Auto-sync enabled' : 'Auto-sync disabled', description: on ? `CRM contacts and companies sync to ${provider} daily.` : undefined });
     } catch (e: any) {
       toast({ title: 'Error', description: e?.message || 'Failed to update', variant: 'destructive' });
     } finally {
@@ -76,8 +77,8 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
         <div className="flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5" />
           <div className="text-sm">
-            <p className="font-medium">Configure your Resend account first.</p>
-            <p className="text-xs text-muted-foreground">Contacts sync into your own Resend audience — set up your Resend key in the Setup tab.</p>
+            <p className="font-medium">Connect your email provider first.</p>
+            <p className="text-xs text-muted-foreground">Contacts sync into an audience in your own Resend or send.io account. Connect one in the Setup tab.</p>
           </div>
         </div>
       </div>
@@ -93,8 +94,8 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
         <SectionHeader
           className="mb-0"
           icon={Users}
-          title="Resend Audience"
-          subtitle="Contacts synced into your Resend account for campaigns."
+          title={`${provider} Audience`}
+          subtitle={`Contacts synced into your ${provider} account for campaigns.`}
           actions={
             <Button onClick={sync} disabled={syncing}>
               {syncing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />} Sync now
@@ -104,8 +105,8 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
 
         <div className="flex items-center justify-between rounded-md border p-3">
           <div>
-            <p className="text-sm font-medium">Auto-sync CRM contacts and companies to Resend</p>
-            <p className="text-xs text-muted-foreground">When on, new CRM addresses are pushed to your Resend audience daily.</p>
+            <p className="text-sm font-medium">Auto-sync CRM contacts and companies to {provider}</p>
+            <p className="text-xs text-muted-foreground">When on, new CRM addresses are pushed to your {provider} audience daily.</p>
           </div>
           <Switch checked={!!data?.auto_sync} disabled={savingToggle} onCheckedChange={toggleAuto} />
         </div>
@@ -125,7 +126,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
       {/* Contact list */}
       <div className="dashboard-card">
         <div className="flex items-center justify-between mb-3">
-          <h4 className="font-semibold">Contacts in Resend ({contacts.length})</h4>
+          <h4 className="font-semibold">Contacts in {provider} ({contacts.length})</h4>
         </div>
         {contacts.length === 0 ? (
           <div className="py-10 text-center text-sm text-muted-foreground">No contacts in your Resend audience yet. Click “Sync now”.</div>

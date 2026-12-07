@@ -34885,6 +34885,7 @@ export type Database = {
           resend_api_key: string | null
           sendio_api_key: string | null
           resend_audience_id: string | null
+          sendio_audience_id: string | null
           updated_at: string
           workspace_id: string
         }
@@ -34903,6 +34904,7 @@ export type Database = {
           resend_api_key?: string | null
           sendio_api_key?: string | null
           resend_audience_id?: string | null
+          sendio_audience_id?: string | null
           updated_at?: string
           workspace_id: string
         }
@@ -34921,6 +34923,7 @@ export type Database = {
           resend_api_key?: string | null
           sendio_api_key?: string | null
           resend_audience_id?: string | null
+          sendio_audience_id?: string | null
           updated_at?: string
           workspace_id?: string
         }

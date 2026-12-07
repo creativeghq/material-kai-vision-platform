@@ -237,7 +237,7 @@ export const createManageEmailCampaignTool = (
             summary: `Send campaign "${camp.name}" to ${recipients.length} recipient${recipients.length === 1 ? '' : 's'} from your CRM`
               + (withheld > 0 ? ` (${withheld} more held back — no marketing consent on file)` : '')
               + `, subject "${preflight.subject}", from ${preflight.sender?.from_name} <${preflight.sender?.from_email}>`
-              + `. Emails go out via the workspace's own Resend sender and cannot be recalled.`
+              + `. Emails go out via the workspace's own email provider and cannot be recalled.`
               + (cautions.length ? ` Check: ${cautions.join(' ')}` : ''),
             preflight,
             danger: true,

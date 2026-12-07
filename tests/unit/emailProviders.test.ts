@@ -17,6 +17,15 @@ describe('email provider choice (Resend | send.io)', () => {
   it('gives every provider its own key column', () => {
     const cols = EMAIL_PROVIDER_IDS.map((id) => EMAIL_PROVIDERS[id].keyColumn);
     expect(new Set(cols).size).toBe(cols.length);
+    const audiences = EMAIL_PROVIDER_IDS.map((id) => EMAIL_PROVIDERS[id].audienceColumn);
+    expect(new Set(audiences).size).toBe(audiences.length);
+  });
+
+  it('the contacts audience is stored per provider, so a switch never overwrites the other one', () => {
+    const src = read('supabase/functions/email-api/index.ts');
+    expect(src).toMatch(/cfg\?\.\[creds\.audienceColumn\]/);
+    expect(src).toMatch(/\[creds\.audienceColumn\]: audienceId/);
+    expect(src).not.toMatch(/resend_audience_id: audienceId/);
   });
 
   it('resolver reads the key of the SELECTED provider, not a fixed column', () => {

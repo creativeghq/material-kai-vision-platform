@@ -40,7 +40,7 @@ export const ConnectEmailModal: React.FC<{
         <div className="rounded-xl border border-border bg-muted/30 p-3 text-sm text-muted-foreground flex items-start gap-2.5">
           <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
           <span>
-            You'll add a Resend API key and a verified sender once. After that, every quote,
+            You'll add a Resend or send.io API key and a verified sender once. After that, every quote,
             invoice, statement, catalog and campaign sends from your address automatically.
           </span>
         </div>

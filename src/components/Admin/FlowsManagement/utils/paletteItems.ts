@@ -418,7 +418,7 @@ export const paletteItems: NodePaletteItem[] = [
   // is the documented silent failure: the trigger exists and fires, and nobody can build an
   // automation on it, with nothing anywhere reporting a problem.
   { type: 'triggerNode', category: 'trigger', subType: 'email_sender_not_configured', group: 'Email Marketing',
-    label: 'Email Sender Not Configured', description: 'A send was refused because this workspace has no verified Resend sender of its own', icon: 'MailWarning', color: 'amber',
+    label: 'Email Sender Not Configured', description: 'A send was refused because this workspace has no verified email sender (Resend or send.io) of its own', icon: 'MailWarning', color: 'amber',
     defaultData: { label: 'Email Sender Not Configured', category: 'trigger', triggerType: 'email_sender_not_configured', config: {} } as TriggerNodeData },
   // Social publishing (Zernio)
   { type: 'triggerNode', category: 'trigger', subType: 'social_post_published', group: 'Social',

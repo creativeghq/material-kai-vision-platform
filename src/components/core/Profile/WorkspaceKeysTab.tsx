@@ -204,7 +204,7 @@ export const WorkspaceKeysTab: React.FC = () => {
             <SectionHead
               icon={Mail}
               title="Email"
-              description="Send transactional + marketing email from your own Resend account and verified sender. Until both the key and the from-address are set, this workspace sends no email."
+              description="Send transactional + marketing email from your own Resend or send.io account and verified sender. Until both the key and the from-address are set, this workspace sends no email."
             />
             <WorkspaceEmailConfigCard workspaceId={activeWorkspaceId} />
           </>

@@ -17,7 +17,7 @@ const FEATURE_LABELS: Record<string, string> = {
   'job-research-digest': 'Job Digests',
   'seo-toolkit-audit': 'SEO audits',
   'email-campaign': 'Email Campaigns',
-  'email-contacts-sync': 'CRM → Resend contact sync',
+  'email-contacts-sync': 'CRM → Email Provider Contact Sync',
   'finance-auto-statement': 'Automatic Statements',
   'finance-inbound-sync': 'myDATA inbound sync',
   'hr-checkin': 'HR late check-in alerts',

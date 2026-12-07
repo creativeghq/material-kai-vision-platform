@@ -17,6 +17,7 @@ import { authenticate, isAdminAccess, userHasWorkspaceCapability, listWorkspaceI
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { notConfiguredResponse } from '../_shared/api-provider-errors.ts';
 import { resolveWorkspaceEmailSender, checkWorkspaceSendQuota } from '../_shared/email-sender.ts';
+import { EMAIL_PROVIDERS, type EmailProviderInfo } from '../_shared/emailProviders.generated.ts';
 import { wrapInLayout, htmlToPlainText, fillPlain, DEFAULT_LAYOUT_HTML, LAYOUT_PREVIEW_SAMPLE, LayoutHasNoContentSlot } from '../_shared/email-layout.ts';
 import { recordEmailEvent, DOCUMENT_ENTITY_TYPES } from '../_shared/document-events.ts';
 import type { DocumentEntityType } from '../_shared/document-events.ts';
@@ -103,9 +104,9 @@ interface SendEmailRequest {
 }
 
 /** The provider a call goes to, from the resolved sender — never a hardcoded host. */
-interface ProviderCreds { apiKey: string; apiBase: string; label: string }
+interface ProviderCreds { apiKey: string; apiBase: string; label: string; audienceColumn: EmailProviderInfo['audienceColumn'] }
 
-async function sendViaProvider(creds: ProviderCreds, payload: {
+async function sendViaProvider(creds: Pick<ProviderCreds, 'apiKey' | 'apiBase' | 'label'>, payload: {
   from: string;
   to: string[];
   subject: string;
@@ -227,7 +228,7 @@ async function resolveContactsKey(supabase: AnyClient, workspaceId: string): Pro
   // send gate, and two copies of "who may use the platform key" is exactly the rule that must
   // never disagree with itself.
   const sender = await resolveWorkspaceEmailSender(supabase, workspaceId);
-  const creds = { apiKey: sender.apiKey, apiBase: sender.apiBase, label: sender.providerLabel };
+  const creds = { apiKey: sender.apiKey, apiBase: sender.apiBase, label: sender.providerLabel, audienceColumn: EMAIL_PROVIDERS[sender.provider].audienceColumn };
   if (sender.source === 'unconfigured') return { apiKey: null, allowed: false, creds };
   return { apiKey: sender.apiKey || null, allowed: true, creds };
 }
@@ -237,12 +238,12 @@ async function resolveContactsKey(supabase: AnyClient, workspaceId: string): Pro
 async function ensureAudience(supabase: AnyClient, workspaceId: string, creds: ProviderCreds): Promise<string> {
   const { apiKey, apiBase } = creds;
   const { data: cfg } = await supabase
-    .from('workspace_email_config').select('resend_audience_id').eq('workspace_id', workspaceId).maybeSingle();
-  let audienceId: string | null = cfg?.resend_audience_id || null;
+    .from('workspace_email_config').select('resend_audience_id, sendio_audience_id').eq('workspace_id', workspaceId).maybeSingle();
+  let audienceId: string | null = cfg?.[creds.audienceColumn] || null;
   if (audienceId) {
     const check = await fetch(`${apiBase}/audiences/${audienceId}`, { headers: { 'Authorization': `Bearer ${apiKey}` } });
     if (check.ok) return audienceId;
-    audienceId = null; // stale (deleted, or the workspace switched provider) → recreate
+    audienceId = null; // deleted at the provider → recreate
   }
   const res = await fetch(`${apiBase}/audiences`, {
     method: 'POST',
@@ -253,7 +254,7 @@ async function ensureAudience(supabase: AnyClient, workspaceId: string, creds: P
   if (!res.ok || !data?.id) throw new HttpError(502, `${creds.label} audience create failed: ${data?.message || res.status}`);
   audienceId = data.id as string;
   await supabase.from('workspace_email_config').upsert(
-    { workspace_id: workspaceId, resend_audience_id: audienceId, updated_at: new Date().toISOString() },
+    { workspace_id: workspaceId, [creds.audienceColumn]: audienceId, updated_at: new Date().toISOString() },
     { onConflict: 'workspace_id' },
   );
   return audienceId;
@@ -424,7 +425,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
             JSON.stringify({
               success: false,
               error: sender.reason
-                ?? 'This workspace must configure its own Resend account (API key + verified sender) before sending email.',
+                ?? 'This workspace must connect its own email provider (Resend or send.io API key + verified sender) before sending email.',
               code: 'workspace_sender_required',
             }),
             { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
@@ -443,7 +444,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           return new Response(
             JSON.stringify({
               success: false,
-              error: "This send requires the workspace's own verified Resend sender.",
+              error: "This send requires the workspace's own verified email sender (Resend or send.io).",
               code: 'workspace_sender_required',
             }),
             { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
@@ -1009,13 +1010,13 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         const { apiKey, allowed, creds } = await resolveContactsKey(supabaseClient, wsId);
         const { data: cfg } = await supabaseClient
           .from('workspace_email_config')
-          .select('contacts_auto_sync, contacts_last_synced_at, contacts_last_sync_count, contacts_last_sync_error, resend_audience_id')
+          .select('contacts_auto_sync, contacts_last_synced_at, contacts_last_sync_count, contacts_last_sync_error')
           .eq('workspace_id', wsId).maybeSingle();
         if (!allowed || !apiKey) {
           // Not configured to sync (non-root tenant without BYOK). Return settings so the UI can
           // render the "configure Resend" state instead of erroring.
           return new Response(
-            JSON.stringify({ success: true, allowed: false, contacts: [], auto_sync: cfg?.contacts_auto_sync ?? false, last_synced_at: cfg?.contacts_last_synced_at ?? null, last_sync_count: cfg?.contacts_last_sync_count ?? null }),
+            JSON.stringify({ success: true, allowed: false, provider_label: creds.label, contacts: [], auto_sync: cfg?.contacts_auto_sync ?? false, last_synced_at: cfg?.contacts_last_synced_at ?? null, last_sync_count: cfg?.contacts_last_sync_count ?? null }),
             { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
           );
         }
@@ -1026,7 +1027,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         }));
         return new Response(
           JSON.stringify({
-            success: true, allowed: true, audience_id: audienceId, contacts,
+            success: true, allowed: true, provider_label: creds.label, audience_id: audienceId, contacts,
             auto_sync: cfg?.contacts_auto_sync ?? false,
             last_synced_at: cfg?.contacts_last_synced_at ?? null,
             last_sync_count: cfg?.contacts_last_sync_count ?? null,
@@ -1056,7 +1057,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         } catch (e) {
           if (e instanceof HttpError && e.status === 503) {
             return new Response(
-              JSON.stringify({ success: false, code: 'workspace_sender_required', error: 'Configure your workspace Resend account to sync contacts.' }),
+              JSON.stringify({ success: false, code: 'workspace_sender_required', error: 'Connect your workspace email provider (Resend or send.io) to sync contacts.' }),
               { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
             );
           }

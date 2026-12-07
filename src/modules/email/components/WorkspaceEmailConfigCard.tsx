@@ -186,6 +186,7 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
           <div className="space-y-1">
             <Label className="text-xs">{info.label} API Key</Label>
             <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="new-password" placeholder={hasKey ? '•••••••• (configured — leave blank to keep)' : `${info.keyPrefix}...`} />
+            <p className="text-xs text-muted-foreground">Use a full-access key. A sending-only key sends, but cannot read open/click stats or sync contacts.</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">

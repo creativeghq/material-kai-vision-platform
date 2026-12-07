@@ -16,6 +16,7 @@ export interface EmailProviderInfo {
   domainsUrl: string;
   /** The column holding this provider's key on `workspace_email_config`. */
   keyColumn: 'resend_api_key' | 'sendio_api_key';
+  audienceColumn: 'resend_audience_id' | 'sendio_audience_id';
 }
 
 export const EMAIL_PROVIDERS: Record<EmailProviderId, EmailProviderInfo> = {
@@ -27,6 +28,7 @@ export const EMAIL_PROVIDERS: Record<EmailProviderId, EmailProviderInfo> = {
     keysUrl: 'https://resend.com/api-keys',
     domainsUrl: 'https://resend.com/domains',
     keyColumn: 'resend_api_key',
+    audienceColumn: 'resend_audience_id',
   },
   sendio: {
     id: 'sendio',
@@ -36,6 +38,7 @@ export const EMAIL_PROVIDERS: Record<EmailProviderId, EmailProviderInfo> = {
     keysUrl: 'https://app.send.io/integrations/api-keys',
     domainsUrl: 'https://app.send.io/domains',
     keyColumn: 'sendio_api_key',
+    audienceColumn: 'sendio_audience_id',
   },
 };
 

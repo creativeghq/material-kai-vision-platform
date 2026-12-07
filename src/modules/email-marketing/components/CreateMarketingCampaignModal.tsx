@@ -125,7 +125,7 @@ export const CreateMarketingCampaignModal: React.FC<Props> = ({ workspaceId, byo
     }
     if (form.schedule === 'later' && !form.scheduled_at) { toast({ title: 'Pick a send time', variant: 'destructive' }); return; }
     if ((form.schedule === 'now' || form.schedule === 'later') && !byokReady) {
-      toast({ title: 'Resend not configured', description: 'Configure your workspace Resend account before sending.', variant: 'destructive' });
+      toast({ title: 'Email provider not connected', description: 'Connect your workspace Resend or send.io account before sending.', variant: 'destructive' });
       return;
     }
 
@@ -236,7 +236,7 @@ export const CreateMarketingCampaignModal: React.FC<Props> = ({ workspaceId, byo
           <TabsContent value="schedule" className="space-y-4">
             {!byokReady && (
               <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-                Configure your workspace Resend account in <strong>Setup</strong> before you can send. You can still save a draft.
+                Connect your workspace Resend or send.io account in <strong>Setup</strong> before you can send. You can still save a draft.
               </div>
             )}
             <RadioGroup value={form.schedule} onValueChange={(v) => setForm({ ...form, schedule: v as any })}>

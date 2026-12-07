@@ -1,6 +1,6 @@
 /**
  * per-campaign delivery stats. Aggregates from campaign_recipients (workspace-readable) and
- * offers a "Refresh from Resend" pull that polls the workspace's OWN Resend account for the latest
+ * offers a "Refresh from provider" pull that polls the workspace's OWN Resend account for the latest
  * delivered/opened/clicked/bounced status (marketing sends go out under the tenant's Resend, so
  * their events don't reach our webhook).
  */
@@ -58,7 +58,7 @@ export const CampaignStatsDialog: React.FC<Props> = ({ campaignId, campaignName,
       });
       await load();
     } catch (e: any) {
-      toast({ title: 'Sync failed', description: e?.message || 'Could not reach Resend', variant: 'destructive' });
+      toast({ title: 'Sync failed', description: e?.message || 'Could not reach your email provider', variant: 'destructive' });
     } finally {
       setSyncing(false);
     }
@@ -83,9 +83,9 @@ export const CampaignStatsDialog: React.FC<Props> = ({ campaignId, campaignName,
         )}
 
         <div className="flex items-center justify-between pt-2">
-          <p className="text-xs text-muted-foreground">Opens/clicks come from your Resend account.</p>
+          <p className="text-xs text-muted-foreground">Opens/clicks come from your email provider account.</p>
           <Button size="sm" variant="outline" onClick={sync} disabled={syncing}>
-            {syncing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />} Refresh from Resend
+            {syncing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />} Refresh from provider
           </Button>
         </div>
       </DialogContent>

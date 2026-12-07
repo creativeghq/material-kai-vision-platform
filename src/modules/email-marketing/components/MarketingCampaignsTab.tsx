@@ -61,7 +61,7 @@ export const MarketingCampaignsTab: React.FC<{ workspaceId: string; byokReady: b
     <div className="space-y-4">
       <SectionHeader
         title="Campaigns"
-        subtitle="Send bulk email to your CRM audiences from your own Resend domain."
+        subtitle="Send bulk email to your CRM audiences from your own domain, through Resend or send.io."
         actions={
           <Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4 mr-2" /> Create campaign</Button>
         }
@@ -122,7 +122,7 @@ export const MarketingCampaignsTab: React.FC<{ workspaceId: string; byokReady: b
                           </Button>
                         )}
                         {(c.status === 'draft' || c.status === 'paused') && (
-                          <Button variant="ghost" size="sm" title={byokReady ? 'Send' : 'Configure Resend first'} disabled={!byokReady}
+                          <Button variant="ghost" size="sm" title={byokReady ? 'Send' : 'Connect an email provider first'} disabled={!byokReady}
                             onClick={() => act(() => marketingService.startCampaign(c.id), 'Campaign started')}>
                             <Play className="h-4 w-4" />
                           </Button>

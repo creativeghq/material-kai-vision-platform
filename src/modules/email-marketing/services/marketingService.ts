@@ -366,7 +366,7 @@ class MarketingService {
       body: { action: 'resend-contacts', workspace_id: workspaceId },
     });
     if (error) throw await edgeError(error);
-    if (!data?.success) throw new Error(data?.error || 'Failed to load Resend contacts');
+    if (!data?.success) throw new Error(data?.error || 'Failed to load contacts');
     return {
       allowed: !!data.allowed,
       contacts: (data.contacts || []) as ResendContact[],
@@ -374,6 +374,7 @@ class MarketingService {
       last_synced_at: data.last_synced_at ?? null,
       last_sync_count: data.last_sync_count ?? null,
       last_sync_error: data.last_sync_error ?? null,
+      provider_label: data.provider_label ?? null,
     };
   }
 
@@ -441,6 +442,7 @@ export interface ResendContactsResult {
   last_synced_at: string | null;
   last_sync_count: number | null;
   last_sync_error: string | null;
+  provider_label: string | null;
 }
 
 export const marketingService = new MarketingService();
