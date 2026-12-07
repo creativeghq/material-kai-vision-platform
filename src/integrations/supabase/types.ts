@@ -3562,6 +3562,7 @@ export type Database = {
           id: string
           job_id: string | null
           kind: string
+          layout: Json
           model: string | null
           model_used: string | null
           output_text: string | null
@@ -3589,6 +3590,7 @@ export type Database = {
           id?: string
           job_id?: string | null
           kind: string
+          layout?: Json
           model?: string | null
           model_used?: string | null
           output_text?: string | null
@@ -3616,6 +3618,7 @@ export type Database = {
           id?: string
           job_id?: string | null
           kind?: string
+          layout?: Json
           model?: string | null
           model_used?: string | null
           output_text?: string | null
@@ -3629,6 +3632,42 @@ export type Database = {
           status?: string
           updated_at?: string
           workspace_id?: string
+        }
+        Relationships: []
+      }
+      creative_layout_presets: {
+        Row: {
+          aspect_ratios: string[]
+          created_at: string
+          description: string
+          is_active: boolean
+          layout: Json
+          name: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          aspect_ratios?: string[]
+          created_at?: string
+          description?: string
+          is_active?: boolean
+          layout: Json
+          name: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          aspect_ratios?: string[]
+          created_at?: string
+          description?: string
+          is_active?: boolean
+          layout?: Json
+          name?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
         }
         Relationships: []
       }

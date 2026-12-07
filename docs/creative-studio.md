@@ -17,9 +17,20 @@ Paid module `creative-studio` (#344). One brief becomes a campaign **plan**; not
 - A run stops after ~100s (agent-chat's wall clock); `run` again continues. A video still rendering is `rendering` and is collected by `status`.
 - `creative_plans.status` is derived from the assets (`derivePlanStatus`) except the human states `draft` and `cancelled`.
 
+## Branded creatives (the overlay)
+
+A `creative` asset is the group's picture with the brand ON it: logo, headline, subheading, CTA button, price badge and the brand-kit disclaimer. It costs **0 credits** (no model runs) and is rendered by `compose-creative` through `_shared/creative-studio/compose.ts`.
+
+- **The words never come from the image model.** Image prompts ask for no text and, when the group has a creative, for calm space under the overlay; the words are drawn by us, so they are spelled right in any language.
+- **Text is drawn as glyph paths** (opentype.js) and rasterised by resvg-wasm with system fonts OFF, so the output is identical everywhere. The brand font comes from fontsource (`BRAND_KIT_FONT_SOURCES`); each character falls back to Inter / Noto Serif when the brand face has no glyph, which is how Montserrat or Playfair headlines still print Greek. An SVG logo's live `<text>` is not drawn: outline it.
+- **Layouts are data**: `creative_layout_presets` (normalised 0..1 placements, the formats each suits). A new layout is a row. Formats are pixel sizes in `CREATIVE_FORMAT_PIXELS`.
+- **Preview IS the output**: the editor (Plans → a plan → Edit overlay) calls the same function with `preview: true`, which stores nothing.
+- Saving stores the PNG under `generation-images/creative-studio/<workspace>/<asset>/` and swaps it for the bare background on the group's draft post (or opens a draft post). The video still animates the bare picture.
+- A creative's background is the group's generated image, else its first `reference_image_url`, which must be a **public** object in this project's storage (fetched through the public endpoint and the SSRF guard — never read with the service role).
+
 ## Brand kit
 
-`workspace_brand_kits` holds the VISUAL brand only: logos (`generation-images` paths), `color_primary/secondary/accent/text`, font, tagline, default CTA, disclaimer. Voice stays in `workspace_brand_profile`, the business name and fallback logo in `finance_settings.business_*`. Colour columns are `color_*` because `primary_color` is a retired product-registry field name. Brand colours reach image prompts today; the branded overlay is phase 2.
+`workspace_brand_kits` holds the VISUAL brand only: logos (`generation-images` paths), `color_primary/secondary/accent/text`, font, tagline, default CTA, disclaimer. Voice stays in `workspace_brand_profile`, the business name and fallback logo in `finance_settings.business_*`. Colour columns are `color_*` because `primary_color` is a retired product-registry field name. Brand colours reach image prompts; logo, font, CTA and disclaimer reach the branded creative.
 
 ## Access
 
@@ -27,4 +38,4 @@ RLS on `marketing.seo` (as Google Ads). Clients read plans and assets; only the 
 
 ## Not built yet
 
-Compliance gate, branded overlay and presets, product → creative bridge (phase 2); video wrap, voice-over, brand films (phase 3); UGC and the performance loop (phase 4). See #344.
+Compliance gate, product → creative bridge (rest of phase 2); video wrap, voice-over, brand films (phase 3); UGC and the performance loop (phase 4). See #344.

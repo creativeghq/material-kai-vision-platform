@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Captions, Image as ImageIcon, Video } from 'lucide-react';
+import { Captions, Image as ImageIcon, Palette, PencilLine, Video } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
+import { Button } from '@/components/core/ui/button';
 import { PlatformIcon, platformLabel } from '@/components/core/icons/PlatformIcon';
 import { formatNumber } from '@/utils/decimal';
 import {
   CREATIVE_ASPECT_LABELS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_KIND_LABELS, CREATIVE_PLAN_STATUS_LABELS,
-  type CreativeAspectRatio, type CreativeAssetKind, type CreativeAssetStatus, type CreativePlanStatus,
+  type CreativeAspectRatio, type CreativeAssetKind, type CreativeAssetStatus, type CreativeCopyField, type CreativePlanStatus,
 } from '../creativeVocabulary';
 
 export interface CreativeAssetView {
@@ -20,6 +21,7 @@ export interface CreativeAssetView {
   model: string | null;
   duration_seconds: number | null;
   prompt: string;
+  layout?: Partial<Record<CreativeCopyField | 'preset', string>>;
   estimated_credits: number;
   status: CreativeAssetStatus;
   post_id: string | null;
@@ -42,6 +44,7 @@ export interface CreativePlanViewModel {
 const KIND_ICON: Record<CreativeAssetKind, React.ComponentType<{ className?: string }>> = {
   caption: Captions,
   image: ImageIcon,
+  creative: Palette,
   video: Video,
 };
 
@@ -65,9 +68,22 @@ const ASSET_STATUS_VARIANT: Record<CreativeAssetStatus, 'success' | 'warning' | 
 
 const credits = (n: number | null | undefined) => formatNumber(n == null ? null : Number(n));
 
-function AssetResult({ asset }: { asset: CreativeAssetView }) {
+function AssetResult({ asset, onEdit }: { asset: CreativeAssetView; onEdit?: (asset: CreativeAssetView) => void }) {
+  const edit = onEdit && asset.kind === 'creative' && asset.status !== 'running' && (
+    <Button variant="outline" size="sm" className="mt-1" onClick={() => onEdit(asset)}><PencilLine className="mr-1 h-3.5 w-3.5" />Edit overlay</Button>
+  );
   if (asset.status === 'failed' || asset.status === 'skipped') {
-    return <span className="text-xs text-muted-foreground">{asset.error ?? '—'}</span>;
+    return <div><span className="text-xs text-muted-foreground">{asset.error ?? '—'}</span>{edit}</div>;
+  }
+  if (asset.kind === 'creative' && asset.output_url) {
+    return (
+      <div className="flex flex-col items-start">
+        <a href={asset.output_url} target="_blank" rel="noreferrer">
+          <img src={asset.output_url} alt={asset.layout?.headline ?? asset.prompt} className="h-14 w-14 rounded-sm border border-hairline object-cover" />
+        </a>
+        {edit}
+      </div>
+    );
   }
   if (asset.kind === 'image' && asset.output_url) {
     return (
@@ -82,10 +98,14 @@ function AssetResult({ asset }: { asset: CreativeAssetView }) {
   if (asset.kind === 'caption' && asset.output_text) {
     return <p className="line-clamp-3 max-w-[22rem] whitespace-pre-line text-xs">{asset.output_text}</p>;
   }
-  return <span className="text-xs text-muted-foreground">{asset.status === 'rendering' ? 'Rendering…' : '—'}</span>;
+  return <div><span className="text-xs text-muted-foreground">{asset.status === 'rendering' ? 'Rendering…' : '—'}</span>{edit}</div>;
 }
 
-export const CreativePlanView: React.FC<{ plan: CreativePlanViewModel; showHeader?: boolean }> = ({ plan, showHeader = true }) => {
+export const CreativePlanView: React.FC<{
+  plan: CreativePlanViewModel;
+  showHeader?: boolean;
+  onEditCreative?: (asset: CreativeAssetView) => void;
+}> = ({ plan, showHeader = true, onEditCreative }) => {
   const posts = [...new Set(plan.assets.map((a) => a.post_id).filter(Boolean))];
   return (
     <div className="rounded-md border border-hairline bg-card">
@@ -130,11 +150,13 @@ export const CreativePlanView: React.FC<{ plan: CreativePlanViewModel; showHeade
                     {a.aspect_ratio ? CREATIVE_ASPECT_LABELS[a.aspect_ratio] ?? a.aspect_ratio : '—'}
                     {a.kind === 'video' && a.duration_seconds ? ` · ${a.duration_seconds}s` : ''}
                   </td>
-                  <td className="max-w-[18rem] px-3 py-2 text-xs"><span className="line-clamp-3">{a.prompt}</span></td>
+                  <td className="max-w-[18rem] px-3 py-2 text-xs">
+                    <span className="line-clamp-3">{a.kind === 'creative' && a.layout?.headline ? a.layout.headline : a.prompt}</span>
+                  </td>
                   <td className="px-3 py-2">
                     <Badge variant={ASSET_STATUS_VARIANT[a.status] ?? 'neutral'}>{CREATIVE_ASSET_STATUS_LABELS[a.status] ?? a.status}</Badge>
                   </td>
-                  <td className="px-3 py-2"><AssetResult asset={a} /></td>
+                  <td className="px-3 py-2"><AssetResult asset={a} onEdit={onEditCreative} /></td>
                   <td className="px-3 py-2 text-right tabular-nums text-xs">
                     {a.credits_used != null ? credits(a.credits_used) : `~${credits(a.estimated_credits)}`}
                   </td>

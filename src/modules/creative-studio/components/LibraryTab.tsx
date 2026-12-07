@@ -14,13 +14,14 @@ import { AGENT_PLAN_LINK } from './PlansTab';
 type Filter = 'all' | CreativeAssetKind;
 const FILTERS: HubTabItem[] = [
   { id: 'all', label: 'All' },
+  { id: 'creative', label: 'Branded Creatives' },
   { id: 'image', label: 'Images' },
   { id: 'video', label: 'Videos' },
   { id: 'caption', label: 'Captions' },
 ];
 
 function Preview({ asset }: { asset: LibraryAsset }) {
-  if (asset.kind === 'image' && asset.output_url) {
+  if ((asset.kind === 'image' || asset.kind === 'creative') && asset.output_url) {
     return <img src={asset.output_url} alt={asset.prompt} className="aspect-square w-full rounded-sm object-cover" loading="lazy" />;
   }
   if (asset.kind === 'video' && asset.output_url) {

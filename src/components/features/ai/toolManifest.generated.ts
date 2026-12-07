@@ -1520,7 +1520,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     factory: 'createManageCreativeTool',
     description: 'Creative Studio: turn one brief into a campaign PLAN, show its credit estimate, and generate it once the user approves.',
     params: [
-      { name: 'action', type: 'enum', enum: ['brand_kit', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel'], optional: false },
+      { name: 'action', type: 'enum', enum: ['brand_kit', 'presets', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel'], optional: false },
       { name: 'plan_id', type: 'string', optional: true, description: 'approve / run / status / retry_failed / cancel: the plan.' },
       { name: 'title', type: 'string', optional: true, description: 'propose_plan: a short name for the campaign.' },
       { name: 'brief', type: 'object', optional: true },

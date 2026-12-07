@@ -12,7 +12,8 @@ import { formatNumber } from '@/utils/decimal';
 
 import { CREATIVE_PLAN_STATUS_LABELS, type CreativePlanStatus } from '../creativeVocabulary';
 import { creativeStudioService, type PlanSummary } from '../services/creativeStudioService';
-import { CreativePlanView, PLAN_STATUS_VARIANT, type CreativePlanViewModel } from './CreativePlanView';
+import { CreativeOverlayDialog } from './CreativeOverlayDialog';
+import { CreativePlanView, PLAN_STATUS_VARIANT, type CreativeAssetView, type CreativePlanViewModel } from './CreativePlanView';
 
 export const AGENT_PLAN_LINK = '/agent-hub?capability=creative-studio&quickstart=creative-studio:Plan%20a%20campaign';
 
@@ -23,6 +24,7 @@ export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<CreativePlanViewModel | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const [editing, setEditing] = useState<CreativeAssetView | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -40,7 +42,8 @@ export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
     return (
       <div className="space-y-3">
         <Button variant="ghost" size="sm" onClick={() => setOpen(null)}><ArrowLeft className="mr-1 h-4 w-4" />All plans</Button>
-        <CreativePlanView plan={open} />
+        <CreativePlanView plan={open} onEditCreative={setEditing} />
+        <CreativeOverlayDialog asset={editing} onClose={() => setEditing(null)} onSaved={() => openPlan(open.id)} />
         {open.status === 'draft' && (
           <p className="text-xs text-muted-foreground">This plan is waiting for approval. Approve it in the agent conversation that proposed it, or ask the agent to approve plan {open.title}.</p>
         )}

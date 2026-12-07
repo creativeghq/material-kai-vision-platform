@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { sourceIndex, strippedSource, posix } from '../helpers/sourceIndex';
 
 const FONT_HELPER = 'supabase/functions/_shared/fonts/open-sans.ts';
+const FONT_DIR = 'supabase/functions/_shared/fonts/';
 const EDGE = sourceIndex({ roots: ['supabase/functions'] });
 
 // pdf-lib's standard-14 fonts are WinAnsi: Greek throws `WinAnsi cannot encode "Σ"`.
@@ -13,10 +14,10 @@ describe('generated PDFs embed the shared Unicode font', () => {
     expect(offenders, 'use embedOpenSans() from _shared/fonts/open-sans.ts').toEqual([]);
   });
 
-  it('only the font helper embeds a font or loads a TTF', () => {
+  it('only _shared/fonts/ embeds, loads or parses a font file', () => {
     const offenders = EDGE.stripped()
-      .filter(([f, src]) => posix(f) !== FONT_HELPER
-        && (/\.embedFont\(|\.registerFontkit\(|\.ttf\b/.test(src)))
+      .filter(([f, src]) => !posix(f).startsWith(FONT_DIR)
+        && (/\.embedFont\(|\.registerFontkit\(|\.ttf\b|\.woff2?\b|opentype\.parse\(/.test(src)))
       .map(([f]) => posix(f));
     expect(offenders, 'a private font loader is a second copy the next fix will miss').toEqual([]);
   });

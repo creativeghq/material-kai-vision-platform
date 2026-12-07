@@ -503,6 +503,120 @@
         }
       }
     },
+    "/compose-creative": {
+      "post": {
+        "tags": [
+          "Social"
+        ],
+        "summary": "Put the brand on a Creative Studio image: logo, headline, subheading, CTA, price and disclaimer, rendered from a layout preset",
+        "operationId": "post_compose_creative",
+        "description": "Issue #344. Requires the `creative-studio` module and `marketing.seo` on the asset's workspace. Renders a `creative` asset: the group's generated image (or its first reference image, which must be a PUBLIC object in this project's storage) under the brand kit and a `creative_layout_presets` layout, at the asset's format (1:1 1080×1080, 4:5 1080×1350, 9:16 1080×1920, 16:9 1920×1080). `preview: true` returns the PNG as a data URL and stores nothing; otherwise the PNG is stored, replaces the background on the group's draft post (or opens a draft post) and the asset is marked done. Costs no credits: no model is called.\n\n**Actions** (`action` in the body):\n- `compose` — Render (and unless previewing, save) a branded creative. → `{success: boolean, image_url?: string, preview?: string, post_id?: string, copy: object, preset: string}`",
+        "security": [
+          {
+            "supabaseJwt": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "asset_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "compose"
+                        ],
+                        "description": "Render (and unless previewing, save) a branded creative."
+                      },
+                      "asset_id": {
+                        "type": "string",
+                        "description": "creative_assets id of kind creative"
+                      },
+                      "copy": {
+                        "type": "object",
+                        "description": "{headline, subhead, cta, price}; overrides the stored words"
+                      },
+                      "preset": {
+                        "type": "string",
+                        "description": "Layout slug; default the stored one, else bottom-gradient"
+                      },
+                      "preview": {
+                        "type": "boolean",
+                        "description": "true = return a data URL, store nothing"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, image_url?: string, preview?: string, post_id?: string, copy: object, preset: string}"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/server-maintenance-report": {
       "post": {
         "tags": [

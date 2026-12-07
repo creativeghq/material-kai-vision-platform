@@ -35,7 +35,7 @@ Default rate limits: 60 req/min user (standard), 30 req/min user (streaming), we
 
 ---
 
-## 1. Supabase Edge Functions (189)
+## 1. Supabase Edge Functions (190)
 
 Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}`
 
@@ -67,6 +67,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 
 | Function | Auth | Summary |
 |---|---|---|
+| `compose-creative` | JWT | Put the brand on a Creative Studio image: logo, headline, subheading, CTA, price and disclaimer, rendered from a layout preset |
 | `generate-social-content` | JWT / kai_* | Draft social post captions under the channel's writing rules |
 | `generate-social-image` | JWT / kai_* | Generate a social media image |
 | `generate-social-video` | JWT / kai_* | Generate a short-form social video (Kling, Gemini Omni, Wan3.0, Seedance 2.5 and Ray3.2 selectable) |

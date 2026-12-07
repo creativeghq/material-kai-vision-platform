@@ -18,8 +18,8 @@ import { userHasWorkspaceCapability } from '../auth.ts';
 import { estimateServiceCredits } from '../credit-utils.ts';
 import { CREDIT_COSTS, TYPE_MODEL_PREFERENCE, type VideoModel } from '../video-models.ts';
 import {
-  CREATIVE_ASPECT_RATIOS, CREATIVE_ASSET_KINDS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_KIND_ORDER,
-  CREATIVE_PLAN_MAX_ASSETS, CREATIVE_PLAN_STATUS_LABELS, derivePlanStatus,
+  CREATIVE_ASPECT_RATIOS, CREATIVE_ASSET_KINDS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_COPY_LIMITS, CREATIVE_KIND_ORDER,
+  CREATIVE_PLAN_MAX_ASSETS, DEFAULT_CREATIVE_PRESET, CREATIVE_PLAN_STATUS_LABELS, derivePlanStatus,
   type CreativeAspectRatio, type CreativeAssetKind, type CreativeAssetStatus, type CreativePlanStatus,
 } from '../creative-studio/creativeVocabulary.generated.ts';
 
@@ -64,20 +64,25 @@ async function callEdge(jwt: string, fn: string, payload: Record<string, unknown
 
 const assetInput = z.object({
   group: z.string().min(1).max(40).default('g1').describe(
-    'Assets sharing a group become ONE draft post: its caption, its image and its video. Use one group per post.',
+    'Assets sharing a group become ONE draft post: its caption, its image, its branded creative and its video. Use one group per post.',
   ),
   kind: z.enum(CREATIVE_ASSET_KINDS),
   channel: z.string().min(1).max(40).describe('The network it is for, e.g. instagram, facebook, linkedin, tiktok, x.'),
   prompt: z.string().min(1).max(4000).describe(
-    'caption: the angle to write about. image: what the picture shows. video: the motion, camera and mood.',
+    'caption: the angle to write about. image: what the picture shows. creative: what the overlay is for. video: the motion, camera and mood.',
   ),
-  aspect_ratio: z.enum(CREATIVE_ASPECT_RATIOS).optional().describe('image/video only. Default 1:1 for images, 9:16 for video.'),
+  headline: z.string().max(CREATIVE_COPY_LIMITS.headline).optional().describe('creative only: the large line, in the post language. Short.'),
+  subhead: z.string().max(CREATIVE_COPY_LIMITS.subhead).optional().describe('creative only: one supporting line.'),
+  cta: z.string().max(CREATIVE_COPY_LIMITS.cta).optional().describe('creative only: the button text. Omit to use the brand kit default CTA.'),
+  price: z.string().max(CREATIVE_COPY_LIMITS.price).optional().describe('creative only: a price badge, exactly as it should print (e.g. "από 24,90 €/m²"). Only a real price the user gave.'),
+  preset: z.string().max(40).optional().describe('creative only: a layout slug from the presets action. Default bottom-gradient.'),
+  aspect_ratio: z.enum(CREATIVE_ASPECT_RATIOS).optional().describe('image/creative/video only. Default 1:1 for images, the group image\'s ratio for a creative, 9:16 for video.'),
   video_model: z.enum(VIDEO_MODELS).optional().describe(
     'video only. Omit it: the reel default is used. Name one only when the user asks — Seedance costs far more.',
   ),
   duration_seconds: z.number().int().min(3).max(30).optional().describe('video only. Default 10.'),
   reference_image_urls: z.array(z.string().url()).max(10).optional().describe(
-    'video only: real product photos to keep in shot. With no image in the group, the first one is the still to animate.',
+    'video: real product photos to keep in shot; with no image in the group, the first is the still to animate. creative: with no image in the group, the first is the background (a product photo stored on this platform).',
   ),
 });
 
@@ -90,11 +95,17 @@ interface AssetInput {
   video_model?: VideoModel;
   duration_seconds?: number;
   reference_image_urls?: string[];
+  headline?: string;
+  subhead?: string;
+  cta?: string;
+  price?: string;
+  preset?: string;
 }
 
 async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number | null; model: string | null }> {
   if (a.kind === 'caption') return { credits: await estimateServiceCredits(svc, CAPTION_PRICING_KEY), model: null };
   if (a.kind === 'image') return { credits: await estimateServiceCredits(svc, IMAGE_PRICING_KEY), model: IMAGE_PRICING_KEY };
+  if (a.kind === 'creative') return { credits: 0, model: 'compose' };
   const model = (a.video_model ?? DEFAULT_REEL_MODEL) as VideoModel;
   return { credits: CREDIT_COSTS[model] ?? null, model };
 }
@@ -117,6 +128,13 @@ function planProblems(assets: AssetInput[]): string[] {
     }
     const channels = new Set(items.map((i) => i.channel.toLowerCase()));
     if (channels.size > 1) problems.push(`Group "${group}" mixes channels (${[...channels].join(', ')}); one post goes to one network.`);
+    const creative = items.find((i) => i.kind === 'creative');
+    if (creative && !items.some((i) => i.kind === 'image') && !(creative.reference_image_urls?.length)) {
+      problems.push(`Group "${group}" has a branded creative with no picture under it: add an image to the group or a reference_image_url.`);
+    }
+    if (creative && !creative.headline && !creative.subhead && !creative.price) {
+      problems.push(`Group "${group}"'s branded creative says nothing: give it a headline, a subhead or a price.`);
+    }
     const video = items.find((i) => i.kind === 'video');
     if (video && !items.some((i) => i.kind === 'image') && !(video.reference_image_urls?.length)) {
       problems.push(`Group "${group}" has a video with nothing to animate: add an image to the group or a reference_image_url.`);
@@ -131,7 +149,7 @@ async function readPlan(svc: any, ws: string, planId: string) {
   if (error) return { error: `Could not read the plan: ${error.message}` };
   if (!plan) return { error: 'No such plan in this workspace.' };
   const { data: assets, error: aErr } = await svc.from('creative_assets')
-    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, reference_image_urls, estimated_credits, status, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at')
+    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at')
     .eq('plan_id', planId).order('position');
   if (aErr) return { error: `Could not read the plan's assets: ${aErr.message}` };
   return { plan, assets: (assets ?? []) as any[] };
@@ -151,7 +169,7 @@ function planView(plan: any, assets: any[]) {
     assets: assets.map((a) => ({
       id: a.id, position: a.position, group: a.group_key, kind: a.kind, channel: a.channel,
       aspect_ratio: a.aspect_ratio, model: a.model_used ?? a.model, duration_seconds: a.duration_seconds,
-      prompt: a.prompt, estimated_credits: Number(a.estimated_credits || 0),
+      prompt: a.prompt, layout: a.kind === 'creative' ? a.layout ?? {} : undefined, estimated_credits: Number(a.estimated_credits || 0),
       status: a.status as CreativeAssetStatus,
       status_label: CREATIVE_ASSET_STATUS_LABELS[a.status as CreativeAssetStatus] ?? a.status,
       post_id: a.social_post_id, output_url: a.output_url, output_text: a.output_text,
@@ -160,12 +178,14 @@ function planView(plan: any, assets: any[]) {
   };
 }
 
-/** Brand colours as a prompt line until the branded overlay exists. */
-async function brandPromptLine(svc: any, ws: string): Promise<string> {
+/** Brand colours for the picture; the words and logo arrive later through the overlay, never from the model. */
+async function brandPromptLine(svc: any, ws: string, overlaid: boolean): Promise<string> {
   const { data } = await svc.from('workspace_brand_kits')
     .select('color_primary, color_secondary, color_accent').eq('workspace_id', ws).maybeSingle();
   const colours = [data?.color_primary, data?.color_secondary, data?.color_accent].filter(Boolean);
-  return colours.length ? ` Colour palette: ${colours.join(', ')}. No text, logos or watermarks in the image.` : ' No text, logos or watermarks in the image.';
+  return (colours.length ? ` Colour palette: ${colours.join(', ')}.` : '')
+    + ' No text, logos or watermarks in the image.'
+    + (overlaid ? ' Keep calm, uncluttered space for a headline overlay.' : '');
 }
 
 function firstCaption(data: any): string | null {
@@ -193,7 +213,7 @@ async function runAsset(svc: any, jwt: string, ws: string, plan: any, asset: any
   }
   if (asset.kind === 'image') {
     res = await callEdge(jwt, 'generate-social-image', {
-      prompt: asset.prompt + await brandPromptLine(svc, ws), platform: asset.channel,
+      prompt: asset.prompt + await brandPromptLine(svc, ws, siblings.some((s) => s.kind === 'creative')), platform: asset.channel,
       aspect_ratio: asset.aspect_ratio ?? '1:1', workspace_id: ws, post_id: groupPost ?? undefined,
     });
     if (!res.ok) return failed(res);
@@ -203,6 +223,14 @@ async function runAsset(svc: any, jwt: string, ws: string, plan: any, asset: any
         social_post_id: res.data.post_id ?? groupPost, output_url: res.data.image_url ?? res.data.url ?? null,
         credits_used: res.data.credits_used ?? null, model_used: res.data.model_used ?? null,
       },
+    };
+  }
+  if (asset.kind === 'creative') {
+    res = await callEdge(jwt, 'compose-creative', { asset_id: asset.id });
+    if (!res.ok) return failed(res);
+    return {
+      status: 'done',
+      patch: { social_post_id: res.data.post_id ?? groupPost, output_url: res.data.image_url ?? null, credits_used: 0, model_used: 'compose' },
     };
   }
   const still = siblings.find((s) => s.kind === 'image' && s.status === 'done')?.output_url ?? asset.reference_image_urls?.[0] ?? null;
@@ -355,6 +383,13 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       return JSON.stringify({ success: true, brand_kit: view, edit_at: 'Creative Studio → Brand Kit' });
     }
 
+    if (action === 'presets') {
+      const { data, error } = await svc.from('creative_layout_presets')
+        .select('slug, name, description, aspect_ratios').eq('is_active', true).order('sort_order');
+      if (error) return fail(`Could not read the layouts: ${error.message}`);
+      return JSON.stringify({ success: true, default: DEFAULT_CREATIVE_PRESET, presets: data ?? [] });
+    }
+
     if (action === 'list_plans') {
       const { data, error } = await svc.from('creative_plan_summaries')
         .select('id, title, status, asset_count, done_count, failed_count, open_count, estimated_credits, credits_used, created_at')
@@ -372,6 +407,12 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (assets.length > CREATIVE_PLAN_MAX_ASSETS) return fail(`A plan holds at most ${CREATIVE_PLAN_MAX_ASSETS} assets; split it into two plans.`);
       const ordered = orderAssets(assets.map((a) => ({ ...a, group: a.group || 'g1', channel: a.channel.toLowerCase() })));
       const problems = planProblems(ordered);
+      const asked = [...new Set(ordered.filter((a) => a.kind === 'creative').map((a) => a.preset ?? DEFAULT_CREATIVE_PRESET))];
+      if (asked.length) {
+        const { data: known } = await svc.from('creative_layout_presets').select('slug').eq('is_active', true).in('slug', asked);
+        const have = new Set(((known ?? []) as any[]).map((p) => p.slug));
+        for (const slug of asked) if (!have.has(slug)) problems.push(`There is no layout "${slug}"; call presets for the list.`);
+      }
       if (problems.length) return fail('The plan does not hold together yet.', { problems });
       const estimates = await Promise.all(ordered.map((a) => estimateAsset(svc, a)));
       const unpriced = ordered.filter((_, i) => estimates[i].credits === null);
@@ -382,9 +423,18 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         brief: input.brief ?? {}, language: input.brief?.language ?? 'en', status: 'draft',
       }).select('id').single();
       if (error) return fail(`Could not save the plan: ${error.message}`);
+      const { data: kitCta } = await svc.from('workspace_brand_kits').select('default_cta').eq('workspace_id', workspaceId).maybeSingle();
+      const imageRatio = (group: string) => ordered.find((x) => x.group === group && x.kind === 'image')?.aspect_ratio ?? '1:1';
+      const defaultRatio = (a: AssetInput) => a.kind === 'video' ? '9:16' : a.kind === 'creative' ? imageRatio(a.group) : '1:1';
       const rows = ordered.map((a, i) => ({
         plan_id: plan.id, workspace_id: workspaceId, position: i + 1, group_key: a.group, kind: a.kind as CreativeAssetKind,
-        channel: a.channel, aspect_ratio: a.kind === 'caption' ? null : (a.aspect_ratio ?? (a.kind === 'video' ? '9:16' : '1:1')),
+        channel: a.channel, aspect_ratio: a.kind === 'caption' ? null : (a.aspect_ratio ?? defaultRatio(a)),
+        layout: a.kind === 'creative'
+          ? Object.fromEntries(Object.entries({
+            headline: a.headline, subhead: a.subhead, cta: a.cta ?? kitCta?.default_cta ?? undefined, price: a.price,
+            preset: a.preset ?? DEFAULT_CREATIVE_PRESET,
+          }).filter(([, v]) => typeof v === 'string' && v.trim()))
+          : {},
         model: a.kind === 'video' ? estimates[i].model : null,
         duration_seconds: a.kind === 'video' ? (a.duration_seconds ?? 10) : null,
         prompt: a.prompt, reference_image_urls: a.reference_image_urls ?? [], estimated_credits: estimates[i].credits ?? 0,
@@ -475,17 +525,20 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       'Creative Studio: turn one brief into a campaign PLAN, show its credit estimate, and generate it once the user approves.',
       'Actions:',
       '  brand_kit    → the visual brand (logo, colours, font, CTA, disclaimer) and what is missing. 0 credits.',
-      '  propose_plan → save a plan: title, brief, and assets (caption / image / video, each with a channel and prompt).',
+      '  propose_plan → save a plan: title, brief, and assets (caption / image / creative / video, each with a channel and prompt).',
+      '                 A `creative` is the group image with the brand ON it: logo, headline, subhead, CTA button, price, disclaimer.',
+      '                 It costs 0 credits; write its words in the post language. Without one the image goes out bare.',
       '                 Assets sharing a `group` become ONE draft post. Returns the estimate. Generates NOTHING.',
       '  approve      → asks the user to Approve/Decline the estimate, then starts generating. Never set confirm yourself.',
       '  run          → continue an approved plan (a run stops after ~100s; call again until nothing is left).',
       '  status       → the plan, each asset and its result; collects videos that finished rendering.',
       '  retry_failed → re-run failed assets (asks for approval).   cancel → stop a plan.   list_plans → recent plans.',
+      '  presets      → the overlay layouts a creative can use, with the formats each suits. 0 credits.',
       'Everything generated is a DRAFT social post. Publishing is manage_social publish/schedule, only for what the user approves.',
       'Plan from the brand kit and the brand voice: check brand_kit first. Keep video to what was asked — it is the expensive part.',
     ].join('\n'),
     schema: z.object({
-      action: z.enum(['brand_kit', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel']),
+      action: z.enum(['brand_kit', 'presets', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel']),
       plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel: the plan.'),
       title: z.string().max(200).optional().describe('propose_plan: a short name for the campaign.'),
       brief: z.object({

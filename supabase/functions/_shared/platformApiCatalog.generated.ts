@@ -404,6 +404,42 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     }
   },
   {
+    "name": "compose-creative",
+    "tag": "Social",
+    "methods": [
+      "POST"
+    ],
+    "summary": "Put the brand on a Creative Studio image: logo, headline, subheading, CTA, price and disclaimer, rendered from a layout preset",
+    "description": "Issue #344. Requires the `creative-studio` module and `marketing.seo` on the asset's workspace. Renders a `creative` asset: the group's generated image (or its first reference image, which must be a PUBLIC object in this project's storage) under the brand kit and a `creative_layout_presets` layout, at the asset's format (1:1 1080×1080, 4:5 1080×1350, 9:16 1080×1920, 16:9 1920×1080). `preview: true",
+    "fields": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "compose"
+        ],
+        "required": true,
+        "description": "Which operation to run"
+      },
+      "asset_id": {
+        "type": "string",
+        "required": true,
+        "description": "creative_assets id of kind creative"
+      },
+      "copy": {
+        "type": "object",
+        "description": "{headline, subhead, cta, price}; overrides the stored words"
+      },
+      "preset": {
+        "type": "string",
+        "description": "Layout slug; default the stored one, else bottom-gradient"
+      },
+      "preview": {
+        "type": "boolean",
+        "description": "true = return a data URL, store nothing"
+      }
+    }
+  },
+  {
     "name": "contracts-api",
     "tag": "Finance",
     "methods": [

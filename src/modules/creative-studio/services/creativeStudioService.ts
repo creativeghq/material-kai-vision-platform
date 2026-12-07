@@ -1,12 +1,25 @@
 import { supabase } from '@/integrations/supabase/client';
+import { edgeError } from '@/utils/edgeError';
 import type { Database } from '@/integrations/supabase/types';
 
 import type { CreativeAssetView, CreativePlanViewModel } from '../components/CreativePlanView';
-import type { CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativePlanStatus } from '../creativeVocabulary';
+import type {
+  CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
+} from '../creativeVocabulary';
 
 export type BrandKitRow = Database['public']['Tables']['workspace_brand_kits']['Row'];
 export type BrandKitInput = Omit<BrandKitRow, 'workspace_id' | 'updated_at' | 'updated_by'>;
 export type PlanSummary = Database['public']['Views']['creative_plan_summaries']['Row'];
+export type LayoutPreset = Pick<Database['public']['Tables']['creative_layout_presets']['Row'], 'slug' | 'name' | 'description' | 'aspect_ratios'>;
+export type CreativeCopy = Partial<Record<CreativeCopyField, string>>;
+
+export interface ComposeResult {
+  image_url?: string;
+  preview?: string;
+  post_id?: string | null;
+  copy: CreativeCopy;
+  preset: string;
+}
 
 export interface LibraryAsset {
   id: string;
@@ -30,7 +43,7 @@ export interface BusinessIdentity {
 const BUCKET = 'generation-images';
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 
-const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, estimated_credits, status, social_post_id, output_url, output_text, credits_used, error';
+const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, estimated_credits, status, social_post_id, output_url, output_text, credits_used, error';
 
 export const logoPublicUrl = (path: string | null | undefined): string | null =>
   path ? supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null;
@@ -61,7 +74,8 @@ export const creativeStudioService = {
       assets: (assets.data ?? []).map((a): CreativeAssetView => ({
         id: a.id, position: a.position, group: a.group_key, kind: a.kind as CreativeAssetKind, channel: a.channel,
         aspect_ratio: a.aspect_ratio as CreativeAspectRatio | null, model: a.model_used ?? a.model,
-        duration_seconds: a.duration_seconds, prompt: a.prompt, estimated_credits: Number(a.estimated_credits),
+        duration_seconds: a.duration_seconds, prompt: a.prompt,
+        layout: (a.layout ?? {}) as CreativeAssetView['layout'], estimated_credits: Number(a.estimated_credits),
         status: a.status as CreativeAssetStatus, post_id: a.social_post_id, output_url: a.output_url,
         output_text: a.output_text, credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
       })),
@@ -78,6 +92,21 @@ export const creativeStudioService = {
       kind: a.kind as CreativeAssetKind, channel: a.channel, aspect_ratio: a.aspect_ratio as CreativeAspectRatio | null,
       prompt: a.prompt, output_url: a.output_url, output_text: a.output_text, model_used: a.model_used, finished_at: a.finished_at,
     }));
+  },
+
+  async listPresets(): Promise<LayoutPreset[]> {
+    const { data, error } = await supabase.from('creative_layout_presets')
+      .select('slug, name, description, aspect_ratios').eq('is_active', true).order('sort_order');
+    if (error) throw error;
+    return data ?? [];
+  },
+
+  async compose(assetId: string, input: { copy: CreativeCopy; preset: string; preview: boolean }): Promise<ComposeResult> {
+    const { data, error } = await supabase.functions.invoke('compose-creative', {
+      body: { asset_id: assetId, copy: input.copy, preset: input.preset, preview: input.preview },
+    });
+    if (error) throw await edgeError(error, 'The creative could not be rendered');
+    return data as ComposeResult;
   },
 
   async getBrandKit(workspaceId: string): Promise<{ kit: BrandKitRow | null; identity: BusinessIdentity }> {

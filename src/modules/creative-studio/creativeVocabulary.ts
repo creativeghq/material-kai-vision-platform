@@ -1,11 +1,12 @@
-export const CREATIVE_ASSET_KINDS = ['caption', 'image', 'video'] as const;
+export const CREATIVE_ASSET_KINDS = ['caption', 'image', 'creative', 'video'] as const;
 export type CreativeAssetKind = typeof CREATIVE_ASSET_KINDS[number];
 
-export const CREATIVE_KIND_ORDER: Record<CreativeAssetKind, number> = { caption: 1, image: 2, video: 3 };
+export const CREATIVE_KIND_ORDER: Record<CreativeAssetKind, number> = { caption: 1, image: 2, creative: 3, video: 4 };
 
 export const CREATIVE_KIND_LABELS: Record<CreativeAssetKind, string> = {
   caption: 'Caption',
   image: 'Image',
+  creative: 'Branded Creative',
   video: 'Video',
 };
 
@@ -18,6 +19,25 @@ export const CREATIVE_ASPECT_LABELS: Record<CreativeAspectRatio, string> = {
   '9:16': 'Story / Reel 9:16',
   '16:9': 'Landscape 16:9',
 };
+
+export const CREATIVE_FORMAT_PIXELS: Record<CreativeAspectRatio, { width: number; height: number }> = {
+  '1:1': { width: 1080, height: 1080 },
+  '4:5': { width: 1080, height: 1350 },
+  '9:16': { width: 1080, height: 1920 },
+  '16:9': { width: 1920, height: 1080 },
+};
+
+export const CREATIVE_COPY_LIMITS = { headline: 90, subhead: 160, cta: 30, price: 24 } as const;
+export type CreativeCopyField = keyof typeof CREATIVE_COPY_LIMITS;
+
+export const CREATIVE_COPY_LABELS: Record<CreativeCopyField, string> = {
+  headline: 'Headline',
+  subhead: 'Subheading',
+  cta: 'Call to Action',
+  price: 'Price',
+};
+
+export const DEFAULT_CREATIVE_PRESET = 'bottom-gradient';
 
 export const CREATIVE_PLAN_STATUSES = ['draft', 'approved', 'running', 'completed', 'partially_failed', 'cancelled'] as const;
 export type CreativePlanStatus = typeof CREATIVE_PLAN_STATUSES[number];
@@ -48,6 +68,19 @@ export const CREATIVE_OPEN_ASSET_STATUSES: readonly CreativeAssetStatus[] = ['pl
 export const CREATIVE_PLAN_MAX_ASSETS = 24;
 
 export const BRAND_KIT_FONTS = ['Inter', 'Helvetica', 'Georgia', 'Montserrat', 'Playfair Display', 'Lato', 'Roboto', 'Open Sans'] as const;
+
+export type BrandKitFont = typeof BRAND_KIT_FONTS[number];
+
+export const BRAND_KIT_FONT_SOURCES: Record<BrandKitFont, { fontsource: string; serif: boolean }> = {
+  Inter: { fontsource: 'inter', serif: false },
+  Helvetica: { fontsource: 'arimo', serif: false },
+  Georgia: { fontsource: 'gelasio', serif: true },
+  Montserrat: { fontsource: 'montserrat', serif: false },
+  'Playfair Display': { fontsource: 'playfair-display', serif: true },
+  Lato: { fontsource: 'lato', serif: false },
+  Roboto: { fontsource: 'roboto', serif: false },
+  'Open Sans': { fontsource: 'open-sans', serif: false },
+};
 
 export const BRAND_KIT_COLOR_FIELDS = ['color_primary', 'color_secondary', 'color_accent', 'color_text'] as const;
 export type BrandKitColorField = typeof BRAND_KIT_COLOR_FIELDS[number];

@@ -199,6 +199,52 @@
     "response": "{received:number, stored:number}"
   },
   {
+    "name": "compose-creative",
+    "tag": "Social",
+    "summary": "Put the brand on a Creative Studio image: logo, headline, subheading, CTA, price and disclaimer, rendered from a layout preset",
+    "description": "Issue #344. Requires the `creative-studio` module and `marketing.seo` on the asset's workspace. Renders a `creative` asset: the group's generated image (or its first reference image, which must be a PUBLIC object in this project's storage) under the brand kit and a `creative_layout_presets` layout, at the asset's format (1:1 1080×1080, 4:5 1080×1350, 9:16 1080×1920, 16:9 1920×1080). `preview: true` returns the PNG as a data URL and stores nothing; otherwise the PNG is stored, replaces the background on the group's draft post (or opens a draft post) and the asset is marked done. Costs no credits: no model is called.",
+    "security": [
+      "supabaseJwt"
+    ],
+    "docs": null,
+    "methods": [
+      "POST"
+    ],
+    "actions": [
+      {
+        "name": "compose",
+        "summary": "Render (and unless previewing, save) a branded creative.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of kind creative"
+          },
+          {
+            "name": "copy",
+            "type": "object",
+            "required": false,
+            "desc": "{headline, subhead, cta, price}; overrides the stored words"
+          },
+          {
+            "name": "preset",
+            "type": "string",
+            "required": false,
+            "desc": "Layout slug; default the stored one, else bottom-gradient"
+          },
+          {
+            "name": "preview",
+            "type": "boolean",
+            "required": false,
+            "desc": "true = return a data URL, store nothing"
+          }
+        ],
+        "response": "{success: boolean, image_url?: string, preview?: string, post_id?: string, copy: object, preset: string}"
+      }
+    ]
+  },
+  {
     "name": "server-maintenance-report",
     "tag": "Monitoring Crons",
     "summary": "A platform server's weekly maintenance report, and its poll for an on-demand run",

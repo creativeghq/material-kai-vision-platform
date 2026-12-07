@@ -365,7 +365,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
   {
     id: 'manage_creative', name: 'Creative Studio', category: 'Creative Studio',
     moduleSlug: 'creative-studio',
-    desc: 'Turns a campaign brief into a plan of captions, images and videos with a credit estimate, then generates it as draft posts once you approve.',
+    desc: 'Turns a campaign brief into a plan of captions, images, branded creatives (logo, headline, price on the image) and videos with a credit estimate, then generates it as draft posts once you approve.',
     examples: ['Plan an Instagram campaign for our new porcelain series', 'Show my campaign plans', 'What is in my brand kit?'],
   },
 
@@ -2096,7 +2096,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     id: 'creative-studio',
     capability: 'marketing.seo',
     name: 'Creative Studio',
-    description: 'One brief becomes a campaign plan of captions, images and videos in your brand look. You see the credit estimate and approve it before anything is generated; every result is a draft post.',
+    description: 'One brief becomes a campaign plan of captions, images, branded creatives and videos in your brand look. You see the credit estimate and approve it before anything is generated; every result is a draft post.',
     icon: 'Sparkles',
     moduleSlug: 'creative-studio',
     tool_ids: ['manage_creative'],
@@ -2104,10 +2104,11 @@ export const TOOLKITS: ToolkitDefinition[] = [
       {
         label: 'Plan a campaign', description: 'Captions, images and video from one brief', icon: 'Sparkles',
         prompt: 'Plan a marketing campaign for me.',
-        promptTemplate: 'Plan a campaign: {{goal}}. Channels: {{channels}}. Video: {{video}}. Check my brand kit first, propose the plan with its credit estimate, and wait for my approval before generating anything.',
+        promptTemplate: 'Plan a campaign: {{goal}}. Channels: {{channels}}. Price or offer to show: {{price}}. Video: {{video}}. Check my brand kit first, put my brand on every image as a branded creative, propose the plan with its credit estimate, and wait for my approval before generating anything.',
         form: [
           { key: 'goal', label: 'What Should It Promote?', kind: 'text', required: true, placeholder: 'Our new large-format porcelain series' },
           { key: 'channels', label: 'Channels', kind: 'text', required: true, placeholder: 'Instagram and Facebook' },
+          { key: 'price', label: 'Price or Offer', kind: 'text', required: false, placeholder: 'From €24.90/m², until 31 December' },
           { key: 'video', label: 'Include Video?', kind: 'text', required: false, placeholder: 'One short reel' },
         ],
       },

@@ -118,7 +118,7 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
       <CardContent className="space-y-6">
         <FormSection title="Logos">
           <FormGrid>
-            <LogoPicker label="Logo" hint="A transparent PNG or SVG, shown on light backgrounds." path={form.logo_storage_path}
+            <LogoPicker label="Logo" hint="A transparent PNG or SVG, shown on light backgrounds. In an SVG, convert text to outlines: live text is not drawn." path={form.logo_storage_path}
               fallbackUrl={identity?.logo_url} busy={uploading === 'logo_storage_path'}
               onPick={(f) => void upload('logo_storage_path', f)} onClear={() => set('logo_storage_path', null)} />
             <LogoPicker label="Logo on Dark" hint="A light version for dark backgrounds." path={form.logo_dark_storage_path} dark
