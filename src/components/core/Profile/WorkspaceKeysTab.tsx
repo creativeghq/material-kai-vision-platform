@@ -31,6 +31,7 @@ import { useEntitlements } from '@/hooks/useEntitlements';
 import { useModule } from '@/modules/_core';
 import { isAdmin } from '@/auth/roles';
 import { HubTabNav } from '@/components/core/hub';
+import { OFFERED_EMAIL_PROVIDER_NAMES } from '@/modules/email/emailProviders';
 
 interface ConnState {
   social: number;
@@ -204,7 +205,7 @@ export const WorkspaceKeysTab: React.FC = () => {
             <SectionHead
               icon={Mail}
               title="Email"
-              description="Send transactional + marketing email from your own Resend or send.io account and verified sender. Until both the key and the from-address are set, this workspace sends no email."
+              description={`Send transactional + marketing email from your own ${OFFERED_EMAIL_PROVIDER_NAMES} account and verified sender. Until both the key and the from-address are set, this workspace sends no email.`}
             />
             <WorkspaceEmailConfigCard workspaceId={activeWorkspaceId} />
           </>

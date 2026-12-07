@@ -16,6 +16,7 @@ import { resolveWorkspaceEmailSender } from '../_shared/email-sender.ts';
 import { campaignPreflight } from '../_shared/email/campaign-preflight.ts';
 import { loadBrandContext } from '../_shared/brand-context.ts';
 import { markContentOutcome } from '../_shared/content-outputs.ts';
+import { OFFERED_EMAIL_PROVIDER_NAMES } from '../_shared/emailProviders.generated.ts';
 
 const SEND_RATE_PER_MINUTE = 8; // ~500 per hour
 
@@ -119,7 +120,7 @@ serve(withApiLogging('campaign-processor', async (req) => {
       if (!(await canWorkspaceSendMarketing(supabase, campaign.workspace_id))) {
         await blockCampaign(
           supabase, campaign, 'workspace_sender_required',
-          'Connect your workspace email provider (Resend or send.io API key + verified sender) to send this campaign.',
+          `Connect your workspace email provider (${OFFERED_EMAIL_PROVIDER_NAMES} API key + verified sender) to send this campaign.`,
         );
         continue;
       }
@@ -348,7 +349,7 @@ serve(withApiLogging('campaign-processor', async (req) => {
             await supabase.from('campaign_recipients').update({ status: 'pending' }).eq('id', recipient.id);
             await blockCampaign(
               supabase, campaign, 'workspace_sender_required',
-              'Connect your workspace email provider (Resend or send.io API key + verified sender) to send this campaign.',
+              `Connect your workspace email provider (${OFFERED_EMAIL_PROVIDER_NAMES} API key + verified sender) to send this campaign.`,
             );
             break;
           } else if (emailResponse.status === 429 && result?.code === 'workspace_email_quota_exceeded') {

@@ -16,6 +16,7 @@ import { SectionHeader } from '@/components/shared/SectionHeader';
 import { marketingService, type MarketingCampaign } from '../services/marketingService';
 import { CreateMarketingCampaignModal } from './CreateMarketingCampaignModal';
 import { CampaignStatsDialog } from './CampaignStatsDialog';
+import { OFFERED_EMAIL_PROVIDER_NAMES } from '@/modules/email/emailProviders';
 
 export const MarketingCampaignsTab: React.FC<{ workspaceId: string; byokReady: boolean }> = ({ workspaceId, byokReady }) => {
   const { toast } = useToast();
@@ -61,7 +62,7 @@ export const MarketingCampaignsTab: React.FC<{ workspaceId: string; byokReady: b
     <div className="space-y-4">
       <SectionHeader
         title="Campaigns"
-        subtitle="Send bulk email to your CRM audiences from your own domain, through Resend or send.io."
+        subtitle={`Send bulk email to your CRM audiences from your own domain, through ${OFFERED_EMAIL_PROVIDER_NAMES}.`}
         actions={
           <Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4 mr-2" /> Create campaign</Button>
         }

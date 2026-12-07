@@ -17,7 +17,7 @@ import { authenticate, isAdminAccess, userHasWorkspaceCapability, listWorkspaceI
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { notConfiguredResponse } from '../_shared/api-provider-errors.ts';
 import { resolveWorkspaceEmailSender, checkWorkspaceSendQuota } from '../_shared/email-sender.ts';
-import { EMAIL_PROVIDERS, type EmailProviderInfo } from '../_shared/emailProviders.generated.ts';
+import { EMAIL_PROVIDERS, OFFERED_EMAIL_PROVIDER_NAMES, type EmailProviderInfo } from '../_shared/emailProviders.generated.ts';
 import { wrapInLayout, htmlToPlainText, fillPlain, DEFAULT_LAYOUT_HTML, LAYOUT_PREVIEW_SAMPLE, LayoutHasNoContentSlot } from '../_shared/email-layout.ts';
 import { recordEmailEvent, DOCUMENT_ENTITY_TYPES } from '../_shared/document-events.ts';
 import type { DocumentEntityType } from '../_shared/document-events.ts';
@@ -425,7 +425,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
             JSON.stringify({
               success: false,
               error: sender.reason
-                ?? 'This workspace must connect its own email provider (Resend or send.io API key + verified sender) before sending email.',
+                ?? `This workspace must connect its own email provider (${OFFERED_EMAIL_PROVIDER_NAMES} API key + verified sender) before sending email.`,
               code: 'workspace_sender_required',
             }),
             { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
@@ -444,7 +444,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           return new Response(
             JSON.stringify({
               success: false,
-              error: "This send requires the workspace's own verified email sender (Resend or send.io).",
+              error: `This send requires the workspace's own verified email sender (${OFFERED_EMAIL_PROVIDER_NAMES}).`,
               code: 'workspace_sender_required',
             }),
             { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
@@ -1057,7 +1057,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         } catch (e) {
           if (e instanceof HttpError && e.status === 503) {
             return new Response(
-              JSON.stringify({ success: false, code: 'workspace_sender_required', error: 'Connect your workspace email provider (Resend or send.io) to sync contacts.' }),
+              JSON.stringify({ success: false, code: 'workspace_sender_required', error: `Connect your workspace email provider (${OFFERED_EMAIL_PROVIDER_NAMES}) to sync contacts.` }),
               { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
             );
           }

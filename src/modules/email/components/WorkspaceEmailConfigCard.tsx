@@ -17,7 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { emailService, isSenderNotConfigured } from '@/modules/email/services/emailService';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { Link } from 'react-router-dom';
-import { EMAIL_PROVIDERS, EMAIL_PROVIDER_IDS, emailProviderOf } from '@/modules/email/emailProviders';
+import { EMAIL_PROVIDERS, OFFERED_EMAIL_PROVIDER_IDS, OFFERED_EMAIL_PROVIDER_NAMES, emailProviderOf } from '@/modules/email/emailProviders';
 import type { EmailProviderId } from '@/modules/email/emailProviders';
 
 export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?: () => void }> = ({ workspaceId, onSaved }) => {
@@ -144,7 +144,7 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
             <p className="text-xs text-muted-foreground">
               Your emails currently go out as{' '}
               <code className="font-mono">{platformSender.name ? `${platformSender.name} <${platformSender.email ?? ''}>` : platformSender.email}</code>.
-              Nothing to set up — connect your own Resend or send.io below only to send from your own domain instead.
+              Nothing to set up — connect your own {OFFERED_EMAIL_PROVIDER_NAMES} below only to send from your own domain instead.
             </p>
             {/* For the operator this IS their sending identity, and it is editable — just not
                 here. Without the link the page showed the address and no way to change it, which
@@ -170,12 +170,13 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
           to the platform sender without it.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {OFFERED_EMAIL_PROVIDER_IDS.length > 1 && (
           <div className="space-y-1">
             <Label className="text-xs">Provider</Label>
             <Select value={provider} onValueChange={(v) => { setProvider(v as EmailProviderId); setApiKey(''); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {EMAIL_PROVIDER_IDS.map((id) => (
+                {OFFERED_EMAIL_PROVIDER_IDS.map((id) => (
                   <SelectItem key={id} value={id}>
                     {EMAIL_PROVIDERS[id].label}{keysSet[id] ? ' · Key Saved' : ''}
                   </SelectItem>
@@ -183,6 +184,7 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
               </SelectContent>
             </Select>
           </div>
+          )}
           <div className="space-y-1">
             <Label className="text-xs">{info.label} API Key</Label>
             <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="new-password" placeholder={hasKey ? '•••••••• (configured — leave blank to keep)' : `${info.keyPrefix}...`} />

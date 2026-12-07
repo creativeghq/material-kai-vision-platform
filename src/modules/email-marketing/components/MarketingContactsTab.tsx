@@ -12,6 +12,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { marketingService, type ResendContactsResult } from '../services/marketingService';
+import { OFFERED_EMAIL_PROVIDER_NAMES } from '@/modules/email/emailProviders';
 
 export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -78,7 +79,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
           <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5" />
           <div className="text-sm">
             <p className="font-medium">Connect your email provider first.</p>
-            <p className="text-xs text-muted-foreground">Contacts sync into an audience in your own Resend or send.io account. Connect one in the Setup tab.</p>
+            <p className="text-xs text-muted-foreground">Contacts sync into an audience in your own {OFFERED_EMAIL_PROVIDER_NAMES} account. Connect one in the Setup tab.</p>
           </div>
         </div>
       </div>

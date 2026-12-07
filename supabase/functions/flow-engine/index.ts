@@ -28,6 +28,7 @@ import { assertSafeUrl } from '../_shared/ssrf-guard.ts';
 import { ensureZernioSecrets, sendCommentPrivateReply, sendSocialCommentReply } from '../_shared/zernio.ts';
 import { assertSameWorkspace } from '../_shared/same-workspace.ts';
 import { FLOW_RUNNABLE_EDGE_FUNCTION_NAMES } from '../_shared/flowEdgeFunctions.generated.ts';
+import { OFFERED_EMAIL_PROVIDER_NAMES } from '../_shared/emailProviders.generated.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -462,11 +463,11 @@ async function executeAction(
               feature: 'automations',
               action_url: '/profile?tab=keys',
               title: 'Connect your email to send',
-              body: 'An automation tried to send an email, but this workspace hasn\'t connected its own email sender yet. Connect Resend or send.io under Profile → Keys to start sending from your own address.',
+              body: `An automation tried to send an email, but this workspace hasn\'t connected its own email sender yet. Connect ${OFFERED_EMAIL_PROVIDER_NAMES} under Profile → Keys to start sending from your own address.`,
               type: 'email_sender_not_configured',
             }).catch(() => { /* best-effort bell */ });
           }
-          throw new Error('email_sender_not_configured: This automation can\'t send email because your workspace has no email sender connected. Connect your Resend or send.io account under Profile → Keys, then re-run this automation.');
+          throw new Error(`email_sender_not_configured: This automation can\'t send email because your workspace has no email sender connected. Connect your ${OFFERED_EMAIL_PROVIDER_NAMES} account under Profile → Keys, then re-run this automation.`);
         }
         emailWorkspaceId = tenantWorkspaceId; // strict BYOK below
       } else {

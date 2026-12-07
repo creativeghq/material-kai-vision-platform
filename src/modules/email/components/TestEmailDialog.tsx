@@ -13,6 +13,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { emailService } from '../services/emailService';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
+import { OFFERED_EMAIL_PROVIDER_NAMES } from '@/modules/email/emailProviders';
 
 interface TestEmailDialogProps {
   open: boolean;
@@ -93,7 +94,7 @@ export const TestEmailDialog: React.FC<TestEmailDialogProps> = ({ open, onOpenCh
       } else if (errorMessage.includes('RESEND_API_KEY is not configured')) {
         errorMessage = 'Resend API key is missing. Add RESEND_API_KEY to Supabase Edge Function secrets.';
       } else if (errorMessage.includes('domain is not verified') || errorMessage.includes('You can only send')) {
-        errorMessage = 'Sender domain is not verified at your email provider. Verify it in your Resend or send.io dashboard.';
+        errorMessage = `Sender domain is not verified at your email provider. Verify it in your ${OFFERED_EMAIL_PROVIDER_NAMES} dashboard.`;
       }
 
       toast({

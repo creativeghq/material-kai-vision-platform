@@ -9,6 +9,7 @@ import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { resolveWorkspaceEmailSender } from '../_shared/email-sender.ts';
 import { userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { authenticate as authenticateCaller } from '../_shared/auth.ts';
+import { OFFERED_EMAIL_PROVIDER_NAMES } from '../_shared/emailProviders.generated.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -188,7 +189,7 @@ Deno.serve(withApiLogging('catalog-send-to-customers', async (req) => {
       if (sender.source === 'unconfigured') {
         return jsonResponse({
           success: false, code: 'workspace_sender_required',
-          error: 'Connect your workspace email (Resend or send.io API key + verified sender) before sending catalogs to customers.',
+          error: `Connect your workspace email (${OFFERED_EMAIL_PROVIDER_NAMES} API key + verified sender) before sending catalogs to customers.`,
         }, 200);
       }
     }

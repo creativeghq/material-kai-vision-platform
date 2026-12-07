@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EMAIL_PROVIDERS, EMAIL_PROVIDER_IDS, emailProviderOf } from '@/modules/email/emailProviders';
+import { EMAIL_PROVIDERS, EMAIL_PROVIDER_IDS, OFFERED_EMAIL_PROVIDER_IDS, OFFERED_EMAIL_PROVIDER_NAMES, DEFAULT_EMAIL_PROVIDER, emailProviderOf } from '@/modules/email/emailProviders';
 import { stripComments } from '../helpers/stripComments';
 
 const root = join(__dirname, '..', '..');
@@ -12,6 +12,19 @@ describe('email provider choice (Resend | send.io)', () => {
     expect(emailProviderOf('sendio').id).toBe('sendio');
     expect(emailProviderOf(null).id).toBe('resend');
     expect(emailProviderOf('mailgun').id).toBe('resend');
+  });
+
+  it('offers only Resend while send.io is hidden, and the default is always offered', () => {
+    expect(OFFERED_EMAIL_PROVIDER_IDS).toEqual(['resend']);
+    expect(OFFERED_EMAIL_PROVIDER_NAMES).toBe('Resend');
+    expect(OFFERED_EMAIL_PROVIDER_IDS).toContain(DEFAULT_EMAIL_PROVIDER);
+  });
+
+  it('never hardcodes the provider list into user-facing copy', () => {
+    for (const rel of [
+      'supabase/functions/email-api/index.ts', 'supabase/functions/flow-engine/index.ts',
+      'supabase/functions/campaign-processor/index.ts', 'src/modules/email/components/WorkspaceEmailConfigCard.tsx',
+    ]) expect(read(rel)).not.toMatch(/Resend or send\.io/);
   });
 
   it('gives every provider its own key column', () => {
