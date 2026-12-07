@@ -16,8 +16,8 @@ import {
 import { creativeStudioService, logoPublicUrl, type BrandKitInput, type BusinessIdentity } from '../services/creativeStudioService';
 
 const EMPTY: BrandKitInput = {
-  logo_storage_path: null, logo_dark_storage_path: null, primary_color: null, secondary_color: null,
-  accent_color: null, text_color: null, font_family: null, tagline: null, default_cta: null, disclaimer: null,
+  logo_storage_path: null, logo_dark_storage_path: null, color_primary: null, color_secondary: null,
+  color_accent: null, color_text: null, font_family: null, tagline: null, default_cta: null, disclaimer: null,
 };
 const NO_FONT = '__none';
 type LogoField = 'logo_storage_path' | 'logo_dark_storage_path';
@@ -130,7 +130,7 @@ export const BrandKitTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         <FormSection title="Colours and Type">
           <FormGrid cols={4}>
             {BRAND_KIT_COLOR_FIELDS.map((field: BrandKitColorField) => (
-              <FormField key={field} label={BRAND_KIT_COLOR_LABELS[field]} optional={field !== 'primary_color'}
+              <FormField key={field} label={BRAND_KIT_COLOR_LABELS[field]} optional={field !== 'color_primary'}
                 hint={badColours.includes(field) ? 'Use a six-digit hex colour, e.g. #1F6F5C.' : undefined}>
                 <div className="flex items-center gap-2">
                   <input type="color" aria-label={`${BRAND_KIT_COLOR_LABELS[field]} picker`} className="h-9 w-10 cursor-pointer rounded-sm border border-hairline bg-transparent"

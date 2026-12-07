@@ -53,14 +53,14 @@ export const CREATIVE_PLAN_MAX_ASSETS = 24;
 
 export const BRAND_KIT_FONTS = ['Inter', 'Helvetica', 'Georgia', 'Montserrat', 'Playfair Display', 'Lato', 'Roboto', 'Open Sans'] as const;
 
-export const BRAND_KIT_COLOR_FIELDS = ['primary_color', 'secondary_color', 'accent_color', 'text_color'] as const;
+export const BRAND_KIT_COLOR_FIELDS = ['color_primary', 'color_secondary', 'color_accent', 'color_text'] as const;
 export type BrandKitColorField = typeof BRAND_KIT_COLOR_FIELDS[number];
 
 export const BRAND_KIT_COLOR_LABELS: Record<BrandKitColorField, string> = {
-  primary_color: 'Primary Colour',
-  secondary_color: 'Secondary Colour',
-  accent_color: 'Accent Colour',
-  text_color: 'Text Colour',
+  color_primary: 'Primary Colour',
+  color_secondary: 'Secondary Colour',
+  color_accent: 'Accent Colour',
+  color_text: 'Text Colour',
 };
 
 export const isHexColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v);

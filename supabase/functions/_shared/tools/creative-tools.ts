@@ -163,8 +163,8 @@ function planView(plan: any, assets: any[]) {
 /** Brand colours as a prompt line until the branded overlay exists. */
 async function brandPromptLine(svc: any, ws: string): Promise<string> {
   const { data } = await svc.from('workspace_brand_kits')
-    .select('primary_color, secondary_color, accent_color').eq('workspace_id', ws).maybeSingle();
-  const colours = [data?.primary_color, data?.secondary_color, data?.accent_color].filter(Boolean);
+    .select('color_primary, color_secondary, color_accent').eq('workspace_id', ws).maybeSingle();
+  const colours = [data?.color_primary, data?.color_secondary, data?.color_accent].filter(Boolean);
   return colours.length ? ` Colour palette: ${colours.join(', ')}. No text, logos or watermarks in the image.` : ' No text, logos or watermarks in the image.';
 }
 
@@ -341,13 +341,13 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const k = kit.data ?? null;
       const missing = [
         !(k?.logo_storage_path || identity.data?.business_logo_path) && 'logo',
-        !k?.primary_color && 'primary colour',
+        !k?.color_primary && 'primary colour',
         !voice.data && 'brand voice (Profile → Websites → Brand)',
       ].filter(Boolean);
       const view = {
         business_name: identity.data?.business_name ?? null,
         logo: k?.logo_storage_path ?? identity.data?.business_logo_path ?? null,
-        colours: { primary: k?.primary_color ?? null, secondary: k?.secondary_color ?? null, accent: k?.accent_color ?? null, text: k?.text_color ?? null },
+        colours: { primary: k?.color_primary ?? null, secondary: k?.color_secondary ?? null, accent: k?.color_accent ?? null, text: k?.color_text ?? null },
         font: k?.font_family ?? null, tagline: k?.tagline ?? null, default_cta: k?.default_cta ?? null, disclaimer: k?.disclaimer ?? null,
         voice_set: Boolean(voice.data), missing,
       };

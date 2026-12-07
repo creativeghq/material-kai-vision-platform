@@ -30207,46 +30207,46 @@ export type Database = {
       }
       workspace_brand_kits: {
         Row: {
-          accent_color: string | null
+          color_accent: string | null
           default_cta: string | null
           disclaimer: string | null
           font_family: string | null
           logo_dark_storage_path: string | null
           logo_storage_path: string | null
-          primary_color: string | null
-          secondary_color: string | null
+          color_primary: string | null
+          color_secondary: string | null
           tagline: string | null
-          text_color: string | null
+          color_text: string | null
           updated_at: string
           updated_by: string | null
           workspace_id: string
         }
         Insert: {
-          accent_color?: string | null
+          color_accent?: string | null
           default_cta?: string | null
           disclaimer?: string | null
           font_family?: string | null
           logo_dark_storage_path?: string | null
           logo_storage_path?: string | null
-          primary_color?: string | null
-          secondary_color?: string | null
+          color_primary?: string | null
+          color_secondary?: string | null
           tagline?: string | null
-          text_color?: string | null
+          color_text?: string | null
           updated_at?: string
           updated_by?: string | null
           workspace_id: string
         }
         Update: {
-          accent_color?: string | null
+          color_accent?: string | null
           default_cta?: string | null
           disclaimer?: string | null
           font_family?: string | null
           logo_dark_storage_path?: string | null
           logo_storage_path?: string | null
-          primary_color?: string | null
-          secondary_color?: string | null
+          color_primary?: string | null
+          color_secondary?: string | null
           tagline?: string | null
-          text_color?: string | null
+          color_text?: string | null
           updated_at?: string
           updated_by?: string | null
           workspace_id?: string
