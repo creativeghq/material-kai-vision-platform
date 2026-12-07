@@ -14,6 +14,54 @@ export interface CustomerInvoiceDoc {
   issued_at: string | null;
   due_at: string | null;
   pdf_url: string | null;
+  /** The online pay page, present only while money is owed. */
+  pay_url: string | null;
+}
+
+/** A supplier the signed-in customer has an account with. */
+export interface CustomerSupplierAccount {
+  workspace_id: string;
+  supplier_name: string;
+  trade_account_id: string | null;
+  trade_role: 'admin' | 'buyer' | 'viewer' | null;
+}
+
+/** A quote addressed to the customer (never a draft). `view_url` opens it to sign and accept. */
+export interface CustomerQuote {
+  id: string;
+  workspace_id?: string;
+  number: string;
+  name: string | null;
+  status: 'submitted' | 'quoted' | 'accepted' | 'rejected' | 'expired' | 'superseded';
+  revision_number: number | null;
+  total: number | null;
+  currency: string;
+  created_at: string;
+  expires_at: string | null;
+  accepted_at: string | null;
+  view_url: string | null;
+  pdf_url: string | null;
+}
+
+export interface CustomerCreditNote {
+  id: string;
+  number: string;
+  invoice_number: string | null;
+  total: number;
+  currency: string;
+  issued_at: string | null;
+  view_url: string | null;
+  pdf_url: string | null;
+}
+
+export interface CustomerDeliveryNote {
+  id: string;
+  number: string;
+  issued_at: string | null;
+  transport_date: string | null;
+  status: string;
+  view_url: string | null;
+  pdf_url: string | null;
 }
 
 /** A payment receipt (απόδειξη είσπραξης) for money the customer paid. */
@@ -30,6 +78,7 @@ export interface CustomerReceiptDoc {
 /** A sales order placed by the customer (or the business they represent). */
 export interface CustomerOrder {
   id: string;
+  workspace_id?: string;
   order_number: string | null;
   status: 'draft' | 'confirmed' | 'partially_fulfilled' | 'fulfilled' | 'cancelled';
   payment_status: 'unpaid' | 'partial' | 'paid';
@@ -40,6 +89,7 @@ export interface CustomerOrder {
 
 /** Per-currency account roll-up. `paid = billed − outstanding`. */
 export interface CustomerAccountSummary {
+  workspace_id?: string;
   currency: string;
   billed: number;
   paid: number;
@@ -74,10 +124,17 @@ export interface MyDocumentsPaging {
   orders: { offset: number; total: number };
   invoices: { offset: number; total: number };
   receipts: { offset: number; total: number };
+  quotes: { offset: number; total: number };
+  credit_notes: { offset: number; total: number };
+  delivery_notes: { offset: number; total: number };
 }
 
 export interface MyDocumentsResult {
   linked: boolean;
+  accounts: CustomerSupplierAccount[];
+  quotes: CustomerQuote[];
+  creditNotes: CustomerCreditNote[];
+  deliveryNotes: CustomerDeliveryNote[];
   summary: CustomerAccountSummary[];
   orders: CustomerOrder[];
   invoices: CustomerInvoiceDoc[];
@@ -91,6 +148,11 @@ export interface MyDocumentsPageOpts {
   ordersOffset?: number;
   invoicesOffset?: number;
   receiptsOffset?: number;
+  quotesOffset?: number;
+  creditNotesOffset?: number;
+  deliveryNotesOffset?: number;
+  /** Narrows the account to one supplier. A filter inside the caller's own scope, never a grant. */
+  workspaceId?: string | null;
 }
 
 export const customerDocumentsService = {
@@ -109,11 +171,19 @@ export const customerDocumentsService = {
         ...(opts.ordersOffset ? { orders_offset: opts.ordersOffset } : {}),
         ...(opts.invoicesOffset ? { invoices_offset: opts.invoicesOffset } : {}),
         ...(opts.receiptsOffset ? { receipts_offset: opts.receiptsOffset } : {}),
+        ...(opts.quotesOffset ? { quotes_offset: opts.quotesOffset } : {}),
+        ...(opts.creditNotesOffset ? { credit_notes_offset: opts.creditNotesOffset } : {}),
+        ...(opts.deliveryNotesOffset ? { delivery_notes_offset: opts.deliveryNotesOffset } : {}),
+        ...(opts.workspaceId ? { workspace_id: opts.workspaceId } : {}),
       },
     });
     if (error) throw new Error(await edgeErrorMessage(error));
     return {
       linked: !!data?.linked,
+      accounts: (data?.accounts ?? []) as CustomerSupplierAccount[],
+      quotes: (data?.quotes ?? []) as CustomerQuote[],
+      creditNotes: (data?.credit_notes ?? []) as CustomerCreditNote[],
+      deliveryNotes: (data?.delivery_notes ?? []) as CustomerDeliveryNote[],
       summary: (data?.summary ?? []) as CustomerAccountSummary[],
       orders: (data?.orders ?? []) as CustomerOrder[],
       invoices: (data?.invoices ?? []) as CustomerInvoiceDoc[],

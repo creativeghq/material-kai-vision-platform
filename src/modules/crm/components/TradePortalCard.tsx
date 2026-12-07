@@ -89,7 +89,7 @@ export const TradePortalCard: React.FC<{ workspaceId: string; companyId: string 
       <WorkPanelHeader
         icon={Users}
         title="Trade Portal"
-        description="Their statement, prices and stock. We set the policy; their administrator decides who may buy and up to how much."
+        description="Their statement, prices and stock. Their people get in by signing in at /account with an email we hold for this company; the first one becomes their administrator, who decides who may buy and up to how much."
         action={!loading && !failed && account && users.length > 0 && !formOpen && (
           <Button size="sm" variant="outline" onClick={openForm}>
             <Plus className="mr-1 h-3.5 w-3.5" /> Add person

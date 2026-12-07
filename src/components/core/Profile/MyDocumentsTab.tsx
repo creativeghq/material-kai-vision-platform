@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Download, FileText, FileCheck, Receipt, Package, Wallet, ChevronDown, ChevronRight, Repeat } from 'lucide-react';
+import { Loader2, Download, FileText, FileCheck, Receipt, Package, Wallet, ChevronDown, ChevronRight, Repeat, FileSignature, Undo2, Truck, ExternalLink, CreditCard, Store } from 'lucide-react';
 import { Card } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { TablePagination, TABLE_PAGE_SIZE } from '@/components/core/ui/table-pagination';
 import { statusTone } from '@/utils/statusTone';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { TradeAccountView } from '@/modules/crm/components/TradeAccountView';
 import { useToast } from '@/hooks/use-toast';
 import {
   customerDocumentsService,
@@ -11,6 +13,10 @@ import {
   type CustomerReceiptDoc,
   type CustomerOrder,
   type CustomerAccountSummary,
+  type CustomerSupplierAccount,
+  type CustomerQuote,
+  type CustomerCreditNote,
+  type CustomerDeliveryNote,
   type CustomerOrderItem,
   type ReorderPreview,
 } from '@/services/customerDocumentsService';
@@ -25,6 +31,11 @@ const ORDER_STATUS_LABEL: Record<CustomerOrder['status'], string> = {
 const PAYMENT_LABEL: Record<CustomerOrder['payment_status'], string> = {
   unpaid: 'Unpaid', partial: 'Partially paid', paid: 'Paid',
 };
+const QUOTE_STATUS_LABEL: Record<CustomerQuote['status'], string> = {
+  submitted: 'Requested', quoted: 'Awaiting Your Answer', accepted: 'Accepted', rejected: 'Declined',
+  expired: 'Expired', superseded: 'Replaced by a Newer Version',
+};
+const ALL = 'all';
 
 /**
  * Client Portal — the signed-in customer's own account: a spend/outstanding summary,
@@ -33,9 +44,17 @@ const PAYMENT_LABEL: Record<CustomerOrder['payment_status'], string> = {
  * (finance tables are workspace-member RLS-gated, so customers can't read them directly).
  * Empty simply means nothing is addressed to this account yet.
  */
-export const MyDocumentsTab: React.FC = () => {
+export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = ({ initialWorkspaceId = null }) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [accounts, setAccounts] = useState<CustomerSupplierAccount[]>([]);
+  const [workspaceId, setWorkspaceId] = useState<string | null>(initialWorkspaceId);
+  const [quotes, setQuotes] = useState<CustomerQuote[]>([]);
+  const [creditNotes, setCreditNotes] = useState<CustomerCreditNote[]>([]);
+  const [deliveryNotes, setDeliveryNotes] = useState<CustomerDeliveryNote[]>([]);
+  const [quotePage, setQuotePage] = useState(1);
+  const [creditPage, setCreditPage] = useState(1);
+  const [deliveryPage, setDeliveryPage] = useState(1);
   const [summary, setSummary] = useState<CustomerAccountSummary[]>([]);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [invoices, setInvoices] = useState<CustomerInvoiceDoc[]>([]);
@@ -47,7 +66,7 @@ export const MyDocumentsTab: React.FC = () => {
   const [invoicePage, setInvoicePage] = useState(1);
   const [receiptPage, setReceiptPage] = useState(1);
   // Server-reported totals — the page count comes from these, not from the rows on screen.
-  const [totals, setTotals] = useState({ orders: 0, invoices: 0, receipts: 0 });
+  const [totals, setTotals] = useState({ orders: 0, invoices: 0, receipts: 0, quotes: 0, creditNotes: 0, deliveryNotes: 0 });
 
   useEffect(() => {
     let cancelled = false;
@@ -58,14 +77,23 @@ export const MyDocumentsTab: React.FC = () => {
           ordersOffset: (orderPage - 1) * TABLE_PAGE_SIZE,
           invoicesOffset: (invoicePage - 1) * TABLE_PAGE_SIZE,
           receiptsOffset: (receiptPage - 1) * TABLE_PAGE_SIZE,
+          quotesOffset: (quotePage - 1) * TABLE_PAGE_SIZE,
+          creditNotesOffset: (creditPage - 1) * TABLE_PAGE_SIZE,
+          deliveryNotesOffset: (deliveryPage - 1) * TABLE_PAGE_SIZE,
+          workspaceId,
         });
         if (cancelled) return;
+        setAccounts(data.accounts);
+        setQuotes(data.quotes); setCreditNotes(data.creditNotes); setDeliveryNotes(data.deliveryNotes);
         setSummary(data.summary);
         setOrders(data.orders); setInvoices(data.invoices); setReceipts(data.receipts);
         setTotals({
           orders: data.paging?.orders.total ?? data.orders.length,
           invoices: data.paging?.invoices.total ?? data.invoices.length,
           receipts: data.paging?.receipts.total ?? data.receipts.length,
+          quotes: data.paging?.quotes?.total ?? data.quotes.length,
+          creditNotes: data.paging?.credit_notes?.total ?? data.creditNotes.length,
+          deliveryNotes: data.paging?.delivery_notes?.total ?? data.deliveryNotes.length,
         });
       } catch (err) {
         if (!cancelled) toast({ title: 'Could not load your account', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
@@ -74,7 +102,17 @@ export const MyDocumentsTab: React.FC = () => {
       }
     })();
     return () => { cancelled = true; };
-  }, [toast, orderPage, invoicePage, receiptPage]);
+  }, [toast, orderPage, invoicePage, receiptPage, quotePage, creditPage, deliveryPage, workspaceId]);
+
+  const chooseSupplier = (v: string) => {
+    setWorkspaceId(v === ALL ? null : v);
+    setOrderPage(1); setInvoicePage(1); setReceiptPage(1);
+    setQuotePage(1); setCreditPage(1); setDeliveryPage(1);
+  };
+  const selectedAccount = accounts.find((a) => a.workspace_id === workspaceId)
+    ?? (accounts.length === 1 ? accounts[0] : null);
+  const supplierName = (ws: string | undefined) => accounts.find((a) => a.workspace_id === ws)?.supplier_name ?? null;
+  const showSupplier = accounts.length > 1 && !workspaceId;
 
   const open = (url: string | null) => {
     if (url) window.open(url, '_blank');
@@ -89,7 +127,8 @@ export const MyDocumentsTab: React.FC = () => {
     );
   }
 
-  const isEmpty = summary.length === 0 && totals.orders === 0 && totals.invoices === 0 && totals.receipts === 0;
+  const isEmpty = accounts.length === 0 && summary.length === 0 && totals.orders === 0 && totals.invoices === 0
+    && totals.receipts === 0 && totals.quotes === 0;
   if (isEmpty) {
     return (
       <div className="space-y-6">
@@ -97,7 +136,8 @@ export const MyDocumentsTab: React.FC = () => {
           <FileText className="h-10 w-10 text-muted-foreground/40 mx-auto" />
           <p className="text-sm text-muted-foreground">Nothing here yet.</p>
           <p className="text-xs text-muted-foreground">
-            Your orders, invoices and receipts will appear here as soon as a business issues them to you.
+            Your quotes, orders, invoices and receipts appear here as soon as a business sends them to
+            the email you signed in with. If they use another address of yours, sign in with that one.
           </p>
         </Card>
       </div>
@@ -107,15 +147,78 @@ export const MyDocumentsTab: React.FC = () => {
   return (
     <div className="space-y-6">
 
+      {accounts.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Store className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm text-muted-foreground">Supplier</span>
+          <Select value={workspaceId ?? ALL} onValueChange={chooseSupplier}>
+            <SelectTrigger className="h-9 w-64"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All Suppliers</SelectItem>
+              {accounts.map((a) => <SelectItem key={a.workspace_id} value={a.workspace_id}>{a.supplier_name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      {accounts.length === 1 && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Store className="h-4 w-4" /> Your account with <span className="font-medium text-foreground">{accounts[0].supplier_name}</span>
+        </p>
+      )}
+
       {/* ── Account summary (per currency) ── */}
       {summary.map((s) => (
-        <div key={s.currency} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div key={`${s.workspace_id ?? ''}-${s.currency}`} className="space-y-1.5">
+        {showSupplier && <div className="text-xs font-medium text-muted-foreground">{supplierName(s.workspace_id)}</div>}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <SummaryCard label="Total Spent" value={money(s.paid, s.currency)} icon={Wallet} />
           <SummaryCard label="Outstanding" value={money(s.outstanding, s.currency)} icon={Wallet} danger={s.outstanding > 0} />
           <SummaryCard label="Orders" value={String(s.order_count)} icon={Package} />
           <SummaryCard label="Documents" value={String(s.doc_count)} icon={FileText} />
         </div>
+        </div>
       ))}
+
+      {selectedAccount?.trade_account_id && (
+        <TradeAccountView key={selectedAccount.trade_account_id} identity={{ accountId: selectedAccount.trade_account_id }} embedded />
+      )}
+
+      {totals.quotes > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold">Quotes</h3>
+          <div className="space-y-2">
+            {quotes.map((q) => (
+              <Card key={q.id} className="dashboard-card p-3 flex items-center gap-3">
+                <FileSignature className="h-4 w-4 text-primary shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium truncate">
+                    {q.name || 'Quote'}{q.number ? ` · ${q.number}` : ''}{q.revision_number && q.revision_number > 1 ? ` (rev. ${q.revision_number})` : ''}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {fmtDate(q.created_at)}{q.total != null ? ` · ${money(q.total, q.currency)}` : ''}
+                    {q.expires_at && q.status === 'quoted' ? ` · valid until ${fmtDate(q.expires_at)}` : ''}
+                    {showSupplier && supplierName(q.workspace_id) ? ` · ${supplierName(q.workspace_id)}` : ''}
+                  </div>
+                </div>
+                <span className={`shrink-0 text-[10px] ${statusTone(q.status)}`}>{QUOTE_STATUS_LABEL[q.status] ?? q.status}</span>
+                {q.view_url && (
+                  <Button size="sm" variant={q.status === 'quoted' ? 'secondary' : 'ghost'} className="h-7 gap-1 shrink-0" asChild>
+                    <a href={q.view_url} target="_blank" rel="noreferrer">
+                      <ExternalLink className="h-3.5 w-3.5" /> <span className="text-xs">{q.status === 'quoted' ? 'Review & accept' : 'Open'}</span>
+                    </a>
+                  </Button>
+                )}
+                {q.pdf_url && (
+                  <Button size="sm" variant="ghost" className="h-7 gap-1 shrink-0" onClick={() => open(q.pdf_url)}>
+                    <Download className="h-3.5 w-3.5" /> <span className="text-xs">PDF</span>
+                  </Button>
+                )}
+              </Card>
+            ))}
+          </div>
+          <TablePagination page={quotePage} total={totals.quotes} onPageChange={setQuotePage} label="quotes" />
+        </div>
+      )}
 
       {/* ── Orders ── */}
       {totals.orders > 0 && (
@@ -148,6 +251,13 @@ export const MyDocumentsTab: React.FC = () => {
                 <span className={`shrink-0 text-[10px] uppercase ${statusTone(d.status)}`}>
                   {d.status.replace('_', ' ')}
                 </span>
+                {d.pay_url && (
+                  <Button size="sm" variant="secondary" className="h-7 gap-1 shrink-0" asChild>
+                    <a href={d.pay_url} target="_blank" rel="noreferrer">
+                      <CreditCard className="h-3.5 w-3.5" /> <span className="text-xs">Pay</span>
+                    </a>
+                  </Button>
+                )}
                 <Button size="sm" variant="ghost" className="h-7 gap-1 shrink-0" onClick={() => open(d.pdf_url)}>
                   <Download className="h-3.5 w-3.5" /> <span className="text-xs">PDF</span>
                 </Button>
@@ -181,9 +291,64 @@ export const MyDocumentsTab: React.FC = () => {
           <TablePagination page={receiptPage} total={totals.receipts} onPageChange={setReceiptPage} label="receipts" />
         </div>
       )}
+
+      {totals.creditNotes > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold">Credit Notes</h3>
+          <div className="space-y-2">
+            {creditNotes.map((c) => (
+              <Card key={c.id} className="dashboard-card p-3 flex items-center gap-3">
+                <Undo2 className="h-4 w-4 text-primary shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium truncate">Credit Note {c.number}</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {fmtDate(c.issued_at)} · {money(c.total, c.currency)}{c.invoice_number ? ` · for invoice ${c.invoice_number}` : ''}
+                  </div>
+                </div>
+                <DocActions viewUrl={c.view_url} pdfUrl={c.pdf_url} onPdf={open} />
+              </Card>
+            ))}
+          </div>
+          <TablePagination page={creditPage} total={totals.creditNotes} onPageChange={setCreditPage} label="credit notes" />
+        </div>
+      )}
+
+      {totals.deliveryNotes > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold">Delivery Notes</h3>
+          <div className="space-y-2">
+            {deliveryNotes.map((d) => (
+              <Card key={d.id} className="dashboard-card p-3 flex items-center gap-3">
+                <Truck className="h-4 w-4 text-primary shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium truncate">Delivery Note {d.number}</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {fmtDate(d.issued_at)}{d.transport_date ? ` · delivered ${fmtDate(d.transport_date)}` : ''}
+                  </div>
+                </div>
+                <DocActions viewUrl={d.view_url} pdfUrl={d.pdf_url} onPdf={open} />
+              </Card>
+            ))}
+          </div>
+          <TablePagination page={deliveryPage} total={totals.deliveryNotes} onPageChange={setDeliveryPage} label="delivery notes" />
+        </div>
+      )}
     </div>
   );
 };
+
+const DocActions: React.FC<{ viewUrl: string | null; pdfUrl: string | null; onPdf: (url: string | null) => void }> = ({ viewUrl, pdfUrl, onPdf }) => (
+  <>
+    {viewUrl && (
+      <Button size="sm" variant="ghost" className="h-7 gap-1 shrink-0" asChild>
+        <a href={viewUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> <span className="text-xs">Open</span></a>
+      </Button>
+    )}
+    <Button size="sm" variant="ghost" className="h-7 gap-1 shrink-0" onClick={() => onPdf(pdfUrl)}>
+      <Download className="h-3.5 w-3.5" /> <span className="text-xs">PDF</span>
+    </Button>
+  </>
+);
 
 const SummaryCard: React.FC<{ label: string; value: string; icon: React.ComponentType<{ className?: string }>; danger?: boolean }> = ({ label, value, icon: Icon, danger }) => (
   <Card className={`dashboard-card p-3 ${danger ? 'ring-1 ring-destructive/40' : ''}`}>

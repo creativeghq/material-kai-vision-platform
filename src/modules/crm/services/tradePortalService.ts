@@ -1,11 +1,9 @@
 /**
- * The trade portal, both sides (#441).
- *
- * The customer's side goes through the edge function and carries only a TOKEN — never a company
- * id, which would be a body-supplied identity. The operator's side reads and writes the account
- * through RLS as an ordinary member.
+ * The trade portal, both sides (#441). The customer's side carries a link token or (#614) an account
+ * id resolved against the signed-in login — never a company id. The operator's side goes through RLS.
  */
 import { supabase } from '@/integrations/supabase/client';
+import { edgeErrorMessage } from '@/utils/edgeError';
 
 import type {
   PortalIdentity, Statement, PortalStock, PortalUserRow, PortalRole, StockVisibility,
@@ -48,38 +46,59 @@ export interface PortalAccount {
   approval_threshold: number | null;
 }
 
+export type TradeIdentity = { token: string } | { accountId: string };
+
+const idBody = (id: TradeIdentity) => ('token' in id ? { token: id.token } : { account_id: id.accountId });
+
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke('trade-portal', { body });
-  if (error) throw error;
+  if (error) throw new Error(await edgeErrorMessage(error));
   return data as T;
 }
 
 export const tradePortalService = {
-  /* ── The customer's side. The token is the only identity. ── */
+  /* ── The customer's side. A link or a signed-in login; never a company id. ── */
 
-  resolve: (token: string) => call<PortalIdentity>({ action: 'resolve', token }),
+  resolve: (id: TradeIdentity) => call<PortalIdentity>({ action: 'resolve', ...idBody(id) }),
 
-  statement: (token: string) => call<Statement>({ action: 'statement', token }),
+  statement: (id: TradeIdentity) => call<Statement>({ action: 'statement', ...idBody(id) }),
 
-  stock: (token: string, productId: string) =>
-    call<PortalStock>({ action: 'stock', token, product_id: productId }),
+  stock: (id: TradeIdentity, productId: string) =>
+    call<PortalStock>({ action: 'stock', ...idBody(id), product_id: productId }),
 
-  history: (token: string) =>
-    call<{ ok: boolean; rows: HistoryLine[] }>({ action: 'history', token }),
+  history: (id: TradeIdentity) =>
+    call<{ ok: boolean; rows: HistoryLine[] }>({ action: 'history', ...idBody(id) }),
 
-  approvals: (token: string) =>
-    call<{ ok: boolean; rows: ApprovalRow[] }>({ action: 'approvals', token }),
+  approvals: (id: TradeIdentity) =>
+    call<{ ok: boolean; rows: ApprovalRow[] }>({ action: 'approvals', ...idBody(id) }),
 
-  placeOrder: (token: string, lines: Array<{
+  placeOrder: (id: TradeIdentity, lines: Array<{
     product_id?: string | null; description?: string; quantity: number; unit_price?: number;
   }>, notes?: string) =>
     call<{ ok: boolean; order_id: string; needs_approval: boolean; code?: string; reason: string }>(
-      { action: 'place_order', token, lines, notes },
+      { action: 'place_order', ...idBody(id), lines, notes },
     ),
 
   /** Their OWN administrator decides their colleagues' requests. Not us. */
-  decide: (token: string, approvalId: string, decision: 'approved' | 'declined', reason?: string) =>
-    call<{ ok: boolean; status: string }>({ action: 'decide', token, approval_id: approvalId, decision, reason }),
+  decide: (id: TradeIdentity, approvalId: string, decision: 'approved' | 'declined', reason?: string) =>
+    call<{ ok: boolean; status: string }>({ action: 'decide', ...idBody(id), approval_id: approvalId, decision, reason }),
+
+  colleagues: (id: TradeIdentity) =>
+    call<{ ok: boolean; rows: PortalUserRow[] }>({ action: 'users', ...idBody(id) }),
+
+  addColleague: (id: TradeIdentity, input: { email: string; displayName?: string | null; role: PortalRole; spendLimit: number | null }) =>
+    call<{ ok: boolean; rows: PortalUserRow[] }>({
+      action: 'add_user', ...idBody(id), email: input.email, display_name: input.displayName ?? null,
+      role: input.role, spend_limit_per_order: input.spendLimit,
+    }),
+
+  setColleague: (id: TradeIdentity, portalUserId: string, patch: { role?: PortalRole; spendLimit?: number | null; isActive?: boolean }) =>
+    call<{ ok: boolean; rows: PortalUserRow[] }>({
+      action: 'set_user', ...idBody(id), portal_user_id: portalUserId,
+      ...(patch.role ? { role: patch.role } : {}),
+      ...('spendLimit' in patch ? { spend_limit_per_order: patch.spendLimit } : {}),
+      ...(typeof patch.isActive === 'boolean' ? { is_active: patch.isActive } : {}),
+    }),
 
   /* ── The operator's side. ── */
 

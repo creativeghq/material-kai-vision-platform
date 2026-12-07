@@ -102,13 +102,13 @@ export const DOCUMENT_EMAIL_KINDS = [
     label: 'Invoice Emails',
     /** Refused by `assert_document_email_template_binding` when the template omits one. */
     required: ['invoice_number', 'total'],
-    variables: ['invoice_number', 'customer_name', 'sender_name', 'total', 'currency', 'due_date', 'pay_url', 'rf_code', 'fiscal_mark', 'fiscal_qr_url'],
+    variables: ['invoice_number', 'customer_name', 'sender_name', 'total', 'currency', 'due_date', 'pay_url', 'rf_code', 'fiscal_mark', 'fiscal_qr_url', 'account_url'],
   },
   {
     kind: 'quote' as const,
     label: 'Quote Emails',
     required: ['view_url'],
-    variables: ['quote_title', 'quote_number', 'customer_name', 'sender_name', 'total', 'currency', 'expires_at', 'view_url', 'message'],
+    variables: ['quote_title', 'quote_number', 'customer_name', 'sender_name', 'total', 'currency', 'expires_at', 'view_url', 'message', 'account_url'],
   },
 ] as const;
 

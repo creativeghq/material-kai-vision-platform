@@ -40717,7 +40717,7 @@ export type Database = {
         Returns: Json
       }
       my_customer_account_summary: {
-        Args: never
+        Args: { p_workspace_id?: string }
         Returns: {
           billed: number
           currency: string
@@ -40725,10 +40725,51 @@ export type Database = {
           order_count: number
           outstanding: number
           paid: number
+          workspace_id: string
+        }[]
+      }
+      my_customer_accounts: {
+        Args: never
+        Returns: {
+          logo_path: string
+          supplier_name: string
+          trade_account_id: string
+          trade_role: string
+          workspace_id: string
+        }[]
+      }
+      my_customer_credit_notes: {
+        Args: { p_limit?: number; p_offset?: number; p_workspace_id?: string }
+        Returns: {
+          credit_note_number: string
+          currency: string
+          id: string
+          invoice_number: string
+          issued_at: string
+          pdf_storage_path: string
+          share_token: string
+          status: string
+          total: number
+          total_count: number
+          workspace_id: string
+        }[]
+      }
+      my_customer_delivery_notes: {
+        Args: { p_limit?: number; p_offset?: number; p_workspace_id?: string }
+        Returns: {
+          delivery_note_number: string
+          id: string
+          issued_at: string
+          pdf_storage_path: string
+          share_token: string
+          status: string
+          total_count: number
+          transport_date: string
+          workspace_id: string
         }[]
       }
       my_customer_invoices: {
-        Args: { p_limit?: number; p_offset?: number }
+        Args: { p_limit?: number; p_offset?: number; p_workspace_id?: string }
         Returns: {
           amount_due: number
           currency: string
@@ -40738,14 +40779,16 @@ export type Database = {
           internal_number: string
           issued_at: string
           legal_number: string
+          pay_token: string
           pdf_storage_path: string
           status: string
           total: number
           total_count: number
+          workspace_id: string
         }[]
       }
       my_customer_orders: {
-        Args: { p_limit?: number; p_offset?: number }
+        Args: { p_limit?: number; p_offset?: number; p_workspace_id?: string }
         Returns: {
           created_at: string
           currency: string
@@ -40755,10 +40798,11 @@ export type Database = {
           status: string
           total: number
           total_count: number
+          workspace_id: string
         }[]
       }
       my_customer_payments: {
-        Args: { p_limit?: number; p_offset?: number }
+        Args: { p_limit?: number; p_offset?: number; p_workspace_id?: string }
         Returns: {
           amount: number
           currency: string
@@ -40768,6 +40812,26 @@ export type Database = {
           pdf_storage_path: string
           receipt_number: string
           total_count: number
+          workspace_id: string
+        }[]
+      }
+      my_customer_quotes: {
+        Args: { p_limit?: number; p_offset?: number; p_workspace_id?: string }
+        Returns: {
+          accepted_at: string
+          created_at: string
+          currency: string
+          expires_at: string
+          grand_total: number
+          id: string
+          name: string
+          pdf_storage_path: string
+          quote_number: string
+          revision_number: number
+          share_token: string
+          status: string
+          total_count: number
+          workspace_id: string
         }[]
       }
       my_customer_scope: {

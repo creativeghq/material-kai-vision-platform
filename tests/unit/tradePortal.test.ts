@@ -23,7 +23,7 @@ const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
 const service = read('src/modules/crm/services/tradePortalService.ts');
 const card = read('src/modules/crm/components/TradePortalCard.tsx');
-const page = read('src/pages/TradePortalPage.tsx');
+const page = read('src/pages/TradePortalPage.tsx') + read('src/modules/crm/components/TradeAccountView.tsx');
 const app = read('src/App.tsx');
 const fn = read('supabase/functions/trade-portal/index.ts');
 
@@ -153,6 +153,15 @@ describe('the token is the identity', () => {
     // Telling a stranger which of expired / revoked / unknown it was is how a guesser learns
     // they are close.
     expect(fn).toMatch(/This link is not valid/);
+  });
+
+  it('a signed-in login resolves server-side and every check runs on the resolved user (#614)', () => {
+    expect(fn).toContain("rpc('trade_portal_resolve_me'");
+    for (const rpc of ['trade_portal_statement_for', 'trade_portal_stock_for', 'trade_portal_spend_gate_for']) {
+      const at = fn.indexOf(`rpc('${rpc}'`);
+      expect(at, rpc).toBeGreaterThan(-1);
+      expect(fn.slice(at, at + 120)).toContain('p_portal_user_id: who.portal_user_id');
+    }
   });
 
   it('the page and the operator card are both wired', () => {

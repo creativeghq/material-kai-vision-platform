@@ -24588,14 +24588,96 @@
         }
       }
     },
+    "/customer-account-login": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Email a one-time sign-in code for a customer's account",
+        "operationId": "post_customer_account_login",
+        "description": "Public. Mints a GoTrue sign-in code (admin generateLink) for the address and emails it, with a sign-in link, from the platform sender. The code is verified by GoTrue on the client (verifyOtp). Rate-limited per email (5/hour) and per IP (20/hour), keyed by hashes. The reply never says whether the address already had an account; a new address gets a guest workspace.\n\n**Actions** (`action` in the body):\n- `send` — Send a sign-in code. → `{ ok }`",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "email"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "send"
+                        ],
+                        "description": "Send a sign-in code."
+                      },
+                      "email": {
+                        "type": "string",
+                        "description": "Address to sign in"
+                      },
+                      "workspace_id": {
+                        "type": "string",
+                        "description": "Supplier the email came from, for its name in the message"
+                      }
+                    },
+                    "description": "Returns: { ok }"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/finance-customer-documents": {
       "get": {
         "tags": [
           "Finance"
         ],
-        "summary": "Customer self-service view of their own invoices, receipts and orders",
+        "summary": "A customer's own account: quotes, orders, invoices, receipts, credit and delivery notes, per supplier",
         "operationId": "get_finance_customer_documents",
-        "description": "Any authenticated user (customer-facing, not admin-gated). Resolves the caller's linked crm_contacts (and their businesses via crm_company_contacts), then returns strictly the documents whose counterparty is one of those — issued invoices/retail receipts, payment receipts, and sales orders — with fresh 7-day signed PDF URLs. Runs under service role because customers are not workspace members.\n\n**Actions** (`action` in the body):\n- `overview` — Default: account summary per currency plus the caller's orders, invoices/receipts, and payment receipts. → `{ ok, linked, summary, orders, invoices, receipts }`\n- `order_detail` — Line items for a single sales order the caller owns. → `{ ok, order, items }`\n- `reorder` — \"Order again\" — clone an order the caller owns into a NEW DRAFT the business reviews; never an order placed behind the operator. Re-prices at today’s customer-aware prices by default (`reprice:false` repeats the historical ones); only catalogue lines re-price, ad-hoc lines keep their price, and an unpriced product falls back to the old price rather than blocking. Ownership mismatch returns 404, not 403 — no order-id enumeration. → `{ok:boolean, order_id?:string, repriced?:[{description,old_unit_price,new_unit_price,changed}], error?:string}`\n\n**Response:** `{}`",
+        "description": "Any authenticated user (customer-facing, not admin-gated). Scope comes from my_customer_scope: CRM contacts linked to the caller or carrying their CONFIRMED login email, those contacts' companies, companies under that email, and companies matching the AADE-proven ΑΦΜ of a workspace the caller owns. Returns strictly the documents addressed to those parties, per supplier workspace, with fresh 7-day signed PDF URLs; drafts are never shown. Signing in also creates the caller's trade-portal login on any enabled trade account of a company in scope (the first one becomes its administrator).\n\n**Actions** (`action` in the body):\n- `overview` — Default: suppliers the caller has an account with, the account summary per supplier and currency, and the caller's quotes, orders, invoices/receipts, payment receipts, credit notes and delivery notes. Optional workspace_id narrows to one supplier (a filter inside the caller's scope, never a grant). → `{ ok, linked, accounts, summary, quotes, orders, invoices, receipts, credit_notes, delivery_notes, paging }`\n- `order_detail` — Line items for a single sales order the caller owns. → `{ ok, order, items }`\n- `reorder` — \"Order again\" — clone an order the caller owns into a NEW DRAFT the business reviews; never an order placed behind the operator. Re-prices at today’s customer-aware prices by default (`reprice:false` repeats the historical ones); only catalogue lines re-price, ad-hoc lines keep their price, and an unpriced product falls back to the old price rather than blocking. Ownership mismatch returns 404, not 403 — no order-id enumeration. → `{ok:boolean, order_id?:string, repriced?:[{description,old_unit_price,new_unit_price,changed}], error?:string}`\n\n**Response:** `{}`",
         "security": [
           {
             "supabaseJwt": []
@@ -24661,9 +24743,9 @@
         "tags": [
           "Finance"
         ],
-        "summary": "Customer self-service view of their own invoices, receipts and orders",
+        "summary": "A customer's own account: quotes, orders, invoices, receipts, credit and delivery notes, per supplier",
         "operationId": "post_finance_customer_documents",
-        "description": "Any authenticated user (customer-facing, not admin-gated). Resolves the caller's linked crm_contacts (and their businesses via crm_company_contacts), then returns strictly the documents whose counterparty is one of those — issued invoices/retail receipts, payment receipts, and sales orders — with fresh 7-day signed PDF URLs. Runs under service role because customers are not workspace members.\n\n**Actions** (`action` in the body):\n- `overview` — Default: account summary per currency plus the caller's orders, invoices/receipts, and payment receipts. → `{ ok, linked, summary, orders, invoices, receipts }`\n- `order_detail` — Line items for a single sales order the caller owns. → `{ ok, order, items }`\n- `reorder` — \"Order again\" — clone an order the caller owns into a NEW DRAFT the business reviews; never an order placed behind the operator. Re-prices at today’s customer-aware prices by default (`reprice:false` repeats the historical ones); only catalogue lines re-price, ad-hoc lines keep their price, and an unpriced product falls back to the old price rather than blocking. Ownership mismatch returns 404, not 403 — no order-id enumeration. → `{ok:boolean, order_id?:string, repriced?:[{description,old_unit_price,new_unit_price,changed}], error?:string}`\n\n**Response:** `{}`",
+        "description": "Any authenticated user (customer-facing, not admin-gated). Scope comes from my_customer_scope: CRM contacts linked to the caller or carrying their CONFIRMED login email, those contacts' companies, companies under that email, and companies matching the AADE-proven ΑΦΜ of a workspace the caller owns. Returns strictly the documents addressed to those parties, per supplier workspace, with fresh 7-day signed PDF URLs; drafts are never shown. Signing in also creates the caller's trade-portal login on any enabled trade account of a company in scope (the first one becomes its administrator).\n\n**Actions** (`action` in the body):\n- `overview` — Default: suppliers the caller has an account with, the account summary per supplier and currency, and the caller's quotes, orders, invoices/receipts, payment receipts, credit notes and delivery notes. Optional workspace_id narrows to one supplier (a filter inside the caller's scope, never a grant). → `{ ok, linked, accounts, summary, quotes, orders, invoices, receipts, credit_notes, delivery_notes, paging }`\n- `order_detail` — Line items for a single sales order the caller owns. → `{ ok, order, items }`\n- `reorder` — \"Order again\" — clone an order the caller owns into a NEW DRAFT the business reviews; never an order placed behind the operator. Re-prices at today’s customer-aware prices by default (`reprice:false` repeats the historical ones); only catalogue lines re-price, ad-hoc lines keep their price, and an unpriced product falls back to the old price rather than blocking. Ownership mismatch returns 404, not 403 — no order-id enumeration. → `{ok:boolean, order_id?:string, repriced?:[{description,old_unit_price,new_unit_price,changed}], error?:string}`\n\n**Response:** `{}`",
         "security": [
           {
             "supabaseJwt": []
@@ -24741,10 +24823,10 @@
                         "enum": [
                           "overview"
                         ],
-                        "description": "Default: account summary per currency plus the caller's orders, invoices/receipts, and payment receipts."
+                        "description": "Default: suppliers the caller has an account with, the account summary per supplier and currency, and the caller's quotes, orders, invoices/receipts, payment receipts, credit notes and delivery notes. Optional workspace_id narrows to one supplier (a filter inside the caller's scope, never a grant)."
                       }
                     },
-                    "description": "Returns: { ok, linked, summary, orders, invoices, receipts }"
+                    "description": "Returns: { ok, linked, accounts, summary, quotes, orders, invoices, receipts, credit_notes, delivery_notes, paging }"
                   },
                   {
                     "type": "object",
@@ -34760,7 +34842,7 @@
         ],
         "summary": "A trade customer seeing their own account: statement, stock bands, reorder and a delegated admin",
         "operationId": "post_trade_portal",
-        "description": "THE TOKEN IS THE IDENTITY. Every read and write is scoped by what the link resolves to, and a company id in the request body is never trusted. The access pattern is a link unique to the recipient with no account for them to create and forget — which is what pastes into a WhatsApp thread.\n\nThe piece bespoke portals miss is DELEGATED ADMINISTRATION: `admin` on a portal account is the customer's own person, and only they decide a colleague's over-cap order. Over a cap is a REQUEST, not a refusal — the draft order is created either way, so nobody loses a basket to a limit their own office set, and the cap AS IT WAS is recorded so raising it later cannot rewrite why the request existed.\n\nThe statement reads `get_customer_open_balance` and nothing here re-totals it. Stock is shown as BANDS PER POOL unless the account's policy says otherwise: “40 m² available” is a lie if it is three tones. An invalid link gets one refusal shape, because a distinguishable refusal tells a guesser they are close.\n\n**Actions** (`action` in the body):\n- `resolve` — Public: open the account behind a link and read who the holder is\n- `statement` — Public: the balance and the open items that make it up\n- `stock` — Public: availability per pool, banded or exact according to the account's policy\n- `history` — Public: past lines on this company's orders, for reorder\n- `approvals` — Public: over-cap requests on this account\n- `place_order` — Public: place a DRAFT order; over a cap it also raises an approval request\n- `decide` — Public: the customer's OWN administrator approves or declines a colleague's request\n- `mint_link` — Authenticated: mint a per-recipient link. Ours to issue, so it needs a member\n\n**Response:** `{ ok, token, expires_at } for mint_link; the resolved identity for resolve; { balance, open_items } for statement; { policy, pools } for stock; { ok, order_id, needs_approval, reason } for place_order`",
+        "description": "THE TOKEN IS THE IDENTITY, or (#614) a signed-in login: send account_id with a user JWT and the identity is resolved from the caller's confirmed email by trade_portal_resolve_me. Every read and write is scoped by what the link resolves to, and a company id in the request body is never trusted. The access pattern is a link unique to the recipient with no account for them to create and forget — which is what pastes into a WhatsApp thread.\n\nThe piece bespoke portals miss is DELEGATED ADMINISTRATION: `admin` on a portal account is the customer's own person, and only they decide a colleague's over-cap order. Over a cap is a REQUEST, not a refusal — the draft order is created either way, so nobody loses a basket to a limit their own office set, and the cap AS IT WAS is recorded so raising it later cannot rewrite why the request existed.\n\nThe statement reads `get_customer_open_balance` and nothing here re-totals it. Stock is shown as BANDS PER POOL unless the account's policy says otherwise: “40 m² available” is a lie if it is three tones. An invalid link gets one refusal shape, because a distinguishable refusal tells a guesser they are close.\n\n**Actions** (`action` in the body):\n- `resolve` — Public: open the account behind a link and read who the holder is\n- `statement` — Public: the balance and the open items that make it up\n- `stock` — Public: availability per pool, banded or exact according to the account's policy\n- `history` — Public: past lines on this company's orders, for reorder\n- `approvals` — Public: over-cap requests on this account\n- `place_order` — Public: place a DRAFT order; over a cap it also raises an approval request\n- `decide` — Public: the customer's OWN administrator approves or declines a colleague's request\n- `mint_link` — Authenticated: mint a per-recipient link. Ours to issue, so it needs a member\n- `users` — The customer's OWN administrator lists their colleagues on the account\n- `add_user` — The customer's administrator adds a colleague by email, with a role and a per-order cap\n- `set_user` — The customer's administrator changes a colleague's role, cap or access; cannot remove their own admin access\n\n**Response:** `{ ok, token, expires_at } for mint_link; the resolved identity for resolve; { balance, open_items } for statement; { policy, pools } for stock; { ok, order_id, needs_approval, reason } for place_order`",
         "security": [
           {
             "supabaseJwt": []
@@ -35013,6 +35095,109 @@
                       "portal_user_id": {
                         "type": "string",
                         "description": "Checked against the caller's workspace through the account; a mismatch 404s (string (uuid))"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "users"
+                        ],
+                        "description": "The customer's OWN administrator lists their colleagues on the account"
+                      },
+                      "token": {
+                        "type": "string",
+                        "description": "Personal link token; or send account_id with a signed-in user's JWT"
+                      },
+                      "account_id": {
+                        "type": "string",
+                        "description": "Trade account, for a signed-in login (#614) (string (uuid))"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "email"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "add_user"
+                        ],
+                        "description": "The customer's administrator adds a colleague by email, with a role and a per-order cap"
+                      },
+                      "token": {
+                        "type": "string",
+                        "description": "Personal link token; or send account_id with a signed-in user's JWT"
+                      },
+                      "account_id": {
+                        "type": "string",
+                        "description": "Trade account, for a signed-in login (#614) (string (uuid))"
+                      },
+                      "email": {
+                        "type": "string",
+                        "description": "Colleague's email"
+                      },
+                      "display_name": {
+                        "type": "string",
+                        "description": "Name to show"
+                      },
+                      "role": {
+                        "type": "string",
+                        "description": "admin | buyer | viewer (default buyer)"
+                      },
+                      "spend_limit_per_order": {
+                        "type": "number",
+                        "description": "Cap per order; null is no cap"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "portal_user_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "set_user"
+                        ],
+                        "description": "The customer's administrator changes a colleague's role, cap or access; cannot remove their own admin access"
+                      },
+                      "token": {
+                        "type": "string",
+                        "description": "Personal link token; or send account_id with a signed-in user's JWT"
+                      },
+                      "account_id": {
+                        "type": "string",
+                        "description": "Trade account, for a signed-in login (#614) (string (uuid))"
+                      },
+                      "portal_user_id": {
+                        "type": "string",
+                        "description": "Colleague on this account (string (uuid))"
+                      },
+                      "role": {
+                        "type": "string",
+                        "description": "admin | buyer | viewer"
+                      },
+                      "spend_limit_per_order": {
+                        "type": "number",
+                        "description": "Cap per order; null is no cap"
+                      },
+                      "is_active": {
+                        "type": "boolean",
+                        "description": "Grant or remove access"
                       }
                     }
                   }

@@ -10,6 +10,7 @@ import { ensureInvoiceRf } from '../_shared/payments/invoice-rf.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
+import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
 
 
 const money = (v: number, c: string) => formatMoney(v, c);
@@ -144,6 +145,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
   }
 
   const subject = `Invoice ${number} from ${sender}`;
+  const accountUrl = customerAccountUrl(email, inv.workspace_id);
   const html = `
     <div style="font-family:'Open Sans',Arial,sans-serif;max-width:560px;margin:auto;color:#222">
       <h2 style="font-weight:600">Invoice ${esc(number)}</h2>
@@ -157,6 +159,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
       ${rfHtml}
       ${mark}
       ${qr}
+      ${customerAccountLinkHtml(accountUrl)}
       <p style="color:#999;font-size:12px;margin-top:24px">Sent via ${esc(sender)}.</p>
     </div>`;
 
@@ -180,6 +183,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
         rf_code: rfCode,
         fiscal_mark: inv.fiscal_mark,
         fiscal_qr_url: inv.fiscal_aade_qr_url,
+        account_url: accountUrl,
       })
     : undefined;
 

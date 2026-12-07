@@ -9,6 +9,7 @@ import { escapeHtml as esc } from '../_shared/html.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { formatMoney } from '../_shared/money.ts';
+import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
 
 type Kind = 'credit_note' | 'delivery_note' | 'order';
 
@@ -135,6 +136,7 @@ Deno.serve(withApiLogging('finance-send-document-email', async (req) => {
       ${viewUrl ? `<p style="margin:18px 0"><a href="${esc(viewUrl)}" style="display:inline-block;background:#7a1f5c;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:600">View online »</a></p>` : ''}
       ${doc.fiscal_mark ? `<p style="margin:4px 0;color:#666">myDATA MARK: <strong>${esc(doc.fiscal_mark)}</strong></p>` : ''}
       ${doc.fiscal_aade_qr_url ? `<p style="margin:12px 0"><a href="${esc(doc.fiscal_aade_qr_url)}" style="color:#7a1f5c">Verify on myDATA (government) »</a></p>` : ''}
+      ${isPo ? '' : customerAccountLinkHtml(customerAccountUrl(email, doc.workspace_id))}
       <p style="color:#999;font-size:12px;margin-top:24px">Sent via ${esc(sender)}.</p>
     </div>`;
 

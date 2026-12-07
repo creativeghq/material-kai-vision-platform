@@ -35,7 +35,7 @@ Default rate limits: 60 req/min user (standard), 30 req/min user (streaming), we
 
 ---
 
-## 1. Supabase Edge Functions (190)
+## 1. Supabase Edge Functions (191)
 
 Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}`
 
@@ -101,9 +101,10 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 |---|---|---|
 | `bank-statement-import` | JWT / kai_* | Feed a bank that has no API. Revolut Business syncs itself; every other account had no route into the reconciler at all. The operator maps the statement columns once per account (`bank_statement_mappings`) and imports exports against it. Nothing is matched here — rows land as `provider='statement'`, `match_status='unmatched'`, and the reconciler (the one derivation that decides what a credit settles) picks them up because the account's `feed_kind` is `bank_account`. Re-importing an overlapping statement is idempotent: the unique index on (workspace_id, provider, provider_ref) enforces it, and the reference is the bank's own transaction id where the export carries one, otherwise a stable fingerprint plus an ordinal so two identical same-day amounts stay two transactions. Refuses an account whose feed_kind is `merchant_settlement` — importing a statement into a card-processor balance would double-count money its own webhook already settled. 404 (never 403) on an account outside the caller's workspaces. |
 | `contracts-api` | JWT / kai_* / public | Contracts & e-signature - manage contracts and the public signer page |
+| `customer-account-login` | public | Email a one-time sign-in code for a customer's account |
 | `finance-assessment` | JWT | Derive the workspace's finance health signals, and optionally write the AI assessment of them |
 | `finance-categorize-expenses` | JWT / kai_* | Proposes an expense category per supplier, and applies the ones you confirm |
-| `finance-customer-documents` _(GET + POST)_ | JWT / kai_* | Customer self-service view of their own invoices, receipts and orders |
+| `finance-customer-documents` _(GET + POST)_ | JWT / kai_* | A customer's own account: quotes, orders, invoices, receipts, credit and delivery notes, per supplier |
 | `finance-digest-aggregate` | JWT / kai_* | Send finance digest emails and dispatch quote follow-up bell notifications |
 | `finance-document-link` _(GET)_ | token | Redirects a document token to a freshly signed link to the PDF. |
 | `finance-fiscal-offline-recovery` | cron | Re-query connector for pending MARK on offline-accepted fiscal documents |

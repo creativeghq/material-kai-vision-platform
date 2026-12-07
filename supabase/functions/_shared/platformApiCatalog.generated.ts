@@ -854,8 +854,8 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "GET",
       "POST"
     ],
-    "summary": "Customer self-service view of their own invoices, receipts and orders",
-    "description": "Any authenticated user (customer-facing, not admin-gated). Resolves the caller's linked crm_contacts (and their businesses via crm_company_contacts), then returns strictly the documents whose counterparty is one of those — issued invoices/retail receipts, payment receipts, and sales orders — with fresh 7-day signed PDF URLs. Runs under service role because customers are not workspace members.",
+    "summary": "A customer's own account: quotes, orders, invoices, receipts, credit and delivery notes, per supplier",
+    "description": "Any authenticated user (customer-facing, not admin-gated). Scope comes from my_customer_scope: CRM contacts linked to the caller or carrying their CONFIRMED login email, those contacts' companies, companies under that email, and companies matching the AADE-proven ΑΦΜ of a workspace the caller owns. Returns strictly the documents addressed to those parties, per supplier workspace, with fresh 7-day ",
     "fields": {
       "action": {
         "type": "string",
@@ -5214,7 +5214,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "POST"
     ],
     "summary": "A trade customer seeing their own account: statement, stock bands, reorder and a delegated admin",
-    "description": "THE TOKEN IS THE IDENTITY. Every read and write is scoped by what the link resolves to, and a company id in the request body is never trusted. The access pattern is a link unique to the recipient with no account for them to create and forget — which is what pastes into a WhatsApp thread.\n\nThe piece bespoke portals miss is DELEGATED ADMINISTRATION: `admin` on a portal account is the customer's own ",
+    "description": "THE TOKEN IS THE IDENTITY, or (#614) a signed-in login: send account_id with a user JWT and the identity is resolved from the caller's confirmed email by trade_portal_resolve_me. Every read and write is scoped by what the link resolves to, and a company id in the request body is never trusted. The access pattern is a link unique to the recipient with no account for them to create and forget — whic",
     "fields": {
       "action": {
         "type": "string",
@@ -5226,7 +5226,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
           "approvals",
           "place_order",
           "decide",
-          "mint_link"
+          "mint_link",
+          "users",
+          "add_user",
+          "set_user"
         ],
         "required": true,
         "description": "Which operation to run"
@@ -5262,6 +5265,30 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "portal_user_id": {
         "type": "string",
         "description": "Checked against the caller's workspace through the account; a mismatch 404s (string (uuid))"
+      },
+      "account_id": {
+        "type": "string",
+        "description": "Trade account, for a signed-in login (#614) (string (uuid))"
+      },
+      "email": {
+        "type": "string",
+        "description": "Colleague's email"
+      },
+      "display_name": {
+        "type": "string",
+        "description": "Name to show"
+      },
+      "role": {
+        "type": "string",
+        "description": "admin | buyer | viewer (default buyer)"
+      },
+      "spend_limit_per_order": {
+        "type": "number",
+        "description": "Cap per order; null is no cap"
+      },
+      "is_active": {
+        "type": "boolean",
+        "description": "Grant or remove access"
       }
     }
   },

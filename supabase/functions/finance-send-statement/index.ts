@@ -15,6 +15,7 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { chargeCronWorkspace } from '../_shared/cron-billing.ts';
 import { getStripe } from '../_shared/stripe-clients.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
+import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
 
 // Sales/Finance — render and email a party (customer or supplier) running ledger
 // statement (Καρτέλα) PDF.
@@ -500,6 +501,7 @@ async function sendOneStatement(
       ${payLinksHtml}
       ${bankHtml}
       <p><a href="${pdfUrl}">Download full PDF statement</a> (also attached)</p>
+      ${opts.side === 'customer' ? customerAccountLinkHtml(customerAccountUrl(targetEmail, party.workspace_id)) : ''}
       <p style="color:#666;font-size:12px;margin-top:32px;">Generated on ${fmtDate(new Date().toISOString(), opts.lang)}. Pay links expire after 90 days.</p>
     </div>`;
 

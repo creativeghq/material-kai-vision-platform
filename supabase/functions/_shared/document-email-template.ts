@@ -13,11 +13,11 @@ export type DocumentEmailKind = 'invoice' | 'quote';
 export const DOCUMENT_EMAIL_VARIABLES: Record<DocumentEmailKind, readonly string[]> = {
   invoice: [
     'invoice_number', 'customer_name', 'sender_name', 'total', 'currency',
-    'due_date', 'pay_url', 'rf_code', 'fiscal_mark', 'fiscal_qr_url',
+    'due_date', 'pay_url', 'rf_code', 'fiscal_mark', 'fiscal_qr_url', 'account_url',
   ],
   quote: [
     'quote_title', 'quote_number', 'customer_name', 'sender_name', 'total',
-    'currency', 'expires_at', 'view_url', 'message',
+    'currency', 'expires_at', 'view_url', 'message', 'account_url',
   ],
 } as const;
 

@@ -1,7 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 // trade-portal — a trade customer seeing their own account (#441).
 //
-// The TOKEN is the identity. Everything read or written here is scoped by what it resolves to, and
+// The TOKEN is the identity, or (#614) a signed-in login on the account. Everything read or written here is scoped by what it resolves to, and
 // a company id in the request body is never trusted (security invariant 1). Nothing mutating is
 // exposed to `anon` in the database; the writes happen here, under the service role, after this
 // function has resolved the token itself.
@@ -39,8 +39,14 @@ function json(payload: unknown, status = 200): Response {
 
 interface Body {
   action?: 'resolve' | 'statement' | 'stock' | 'place_order' | 'mint_link' | 'decide'
-    | 'history' | 'approvals';
+    | 'history' | 'approvals' | 'users' | 'add_user' | 'set_user';
   token?: string;
+  account_id?: string;
+  email?: string;
+  display_name?: string;
+  role?: 'admin' | 'buyer' | 'viewer';
+  spend_limit_per_order?: number | null;
+  is_active?: boolean;
   product_id?: string;
   lines?: OrderLine[];
   notes?: string;
@@ -88,30 +94,94 @@ Deno.serve(withApiLogging('trade-portal', async (req: Request) => {
     return json({ ok: true, token, expires_at: expiresAt });
   }
 
-  // ── The customer's side. Everything below is scoped by the token. ──
+  // ── The customer's side: a personal LINK, or a signed-in login on the account (#614). Either way
+  // `who` is resolved server-side and everything below is scoped by it. ──
   const token = String(body.token ?? '').trim();
-  if (!token) throw new HttpError(400, 'token is required');
-
-  const { data: resolved } = await service.rpc('trade_portal_resolve', { p_token: token });
+  const accountId = String(body.account_id ?? '').trim();
+  let resolved: unknown = null;
+  if (token) {
+    ({ data: resolved } = await service.rpc('trade_portal_resolve', { p_token: token }));
+  } else if (accountId) {
+    const auth = await authenticate(req, { requireUser: true });
+    if (!auth.success || !auth.userId) throw new HttpError(401, auth.error || 'Unauthorized');
+    const asUser = auth.supabaseAsUser ?? createClient(SUPABASE_URL, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    ({ data: resolved } = await asUser.rpc('trade_portal_resolve_me', { p_account_id: accountId }));
+  } else {
+    throw new HttpError(400, 'token or account_id is required');
+  }
   const who = (resolved ?? {}) as any;
   if (!who?.ok) return json({ ok: false, reason: who?.reason ?? 'This link is not valid.' }, 200);
 
   if (body.action === 'resolve') {
-    await service.from('trade_portal_links')
-      .update({ last_used_at: new Date().toISOString() }).eq('token', token);
+    if (token) {
+      await service.from('trade_portal_links')
+        .update({ last_used_at: new Date().toISOString() }).eq('token', token);
+    }
     return json(who);
   }
 
   if (body.action === 'statement') {
-    const { data } = await service.rpc('trade_portal_statement', { p_token: token });
+    const { data } = await service.rpc('trade_portal_statement_for', { p_portal_user_id: who.portal_user_id });
     return json(data);
+  }
+
+  if (body.action === 'users' || body.action === 'add_user' || body.action === 'set_user') {
+    // Colleagues are the customer's own administrator's to manage — not ours, and not a buyer's.
+    if (who.role !== 'admin') throw new HttpError(403, 'Only your account administrator can manage colleagues.');
+
+    if (body.action === 'add_user') {
+      const email = String(body.email ?? '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'A valid email is required.');
+      const { error } = await service.from('trade_portal_users').insert({
+        account_id: who.account_id,
+        email,
+        display_name: body.display_name ? String(body.display_name).slice(0, 120) : null,
+        role: body.role === 'admin' || body.role === 'viewer' ? body.role : 'buyer',
+        spend_limit_per_order: body.spend_limit_per_order == null ? null : Math.max(0, Number(body.spend_limit_per_order)),
+        is_active: true,
+      });
+      if (error) {
+        if (error.code === '23505') throw new HttpError(409, 'That person already has access to this account.');
+        throw new HttpError(500, error.message);
+      }
+    }
+
+    if (body.action === 'set_user') {
+      const target = String(body.portal_user_id ?? '').trim();
+      if (!target) throw new HttpError(400, 'portal_user_id is required');
+      if (target === who.portal_user_id && (body.is_active === false || (body.role && body.role !== 'admin'))) {
+        throw new HttpError(400, 'You cannot remove your own administrator access. Ask another administrator.');
+      }
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (body.role === 'admin' || body.role === 'buyer' || body.role === 'viewer') patch.role = body.role;
+      if ('spend_limit_per_order' in body) {
+        const cap = body.spend_limit_per_order;
+        patch.spend_limit_per_order = cap == null || !Number.isFinite(Number(cap)) ? null : Math.max(0, Number(cap));
+      }
+      if (typeof body.is_active === 'boolean') patch.is_active = body.is_active;
+      const { data: updated, error } = await service.from('trade_portal_users')
+        .update(patch).eq('id', target).eq('account_id', who.account_id).select('id');
+      if (error) throw new HttpError(500, error.message);
+      if (!updated || updated.length === 0) throw new HttpError(404, 'not found');
+    }
+
+    const { data: rows, error: listErr } = await service
+      .from('trade_portal_users')
+      .select('id, email, display_name, role, spend_limit_per_order, is_active')
+      .eq('account_id', who.account_id)
+      .order('email');
+    if (listErr) throw new HttpError(500, listErr.message);
+    return json({ ok: true, rows: rows ?? [] });
   }
 
   if (body.action === 'stock') {
     const productId = String(body.product_id ?? '').trim();
     if (!productId) throw new HttpError(400, 'product_id is required');
-    const { data } = await service.rpc('trade_portal_stock', {
-      p_token: token, p_product: productId,
+    const { data } = await service.rpc('trade_portal_stock_for', {
+      p_portal_user_id: who.portal_user_id, p_product: productId,
     });
     return json(data);
   }
@@ -208,8 +278,8 @@ Deno.serve(withApiLogging('trade-portal', async (req: Request) => {
     }
     const amount = priced.reduce((s, l) => s + l.qty * (l.unit ?? 0), 0);
 
-    const { data: gate } = await service.rpc('trade_portal_spend_gate', {
-      p_token: token, p_amount: amount,
+    const { data: gate } = await service.rpc('trade_portal_spend_gate_for', {
+      p_portal_user_id: who.portal_user_id, p_amount: amount,
     });
     const g = (gate ?? {}) as any;
     // An order carrying a line nobody can price is not inside anyone's authority.
@@ -220,7 +290,7 @@ Deno.serve(withApiLogging('trade-portal', async (req: Request) => {
     const { data: order, error: orderErr } = await service.from('orders').insert({
       workspace_id: who.workspace_id,
       customer_company_id: who.company_id,
-      order_type: 'sale',
+      order_type: 'sales',
       status: 'draft',
       currency: 'EUR',
       notes: [body.notes, `Placed through the trade portal by ${who.email}`]

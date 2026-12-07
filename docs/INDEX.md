@@ -521,6 +521,7 @@ Complete documentation for Material Kai Vision Platform.
 - Quote acceptance workflow
 - Admin management interface
 
+**[customer-account.md](customer-account.md)** - A customer's own account: email-code login, documents per supplier, trade logins (#614)
 **[finance-system.md](finance-system.md)** - Greek e-invoicing & AR/AP ✨ NEW (2026-06)
 - Multi-tenant AADE/myDATA transmission via the Novus connector
 - Invoices, credit notes (5.1/5.2), delivery notes (9.3), retail receipts (11.1)

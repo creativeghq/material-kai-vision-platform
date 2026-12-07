@@ -171,6 +171,7 @@ const SharedWithMePage = lazy(() => import('./pages/SharedWithMePage'));
 const PublicStorefrontPage = lazy(() => import('./pages/PublicStorefrontPage'));
 const PublicRecallPage = lazy(() => import('./pages/PublicRecallPage'));
 const TradePortalPage = lazy(() => import('./pages/TradePortalPage'));
+const CustomerAccountPage = lazy(() => import('./pages/CustomerAccountPage'));
 const ModulesPage = lazy(() => import('./pages/Admin/ModulesPage'));
 const ModuleSettingsPage = lazy(() => import('./components/Admin/Secrets/ModuleSettingsPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/legal/PrivacyPolicyPage'));
@@ -1161,6 +1162,8 @@ const App = () => (
                 {/* #441 -- a trade customer seeing their own account. The link is the identity:
                     personal, expiring, and no account for them to create and forget. */}
                 <Route path="/trade/:token" element={<PageErrorBoundary name="Trade Portal"><TradePortalPage /></PageErrorBoundary>} />
+                {/* #614 -- a customer signs in to their own account (email code, or a business login). */}
+                <Route path="/account" element={<PageErrorBoundary name="Customer Account"><CustomerAccountPage /></PageErrorBoundary>} />
 
                 {/* Admin: Modules registry */}
                 <Route

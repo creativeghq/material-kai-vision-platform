@@ -1,7 +1,6 @@
 // deno-lint-ignore-file no-explicit-any
-// Customer self-service document list. A buyer who has an app account (their auth
-// user_id is linked to one or more crm_contacts) can see THEIR OWN issued invoices /
-// retail receipts and payment receipts, with fresh signed PDF download links.
+// Customer self-service account (#614). A signed-in buyer sees THEIR OWN quotes, orders,
+// invoices, receipts, credit and delivery notes per supplier, with fresh signed PDF links.
 // Why an edge function (not direct table reads): the invoices RLS is
 // `is_workspace_member(workspace_id)` — a customer is NOT a workspace member, so they
 // can't read the table directly. The overview lists come from `my_customer_*` RPCs that
@@ -16,6 +15,8 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 
 
+const APP_URL = (Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/$/, '');
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isReceiptDoc = (dt: string | null) => String(dt ?? '').startsWith('11');
 
 // ── Paging ──────────────────────────────────────────────────────────────────
@@ -75,31 +76,21 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
     orders: clampInt(body?.orders_offset ?? qp.get('orders_offset'), 0, MAX_OFFSET, 0),
     invoices: clampInt(body?.invoices_offset ?? qp.get('invoices_offset'), 0, MAX_OFFSET, 0),
     receipts: clampInt(body?.receipts_offset ?? qp.get('receipts_offset'), 0, MAX_OFFSET, 0),
+    quotes: clampInt(body?.quotes_offset ?? qp.get('quotes_offset'), 0, MAX_OFFSET, 0),
+    credit_notes: clampInt(body?.credit_notes_offset ?? qp.get('credit_notes_offset'), 0, MAX_OFFSET, 0),
+    delivery_notes: clampInt(body?.delivery_notes_offset ?? qp.get('delivery_notes_offset'), 0, MAX_OFFSET, 0),
   };
+  // A FILTER inside the caller's own scope, never a grant: every RPC below scopes itself from auth.uid().
+  const rawWs = body?.workspace_id ?? qp.get('workspace_id');
+  const workspaceFilter = typeof rawWs === 'string' && UUID_RE.test(rawWs) ? rawWs : null;
 
-  // 1. The caller's own CRM contacts (the only documents they may see).
-  const { data: contacts } = await supabase
-    .from('crm_contacts')
-    .select('id')
-    .eq('user_id', auth.userId);
-  const contactIds = (contacts ?? []).map((c: any) => c.id);
-  // A caller with no linked CRM contacts owns nothing. For the READ overview that's an
-  // empty (linked:false) payload — but the action-gated handlers below (order_detail,
-  // reorder) MUST still reach their own 404 ownership gate. Short-circuiting here with a
-  // 200 let an unrelated user probe / reorder someone else's order (BOLA). Only the
-  // overview may take the early exit.
-  if (contactIds.length === 0 && action !== 'order_detail' && action !== 'reorder') {
-    return json({ ok: true, invoices: [], receipts: [], linked: false });
-  }
-
-  // 1b. The businesses those contacts belong to (crm_company_contacts). Same link that
-  // drives the billing rollup — so a person attached to a business also SEES that
-  // business's documents (they're its representative), not only their personal ones.
-  const { data: links } = await supabase
-    .from('crm_company_contacts')
-    .select('company_id')
-    .in('contact_id', contactIds);
-  const companyIds = [...new Set((links ?? []).map((l: any) => l.company_id).filter(Boolean))];
+  // The caller's parties: contacts linked to them or carrying their CONFIRMED login email, those
+  // contacts' companies, companies under that email, and (for a business on the platform) companies
+  // matching its AADE-proven ΑΦΜ. Derived in SQL by my_customer_scope, never from the body.
+  const { data: scopeRows } = await asUser.rpc('my_customer_scope');
+  const scope = ((Array.isArray(scopeRows) ? scopeRows[0] : scopeRows) ?? {}) as any;
+  const contactIds: string[] = scope.contact_ids ?? [];
+  const companyIds: string[] = scope.company_ids ?? [];
 
   // ── action: order_detail — line items for a single order the caller owns ──
   if (action === 'order_detail') {
@@ -248,6 +239,19 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
     });
   }
 
+  const { error: claimErr } = await asUser.rpc('claim_my_trade_access');
+  if (claimErr) console.warn('[finance-customer-documents] trade access not claimed:', claimErr.message);
+  const { data: accountRows } = await asUser.rpc('my_customer_accounts');
+  const accounts = ((accountRows ?? []) as any[]).map((a: any) => ({
+    workspace_id: a.workspace_id,
+    supplier_name: a.supplier_name ?? 'Supplier',
+    trade_account_id: a.trade_account_id ?? null,
+    trade_role: a.trade_role ?? null,
+  }));
+  if (accounts.length === 0) {
+    return json({ ok: true, linked: false, accounts: [], summary: [], orders: [], invoices: [], receipts: [], quotes: [], credit_notes: [], delivery_notes: [] });
+  }
+
   const sign = async (path: string | null): Promise<string | null> => {
     if (!path) return null;
     const { data } = await supabase.storage.from('pdf-documents').createSignedUrl(path, 60 * 60 * 24 * 7);
@@ -260,6 +264,7 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
   const { data: invRows } = await asUser.rpc('my_customer_invoices', {
     p_limit: pageSize,
     p_offset: offsets.invoices,
+    p_workspace_id: workspaceFilter,
   });
 
   const invoices = await Promise.all(((invRows ?? []) as any[]).map(async (r: any) => ({
@@ -274,12 +279,15 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
     issued_at: r.issued_at,
     due_at: r.due_at,
     pdf_url: await sign(r.pdf_storage_path),
+    pay_url: r.pay_token ? `${APP_URL}/pay/${r.pay_token}` : null,
+    workspace_id: r.workspace_id,
   })));
 
   // 3. Payment receipts (απόδειξη είσπραξης) for money the caller (or their business) paid.
   const { data: payRows } = await asUser.rpc('my_customer_payments', {
     p_limit: pageSize,
     p_offset: offsets.receipts,
+    p_workspace_id: workspaceFilter,
   });
 
   const receipts = await Promise.all(((payRows ?? []) as any[]).map(async (r: any) => ({
@@ -290,12 +298,14 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
     method: r.method,
     paid_at: r.paid_at,
     pdf_url: await sign(r.pdf_storage_path),
+    workspace_id: r.workspace_id,
   })));
 
   // 4. Sales orders placed by the caller (or their business) — status + payment state.
   const { data: orderRows } = await asUser.rpc('my_customer_orders', {
     p_limit: pageSize,
     p_offset: offsets.orders,
+    p_workspace_id: workspaceFilter,
   });
   const orders = ((orderRows ?? []) as any[]).map((o: any) => ({
     id: o.id,
@@ -305,13 +315,15 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
     total: Number(o.total ?? 0),
     currency: o.currency ?? 'EUR',
     created_at: o.created_at,
+    workspace_id: o.workspace_id,
   }));
 
   // 5. Account summary — billed / paid / outstanding per currency. Aggregated in SQL over the
   //    WHOLE account (all pages), so "total spent" doesn't change when the customer turns a page.
   //    `paid = billed − outstanding`, so a payment receipt is never double-counted against its invoice.
-  const { data: summaryRows } = await asUser.rpc('my_customer_account_summary');
+  const { data: summaryRows } = await asUser.rpc('my_customer_account_summary', { p_workspace_id: workspaceFilter });
   const summary = ((summaryRows ?? []) as any[]).map((c: any) => ({
+    workspace_id: c.workspace_id,
     currency: c.currency ?? 'EUR',
     billed: Math.round(Number(c.billed ?? 0) * 100) / 100,
     paid: Math.round(Number(c.paid ?? 0) * 100) / 100,
@@ -320,13 +332,60 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
     order_count: Number(c.order_count ?? 0),
   }));
 
+  const listArgs = (offset: number) => ({ p_limit: pageSize, p_offset: offset, p_workspace_id: workspaceFilter });
+  const [{ data: quoteRows }, { data: cnRows }, { data: dnRows }] = await Promise.all([
+    asUser.rpc('my_customer_quotes', listArgs(offsets.quotes)),
+    asUser.rpc('my_customer_credit_notes', listArgs(offsets.credit_notes)),
+    asUser.rpc('my_customer_delivery_notes', listArgs(offsets.delivery_notes)),
+  ]);
+  const quotes = await Promise.all(((quoteRows ?? []) as any[]).map(async (q: any) => ({
+    id: q.id,
+    workspace_id: q.workspace_id,
+    number: q.quote_number ?? '',
+    name: q.name ?? null,
+    status: q.status,
+    revision_number: q.revision_number ?? null,
+    total: q.grand_total == null ? null : Number(q.grand_total),
+    currency: q.currency ?? 'EUR',
+    created_at: q.created_at,
+    expires_at: q.expires_at,
+    accepted_at: q.accepted_at,
+    view_url: q.share_token ? `${APP_URL}/q/${q.share_token}` : null,
+    pdf_url: await sign(q.pdf_storage_path),
+  })));
+  const creditNotes = await Promise.all(((cnRows ?? []) as any[]).map(async (c: any) => ({
+    id: c.id,
+    workspace_id: c.workspace_id,
+    number: c.credit_note_number ?? '',
+    invoice_number: c.invoice_number ?? null,
+    total: Number(c.total ?? 0),
+    currency: c.currency ?? 'EUR',
+    issued_at: c.issued_at,
+    view_url: c.share_token ? `${APP_URL}/d/${c.share_token}` : null,
+    pdf_url: await sign(c.pdf_storage_path),
+  })));
+  const deliveryNotes = await Promise.all(((dnRows ?? []) as any[]).map(async (d: any) => ({
+    id: d.id,
+    workspace_id: d.workspace_id,
+    number: d.delivery_note_number ?? '',
+    issued_at: d.issued_at,
+    transport_date: d.transport_date,
+    status: d.status,
+    view_url: d.share_token ? `${APP_URL}/d/${d.share_token}` : null,
+    pdf_url: await sign(d.pdf_storage_path),
+  })));
+
   return json({
-    ok: true, linked: true, summary, orders, invoices, receipts,
+    ok: true, linked: true, accounts, summary, orders, invoices, receipts,
+    quotes, credit_notes: creditNotes, delivery_notes: deliveryNotes,
     paging: {
       limit: pageSize,
       orders: { offset: offsets.orders, total: totalOf(orderRows as any[]) },
       invoices: { offset: offsets.invoices, total: totalOf(invRows as any[]) },
       receipts: { offset: offsets.receipts, total: totalOf(payRows as any[]) },
+      quotes: { offset: offsets.quotes, total: totalOf(quoteRows as any[]) },
+      credit_notes: { offset: offsets.credit_notes, total: totalOf(cnRows as any[]) },
+      delivery_notes: { offset: offsets.delivery_notes, total: totalOf(dnRows as any[]) },
     },
   });
 }));

@@ -5,6 +5,7 @@ import { authenticate } from '../_shared/auth.ts';
 import { escapeHtml } from '../_shared/html.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
+import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
 import { downloadQuoteDocument, resolveQuoteDocuments, type ResolvedQuoteDoc } from '../_shared/quote-documents.ts';
 import { bytesToBase64 } from '../_shared/mail-mime.ts';
 
@@ -123,6 +124,7 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
     }
   }
   const viewUrl = `${PUBLIC_APP_URL}/q/${token}`;
+  const accountUrl = customerAccountUrl(recipient, quote.workspace_id);
 
   // The quote's documents (workspace defaults such as the supply agreement + this quote's own) travel
   // with it. One that cannot be prepared stops the send: a quote must not go out without its terms.
@@ -159,6 +161,7 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
     message: body.message?.trim() || '',
     recipientName,
     viewUrl,
+    accountUrl,
     attached: docs.filter((d) => !linkedOnly.includes(d.title)).map((d) => d.title),
     linkedOnly,
   });
@@ -181,6 +184,7 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
         currency: quote.currency || 'EUR',
         expires_at: quote.expires_at,
         view_url: viewUrl,
+        account_url: accountUrl,
         message: body.message?.trim() || '',
       })
     : undefined;
@@ -243,6 +247,7 @@ function buildHtml(p: {
   message: string;
   recipientName: string | null;
   viewUrl: string;
+  accountUrl: string;
   attached: string[];
   linkedOnly: string[];
 }): string {
@@ -265,6 +270,7 @@ function buildHtml(p: {
     ${p.linkedOnly.length ? `<p style="margin:4px 0 14px;font-size:13px;color:#374151;">Available on the quote page: ${p.linkedOnly.map(esc).join(', ')}</p>` : ''}
     <a href="${p.viewUrl}" style="display:inline-block;background:#7a2e52;color:#fff;text-decoration:none;padding:12px 22px;border-radius:9999px;font-weight:600;font-size:14px;">View your quote</a>
     <p style="margin-top:20px;font-size:12px;color:#9ca3af;">Or open this link: <a href="${p.viewUrl}" style="color:#7a2e52;">${p.viewUrl}</a></p>
+    ${customerAccountLinkHtml(p.accountUrl)}
   </div>`;
 }
 

@@ -13683,10 +13683,44 @@
     }
   },
   {
+    "name": "customer-account-login",
+    "tag": "Finance",
+    "summary": "Email a one-time sign-in code for a customer's account",
+    "description": "Public. Mints a GoTrue sign-in code (admin generateLink) for the address and emails it, with a sign-in link, from the platform sender. The code is verified by GoTrue on the client (verifyOtp). Rate-limited per email (5/hour) and per IP (20/hour), keyed by hashes. The reply never says whether the address already had an account; a new address gets a guest workspace.",
+    "security": [
+      "public"
+    ],
+    "docs": null,
+    "methods": [
+      "POST"
+    ],
+    "actions": [
+      {
+        "action": "send",
+        "description": "Send a sign-in code.",
+        "params": [
+          {
+            "name": "email",
+            "type": "string",
+            "required": true,
+            "desc": "Address to sign in"
+          },
+          {
+            "name": "workspace_id",
+            "type": "string",
+            "required": false,
+            "desc": "Supplier the email came from, for its name in the message"
+          }
+        ],
+        "response": "{ ok }"
+      }
+    ]
+  },
+  {
     "name": "finance-customer-documents",
     "tag": "Finance",
-    "summary": "Customer self-service view of their own invoices, receipts and orders",
-    "description": "Any authenticated user (customer-facing, not admin-gated). Resolves the caller's linked crm_contacts (and their businesses via crm_company_contacts), then returns strictly the documents whose counterparty is one of those — issued invoices/retail receipts, payment receipts, and sales orders — with fresh 7-day signed PDF URLs. Runs under service role because customers are not workspace members.",
+    "summary": "A customer's own account: quotes, orders, invoices, receipts, credit and delivery notes, per supplier",
+    "description": "Any authenticated user (customer-facing, not admin-gated). Scope comes from my_customer_scope: CRM contacts linked to the caller or carrying their CONFIRMED login email, those contacts' companies, companies under that email, and companies matching the AADE-proven ΑΦΜ of a workspace the caller owns. Returns strictly the documents addressed to those parties, per supplier workspace, with fresh 7-day signed PDF URLs; drafts are never shown. Signing in also creates the caller's trade-portal login on any enabled trade account of a company in scope (the first one becomes its administrator).",
     "security": [
       "supabaseJwt",
       "apiKeyPartner"
@@ -13699,9 +13733,9 @@
     "actions": [
       {
         "action": "overview",
-        "description": "Default: account summary per currency plus the caller's orders, invoices/receipts, and payment receipts.",
+        "description": "Default: suppliers the caller has an account with, the account summary per supplier and currency, and the caller's quotes, orders, invoices/receipts, payment receipts, credit notes and delivery notes. Optional workspace_id narrows to one supplier (a filter inside the caller's scope, never a grant).",
         "params": [],
-        "response": "{ ok, linked, summary, orders, invoices, receipts }"
+        "response": "{ ok, linked, accounts, summary, quotes, orders, invoices, receipts, credit_notes, delivery_notes, paging }"
       },
       {
         "action": "order_detail",
@@ -19279,7 +19313,7 @@
     "name": "trade-portal",
     "tag": "CRM",
     "summary": "A trade customer seeing their own account: statement, stock bands, reorder and a delegated admin",
-    "description": "THE TOKEN IS THE IDENTITY. Every read and write is scoped by what the link resolves to, and a company id in the request body is never trusted. The access pattern is a link unique to the recipient with no account for them to create and forget — which is what pastes into a WhatsApp thread.\n\nThe piece bespoke portals miss is DELEGATED ADMINISTRATION: `admin` on a portal account is the customer's own person, and only they decide a colleague's over-cap order. Over a cap is a REQUEST, not a refusal — the draft order is created either way, so nobody loses a basket to a limit their own office set, and the cap AS IT WAS is recorded so raising it later cannot rewrite why the request existed.\n\nThe statement reads `get_customer_open_balance` and nothing here re-totals it. Stock is shown as BANDS PER POOL unless the account's policy says otherwise: “40 m² available” is a lie if it is three tones. An invalid link gets one refusal shape, because a distinguishable refusal tells a guesser they are close.",
+    "description": "THE TOKEN IS THE IDENTITY, or (#614) a signed-in login: send account_id with a user JWT and the identity is resolved from the caller's confirmed email by trade_portal_resolve_me. Every read and write is scoped by what the link resolves to, and a company id in the request body is never trusted. The access pattern is a link unique to the recipient with no account for them to create and forget — which is what pastes into a WhatsApp thread.\n\nThe piece bespoke portals miss is DELEGATED ADMINISTRATION: `admin` on a portal account is the customer's own person, and only they decide a colleague's over-cap order. Over a cap is a REQUEST, not a refusal — the draft order is created either way, so nobody loses a basket to a limit their own office set, and the cap AS IT WAS is recorded so raising it later cannot rewrite why the request existed.\n\nThe statement reads `get_customer_open_balance` and nothing here re-totals it. Stock is shown as BANDS PER POOL unless the account's policy says otherwise: “40 m² available” is a lie if it is three tones. An invalid link gets one refusal shape, because a distinguishable refusal tells a guesser they are close.",
     "security": [
       "public",
       "supabaseJwt",
@@ -19419,6 +19453,108 @@
             "type": "string (uuid)",
             "required": true,
             "desc": "Checked against the caller's workspace through the account; a mismatch 404s"
+          }
+        ]
+      },
+      {
+        "name": "users",
+        "summary": "The customer's OWN administrator lists their colleagues on the account",
+        "params": [
+          {
+            "name": "token",
+            "type": "string",
+            "required": false,
+            "desc": "Personal link token; or send account_id with a signed-in user's JWT"
+          },
+          {
+            "name": "account_id",
+            "type": "string (uuid)",
+            "required": false,
+            "desc": "Trade account, for a signed-in login (#614)"
+          }
+        ]
+      },
+      {
+        "name": "add_user",
+        "summary": "The customer's administrator adds a colleague by email, with a role and a per-order cap",
+        "params": [
+          {
+            "name": "token",
+            "type": "string",
+            "required": false,
+            "desc": "Personal link token; or send account_id with a signed-in user's JWT"
+          },
+          {
+            "name": "account_id",
+            "type": "string (uuid)",
+            "required": false,
+            "desc": "Trade account, for a signed-in login (#614)"
+          },
+          {
+            "name": "email",
+            "type": "string",
+            "required": true,
+            "desc": "Colleague's email"
+          },
+          {
+            "name": "display_name",
+            "type": "string",
+            "required": false,
+            "desc": "Name to show"
+          },
+          {
+            "name": "role",
+            "type": "string",
+            "required": false,
+            "desc": "admin | buyer | viewer (default buyer)"
+          },
+          {
+            "name": "spend_limit_per_order",
+            "type": "number",
+            "required": false,
+            "desc": "Cap per order; null is no cap"
+          }
+        ]
+      },
+      {
+        "name": "set_user",
+        "summary": "The customer's administrator changes a colleague's role, cap or access; cannot remove their own admin access",
+        "params": [
+          {
+            "name": "token",
+            "type": "string",
+            "required": false,
+            "desc": "Personal link token; or send account_id with a signed-in user's JWT"
+          },
+          {
+            "name": "account_id",
+            "type": "string (uuid)",
+            "required": false,
+            "desc": "Trade account, for a signed-in login (#614)"
+          },
+          {
+            "name": "portal_user_id",
+            "type": "string (uuid)",
+            "required": true,
+            "desc": "Colleague on this account"
+          },
+          {
+            "name": "role",
+            "type": "string",
+            "required": false,
+            "desc": "admin | buyer | viewer"
+          },
+          {
+            "name": "spend_limit_per_order",
+            "type": "number",
+            "required": false,
+            "desc": "Cap per order; null is no cap"
+          },
+          {
+            "name": "is_active",
+            "type": "boolean",
+            "required": false,
+            "desc": "Grant or remove access"
           }
         ]
       }

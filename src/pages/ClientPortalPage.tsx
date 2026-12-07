@@ -9,17 +9,19 @@ import { getErrorMessage } from '@/core/errors/utils';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { workspaceManagementService } from '@/services/workspaceManagementService';
 import { ownerPropertiesService } from '@/services/ownerPropertiesService';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 /**
- * Client Portal — a customer's own account: spend, orders, invoices, receipts, balance. The body
- * is the same one Profile → "My Account" mounts, ownership-scoped via finance-customer-documents.
+ * Client Portal — a customer's own account: quotes, orders, documents, balance, per supplier (#614).
+ * The body is the same one Profile → "My Account" mounts, ownership-scoped via finance-customer-documents.
  */
 const ClientPortalPage: React.FC = () => {
   const { activeWorkspace, activeWorkspaceId, refresh } = useWorkspace();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [propertyCount, setPropertyCount] = useState(0);
+  const [params] = useSearchParams();
+  const ws = params.get('ws');
 
   useEffect(() => {
     ownerPropertiesService.list()
@@ -44,7 +46,7 @@ const ClientPortalPage: React.FC = () => {
       <PageHeader
         icon={LayoutDashboard}
         title="Client Portal"
-        subtitle="Your orders, invoices, receipts and account balance"
+        subtitle="Your quotes, orders, invoices, receipts and account balance"
       />
       <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-4">
         {activeWorkspace?.kind === 'guest' && (
@@ -80,7 +82,7 @@ const ClientPortalPage: React.FC = () => {
             </CardContent>
           </Card>
         )}
-        <MyDocumentsTab />
+        <MyDocumentsTab initialWorkspaceId={ws && /^[0-9a-f-]{36}$/i.test(ws) ? ws : null} />
       </div>
     </div>
   );

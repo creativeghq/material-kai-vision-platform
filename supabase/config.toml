@@ -366,3 +366,7 @@ verify_jwt = false
 # Signed per server (HMAC of timestamp.body), checked before the body is parsed (#590).
 [functions.server-maintenance-report]
 verify_jwt = false
+
+# Public: delivers a GoTrue sign-in code; rate-limited per email and IP (#614).
+[functions.customer-account-login]
+verify_jwt = false
