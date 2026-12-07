@@ -173,6 +173,10 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
     capability: ['marketing.seo'],
     tool_ids: ['manage_social'],
   },
+  'social-research': {
+    capability: ['marketing.seo'],
+    tool_ids: ['find_viral_posts', 'decode_social_post', 'track_social_creator', 'social_ab_test'],
+  },
   'field-registry': {
     adminOnly: true,
     capability: ['workspace.manage'],

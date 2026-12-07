@@ -1806,6 +1806,335 @@
     ]
   },
   {
+    "name": "social-research",
+    "tag": "Social",
+    "summary": "Public TikTok / Instagram research on the workspace's own ScrapeCreators key, and A/B tests on its own posts (Social Research module)",
+    "description": "Issue #555. Requires the `social-media` and `social-research` modules and `marketing.seo` on the workspace. Every provider call uses the workspace's own ScrapeCreators key (Profile → Keys, stored in Vault); there is no platform key, so a workspace without one gets 409 code=key_not_configured. Searches and creator reads cost ScrapeCreators credits only. `decode` and `comments` also debit platform credits before the model call and refund on failure. A provider failure is returned as 502 status=collector_failed, never as an empty list. A/B readings are taken on demand at 1, 6, 24 and 48 hours after each variant is published.",
+    "security": [
+      "supabaseJwt"
+    ],
+    "docs": null,
+    "methods": [
+      "POST"
+    ],
+    "actions": [
+      {
+        "name": "search",
+        "summary": "Search public videos for a keyword and store those above the view and comment minimums.",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string",
+            "required": true,
+            "desc": "Workspace"
+          },
+          {
+            "name": "platform",
+            "type": "string",
+            "required": true,
+            "desc": "tiktok | instagram"
+          },
+          {
+            "name": "query",
+            "type": "string",
+            "required": true,
+            "desc": "Keyword; on TikTok a leading # searches a hashtag"
+          },
+          {
+            "name": "min_views",
+            "type": "number",
+            "required": false,
+            "desc": "Minimum views; platform default when omitted"
+          },
+          {
+            "name": "min_comments",
+            "type": "number",
+            "required": false,
+            "desc": "Minimum comments; platform default when omitted"
+          },
+          {
+            "name": "since_days",
+            "type": "number",
+            "required": false,
+            "desc": "Days back; platform default when omitted"
+          }
+        ],
+        "response": "{success: boolean, data: {status, found, kept, post_ids: string[], views_unknown, provider_credits_used, filters}}"
+      },
+      {
+        "name": "list_posts",
+        "summary": "Stored posts with their derived verdicts (engagement rate, viral, versus the creator's median).",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string",
+            "required": true,
+            "desc": "Workspace"
+          },
+          {
+            "name": "platform",
+            "type": "string",
+            "required": false,
+            "desc": "tiktok | instagram"
+          },
+          {
+            "name": "creator_id",
+            "type": "string",
+            "required": false,
+            "desc": "Only this tracked creator's posts"
+          },
+          {
+            "name": "saved",
+            "type": "boolean",
+            "required": false,
+            "desc": "Only saved posts"
+          },
+          {
+            "name": "search",
+            "type": "string",
+            "required": false,
+            "desc": "Text filter"
+          }
+        ],
+        "response": "{success: boolean, data: {thresholds, posts: object[]}}"
+      },
+      {
+        "name": "lookup",
+        "summary": "Read one public post by its link and store it.",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string",
+            "required": true,
+            "desc": "Workspace"
+          },
+          {
+            "name": "url",
+            "type": "string",
+            "required": true,
+            "desc": "Public TikTok or Instagram post link"
+          }
+        ],
+        "response": "{success: boolean, data: {status, post_id}}"
+      },
+      {
+        "name": "decode",
+        "summary": "Break a stored post into hook, tension, payoff, beats and a reusable template. Debits platform credits.",
+        "params": [
+          {
+            "name": "post_id",
+            "type": "string",
+            "required": true,
+            "desc": "Stored post id"
+          },
+          {
+            "name": "language",
+            "type": "string",
+            "required": false,
+            "desc": "Language of the analysis; English by default"
+          }
+        ],
+        "response": "{success: boolean, data: {status, post_id, url, transcript_method, decode}}"
+      },
+      {
+        "name": "comments",
+        "summary": "Tag a stored post's public comments and derive themes and content ideas. Debits platform credits.",
+        "params": [
+          {
+            "name": "post_id",
+            "type": "string",
+            "required": true,
+            "desc": "Stored post id"
+          },
+          {
+            "name": "language",
+            "type": "string",
+            "required": false,
+            "desc": "Language of the analysis; English by default"
+          }
+        ],
+        "response": "{success: boolean, data: {status: 'ok' | 'no_comments', post_id, analysis?}}"
+      },
+      {
+        "name": "save",
+        "summary": "Keep or release a stored post.",
+        "params": [
+          {
+            "name": "post_id",
+            "type": "string",
+            "required": true,
+            "desc": "Stored post id"
+          },
+          {
+            "name": "saved",
+            "type": "boolean",
+            "required": false,
+            "desc": "false to release; true by default"
+          }
+        ],
+        "response": "{success: boolean, data: {post_id, saved}}"
+      },
+      {
+        "name": "track_creator",
+        "summary": "Follow a public creator and read their profile and recent posts.",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string",
+            "required": true,
+            "desc": "Workspace"
+          },
+          {
+            "name": "platform",
+            "type": "string",
+            "required": true,
+            "desc": "tiktok | instagram"
+          },
+          {
+            "name": "handle",
+            "type": "string",
+            "required": true,
+            "desc": "Handle or profile link"
+          }
+        ],
+        "response": "{success: boolean, data: {status, creator_id, handle, followers, posts_read}}"
+      },
+      {
+        "name": "refresh_creator",
+        "summary": "Read a tracked creator again.",
+        "params": [
+          {
+            "name": "creator_id",
+            "type": "string",
+            "required": true,
+            "desc": "Tracked creator id"
+          }
+        ],
+        "response": "{success: boolean, data: {status, creator_id, handle, followers, posts_read}}"
+      },
+      {
+        "name": "list_creators",
+        "summary": "The creators the workspace tracks.",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string",
+            "required": true,
+            "desc": "Workspace"
+          }
+        ],
+        "response": "{success: boolean, data: {creators: object[]}}"
+      },
+      {
+        "name": "experiment_create",
+        "summary": "Pair two of the workspace's own social posts as variants A and B.",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string",
+            "required": true,
+            "desc": "Workspace"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "desc": "Test name"
+          },
+          {
+            "name": "post_a_id",
+            "type": "string",
+            "required": true,
+            "desc": "Variant A, a social post of the workspace"
+          },
+          {
+            "name": "post_b_id",
+            "type": "string",
+            "required": true,
+            "desc": "Variant B, a social post of the workspace"
+          },
+          {
+            "name": "winner_metric",
+            "type": "string",
+            "required": false,
+            "desc": "engagement_rate (default) | impressions | reach | likes | comments | shares | saves | clicks"
+          },
+          {
+            "name": "hypothesis",
+            "type": "string",
+            "required": false,
+            "desc": "What the test is meant to show"
+          }
+        ],
+        "response": "{success: boolean, data: {experiment_id}}"
+      },
+      {
+        "name": "experiment_read",
+        "summary": "Take the reading each variant is due and return the derived result.",
+        "params": [
+          {
+            "name": "experiment_id",
+            "type": "string",
+            "required": true,
+            "desc": "Test id"
+          }
+        ],
+        "response": "{success: boolean, data: {readings_taken: object[], experiment}}"
+      },
+      {
+        "name": "experiment_close",
+        "summary": "Close a test; no further readings are taken.",
+        "params": [
+          {
+            "name": "experiment_id",
+            "type": "string",
+            "required": true,
+            "desc": "Test id"
+          }
+        ],
+        "response": "{success: boolean, data: {experiment_id, status}}"
+      },
+      {
+        "name": "list_experiments",
+        "summary": "Every test with its variants, readings and derived result.",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string",
+            "required": true,
+            "desc": "Workspace"
+          }
+        ],
+        "response": "{success: boolean, data: {experiments: object[]}}"
+      },
+      {
+        "name": "credentials",
+        "summary": "Connect, replace or disconnect the workspace's own ScrapeCreators key (owner or admin). The key is verified against ScrapeCreators before it is stored in Vault.",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string",
+            "required": true,
+            "desc": "Workspace"
+          },
+          {
+            "name": "api_key",
+            "type": "string",
+            "required": false,
+            "desc": "ScrapeCreators API key"
+          },
+          {
+            "name": "disconnect",
+            "type": "boolean",
+            "required": false,
+            "desc": "Disable the key"
+          }
+        ],
+        "response": "{success: boolean, data: {connected: boolean, credits_remaining?: number}}"
+      }
+    ]
+  },
+  {
     "name": "finance-pay-invoice",
     "tag": "Finance",
     "summary": "Create a Stripe Checkout session or pay-link for an invoice",

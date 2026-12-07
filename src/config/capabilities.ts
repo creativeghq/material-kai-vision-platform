@@ -77,6 +77,7 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
   // the caption card had nowhere to hand off to, so a drafted post was written, charged for, and
   // then unreachable from the thing that made it.
   { id: 'social-post', label: 'Social Post', hub: 'marketing', openInLabel: 'Social Posts', pageRoute: '/profile?tab=social-accounts&section=analytics', agentId: 'social-media', agentTool: 'manage_social', toolkitId: 'social', recordTable: 'social_posts', moduleSlug: 'social-media' },
+  { id: 'social-research', label: 'Social Research', hub: 'marketing', openInLabel: 'Research', pageRoute: '/profile?tab=social-accounts&section=research', agentId: 'social-media', agentTool: 'find_viral_posts', toolkitId: 'social-research', quickStartLabel: 'Find Viral Posts', recordTable: 'social_research_posts', moduleSlug: 'social-research' },
   { id: 'email-campaign', label: 'Email Campaign', hub: 'marketing', pageRoute: '/marketing/email', agentId: 'kai', agentTool: 'manage_email_campaign', toolkitId: 'email-marketing', recordTable: 'campaigns', moduleSlug: 'email-marketing' },
   // openInLabel, like contract/warehouse: /automations is its own page, not the Marketing Hub
   // landing, so the hub-label fallback would put "Open in Marketing Hub" on a button that lands
@@ -179,6 +180,11 @@ export const RESULT_TYPE_CAPABILITY: Record<string, string> = {
   social_insights: 'social-post',
   social_post_analytics: 'social-post',
   social_best_time: 'social-post',
+  social_research_posts: 'social-research',
+  social_research_decode: 'social-research',
+  social_research_comments: 'social-research',
+  social_research_creators: 'social-research',
+  social_experiments: 'social-research',
   // The AI Assessment cards. Without these the report is a dead end in exactly the way `flows_list`
   // was: it names findings, ranks actions, and offers no way to reach the project any of it is
   // about. `project` is a DETAIL_ROUTE capability, so the handoff deep-links to /projects/:id
@@ -192,6 +198,7 @@ export const RESULT_TYPE_CAPABILITY: Record<string, string> = {
 /** Result types whose "add one of these" is a SETUP flow that only exists in the app UI. */
 export const RESULT_SETUP_DESTINATION: Record<string, { destination: string; label: string }> = {
   social_accounts: { destination: 'social-accounts', label: 'Connect an account' },
+  social_research_setup: { destination: 'workspace-keys', label: 'Connect your key' },
   // A WhatsApp sender is Meta Embedded Signup brokered by Zernio — same shape, same reason.
   messaging_channels_list: { destination: 'messaging-channels', label: 'Connect a channel' },
   // An embed key is minted on the Keys tab with its own domain allowlist — not by an agent, and
@@ -228,6 +235,10 @@ const UNCREATABLE_RESULT_TYPES = new Set([
   'social_insights',
   'social_post_analytics',
   'social_best_time',
+  'social_research_posts',
+  'social_research_decode',
+  'social_research_comments',
+  'social_experiments',
   'google_ads_report',        // figures read from Google
   'google_ads_audit',
   'google_ads_draft',

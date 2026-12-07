@@ -4672,6 +4672,122 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     }
   },
   {
+    "name": "social-research",
+    "tag": "Social",
+    "methods": [
+      "POST"
+    ],
+    "summary": "Public TikTok / Instagram research on the workspace's own ScrapeCreators key, and A/B tests on its own posts (Social Research module)",
+    "description": "Issue #555. Requires the `social-media` and `social-research` modules and `marketing.seo` on the workspace. Every provider call uses the workspace's own ScrapeCreators key (Profile → Keys, stored in Vault); there is no platform key, so a workspace without one gets 409 code=key_not_configured. Searches and creator reads cost ScrapeCreators credits only. `decode` and `comments` also debit platform c",
+    "fields": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "search",
+          "list_posts",
+          "lookup",
+          "decode",
+          "comments",
+          "save",
+          "track_creator",
+          "refresh_creator",
+          "list_creators",
+          "experiment_create",
+          "experiment_read",
+          "experiment_close",
+          "list_experiments",
+          "credentials"
+        ],
+        "required": true,
+        "description": "Which operation to run"
+      },
+      "workspace_id": {
+        "type": "string",
+        "description": "Workspace"
+      },
+      "platform": {
+        "type": "string",
+        "description": "tiktok | instagram"
+      },
+      "query": {
+        "type": "string",
+        "description": "Keyword; on TikTok a leading # searches a hashtag"
+      },
+      "min_views": {
+        "type": "number",
+        "description": "Minimum views; platform default when omitted"
+      },
+      "min_comments": {
+        "type": "number",
+        "description": "Minimum comments; platform default when omitted"
+      },
+      "since_days": {
+        "type": "number",
+        "description": "Days back; platform default when omitted"
+      },
+      "creator_id": {
+        "type": "string",
+        "description": "Only this tracked creator's posts"
+      },
+      "saved": {
+        "type": "boolean",
+        "description": "Only saved posts"
+      },
+      "search": {
+        "type": "string",
+        "description": "Text filter"
+      },
+      "url": {
+        "type": "string",
+        "description": "Public TikTok or Instagram post link"
+      },
+      "post_id": {
+        "type": "string",
+        "description": "Stored post id"
+      },
+      "language": {
+        "type": "string",
+        "description": "Language of the analysis; English by default"
+      },
+      "handle": {
+        "type": "string",
+        "description": "Handle or profile link"
+      },
+      "name": {
+        "type": "string",
+        "description": "Test name"
+      },
+      "post_a_id": {
+        "type": "string",
+        "description": "Variant A, a social post of the workspace"
+      },
+      "post_b_id": {
+        "type": "string",
+        "description": "Variant B, a social post of the workspace"
+      },
+      "winner_metric": {
+        "type": "string",
+        "description": "engagement_rate (default) | impressions | reach | likes | comments | shares | saves | clicks"
+      },
+      "hypothesis": {
+        "type": "string",
+        "description": "What the test is meant to show"
+      },
+      "experiment_id": {
+        "type": "string",
+        "description": "Test id"
+      },
+      "api_key": {
+        "type": "string",
+        "description": "ScrapeCreators API key"
+      },
+      "disconnect": {
+        "type": "boolean",
+        "description": "Disable the key"
+      }
+    }
+  },
+  {
     "name": "stock-api",
     "tag": "Stock",
     "methods": [

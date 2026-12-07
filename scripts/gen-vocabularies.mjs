@@ -29,6 +29,7 @@ export const VOCABULARIES = [
   ['src/modules/messaging/whatsappForms.ts', 'supabase/functions/_shared/whatsappForms.generated.ts'],
   ['src/services/seo/pageReviewVocabulary.ts', 'supabase/functions/_shared/seo/pageReviewVocabulary.generated.ts'],
   ['src/modules/travel/travelVocabulary.ts', 'supabase/functions/_shared/travel/travelVocabulary.generated.ts'],
+  ['src/modules/social-research/socialResearchVocabulary.ts', 'supabase/functions/_shared/social-research/vocabulary.generated.ts'],
   ['src/modules/google-ads/campaignSpec.ts', 'supabase/functions/_shared/google-ads/campaignSpec.generated.ts'],
   ['src/modules/google-ads/audit.ts', 'supabase/functions/_shared/google-ads/audit.generated.ts'],
   ['src/services/seo/collectorSchedules.ts', 'supabase/functions/_shared/seo/collectorSchedules.generated.ts'],

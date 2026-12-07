@@ -4086,6 +4086,477 @@
         }
       }
     },
+    "/social-research": {
+      "post": {
+        "tags": [
+          "Social"
+        ],
+        "summary": "Public TikTok / Instagram research on the workspace's own ScrapeCreators key, and A/B tests on its own posts (Social Research module)",
+        "operationId": "post_social_research",
+        "description": "Issue #555. Requires the `social-media` and `social-research` modules and `marketing.seo` on the workspace. Every provider call uses the workspace's own ScrapeCreators key (Profile → Keys, stored in Vault); there is no platform key, so a workspace without one gets 409 code=key_not_configured. Searches and creator reads cost ScrapeCreators credits only. `decode` and `comments` also debit platform credits before the model call and refund on failure. A provider failure is returned as 502 status=collector_failed, never as an empty list. A/B readings are taken on demand at 1, 6, 24 and 48 hours after each variant is published.\n\n**Actions** (`action` in the body):\n- `search` — Search public videos for a keyword and store those above the view and comment minimums. → `{success: boolean, data: {status, found, kept, post_ids: string[], views_unknown, provider_credits_used, filters}}`\n- `list_posts` — Stored posts with their derived verdicts (engagement rate, viral, versus the creator's median). → `{success: boolean, data: {thresholds, posts: object[]}}`\n- `lookup` — Read one public post by its link and store it. → `{success: boolean, data: {status, post_id}}`\n- `decode` — Break a stored post into hook, tension, payoff, beats and a reusable template. Debits platform credits. → `{success: boolean, data: {status, post_id, url, transcript_method, decode}}`\n- `comments` — Tag a stored post's public comments and derive themes and content ideas. Debits platform credits. → `{success: boolean, data: {status: 'ok' | 'no_comments', post_id, analysis?}}`\n- `save` — Keep or release a stored post. → `{success: boolean, data: {post_id, saved}}`\n- `track_creator` — Follow a public creator and read their profile and recent posts. → `{success: boolean, data: {status, creator_id, handle, followers, posts_read}}`\n- `refresh_creator` — Read a tracked creator again. → `{success: boolean, data: {status, creator_id, handle, followers, posts_read}}`\n- `list_creators` — The creators the workspace tracks. → `{success: boolean, data: {creators: object[]}}`\n- `experiment_create` — Pair two of the workspace's own social posts as variants A and B. → `{success: boolean, data: {experiment_id}}`\n- `experiment_read` — Take the reading each variant is due and return the derived result. → `{success: boolean, data: {readings_taken: object[], experiment}}`\n- `experiment_close` — Close a test; no further readings are taken. → `{success: boolean, data: {experiment_id, status}}`\n- `list_experiments` — Every test with its variants, readings and derived result. → `{success: boolean, data: {experiments: object[]}}`\n- `credentials` — Connect, replace or disconnect the workspace's own ScrapeCreators key (owner or admin). The key is verified against ScrapeCreators before it is stored in Vault. → `{success: boolean, data: {connected: boolean, credits_remaining?: number}}`",
+        "security": [
+          {
+            "supabaseJwt": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "workspace_id",
+                      "platform",
+                      "query"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "search"
+                        ],
+                        "description": "Search public videos for a keyword and store those above the view and comment minimums."
+                      },
+                      "workspace_id": {
+                        "type": "string",
+                        "description": "Workspace"
+                      },
+                      "platform": {
+                        "type": "string",
+                        "description": "tiktok | instagram"
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Keyword; on TikTok a leading # searches a hashtag"
+                      },
+                      "min_views": {
+                        "type": "number",
+                        "description": "Minimum views; platform default when omitted"
+                      },
+                      "min_comments": {
+                        "type": "number",
+                        "description": "Minimum comments; platform default when omitted"
+                      },
+                      "since_days": {
+                        "type": "number",
+                        "description": "Days back; platform default when omitted"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {status, found, kept, post_ids: string[], views_unknown, provider_credits_used, filters}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "workspace_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "list_posts"
+                        ],
+                        "description": "Stored posts with their derived verdicts (engagement rate, viral, versus the creator's median)."
+                      },
+                      "workspace_id": {
+                        "type": "string",
+                        "description": "Workspace"
+                      },
+                      "platform": {
+                        "type": "string",
+                        "description": "tiktok | instagram"
+                      },
+                      "creator_id": {
+                        "type": "string",
+                        "description": "Only this tracked creator's posts"
+                      },
+                      "saved": {
+                        "type": "boolean",
+                        "description": "Only saved posts"
+                      },
+                      "search": {
+                        "type": "string",
+                        "description": "Text filter"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {thresholds, posts: object[]}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "workspace_id",
+                      "url"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "lookup"
+                        ],
+                        "description": "Read one public post by its link and store it."
+                      },
+                      "workspace_id": {
+                        "type": "string",
+                        "description": "Workspace"
+                      },
+                      "url": {
+                        "type": "string",
+                        "description": "Public TikTok or Instagram post link"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {status, post_id}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "post_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "decode"
+                        ],
+                        "description": "Break a stored post into hook, tension, payoff, beats and a reusable template. Debits platform credits."
+                      },
+                      "post_id": {
+                        "type": "string",
+                        "description": "Stored post id"
+                      },
+                      "language": {
+                        "type": "string",
+                        "description": "Language of the analysis; English by default"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {status, post_id, url, transcript_method, decode}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "post_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "comments"
+                        ],
+                        "description": "Tag a stored post's public comments and derive themes and content ideas. Debits platform credits."
+                      },
+                      "post_id": {
+                        "type": "string",
+                        "description": "Stored post id"
+                      },
+                      "language": {
+                        "type": "string",
+                        "description": "Language of the analysis; English by default"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {status: 'ok' | 'no_comments', post_id, analysis?}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "post_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "save"
+                        ],
+                        "description": "Keep or release a stored post."
+                      },
+                      "post_id": {
+                        "type": "string",
+                        "description": "Stored post id"
+                      },
+                      "saved": {
+                        "type": "boolean",
+                        "description": "false to release; true by default"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {post_id, saved}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "workspace_id",
+                      "platform",
+                      "handle"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "track_creator"
+                        ],
+                        "description": "Follow a public creator and read their profile and recent posts."
+                      },
+                      "workspace_id": {
+                        "type": "string",
+                        "description": "Workspace"
+                      },
+                      "platform": {
+                        "type": "string",
+                        "description": "tiktok | instagram"
+                      },
+                      "handle": {
+                        "type": "string",
+                        "description": "Handle or profile link"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {status, creator_id, handle, followers, posts_read}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "creator_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "refresh_creator"
+                        ],
+                        "description": "Read a tracked creator again."
+                      },
+                      "creator_id": {
+                        "type": "string",
+                        "description": "Tracked creator id"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {status, creator_id, handle, followers, posts_read}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "workspace_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "list_creators"
+                        ],
+                        "description": "The creators the workspace tracks."
+                      },
+                      "workspace_id": {
+                        "type": "string",
+                        "description": "Workspace"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {creators: object[]}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "workspace_id",
+                      "name",
+                      "post_a_id",
+                      "post_b_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "experiment_create"
+                        ],
+                        "description": "Pair two of the workspace's own social posts as variants A and B."
+                      },
+                      "workspace_id": {
+                        "type": "string",
+                        "description": "Workspace"
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": "Test name"
+                      },
+                      "post_a_id": {
+                        "type": "string",
+                        "description": "Variant A, a social post of the workspace"
+                      },
+                      "post_b_id": {
+                        "type": "string",
+                        "description": "Variant B, a social post of the workspace"
+                      },
+                      "winner_metric": {
+                        "type": "string",
+                        "description": "engagement_rate (default) | impressions | reach | likes | comments | shares | saves | clicks"
+                      },
+                      "hypothesis": {
+                        "type": "string",
+                        "description": "What the test is meant to show"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {experiment_id}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "experiment_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "experiment_read"
+                        ],
+                        "description": "Take the reading each variant is due and return the derived result."
+                      },
+                      "experiment_id": {
+                        "type": "string",
+                        "description": "Test id"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {readings_taken: object[], experiment}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "experiment_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "experiment_close"
+                        ],
+                        "description": "Close a test; no further readings are taken."
+                      },
+                      "experiment_id": {
+                        "type": "string",
+                        "description": "Test id"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {experiment_id, status}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "workspace_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "list_experiments"
+                        ],
+                        "description": "Every test with its variants, readings and derived result."
+                      },
+                      "workspace_id": {
+                        "type": "string",
+                        "description": "Workspace"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {experiments: object[]}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "workspace_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "credentials"
+                        ],
+                        "description": "Connect, replace or disconnect the workspace's own ScrapeCreators key (owner or admin). The key is verified against ScrapeCreators before it is stored in Vault."
+                      },
+                      "workspace_id": {
+                        "type": "string",
+                        "description": "Workspace"
+                      },
+                      "api_key": {
+                        "type": "string",
+                        "description": "ScrapeCreators API key"
+                      },
+                      "disconnect": {
+                        "type": "boolean",
+                        "description": "Disable the key"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, data: {connected: boolean, credits_remaining?: number}}"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/finance-pay-invoice": {
       "post": {
         "tags": [

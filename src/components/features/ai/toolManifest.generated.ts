@@ -626,6 +626,18 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'decode_social_post',
+    file: 'supabase/functions/_shared/tools/social-research-tools.ts',
+    factory: 'createDecodeSocialPostTool',
+    description: 'Analyse ONE public TikTok or Instagram post, by its link or a post id from find_viral_posts.',
+    params: [
+      { name: 'analysis', type: 'enum', enum: ['hook_breakdown', 'comments'], optional: false, description: 'What to do with the post.' },
+      { name: 'url', type: 'string', optional: true, description: 'The public post link.' },
+      { name: 'post_id', type: 'string', optional: true, description: 'A stored post id from find_viral_posts.' },
+      { name: 'language', type: 'string', optional: true, description: 'The language to write the analysis in. Defaults to English.' },
+    ],
+  },
+  {
     name: 'describe_signal',
     file: 'supabase/functions/_shared/tools/signals-tools.ts',
     factory: 'createDescribeSignalTool',
@@ -889,6 +901,20 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'query', type: 'string', optional: false, description: 'The name, title or number to look for' },
       { name: 'kinds', type: 'array', enum: ['person', 'company', 'contact', 'deal', 'product', 'project', 'moodboard', 'quote', 'order', 'invoice', 'property', 'catalog', 'blueprint', 'template', 'email_template', 'conversation', 'inbox_thread'], optional: true, description: 'Restrict to these record types. Omit to search everything the user can see.' },
       { name: 'limit', type: 'number', optional: true, description: 'Max results per record type (1-20)' },
+    ],
+  },
+  {
+    name: 'find_viral_posts',
+    file: 'supabase/functions/_shared/tools/social-research-tools.ts',
+    factory: 'createFindViralPostsTool',
+    description: 'Find high-performing PUBLIC TikTok or Instagram videos for a keyword, before the workspace posts on the subject.',
+    params: [
+      { name: 'platform', type: 'enum', enum: ['tiktok', 'instagram'], optional: false, description: 'Which platform to search.' },
+      { name: 'query', type: 'string', optional: true, description: 'The keyword. On TikTok a leading # searches a hashtag.' },
+      { name: 'min_views', type: 'number', optional: true, description: 'Hide posts under this many views. Leave empty for the platform default.' },
+      { name: 'min_comments', type: 'number', optional: true, description: 'Hide posts under this many comments. Leave empty for the platform default.' },
+      { name: 'since_days', type: 'number', optional: true, description: 'How many days back to look. Leave empty for the platform default.' },
+      { name: 'stored_only', type: 'boolean', optional: true, description: 'Yes = only list posts already stored for the workspace; nothing is searched and no provider credit is used.' },
     ],
   },
   {
@@ -3012,6 +3038,21 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     params: [],
   },
   {
+    name: 'social_ab_test',
+    file: 'supabase/functions/_shared/tools/social-research-tools.ts',
+    factory: 'createSocialAbTestTool',
+    description: 'A/B test two of the workspace\'s OWN social posts as variants A and B, and read which one is ahead.',
+    params: [
+      { name: 'action', type: 'enum', enum: ['create', 'results'], optional: false },
+      { name: 'name', type: 'string', optional: true, description: 'create: what the test is called.' },
+      { name: 'hypothesis', type: 'string', optional: true, description: 'create: what the test is meant to show.' },
+      { name: 'winner_metric', type: 'string', optional: true },
+      { name: 'post_a_id', type: 'string', optional: true, description: 'create: variant A, a social post of the workspace.' },
+      { name: 'post_b_id', type: 'string', optional: true, description: 'create: variant B, a social post of the workspace.' },
+      { name: 'experiment_id', type: 'string', optional: true, description: 'results: the test to read now. Omit to list every test.' },
+    ],
+  },
+  {
     name: 'source_product',
     file: 'supabase/functions/_shared/tools/sourcing-tools.ts',
     factory: 'createSourceProductTool',
@@ -3159,6 +3200,17 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     params: [
       { name: 'product_id', type: 'string', optional: false, description: 'Product UUID to track.' },
       { name: 'action', type: 'enum', enum: ['start', 'stop'], optional: true },
+    ],
+  },
+  {
+    name: 'track_social_creator',
+    file: 'supabase/functions/_shared/tools/social-research-tools.ts',
+    factory: 'createTrackSocialCreatorTool',
+    description: 'Follow a PUBLIC TikTok or Instagram creator for research, or list the creators the workspace follows.',
+    params: [
+      { name: 'action', type: 'enum', enum: ['track', 'list'], optional: false },
+      { name: 'platform', type: 'enum', enum: ['tiktok', 'instagram'], optional: true, description: 'track: which platform the creator is on.' },
+      { name: 'handle', type: 'string', optional: true, description: 'track: the creator\'s handle or profile link.' },
     ],
   },
   {

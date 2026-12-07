@@ -1,0 +1,10 @@
+{
+  "slug": "social-research",
+  "name": "Social Research",
+  "description": "See what already works on TikTok and Instagram before you post: viral videos for a keyword, a hook breakdown, comment analysis, competitor tracking and A/B tests on your own posts. Runs on your own ScrapeCreators key.",
+  "category": "communications",
+  "parent": "social-media",
+  "priceTier": "pro",
+  "icon": "Telescope",
+  "version": "0.1.0"
+}

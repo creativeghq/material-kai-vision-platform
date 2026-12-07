@@ -26,6 +26,7 @@ import { ShippingCredentialsCard } from '@/modules/stock/components/ShippingCred
 import { EmbedKeysCard } from '@/components/core/Profile/EmbedKeysCard';
 import { WordPressConnectionCard } from '@/components/core/Profile/WordPressConnectionCard';
 import { BrightDataKeyCard } from '@/modules/travel/components/BrightDataKeyCard';
+import { SocialResearchKeyCard } from '@/modules/social-research/components/SocialResearchKeyCard';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { useModule } from '@/modules/_core';
 import { isAdmin } from '@/auth/roles';
@@ -87,6 +88,7 @@ export const WorkspaceKeysTab: React.FC = () => {
   const hrModule = useModule('hr');
   const { isModuleAvailable } = useEntitlements();
   const travelEntitled = isModuleAvailable('travel');
+  const socialResearchEntitled = isModuleAvailable('social-research') && isModuleAvailable('social-media');
   const [conn, setConn] = useState<ConnState>({ social: 0 });
   const [searchParams, setSearchParams] = useSearchParams();
   // Deep-linkable: `/profile?tab=keys&section=email` lands on the right card (cross-module
@@ -268,6 +270,7 @@ export const WorkspaceKeysTab: React.FC = () => {
                 />
               </CardContent>
             </Card>
+            {socialResearchEntitled && <SocialResearchKeyCard workspaceId={activeWorkspaceId} />}
           </>
         );
       case 'publishing':

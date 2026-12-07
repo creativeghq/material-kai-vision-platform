@@ -731,6 +731,7 @@ whose job is showing tables of money.
 | Installed base — customer equipment, warranties, recurring service | [docs/installed-base.md](docs/installed-base.md) — there is **no `next_due_on`**: the next service date IS the plan's single open occurrence, and completing one is the only thing that opens the next |
 | 3D rooms, renders, generated 3D furniture, model choices | [docs/3d-rooms-and-models.md](docs/3d-rooms-and-models.md) — an ID-pass colour is matched EXACTLY (±48 took a neighbour's edge pixels as the object), and a SAM 3D mesh has proportions, never metres |
 | Google Ads — connection, audit, campaign drafts, paused launch, budget ceiling | [docs/google-ads.md](docs/google-ads.md) — a campaign is ALWAYS created paused and enabling is a second approval under `max_daily_budget`; an audit control whose read failed is `unknown`, never a pass |
+| Social Research — public TikTok / Instagram research, A/B tests | [docs/social-research.md](docs/social-research.md) — runs ONLY on the workspace's own ScrapeCreators key, never an operator key; a null figure is unknown (Instagram search has no views); A/B readings are on demand, no cron |
 | Knowledge base | [docs/knowledge-base-implementation.md](docs/knowledge-base-implementation.md) |
 | XML import | [docs/xml-import-orchestrator.md](docs/xml-import-orchestrator.md) |
 | Moodboard sheets & client views | [docs/moodboard-presentation-sheets.md](docs/moodboard-presentation-sheets.md) |

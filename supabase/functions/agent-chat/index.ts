@@ -1551,7 +1551,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // is the failure this closes.
       'discover_platform_api', 'call_platform_api',
       'discover_platform_data', 'call_platform_rpc',
-      'manage_social', 'propose_brand_change',
+      'manage_social', 'find_viral_posts', 'decode_social_post', 'track_social_creator', 'social_ab_test', 'propose_brand_change',
       // Hermes is the comms agent — also handles WhatsApp messaging (send is confirm-gated)
       'manage_messaging',
       // …and the customer Inbox — list conversations + reply (customer-facing reply is confirm-gated)
@@ -2386,6 +2386,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   const needsCrm = config.tools.some((t: string) => ['search_crm_by_kad', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health', 'manage_counterparty_bank_account'].includes(t));
   const needsQuotes = config.tools.some((t: string) => ['create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight', 'add_quote_amendment'].includes(t));
   const needsSocial = config.tools.includes('manage_social');
+  const needsSocialResearch = config.tools.some((t: string) => ['find_viral_posts', 'decode_social_post', 'track_social_creator', 'social_ab_test'].includes(t));
   const needsBrand = config.tools.includes('propose_brand_change');
   // Tech Radar spends real Anthropic + web-search $ per call with no credit debit
   // (internal ops capability) — gate to admin/owner like price_lookup.
@@ -2397,7 +2398,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   ];
   const needsCatalog = isAdmin && config.tools.some((t: string) => CATALOG_TOOL_NAMES.includes(t));
 
-  const [searchMod, generationMod, opsMod, dbMod, subAgentMod, b2bMod, matScrapeMod, webResearchMod, seoMod, seoAgentMod, bgMod, priceMod, presentationMod, mentionMod, catalogMod, jobResearchMod, projectsMod, techRadarMod, sourcingMod, docsMod, flowsMod, hrToolsMod, myHrToolsMod, stockToolsMod, realEstateToolsMod, crmToolsMod, quotesMod, socialMod, priceMonitoringMod, emailMarketingMod, financeMod, messagingMod, contractsMod, inboxMod, reviewsMod, appointmentsMod, recordSearchMod, constructionMod, platformApiMod, platformRpcMod, brandToolsMod, signalsMod, customFieldsMod, googleAdsMod]: any[] = await Promise.all([
+  const [searchMod, generationMod, opsMod, dbMod, subAgentMod, b2bMod, matScrapeMod, webResearchMod, seoMod, seoAgentMod, bgMod, priceMod, presentationMod, mentionMod, catalogMod, jobResearchMod, projectsMod, techRadarMod, sourcingMod, docsMod, flowsMod, hrToolsMod, myHrToolsMod, stockToolsMod, realEstateToolsMod, crmToolsMod, quotesMod, socialMod, priceMonitoringMod, emailMarketingMod, financeMod, messagingMod, contractsMod, inboxMod, reviewsMod, appointmentsMod, recordSearchMod, constructionMod, platformApiMod, platformRpcMod, brandToolsMod, signalsMod, customFieldsMod, googleAdsMod, socialResearchMod]: any[] = await Promise.all([
     needsSearch       ? import('../_shared/tools/search-tools.ts') : null,
     needsGen          ? import('../_shared/tools/generation-tools.ts') : null,
     needsOps          ? import('../_shared/tools/ops-tools.ts') : null,
@@ -2442,6 +2443,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     needsSignals ? import('../_shared/tools/signals-tools.ts') : null,
     needsCustomFields ? import('../_shared/tools/custom-fields-tools.ts') : null,
     needsGoogleAds ? import('../_shared/tools/google-ads-tools.ts') : null,
+    needsSocialResearch ? import('../_shared/tools/social-research-tools.ts') : null,
   ]);
 
   const createDocsSearchTool = docsMod?.createDocsSearchTool;
@@ -3144,6 +3146,12 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   // Social toolkit (Hermes; module-gated social-media; publish/schedule/analytics over connected accounts)
   if (config.tools.includes('manage_social') && createManageSocialTool) {
     tools.push(createManageSocialTool(userId, workspaceId, userJwt, onChunk));
+  }
+  if (socialResearchMod) {
+    if (config.tools.includes('find_viral_posts')) tools.push(socialResearchMod.createFindViralPostsTool(userId, workspaceId, userJwt, onChunk));
+    if (config.tools.includes('decode_social_post')) tools.push(socialResearchMod.createDecodeSocialPostTool(userId, workspaceId, userJwt, onChunk));
+    if (config.tools.includes('track_social_creator')) tools.push(socialResearchMod.createTrackSocialCreatorTool(userId, workspaceId, userJwt, onChunk));
+    if (config.tools.includes('social_ab_test')) tools.push(socialResearchMod.createSocialAbTestTool(userId, workspaceId, userJwt, onChunk));
   }
 
   if (config.tools.includes('my_agent_lessons')) {

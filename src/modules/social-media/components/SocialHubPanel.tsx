@@ -3,6 +3,7 @@ import React, { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Share2, BarChart3, Settings, FileText, Send, MessageCircle, Users, Building2, Phone, ClipboardList, CalendarRange,
+  Telescope, UserSearch, FlaskConical,
 } from 'lucide-react';
 import { HubTabNav, type HubTabItem } from '@/components/core/hub/HubTabNav';
 import { useEntitlements } from '@/hooks/useEntitlements';
@@ -11,6 +12,9 @@ import { SocialAccountsTab } from './SocialAccountsTab';
 import { SocialAnalyticsPanel } from './SocialAnalyticsPanel';
 import { WorkspaceSocialAccounts } from './WorkspaceSocialAccounts';
 import { SocialPostMixPanel } from './SocialPostMixPanel';
+import { SocialResearchPanel } from '@/modules/social-research/components/SocialResearchPanel';
+import { TrackedCreatorsPanel } from '@/modules/social-research/components/TrackedCreatorsPanel';
+import { SocialExperimentsPanel } from '@/modules/social-research/components/SocialExperimentsPanel';
 import { MessagingChannelsTab } from '@/modules/messaging/components/MessagingChannelsTab';
 import { PhoneNumbersTab } from '@/modules/messaging/components/PhoneNumbersTab';
 import { MessagingTemplatesTab } from '@/modules/messaging/components/MessagingTemplatesTab';
@@ -22,6 +26,7 @@ import { MessagingOptoutsTab } from '@/modules/messaging/components/MessagingOpt
 
 type SectionId =
   | 'accounts' | 'workspace-accounts' | 'analytics' | 'post-mix'
+  | 'research' | 'creators' | 'ab-tests'
   | 'whatsapp' | 'wa-numbers' | 'wa-templates' | 'wa-forms' | 'wa-campaigns' | 'wa-logs' | 'wa-analytics'
   | 'wa-optouts';
 
@@ -36,6 +41,9 @@ const SECTIONS: Record<SectionId, React.ComponentType> = {
   'workspace-accounts': WorkspaceSocialAccounts,
   'analytics': SocialAnalyticsPanel,
   'post-mix': SocialPostMixPanel,
+  'research': SocialResearchPanel,
+  'creators': TrackedCreatorsPanel,
+  'ab-tests': SocialExperimentsPanel,
   'whatsapp': MessagingChannelsTab,
   'wa-numbers': PhoneNumbersTab,
   'wa-templates': MessagingTemplatesTab,
@@ -49,9 +57,10 @@ const SECTIONS: Record<SectionId, React.ComponentType> = {
 export const SocialHubPanel: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const { isModuleAvailable, loading: entLoading } = useEntitlements();
-  const { isWorkspaceManager, loading: permLoading } = usePermissions();
+  const { isWorkspaceManager, can, loading: permLoading } = usePermissions();
 
   const hasMessaging = isModuleAvailable('messaging');
+  const hasResearch = isModuleAvailable('social-research') && can('marketing.seo');
   const raw = params.get('section') as SectionId | null;
 
   const tabs = useMemo<HubTabItem[]>(() => {
@@ -64,6 +73,13 @@ export const SocialHubPanel: React.FC = () => {
       { id: 'analytics', label: 'Post Analytics', icon: BarChart3 },
       ...(isWorkspaceManager ? [{ id: 'post-mix', label: 'Post Mix', icon: CalendarRange }] : []),
     ];
+    if (hasResearch) {
+      out.push(
+        { id: 'research', label: 'Research', icon: Telescope },
+        { id: 'creators', label: 'Creators', icon: UserSearch },
+        { id: 'ab-tests', label: 'A/B Tests', icon: FlaskConical },
+      );
+    }
     if (hasMessaging && isWorkspaceManager) {
       out.push(
         { id: 'whatsapp', label: 'WhatsApp Channel', icon: Settings },
@@ -79,7 +95,7 @@ export const SocialHubPanel: React.FC = () => {
       );
     }
     return out;
-  }, [hasMessaging, isWorkspaceManager]);
+  }, [hasMessaging, hasResearch, isWorkspaceManager]);
 
   // Only ids the strip actually offers are reachable. A stale/hand-typed `?section=` — or a
   // WhatsApp link followed by someone without the module — falls back rather than rendering a

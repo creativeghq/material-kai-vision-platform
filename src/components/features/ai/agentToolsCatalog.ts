@@ -3138,6 +3138,77 @@ export const TOOLKITS: ToolkitDefinition[] = [
     ],
   },
   {
+    id: 'social-research',
+    capability: 'marketing.seo',
+    name: 'Social Research',
+    description: 'See what is already working on TikTok and Instagram before you post: find viral videos for a keyword, break one down into its hook and structure, read what its comments ask for, follow competitors, and A/B test two of your own posts. Runs on your own ScrapeCreators key.',
+    icon: 'Radar',
+    moduleSlug: 'social-research',
+    tool_ids: ['find_viral_posts', 'decode_social_post', 'track_social_creator', 'social_ab_test'],
+    quick_starts: [
+      {
+        label: 'Find Viral Posts', description: 'High-performing public videos for a keyword', icon: 'Flame',
+        prompt: 'Find viral TikTok videos about bathroom renovation.',
+        done: 'Here are the posts that performed for that keyword.',
+        promptTemplate: 'Find viral {{platform}} videos about {{query}}.',
+        run: { tool: 'find_viral_posts' },
+        autoFields: true,
+        form: [
+          { key: 'query', label: 'Keyword', kind: 'text', required: true, placeholder: 'bathroom renovation', help: 'On TikTok a leading # searches a hashtag.' },
+        ],
+      },
+      {
+        label: 'Decode a Post', description: 'Hook, structure and a reusable template', icon: 'FileSearch',
+        prompt: 'Break down this post for me.',
+        done: 'I have broken the post down.',
+        promptTemplate: 'Break down this post: {{url}}',
+        run: { tool: 'decode_social_post', fixedArgs: { analysis: 'hook_breakdown' } },
+        autoFields: true,
+        form: [
+          { key: 'url', label: 'Post Link', kind: 'text', required: true, placeholder: 'https://www.tiktok.com/@creator/video/…' },
+        ],
+      },
+      {
+        label: 'Read the Comments', description: 'Questions, complaints and ideas in a post\'s comments', icon: 'Inbox',
+        prompt: 'What are people saying in the comments of this post?',
+        done: 'I have read the comments and grouped them.',
+        promptTemplate: 'What are people saying in the comments of {{url}}?',
+        run: { tool: 'decode_social_post', fixedArgs: { analysis: 'comments' } },
+        autoFields: true,
+        form: [
+          { key: 'url', label: 'Post Link', kind: 'text', required: true, placeholder: 'https://www.instagram.com/reel/…' },
+        ],
+      },
+      {
+        label: 'Track a Creator', description: 'Follow a competitor and read their recent posts', icon: 'UserPlus',
+        prompt: 'Track a creator for me.',
+        done: 'I am now tracking that creator and have read their recent posts.',
+        promptTemplate: 'Track {{handle}} on {{platform}}.',
+        run: { tool: 'track_social_creator', fixedArgs: { action: 'track' } },
+        autoFields: true,
+        form: [
+          { key: 'platform', label: 'Platform', kind: 'select', required: true, options: [
+            { value: 'tiktok', label: 'Tiktok' },
+            { value: 'instagram', label: 'Instagram' },
+          ] },
+          { key: 'handle', label: 'Handle or Profile Link', kind: 'text', required: true, placeholder: '@creator' },
+        ],
+      },
+      {
+        label: 'Tracked Creators', description: 'The creators you follow', icon: 'Users',
+        prompt: 'Which creators am I tracking?',
+        done: 'Here are the creators you are tracking.',
+        run: { tool: 'track_social_creator', fixedArgs: { action: 'list' } },
+      },
+      {
+        label: 'A/B Tests', description: 'Which variant is ahead', icon: 'BarChart3',
+        prompt: 'How are my A/B tests doing?',
+        done: 'Here is where your A/B tests stand.',
+        run: { tool: 'social_ab_test', fixedArgs: { action: 'results' } },
+      },
+    ],
+  },
+  {
     id: 'field-registry',
     capability: 'workspace.manage',
     name: 'Field Registry',
@@ -4532,7 +4603,7 @@ export const ALWAYS_ON_TOOLKIT_IDS = TOOLKITS.filter((t) => t.alwaysOn).map((t) 
 export const TOOLKIT_HUB: Record<string, HubId> = {
   // Marketing
   'google-ads': 'marketing',
-  mentions: 'marketing', 'job-research': 'marketing', 'flows-toolkit': 'marketing', social: 'marketing',
+  mentions: 'marketing', 'job-research': 'marketing', 'flows-toolkit': 'marketing', social: 'marketing', 'social-research': 'marketing',
   'email-marketing': 'marketing', messaging: 'service', inbox: 'service', mail: 'service', reviews: 'service',
   'price-monitoring': 'sales',
   'signals-hiring': 'marketing', 'signals-technographics': 'marketing', 'signals-intent': 'marketing', 'signals-described': 'marketing',
@@ -4687,7 +4758,7 @@ export const TOOLKIT_AGENTS: Record<string, string[]> = {
   'ai-visibility': ['marketing'],
   'google-ads': ['marketing'],
   // Social + WhatsApp + Inbox + Reviews → Hermes (the comms agent)
-  social: ['social-media'], messaging: ['social-media'], inbox: ['social-media'], reviews: ['social-media'],
+  social: ['social-media'], 'social-research': ['social-media'], messaging: ['social-media'], inbox: ['social-media'], reviews: ['social-media'],
   // Finance / quotes → Trinity
   quotes: ['erp'], finance: ['erp'], 'knowledge-graph': ['erp', 'product-business'],
   // Product & business → Pepper

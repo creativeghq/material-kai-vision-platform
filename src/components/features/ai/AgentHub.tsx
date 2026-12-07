@@ -642,6 +642,12 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   social_repurpose_sources: 'Articles to Repurpose',
   social_image_generated: 'Image Generated',
   social_video_generated: 'Video Generated',
+  social_research_posts: 'Researched Posts',
+  social_research_decode: 'Post Breakdown',
+  social_research_comments: 'Comment Analysis',
+  social_research_creators: 'Tracked Creators',
+  social_experiments: 'A/B Tests',
+  social_research_setup: 'Social Research Needs a Key',
   // Quotes
   quotes_list: 'Quotes',
   // Misc

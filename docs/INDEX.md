@@ -112,6 +112,11 @@ Complete documentation for Material Kai Vision Platform.
 - Admin panel at /admin/social-media/*
 - Deployment checklist + required secrets
 
+**[social-research.md](social-research.md)** - Social Research module (#555)
+- Public TikTok / Instagram research on each workspace's own ScrapeCreators key
+- Viral search, post breakdown, comment analysis, creator tracking
+- A/B tests on a workspace's own posts, read on demand
+
 **[flow-engine.md](flow-engine.md)** - Workflow Automation System ✨ NEW
 - Visual drag-and-drop flow builder at `/admin/flows`
 - Trigger types: cron, webhook, event, manual
