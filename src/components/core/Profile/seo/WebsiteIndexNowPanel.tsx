@@ -19,7 +19,6 @@ const OUTCOME: Record<IndexNowSubmission['outcome'], { label: string; variant: '
 };
 const TRIGGER: Record<IndexNowSubmission['trigger'], string> = { publish: 'On Publish', manual: 'Manual', agent: 'Agent' };
 
-/** Website → Site Health → IndexNow: serve the key file, verify it, and see every ping and its answer. */
 export const WebsiteIndexNowPanel: React.FC<{ website: UserWebsite }> = ({ website }) => {
   const { toast } = useToast();
   const [state, setState] = useState<IndexNowState | null>(null);

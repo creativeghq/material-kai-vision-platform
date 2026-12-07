@@ -179,7 +179,7 @@ export async function handleWrite(req: Request, body: any): Promise<Response> {
         + `(${results[cut].usage.outputTokens} output tokens for a ${plan.targetWordCount}-word target). Lower targetWordCount.`,
       );
     }
-    const priced = await Promise.all(results.map((r) => tokenCredits(supabase, r.model, r.usage)));
+    const priced = await Promise.all(results.map((result) => tokenCredits(supabase, result.model, result.usage)));
     const creditsUsed = await settleStage(supabase, wallet, reserved,
       priced.some((c) => c === null) ? null : priced.reduce<number>((n, c) => n + (c ?? 0), 0),
       { model: results[0].model, title: plan.title, parts: groups.length });

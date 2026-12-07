@@ -90,12 +90,7 @@ interface SEOArticle {
   content_type: string;
   markdown_content: string | null;
   photo_sizes?: Record<string, { width: number; height: number }> | null;
-  /**
-   * The language the article was commissioned in, folded up from `stages_data.extra`.
-   *
-   * Null on every row written before the pipeline started recording it — `sectionLabelsFor`
-   * falls back to the document's own script, then to English.
-   */
+  /** From `stages_data.extra`; null on older rows, where `sectionLabelsFor` falls back to the script, then English. */
   language_code?: string | null;
   meta_title: string | null;
   meta_description: string | null;

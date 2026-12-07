@@ -12,7 +12,6 @@ export interface CitableSourcesLedger { sources?: LedgerSource[]; candidates?: L
 
 const kindLabel = (k: string) => SOURCE_HOST_KIND_LABELS[k as SourceHostKind] ?? 'Unclassified';
 
-/** What the writer was allowed to cite, and every site research found that it was not, with the reason. */
 export const ArticleSourcesPanel: React.FC<{ ledger: CitableSourcesLedger | null | undefined; markdown: string }> = ({ ledger, markdown }) => {
   const [showExcluded, setShowExcluded] = useState(false);
   if (!ledger) return null;
