@@ -57,6 +57,7 @@ export const PageCheckCard: React.FC<{ websiteId: string; onChecked?: () => void
             Asks every page in the sitemap whether it still answers, redirects or is gone, and reads what it declares itself to be (product, collection, article).
             No credits — it reads the pages straight from the site. Runs only when you press it, or on the schedule you set under Reports → Schedules.
             {state?.last_checked_at ? ` Last check ${timeAgo(state.last_checked_at)}.` : ' Never run.'}
+            {state?.listed_at ? ` Sitemap last read ${timeAgo(state.listed_at)}.` : ''}
           </CardDescription>
         </div>
         {running ? (
@@ -78,10 +79,15 @@ export const PageCheckCard: React.FC<{ websiteId: string; onChecked?: () => void
           <HubStatGrid>
             <HubStatTile label="Listed in Sitemap" value={state.listed.toLocaleString()} note={unchecked ? `${unchecked.toLocaleString()} never checked` : undefined} />
             <HubStatTile label="Live" value={state.live.toLocaleString()} />
-            <HubStatTile label="Redirected" value={state.redirected.toLocaleString()} note={state.redirected ? 'Listed but moved — not counted as pages' : undefined} />
-            <HubStatTile label="Gone" value={state.gone.toLocaleString()} />
+            <HubStatTile label="Redirected" value={state.redirected.toLocaleString()} note={state.listed_redirected ? `${state.listed_redirected.toLocaleString()} still listed in the sitemap` : state.redirected ? 'Not counted as pages' : undefined} />
+            <HubStatTile label="Gone" value={state.gone.toLocaleString()} note={state.listed_gone ? `${state.listed_gone.toLocaleString()} still listed in the sitemap` : undefined} />
             <HubStatTile label="Page Type Read" value={state.typed.toLocaleString()} />
           </HubStatGrid>
+        )}
+        {state && state.listed_redirected + state.listed_gone > 0 && (
+          <p className="text-sm text-amber-800 dark:text-amber-300">
+            The sitemap lists {(state.listed_redirected + state.listed_gone).toLocaleString()} URLs that redirect or no longer exist. A sitemap should list only pages that answer — remove them on the site.
+          </p>
         )}
       </CardContent>
     </Card>

@@ -120,7 +120,11 @@ export interface PageCheckState {
   redirected: number;
   gone: number;
   unreachable: number;
+  /** Dead pages the sitemap still lists: a sitemap fault the owner fixes on the site. */
+  listed_redirected: number;
+  listed_gone: number;
   typed: number;
+  listed_at: string | null;
   last_checked_at: string | null;
 }
 

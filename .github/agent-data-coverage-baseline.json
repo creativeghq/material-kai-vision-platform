@@ -111,6 +111,7 @@
     "get_website_health",
     "get_website_llm_mentions",
     "get_website_opportunities",
+    "get_website_page_check",
     "get_website_rank_summary",
     "get_website_search_metrics",
     "get_website_seo_overview",
@@ -229,11 +230,6 @@
       "rpc": "get_website_lead_events",
       "scope_arg": "p_website_id",
       "reason": "which GA4 events count as leads, with suggestions; seo_site_report families names the events it counts and the figures"
-    },
-    {
-      "rpc": "get_website_page_check",
-      "scope_arg": "p_website_id",
-      "reason": "counts of the last page check (live/redirected/gone/typed) behind the Check pages button; the family report already excludes dead pages"
     },
     {
       "rpc": "get_website_page_facts",

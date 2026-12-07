@@ -648,30 +648,34 @@ interface CrawlPlan {
   manual?: boolean;
 }
 
-/**
- * Decide what this run will read, and record what merely EXISTS. Enumerating the sitemap instead
- * read 492 pages that had never appeared in a search result while 5 pages Google was actively
- * showing went unread.
- */
-async function planCrawl(
+interface SitemapListing {
+  sitemapUrl: string; seenAt: string; urls: string[]; editorial: Set<string>; alreadyRead: Set<string>;
+  discovered: number; capped: boolean; writeError: string | null;
+}
+
+/** Read the sitemap and record what it lists. `stampCrawl` is false for a page check, which is not a crawl. */
+async function syncSitemapListing(
   supabase: DbClient,
   website: { id: string; user_id: string; url: string; sitemap_url: string | null; max_pages: number },
-  focus: string[] = [],
-): Promise<CrawlPlan | { error: string }> {
+  focus: string[],
+  stampCrawl: boolean,
+): Promise<SitemapListing | { error: string }> {
   const { id: websiteId, user_id: userId, url: siteUrl, max_pages } = website;
   const cap = Math.min(max_pages || 50, MAX_PAGES_HARD_CAP);
+  const fail = async (error: string, message: string) => {
+    if (stampCrawl) {
+      await supabase.from('user_websites').update({
+        last_crawled_at: new Date().toISOString(), last_crawl_error: message,
+      }).eq('id', websiteId);
+    }
+    return { error };
+  };
 
   let sitemapUrl = website.sitemap_url;
   const autodiscovered = !sitemapUrl;
   if (!sitemapUrl) {
     sitemapUrl = await discoverSitemapUrl(siteUrl);
-    if (!sitemapUrl) {
-      await supabase.from('user_websites').update({
-        last_crawled_at: new Date().toISOString(),
-        last_crawl_error: 'Could not autodetect sitemap. Add sitemap_url manually.',
-      }).eq('id', websiteId);
-      return { error: 'sitemap not found' };
-    }
+    if (!sitemapUrl) return fail('sitemap not found', 'Could not autodetect sitemap. Add sitemap_url manually.');
   }
 
   const alreadyRead = new Set<string>();
@@ -687,31 +691,61 @@ async function planCrawl(
     data.forEach((r: { url: string }) => alreadyRead.add(r.url));
     if (data.length < 1000) break;
   }
-  const { urls, editorial, total: discoveredTotal, skippedSitemaps, sourceOf } = await collectSitemapUrls(sitemapUrl, cap, alreadyRead, focus);
-  if (urls.length === 0) {
-    await supabase.from('user_websites').update({
-      last_crawled_at: new Date().toISOString(),
-      last_crawl_error: 'Sitemap returned no URLs.',
-    }).eq('id', websiteId);
-    return { error: 'sitemap empty' };
-  }
+  const { urls, editorial, total, skippedSitemaps, sourceOf } = await collectSitemapUrls(sitemapUrl, cap, alreadyRead, focus);
+  if (urls.length === 0) return fail('sitemap empty', 'Sitemap returned no URLs.');
   // Store only once the sitemap has actually yielded URLs (#363 `EE-19`).
   if (autodiscovered) {
     await supabase.from('user_websites').update({ sitemap_url: sitemapUrl }).eq('id', websiteId);
   }
 
   const seenAt = new Date().toISOString();
-  let writes = 0;
-  let writeFailures = 0;
-  let firstWriteError: string | null = null;
-  {
-    const { error } = await supabase.rpc('sync_sitemap_urls', {
-      p_website_id: websiteId, p_user_id: userId, p_urls: urls, p_seen_at: seenAt,
-      p_sources: urls.map((u) => sourceOf.get(u) ?? null),
-    });
-    writes += 1;
-    if (error) { writeFailures += 1; firstWriteError ??= error.message; }
-  }
+  const { error } = await supabase.rpc('sync_sitemap_urls', {
+    p_website_id: websiteId, p_user_id: userId, p_urls: urls, p_seen_at: seenAt,
+    p_sources: urls.map((u) => sourceOf.get(u) ?? null),
+  });
+  return {
+    sitemapUrl, seenAt, urls, editorial, alreadyRead, discovered: total,
+    capped: total > urls.length || skippedSitemaps > 0, writeError: error?.message ?? null,
+  };
+}
+
+const LISTING_STALE_MS = 24 * 3600_000;
+
+/** A page check asks every page the sitemap lists NOW, so a listing older than a day is read again first. */
+async function refreshStaleListing(
+  supabase: DbClient,
+  website: { id: string; user_id: string; url: string; sitemap_url: string | null; max_pages: number },
+): Promise<{ refreshed: boolean; error?: string }> {
+  const { data, error } = await supabase.from('user_website_pages').select('last_seen_in_sitemap')
+    .eq('website_id', website.id).not('last_seen_in_sitemap', 'is', null)
+    .order('last_seen_in_sitemap', { ascending: false }).limit(1);
+  if (error) return { refreshed: false, error: `listing age unavailable: ${error.message}` };
+  const last = data?.[0]?.last_seen_in_sitemap ? Date.parse(data[0].last_seen_in_sitemap) : 0;
+  if (Date.now() - last < LISTING_STALE_MS) return { refreshed: false };
+  const listing = await syncSitemapListing(supabase, website, [], false);
+  if ('error' in listing) return { refreshed: false, error: listing.error };
+  return listing.writeError ? { refreshed: false, error: listing.writeError } : { refreshed: true };
+}
+
+/**
+ * Decide what this run will read, and record what merely EXISTS. Enumerating the sitemap instead
+ * read 492 pages that had never appeared in a search result while 5 pages Google was actively
+ * showing went unread.
+ */
+async function planCrawl(
+  supabase: DbClient,
+  website: { id: string; user_id: string; url: string; sitemap_url: string | null; max_pages: number },
+  focus: string[] = [],
+): Promise<CrawlPlan | { error: string }> {
+  const websiteId = website.id;
+  const cap = Math.min(website.max_pages || 50, MAX_PAGES_HARD_CAP);
+  const listing = await syncSitemapListing(supabase, website, focus, true);
+  if ('error' in listing) return listing;
+  const { sitemapUrl, seenAt, urls, editorial, alreadyRead } = listing;
+  const writes = 1;
+  const writeFailures = listing.writeError ? 1 : 0;
+  const firstWriteError = listing.writeError;
+  const discoveredTotal = listing.discovered;
 
   // A topic read reads only the unread pages on that topic: the article waiting on it needs those, not the demand queue.
   if (focus.length) {
@@ -721,7 +755,7 @@ async function planCrawl(
     return {
       sitemapUrl, seenAt, cap, queue, writes, writeFailures, firstWriteError,
       discovered: discoveredTotal,
-      capped: discoveredTotal > urls.length || skippedSitemaps > 0,
+      capped: listing.capped,
     };
   }
 
@@ -795,7 +829,7 @@ async function planCrawl(
   return {
     sitemapUrl, seenAt, cap, queue, writes, writeFailures, firstWriteError,
     discovered: discoveredTotal,
-    capped: discoveredTotal > urls.length || skippedSitemaps > 0,
+    capped: listing.capped,
   };
 }
 
@@ -1114,12 +1148,15 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
     for (const d of (checks ?? []) as { website_id: string; cadence: string }[]) {
       if (Date.now() > stopAt - 40_000) { report[`page_check:${d.website_id}`] = { deferred: true }; continue; }
       const since = new Date(Date.now() - (d.cadence === 'monthly' ? 30 : 7) * 86400000).toISOString();
-      const r = await probeLiveness(supabase, d.website_id, LIVENESS_MAX_PER_RUN, 40_000, since);
+      const { data: site } = await supabase.from('user_websites')
+        .select('id, user_id, url, sitemap_url, max_pages').eq('id', d.website_id).maybeSingle();
+      const listing = site && Date.now() < stopAt - 80_000 ? await refreshStaleListing(supabase, site) : { refreshed: false };
+      const r = await probeLiveness(supabase, d.website_id, LIVENESS_MAX_PER_RUN, Math.min(40_000, Math.max(10_000, stopAt - 15_000 - Date.now())), since);
       const { data: left } = await supabase.rpc('count_page_liveness_due', { p_website_id: d.website_id, p_since: since });
       if (!('error' in r) && Number(left ?? 1) === 0) {
         await supabase.rpc('mark_collector_run', { p_website_id: d.website_id, p_collector: 'page_check' });
       }
-      report[`page_check:${d.website_id}`] = { ...r, remaining: left };
+      report[`page_check:${d.website_id}`] = { ...r, remaining: left, listing };
     }
     const { data: crawls, error: crawlsErr } = await supabase.rpc('website_collectors_due', { p_collector: 'page_crawl', p_limit: 10 });
     if (crawlsErr) return jsonResponse({ success: false, error: crawlsErr.message, data: report }, 500);
@@ -1164,9 +1201,14 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
     if (!userId) return jsonResponse({ success: false, error: 'A page check needs a signed-in caller' }, 400);
     const asked = typeof body.since === 'string' && !Number.isNaN(Date.parse(body.since)) ? new Date(body.since) : new Date();
     const since = new Date(Math.min(asked.getTime(), Date.now())).toISOString();
-    const r = await probeLiveness(supabase, website.id, LIVENESS_MAX_PER_RUN, 90_000, since);
+    const started = Date.now();
+    const listing = await refreshStaleListing(supabase, website);
+    const r = await probeLiveness(supabase, website.id, LIVENESS_MAX_PER_RUN, Math.max(20_000, 90_000 - (Date.now() - started)), since);
     const { data: left, error: leftErr } = await supabase.rpc('count_page_liveness_due', { p_website_id: website.id, p_since: since });
-    return jsonResponse({ success: !('error' in r), mode: 'page_check', data: { ...r, since, remaining: leftErr ? null : left } });
+    return jsonResponse({
+      success: !('error' in r), mode: 'page_check',
+      data: { ...r, since, remaining: leftErr ? null : left, listing_refreshed: listing.refreshed, listing_error: listing.error ?? null },
+    });
   }
 
   if (body.backfill_specs === true) {
