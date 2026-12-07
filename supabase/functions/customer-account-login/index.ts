@@ -6,7 +6,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
-import { escapeHtml as esc } from '../_shared/html.ts';
+import { escapeHtml } from '../_shared/html.ts';
 import { getTrustedClientIp } from '../_shared/client-ip.ts';
 
 const corsHeaders = {
@@ -72,15 +72,15 @@ Deno.serve(withApiLogging('customer-account-login', async (req: Request) => {
   const html = `
     <div style="font-family:'Open Sans',Arial,sans-serif;max-width:520px;margin:auto;color:#222">
       <h2 style="font-weight:600">Your sign-in code</h2>
-      <p>Use this code to open your account${supplier ? ` with <strong>${esc(supplier)}</strong>` : ''}: your quotes, orders, invoices and statement.</p>
-      <p style="font-size:30px;font-weight:700;letter-spacing:6px;margin:20px 0">${esc(code)}</p>
-      ${actionLink ? `<p style="margin:18px 0"><a href="${esc(actionLink)}" style="display:inline-block;background:#7a1f5c;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:600">Sign in »</a></p>` : ''}
+      <p>Use this code to open your account${supplier ? ` with <strong>${escapeHtml(supplier)}</strong>` : ''}: your quotes, orders, invoices and statement.</p>
+      <p style="font-size:30px;font-weight:700;letter-spacing:6px;margin:20px 0">${escapeHtml(code)}</p>
+      ${actionLink ? `<p style="margin:18px 0"><a href="${escapeHtml(actionLink)}" style="display:inline-block;background:#7a1f5c;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:600">Sign in »</a></p>` : ''}
       <p style="color:#666;font-size:13px">The code works once and expires soon. If you did not ask for it, ignore this email.</p>
     </div>`;
 
   const { data: sent, error: sendErr } = await db.functions.invoke('email-api', {
     body: {
-      action: 'send', to: email, subject: `${code} is your sign-in code`, html,
+      action: 'send', to: email, subject: `${code} is your sign-in code`, html, fromName: supplier || 'MaterialsHub',
       emailType: 'transactional', tags: { feature: 'customer_account_login' },
       ...(workspaceId ? { attribution_workspace_id: workspaceId } : {}),
     },
