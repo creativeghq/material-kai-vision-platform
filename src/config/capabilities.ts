@@ -104,6 +104,7 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
   // shows exactly that set — so the reviews card has a real page to hand off to. openInLabel
   // because "Open in Service Hub" would name a hub, not the screen it lands on.
   { id: 'google-ads', label: 'Google Ads', hub: 'marketing', openInLabel: 'Google Ads', pageRoute: '/google-ads', agentId: 'marketing', agentTool: 'google_ads_report', toolkitId: 'google-ads', quickStartLabel: 'Campaign Performance', recordTable: 'google_ads_campaign_drafts', moduleSlug: 'google-ads' },
+  { id: 'creative-studio', label: 'Creative Studio', hub: 'marketing', openInLabel: 'Creative Studio', pageRoute: '/creative-studio', agentId: 'marketing', agentTool: 'manage_creative', toolkitId: 'creative-studio', quickStartLabel: 'My Campaign Plans', recordTable: 'creative_plans', moduleSlug: 'creative-studio' },
   { id: 'reviews', label: 'Reviews', hub: 'service', openInLabel: 'Reviews', pageRoute: '/profile?tab=reviews', agentId: 'social-media', agentTool: 'manage_reviews', toolkitId: 'reviews', quickStartLabel: 'Unanswered Reviews', recordTable: 'profile_reviews', moduleSlug: 'reviews' },
 
   // ── Sales ──
@@ -168,6 +169,8 @@ export const RESULT_TYPE_CAPABILITY: Record<string, string> = {
   google_ads_drafts: 'google-ads',
   google_ads_draft: 'google-ads',
   google_ads_change: 'google-ads',
+  creative_plan: 'creative-studio',
+  creative_plans: 'creative-studio',
   // The whole `manage_social` result family, which had NOT ONE entry here — the same dead end
   // `flows_list` describes above, seven times over. A drafted caption, a published post, an
   // engagement report: each rendered its numbers and offered no way to reach the post list they
@@ -208,6 +211,7 @@ export const RESULT_SETUP_DESTINATION: Record<string, { destination: string; lab
   embed_overview_result: { destination: 'workspace-keys', label: 'Manage embed keys' },
   document_templates_list: { destination: 'admin-knowledge-base', label: 'Add a template' },
   google_ads_account: { destination: 'google-ads-settings', label: 'Open Google Ads settings' },
+  creative_brand_kit: { destination: 'creative-studio-brand-kit', label: 'Edit the brand kit' },
 };
 
 /**

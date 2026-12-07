@@ -1,0 +1,503 @@
+/** Creative Studio: brief → campaign plan with a credit estimate → approval → the existing social generators do the work. */
+
+// deno-lint-ignore-file no-explicit-any
+
+// `tool` is typed non-generically on purpose: inferring it pulls @langchain/core's generic graph
+// into every tool module, which is what pushes agent-chat past the edge typecheck's memory.
+const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
+  tool: <S extends { _output: unknown }>(
+    fn: (input: S['_output']) => unknown,
+    cfg: { name: string; description: string; schema: S; [k: string]: unknown },
+  ) => any;
+};
+const { z } = await import('npm:zod@3.25.76');
+
+import { moduleGate } from './module-gate.ts';
+import { serviceClient as svcClient } from '../supabase-client.ts';
+import { userHasWorkspaceCapability } from '../auth.ts';
+import { estimateServiceCredits } from '../credit-utils.ts';
+import { CREDIT_COSTS, TYPE_MODEL_PREFERENCE, type VideoModel } from '../video-models.ts';
+import {
+  CREATIVE_ASPECT_RATIOS, CREATIVE_ASSET_KINDS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_KIND_ORDER,
+  CREATIVE_PLAN_MAX_ASSETS, CREATIVE_PLAN_STATUS_LABELS, derivePlanStatus,
+  type CreativeAspectRatio, type CreativeAssetKind, type CreativeAssetStatus, type CreativePlanStatus,
+} from '../creative-studio/creativeVocabulary.generated.ts';
+
+const MODULE_SLUG = 'creative-studio';
+const CAPABILITY = 'marketing.seo';
+const IMAGE_PRICING_KEY = 'gemini-nano-banana-2.1';
+const CAPTION_PRICING_KEY = 'social-caption';
+/** Headroom under agent-chat's wall clock; the next `run` picks up the rest. */
+const RUN_BUDGET_MS = 100_000;
+/** A claimed asset still `running` after this long was interrupted, not slow. */
+const STALE_RUNNING_MS = 10 * 60_000;
+
+const VIDEO_MODELS = Object.keys(CREDIT_COSTS) as [VideoModel, ...VideoModel[]];
+const DEFAULT_REEL_MODEL = TYPE_MODEL_PREFERENCE.social_reel[0];
+
+type Chunk = (chunk: any) => void;
+type Edge = { ok: true; data: any } | { ok: false; status?: number; error: string };
+
+const supabaseUrl = () => Deno.env.get('SUPABASE_URL') ?? '';
+const anonKey = () => Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+const fail = (error: string, extra: Record<string, unknown> = {}) => JSON.stringify({ success: false, error, ...extra });
+
+/** Calls a generator AS the user, so its own capability, tenancy and credit checks apply. */
+async function callEdge(jwt: string, fn: string, payload: Record<string, unknown>): Promise<Edge> {
+  try {
+    const resp = await fetch(`${supabaseUrl()}/functions/v1/${fn}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${jwt}`, apikey: anonKey(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const text = await resp.text();
+    let parsed: any = {};
+    try { parsed = text ? JSON.parse(text) : {}; } catch { parsed = { error: text.slice(0, 300) }; }
+    if (!resp.ok || parsed?.success === false) {
+      return { ok: false, status: resp.status, error: parsed?.error || `${fn} failed (${resp.status})` };
+    }
+    return { ok: true, data: parsed };
+  } catch (e) {
+    return { ok: false, error: `${fn} could not be reached: ${(e as Error).message}` };
+  }
+}
+
+const assetInput = z.object({
+  group: z.string().min(1).max(40).default('g1').describe(
+    'Assets sharing a group become ONE draft post: its caption, its image and its video. Use one group per post.',
+  ),
+  kind: z.enum(CREATIVE_ASSET_KINDS),
+  channel: z.string().min(1).max(40).describe('The network it is for, e.g. instagram, facebook, linkedin, tiktok, x.'),
+  prompt: z.string().min(1).max(4000).describe(
+    'caption: the angle to write about. image: what the picture shows. video: the motion, camera and mood.',
+  ),
+  aspect_ratio: z.enum(CREATIVE_ASPECT_RATIOS).optional().describe('image/video only. Default 1:1 for images, 9:16 for video.'),
+  video_model: z.enum(VIDEO_MODELS).optional().describe(
+    'video only. Omit it: the reel default is used. Name one only when the user asks — Seedance costs far more.',
+  ),
+  duration_seconds: z.number().int().min(3).max(30).optional().describe('video only. Default 10.'),
+  reference_image_urls: z.array(z.string().url()).max(10).optional().describe(
+    'video only: real product photos to keep in shot. With no image in the group, the first one is the still to animate.',
+  ),
+});
+
+interface AssetInput {
+  group: string;
+  kind: CreativeAssetKind;
+  channel: string;
+  prompt: string;
+  aspect_ratio?: CreativeAspectRatio;
+  video_model?: VideoModel;
+  duration_seconds?: number;
+  reference_image_urls?: string[];
+}
+
+async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number | null; model: string | null }> {
+  if (a.kind === 'caption') return { credits: await estimateServiceCredits(svc, CAPTION_PRICING_KEY), model: null };
+  if (a.kind === 'image') return { credits: await estimateServiceCredits(svc, IMAGE_PRICING_KEY), model: IMAGE_PRICING_KEY };
+  const model = (a.video_model ?? DEFAULT_REEL_MODEL) as VideoModel;
+  return { credits: CREDIT_COSTS[model] ?? null, model };
+}
+
+/** Orders assets so a group's caption runs before its image, and its image before its video. */
+function orderAssets(assets: AssetInput[]): AssetInput[] {
+  const firstSeen = new Map<string, number>();
+  assets.forEach((a, i) => { if (!firstSeen.has(a.group)) firstSeen.set(a.group, i); });
+  return [...assets].sort((x, y) =>
+    (firstSeen.get(x.group)! - firstSeen.get(y.group)!) || (CREATIVE_KIND_ORDER[x.kind] - CREATIVE_KIND_ORDER[y.kind]));
+}
+
+function planProblems(assets: AssetInput[]): string[] {
+  const problems: string[] = [];
+  const groups = new Map<string, AssetInput[]>();
+  for (const a of assets) groups.set(a.group, [...(groups.get(a.group) ?? []), a]);
+  for (const [group, items] of groups) {
+    for (const kind of CREATIVE_ASSET_KINDS) {
+      if (items.filter((i) => i.kind === kind).length > 1) problems.push(`Group "${group}" has more than one ${kind}; one post holds one of each.`);
+    }
+    const channels = new Set(items.map((i) => i.channel.toLowerCase()));
+    if (channels.size > 1) problems.push(`Group "${group}" mixes channels (${[...channels].join(', ')}); one post goes to one network.`);
+    const video = items.find((i) => i.kind === 'video');
+    if (video && !items.some((i) => i.kind === 'image') && !(video.reference_image_urls?.length)) {
+      problems.push(`Group "${group}" has a video with nothing to animate: add an image to the group or a reference_image_url.`);
+    }
+  }
+  return problems;
+}
+
+async function readPlan(svc: any, ws: string, planId: string) {
+  const { data: plan, error } = await svc.from('creative_plans')
+    .select('id, title, status, brief, language, approved_at, created_at').eq('id', planId).eq('workspace_id', ws).maybeSingle();
+  if (error) return { error: `Could not read the plan: ${error.message}` };
+  if (!plan) return { error: 'No such plan in this workspace.' };
+  const { data: assets, error: aErr } = await svc.from('creative_assets')
+    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, reference_image_urls, estimated_credits, status, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at')
+    .eq('plan_id', planId).order('position');
+  if (aErr) return { error: `Could not read the plan's assets: ${aErr.message}` };
+  return { plan, assets: (assets ?? []) as any[] };
+}
+
+function planView(plan: any, assets: any[]) {
+  const estimated = assets.reduce((s, a) => s + Number(a.estimated_credits || 0), 0);
+  const used = assets.reduce((s, a) => s + Number(a.credits_used || 0), 0);
+  return {
+    id: plan.id,
+    title: plan.title,
+    status: plan.status as CreativePlanStatus,
+    status_label: CREATIVE_PLAN_STATUS_LABELS[plan.status as CreativePlanStatus] ?? plan.status,
+    brief: plan.brief,
+    estimated_credits: Math.round(estimated * 100) / 100,
+    credits_used: Math.round(used * 100) / 100,
+    assets: assets.map((a) => ({
+      id: a.id, position: a.position, group: a.group_key, kind: a.kind, channel: a.channel,
+      aspect_ratio: a.aspect_ratio, model: a.model_used ?? a.model, duration_seconds: a.duration_seconds,
+      prompt: a.prompt, estimated_credits: Number(a.estimated_credits || 0),
+      status: a.status as CreativeAssetStatus,
+      status_label: CREATIVE_ASSET_STATUS_LABELS[a.status as CreativeAssetStatus] ?? a.status,
+      post_id: a.social_post_id, output_url: a.output_url, output_text: a.output_text,
+      credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
+    })),
+  };
+}
+
+/** Brand colours as a prompt line until the branded overlay exists. */
+async function brandPromptLine(svc: any, ws: string): Promise<string> {
+  const { data } = await svc.from('workspace_brand_kits')
+    .select('primary_color, secondary_color, accent_color').eq('workspace_id', ws).maybeSingle();
+  const colours = [data?.primary_color, data?.secondary_color, data?.accent_color].filter(Boolean);
+  return colours.length ? ` Colour palette: ${colours.join(', ')}. No text, logos or watermarks in the image.` : ' No text, logos or watermarks in the image.';
+}
+
+function firstCaption(data: any): string | null {
+  const c = Array.isArray(data?.captions) ? data.captions[0] : null;
+  if (typeof c === 'string') return c;
+  return c?.caption ?? c?.text ?? null;
+}
+
+type Outcome = { status: CreativeAssetStatus; patch: Record<string, unknown>; stopRun?: string };
+
+async function runAsset(svc: any, jwt: string, ws: string, plan: any, asset: any, siblings: any[]): Promise<Outcome> {
+  const groupPost = siblings.find((s) => s.social_post_id)?.social_post_id ?? null;
+  const hasVideo = siblings.some((s) => s.kind === 'video');
+  let res: Edge;
+  if (asset.kind === 'caption') {
+    res = await callEdge(jwt, 'generate-social-content', {
+      topic: asset.prompt, platform: asset.channel, tone: plan.brief?.tone ?? undefined,
+      format: hasVideo ? 'reel' : 'photo', workspace_id: ws, post_id: groupPost ?? undefined,
+    });
+    if (!res.ok) return failed(res);
+    return {
+      status: 'done',
+      patch: { social_post_id: res.data.post_id ?? groupPost, output_text: firstCaption(res.data), credits_used: res.data.credits_used ?? null },
+    };
+  }
+  if (asset.kind === 'image') {
+    res = await callEdge(jwt, 'generate-social-image', {
+      prompt: asset.prompt + await brandPromptLine(svc, ws), platform: asset.channel,
+      aspect_ratio: asset.aspect_ratio ?? '1:1', workspace_id: ws, post_id: groupPost ?? undefined,
+    });
+    if (!res.ok) return failed(res);
+    return {
+      status: 'done',
+      patch: {
+        social_post_id: res.data.post_id ?? groupPost, output_url: res.data.image_url ?? res.data.url ?? null,
+        credits_used: res.data.credits_used ?? null, model_used: res.data.model_used ?? null,
+      },
+    };
+  }
+  const still = siblings.find((s) => s.kind === 'image' && s.status === 'done')?.output_url ?? asset.reference_image_urls?.[0] ?? null;
+  if (!still) {
+    const imageLeft = siblings.some((s) => s.kind === 'image' && s.status !== 'done');
+    return { status: imageLeft ? 'skipped' : 'failed', patch: { error: 'There was no image to animate: the group\'s image did not finish.' } };
+  }
+  res = await callEdge(jwt, 'generate-social-video', {
+    source_image_url: still, prompt: asset.prompt, model: asset.model ?? undefined,
+    duration_seconds: asset.duration_seconds ?? 10, aspect_ratio: asset.aspect_ratio ?? '9:16',
+    reference_image_urls: asset.reference_image_urls?.length ? asset.reference_image_urls : undefined,
+    workspace_id: ws, post_id: groupPost ?? undefined,
+  });
+  if (!res.ok) return failed(res);
+  const d = res.data;
+  const patch = {
+    social_post_id: d.post_id ?? groupPost, output_url: d.video_url ?? null, job_id: d.job_id ?? null,
+    credits_used: d.credits_used ?? null, model_used: d.model_used ?? null,
+    error: d.attach_error ?? null,
+  };
+  return { status: d.status === 'completed' || d.video_url ? 'done' : 'rendering', patch };
+}
+
+function failed(res: Edge & { ok: false }): Outcome {
+  const outOfCredits = res.status === 402;
+  return {
+    status: 'failed',
+    patch: { error: res.error },
+    ...(outOfCredits ? { stopRun: 'The workspace ran out of credits. Top up, then run the plan again to continue.' } : {}),
+  };
+}
+
+async function collectRendering(svc: any, jwt: string, assets: any[]): Promise<void> {
+  for (const a of assets.filter((x) => x.status === 'rendering' && x.job_id)) {
+    const res = await callEdge(jwt, 'generate-social-video', { action: 'status', job_id: a.job_id });
+    if (!res.ok) {
+      if (res.status === 200) {
+        await svc.from('creative_assets').update({ status: 'failed', error: res.error, finished_at: new Date().toISOString() }).eq('id', a.id);
+      }
+      continue;
+    }
+    if (res.data.status === 'completed' && res.data.video_url) {
+      await svc.from('creative_assets').update({
+        status: 'done', output_url: res.data.video_url, social_post_id: res.data.post_id ?? a.social_post_id,
+        finished_at: new Date().toISOString(),
+      }).eq('id', a.id);
+    }
+  }
+}
+
+async function releaseStale(svc: any, planId: string): Promise<void> {
+  const cutoff = new Date(Date.now() - STALE_RUNNING_MS).toISOString();
+  await svc.from('creative_assets').update({
+    status: 'failed', finished_at: new Date().toISOString(),
+    error: 'Interrupted while generating. Check its draft post before retrying: the generator may have finished.',
+  }).eq('plan_id', planId).eq('status', 'running').lt('started_at', cutoff);
+}
+
+async function settlePlanStatus(svc: any, planId: string): Promise<void> {
+  const { data } = await svc.from('creative_assets').select('status').eq('plan_id', planId);
+  const next = derivePlanStatus(((data ?? []) as any[]).map((r) => r.status));
+  await svc.from('creative_plans').update({ status: next }).eq('id', planId).not('status', 'in', '("draft","cancelled")');
+}
+
+async function runPlan(svc: any, jwt: string, ws: string, planId: string, onChunk?: Chunk): Promise<string> {
+  const started = Date.now();
+  await releaseStale(svc, planId);
+  let loaded = await readPlan(svc, ws, planId);
+  if ('error' in loaded) return fail(loaded.error!);
+  if (!['approved', 'running', 'partially_failed', 'completed'].includes(loaded.plan.status)) {
+    return fail(`This plan is ${CREATIVE_PLAN_STATUS_LABELS[loaded.plan.status as CreativePlanStatus] ?? loaded.plan.status}; only an approved plan runs.`);
+  }
+  await svc.from('creative_plans').update({ status: 'running' }).eq('id', planId);
+  await collectRendering(svc, jwt, loaded.assets);
+  let stopped: string | null = null;
+
+  for (const asset of loaded.assets) {
+    if (asset.status !== 'planned') continue;
+    if (Date.now() - started > RUN_BUDGET_MS) break;
+    // The claim: a second concurrent run finds nothing to take, so no asset is generated twice.
+    const { data: claimed } = await svc.from('creative_assets')
+      .update({ status: 'running', started_at: new Date().toISOString(), error: null })
+      .eq('id', asset.id).eq('status', 'planned').select('id');
+    if (!claimed?.length) continue;
+    onChunk?.({ type: 'tool_progress', tool: 'manage_creative', message: `Generating ${asset.kind} ${asset.position} of ${loaded.assets.length} for ${asset.channel}`, timestamp: Date.now() });
+
+    const fresh = await readPlan(svc, ws, planId);
+    const siblings = 'error' in fresh ? [] : fresh.assets.filter((s: any) => s.group_key === asset.group_key && s.id !== asset.id);
+    let outcome: Outcome;
+    try {
+      outcome = await runAsset(svc, jwt, ws, loaded.plan, asset, siblings);
+    } catch (e) {
+      outcome = { status: 'failed', patch: { error: (e as Error).message } };
+    }
+    await svc.from('creative_assets').update({
+      ...outcome.patch, status: outcome.status,
+      ...(outcome.status === 'rendering' ? {} : { finished_at: new Date().toISOString() }),
+    }).eq('id', asset.id);
+    if (outcome.stopRun) { stopped = outcome.stopRun; break; }
+  }
+
+  await settlePlanStatus(svc, planId);
+  loaded = await readPlan(svc, ws, planId);
+  if ('error' in loaded) return fail(loaded.error!);
+  const view = planView(loaded.plan, loaded.assets);
+  onChunk?.({ type: 'creative_plan', plan: view, timestamp: Date.now() });
+  const left = view.assets.filter((a) => a.status === 'planned').length;
+  const rendering = view.assets.filter((a) => a.status === 'rendering').length;
+  const failedCount = view.assets.filter((a) => a.status === 'failed').length;
+  return JSON.stringify({
+    success: true, plan: view,
+    message: stopped
+      ?? (left ? `${left} asset(s) still to generate — call run again with this plan_id to continue.`
+        : rendering ? `${rendering} video(s) still rendering — call status with this plan_id in a minute to collect them.`
+        : `Plan finished${failedCount ? ` with ${failedCount} failure(s); name each one and its error` : ''}. Everything is a DRAFT post: show them, then publish or schedule with manage_social only what the user approves.`),
+  });
+}
+
+export const createManageCreativeTool = (userId: string, workspaceId: string, jwt: string | undefined, onChunk?: Chunk) => tool(
+  async (input: any) => {
+    const denied = await moduleGate(workspaceId, MODULE_SLUG);
+    if (denied) return denied;
+    if (!jwt) return fail('Creative Studio needs a signed-in user session.');
+    const svc = svcClient();
+    if (!(await userHasWorkspaceCapability(svc, userId, workspaceId, CAPABILITY))) {
+      return fail('Your role in this workspace cannot run marketing work.');
+    }
+    const { action, confirm } = input;
+
+    if (action === 'brand_kit') {
+      const [kit, identity, voice] = await Promise.all([
+        svc.from('workspace_brand_kits').select('*').eq('workspace_id', workspaceId).maybeSingle(),
+        svc.from('finance_settings').select('business_name, business_logo_path, business_website').eq('workspace_id', workspaceId).maybeSingle(),
+        svc.from('workspace_brand_profile').select('id, tone_attributes, positioning').eq('workspace_id', workspaceId).limit(1).maybeSingle(),
+      ]);
+      const k = kit.data ?? null;
+      const missing = [
+        !(k?.logo_storage_path || identity.data?.business_logo_path) && 'logo',
+        !k?.primary_color && 'primary colour',
+        !voice.data && 'brand voice (Profile → Websites → Brand)',
+      ].filter(Boolean);
+      const view = {
+        business_name: identity.data?.business_name ?? null,
+        logo: k?.logo_storage_path ?? identity.data?.business_logo_path ?? null,
+        colours: { primary: k?.primary_color ?? null, secondary: k?.secondary_color ?? null, accent: k?.accent_color ?? null, text: k?.text_color ?? null },
+        font: k?.font_family ?? null, tagline: k?.tagline ?? null, default_cta: k?.default_cta ?? null, disclaimer: k?.disclaimer ?? null,
+        voice_set: Boolean(voice.data), missing,
+      };
+      onChunk?.({ type: 'creative_brand_kit', brand_kit: view, timestamp: Date.now() });
+      return JSON.stringify({ success: true, brand_kit: view, edit_at: 'Creative Studio → Brand Kit' });
+    }
+
+    if (action === 'list_plans') {
+      const { data, error } = await svc.from('creative_plan_summaries')
+        .select('id, title, status, asset_count, done_count, failed_count, open_count, estimated_credits, credits_used, created_at')
+        .eq('workspace_id', workspaceId).order('created_at', { ascending: false }).limit(20);
+      if (error) return fail(`Could not read the plans: ${error.message}`);
+      const plans = (data ?? []).map((p: any) => ({ ...p, status_label: CREATIVE_PLAN_STATUS_LABELS[p.status as CreativePlanStatus] ?? p.status }));
+      onChunk?.({ type: 'creative_plans', plans, timestamp: Date.now() });
+      return JSON.stringify({ success: true, count: plans.length, plans });
+    }
+
+    if (action === 'propose_plan') {
+      const assets: AssetInput[] = Array.isArray(input.assets) ? input.assets : [];
+      if (!input.title) return fail('propose_plan needs a title.');
+      if (assets.length === 0) return fail('propose_plan needs at least one asset.');
+      if (assets.length > CREATIVE_PLAN_MAX_ASSETS) return fail(`A plan holds at most ${CREATIVE_PLAN_MAX_ASSETS} assets; split it into two plans.`);
+      const ordered = orderAssets(assets.map((a) => ({ ...a, group: a.group || 'g1', channel: a.channel.toLowerCase() })));
+      const problems = planProblems(ordered);
+      if (problems.length) return fail('The plan does not hold together yet.', { problems });
+      const estimates = await Promise.all(ordered.map((a) => estimateAsset(svc, a)));
+      const unpriced = ordered.filter((_, i) => estimates[i].credits === null);
+      if (unpriced.length) return fail(`No price is on record for ${unpriced.map((a) => a.kind).join(', ')}; it cannot be estimated or approved.`);
+
+      const { data: plan, error } = await svc.from('creative_plans').insert({
+        workspace_id: workspaceId, created_by: userId, title: String(input.title).slice(0, 200),
+        brief: input.brief ?? {}, language: input.brief?.language ?? 'en', status: 'draft',
+      }).select('id').single();
+      if (error) return fail(`Could not save the plan: ${error.message}`);
+      const rows = ordered.map((a, i) => ({
+        plan_id: plan.id, workspace_id: workspaceId, position: i + 1, group_key: a.group, kind: a.kind as CreativeAssetKind,
+        channel: a.channel, aspect_ratio: a.kind === 'caption' ? null : (a.aspect_ratio ?? (a.kind === 'video' ? '9:16' : '1:1')),
+        model: a.kind === 'video' ? estimates[i].model : null,
+        duration_seconds: a.kind === 'video' ? (a.duration_seconds ?? 10) : null,
+        prompt: a.prompt, reference_image_urls: a.reference_image_urls ?? [], estimated_credits: estimates[i].credits ?? 0,
+      }));
+      const { error: aErr } = await svc.from('creative_assets').insert(rows);
+      if (aErr) {
+        await svc.from('creative_plans').delete().eq('id', plan.id);
+        return fail(`Could not save the plan's assets: ${aErr.message}`);
+      }
+      const loaded = await readPlan(svc, workspaceId, plan.id);
+      if ('error' in loaded) return fail(loaded.error!);
+      const view = planView(loaded.plan, loaded.assets);
+      onChunk?.({ type: 'creative_plan', plan: view, timestamp: Date.now() });
+      return JSON.stringify({
+        success: true, plan: view,
+        message: `Plan saved with ${view.assets.length} asset(s), estimated ${view.estimated_credits} credits. Nothing has been generated. `
+          + 'Show the plan and the estimate, change it if asked, and call approve when the user wants it made.',
+      });
+    }
+
+    if (!input.plan_id) return fail(`${action} needs a plan_id.`);
+    const loaded = await readPlan(svc, workspaceId, input.plan_id);
+    if ('error' in loaded) return fail(loaded.error!);
+
+    if (action === 'status') {
+      await releaseStale(svc, input.plan_id);
+      await collectRendering(svc, jwt, loaded.assets);
+      await settlePlanStatus(svc, input.plan_id);
+      const again = await readPlan(svc, workspaceId, input.plan_id);
+      if ('error' in again) return fail(again.error!);
+      const view = planView(again.plan, again.assets);
+      onChunk?.({ type: 'creative_plan', plan: view, timestamp: Date.now() });
+      return JSON.stringify({ success: true, plan: view });
+    }
+
+    if (action === 'approve') {
+      if (loaded.plan.status !== 'draft') return fail(`This plan is already ${CREATIVE_PLAN_STATUS_LABELS[loaded.plan.status as CreativePlanStatus]}.`);
+      const view = planView(loaded.plan, loaded.assets);
+      if (confirm !== true) {
+        onChunk?.({
+          type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id },
+          title: 'Generate campaign plan',
+          summary: `Generate "${view.title}": ${view.assets.length} asset(s), about ${view.estimated_credits} credits. Every result is a draft post; nothing is published.`,
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
+      }
+      const { data: approved } = await svc.from('creative_plans')
+        .update({ status: 'approved', approved_by: userId, approved_at: new Date().toISOString() })
+        .eq('id', input.plan_id).eq('status', 'draft').select('id');
+      if (!approved?.length) return fail('The plan changed while it was being approved; read it again.');
+      return runPlan(svc, jwt, workspaceId, input.plan_id, onChunk);
+    }
+
+    if (action === 'run') return runPlan(svc, jwt, workspaceId, input.plan_id, onChunk);
+
+    if (action === 'retry_failed') {
+      const failedAssets = loaded.assets.filter((a) => a.status === 'failed' || a.status === 'skipped');
+      if (!failedAssets.length) return fail('Nothing in this plan failed.');
+      if (!loaded.plan.approved_at) return fail('Approve the plan first.');
+      const credits = failedAssets.reduce((s, a) => s + Number(a.estimated_credits || 0), 0);
+      if (confirm !== true) {
+        onChunk?.({
+          type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id },
+          title: 'Retry failed assets',
+          summary: `Retry ${failedAssets.length} failed asset(s) in "${loaded.plan.title}", about ${Math.round(credits * 100) / 100} credits.`,
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
+      }
+      await svc.from('creative_assets').update({ status: 'planned', error: null, job_id: null })
+        .in('id', failedAssets.map((a) => a.id)).in('status', ['failed', 'skipped']);
+      return runPlan(svc, jwt, workspaceId, input.plan_id, onChunk);
+    }
+
+    if (action === 'cancel') {
+      if (loaded.plan.status === 'cancelled') return fail('This plan is already cancelled.');
+      await svc.from('creative_assets').update({ status: 'skipped', error: 'Plan cancelled.' }).eq('plan_id', input.plan_id).eq('status', 'planned');
+      await svc.from('creative_plans').update({ status: 'cancelled' }).eq('id', input.plan_id);
+      return JSON.stringify({ success: true, message: 'Plan cancelled. What was already generated stays as draft posts.' });
+    }
+
+    return fail(`Unknown action: ${action}`);
+  },
+  {
+    name: 'manage_creative',
+    description: [
+      'Creative Studio: turn one brief into a campaign PLAN, show its credit estimate, and generate it once the user approves.',
+      'Actions:',
+      '  brand_kit    → the visual brand (logo, colours, font, CTA, disclaimer) and what is missing. 0 credits.',
+      '  propose_plan → save a plan: title, brief, and assets (caption / image / video, each with a channel and prompt).',
+      '                 Assets sharing a `group` become ONE draft post. Returns the estimate. Generates NOTHING.',
+      '  approve      → asks the user to Approve/Decline the estimate, then starts generating. Never set confirm yourself.',
+      '  run          → continue an approved plan (a run stops after ~100s; call again until nothing is left).',
+      '  status       → the plan, each asset and its result; collects videos that finished rendering.',
+      '  retry_failed → re-run failed assets (asks for approval).   cancel → stop a plan.   list_plans → recent plans.',
+      'Everything generated is a DRAFT social post. Publishing is manage_social publish/schedule, only for what the user approves.',
+      'Plan from the brand kit and the brand voice: check brand_kit first. Keep video to what was asked — it is the expensive part.',
+    ].join('\n'),
+    schema: z.object({
+      action: z.enum(['brand_kit', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel']),
+      plan_id: z.string().uuid().optional().describe('approve / run / status / retry_failed / cancel: the plan.'),
+      title: z.string().max(200).optional().describe('propose_plan: a short name for the campaign.'),
+      brief: z.object({
+        goal: z.string().optional().describe('What the campaign should achieve.'),
+        audience: z.string().optional(),
+        offer: z.string().optional().describe('The product, service or offer it promotes.'),
+        tone: z.string().optional(),
+        language: z.string().optional().describe('Two-letter code. Default en.'),
+        notes: z.string().optional(),
+      }).optional(),
+      assets: z.array(assetInput).max(CREATIVE_PLAN_MAX_ASSETS).optional().describe('propose_plan: the deliverables, in any order.'),
+      confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
+    }),
+  },
+);

@@ -38,6 +38,7 @@ const CATEGORY_ICON: Record<string, string> = {
   'CRM': 'Users',
   'Custom Fields': 'ListChecks',
   'Google Ads': 'Megaphone',
+  'Creative Studio': 'Sparkles',
   'Calculators': 'Calculator',
   'Catalogs': 'BookOpen',
   'Contracts': 'FileText',

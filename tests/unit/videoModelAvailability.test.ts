@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const GENERATOR = 'supabase/functions/generate-interior-video-v2/index.ts';
+const VIDEO_MODELS = 'supabase/functions/_shared/video-models.ts';
 const TOOL = 'supabase/functions/_shared/tools/background-tools.ts';
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
@@ -22,9 +23,10 @@ const keysOf = (b: string) => [...b.matchAll(/'([a-z0-9.\-/]+)':/gi)].map((m) =>
 
 describe('a video type never defaults to a model the platform cannot run', () => {
   const gen = read(GENERATOR);
-  const creditCosts = keysOf(block(gen, 'const CREDIT_COSTS'));
-  const modelProvider = block(gen, 'const MODEL_PROVIDER');
-  const preference = block(gen, 'const TYPE_MODEL_PREFERENCE');
+  const models = read(VIDEO_MODELS);
+  const creditCosts = keysOf(block(models, 'const CREDIT_COSTS'));
+  const modelProvider = block(models, 'const MODEL_PROVIDER');
+  const preference = block(models, 'const TYPE_MODEL_PREFERENCE');
 
   it('prices every model it can route to', () => {
     expect(creditCosts.length).toBeGreaterThan(5);

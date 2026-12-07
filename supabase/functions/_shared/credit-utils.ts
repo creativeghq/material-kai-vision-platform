@@ -318,6 +318,12 @@ export async function getServicePricing(
   return pricingMap[serviceName] ?? null;
 }
 
+/** Credits a service WOULD charge for `units`, priced exactly as the debit prices it; null when the key is unpriced. */
+export async function estimateServiceCredits(supabase: DbClient, serviceName: string, units = 1): Promise<number | null> {
+  const pricing = (await getPricingMap(supabase))[serviceName];
+  return pricing ? creditsForUnit(pricing, units) : null;
+}
+
 /**
  * Pre-check if user has enough credits for an operation BEFORE making API calls.
  */

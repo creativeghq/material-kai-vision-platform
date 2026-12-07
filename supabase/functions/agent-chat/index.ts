@@ -1004,7 +1004,7 @@ const ROUTABLE_SPECIALISTS: { slug: string; name: string; blurb: string }[] = [
   // PRACTICE (discovery, roadmaps, JTBD) while every other blurb here says product-as-GOODS, so
   // without it "what is product discovery?" matches no specialist and is answered unsearched.
   { slug: 'product-business', name: 'Pepper', blurb: 'building or publishing catalogs, B2B manufacturer research, company/contact enrichment and CRM, product knowledge-graph (provenance, brand, related products, specs), tech radar, job research; ALSO any question answerable from the workspace knowledge base — product-management practice, product discovery, roadmaps, frameworks, internal playbooks and "what do our docs say about X"' },
-  { slug: 'marketing', name: 'Edith', blurb: 'SEO keyword/SERP research and audits, backlinks, site crawls, SEO article writing, brand-mention monitoring, LLM visibility; Google Ads — account figures, audits, drafting and launching search campaigns, budgets, keywords and negatives' },
+  { slug: 'marketing', name: 'Edith', blurb: 'SEO keyword/SERP research and audits, backlinks, site crawls, SEO article writing, brand-mention monitoring, LLM visibility; Google Ads — account figures, audits, drafting and launching search campaigns, budgets, keywords and negatives; Creative Studio — turning a campaign brief into an approved plan of captions, images and videos and generating it' },
   { slug: 'erp', name: 'Trinity', blurb: 'creating client quotes and quote PDFs, pricing, customer or supplier financial overviews, price history, recording business expenses / supplier bills / payables (rent, utilities, fees); stock and warehouse levels — on-hand quantities, what is low or out of stock, reorder thresholds' },
   { slug: 'social-media', name: 'Hermes', blurb: 'publishing or scheduling social-media posts, social analytics, best time to post' },
   { slug: 'property-advisor', name: 'Baxter', blurb: 'real estate — property listings, instant valuations, viewings, offers, buyer/seller lead matching, portal syndication, lettings (tenancies, rent, maintenance)' },
@@ -1182,6 +1182,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Reviews (module-gated; per-user via RLS; public reply is confirm-gated)
       'manage_reviews',
       'google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads',
+      'manage_creative',
       // Appointments / meetings (crm module + entitlement gated; per-user via RLS; 0 cr)
       'manage_appointments',
       // Job research (all users; per-tool credit cost gated inside each tool — currently 0 cr)
@@ -1470,6 +1471,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'manage_email_campaign',
       'propose_brand_change',
       'google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads',
+      'manage_creative',
     ],
   },
   erp: {
@@ -1971,7 +1973,7 @@ async function executeAgent(
   const SPECIALIST_HOME_CLUSTERS: Record<string, string[]> = {
     'product-business': ['b2b', 'knowledge-graph', 'crm'],
     erp: ['quotes', 'expenses', 'finance', 'stock', 'crm', 'projects', 'contracts', 'admin-misc'],
-    marketing: ['seo-research', 'seo-domain', 'seo-article', 'seo-pages', 'ai-visibility', 'google-ads'],
+    marketing: ['seo-research', 'seo-domain', 'seo-article', 'seo-pages', 'ai-visibility', 'google-ads', 'creative-studio'],
     'social-media': ['social', 'inbox', 'messaging', 'reviews'],
     'property-advisor': ['real-estate', 'real-estate-assessment', 'appointments'],
     // Not curated: home ADDS generation, since nearly every turn of its loaded it on demand.
@@ -2370,6 +2372,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   const needsAppointments = config.tools.includes('manage_appointments');
   const needsCustomFields = config.tools.includes('manage_custom_fields');
   const needsGoogleAds = config.tools.some((t: string) => t === 'manage_google_ads' || t.startsWith('google_ads_'));
+  const needsCreative = config.tools.includes('manage_creative');
   const needsSignals = config.tools.some((t: string) => ['find_hiring_companies', 'find_companies_using_technology', 'find_companies_in_market', 'company_signals', 'manage_signal', 'describe_signal'].includes(t));
   const needsJobResearch = config.tools.some((t: string) => ['track_job_search', 'list_my_job_searches', 'find_jobs', 'get_job_digest_preview', 'manage_job_sites'].includes(t));
   const needsProjects = config.tools.some((t: string) => ['create_project', 'list_my_projects', 'find_project', 'add_task',
@@ -2398,7 +2401,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   ];
   const needsCatalog = isAdmin && config.tools.some((t: string) => CATALOG_TOOL_NAMES.includes(t));
 
-  const [searchMod, generationMod, opsMod, dbMod, subAgentMod, b2bMod, matScrapeMod, webResearchMod, seoMod, seoAgentMod, bgMod, priceMod, presentationMod, mentionMod, catalogMod, jobResearchMod, projectsMod, techRadarMod, sourcingMod, docsMod, flowsMod, hrToolsMod, myHrToolsMod, stockToolsMod, realEstateToolsMod, crmToolsMod, quotesMod, socialMod, priceMonitoringMod, emailMarketingMod, financeMod, messagingMod, contractsMod, inboxMod, reviewsMod, appointmentsMod, recordSearchMod, constructionMod, platformApiMod, platformRpcMod, brandToolsMod, signalsMod, customFieldsMod, googleAdsMod, socialResearchMod]: any[] = await Promise.all([
+  const [searchMod, generationMod, opsMod, dbMod, subAgentMod, b2bMod, matScrapeMod, webResearchMod, seoMod, seoAgentMod, bgMod, priceMod, presentationMod, mentionMod, catalogMod, jobResearchMod, projectsMod, techRadarMod, sourcingMod, docsMod, flowsMod, hrToolsMod, myHrToolsMod, stockToolsMod, realEstateToolsMod, crmToolsMod, quotesMod, socialMod, priceMonitoringMod, emailMarketingMod, financeMod, messagingMod, contractsMod, inboxMod, reviewsMod, appointmentsMod, recordSearchMod, constructionMod, platformApiMod, platformRpcMod, brandToolsMod, signalsMod, customFieldsMod, googleAdsMod, socialResearchMod, creativeMod]: any[] = await Promise.all([
     needsSearch       ? import('../_shared/tools/search-tools.ts') : null,
     needsGen          ? import('../_shared/tools/generation-tools.ts') : null,
     needsOps          ? import('../_shared/tools/ops-tools.ts') : null,
@@ -2444,6 +2447,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     needsCustomFields ? import('../_shared/tools/custom-fields-tools.ts') : null,
     needsGoogleAds ? import('../_shared/tools/google-ads-tools.ts') : null,
     needsSocialResearch ? import('../_shared/tools/social-research-tools.ts') : null,
+    needsCreative ? import('../_shared/tools/creative-tools.ts') : null,
   ]);
 
   const createDocsSearchTool = docsMod?.createDocsSearchTool;
@@ -3090,6 +3094,9 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     if (config.tools.includes('google_ads_audit')) tools.push(googleAdsMod.createGoogleAdsAuditTool(workspaceId, userJwt, onChunk));
     if (config.tools.includes('google_ads_draft_campaign')) tools.push(googleAdsMod.createGoogleAdsDraftCampaignTool(workspaceId, userJwt, onChunk));
     if (config.tools.includes('manage_google_ads')) tools.push(googleAdsMod.createManageGoogleAdsTool(workspaceId, userJwt, onChunk));
+  }
+  if (creativeMod && workspaceId && config.tools.includes('manage_creative')) {
+    tools.push(creativeMod.createManageCreativeTool(userId, workspaceId, userJwt, onChunk));
   }
 
   if (config.tools.includes('manage_custom_fields') && customFieldsMod?.createManageCustomFieldsTool) {

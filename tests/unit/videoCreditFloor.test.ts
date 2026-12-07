@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const GENERATOR = 'supabase/functions/generate-interior-video-v2/index.ts';
+const VIDEO_MODELS = 'supabase/functions/_shared/video-models.ts';
 const CREDIT_UTILS = 'supabase/functions/_shared/credit-utils.ts';
 const PICKER = 'src/components/features/ai/ProgressiveImageGrid.tsx';
 const CATALOG = 'src/components/features/ai/agentToolsCatalog.ts';
@@ -70,8 +70,8 @@ function parseNumericMap(src: string, name: string): Record<string, number> {
 }
 
 describe('video generation is never sold below cost', () => {
-  const creditCosts = parseNumericMap(read(GENERATOR), 'CREDIT_COSTS');
-  const maxDurations = parseNumericMap(read(GENERATOR), 'MAX_DURATION_SECONDS');
+  const creditCosts = parseNumericMap(read(VIDEO_MODELS), 'CREDIT_COSTS');
+  const maxDurations = parseNumericMap(read(VIDEO_MODELS), 'MAX_DURATION_SECONDS');
 
   it('finds both maps in the generator', () => {
     expect(Object.keys(creditCosts).length, 'CREDIT_COSTS did not parse').toBeGreaterThan(0);
@@ -110,7 +110,7 @@ describe('video generation is never sold below cost', () => {
 });
 
 describe('every surface advertises the price the generator actually charges', () => {
-  const creditCosts = parseNumericMap(read(GENERATOR), 'CREDIT_COSTS');
+  const creditCosts = parseNumericMap(read(VIDEO_MODELS), 'CREDIT_COSTS');
 
   // A picker that promises 30 and a generator that debits 50 is a support ticket. These are
   // four hand-kept copies of one number; until they are derived, they are checked.

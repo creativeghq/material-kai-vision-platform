@@ -31,7 +31,7 @@ const ID_SOURCES: { file: string; extract: (src: string) => string[] }[] = [
     },
   },
   {
-    file: 'supabase/functions/generate-interior-video-v2/index.ts',
+    file: 'supabase/functions/_shared/video-models.ts',
     extract: (src) => {
       const block = src.match(/CREDIT_COSTS:\s*Record<VideoModel, number>\s*=\s*\{([\s\S]*?)\}/)?.[1] ?? '';
       return [...block.matchAll(/'([^']+)'\s*:/g)].map((m) => m[1]);
@@ -108,6 +108,7 @@ describe('generation model registry', () => {
   it('no model deleted upstream has reappeared anywhere', () => {
     const surfaces = [
       'supabase/functions/generate-interior-video-v2/index.ts',
+      'supabase/functions/_shared/video-models.ts',
       'supabase/functions/generate-social-video/index.ts',
       'supabase/functions/_shared/credit-utils.ts',
       'supabase/functions/_shared/agents/model-health-check-agent.ts',

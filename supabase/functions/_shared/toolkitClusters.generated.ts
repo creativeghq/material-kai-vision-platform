@@ -76,6 +76,10 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
     capability: ['marketing.seo'],
     tool_ids: ['google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads'],
   },
+  'creative-studio': {
+    capability: ['marketing.seo'],
+    tool_ids: ['manage_creative'],
+  },
   'appointments': {
     capability: ['crm.view'],
     tool_ids: ['manage_appointments'],

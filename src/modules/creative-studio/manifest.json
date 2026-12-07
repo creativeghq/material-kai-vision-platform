@@ -1,0 +1,9 @@
+{
+  "slug": "creative-studio",
+  "name": "Creative Studio",
+  "description": "Turn one brief into an approved campaign plan, then generate the captions, images and videos it lists in your brand's look.",
+  "category": "generation",
+  "priceTier": "pro",
+  "icon": "Sparkles",
+  "version": "0.1.0"
+}

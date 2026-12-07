@@ -3548,6 +3548,135 @@ export type Database = {
           },
         ]
       }
+      creative_assets: {
+        Row: {
+          aspect_ratio: string | null
+          channel: string
+          created_at: string
+          credits_used: number | null
+          duration_seconds: number | null
+          error: string | null
+          estimated_credits: number
+          finished_at: string | null
+          group_key: string
+          id: string
+          job_id: string | null
+          kind: string
+          model: string | null
+          model_used: string | null
+          output_text: string | null
+          output_url: string | null
+          plan_id: string
+          position: number
+          prompt: string
+          reference_image_urls: string[]
+          social_post_id: string | null
+          started_at: string | null
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          aspect_ratio?: string | null
+          channel: string
+          created_at?: string
+          credits_used?: number | null
+          duration_seconds?: number | null
+          error?: string | null
+          estimated_credits?: number
+          finished_at?: string | null
+          group_key?: string
+          id?: string
+          job_id?: string | null
+          kind: string
+          model?: string | null
+          model_used?: string | null
+          output_text?: string | null
+          output_url?: string | null
+          plan_id: string
+          position: number
+          prompt: string
+          reference_image_urls?: string[]
+          social_post_id?: string | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          aspect_ratio?: string | null
+          channel?: string
+          created_at?: string
+          credits_used?: number | null
+          duration_seconds?: number | null
+          error?: string | null
+          estimated_credits?: number
+          finished_at?: string | null
+          group_key?: string
+          id?: string
+          job_id?: string | null
+          kind?: string
+          model?: string | null
+          model_used?: string | null
+          output_text?: string | null
+          output_url?: string | null
+          plan_id?: string
+          position?: number
+          prompt?: string
+          reference_image_urls?: string[]
+          social_post_id?: string | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      creative_plans: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          brief: Json
+          conversation_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          language: string
+          status: string
+          title: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          brief?: Json
+          conversation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          language?: string
+          status?: string
+          title: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          brief?: Json
+          conversation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          language?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       credit_note_items: {
         Row: {
           rec_type: number | null
@@ -30076,6 +30205,54 @@ export type Database = {
         }
         Relationships: []
       }
+      workspace_brand_kits: {
+        Row: {
+          accent_color: string | null
+          default_cta: string | null
+          disclaimer: string | null
+          font_family: string | null
+          logo_dark_storage_path: string | null
+          logo_storage_path: string | null
+          primary_color: string | null
+          secondary_color: string | null
+          tagline: string | null
+          text_color: string | null
+          updated_at: string
+          updated_by: string | null
+          workspace_id: string
+        }
+        Insert: {
+          accent_color?: string | null
+          default_cta?: string | null
+          disclaimer?: string | null
+          font_family?: string | null
+          logo_dark_storage_path?: string | null
+          logo_storage_path?: string | null
+          primary_color?: string | null
+          secondary_color?: string | null
+          tagline?: string | null
+          text_color?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          accent_color?: string | null
+          default_cta?: string | null
+          disclaimer?: string | null
+          font_family?: string | null
+          logo_dark_storage_path?: string | null
+          logo_storage_path?: string | null
+          primary_color?: string | null
+          secondary_color?: string | null
+          tagline?: string | null
+          text_color?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       writing_tells: {
         Row: {
           created_at: string
@@ -35712,6 +35889,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      creative_plan_summaries: {
+        Row: {
+          approved_at: string | null
+          asset_count: number | null
+          brief: Json | null
+          created_at: string | null
+          created_by: string | null
+          credits_used: number | null
+          done_count: number | null
+          estimated_credits: number | null
+          failed_count: number | null
+          id: string | null
+          language: string | null
+          open_count: number | null
+          status: string | null
+          title: string | null
+          updated_at: string | null
+          workspace_id: string | null
+        }
+        Relationships: []
       }
       crm_categories_summary: {
         Row: {

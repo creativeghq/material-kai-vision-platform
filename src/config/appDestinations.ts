@@ -118,6 +118,9 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
   { id: 'google-ads-settings', breadcrumb: 'Google Ads → Settings', route: '/google-ads?tab=settings' },
   { id: 'google-ads-drafts', breadcrumb: 'Google Ads → Drafts', route: '/google-ads?tab=drafts' },
   { id: 'google-ads-overview', breadcrumb: 'Google Ads → Overview', route: '/google-ads?tab=overview' },
+  { id: 'creative-studio-plans', breadcrumb: 'Creative Studio → Plans', route: '/creative-studio?tab=plans' },
+  { id: 'creative-studio-library', breadcrumb: 'Creative Studio → Library', route: '/creative-studio?tab=library' },
+  { id: 'creative-studio-brand-kit', breadcrumb: 'Creative Studio → Brand Kit', route: '/creative-studio?tab=brand-kit' },
 
   // ── Operator surfaces (admin-only pages; the link still resolves, the page guards itself) ──
   {

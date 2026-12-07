@@ -48,6 +48,7 @@ const TABBED_PAGES: Record<string, string> = {
   '/admin/materials-data': 'src/components/Admin/MaterialsData/MaterialsDataPage.tsx',
   '/admin/agent-ops': 'src/components/Admin/HQ/AgentOpsPage.tsx',
   '/google-ads': 'src/modules/google-ads/pages/GoogleAdsPage.tsx',
+  '/creative-studio': 'src/modules/creative-studio/pages/CreativeStudioPage.tsx',
 };
 
 function tabValues(file: string): Set<string> {

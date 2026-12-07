@@ -1515,6 +1515,20 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'manage_creative',
+    file: 'supabase/functions/_shared/tools/creative-tools.ts',
+    factory: 'createManageCreativeTool',
+    description: 'Creative Studio: turn one brief into a campaign PLAN, show its credit estimate, and generate it once the user approves.',
+    params: [
+      { name: 'action', type: 'enum', enum: ['brand_kit', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'cancel'], optional: false },
+      { name: 'plan_id', type: 'string', optional: true, description: 'approve / run / status / retry_failed / cancel: the plan.' },
+      { name: 'title', type: 'string', optional: true, description: 'propose_plan: a short name for the campaign.' },
+      { name: 'brief', type: 'object', optional: true },
+      { name: 'assets', type: 'array', optional: true, description: 'propose_plan: the deliverables, in any order.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'manage_crm',
     file: 'supabase/functions/_shared/tools/crm-tools.ts',
     factory: 'createManageCrmTool',

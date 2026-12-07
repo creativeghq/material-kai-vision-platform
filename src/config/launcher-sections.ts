@@ -8,7 +8,7 @@ import {
   Users, Contact, Building2, Tags, ArrowUpCircle, ShoppingCart,
   FileText, Banknote, BarChart3, Plane, CalendarDays, Clock, Briefcase, Wallet,
   FolderOpen, Send, Settings, UserPlus, Receipt, FilePlus, FolderPlus,
-  MessageSquarePlus, Megaphone, LayoutTemplate, Store, Landmark, UserMinus,
+  MessageSquarePlus, Megaphone, LayoutTemplate, Store, Landmark, UserMinus, Sparkles,
   CalendarClock, Timer, ClipboardCheck,
   Boxes, TrendingUp, Ship, Truck, ArrowLeftRight, ClipboardList, MapPin, Scale,
   Calculator, Flame, Thermometer, Grid3x3, BookOpen,
@@ -221,6 +221,7 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
     { label: 'Full Site Audit', to: '/agent-hub?capability=seo-composite', icon: BadgeCheck, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'AI visibility', to: '/agent-hub?capability=ai-visibility', icon: Bot, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'Google Ads', to: '/google-ads', icon: Megaphone, moduleSlug: 'google-ads', requireAnyCapability: ['marketing.seo'] },
+    { label: 'Creative Studio', to: '/creative-studio', icon: Sparkles, moduleSlug: 'creative-studio', requireAnyCapability: ['marketing.seo'] },
   ],
   // Image Studio (agent app). Its path uses ?generation_mode= rather than ?capability=, so the
   // launcher's capability-quickstart fallback can't resolve anything → it rendered empty. These

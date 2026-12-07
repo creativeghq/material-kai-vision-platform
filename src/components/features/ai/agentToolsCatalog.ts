@@ -362,6 +362,13 @@ const KAI_TOOLS: AgentToolEntry[] = [
     examples: ['Launch that draft', 'Pause the brand campaign', 'Add those search terms as negatives'],
   },
 
+  {
+    id: 'manage_creative', name: 'Creative Studio', category: 'Creative Studio',
+    moduleSlug: 'creative-studio',
+    desc: 'Turns a campaign brief into a plan of captions, images and videos with a credit estimate, then generates it as draft posts once you approve.',
+    examples: ['Plan an Instagram campaign for our new porcelain series', 'Show my campaign plans', 'What is in my brand kit?'],
+  },
+
   // ── Reviews (module-gated; per-user via RLS; public reply confirm-gated) ──
   {
     id: 'manage_reviews', name: 'Reviews', category: 'Reviews',
@@ -2082,6 +2089,39 @@ export const TOOLKITS: ToolkitDefinition[] = [
           { key: 'goal', label: 'What Should It Sell?', kind: 'text', required: true, placeholder: 'Large-format porcelain tiles, Athens' },
           { key: 'budget', label: 'Daily Budget', kind: 'text', required: true, placeholder: '20' },
         ],
+      },
+    ],
+  },
+  {
+    id: 'creative-studio',
+    capability: 'marketing.seo',
+    name: 'Creative Studio',
+    description: 'One brief becomes a campaign plan of captions, images and videos in your brand look. You see the credit estimate and approve it before anything is generated; every result is a draft post.',
+    icon: 'Sparkles',
+    moduleSlug: 'creative-studio',
+    tool_ids: ['manage_creative'],
+    quick_starts: [
+      {
+        label: 'Plan a campaign', description: 'Captions, images and video from one brief', icon: 'Sparkles',
+        prompt: 'Plan a marketing campaign for me.',
+        promptTemplate: 'Plan a campaign: {{goal}}. Channels: {{channels}}. Video: {{video}}. Check my brand kit first, propose the plan with its credit estimate, and wait for my approval before generating anything.',
+        form: [
+          { key: 'goal', label: 'What Should It Promote?', kind: 'text', required: true, placeholder: 'Our new large-format porcelain series' },
+          { key: 'channels', label: 'Channels', kind: 'text', required: true, placeholder: 'Instagram and Facebook' },
+          { key: 'video', label: 'Include Video?', kind: 'text', required: false, placeholder: 'One short reel' },
+        ],
+      },
+      {
+        label: 'My Campaign Plans', description: 'Recent plans, their status and credits', icon: 'ListChecks',
+        prompt: 'Show my campaign plans.',
+        done: 'Here are your campaign plans.',
+        run: { tool: 'manage_creative', fixedArgs: { action: 'list_plans' } },
+      },
+      {
+        label: 'My Brand Kit', description: 'Logo, colours and what is missing', icon: 'Palette',
+        prompt: 'Show my brand kit.',
+        done: 'Here is your brand kit.',
+        run: { tool: 'manage_creative', fixedArgs: { action: 'brand_kit' } },
       },
     ],
   },
@@ -4603,6 +4643,7 @@ export const ALWAYS_ON_TOOLKIT_IDS = TOOLKITS.filter((t) => t.alwaysOn).map((t) 
 export const TOOLKIT_HUB: Record<string, HubId> = {
   // Marketing
   'google-ads': 'marketing',
+  'creative-studio': 'marketing',
   mentions: 'marketing', 'job-research': 'marketing', 'flows-toolkit': 'marketing', social: 'marketing', 'social-research': 'marketing',
   'email-marketing': 'marketing', messaging: 'service', inbox: 'service', mail: 'service', reviews: 'service',
   'price-monitoring': 'sales',

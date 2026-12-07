@@ -65,6 +65,7 @@ import { DemoAgentResults } from './DemoAgentResults';
 import { AgentResultCard, primaryListCount } from './AgentResultCard';
 import { ARTIFACT_PLACEHOLDER, INTERNAL_RESULT_TYPES, isResultCardRow, dropRepeats, layoutTurns, type TurnMessage } from './agentTurnShape';
 import { FlightOffersCard } from './FlightOffersCard';
+import { CreativePlanView, type CreativePlanViewModel } from '@/modules/creative-studio/components/CreativePlanView';
 import { PriceLookupSources, PriceResolutionTable } from '@/components/features/pricing/PriceLookupChatCards';
 import { useRecordLinkAccess } from '@/hooks/useRecordLinkAccess';
 import { ConversationManagerModal } from './ConversationManagerModal';
@@ -630,6 +631,9 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   google_ads_drafts: 'Google Ads Campaign Drafts',
   google_ads_draft: 'Google Ads Campaign Draft',
   google_ads_change: 'Google Ads Change',
+  creative_plan: 'Campaign Plan',
+  creative_brand_kit: 'Brand Kit',
+  creative_plans: 'Campaign Plans',
   social_post: 'Social Post',
   social_best_time: 'Best Time to Post',
   social_insights: 'Social Insights',
@@ -6201,6 +6205,9 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     // from `agentResultData.title` — and the sub-tab renders it a second time. Three copies of
     // "Records found" above three rows of data.
     if (message.agentResultData?.resultType === 'flight_offers_card') return <FlightOffersCard data={message.agentResultData.data} />;
+    if (message.agentResultData?.resultType === 'creative_plan' && message.agentResultData.data?.plan) {
+      return <CreativePlanView plan={message.agentResultData.data.plan as CreativePlanViewModel} />;
+    }
     if (message.agentResultData?.resultType === 'price_resolution') return <PriceResolutionTable data={message.agentResultData.data} />;
     if (message.agentResultData?.resultType === 'price_lookup_matches') return <PriceLookupSources data={message.agentResultData.data} />;
     if (message.agentResultData) return <AgentResultCard title={message.agentResultData.title} data={message.agentResultData.data} resultType={message.agentResultData.resultType} onAsk={handleCardAsk} access={recordLinkAccess} hideTitle />;
