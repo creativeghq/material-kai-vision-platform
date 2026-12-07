@@ -732,6 +732,7 @@ whose job is showing tables of money.
 | 3D rooms, renders, generated 3D furniture, model choices | [docs/3d-rooms-and-models.md](docs/3d-rooms-and-models.md) — an ID-pass colour is matched EXACTLY (±48 took a neighbour's edge pixels as the object), and a SAM 3D mesh has proportions, never metres |
 | Google Ads — connection, audit, campaign drafts, paused launch, budget ceiling | [docs/google-ads.md](docs/google-ads.md) — a campaign is ALWAYS created paused and enabling is a second approval under `max_daily_budget`; an audit control whose read failed is `unknown`, never a pass |
 | Social Research — public TikTok / Instagram research, A/B tests | [docs/social-research.md](docs/social-research.md) — runs ONLY on the workspace's own ScrapeCreators key, never an operator key; a null figure is unknown (Instagram search has no views); A/B readings are on demand, no cron |
+| Creative Studio — brief → plan → approved generation, brand kit | [docs/creative-studio.md](docs/creative-studio.md) — nothing generates before Approve; an asset is CLAIMED before it runs and a stale claim fails rather than re-runs; video prices live once in `_shared/video-models.ts` |
 | Knowledge base | [docs/knowledge-base-implementation.md](docs/knowledge-base-implementation.md) |
 | XML import | [docs/xml-import-orchestrator.md](docs/xml-import-orchestrator.md) |
 | Moodboard sheets & client views | [docs/moodboard-presentation-sheets.md](docs/moodboard-presentation-sheets.md) |

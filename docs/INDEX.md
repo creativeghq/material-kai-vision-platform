@@ -251,6 +251,7 @@ Complete documentation for Material Kai Vision Platform.
 - API: [real-estate-system.md](real-estate-system.md)
 
 **[google-ads.md](google-ads.md)** — Google Ads: connect, audit, draft, launch paused, manage (2026-12, #643)
+**[creative-studio.md](creative-studio.md)** — Creative Studio: brief → approved plan → generated draft posts, brand kit (2026-12, #344)
 
 **[seo-system.md](seo-system.md)** — SEO & Content ✨ NEW (2026-07)
 - **Connected Websites** is the organising unit — GSC, Site Health, Rankings, research and articles all scope to a site
