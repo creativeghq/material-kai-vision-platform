@@ -11,6 +11,7 @@ import { enrichInboundAttachments } from './inbox-attachment-intelligence.ts';
 import { runInBackground } from './background.ts';
 import { isAutoReply } from './mail-auto-reply.ts';
 import { escapeLike } from './searchFold.ts';
+import { resolveSecret } from './secrets.ts';
 
 /** Private bucket for the raw `.eml`. Registered in `build_storage_reference_set()`. */
 export const RAW_EMAIL_BUCKET = 'pdf-documents';
@@ -76,6 +77,7 @@ import {
   threadIdFromOurMessageId,
   handleFromIdentity,
   validateChosenLocalPart,
+  canonicalMailbox,
 } from './inbound-email-addressing.ts';
 import type { LocalPartRejection } from './inbound-email-addressing.ts';
 
@@ -195,10 +197,21 @@ export function isAutomatedSender(headers: Map<string, string>, from: string | n
  * auto-reply to one (the loop guard), attribute the message to that user instead of filing a
  * colleague as a customer, and default the Inbox composer to `internal`.
  */
+/** `x@<email_settings.inbox_from_domain>` IS the stored mailbox `x@<INBOUND_EMAIL_DOMAIN>`. */
+export async function toInboxMailbox(db: DbClient, address: string | null): Promise<string | null> {
+  const [receiving, alias] = await Promise.all([
+    resolveSecret(db, 'INBOUND_EMAIL_DOMAIN'),
+    db.from('email_settings').select('setting_value').eq('setting_key', 'inbox_from_domain').maybeSingle(),
+  ]);
+  const receivingDomain = (receiving.value || 'mail.materialshub.gr').trim().toLowerCase();
+  const aliasDomain = String((alias.data as { setting_value?: unknown } | null)?.setting_value ?? '').trim().toLowerCase();
+  return canonicalMailbox(address, receivingDomain, aliasDomain ? [aliasDomain] : []);
+}
+
 export async function isPlatformAddress(db: DbClient, address: string | null): Promise<
   { user_id: string; workspace_id: string } | null
 > {
-  const addr = bareAddress(address);
+  const addr = await toInboxMailbox(db, address);
   if (!addr) return null;
   const { data } = await db
     .from('user_email_addresses')

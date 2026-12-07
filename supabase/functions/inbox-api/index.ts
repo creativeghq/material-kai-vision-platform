@@ -1870,7 +1870,7 @@ async function relayEmailMessage(
           text,
           ...(html ? { html } : {}),
           ...(emailAttachments.length ? { attachments: emailAttachments } : {}),
-          replyTo: buildReplyToAddress(ourMailbox, threadId),
+          replyTo: buildReplyToAddress(personalFrom ? personalFrom.from : ourMailbox, threadId),
           headers,
           emailType: 'agent_reply',
           workspace_id: String(thread.workspace_id),

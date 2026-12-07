@@ -14,7 +14,7 @@ workers_dev = false
 [vars]
 # The receiving subdomain. Its MX points at Cloudflare Email Routing with a single catch-all
 # rule bound to this Worker. The apex domain's MX is NOT touched.
-RECEIVING_DOMAIN = "mail.materialshub.gr"
+RECEIVING_DOMAIN = "mail.materialshub.gr,materialshub.gr"
 WEBHOOK_URL = "https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/email-webhooks"
 
 [[r2_buckets]]

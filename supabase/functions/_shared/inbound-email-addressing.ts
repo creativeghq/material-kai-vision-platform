@@ -91,6 +91,15 @@ export function splitPlusTag(address: string | null | undefined): { base: string
   return { base: `${local.slice(0, plus)}@${domain}`, tag: local.slice(plus + 1) };
 }
 
+/** An address on an alias domain, rewritten to the same mailbox on the receiving domain (plus tag kept). */
+export function canonicalMailbox(address: string | null | undefined, receivingDomain: string, aliasDomains: readonly string[]): string | null {
+  const addr = bareAddress(address);
+  if (!addr) return null;
+  const at = addr.lastIndexOf('@');
+  const domain = addr.slice(at + 1);
+  return aliasDomains.includes(domain) && domain !== receivingDomain ? `${addr.slice(0, at)}@${receivingDomain}` : addr;
+}
+
 /** The thread id inside a `+t.<uuid>` recipient tag, or null. */
 export function threadIdFromTag(tag: string | null): string | null {
   if (!tag) return null;

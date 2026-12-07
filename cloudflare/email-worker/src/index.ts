@@ -32,7 +32,7 @@ interface ExecutionContext {
 }
 
 interface Env {
-  /** The domain this Worker accepts mail for, e.g. "mail.materialshub.gr". */
+  /** Comma-separated domains this Worker accepts mail for, e.g. "mail.materialshub.gr,materialshub.gr". */
   RECEIVING_DOMAIN: string;
   /** Absolute URL of the email-webhooks edge function. */
   WEBHOOK_URL: string;
@@ -172,7 +172,8 @@ export default {
     // 1. Domain. The only thing this Worker is allowed to know about our addressing.
     const recipient = (message.to || '').toLowerCase().trim();
     const domain = recipient.split('@')[1] || '';
-    if (!env.RECEIVING_DOMAIN || domain !== env.RECEIVING_DOMAIN.toLowerCase()) {
+    const accepted = (env.RECEIVING_DOMAIN || '').toLowerCase().split(',').map((d) => d.trim()).filter(Boolean);
+    if (!accepted.includes(domain)) {
       message.setReject('Mailbox unavailable');
       return;
     }

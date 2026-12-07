@@ -13,6 +13,7 @@ import {
   buildReplyToAddress,
   handleFromIdentity,
   validateChosenLocalPart,
+  canonicalMailbox,
 } from '../../supabase/functions/_shared/inbound-email-addressing.ts';
 
 const src = readFileSync(
@@ -184,5 +185,27 @@ describe('#342 a chosen local part is validated before it reaches the column', (
       expect(r.ok, `${input} was refused`).toBe(true);
       if (r.ok) expect(r.localPart).toMatch(columnCheck);
     }
+  });
+});
+
+describe('the main domain is an alias of the receiving domain', () => {
+  const R = 'mail.materialshub.gr';
+  const A = ['materialshub.gr'];
+  it('maps a member address and keeps the reply tag, so the thread still resolves', () => {
+    expect(canonicalMailbox('Basilis.Kanonidis@MaterialsHub.gr', R, A)).toBe('basilis.kanonidis@mail.materialshub.gr');
+    const tagged = canonicalMailbox('basilis.kanonidis+t.123e4567-e89b-12d3-a456-426614174000@materialshub.gr', R, A);
+    expect(splitPlusTag(tagged).base).toBe('basilis.kanonidis@mail.materialshub.gr');
+    expect(threadIdFromTag(splitPlusTag(tagged).tag)).toBe('123e4567-e89b-12d3-a456-426614174000');
+  });
+  it('leaves the receiving domain and every other domain alone', () => {
+    expect(canonicalMailbox('a@mail.materialshub.gr', R, A)).toBe('a@mail.materialshub.gr');
+    expect(canonicalMailbox('a@customer.gr', R, A)).toBe('a@customer.gr');
+    expect(canonicalMailbox('a@materialshub.gr', R, [])).toBe('a@materialshub.gr');
+  });
+  it('the Worker accepts every configured domain, and nothing reaches it for the forwarded addresses', () => {
+    const toml = readFileSync(join(__dirname, '..', '..', 'cloudflare', 'email-worker', 'wrangler.toml'), 'utf8');
+    expect(toml).toMatch(/RECEIVING_DOMAIN = "mail\.materialshub\.gr,materialshub\.gr"/);
+    const worker = readFileSync(join(__dirname, '..', '..', 'cloudflare', 'email-worker', 'src', 'index.ts'), 'utf8');
+    expect(worker).toMatch(/split\(','\)/);
   });
 });

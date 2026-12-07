@@ -16,6 +16,7 @@ import {
   deliverToInbox,
   isAutomatedSender,
   isPlatformAddress,
+  toInboxMailbox,
   logInbound,
   parseAuthResults,
   // DKIM alignment — a pass for ANY domain is not a pass for THIS sender (#357 AE-5).
@@ -161,7 +162,7 @@ async function handleInbound(
   const action = String(payload.action || '');
   const envelope: InboundEnvelope = {
     from: (payload.from as string) ?? null,
-    to: (payload.to as string) ?? null,
+    to: await toInboxMailbox(db, (payload.to as string) ?? null),
     message_id: (payload.message_id as string) ?? null,
     subject: (payload.subject as string) ?? null,
     size: (payload.size as number) ?? null,
