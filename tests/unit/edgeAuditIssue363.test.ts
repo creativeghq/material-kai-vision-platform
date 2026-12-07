@@ -242,7 +242,7 @@ describe('#363 EE-13/14/18/19 — the crawler', () => {
   it('stores the discovered sitemap only after it yields URLs', () => {
     // Store-then-validate left an unvalidated, attacker-chosen URL in user_websites for any
     // later consumer that does not re-check it.
-    const body = functionBody(src, 'planCrawl');
+    const body = functionBody(src, 'syncSitemapListing');
     const store = body.indexOf("update({ sitemap_url: sitemapUrl })");
     const collect = body.indexOf('collectSitemapUrls');
     expect(store).toBeGreaterThan(-1);
