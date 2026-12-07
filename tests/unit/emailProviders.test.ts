@@ -44,7 +44,7 @@ describe('email provider choice (Resend | send.io)', () => {
 
   it('the webhook accepts either provider secret and still fails closed with neither', () => {
     const src = read('supabase/functions/email-webhooks/index.ts');
-    expect(src).toContain("'RESEND_WEBHOOK_SECRET', 'SENDIO_WEBHOOK_SECRET'");
+    expect(src).toContain("['RESEND_WEBHOOK_SECRET', 'SENDIO_WEBHOOK_SECRET'].map((k) => resolveSecret(supabaseClient, k))");
     const check = src.indexOf('if (webhookSecrets.length)');
     const refuse = src.indexOf('status: 503', check);
     const parse = src.indexOf('JSON.parse(rawBody)');

@@ -341,9 +341,9 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
     const rawBody = await req.text();
 
     // Resend and send.io both sign with Svix; a delivery is genuine if ANY configured secret verifies.
-    const webhookSecrets = ['RESEND_WEBHOOK_SECRET', 'SENDIO_WEBHOOK_SECRET']
-      .map((k) => (Deno.env.get(k) ?? '').trim())
-      .filter(Boolean);
+    const webhookSecrets = (await Promise.all(
+      ['RESEND_WEBHOOK_SECRET', 'SENDIO_WEBHOOK_SECRET'].map((k) => resolveSecret(supabaseClient, k)),
+    )).map((r) => (r.value ?? '').trim()).filter(Boolean);
     if (webhookSecrets.length) {
       const svixId = req.headers.get('svix-id') ?? '';
       const svixTimestamp = req.headers.get('svix-timestamp') ?? '';
