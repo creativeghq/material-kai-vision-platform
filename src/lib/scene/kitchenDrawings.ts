@@ -157,7 +157,7 @@ export function kitchenElevations(
       const lift = r.kind === 'kitchen_wall' ? r.elevation_mm : 0;
       height = Math.max(height, lift + r.height_mm);
       for (const p of kitchenPieces(r, { plinth_mm: c.plinth_mm, front_mm: c.front_mm, worktop_mm: worktopMm })) {
-        const cab = generateCabinet({ zone: p.zone, type: p.type, width_mm: p.width_mm, height_mm: p.height_mm, depth_mm: p.depth_mm, construction: c });
+        const cab = generateCabinet({ zone: p.zone, type: p.type, width_mm: p.width_mm, height_mm: p.height_mm, depth_mm: p.depth_mm, construction: c, drawers: p.drawers });
         if (!cab) continue;
         const px = x0 + r.width_mm / 2 + p.x_mm;
         rects.push({ x: px - p.width_mm / 2, y: lift + cab.carcass_bottom_mm, w: p.width_mm, h: p.height_mm, kind: 'carcass' });

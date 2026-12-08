@@ -2,7 +2,7 @@
 import React, { useMemo } from 'react';
 
 import { kitchenElevations, kitchenPlan, roomPlan, tradeSheets, type DimLine, type DrawRun, type Elevation, type Pt, type TradeSheet } from '@/lib/scene/kitchenDrawings';
-import { SERVICE_TRADE_OF, serviceChecks, serviceCoverage, type DrawingCheck, type ServiceKey, type ServicePoint, type ServiceTrade } from '@/lib/scene/kitchenComposition';
+import { SERVICE_TRADE_OF, serviceChecks, serviceCoverage, servicesOnPlanChecks, type DrawingCheck, type PlanScheduleLine, type ServiceKey, type ServicePoint, type ServiceTrade } from '@/lib/scene/kitchenComposition';
 import type { PlanOpening, PlanRoom, PlanWall } from '@/lib/scene/sceneGeometry';
 import { yieldMeta } from '@/utils/blueprintComposition';
 import { todayLocalISO } from '@/utils/datetime';
@@ -429,10 +429,11 @@ export const KitchenDrawings: React.FC<{
   notes?: string[];
   sourceUrl?: string | null;
   checks?: DrawingCheck[];
-}> = ({ project, rooms, walls, openings, runs, furniture = [], lines = [], company, notes = [], sourceUrl = null, checks = [] }) => {
+  planLines?: PlanScheduleLine[] | null;
+}> = ({ project, rooms, walls, openings, runs, furniture = [], lines = [], company, notes = [], sourceUrl = null, checks = [], planLines = null }) => {
   const side = notes.length || sourceUrl || checks.length ? SIDE_W : 0;
   const elevations = useMemo(() => kitchenElevations(runs, walls, openings), [runs, walls, openings]);
-  const coverage = useMemo(() => serviceCoverage(runs), [runs]);
+  const coverage = useMemo(() => [...serviceCoverage(runs), ...(planLines ? servicesOnPlanChecks(runs, planLines) : [])], [runs, planLines]);
   const sheets: Array<{ name: string; title?: string; body: React.ReactNode }> = [
     { name: 'Floor Plan', body: <><Legend kitchen={runs.length > 0} /><PlanSheet rooms={rooms} walls={walls} openings={openings} runs={runs} furniture={furniture} side={side} />{side ? <ReadingPanel sourceUrl={sourceUrl} notes={notes} checks={checks} /> : null}</> },
     ...elevations.map((e, i) => ({

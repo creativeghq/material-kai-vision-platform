@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { cabinetAssemblies, cutList, edgeBanding, generateCabinet, type AssemblyPiece } from '../../src/lib/scene/cabinetPanels';
+import { cabinetAssemblies, cutList, edgeBanding, generateCabinet, hingeBandsOfSchema, hingesForDoor, type AssemblyPiece } from '../../src/lib/scene/cabinetPanels';
 import { assemblyPiecesOf } from '../../src/lib/scene/kitchenComposition';
 
 const piece = (type: string, width_mm: number, extra: Partial<AssemblyPiece> = {}): AssemblyPiece =>
@@ -38,11 +38,40 @@ describe('workshop assembly sheet', () => {
 
   it('fails a panel longer than a board, a drawer box too tall for its front, and an assumed width', () => {
     const [tall] = cabinetAssemblies([piece('larder', 600, { zone: 'tall', height_mm: 2900 })]);
-    expect(check(tall, 'Every Panel Fits a Standard Board')?.ok).toBe(false);
+    expect(check(tall, 'Every Panel Fits Its Board')?.ok).toBe(false);
     const [low] = cabinetAssemblies([piece('drawers', 600, { height_mm: 240 })]);
     expect(check(low, 'Drawer Boxes Fit Their Fronts and the Carcass')?.ok).toBe(false);
     const [guess] = cabinetAssemblies([piece('door1', 450, { stated: false })]);
     expect(check(guess, 'Cabinet Size Stated by a Person')?.ok).toBe(false);
+  });
+
+  it('counts hinges by door height from the blueprint bands, and says when it had none', () => {
+    const bands = hingeBandsOfSchema([{ key: 'tall', hinge_bands: [{ up_to: 90, count: 2 }, { up_to: 160, count: 3 }, { up_to: 999, count: 5 }] }, { key: 'base' }]);
+    expect(bands.base).toBeUndefined();
+    expect([hingesForDoor(700, bands.tall), hingesForDoor(1500, bands.tall), hingesForDoor(2100, bands.tall), hingesForDoor(2100, undefined)]).toEqual([2, 3, 5, 2]);
+    const [larder] = cabinetAssemblies([piece('larder', 600, { zone: 'tall', height_mm: 2100 })], {}, { hinge_bands: bands });
+    expect(larder.hardware.hinges_from).toBe('blueprint');
+    expect(larder.hardware.hinges).toBeGreaterThan(larder.hardware.doors * 2);
+    const [base] = cabinetAssemblies([piece('door2', 800)], {}, { hinge_bands: bands });
+    expect([base.hardware.hinges, base.hardware.hinges_from]).toEqual([4, 'default']);
+  });
+
+  it('checks each panel against its own decor sheet, and names the slots that fell back to a standard board', () => {
+    const narrow = cabinetAssemblies([piece('door2', 800, { sheets: { fronts: [2800, 1220] } })]);
+    expect(check(narrow[0], 'Every Panel Fits Its Board')?.detail).toContain('carcass');
+    expect(check(narrow[0], 'Every Panel Fits Its Board')?.detail).not.toMatch(/fronts:/);
+    const [tiny] = cabinetAssemblies([piece('door1', 600, { height_mm: 2100, zone: 'tall', sheets: { fronts: [1800, 1220] } })]);
+    expect(check(tiny, 'Every Panel Fits Its Board')).toMatchObject({ ok: false });
+    expect(check(tiny, 'Every Panel Fits Its Board')?.detail).toContain('board 1800 × 1220 mm');
+  });
+
+  it('cuts the drawer count the unit states, and groups banks with different counts apart', () => {
+    const run = { label: 'Base', kind: 'kitchen_base', width_mm: 1200, depth_mm: 600, height_mm: 900, kitchen_layout: { modules: [{ type: 'drawers', width_mm: 600, options: { drawers: '4' } }, { type: 'drawers', width_mm: 600 }] } };
+    const pieces = assemblyPiecesOf(run, { plinth_mm: 100, front_mm: 18, worktop_mm: 40 });
+    expect(pieces.map((p) => p.drawers)).toEqual([4, undefined]);
+    const list = cabinetAssemblies(pieces);
+    expect(list).toHaveLength(2);
+    expect(list.map((a) => a.hardware.drawer_runners)).toEqual([4, 3]);
   });
 
   it('builds pieces from a kitchen run with the run label and the stated flag', () => {

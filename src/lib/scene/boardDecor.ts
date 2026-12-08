@@ -1,8 +1,12 @@
-export interface BoardDecorRef { brand: string; code: string; name: string | null }
+export interface BoardDecorRef { brand: string; code: string; name: string | null; sheet_mm?: [number, number] | null }
 
-export function decorOfRow(row: { decor_brand?: string | null; decor_code?: string | null; decor_name?: string | null } | null | undefined): BoardDecorRef | null {
+export const sheetOf = (v: ReadonlyArray<number> | null | undefined): [number, number] | null =>
+  v && v.length === 2 && v.every((n) => Number.isFinite(n) && n > 0) ? [Math.max(v[0], v[1]), Math.min(v[0], v[1])] : null;
+
+export function decorOfRow(row: { decor_brand?: string | null; decor_code?: string | null; decor_name?: string | null; decor_sheet_mm?: number[] | null } | null | undefined): BoardDecorRef | null {
   if (!row?.decor_code) return null;
-  return { brand: row.decor_brand ?? '', code: row.decor_code, name: row.decor_name ?? null };
+  const sheet = sheetOf(row.decor_sheet_mm);
+  return { brand: row.decor_brand ?? '', code: row.decor_code, name: row.decor_name ?? null, ...(sheet ? { sheet_mm: sheet } : {}) };
 }
 
 export const decorLabel = (d: BoardDecorRef): string =>

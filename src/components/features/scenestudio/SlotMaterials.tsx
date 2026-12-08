@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/t
 import { ProductPicker } from '@/components/features/scenestudio/ScenePanels';
 import { SCENE_SLOT_FOLLOWS, SCENE_SLOT_LABELS, slotsForKind, type SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
 import { colourOptions, resolveFinish } from '@/lib/scene/sceneSurfaces';
-import { decorLabel, decorTone, type BoardDecorRef } from '@/lib/scene/boardDecor';
+import { decorLabel, decorTone, sheetOf, type BoardDecorRef } from '@/lib/scene/boardDecor';
 import { sceneStudioService, type BoardDecor, type SceneObject, type SceneObjectFinish, type SceneProduct } from '@/services/sceneStudioService';
 
 const EDGED_SLOTS: ReadonlySet<SceneObjectSlot> = new Set(['fronts', 'carcass']);
@@ -34,7 +34,7 @@ const BoardEdgeTape: React.FC<{ product: SceneProduct }> = ({ product }) => {
 
 const NO_CATEGORIES: string[] = [];
 
-const refOf = (d: BoardDecor): BoardDecorRef => ({ brand: d.brand, code: d.decor_code, name: d.decor_name });
+const refOf = (d: BoardDecor): BoardDecorRef => ({ brand: d.brand, code: d.decor_code, name: d.decor_name, sheet_mm: sheetOf(d.sheet_mm) });
 
 const BoardDecorPicker: React.FC<{ workspaceId: string; title: string; onPick(d: BoardDecor): void; onCancel(): void }> = ({ workspaceId, title, onPick, onCancel }) => {
   const [q, setQ] = useState('');

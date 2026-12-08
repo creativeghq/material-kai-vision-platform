@@ -9,8 +9,9 @@ import { ElevationRenderSheets, latestElevationRenders, type ElevationRenderRow 
 import { KitchenDrawings, type CutLine } from '@/components/features/scenestudio/KitchenDrawings';
 import { useToast } from '@/hooks/use-toast';
 import { elevationRenderChecks, kitchenElevations, type DrawRun } from '@/lib/scene/kitchenDrawings';
-import { cabinetAssemblies, DEFAULT_CONSTRUCTION, type BoardSlot } from '@/lib/scene/cabinetPanels';
-import { kitchenServices, KITCHEN_KINDS, assemblyPiecesOf, drawingChecks } from '@/lib/scene/kitchenComposition';
+import { cabinetAssemblies, DEFAULT_CONSTRUCTION, type BoardSlot, type HingeBandsByZone } from '@/lib/scene/cabinetPanels';
+import { sheetOf } from '@/lib/scene/boardDecor';
+import { kitchenServices, KITCHEN_KINDS, assemblyPiecesOf, drawingChecks, servicesOnPlanChecks, type PlanScheduleLine } from '@/lib/scene/kitchenComposition';
 import { projectPlansService } from '@/services/projectPlansService';
 import { publicUrl, sceneStudioService, type SceneData, type SceneObject } from '@/services/sceneStudioService';
 
@@ -48,6 +49,7 @@ export const KitchenDrawingsDialog: React.FC<{
 }> = ({ open, onOpenChange, data, objects, autoSave = false, onSaved, set = 'drawings', onSetChange, elevationRenders = [], onRenderElevations, elevationProgress = null }) => {
   const { toast } = useToast();
   const [lines, setLines] = useState<CutLine[]>([]);
+  const [planLines, setPlanLines] = useState<PlanScheduleLine[] | null>(null);
   const [linesReady, setLinesReady] = useState(false);
   const [company, setCompany] = useState('');
   const [saving, setSaving] = useState(false);
@@ -57,10 +59,15 @@ export const KitchenDrawingsDialog: React.FC<{
   useEffect(() => {
     let live = true;
     setLinesReady(false);
-    if (!open || !planId) { setLines([]); setLinesReady(open); return; }
+    if (!open || !planId) { setLines([]); setPlanLines(null); setLinesReady(open); return; }
     void projectPlansService.listItems(planId)
-      .then((items) => { if (live) setLines(items.filter((i) => i.kind === 'task' && i.is_schedule && Number(i.quantity) > 0).map((i) => ({ label: i.label, quantity: Number(i.quantity), unit: i.unit }))); })
-      .catch(() => { if (live) setLines([]); })
+      .then((items) => {
+        if (!live) return;
+        const schedule = items.filter((i) => i.kind === 'task' && i.is_schedule);
+        setLines(schedule.filter((i) => Number(i.quantity) > 0).map((i) => ({ label: i.label, quantity: Number(i.quantity), unit: i.unit })));
+        setPlanLines(schedule.map((i) => ({ quantity: Number(i.quantity), quantity_formula: i.quantity_formula })));
+      })
+      .catch(() => { if (live) { setLines([]); setPlanLines(null); } })
       .finally(() => { if (live) setLinesReady(true); });
     return () => { live = false; };
   }, [open, planId]);
@@ -68,6 +75,11 @@ export const KitchenDrawingsDialog: React.FC<{
     if (!open) return;
     void sceneStudioService.businessName(data.scene.workspace_id).then(setCompany).catch(() => setCompany(''));
   }, [open, data.scene.workspace_id]);
+  const [hingeBands, setHingeBands] = useState<HingeBandsByZone>({});
+  useEffect(() => {
+    if (!open) return;
+    void sceneStudioService.kitchenHingeBands(data.scene.workspace_id, planId ?? null).then(setHingeBands).catch(() => setHingeBands({}));
+  }, [open, data.scene.workspace_id, planId]);
 
   const toDraw = (o: SceneObject): DrawRun => ({
     id: o.id, label: o.label, kind: o.kind, x_mm: o.x_mm, y_mm: o.y_mm, rotation_deg: o.rotation_deg,
@@ -87,9 +99,17 @@ export const KitchenDrawingsDialog: React.FC<{
       }
       return out;
     };
+    const sheets = (objectId: string): Partial<Record<BoardSlot, [number, number]>> => {
+      const out: Partial<Record<BoardSlot, [number, number]>> = {};
+      for (const f of data.finishes.filter((x) => x.object_id === objectId)) {
+        const sheet = f.decor_code ? sheetOf(f.decor_sheet_mm) : null;
+        if (sheet && (f.slot === 'carcass' || f.slot === 'fronts' || f.slot === 'plinth')) out[f.slot] = sheet;
+      }
+      return out;
+    };
     const build = { plinth_mm: DEFAULT_CONSTRUCTION.plinth_mm, front_mm: DEFAULT_CONSTRUCTION.front_mm, worktop_mm: WORKTOP_MM };
-    return cabinetAssemblies(runs.flatMap((r) => assemblyPiecesOf(r, build).map((p) => ({ ...p, boards: boards(r.id) }))));
-  }, [runs, data.finishes, data.products]);
+    return cabinetAssemblies(runs.flatMap((r) => assemblyPiecesOf(r, build).map((p) => ({ ...p, boards: boards(r.id), sheets: sheets(r.id) }))), {}, { hinge_bands: hingeBands });
+  }, [runs, data.finishes, data.products, hingeBands]);
   const assemblyView = set === 'assembly' && runs.length > 0;
   const elevationView = set === 'elevations' && runs.length > 0;
   const view: DrawingSetKind = assemblyView ? 'assembly' : elevationView ? 'elevations' : 'drawings';
@@ -107,7 +127,7 @@ export const KitchenDrawingsDialog: React.FC<{
   ) : (
     <KitchenDrawings
       project={data.scene.name} company={company} rooms={data.rooms} walls={data.walls} openings={data.openings} runs={runs} furniture={furniture} lines={lines}
-      notes={data.scene.extract_notes?.assumptions ?? []} sourceUrl={sourceUrl} checks={checks}
+      notes={data.scene.extract_notes?.assumptions ?? []} sourceUrl={sourceUrl} checks={checks} planLines={planLines}
     />
   );
   const print = () => {
@@ -129,7 +149,11 @@ export const KitchenDrawingsDialog: React.FC<{
         ...(view === 'elevations' && elevationChecks.length ? { failed: elevationChecks } : {}),
         ...(services ? {
           trades: [services.electrical.title, services.plumbing.title],
-          failed: [...checks.filter((c) => !c.ok).map((c) => c.rule), ...[services.electrical, services.plumbing].flatMap((t) => t.checks.filter((c) => !c.ok).map((c) => c.rule))],
+          failed: [
+            ...checks.filter((c) => !c.ok).map((c) => c.rule),
+            ...[services.electrical, services.plumbing].flatMap((t) => t.checks.filter((c) => !c.ok).map((c) => c.rule)),
+            ...(planLines ? servicesOnPlanChecks(runs, planLines).filter((c) => !c.ok).map((c) => `${c.rule} (${c.trade}): ${c.detail}`) : []),
+          ],
         } : {}),
       });
       toast({ title: assemblyView ? 'Assembly sheets saved' : elevationView ? 'Rendered elevations saved' : 'Drawings saved', description: assemblyView ? `${pages} ${pages === 1 ? 'sheet' : 'sheets'} saved as a PDF in the conversation.` : saved.project_id ? `${pages} ${pages === 1 ? 'sheet' : 'sheets'} on the project, ready for the client view and the deck.` : `${pages} ${pages === 1 ? 'sheet' : 'sheets'} saved as a PDF in the conversation.` });

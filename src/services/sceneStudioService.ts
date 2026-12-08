@@ -6,6 +6,7 @@ import type { PlanOpening, PlanRoom, PlanWall, SizeMm } from '@/lib/scene/sceneG
 import type { SurfaceTarget } from '@/lib/scene/sceneSurfaces';
 import type { SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
 import type { BoardDecorRef } from '@/lib/scene/boardDecor';
+import { hingeBandsOfSchema, type HingeBandsByZone } from '@/lib/scene/cabinetPanels';
 import { kitchenCompositionFromRoom, type RoomComposition } from '@/lib/scene/kitchenComposition';
 import { projectPlansService, type PlanWithItems } from '@/services/projectPlansService';
 import type { Composition, PlanComposition } from '@/utils/blueprintComposition';
@@ -95,12 +96,12 @@ export interface SceneSurface {
 
 export interface SceneObjectFinish {
   id: string; object_id: string; slot: SceneObjectSlot; product_id: string | null; colour_hex: string | null;
-  decor_brand?: string | null; decor_code?: string | null; decor_name?: string | null;
+  decor_brand?: string | null; decor_code?: string | null; decor_name?: string | null; decor_sheet_mm?: number[] | null;
 }
 
 export interface BoardDecor {
   brand: string; decor_code: string; decor_name: string | null; collection: string | null;
-  supplier: string | null; thicknesses: string[] | null; price_row_id: number;
+  supplier: string | null; thicknesses: string[] | null; price_row_id: number; sheet_mm: number[] | null;
 }
 
 export interface SceneProduct {
@@ -172,7 +173,7 @@ const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, defa
 const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, kitchen_layout, callout, callout_note';
 const VIEW_COLUMNS = 'id, floor_plan_id, name, caption, sort_order, camera';
 const SURFACE_COLUMNS = 'id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex';
-const FINISH_COLUMNS = 'id, object_id, slot, product_id, colour_hex, decor_brand, decor_code, decor_name';
+const FINISH_COLUMNS = 'id, object_id, slot, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm';
 const RENDER_COLUMNS = 'id, floor_plan_id, parent_render_id, kind, edited_object_id, camera, capture_path, id_pass_path, id_map, style_reference_url, style_label, colour_plan, instruction, image_url, layout_snapshot, source, room_sig, created_at';
 
 const num = (v: unknown, fallback = 0) => { const n = Number(v); return Number.isFinite(n) ? n : fallback; };
@@ -583,7 +584,8 @@ export const sceneStudioService = {
       .upsert({
         floor_plan_id: sceneId, object_id: objectId, slot, product_id: patch.product_id, colour_hex: patch.colour_hex,
         decor_brand: decor?.brand ?? null, decor_code: decor?.code ?? null, decor_name: decor?.name ?? null,
-      }, { onConflict: 'object_id,slot' })
+        decor_sheet_mm: decor?.sheet_mm ?? null,
+      } as never, { onConflict: 'object_id,slot' })
       .select(FINISH_COLUMNS).single();
     if (error) throw new Error(error.message);
     return data as SceneObjectFinish;
@@ -621,6 +623,19 @@ export const sceneStudioService = {
     const own = rows.filter((r) => r.workspace_id === workspaceId).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     const starters = rows.filter((r) => r.workspace_id !== workspaceId).sort((a, b) => a.created_at.localeCompare(b.created_at));
     return [...own, ...starters].map((r) => ({ id: r.id, title: r.title, own: r.workspace_id === workspaceId }));
+  },
+
+  async kitchenHingeBands(workspaceId: string, planId: string | null): Promise<HingeBandsByZone> {
+    let blueprintId: string | null = null;
+    if (planId) {
+      const { data } = await supabase.from('project_plans').select('blueprint_id').eq('id', planId).maybeSingle();
+      blueprintId = (data as { blueprint_id: string | null } | null)?.blueprint_id ?? null;
+    }
+    blueprintId ??= (await this.kitchenBlueprints(workspaceId))[0]?.id ?? null;
+    if (!blueprintId) return {};
+    const { data, error } = await supabase.from('blueprints').select('composition_schema').eq('id', blueprintId).maybeSingle();
+    if (error) throw new Error(error.message);
+    return hingeBandsOfSchema((data as { composition_schema: unknown } | null)?.composition_schema);
   },
 
   async kitchenBlueprintId(workspaceId: string): Promise<string> {

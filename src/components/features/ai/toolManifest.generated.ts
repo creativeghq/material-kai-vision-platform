@@ -2025,6 +2025,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'rooms', type: 'array', optional: true, description: 'Rooms as stated or as printed on an attached plan (confirmed by the user). Omit when using a project drawing.' },
       { name: 'project_id', type: 'string', optional: true, description: 'Use the confirmed room areas on this project\'s drawings.' },
       { name: 'project_name', type: 'string', optional: true, description: 'The project name, when the id is not known.' },
+      { name: 'surface', type: 'enum', enum: ['floor', 'wall'], optional: true, description: 'floor (default) or wall. For a wall each entry in rooms is one wall: width_m across and height_m up; its setting-out starts from a level batten one course up.' },
       { name: 'pattern', type: 'enum', enum: ['stack', 'offset_1_2', 'offset_1_3', 'diagonal', 'herringbone', 'diagonal_herringbone', 'basket_weave'], optional: true, description: 'Laying pattern, one of: …. Default stack.' },
       { name: 'joint_mm', type: 'number', optional: true, description: 'Grout joint width in mm (default …).' },
       { name: 'wastage_percent', type: 'number', optional: true, description: 'Cutting allowance %, only when the user states one; otherwise the workspace and product defaults apply.' },

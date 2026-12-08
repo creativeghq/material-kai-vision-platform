@@ -358,7 +358,8 @@ export const createTileInstallationTool = (
       size?: string;
       tile_length_mm?: number;
       tile_width_mm?: number;
-      rooms?: { label?: string; width_m?: number; depth_m?: number; area_m2?: number }[];
+      rooms?: { label?: string; width_m?: number; depth_m?: number; height_m?: number; area_m2?: number }[];
+      surface?: 'floor' | 'wall';
       project_id?: string;
       project_name?: string;
       pattern?: Pattern;
@@ -404,10 +405,11 @@ export const createTileInstallationTool = (
       let roomsFrom: string;
       const notes: string[] = [];
       if (input.rooms?.length) {
-        const bad = input.rooms.findIndex((r) => !(r.width_m && r.depth_m) && !(r.area_m2 && r.area_m2 > 0));
-        if (bad >= 0) return JSON.stringify({ success: false, error: `${input.rooms[bad].label ?? `Room ${bad + 1}`} needs a width and depth, or a floor area.` });
+        const bad = input.rooms.findIndex((r) => !(r.width_m && (input.surface === 'wall' ? r.height_m ?? r.depth_m : r.depth_m)) && !(r.area_m2 && r.area_m2 > 0));
+        if (bad >= 0) return JSON.stringify({ success: false, error: `${input.rooms[bad].label ?? `${input.surface === 'wall' ? 'Wall' : 'Room'} ${bad + 1}`} needs a width and ${input.surface === 'wall' ? 'height' : 'depth'}, or an area.` });
         rooms = input.rooms.map((r, i) => {
-          const sides = r.width_m && r.depth_m ? { width_m: r.width_m, depth_m: r.depth_m } : { width_m: null, depth_m: null };
+          const across = input.surface === 'wall' ? r.height_m ?? r.depth_m : r.depth_m;
+          const sides = r.width_m && across ? { width_m: r.width_m, depth_m: across } : { width_m: null, depth_m: null };
           return {
             label: r.label?.trim() || `Room ${i + 1}`, area_m2: sides.width_m ? sides.width_m * sides.depth_m! : r.area_m2!,
             ...sides, source: 'stated',
@@ -442,6 +444,7 @@ export const createTileInstallationTool = (
       }
       const areaM2 = Math.round(rooms.reduce((s, r) => s + r.area_m2, 0) * 100) / 100;
       const pattern = input.pattern ?? DEFAULT_TILE_FLOOR.pattern;
+      const surface = input.surface ?? 'floor';
 
       // The cutting allowance: stated, else the workspace's rate for this pattern, else the product/category default in SQL.
       let wastage: number | null = input.wastage_percent ?? null;
@@ -484,7 +487,7 @@ export const createTileInstallationTool = (
         if (errors.length) return JSON.stringify({ success: false, error: `${r.label}: ${errors.join(' ')}` });
         for (const w of plan.issues.filter((i) => i.level === 'warning')) warnings.add(w.message);
         if (spacers !== null) spacers += plan.quantities.spacers;
-        const so = tileSetOut(plan, { sizesStated: r.source === 'stated' });
+        const so = tileSetOut(plan, { sizesStated: r.source === 'stated', surface });
         setOut[r.label] = { full: so.full, cut_pieces: so.cuts.reduce((n, c) => n + c.count, 0), edges_mm: so.edges, checks: so.checks };
         if (!steps.length) steps = plan.steps.map((s) => ({ title: s.title, instruction: s.instruction, wait: s.wait ?? null }));
       }
@@ -493,6 +496,7 @@ export const createTileInstallationTool = (
         product: product ? { id: product.id, name: product.name, size: sizeText } : null,
         tile: { length_mm: tileMm.lengthMm, width_mm: tileMm.widthMm },
         pattern: PATTERN_LABELS[pattern],
+        surface,
         rooms: rooms.map((r) => ({ label: r.label, area_m2: Math.round(r.area_m2 * 100) / 100, source: r.source, width_m: r.width_m, depth_m: r.depth_m, set_out: setOut[r.label] ?? null })),
         pattern_key: pattern,
         rooms_from: roomsFrom,
@@ -538,10 +542,12 @@ export const createTileInstallationTool = (
           label: z.string().optional().describe('Room name, e.g. "Kitchen".'),
           width_m: z.number().min(TILE_FLOOR_LIMITS.areaM.min).max(TILE_FLOOR_LIMITS.areaM.max).optional().describe('Room width in metres.'),
           depth_m: z.number().min(TILE_FLOOR_LIMITS.areaM.min).max(TILE_FLOOR_LIMITS.areaM.max).optional().describe('Room depth in metres.'),
+          height_m: z.number().min(TILE_FLOOR_LIMITS.areaM.min).max(TILE_FLOOR_LIMITS.areaM.max).optional().describe('surface wall only: the tiled height in metres (floor or worktop to the top of the tiling).'),
           area_m2: z.number().positive().optional().describe('Floor area in m², when the plan prints an area rather than sides.'),
         })).optional().describe('Rooms as stated or as printed on an attached plan (confirmed by the user). Omit when using a project drawing.'),
         project_id: z.string().optional().describe('Use the confirmed room areas on this project\'s drawings.'),
         project_name: z.string().optional().describe('The project name, when the id is not known.'),
+        surface: z.enum(['floor', 'wall']).optional().describe('floor (default) or wall. For a wall each entry in rooms is one wall: width_m across and height_m up; its setting-out starts from a level batten one course up.'),
         pattern: z.enum(PATTERNS).optional().describe(`Laying pattern, one of: ${PATTERNS.join(' | ')}. Default stack.`),
         joint_mm: z.number().min(TILE_FLOOR_LIMITS.jointMm.min).max(TILE_FLOOR_LIMITS.jointMm.max).optional().describe(`Grout joint width in mm (default ${DEFAULT_TILE_FLOOR.jointMm}).`),
         wastage_percent: z.number().min(0).max(50).optional().describe('Cutting allowance %, only when the user states one; otherwise the workspace and product defaults apply.'),

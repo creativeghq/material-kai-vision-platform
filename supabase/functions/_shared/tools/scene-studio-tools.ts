@@ -13,12 +13,12 @@ import { fetchImageGuarded } from '../fetch-image.ts';
 import { emitFlowEvent } from '../flow-events.ts';
 import { SCENE_OBJECT_SLOTS, slotsForKind } from '../sceneReadSchema.generated.ts';
 import {
-  KITCHEN_KINDS, KITCHEN_MODULE_TYPES, MODULE_LABELS, assemblyPiecesOf, autoLayout, drawingChecks, kitchenCompositionFromRoom, kitchenServices, placeRun, runContext, runModulesOf, SERVICE_TRADES, spansBehind, unitStated, zoneOfKind,
+  KITCHEN_KINDS, KITCHEN_MODULE_TYPES, MODULE_LABELS, assemblyPiecesOf, autoLayout, drawingChecks, kitchenCompositionFromRoom, kitchenServices, placeRun, servicesNotOnPlan, runContext, runModulesOf, SERVICE_TRADES, spansBehind, unitStated, zoneOfKind,
   type KitchenLayout, type RoomComposition,
 } from '../kitchenComposition.generated.ts';
 import { CABINET_HARDWARE, CABINET_HARDWARE_OPTIONS } from '../cabinetHardware.generated.ts';
 import { CLIENT_LOOKS, CLIENT_LOOK_LABELS } from '../sceneClientLook.generated.ts';
-import { cabinetAssemblies, DEFAULT_CONSTRUCTION } from '../cabinetPanels.generated.ts';
+import { cabinetAssemblies, DEFAULT_CONSTRUCTION, hingeBandsOfSchema, type BoardSlot } from '../cabinetPanels.generated.ts';
 
 const MODULE_SLUG = 'scene-studio';
 const BUCKET = 'generation-images';
@@ -28,13 +28,13 @@ const extOf = (mime: string) => (mime.includes('png') ? 'png' : mime.includes('w
 
 const MAX_PAGE_BYTES = 4_500_000;
 
-type KitchenRun = { label: string; kind: string; x_mm: number; y_mm: number; rotation_deg: number; width_mm: number; depth_mm: number; height_mm: number; elevation_mm: number; kitchen_layout: KitchenLayout | null };
+type KitchenRun = { id: string; label: string; kind: string; x_mm: number; y_mm: number; rotation_deg: number; width_mm: number; depth_mm: number; height_mm: number; elevation_mm: number; kitchen_layout: KitchenLayout | null };
 
 async function kitchenRunsOf(sb: ReturnType<typeof callerDbClient>, sceneId: string): Promise<KitchenRun[]> {
-  const { data } = await sb.from('floor_plan_objects').select('label, kind, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, kitchen_layout')
+  const { data } = await sb.from('floor_plan_objects').select('id, label, kind, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, kitchen_layout')
     .eq('floor_plan_id', sceneId).is('removed_at', null);
   return ((data ?? []) as Array<Record<string, unknown>>).map((o) => ({
-    label: String(o.label), kind: String(o.kind), kitchen_layout: (o.kitchen_layout as KitchenLayout | null) ?? null,
+    id: String(o.id), label: String(o.label), kind: String(o.kind), kitchen_layout: (o.kitchen_layout as KitchenLayout | null) ?? null,
     x_mm: Number(o.x_mm) || 0, y_mm: Number(o.y_mm) || 0, rotation_deg: Number(o.rotation_deg) || 0, width_mm: Number(o.width_mm) || 0,
     depth_mm: Number(o.depth_mm) || 0, height_mm: Number(o.height_mm) || 0, elevation_mm: Number(o.elevation_mm) || 0,
   }));
@@ -476,10 +476,7 @@ export const createManageScenesTool = (
         onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, project_plan_id: plan.id, intent: { mode: 'view', object_id: null, room_id: null, nonce: Date.now() } }, timestamp: Date.now() });
         const { data: sched } = await sb.from('project_plan_items').select('label, quantity, quantity_formula').eq('plan_id', plan.id).eq('is_schedule', true);
         const lines = (sched ?? []) as Array<{ label: string; quantity: number; quantity_formula: string | null }>;
-        const drawn = kitchenServices(await kitchenRunsOf(sb, scene_id));
-        const not_on_plan = drawn ? SERVICE_TRADES.flatMap((t) => Object.entries(drawn[t].points)
-          .filter(([key]) => !lines.some((l) => Number(l.quantity) > 0 && new RegExp(`\\btotal_${key}\\b`).test(l.quantity_formula ?? '')))
-          .map(([key, n]) => `${t}: ${n} × ${key.replace(/_/g, ' ')}`)) : [];
+        const not_on_plan = servicesNotOnPlan(await kitchenRunsOf(sb, scene_id), lines).map((m) => `${m.trade}: ${m.count} × ${m.key.replace(/_/g, ' ')}`);
         return JSON.stringify({
           success: true, plan_id: plan.id, subtotal: plan.subtotal, currency: plan.source_currency,
           ...servicesReport(await kitchenRunsOf(sb, scene_id)).out,
@@ -498,18 +495,38 @@ export const createManageScenesTool = (
       if (!scene) return JSON.stringify({ success: false, error: 'Scene not found.' });
       const runs = (await kitchenRunsOf(sb, scene_id)).filter((r) => KITCHEN_KINDS.has(r.kind));
       const build = { plinth_mm: DEFAULT_CONSTRUCTION.plinth_mm, front_mm: DEFAULT_CONSTRUCTION.front_mm, worktop_mm: 40 };
-      const assemblies = cabinetAssemblies(runs.flatMap((r) => assemblyPiecesOf(r, build)));
+      const { data: owner } = await sb.from('floor_plans').select('workspace_id, project_plan_id').eq('id', scene_id).maybeSingle();
+      let blueprintId: string | null = null;
+      if (owner?.project_plan_id) blueprintId = ((await sb.from('project_plans').select('blueprint_id').eq('id', owner.project_plan_id).maybeSingle()).data as { blueprint_id: string | null } | null)?.blueprint_id ?? null;
+      if (!blueprintId && owner?.workspace_id) {
+        const { data: bps } = await sb.from('blueprints').select('id, workspace_id, created_at, updated_at').eq('project_type', 'kitchen_cabinets').eq('status', 'active')
+          .or(`workspace_id.eq.${owner.workspace_id},is_platform_starter.eq.true`);
+        const rows = (bps ?? []) as Array<{ id: string; workspace_id: string | null; created_at: string; updated_at: string }>;
+        blueprintId = (rows.filter((r) => r.workspace_id === owner.workspace_id).sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
+          ?? rows.filter((r) => r.workspace_id !== owner.workspace_id).sort((a, b) => a.created_at.localeCompare(b.created_at))[0])?.id ?? null;
+      }
+      const hinge_bands = blueprintId ? hingeBandsOfSchema(((await sb.from('blueprints').select('composition_schema').eq('id', blueprintId).maybeSingle()).data as { composition_schema: unknown } | null)?.composition_schema) : {};
+      const { data: finishes } = await sb.from('floor_plan_object_finishes').select('object_id, slot, decor_code, decor_sheet_mm').eq('floor_plan_id', scene_id);
+      const sheets = (objectId: string) => {
+        const out: Partial<Record<BoardSlot, [number, number]>> = {};
+        for (const f of (finishes ?? []) as Array<{ object_id: string; slot: string; decor_code: string | null; decor_sheet_mm: number[] | null }>) {
+          if (f.object_id !== objectId || !f.decor_code || f.decor_sheet_mm?.length !== 2) continue;
+          if (f.slot === 'carcass' || f.slot === 'fronts' || f.slot === 'plinth') out[f.slot] = [Math.max(...f.decor_sheet_mm), Math.min(...f.decor_sheet_mm)];
+        }
+        return out;
+      };
+      const assemblies = cabinetAssemblies(runs.flatMap((r) => assemblyPiecesOf(r, build).map((p) => ({ ...p, sheets: sheets(r.id) }))), {}, { hinge_bands });
       if (!assemblies.length) return JSON.stringify({ success: false, error: 'This room has no cabinets built from boards, so there is nothing to assemble.' });
       onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'drawings', set: 'assembly', object_id: null, room_id: null, save: true, nonce: Date.now() } }, timestamp: Date.now() });
       const cabinets = assemblies.map((a) => ({
         cabinet: `${MODULE_LABELS[a.type] ?? a.type} ${Math.round(a.width_mm / 10)} × ${Math.round(a.height_mm / 10)} × ${Math.round(a.depth_mm / 10)} cm`,
-        count: a.count, parts: a.parts.reduce((n, p) => n + p.qty, 0), failed_checks: a.checks.filter((c) => !c.ok).map((c) => `${c.rule}: ${c.detail}`),
+        count: a.count, parts: a.parts.reduce((n, p) => n + p.qty, 0), doors: a.hardware.doors, hinges: a.hardware.hinges, failed_checks: a.checks.filter((c) => !c.ok).map((c) => `${c.rule}: ${c.detail}`),
       }));
       const failing = cabinets.filter((c) => c.failed_checks.length);
       return JSON.stringify({
         success: true, scene_id, distinct_cabinets: assemblies.length, cabinets,
         ...(failing.length ? { warning: `${failing.length} of ${cabinets.length} cabinets fail a check before cutting. Name each one to the person; the workshop should not cut those until they pass.` } : {}),
-        message: 'One sheet per distinct cabinet (exploded view, numbered panel list with sizes and edge banding, hardware, checks) is being saved as a PDF; the link arrives in this conversation. Hinges come from the kitchen hardware schedule, not this sheet.',
+        message: 'One sheet per distinct cabinet (exploded view, numbered panel list with sizes and edge banding, hardware, checks) is being saved as a PDF; the link arrives in this conversation. Hinges per cabinet are counted by door height from the kitchen blueprint\'s hinge bands; each panel is checked against its chosen decor\'s sheet size.',
       });
     }
 

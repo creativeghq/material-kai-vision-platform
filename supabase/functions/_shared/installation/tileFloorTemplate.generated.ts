@@ -596,7 +596,8 @@ const extentOf = (p: TilePiece) => ({
   z: Math.abs(p.length * Math.sin(p.angle)) + Math.abs(p.width * Math.cos(p.angle)),
 });
 
-export function tileSetOut(plan: TileFloorPlan, opts: { sizesStated: boolean }): TileSetOut {
+export function tileSetOut(plan: TileFloorPlan, opts: { sizesStated: boolean; surface?: 'floor' | 'wall' }): TileSetOut {
+  const wall = opts.surface === 'wall';
   const { params } = plan;
   const axisAligned = RUNNING.includes(params.pattern) && (((params.rotationDeg % 90) + 90) % 90) === 0 && plan.pieces.every((p) => p.visible);
   const gap = params.perimeterGapMm;
@@ -645,16 +646,22 @@ export function tileSetOut(plan: TileFloorPlan, opts: { sizesStated: boolean }):
       : { rule: 'No Cut Under a Third of a Tile', ok: false, detail: 'Cuts in this pattern are angled and are not measured here; the tiler sets them out on site.' },
     axisAligned
       ? {
-        rule: 'Edge Cuts Match on Opposite Walls',
+        rule: wall ? 'Edge Cuts Match on Opposite Sides' : 'Edge Cuts Match on Opposite Walls',
         ok: params.anchor !== 'centre' || unbalanced.length === 0,
         detail: unbalanced.length ? `Opposite edges differ: ${unbalanced.join('; ')}.` : 'Opposite edges are cut to the same width.',
       }
-      : { rule: 'Edge Cuts Match on Opposite Walls', ok: false, detail: 'Not measured for an angled pattern.' },
-    {
-      rule: 'Room Sizes Stated by a Person',
-      ok: opts.sizesStated,
-      detail: opts.sizesStated ? 'Width and depth were given by a person.' : 'The room sizes are assumed; measure the room before cutting.',
-    },
+      : { rule: wall ? 'Edge Cuts Match on Opposite Sides' : 'Edge Cuts Match on Opposite Walls', ok: false, detail: 'Not measured for an angled pattern.' },
+    wall
+      ? {
+        rule: 'Wall Sizes Stated by a Person',
+        ok: opts.sizesStated,
+        detail: opts.sizesStated ? 'Width and height were given by a person.' : 'The wall sizes are assumed; measure the wall before cutting.',
+      }
+      : {
+        rule: 'Room Sizes Stated by a Person',
+        ok: opts.sizesStated,
+        detail: opts.sizesStated ? 'Width and depth were given by a person.' : 'The room sizes are assumed; measure the room before cutting.',
+      },
   ];
   return { axisAligned, full: plan.pieces.filter((p) => !p.cut).length, cuts, thinCuts, edges, checks };
 }

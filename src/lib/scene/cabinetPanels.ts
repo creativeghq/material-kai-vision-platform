@@ -339,13 +339,37 @@ export interface AssemblyPart {
 
 export interface AssemblyCheck { rule: string; ok: boolean; detail: string }
 
-export interface AssemblyPiece { zone: CabinetZone; type: string; width_mm: number; height_mm: number; depth_mm: number; stated: boolean; where: string; boards?: Partial<Record<BoardSlot, string>> }
+export interface AssemblyPiece {
+  zone: CabinetZone; type: string; width_mm: number; height_mm: number; depth_mm: number; stated: boolean; where: string; drawers?: number;
+  boards?: Partial<Record<BoardSlot, string>>;
+  sheets?: Partial<Record<BoardSlot, readonly [number, number]>>;
+}
+
+export interface HingeBand { up_to: number; count: number }
+export type HingeBandsByZone = Partial<Record<CabinetZone, HingeBand[]>>;
+
+export function hingeBandsOfSchema(schema: unknown): HingeBandsByZone {
+  const out: HingeBandsByZone = {};
+  for (const z of Array.isArray(schema) ? schema : []) {
+    const bands = (z as { key?: string; hinge_bands?: unknown })?.hinge_bands;
+    if (!Array.isArray(bands)) continue;
+    const ok = bands.map((b) => ({ up_to: Number(b?.up_to), count: Number(b?.count) })).filter((b) => b.up_to > 0 && b.count > 0);
+    if (ok.length) out[(z as { key: string }).key as CabinetZone] = ok;
+  }
+  return out;
+}
+
+export function hingesForDoor(height_mm: number, bands: readonly HingeBand[] | null | undefined): number {
+  if (!bands?.length) return 2;
+  const sorted = [...bands].sort((a, b) => a.up_to - b.up_to);
+  return (sorted.find((b) => height_mm / 10 <= b.up_to) ?? sorted[sorted.length - 1]).count;
+}
 
 export interface CabinetAssembly {
   key: string; zone: CabinetZone; type: string; width_mm: number; height_mm: number; depth_mm: number;
   count: number; where: string[]; stated: boolean; boards: Partial<Record<BoardSlot, string>>;
   cabinet: Cabinet; parts: AssemblyPart[]; panel_part: number[];
-  hardware: { handles: number; knobs: number; drawer_runners: number; doors: number; lift_stays: number };
+  hardware: { handles: number; knobs: number; drawer_runners: number; doors: number; hinges: number; hinges_from: 'blueprint' | 'default'; lift_stays: number };
   checks: AssemblyCheck[];
 }
 
@@ -358,14 +382,17 @@ export function edgeBanding(p: Panel): { long: number; short: number } | null {
   return null;
 }
 
-export function cabinetAssemblies(pieces: AssemblyPiece[], construction: Partial<CabinetConstruction> = {}, board: readonly [number, number] = STANDARD_BOARD_MM): CabinetAssembly[] {
+export function cabinetAssemblies(
+  pieces: AssemblyPiece[], construction: Partial<CabinetConstruction> = {},
+  opts: { hinge_bands?: HingeBandsByZone | null } = {},
+): CabinetAssembly[] {
   const c: CabinetConstruction = { ...DEFAULT_CONSTRUCTION, ...construction };
   const out = new Map<string, CabinetAssembly>();
   for (const pc of pieces) {
-    const key = `${pc.zone}:${pc.type}:${Math.round(pc.width_mm)}x${Math.round(pc.height_mm)}x${Math.round(pc.depth_mm)}:${JSON.stringify(pc.boards ?? {})}`;
+    const key = `${pc.zone}:${pc.type}:${Math.round(pc.width_mm)}x${Math.round(pc.height_mm)}x${Math.round(pc.depth_mm)}:${pc.drawers ?? ''}:${JSON.stringify(pc.boards ?? {})}:${JSON.stringify(pc.sheets ?? {})}`;
     const seen = out.get(key);
     if (seen) { seen.count += 1; seen.where.push(pc.where); seen.stated = seen.stated && pc.stated; continue; }
-    const cabinet = generateCabinet({ zone: pc.zone, type: pc.type, width_mm: pc.width_mm, height_mm: pc.height_mm, depth_mm: pc.depth_mm, construction: c });
+    const cabinet = generateCabinet({ zone: pc.zone, type: pc.type, width_mm: pc.width_mm, height_mm: pc.height_mm, depth_mm: pc.depth_mm, construction: c, drawers: pc.drawers });
     if (!cabinet || !cabinet.panels.length) continue;
     const parts: AssemblyPart[] = [];
     const panel_part = cabinet.panels.map((p) => {
@@ -382,8 +409,13 @@ export function cabinetAssemblies(pieces: AssemblyPiece[], construction: Partial
     const hardware = {
       handles: count('handle'), knobs: count('knob'), drawer_runners: cabinet.panels.filter((p) => p.role === 'drawer_bottom').length,
       doors: cabinet.panels.filter((p) => p.role === 'door').length, lift_stays: cabinet.panels.filter((p) => p.role === 'lift_door').length,
+      hinges: cabinet.panels.filter((p) => p.role === 'door').reduce((n, p) => n + hingesForDoor(p.size[1], opts.hinge_bands?.[pc.zone]), 0),
+      hinges_from: (opts.hinge_bands?.[pc.zone]?.length ? 'blueprint' : 'default') as 'blueprint' | 'default',
     };
-    const oversize = parts.filter((p) => p.length_mm > board[0] || p.width_mm > board[1]);
+    const sheetFor = (slot: BoardSlot) => pc.sheets?.[slot] ?? null;
+    const oversize = parts.filter((p) => { const [l, w] = sheetFor(p.slot) ?? STANDARD_BOARD_MM; return p.length_mm > l || p.width_mm > w; });
+    const assumedSheets = [...new Set(parts.map((p) => p.slot))].filter((s) => !sheetFor(s));
+    const sheetText = (slot: BoardSlot) => { const [l, w] = sheetFor(slot) ?? STANDARD_BOARD_MM; return `${l} × ${w} mm`; };
     const unbanded = parts.filter((p) => p.band_long == null);
     const sides = cabinet.panels.filter((p) => p.role === 'drawer_side');
     const boxIssues: string[] = [];
@@ -394,7 +426,13 @@ export function cabinetAssemblies(pieces: AssemblyPiece[], construction: Partial
       if (s.size[2] > pc.depth_mm - c.back_mm - 5) boxIssues.push(`box ${s.size[2]} mm deep in a ${pc.depth_mm} mm carcass`);
     });
     const checks: AssemblyCheck[] = [
-      { rule: 'Every Panel Fits a Standard Board', ok: !oversize.length, detail: oversize.length ? `Part ${oversize.map((p) => `${p.no} (${p.length_mm} × ${p.width_mm})`).join(', ')} is larger than a ${board[0]} × ${board[1]} mm board; it needs a joint or a bigger sheet.` : `Largest part ${Math.max(...parts.map((p) => p.length_mm))} mm.` },
+      {
+        rule: 'Every Panel Fits Its Board', ok: !oversize.length,
+        detail: (oversize.length
+          ? `Part ${oversize.map((p) => `${p.no} (${p.length_mm} × ${p.width_mm}, board ${sheetText(p.slot)})`).join(', ')} is larger than its board; it needs a joint or a bigger sheet.`
+          : `Largest part ${Math.max(...parts.map((p) => p.length_mm))} mm.`)
+          + (assumedSheets.length ? ` ${assumedSheets.join(', ')}: the decor's sheet size is not on its price list, so a standard ${STANDARD_BOARD_MM[0]} × ${STANDARD_BOARD_MM[1]} mm board is assumed.` : ''),
+      },
       { rule: 'Edge Banding Resolves to Whole Edges', ok: !unbanded.length, detail: unbanded.length ? `Part ${unbanded.map((p) => p.no).join(', ')}: the banded length does not match whole edges; band it from the panel, not this sheet.` : 'Every banded length is whole edges of its part.' },
       ...(sides.length ? [{ rule: 'Drawer Boxes Fit Their Fronts and the Carcass', ok: !boxIssues.length, detail: boxIssues.length ? [...new Set(boxIssues)].join('; ') : `${sides.length / 2} boxes, each inside its front and the carcass depth.` }] : []),
       { rule: 'Cabinet Size Stated by a Person', ok: pc.stated, detail: pc.stated ? 'The width is from a confirmed layout.' : 'The width is assumed (≈); confirm the layout before cutting.' },

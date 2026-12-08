@@ -213,7 +213,13 @@ export interface KitchenPiece {
   x_mm: number;
   height_mm: number;
   depth_mm: number;
+  drawers?: number;
 }
+
+const drawersOf = (m: RunModule): number | undefined => {
+  const n = Number.parseInt(m.options?.drawers ?? '', 10);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+};
 
 export function kitchenPieces(
   o: Pick<KitchenObject, 'kind' | 'width_mm' | 'depth_mm' | 'height_mm' | 'kitchen_layout'>,
@@ -229,6 +235,7 @@ export function kitchenPieces(
     .map((m) => ({
       zone, type: m.type, width_mm: m.width_mm, x_mm: -o.width_mm / 2 + m.x_mm + m.width_mm / 2,
       height_mm: Math.max(100, height), depth_mm: Math.max(100, depth),
+      ...(drawersOf(m) ? { drawers: drawersOf(m) } : {}),
     }));
 }
 
@@ -386,9 +393,10 @@ const DEFAULT_WALL_TOP_MM = 2150;
 const WET_OR_HOT = new Set(['sink_base', 'oven_base']);
 const NOT_A_UNIT = new Set(['gap', 'filler', 'end_panel']);
 
-export const MODULE_OPTIONS: Record<string, { key: string; label: string; choices: ReadonlyArray<{ value: string; label: string }> }> = {
+export const MODULE_OPTIONS: Record<string, { key: string; label: string; fallback?: string; choices: ReadonlyArray<{ value: string; label: string }> }> = {
   oven_base: { key: 'fuel', label: 'Hob', choices: [{ value: 'electric', label: 'Electric' }, { value: 'gas', label: 'Gas' }] },
   extractor: { key: 'extraction', label: 'Extraction', choices: [{ value: 'ducted', label: 'Ducted' }, { value: 'recirculation', label: 'Recirculating' }] },
+  drawers: { key: 'drawers', label: 'Drawers', fallback: '3', choices: ['2', '3', '4', '5'].map((n) => ({ value: n, label: n })) },
 };
 
 const serviceVariant = (m: RunModule) =>
@@ -533,6 +541,29 @@ export function serviceCoverage(runs: ServiceRun[]): ServiceCheck[] {
     check('plumbing', 'Hob Fuel Is Decided', !undecided('oven_base'), types.has('oven_base') ? 'Every hob is stated gas or electric.' : 'No hob is placed in a base unit.', 'A hob is drawn electric because nobody said; ask gas or electric, so the gas point is drawn or left out.'),
     check('electrical', 'Extraction Type Is Decided', !undecided('extractor'), types.has('extractor') ? 'Every extractor is stated ducted or recirculating.' : 'No extractor is placed.', 'An extractor is drawn ducted because nobody said; ask ducted or recirculating, so the duct or the carbon filter is drawn.'),
   ];
+}
+
+export interface PlanScheduleLine { quantity: number; quantity_formula: string | null }
+
+export function servicesNotOnPlan(runs: ServiceRun[], lines: PlanScheduleLine[]): Array<{ trade: ServiceTrade; key: ServiceKey; count: number }> {
+  const drawn = kitchenServices(runs);
+  if (!drawn) return [];
+  return SERVICE_TRADES.flatMap((trade) => (Object.entries(drawn[trade].points) as Array<[ServiceKey, number]>)
+    .filter(([key]) => !lines.some((l) => Number(l.quantity) > 0 && new RegExp(`\\btotal_${key}\\b`).test(l.quantity_formula ?? '')))
+    .map(([key, count]) => ({ trade, key, count })));
+}
+
+export function servicesOnPlanChecks(runs: ServiceRun[], lines: PlanScheduleLine[]): ServiceCheck[] {
+  const missing = servicesNotOnPlan(runs, lines);
+  return SERVICE_TRADES.map((trade) => {
+    const mine = missing.filter((m) => m.trade === trade);
+    return {
+      trade, rule: 'Every Point Is Priced on the Plan', ok: !mine.length,
+      detail: mine.length
+        ? `${mine.map((m) => `${m.count} × ${m.key.replace(/_/g, ' ')}`).join(', ')} drawn here and counted by no line on the kitchen's plan, so the quote does not carry them.`
+        : 'Every point on this sheet is counted on the kitchen\'s plan.',
+    };
+  });
 }
 
 export interface TradeServices { title: string; points: Partial<Record<ServiceKey, number>>; checks: ServiceCheck[]; failed: string[] }

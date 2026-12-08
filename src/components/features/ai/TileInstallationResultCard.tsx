@@ -18,6 +18,7 @@ export interface TileInstallationResult {
     set_out?: { full: number; cut_pieces: number; checks: { rule: string; ok: boolean; detail: string }[] } | null;
   }[];
   pattern_key?: string;
+  surface?: 'floor' | 'wall';
   rooms_from: string;
   area_m2: number;
   wastage_percent: number | null;
@@ -116,7 +117,7 @@ export function TileInstallationResultCard({ result }: { result: TileInstallatio
               onOpenChange={setDrawingsOpen}
               project={tileLabel}
               input={{
-                rooms: sized.map((r) => ({ label: r.label, width_m: r.width_m!, depth_m: r.depth_m!, stated: r.source === 'stated' })),
+                rooms: sized.map((r) => ({ label: r.label, width_m: r.width_m!, depth_m: r.depth_m!, stated: r.source === 'stated', surface: result.surface ?? 'floor' })),
                 tileLengthMm: result.tile.length_mm, tileWidthMm: result.tile.width_mm, pattern: patternKey, jointMm: result.joint_mm, tileLabel,
               }}
             />

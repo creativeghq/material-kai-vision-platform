@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { SERVICE_DEFAULTS, SERVICE_TRADE_OF, WORKTOP_SOCKETS, kitchenServices, serviceChecks, serviceCoverage, serviceCounts, servicePoints, type KitchenLayout, type RunModule } from '@/lib/scene/kitchenComposition';
+import { SERVICE_DEFAULTS, SERVICE_TRADE_OF, WORKTOP_SOCKETS, kitchenServices, serviceChecks, serviceCoverage, serviceCounts, servicePoints, servicesNotOnPlan, servicesOnPlanChecks, type KitchenLayout, type RunModule } from '@/lib/scene/kitchenComposition';
 import { kitchenElevations, tradeSheets } from '@/lib/scene/kitchenDrawings';
 import { SERVICE_YIELD_KEYS } from '@/utils/blueprintComposition';
 
@@ -114,6 +114,16 @@ describe('services drawing: where the electrician and plumber connect', () => {
     expect(dry['Extraction Is Drawn'].ok).toBe(false);
     expect(dry['Cooking Has Its Own Supply'].ok).toBe(true);
     expect(serviceCoverage(kitchen).every((c) => c.ok)).toBe(true);
+  });
+
+  it('names every drawn point the priced plan does not count, per trade', () => {
+    const none = servicesOnPlanChecks(kitchen, []);
+    expect(none.map((c) => [c.trade, c.ok])).toEqual([['electrical', false], ['plumbing', false]]);
+    expect(none[0].detail).toMatch(/socket/);
+    const keys = [...new Set(servicesNotOnPlan(kitchen, []).map((m) => m.key))];
+    const all = keys.map((k) => ({ quantity: 1, quantity_formula: `= total_${k}` }));
+    expect(servicesOnPlanChecks(kitchen, all).every((c) => c.ok)).toBe(true);
+    expect(servicesNotOnPlan(kitchen, all.map((l) => ({ ...l, quantity: 0 })))).toHaveLength(keys.length);
   });
 
   it('a hob with no fuel and an extractor with no air path are questions, and the answer changes the drawing', () => {

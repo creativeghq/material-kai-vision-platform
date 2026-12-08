@@ -9,7 +9,7 @@ const { SHEET_W, MARGIN, BLOCK_H, SIDE_W, INK, FAINT, STATED, CONFLICT } = DRAWI
 const CUT_FILL = '#ece9e2';
 const JOINT = '#9b978e';
 
-export interface TileRoomInput { label: string; width_m: number; depth_m: number; stated: boolean }
+export interface TileRoomInput { label: string; width_m: number; depth_m: number; stated: boolean; surface?: 'floor' | 'wall' }
 export interface TileSetOutInput { rooms: TileRoomInput[]; tileLengthMm: number; tileWidthMm: number; pattern: Pattern; jointMm: number; tileLabel: string }
 
 const corners = (p: TilePiece): Pt[] => {
@@ -55,7 +55,8 @@ const RoomSheet: React.FC<{ room: TileRoomInput; input: TileSetOutInput; index: 
     ...DEFAULT_TILE_FLOOR, areaWidthM: room.width_m, areaDepthM: room.depth_m,
     tileLengthMm: input.tileLengthMm, tileWidthMm: input.tileWidthMm, pattern: input.pattern, jointMm: input.jointMm,
   }), [room, input]);
-  const so = useMemo(() => tileSetOut(plan, { sizesStated: room.stated }), [plan, room.stated]);
+  const wall = room.surface === 'wall';
+  const so = useMemo(() => tileSetOut(plan, { sizesStated: room.stated, surface: room.surface }), [plan, room.stated, room.surface]);
   const W = room.width_m * 1000;
   const D = room.depth_m * 1000;
   const pad = 700;
@@ -66,7 +67,7 @@ const RoomSheet: React.FC<{ room: TileRoomInput; input: TileSetOutInput; index: 
   const xs = full.flatMap((p) => [p.cx - extent(p).x / 2, p.cx + extent(p).x / 2]);
   const zs = full.flatMap((p) => [p.cz - extent(p).z / 2, p.cz + extent(p).z / 2]);
   const startX = xs.length && so.axisAligned ? nearest(xs, W / 2) : null;
-  const startZ = zs.length && so.axisAligned ? nearest(zs, D / 2) : null;
+  const startZ = zs.length && so.axisAligned ? nearest(zs, wall ? D - input.tileWidthMm : D / 2) : null;
   const dims: DimLine[] = [
     { a: [0, 0], b: [W, 0], offset: [0, -450], text: `${Math.round(W / 10)}`, tone },
     { a: [0, 0], b: [0, D], offset: [-450, 0], text: `${Math.round(D / 10)}`, tone },
@@ -85,7 +86,7 @@ const RoomSheet: React.FC<{ room: TileRoomInput; input: TileSetOutInput; index: 
   };
   line('t', 'Tile and Joint', { bold: true, size: 2.4 });
   line('t1', input.tileLabel);
-  line('t2', `${PATTERN_LABELS[input.pattern]} · ${input.jointMm} mm joints · ${DEFAULT_TILE_FLOOR.perimeterGapMm} mm gap at the walls`);
+  line('t2', `${PATTERN_LABELS[input.pattern]} · ${input.jointMm} mm joints · ${DEFAULT_TILE_FLOOR.perimeterGapMm} mm gap at the ${wall ? 'edges' : 'walls'}`);
   y += 2;
   line('c', 'Cut Schedule', { bold: true, size: 2.4 });
   line('cf', `Full tiles: ${so.full}`);
@@ -128,7 +129,9 @@ const RoomSheet: React.FC<{ room: TileRoomInput; input: TileSetOutInput; index: 
         {rows}
       </g>
       <text x={x0} y={tx([0, D + 620])[1] + 2} fontSize={2} fill={FAINT} fontFamily="Arial, sans-serif">
-        Edge pieces: left {cm(so.edges.left)}, right {cm(so.edges.right)}, top {cm(so.edges.top)}, bottom {cm(so.edges.bottom)}. Start from the blue lines and lay full tiles out to the walls.
+        Edge pieces: left {cm(so.edges.left)}, right {cm(so.edges.right)}, top {cm(so.edges.top)}, bottom {cm(so.edges.bottom)}. {wall
+          ? 'Fix a level batten on the horizontal blue line, tile upward from it, then cut the bottom course last.'
+          : 'Start from the blue lines and lay full tiles out to the walls.'}
       </text>
     </DrawingSheet>
   );

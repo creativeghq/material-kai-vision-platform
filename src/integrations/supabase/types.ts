@@ -36987,6 +36987,7 @@ export type Database = {
           supplier: string | null
           thicknesses: string[] | null
           price_row_id: number
+          sheet_mm: number[] | null
         }[]
       }
       set_document_pnl_exclusion: {

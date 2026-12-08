@@ -8,6 +8,14 @@ const setOut = (w: number, d: number, tl: number, tw: number, pattern: Pattern, 
 const check = (s: ReturnType<typeof setOut>, rule: string) => s.checks.find((c) => c.rule === rule)!;
 
 describe('tiling setting out', () => {
+  it('names a wall as a wall: its sides and its height, not a room', () => {
+    const plan = buildTileFloorPlan({ ...DEFAULT_TILE_FLOOR, areaWidthM: 2.4, areaDepthM: 1.2, tileLengthMm: 600, tileWidthMm: 300, pattern: 'stack' });
+    const wall = tileSetOut(plan, { sizesStated: false, surface: 'wall' });
+    expect(wall.checks.map((c) => c.rule)).toEqual(['No Cut Under a Third of a Tile', 'Edge Cuts Match on Opposite Sides', 'Wall Sizes Stated by a Person']);
+    expect(wall.checks[2].detail).toMatch(/measure the wall/);
+    expect(tileSetOut(plan, { sizesStated: true }).checks[2].rule).toBe('Room Sizes Stated by a Person');
+  });
+
   it('balances the edge pieces on opposite walls and passes when no cut is thin', () => {
     const s = setOut(3.1, 2.4, 600, 600, 'stack');
     expect(s.edges.left).toBe(s.edges.right);

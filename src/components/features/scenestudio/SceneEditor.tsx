@@ -46,9 +46,12 @@ import {
 import {
   COLOUR_SWATCHES, ObjectInspector, PinnedProductsContext, ProductPicker, StylePanel, type StyleChoice,
 } from '@/components/features/scenestudio/ScenePanels';
+import { floorSetOutGroups, type FloorSetOutGroup } from '@/lib/scene/floorSetOut';
+import { DEFAULT_TILE_FLOOR } from '@/lib/installation/tileFloorTemplate';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
 const WalkthroughRecorder = lazy(() => import('@/components/features/scenestudio/WalkthroughRecorder'));
+const TileDrawingsDialog = lazy(() => import('@/components/features/scenestudio/TileDrawingsDialog'));
 
 const TOOLS: Array<{ id: SceneTool; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }> = [
   { id: 'view', label: 'View', icon: Eye, hint: 'Drag to turn the view · right-drag to pan · scroll to zoom · double-click a floor to go to that room · click an object to select it' },
@@ -219,6 +222,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [styles, setStyles] = useState<VocabularyTerm[]>([]);
   const [paintColour] = useState<string | null>(null);
   const [surfaceCats, setSurfaceCats] = useState<string[] | null>(null);
+  const [setOutGroup, setSetOutGroup] = useState<FloorSetOutGroup | null>(null);
   useEffect(() => {
     let live = true;
     void sceneStudioService.slotCategories().then((c) => { if (live) setSurfaceCats(c.surface ?? []); }).catch(() => { if (live) setSurfaceCats([]); });
@@ -894,6 +898,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
 
   const signatureOf = (roomId: string) => roomSignature(roomId, objects, surfaces, finishes);
   const planFrameNow = useMemo(() => (data ? planFrame(planBounds(data.rooms, data.walls)) : null), [data]);
+  const floorSetOuts = useMemo(() => (data ? floorSetOutGroups(data.rooms, surfaces, products) : []), [data, surfaces, products]);
   const shotOf = (room: PlanRoom) => (planFrameNow ? renders.find((r) => {
     const p = (r.camera as { position?: number[] } | null)?.position;
     return r.kind === 'full' && !!r.image_url && !!p && pointInPolygon(p[0] * 1000 + planFrameNow.cx, p[2] * 1000 + planFrameNow.cy, room.outline);
@@ -1339,6 +1344,17 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 onPick={(p) => { setPaintProduct(p); setPaintOption(null); setErasing(false); }}
               />
             )}
+            {floorSetOuts.length > 0 && (
+              <div className="space-y-1 border-t border-hairline pt-2">
+                <p className="text-[11px] text-muted-foreground">Tiled floors: where to start and every cut.</p>
+                {floorSetOuts.map((g) => (
+                  <Button key={g.product_id} size="sm" variant="outline" className="h-auto w-full justify-start gap-1.5 py-1.5 text-left text-xs" onClick={() => setSetOutGroup(g)}>
+                    <Grid3x3 className="h-3.5 w-3.5 shrink-0" />
+                    <span className="min-w-0 truncate">Setting out · {g.rooms.map((r) => r.label).join(', ')}</span>
+                  </Button>
+                ))}
+              </div>
+            )}
           </TabsContent>
           <TabsContent value="colours" className="mt-2 space-y-2">
             {paintProduct && colourOptions(paintProduct).length > 0 ? (
@@ -1556,6 +1572,19 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
 
   return (
     <PinnedProductsContext.Provider value={pinned}>
+      {setOutGroup && (
+        <Suspense fallback={null}>
+          <TileDrawingsDialog
+            open
+            onOpenChange={(o) => { if (!o) setSetOutGroup(null); }}
+            project={`${scene.name} · ${setOutGroup.tileLabel}`}
+            input={{
+              rooms: setOutGroup.rooms, tileLengthMm: setOutGroup.tileLengthMm, tileWidthMm: setOutGroup.tileWidthMm,
+              pattern: DEFAULT_TILE_FLOOR.pattern, jointMm: DEFAULT_TILE_FLOOR.jointMm, tileLabel: setOutGroup.tileLabel,
+            }}
+          />
+        </Suspense>
+      )}
       <KitchenDrawingsDialog
         open={drawingsOpen}
         onOpenChange={(o) => { setDrawingsOpen(o); if (!o) setDrawingsAutoSave(false); }}

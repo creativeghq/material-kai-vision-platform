@@ -60,7 +60,7 @@ export function buildKitchenGeometry(kind: string, w: number, d: number, h: numb
   for (const piece of pieces) {
     const cab = generateCabinet({
       zone: piece.zone, type: piece.type, width_mm: piece.width_mm, height_mm: piece.height_mm, depth_mm: piece.depth_mm,
-      construction: c, open: view.open, hardware: view.hardware,
+      construction: c, open: view.open, hardware: view.hardware, drawers: piece.drawers,
     });
     if (!cab) continue;
     const offset: Vec3 = [piece.x_mm, 0, -d * 500];

@@ -153,7 +153,7 @@ const PartsPanel: React.FC<{ a: CabinetAssembly }> = ({ a }) => {
   y += 3.8;
   const hw = a.hardware;
   const items = [
-    hw.doors ? `${hw.doors} ${hw.doors === 1 ? 'door' : 'doors'} (hinges per the kitchen's hardware schedule)` : '',
+    hw.doors ? `${hw.doors} ${hw.doors === 1 ? 'door' : 'doors'}, ${hw.hinges} hinges (${hw.hinges_from === 'blueprint' ? 'by door height, from the kitchen blueprint' : '2 per door; no blueprint bands'})` : '',
     hw.drawer_runners ? `${hw.drawer_runners} drawer runner ${hw.drawer_runners === 1 ? 'set' : 'sets'}` : '',
     hw.lift_stays ? `${hw.lift_stays} lift-up stay ${hw.lift_stays === 1 ? 'set' : 'sets'}` : '',
     hw.handles ? `${hw.handles} ${hw.handles === 1 ? 'handle' : 'handles'}` : '',
