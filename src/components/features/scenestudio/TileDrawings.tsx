@@ -29,13 +29,13 @@ const extent = (p: TilePiece) => ({
 
 const nearest = (values: number[], to: number) => values.reduce((best, v) => (Math.abs(v - to) < Math.abs(best - to) ? v : best), values[0]);
 
-const Legend: React.FC = () => {
+const Legend: React.FC<{ wall?: boolean }> = ({ wall = false }) => {
   const items: Array<{ id: string; node: React.ReactNode; label: string }> = [
     { id: 'full', node: <rect width={5} height={3} fill="#fff" stroke={JOINT} strokeWidth={0.2} />, label: 'Full Tile' },
     { id: 'cut', node: <rect width={5} height={3} fill={CUT_FILL} stroke={JOINT} strokeWidth={0.2} />, label: 'Cut Piece' },
     { id: 'thin', node: <rect width={5} height={3} fill="url(#conflict-hatch)" stroke={CONFLICT} strokeWidth={0.2} />, label: 'Under a Third of a Tile' },
     { id: 'start', node: <line x1={0} y1={1.5} x2={5} y2={1.5} stroke={STATED} strokeWidth={0.35} strokeDasharray="1.2 0.8" />, label: 'Start Line' },
-    { id: 'stated', node: <text y={2.6} fontSize={2.4} fill={STATED}>300</text>, label: 'Room Size Given' },
+    { id: 'stated', node: <text y={2.6} fontSize={2.4} fill={STATED}>300</text>, label: wall ? 'Size Given' : 'Room Size Given' },
     { id: 'assumed', node: <text y={2.6} fontSize={2.4} fill={FAINT} fontStyle="italic">≈300</text>, label: 'Assumed' },
   ];
   let x = MARGIN;
@@ -64,8 +64,9 @@ const RoomSheet: React.FC<{ room: TileRoomInput; input: TileSetOutInput; index: 
   const tx = (p: Pt): Pt => [ox + (p[0] + pad) * s, oy + (p[1] + pad) * s];
   const tone = room.stated ? 'stated' : 'assumed';
   const full = plan.pieces.filter((p) => !p.cut);
-  const xs = full.flatMap((p) => [p.cx - extent(p).x / 2, p.cx + extent(p).x / 2]);
-  const zs = full.flatMap((p) => [p.cz - extent(p).z / 2, p.cz + extent(p).z / 2]);
+  const laid = full.length ? full : plan.pieces.filter((p) => p.visible);
+  const xs = laid.flatMap((p) => [p.cx - extent(p).x / 2, p.cx + extent(p).x / 2]).filter((v) => v > 0 && v < W);
+  const zs = laid.flatMap((p) => [p.cz - extent(p).z / 2, p.cz + extent(p).z / 2]).filter((v) => v > 0 && v < D);
   const startX = xs.length && so.axisAligned ? nearest(xs, W / 2) : null;
   const startZ = zs.length && so.axisAligned ? nearest(zs, wall ? D - input.tileWidthMm : D / 2) : null;
   const dims: DimLine[] = [
@@ -104,7 +105,7 @@ const RoomSheet: React.FC<{ room: TileRoomInput; input: TileSetOutInput; index: 
   return (
     <DrawingSheet title="Tiling" company={company} project={project} sheet={`Setting Out · ${room.label}`} index={index} total={total} scaleNote="Dimensions in cm · not to scale">
       <ConflictHatch />
-      <Legend />
+      <Legend wall={wall} />
       <defs><clipPath id={clipId}><rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} /></clipPath></defs>
       <g clipPath={`url(#${clipId})`}>
         {plan.pieces.map((p) => {
@@ -129,9 +130,11 @@ const RoomSheet: React.FC<{ room: TileRoomInput; input: TileSetOutInput; index: 
         {rows}
       </g>
       <text x={x0} y={tx([0, D + 620])[1] + 2} fontSize={2} fill={FAINT} fontFamily="Arial, sans-serif">
-        Edge pieces: left {cm(so.edges.left)}, right {cm(so.edges.right)}, top {cm(so.edges.top)}, bottom {cm(so.edges.bottom)}. {wall
-          ? 'Fix a level batten on the horizontal blue line, tile upward from it, then cut the bottom course last.'
-          : 'Start from the blue lines and lay full tiles out to the walls.'}
+        Edge pieces: left {cm(so.edges.left)}, right {cm(so.edges.right)}, top {cm(so.edges.top)}, bottom {cm(so.edges.bottom)}. {startX == null && startZ == null
+          ? 'Angled pattern: mark the start lines on site.'
+          : wall
+            ? 'Fix a level batten on the horizontal blue line, tile upward from it, then cut the bottom course last.'
+            : 'Start from the blue lines and lay full tiles out to the walls.'}
       </text>
     </DrawingSheet>
   );
