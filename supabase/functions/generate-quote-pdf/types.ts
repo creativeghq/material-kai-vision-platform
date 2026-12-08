@@ -60,6 +60,8 @@ export interface QuoteItemData {
   unit_price: number;
   discounted_price: number | null;
   line_total: number;
+  gross_unit_price?: number | null;
+  line_total_gross?: number | null;
   /** priced | call_for_price | awaiting_supplier — unpriced lines render "Call for price". */
   pricing_status: string;
   notes: string | null;

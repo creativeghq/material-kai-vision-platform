@@ -3498,6 +3498,7 @@ export interface FinanceSettings {
   statement_template_footer_path: string | null;
   default_payment_terms_days: number;
   default_vat_rate: number;
+  quote_prices_include_vat: boolean;
   /** Blanket sell uplift on catalog products this workspace resells. */
   default_markup_pct: number;
   digest_enabled: boolean;
@@ -3906,7 +3907,7 @@ const _financeServiceV2 = {
     for (const k of [
       'statements_enabled','statement_email_subject','statement_email_body',
       'statement_template_cover_path','statement_template_footer_path',
-      'default_payment_terms_days','default_vat_rate','default_markup_pct',
+      'default_payment_terms_days','default_vat_rate','quote_prices_include_vat','default_markup_pct',
       'digest_enabled','digest_frequency','digest_day_of_week','digest_hour_utc','digest_recipients',
       'auto_statement_enabled','auto_statement_frequency','auto_statement_interval_days',
       'auto_statement_day_of_week','auto_statement_day_of_month','auto_statement_hour_utc',

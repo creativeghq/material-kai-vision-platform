@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/t
 import { Textarea } from '@/components/core/ui/textarea';
 import { Input } from '@/components/core/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { parseDecimal, parseDecimalOr } from '@/utils/decimal';
+import { parseDecimal, parseDecimalOr, round2 } from '@/utils/decimal';
 import { supabase } from '@/integrations/supabase/client';
 import { quotesService, quoteLinesLocked, quoteCanBeAmended, QuoteWithItems, Upsell, QuoteUpsell, TimelineStep, QuoteTimeline, QuoteItemWithProduct } from '../services/QuotesService';
 import { QuoteAmendmentsCard } from '../components/QuoteAmendmentsCard';
@@ -225,7 +225,13 @@ export const QuoteDetailPage: React.FC = () => {
       if (data?.items) {
         const prices: Record<string, string> = {};
         const discounts: Record<string, string> = {};
+        const inclFactor = 1 + Number(data.vat_rate ?? 0) / 100;
         data.items.forEach((item: QuoteItemWithProduct) => {
+          if (data.show_prices_incl_vat) {
+            const gross = item.gross_unit_price ?? (item.unit_price != null ? round2(Number(item.unit_price) * inclFactor) : null);
+            if (gross != null) prices[item.id] = String(gross);
+            return;
+          }
           if (item.unit_price !== null && item.unit_price !== undefined) {
             prices[item.id] = String(item.unit_price);
           }
@@ -471,9 +477,13 @@ export const QuoteDetailPage: React.FC = () => {
   };
 
   // Pricing helpers
+  const inclVat = !!quote?.show_prices_incl_vat;
+  const pricingVatRate = parseDecimalOr(vatRate, 0);
+  const inclFactor = 1 + pricingVatRate / 100;
+
   const getItemEffectivePrice = (itemId: string): number => {
     const price = parseDecimalOr(itemPrices[itemId], 0);
-    const discountPct = parseDecimalOr(itemDiscounts[itemId], 0);
+    const discountPct = inclVat ? 0 : parseDecimalOr(itemDiscounts[itemId], 0);
     if (discountPct > 0 && price > 0) {
       return Math.round(price * (1 - discountPct / 100) * 100) / 100;
     }
@@ -481,27 +491,32 @@ export const QuoteDetailPage: React.FC = () => {
   };
 
   const getItemLineTotal = (itemId: string, quantity: number): number => {
-    return getItemEffectivePrice(itemId) * quantity;
+    return inclVat ? round2(getItemEffectivePrice(itemId) * quantity) : getItemEffectivePrice(itemId) * quantity;
+  };
+  const getItemNetLineTotal = (itemId: string, quantity: number): number => {
+    return inclVat ? round2(getItemLineTotal(itemId, quantity) / inclFactor) : getItemLineTotal(itemId, quantity);
   };
 
   const pricingSubtotal = (quote?.items || []).reduce((sum, item) => {
-    return sum + getItemLineTotal(item.id, item.quantity);
+    return sum + getItemNetLineTotal(item.id, item.quantity);
   }, 0);
-
-  const pricingVatRate = parseDecimalOr(vatRate, 0);
+  const pricingLineVat = (quote?.items || []).reduce((sum, item) => {
+    return sum + (getItemLineTotal(item.id, item.quantity) - getItemNetLineTotal(item.id, item.quantity));
+  }, 0);
   // paid-upfront (cash) discount applies to the net subtotal before VAT.
   const pricingCashPct = paidUpfront ? cashPct : 0;
 
   // Accepted upsells only, honouring metadata.custom_price / metadata.quantity — the same
   // rule get_quote_totals() and QuotesService.recalculateQuoteExtrasTotal use. The display
   // tally further down used to sum EVERY upsell at its catalog price, accepted or not.
-  const pricingExtrasTotal = quoteUpsells.reduce((sum, qu) => {
-    if (qu.customer_accepted !== true) return sum;
+  const acceptedExtraAmounts = quoteUpsells.flatMap((qu) => {
+    if (qu.customer_accepted !== true) return [];
     const meta = (qu.metadata ?? {}) as { custom_price?: number; quantity?: number };
     const upsell = qu.upsell ?? upsells.find(u => u.id === qu.upsell_id);
     const price = meta.custom_price ?? upsell?.price ?? 0;
-    return sum + price * (meta.quantity ?? 1);
-  }, 0);
+    return [price * (meta.quantity ?? 1)];
+  });
+  const pricingExtrasTotal = acceptedExtraAmounts.reduce((s, a) => s + a, 0);
 
   // The operator approves THIS preview, so it has to agree to the cent with what
   // reprice_quote_items will persist. previewTotalsBreakdown mirrors get_quote_totals step for
@@ -512,6 +527,9 @@ export const QuoteDetailPage: React.FC = () => {
     cashDiscountPct: pricingCashPct,
     extrasTotal: pricingExtrasTotal,
     vatRate: pricingVatRate,
+    vatByLine: inclVat
+      ? pricingLineVat + acceptedExtraAmounts.reduce((s, a) => s + round2(round2(a) * pricingVatRate / 100), 0)
+      : undefined,
   });
   const pricingCashDiscount = pricingPreview.discount;
   const pricingVatAmount = pricingPreview.vat;
@@ -519,7 +537,9 @@ export const QuoteDetailPage: React.FC = () => {
 
   // Typed in the Pricing tab but not saved: accepting now would bill the stored prices instead.
   const pricesDirty = (quote?.items || []).some((item) => {
-    const saved = item.unit_price ?? null;
+    const saved = inclVat
+      ? (item.gross_unit_price ?? (item.unit_price != null ? round2(Number(item.unit_price) * inclFactor) : null))
+      : (item.unit_price ?? null);
     const typed = parseDecimal(itemPrices[item.id]);
     return (typed ?? null) !== (saved === null ? null : Number(saved));
   });
@@ -553,7 +573,7 @@ export const QuoteDetailPage: React.FC = () => {
     // negative-margin guardrail (block / require_approval prevent saving below cost)
     if (negMarginPolicy === 'block' || negMarginPolicy === 'require_approval') {
       const neg = (quote.items || []).filter((item) => {
-        const price = getItemEffectivePrice(item.id);
+        const price = inclVat ? getItemEffectivePrice(item.id) / inclFactor : getItemEffectivePrice(item.id);
         const cost = (item as any).cost_snapshot != null ? Number((item as any).cost_snapshot)
           : (item.product as any)?.cost != null ? Number((item.product as any).cost) : null;
         return cost != null && price > 0 && price < cost;
@@ -571,6 +591,9 @@ export const QuoteDetailPage: React.FC = () => {
       setSavingPrices(true);
       const items = quote.items.filter((item) => !quoteLinesLocked(quote.status) || !isPricedLine(item)).map(item => {
         const unitPrice = parseDecimalOr(itemPrices[item.id], 0);
+        if (inclVat) {
+          return { id: item.id, unit_price: unitPrice / inclFactor, discounted_price: null, gross_unit_price: unitPrice > 0 ? unitPrice : null };
+        }
         const discountPct = parseDecimalOr(itemDiscounts[item.id], 0);
         const effectivePrice = getItemEffectivePrice(item.id);
         const discountedPrice = discountPct > 0 ? effectivePrice : null;
@@ -1105,7 +1128,7 @@ export const QuoteDetailPage: React.FC = () => {
             <QuoteItemsList
               currency={quote.currency}
               items={quote.items || []}
-              totals={{ grandTotal: quote.grand_total, vatRate: quote.vat_rate }}
+              totals={{ grandTotal: quote.grand_total, vatRate: quote.vat_rate, pricesIncludeVat: !!quote.show_prices_incl_vat }}
               variant="detailed"
               showAddButton={!linesLocked}
               salesCanSeeCost={showCost}
@@ -1185,7 +1208,7 @@ export const QuoteDetailPage: React.FC = () => {
                           <tr>
                             <th className="text-left text-xs font-medium text-muted-foreground p-3">Product</th>
                             <th className="text-center text-xs font-medium text-muted-foreground p-3 w-16">Qty</th>
-                            <th className="text-left text-xs font-medium text-muted-foreground p-3 w-32">Unit Price</th>
+                            <th className="text-left text-xs font-medium text-muted-foreground p-3 w-32">{inclVat ? 'Unit Price (Incl. VAT)' : 'Unit Price'}</th>
                             {showCost && <th className="text-left text-xs font-medium text-muted-foreground p-3">Buy Price</th>}
                             <th className="text-left text-xs font-medium text-muted-foreground p-3 w-24">Discount</th>
                             <th className="text-right text-xs font-medium text-muted-foreground p-3 w-28">Final Price</th>
@@ -1195,8 +1218,9 @@ export const QuoteDetailPage: React.FC = () => {
                         <tbody>
                           {(quote.items || []).map((item, idx) => {
                             const unitPrice = parseDecimalOr(itemPrices[item.id], 0);
-                            const discountPct = parseDecimalOr(itemDiscounts[item.id], 0);
+                            const discountPct = inclVat ? 0 : parseDecimalOr(itemDiscounts[item.id], 0);
                             const effectivePrice = getItemEffectivePrice(item.id);
+                            const netUnitPrice = inclVat ? effectivePrice / inclFactor : effectivePrice;
                             const lineTotal = getItemLineTotal(item.id, item.quantity);
                             const hasDiscount = discountPct > 0 && unitPrice > 0;
                             const productName = !item.product_id
@@ -1239,7 +1263,7 @@ export const QuoteDetailPage: React.FC = () => {
                                         className="h-7 w-7 text-muted-foreground hover:text-primary flex-shrink-0"
                                         title="Save this price to the catalog (pulled automatically next time)"
                                         disabled={savingCatalogId === item.id}
-                                        onClick={() => handleSaveToCatalog(item, unitPrice)}
+                                        onClick={() => handleSaveToCatalog(item, inclVat ? round2(unitPrice / inclFactor) : unitPrice)}
                                       >
                                         {savingCatalogId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BookmarkPlus className="h-3.5 w-3.5" />}
                                       </Button>
@@ -1250,7 +1274,7 @@ export const QuoteDetailPage: React.FC = () => {
                                   <td className="p-3 align-top">
                                     <QuoteLineBuyPrice
                                       cost={(item as any).cost_snapshot != null ? Number((item as any).cost_snapshot) : null}
-                                      sellPrice={effectivePrice}
+                                      sellPrice={netUnitPrice}
                                       suggestion={buySuggestions[item.id]}
                                       readOnly={quote.status === 'accepted' || quote.status === 'superseded'}
                                       onSave={async (cost, source) => {
@@ -1267,8 +1291,9 @@ export const QuoteDetailPage: React.FC = () => {
                                       inputMode="decimal"
                                       placeholder="0"
                                       className="h-8 w-20 pr-6 text-right"
-                                      value={itemDiscounts[item.id] || ''}
-                                      disabled={linesLocked && isPricedLine(item)}
+                                      value={inclVat ? '' : (itemDiscounts[item.id] || '')}
+                                      disabled={inclVat || (linesLocked && isPricedLine(item))}
+                                      title={inclVat ? 'Type the final price instead: this quote’s prices include VAT' : undefined}
                                       onChange={(e) => setItemDiscounts(prev => ({ ...prev, [item.id]: e.target.value }))}
                                     />
                                     <span className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
@@ -1300,7 +1325,7 @@ export const QuoteDetailPage: React.FC = () => {
                     <div className="mt-6 flex justify-end">
                       <div className="w-72 space-y-3">
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Subtotal</span>
+                          <span className="text-muted-foreground">{inclVat ? 'Subtotal (Excl. VAT)' : 'Subtotal'}</span>
                           <span className="font-medium">€{pricingSubtotal.toFixed(2)}</span>
                         </div>
                         {/* paid-upfront (cash) discount */}
@@ -1343,8 +1368,13 @@ export const QuoteDetailPage: React.FC = () => {
                               await loadQuoteDetails();
                             }}
                           />
-                          PDF shows prices incl. VAT (final total only)
+                          Prices include VAT
                         </label>
+                        <p className="-mt-2 text-[11px] text-muted-foreground">
+                          {inclVat
+                            ? 'Type final prices. The customer sees VAT-inclusive prices, and the invoice carries the VAT inside them.'
+                            : 'Prices are net; VAT is added on top.'}
+                        </p>
                       </div>
                     </div>
 

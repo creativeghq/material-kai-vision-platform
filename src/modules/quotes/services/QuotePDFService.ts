@@ -88,7 +88,7 @@ class QuotePDFService {
    */
   async saveItemPrices(
     quoteId: string,
-    items: { id: string; unit_price: number; discounted_price?: number | null }[],
+    items: { id: string; unit_price: number; discounted_price?: number | null; gross_unit_price?: number | null }[],
     vatRate: number,
   ): Promise<{ success: boolean; error?: string }> {
     // ONE statement, ONE transaction, and the totals come back DERIVED.
@@ -103,6 +103,7 @@ class QuotePDFService {
         id: i.id,
         unit_price: i.unit_price,
         discounted_price: i.discounted_price ?? null,
+        gross_unit_price: i.gross_unit_price ?? null,
       })),
       p_vat_rate: vatRate,
     });

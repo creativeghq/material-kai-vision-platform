@@ -56,6 +56,7 @@ interface PublicQuote {
   grand_total: number | null;
   extras_total: number | null;
   cash_discount_pct: number | null;
+  prices_include_vat?: boolean;
   expires_at: string | null;
   created_at: string | null;
   client_name: string | null;
@@ -375,7 +376,9 @@ export default function PublicQuotePage() {
   });
   const rows = totalsRows(breakdown, {
     extras: quote.extras_total ? [{ label: 'Extras', value: quote.extras_total }] : [],
-  });
+  }).map((r) => !quote.prices_include_vat ? r
+    : r.kind === 'price' ? { ...r, label: 'Price (Excl. VAT)' }
+    : r.kind === 'final' ? { ...r, label: 'Total (Incl. VAT)' } : r);
   const finalRow = rows.find((r) => r.kind === 'final');
 
   const accepted = quote.status === 'accepted' || !!quote.signed_by;

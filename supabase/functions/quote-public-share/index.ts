@@ -100,7 +100,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   // Validate the token + that sharing is currently enabled.
   const { data: quote, error } = await supabase
     .from('quotes')
-    .select('id, user_id, name, quote_number, status, currency, vat_rate, cash_discount_pct, expires_at, created_at, pdf_storage_path, public_share_enabled, customer_company_id, customer_contact_id, workspace_id, notes, terms')
+    .select('id, user_id, name, quote_number, status, currency, vat_rate, cash_discount_pct, expires_at, created_at, pdf_storage_path, public_share_enabled, show_prices_incl_vat, customer_company_id, customer_contact_id, workspace_id, notes, terms')
     .eq('public_share_token', token)
     .maybeSingle();
 
@@ -129,7 +129,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   // Fetch items (catalog + custom).
   const { data: rawItems } = await supabase
     .from('quote_items')
-    .select('id, product_id, quantity, selected_size, selected_color, selected_attributes, unit_price, discounted_price, line_total, custom_product_name, custom_unit, custom_image_url, room, dimensions, products ( name, sku )')
+    .select('id, product_id, quantity, selected_size, selected_color, selected_attributes, unit_price, discounted_price, line_total, gross_unit_price, line_total_gross, custom_product_name, custom_unit, custom_image_url, room, dimensions, products ( name, sku )')
     .eq('quote_id', quote.id)
     .order('added_at', { ascending: true });
 
@@ -189,6 +189,19 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     } catch { /* a missing photo never stops the page */ }
   }));
 
+  const inclVat = quote.show_prices_incl_vat === true;
+  const vatFactor = 1 + Number(totals?.vat_rate ?? quote.vat_rate ?? 0) / 100;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const grossLine = (it: any) => {
+    const net = it.discounted_price ?? it.unit_price;
+    return {
+      unit_price: it.gross_unit_price != null ? Number(it.gross_unit_price) : (net != null ? r2(Number(net) * vatFactor) : null),
+      discounted_price: null,
+      line_total: it.line_total_gross != null ? Number(it.line_total_gross)
+        : (it.line_total != null ? r2(Number(it.line_total) * vatFactor) : null),
+    };
+  };
+
   const items = (rawItems ?? []).map((it: any) => {
     const product = it.products;
     const isCustom = !product;
@@ -204,9 +217,11 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       variant_label: variantLabels[it.id] ?? null,
       room: it.room ?? null,
       dimensions: it.dimensions ?? null,
-      unit_price: it.unit_price != null ? Number(it.unit_price) : null,
-      discounted_price: it.discounted_price != null ? Number(it.discounted_price) : null,
-      line_total: it.line_total != null ? Number(it.line_total) : null,
+      ...(inclVat ? grossLine(it) : {
+        unit_price: it.unit_price != null ? Number(it.unit_price) : null,
+        discounted_price: it.discounted_price != null ? Number(it.discounted_price) : null,
+        line_total: it.line_total != null ? Number(it.line_total) : null,
+      }),
     };
   });
 
@@ -522,7 +537,8 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       extras_total: totals?.extras_total != null ? Number(totals.extras_total) : null,
       cash_discount_pct: totals?.cash_discount_pct != null ? Number(totals.cash_discount_pct)
         : (quote.cash_discount_pct != null ? Number(quote.cash_discount_pct) : 0),
-      prices_vat_inclusive,
+      prices_vat_inclusive: prices_vat_inclusive || inclVat,
+      prices_include_vat: inclVat,
       expires_at: quote.expires_at,
       created_at: quote.created_at,
       client_name,

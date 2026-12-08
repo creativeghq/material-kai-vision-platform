@@ -71,7 +71,7 @@ interface QuoteItemsListProps {
   onRefresh?: () => void | Promise<void>;
   /** The parent quote's currency. Every figure on a line is in it — never assumed to be EUR. */
   currency?: string | null;
-  totals?: { grandTotal: number | null | undefined; vatRate?: number | null };
+  totals?: { grandTotal: number | null | undefined; vatRate?: number | null; pricesIncludeVat?: boolean };
 }
 
 // Convert quote product to display product format.
@@ -213,6 +213,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
   // Every figure on a line is in the QUOTE's currency. Defaulted, not assumed: a caller that has
   // not been given one still renders consistently, and the ones that have pass it (#358 PQ-11).
   const currency = quoteCurrency || 'EUR';
+  const grossMode = totals?.pricesIncludeVat === true;
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
@@ -429,9 +430,15 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
 
                   // Effective total for display
                   const effectivePrice = (item as any).discounted_price ?? item.unit_price;
-                  const displayTotal = effectivePrice != null
+                  const netTotal = effectivePrice != null
                     ? Number(effectivePrice) * item.quantity
                     : item.line_total;
+                  const grossFactor = 1 + (Number(totals?.vatRate) || 0) / 100;
+                  const grossUnit = item.gross_unit_price
+                    ?? (effectivePrice != null ? Math.round(Number(effectivePrice) * grossFactor * 100) / 100 : null);
+                  const displayTotal = grossMode
+                    ? (item.line_total_gross ?? (item.line_total != null ? Math.round(Number(item.line_total) * grossFactor * 100) / 100 : null))
+                    : netTotal;
 
                   const hasDiscount = (item as any).discounted_price != null &&
                     (item as any).discounted_price !== item.unit_price;
@@ -628,6 +635,8 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                                   highlight={hasDiscount}
                                 />
                               </div>
+                            ) : grossMode ? (
+                              <span className="text-sm">{fmtPrice(grossUnit, currency)}</span>
                             ) : hasDiscount ? (
                               <div>
                                 <span className="text-xs text-muted-foreground line-through">{fmtPrice(item.unit_price, currency)}</span>
@@ -708,7 +717,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                             <span className="text-sm font-semibold">
                               {callForPrice ? '—' : fmtPrice(displayTotal, currency)}
                             </span>
-                            {hasDiscount && item.unit_price != null && (
+                            {!grossMode && hasDiscount && item.unit_price != null && (
                               <div className="text-xs text-muted-foreground line-through">
                                 {fmtPrice(Number(item.unit_price) * item.quantity, currency)}
                               </div>
@@ -854,7 +863,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                 <tfoot className="border-t border-hairline bg-surface-sunken">
                   <tr>
                     <td colSpan={5} className="px-5 py-3 text-right text-sm font-semibold">
-                      Total{totals.vatRate != null ? ` (VAT ${Number(totals.vatRate)}%)` : ''}
+                      Total{totals.vatRate != null ? ` (${grossMode ? 'Incl. ' : ''}VAT ${Number(totals.vatRate)}%)` : ''}
                     </td>
                     <td className="px-4 py-3 text-right text-sm font-bold tabular-nums">
                       {fmtPrice(totals.grandTotal, currency)}

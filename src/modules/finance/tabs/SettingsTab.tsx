@@ -547,6 +547,18 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           </div>
 
           <div className="space-y-1">
+            <Label htmlFor="quote-prices-incl-vat">New Quotes</Label>
+            <Select value={settings.quote_prices_include_vat ? 'incl' : 'net'}
+              onValueChange={(v) => set('quote_prices_include_vat', v === 'incl')}>
+              <SelectTrigger id="quote-prices-incl-vat"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="incl">Final Prices, VAT Included</SelectItem>
+                <SelectItem value="net">Net Prices, VAT Added On Top</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1">
             <Label htmlFor="vat-filing-frequency">VAT return (Φ.2) filing</Label>
             <Select value={settings.vat_filing_frequency}
               onValueChange={(v) => {

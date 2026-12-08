@@ -9602,6 +9602,7 @@ export type Database = {
           default_markup_pct: number
           default_payment_terms_days: number
           default_vat_rate: number
+          quote_prices_include_vat: boolean
           digest_day_of_week: number | null
           digest_enabled: boolean
           digest_frequency: string
@@ -9726,6 +9727,7 @@ export type Database = {
           default_markup_pct?: number
           default_payment_terms_days?: number
           default_vat_rate?: number
+          quote_prices_include_vat?: boolean
           digest_day_of_week?: number | null
           digest_enabled?: boolean
           digest_frequency?: string
@@ -9850,6 +9852,7 @@ export type Database = {
           default_markup_pct?: number
           default_payment_terms_days?: number
           default_vat_rate?: number
+          quote_prices_include_vat?: boolean
           digest_day_of_week?: number | null
           digest_enabled?: boolean
           digest_frequency?: string
@@ -27238,6 +27241,8 @@ export type Database = {
           delivery_date: string | null
           dimensions: string | null
           discounted_price: number | null
+          gross_unit_price: number | null
+          line_total_gross: number | null
           id: string
           installation_requirements: string | null
           line_total: number | null
@@ -27277,6 +27282,8 @@ export type Database = {
           delivery_date?: string | null
           dimensions?: string | null
           discounted_price?: number | null
+          gross_unit_price?: number | null
+          line_total_gross?: number | null
           id?: string
           installation_requirements?: string | null
           line_total?: number | null
@@ -27316,6 +27323,8 @@ export type Database = {
           delivery_date?: string | null
           dimensions?: string | null
           discounted_price?: number | null
+          gross_unit_price?: number | null
+          line_total_gross?: number | null
           id?: string
           installation_requirements?: string | null
           line_total?: number | null

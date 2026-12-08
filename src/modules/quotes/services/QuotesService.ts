@@ -145,6 +145,8 @@ export interface QuoteItem {
   discounted_price?: number;
   /** DERIVED in SQL (generated column) — read it, never send it. #358 PQ-6. */
   line_total?: number;
+  gross_unit_price?: number | null;
+  line_total_gross?: number | null;
   // FF&E fields
   room?: string;
   /** Structured room linkage. Wins over freeform `room` when set. */
@@ -409,6 +411,8 @@ export class QuotesService {
     moodboard_id?: string | null;
     lead_id?: string | null;
     custom_fields?: Record<string, unknown>;
+    vat_rate?: number;
+    show_prices_incl_vat?: boolean;
   }): Promise<Quote> {
     // user_id is required by the RLS policy on quotes
     const { data: { user } } = await supabase.auth.getUser();
@@ -430,6 +434,8 @@ export class QuotesService {
         moodboard_id: data?.moodboard_id ?? null,
         lead_id: data?.lead_id ?? null,
         custom_fields: data?.custom_fields ?? {},
+        ...(data?.vat_rate != null ? { vat_rate: data.vat_rate } : {}),
+        ...(data?.show_prices_incl_vat != null ? { show_prices_incl_vat: data.show_prices_incl_vat } : {}),
         status: 'draft',
       } as any)
       .select()

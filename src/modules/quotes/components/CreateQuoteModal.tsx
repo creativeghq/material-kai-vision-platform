@@ -12,6 +12,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { quotesService } from '../services/QuotesService';
@@ -47,6 +48,22 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
   const [customer, setCustomer] = useState<QuoteCustomer | null>(null);
   const [processing, setProcessing] = useState(false);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [pricesInclVat, setPricesInclVat] = useState(false);
+  const [defaultVatRate, setDefaultVatRate] = useState(24);
+  useEffect(() => {
+    if (!open) return;
+    const workspaceId = getActiveWorkspaceId(user?.id);
+    if (!workspaceId) return;
+    let cancelled = false;
+    void supabase.from('finance_settings').select('default_vat_rate, quote_prices_include_vat')
+      .eq('workspace_id', workspaceId).maybeSingle()
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        setPricesInclVat(data.quote_prices_include_vat === true);
+        if (data.default_vat_rate != null) setDefaultVatRate(Number(data.default_vat_rate));
+      });
+    return () => { cancelled = true; };
+  }, [open, user?.id]);
   const defaultCustomerType = defaultCustomer?.type;
   const defaultCustomerId = defaultCustomer?.id;
   const defaultCustomerLabel = defaultCustomer?.label;
@@ -132,6 +149,8 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
         project_id: projectId,
         customer_company_id: customer?.type === 'company' ? customer.id : null,
         customer_contact_id: customer?.type === 'contact' ? customer.id : null,
+        vat_rate: defaultVatRate,
+        show_prices_incl_vat: pricesInclVat,
       });
 
       toast({
@@ -187,6 +206,17 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
               className="mt-1"
               disabled={processing}
             />
+          </div>
+
+          <div>
+            <Label>Prices</Label>
+            <Select value={pricesInclVat ? 'incl' : 'net'} onValueChange={(v) => setPricesInclVat(v === 'incl')} disabled={processing}>
+              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="incl">Final Prices, VAT Included ({defaultVatRate}%)</SelectItem>
+                <SelectItem value="net">Net Prices, VAT Added On Top ({defaultVatRate}%)</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div>

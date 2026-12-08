@@ -13,6 +13,7 @@ export const EDITABLE_SETTING_KEYS = [
   'statement_email_body',
   'default_payment_terms_days',
   'default_vat_rate',
+  'quote_prices_include_vat',
   'default_markup_pct',
   'auto_statement_enabled',
   'auto_statement_frequency',

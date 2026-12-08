@@ -21,6 +21,7 @@ export function previewTotalsBreakdown(input: {
   cashDiscountPct: number | null | undefined;
   extrasTotal?: number | null | undefined;
   vatRate: number | null | undefined;
+  vatByLine?: number;
 }): TotalsBreakdown {
   const price = Number(input.subtotal) || 0;
   const cashPct = Number(input.cashDiscountPct) || 0;
@@ -30,7 +31,7 @@ export function previewTotalsBreakdown(input: {
   const discount = r2(price * cashPct / 100);
   const priceAfterDiscount = r2(price - discount);
   const taxableBase = r2(priceAfterDiscount + extras);
-  const vat = vatOf(taxableBase, vatRate);
+  const vat = input.vatByLine != null && cashPct === 0 ? r2(input.vatByLine) : vatOf(taxableBase, vatRate);
 
   return {
     price,

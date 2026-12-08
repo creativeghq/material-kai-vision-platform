@@ -18,7 +18,9 @@ function mapQuoteToBrandedDoc(quote: QuoteData, branding: BrandingConfig): Brand
   const vatFactor = 1 + Number(quote.vat_rate ?? 0) / 100;
   const items: BrandedDocItem[] = quote.items.map((it) => {
     const net = it.discounted_price ?? it.unit_price;
-    const unitGross = gross && net != null ? Math.round(Number(net) * vatFactor * 100) / 100 : null;
+    const unitGross = !gross ? null
+      : it.gross_unit_price != null ? it.gross_unit_price
+      : net != null ? Math.round(Number(net) * vatFactor * 100) / 100 : null;
     return {
     image_key: it.image_url ? it.id : null,
     name: it.product_name,
@@ -34,7 +36,8 @@ function mapQuoteToBrandedDoc(quote: QuoteData, branding: BrandingConfig): Brand
     unit_price: gross ? unitGross : it.unit_price,
     discounted_price: gross ? null : it.discounted_price,
     // VAT on the stored net line, not rounded-unit × qty, so the lines sum to the derived grand total.
-    line_total: gross && unitGross != null ? Math.round(Number(it.line_total) * vatFactor * 100) / 100 : it.line_total,
+    line_total: !gross || unitGross == null ? it.line_total
+      : it.line_total_gross ?? Math.round(Number(it.line_total) * vatFactor * 100) / 100,
     pricing_status: it.pricing_status,
     installation_requirements: it.installation_requirements,
     delivery_date: it.delivery_date,
