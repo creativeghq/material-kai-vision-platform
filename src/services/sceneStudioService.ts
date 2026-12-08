@@ -738,9 +738,10 @@ export const sceneStudioService = {
       title, status: 'ready' as const, pdf_storage_path: path, pdf_generated_at: new Date().toISOString(), page_count: pageCount,
       data: { scene_id: scene.id, pdf_storage_path: path, page_count: pageCount, ...(set === 'drawings' ? {} : { set }) },
     };
-    const { data: existing } = await supabase.from('moodboard_presentation_sheets').select('id, data')
-      .eq('project_id', scene.project_id).eq('sheet_type', 'drawing_set').contains('data', { scene_id: scene.id }).limit(20);
-    const prior = ((existing ?? []) as Array<{ id: string; data: { set?: string } | null }>).find((r) => (r.data?.set ?? 'drawings') === set);
+    const mine = supabase.from('moodboard_presentation_sheets').select('id')
+      .eq('project_id', scene.project_id).eq('sheet_type', 'drawing_set').contains('data', { scene_id: scene.id });
+    const { data: existing } = await (set === 'drawings' ? mine.is('data->>set', null) : mine.eq('data->>set', set)).limit(1);
+    const prior = ((existing ?? []) as Array<{ id: string }>)[0];
     const { data, error } = prior
       ? await supabase.from('moodboard_presentation_sheets').update(row).eq('id', prior.id).select('id').single()
       : await supabase.from('moodboard_presentation_sheets').insert({ ...row, project_id: scene.project_id, sheet_type: 'drawing_set', created_by: auth.user?.id ?? null }).select('id').single();
