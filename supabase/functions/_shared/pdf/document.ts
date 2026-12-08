@@ -133,6 +133,7 @@ export interface BrandedDocItem {
 export interface BrandedDocSection { title?: string | null; intro?: string | null; items: BrandedDocItem[]; }
 /** One labelled block of key/value specification rows (e.g. "Performance"). */
 export interface BrandedSpecTable { title: string; rows: Array<{ label: string; value: string }>; }
+export interface BrandedIllustration { image_key: string; title: string; caption?: string | null }
 export interface BrandedTotals {
   subtotal: number;               // NET subtotal (after line discounts) — legacy field
   vat_rate: number;
@@ -174,6 +175,9 @@ export interface BrandedDoc {
   spec_tables?: BrandedSpecTable[] | null;
   /** Heading for the specification pages. Defaults to "Technical specification". */
   spec_title?: string | null;
+  /** Full-width pictures after the items, one per page with a title and a caption; the bytes come in `assets.illustrationImages`. */
+  illustrations?: BrandedIllustration[] | null;
+  illustrations_title?: string | null;
   totals?: BrandedTotals | null;
   /** Line prices/totals are printed VAT-inclusive, exactly as the author entered them. */
   prices_include_vat?: boolean;
@@ -190,6 +194,7 @@ export interface BrandedAssets {
   backCoverBytes?: Uint8Array | null;
   logoBytes?: Uint8Array | null;
   itemImages?: Record<string, Uint8Array>;
+  illustrationImages?: Record<string, Uint8Array>;
 }
 
 // ── Entry point ─────────────────────────────────────────────────────────────────
@@ -241,6 +246,13 @@ export async function renderBrandedDocument(doc: BrandedDoc, assets: BrandedAsse
       : drawListPages(pdfDoc, g, doc, bgImage, itemImages, font, fontBold);
 
   pageCount += drawSpecPages(pdfDoc, g, doc, bgImage, font, fontBold);
+
+  const pictures: Record<string, PDFImage> = {};
+  for (const [k, bytes] of Object.entries(assets.illustrationImages ?? {})) {
+    const img = await embedImage(pdfDoc, bytes);
+    if (img) pictures[k] = img;
+  }
+  pageCount += drawIllustrationPages(pdfDoc, g, doc, pictures, bgImage, font, fontBold);
 
   if (backImage) {
     const page = pdfDoc.addPage([g.PAGE_W, g.PAGE_H]);
@@ -725,6 +737,32 @@ function drawSpecPages(pdfDoc: PDFDocument, g: Geom, doc: BrandedDoc, bgImage: P
     y -= GROUP_GAP;
   }
 
+  return pages;
+}
+
+function drawIllustrationPages(pdfDoc: PDFDocument, g: Geom, doc: BrandedDoc, pictures: Record<string, PDFImage>, bgImage: PDFImage | null, font: PDFFont, fontBold: PDFFont): number {
+  const list = (doc.illustrations ?? []).filter((il) => pictures[il.image_key]);
+  let pages = 0;
+  for (const [i, il] of list.entries()) {
+    const page = pdfDoc.addPage([g.PAGE_W, g.PAGE_H]); pages++;
+    drawPageBackground(page, g, bgImage);
+    const heading = doc.illustrations_title || 'Sample Renders';
+    let y = i === 0
+      ? drawHeadingWithRule(page, g, heading, g.PAGE_H - g.MARGIN_TOP, fontBold) - 26
+      : g.PAGE_H - g.MARGIN_TOP - 12;
+    if (i > 0) { page.drawText(`${heading} (continued)`, { x: g.MARGIN, y: y + 2, size: 10, font, color: COLOR_GRAY }); y -= 20; }
+    page.drawText(truncateText(il.title, fontBold, 12, g.CONTENT_W), { x: g.MARGIN, y, size: 12, font: fontBold, color: COLOR_DARK });
+    y -= 12;
+    const captionLines = il.caption ? wrapText(il.caption, font, 8.5, g.CONTENT_W) : [];
+    const bottom = 56 + captionLines.length * 11 + 6;
+    const img = pictures[il.image_key];
+    const k = Math.min(g.CONTENT_W / img.width, (y - bottom) / img.height);
+    const w = img.width * k;
+    const h = img.height * k;
+    page.drawImage(img, { x: g.MARGIN + (g.CONTENT_W - w) / 2, y: y - h, width: w, height: h });
+    let cy = y - h - 14;
+    for (const line of captionLines) { page.drawText(line, { x: g.MARGIN, y: cy, size: 8.5, font, color: COLOR_GRAY }); cy -= 11; }
+  }
   return pages;
 }
 

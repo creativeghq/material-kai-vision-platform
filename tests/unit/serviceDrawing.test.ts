@@ -14,10 +14,10 @@ const byRule = (checks: ReturnType<typeof serviceChecks>) => Object.fromEntries(
 const kitchen = [
   run({ id: 'b', kitchen_layout: laid([
     { type: 'drawers', width_mm: 600 }, { type: 'sink_base', width_mm: 600 }, { type: 'dishwasher_housing', width_mm: 600 },
-    { type: 'oven_base', width_mm: 600 }, { type: 'door2', width_mm: 600 },
+    { type: 'oven_base', width_mm: 600, options: { fuel: 'electric' } }, { type: 'door2', width_mm: 600 },
   ]) }),
   run({ id: 'w', label: 'Wall Units', kind: 'kitchen_wall', width_mm: 3000, height_mm: 700, elevation_mm: 1450, kitchen_layout: laid([
-    { type: 'door2', width_mm: 900 }, { type: 'door2', width_mm: 900 }, { type: 'extractor', width_mm: 600 }, { type: 'door1', width_mm: 600 },
+    { type: 'door2', width_mm: 900 }, { type: 'door2', width_mm: 900 }, { type: 'extractor', width_mm: 600, options: { extraction: 'ducted' } }, { type: 'door1', width_mm: 600 },
   ]) }),
   run({ id: 't', label: 'Tall', kind: 'kitchen_tall', x_mm: 3300, width_mm: 600, height_mm: 2100, kitchen_layout: laid([{ type: 'fridge_housing', width_mm: 600 }]) }),
 ];
@@ -114,6 +114,24 @@ describe('services drawing: where the electrician and plumber connect', () => {
     expect(dry['Extraction Is Drawn'].ok).toBe(false);
     expect(dry['Cooking Has Its Own Supply'].ok).toBe(true);
     expect(serviceCoverage(kitchen).every((c) => c.ok)).toBe(true);
+  });
+
+  it('a hob with no fuel and an extractor with no air path are questions, and the answer changes the drawing', () => {
+    const undecided = [run({ kitchen_layout: laid([{ type: 'sink_base', width_mm: 600 }, { type: 'oven_base', width_mm: 600 }]) }),
+      run({ id: 'w', label: 'Wall Units', kind: 'kitchen_wall', elevation_mm: 1450, height_mm: 700, kitchen_layout: laid([{ type: 'extractor', width_mm: 600 }]) })];
+    const asked = byRule(serviceCoverage(undecided));
+    expect(asked['Hob Fuel Is Decided']).toMatchObject({ ok: false, trade: 'plumbing' });
+    expect(asked['Extraction Type Is Decided']).toMatchObject({ ok: false, trade: 'electrical' });
+
+    const answered = [run({ kitchen_layout: laid([{ type: 'sink_base', width_mm: 600 }, { type: 'oven_base', width_mm: 600, options: { fuel: 'gas' } }]) }),
+      run({ id: 'w', label: 'Wall Units', kind: 'kitchen_wall', elevation_mm: 1450, height_mm: 700, kitchen_layout: laid([{ type: 'extractor', width_mm: 600, options: { extraction: 'recirculation' } }]) })];
+    const done = byRule(serviceCoverage(answered));
+    expect(done['Hob Fuel Is Decided'].ok).toBe(true);
+    expect(done['Extraction Type Is Decided'].ok).toBe(true);
+    const keys = servicePoints(answered).flatMap((r) => r.points.map((p) => p.key));
+    expect(keys).toContain('gas_point');
+    expect(keys).toContain('carbon_filter');
+    expect(keys).not.toContain('duct_run');
   });
 
   it('fails an isolator that lands behind a tall unit on the same wall', () => {

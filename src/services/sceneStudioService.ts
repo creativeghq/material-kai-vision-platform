@@ -121,7 +121,7 @@ export interface SceneRender {
   id: string;
   floor_plan_id: string;
   parent_render_id: string | null;
-  kind: 'full' | 'object_edit' | 'area_edit';
+  kind: 'full' | 'object_edit' | 'area_edit' | 'elevation';
   edited_object_id: string | null;
   camera: Record<string, unknown>;
   capture_path: string | null;
@@ -721,26 +721,26 @@ export const sceneStudioService = {
   },
 
   async saveDrawingSet(
-    scene: Pick<SceneRow, 'id' | 'name' | 'project_id' | 'workspace_id'>, pdf: Blob, pageCount: number, set: 'drawings' | 'assembly' = 'drawings',
+    scene: Pick<SceneRow, 'id' | 'name' | 'project_id' | 'workspace_id'>, pdf: Blob, pageCount: number, set: 'drawings' | 'assembly' | 'elevations' = 'drawings',
   ): Promise<{ sheet_id: string | null; title: string; project_id: string | null; pdf_path: string }> {
-    const title = `${scene.name} — ${set === 'assembly' ? 'Workshop Assembly' : 'Drawings'}`.slice(0, 200);
+    const title = `${scene.name} — ${set === 'assembly' ? 'Workshop Assembly' : set === 'elevations' ? 'Rendered Elevations' : 'Drawings'}`.slice(0, 200);
     if (!scene.project_id || set === 'assembly') {
-      const loose = `${sceneFolder(scene)}/drawings/${set === 'assembly' ? 'assembly-' : ''}${Date.now()}.pdf`;
+      const loose = `${sceneFolder(scene)}/drawings/${set === 'drawings' ? '' : `${set}-`}${Date.now()}.pdf`;
       const { error: looseErr } = await supabase.storage.from('pdf-documents').upload(loose, pdf, { contentType: 'application/pdf', upsert: false });
       if (looseErr) throw new Error(`The drawings could not be uploaded: ${looseErr.message}`);
       return { sheet_id: null, title, project_id: null, pdf_path: loose };
     }
     const { data: auth } = await supabase.auth.getUser();
-    const path = `project-docs/${scene.project_id}/drawing-sets/${scene.id}-${Date.now()}.pdf`;
+    const path = `project-docs/${scene.project_id}/drawing-sets/${scene.id}-${set === 'drawings' ? '' : `${set}-`}${Date.now()}.pdf`;
     const { error: upErr } = await supabase.storage.from('pdf-documents').upload(path, pdf, { contentType: 'application/pdf', upsert: false });
     if (upErr) throw new Error(`The drawings could not be uploaded: ${upErr.message}`);
     const row = {
       title, status: 'ready' as const, pdf_storage_path: path, pdf_generated_at: new Date().toISOString(), page_count: pageCount,
-      data: { scene_id: scene.id, pdf_storage_path: path, page_count: pageCount },
+      data: { scene_id: scene.id, pdf_storage_path: path, page_count: pageCount, ...(set === 'drawings' ? {} : { set }) },
     };
-    const { data: existing } = await supabase.from('moodboard_presentation_sheets').select('id')
-      .eq('project_id', scene.project_id).eq('sheet_type', 'drawing_set').contains('data', { scene_id: scene.id }).limit(1);
-    const prior = (existing ?? [])[0] as { id: string } | undefined;
+    const { data: existing } = await supabase.from('moodboard_presentation_sheets').select('id, data')
+      .eq('project_id', scene.project_id).eq('sheet_type', 'drawing_set').contains('data', { scene_id: scene.id }).limit(20);
+    const prior = ((existing ?? []) as Array<{ id: string; data: { set?: string } | null }>).find((r) => (r.data?.set ?? 'drawings') === set);
     const { data, error } = prior
       ? await supabase.from('moodboard_presentation_sheets').update(row).eq('id', prior.id).select('id').single()
       : await supabase.from('moodboard_presentation_sheets').insert({ ...row, project_id: scene.project_id, sheet_type: 'drawing_set', created_by: auth.user?.id ?? null }).select('id').single();

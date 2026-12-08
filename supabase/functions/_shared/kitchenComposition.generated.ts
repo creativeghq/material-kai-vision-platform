@@ -386,6 +386,11 @@ const DEFAULT_WALL_TOP_MM = 2150;
 const WET_OR_HOT = new Set(['sink_base', 'oven_base']);
 const NOT_A_UNIT = new Set(['gap', 'filler', 'end_panel']);
 
+export const MODULE_OPTIONS: Record<string, { key: string; label: string; choices: ReadonlyArray<{ value: string; label: string }> }> = {
+  oven_base: { key: 'fuel', label: 'Hob', choices: [{ value: 'electric', label: 'Electric' }, { value: 'gas', label: 'Gas' }] },
+  extractor: { key: 'extraction', label: 'Extraction', choices: [{ value: 'ducted', label: 'Ducted' }, { value: 'recirculation', label: 'Recirculating' }] },
+};
+
 const serviceVariant = (m: RunModule) =>
   m.type === 'oven_base' && m.options?.fuel === 'gas' ? 'oven_base_gas'
     : m.type === 'extractor' && m.options?.extraction === 'recirculation' ? 'extractor_recirculating' : m.type;
@@ -514,6 +519,8 @@ export function serviceCoverage(runs: ServiceRun[]): ServiceCheck[] {
   const has = (key: ServiceKey) => points.some((p) => p.key === key);
   const cooks = types.has('oven_base') || types.has('oven_housing');
   const hidden = hiddenBehindTall(kitchen);
+  const units = kitchen.flatMap((r) => runModulesOf(r));
+  const undecided = (type: string) => units.filter((m) => m.type === type && !m.options?.[MODULE_OPTIONS[type].key]).length;
   const check = (trade: ServiceTrade, rule: string, ok: boolean, good: string, bad: string): ServiceCheck => ({ trade, rule, ok, detail: ok ? good : bad });
   return [
     check('electrical', 'Kitchen Has Its Electrical Layout', has('socket'), 'Sockets are drawn.', 'No socket is drawn in this kitchen.'),
@@ -523,6 +530,8 @@ export function serviceCoverage(runs: ServiceRun[]): ServiceCheck[] {
     check('electrical', 'Isolators Can Be Reached', !hidden.length, 'No switch or worktop socket is behind a tall unit.', hidden.join(' ')),
     check('plumbing', 'Kitchen Has Its Plumbing Layout', has('water_in') && has('waste_out'), 'Water and waste are drawn.', 'No sink is placed, so no water or waste is drawn.'),
     check('plumbing', 'Dishwasher Is Decided', types.has('dishwasher_housing'), 'The dishwasher has its water and waste.', 'No dishwasher is placed; confirm there is none, or its water and waste are missing.'),
+    check('plumbing', 'Hob Fuel Is Decided', !undecided('oven_base'), types.has('oven_base') ? 'Every hob is stated gas or electric.' : 'No hob is placed in a base unit.', 'A hob is drawn electric because nobody said; ask gas or electric, so the gas point is drawn or left out.'),
+    check('electrical', 'Extraction Type Is Decided', !undecided('extractor'), types.has('extractor') ? 'Every extractor is stated ducted or recirculating.' : 'No extractor is placed.', 'An extractor is drawn ducted because nobody said; ask ducted or recirculating, so the duct or the carbon filter is drawn.'),
   ];
 }
 

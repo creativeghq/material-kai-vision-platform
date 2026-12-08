@@ -3,8 +3,8 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { ContactShadows, Edges, Html, OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import {
-  ACESFilmicToneMapping, Color, DoubleSide, Material, Mesh, MeshBasicMaterial, Plane, Shape, Vector3,
-  type Object3D, type Texture, type PerspectiveCamera, type RectAreaLight, type Group,
+  ACESFilmicToneMapping, Color, DoubleSide, Material, Mesh, MeshBasicMaterial, OrthographicCamera, Plane, Shape, Vector3,
+  type Camera, type Object3D, type Texture, type PerspectiveCamera, type RectAreaLight, type Group,
 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing';
@@ -19,6 +19,7 @@ import { MeshModel } from '@/components/features/scenestudio/meshModel';
 import { BAKED_SURFACES as BAKED_KINDS } from '@/components/features/scenestudio/bakedLight';
 import { CabinetViewContext } from '@/components/features/scenestudio/cabinetMesh';
 import type { Pose } from '@/lib/scene/walkthroughTimeline';
+import type { ElevationShot } from '@/lib/scene/kitchenDrawings';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import {
   indexSurfaces, objectSlotFinishes, resolveFinish, splashFinish, surfaceKey, wallFaceFinish, zonesOn, type Finish, type SurfaceTarget,
@@ -58,6 +59,9 @@ export interface SceneCanvasHandle {
   /** What is on screen now, as a picture. */
   picture(): Promise<{ blob: Blob; camera: CameraPose }>;
   setPose(pose: CameraPose): void;
+  aspect(): number;
+  /** Colour and ID pass through an orthographic camera square-on to one kitchen elevation; the view on screen is left as it was. */
+  captureOrtho(shot: ElevationShot): Promise<SceneCapture>;
   topView(): void;
   resetView(): void;
   focusRoom(roomId: string, eyeLevel: boolean): void;
@@ -533,7 +537,7 @@ const Bridge = forwardRef<SceneCanvasHandle, {
     try { return fn(); } finally { hidden.forEach((o) => { o.visible = true; }); }
   };
 
-  const renderIdPass = (): HTMLCanvasElement => {
+  const renderIdPass = (cam: Camera = camera): HTMLCanvasElement => {
     const swapped: Array<[Mesh, Material | Material[]]> = [];
     const black = new MeshBasicMaterial({ color: '#000000', toneMapped: false });
     const made: Material[] = [black];
@@ -557,7 +561,7 @@ const Bridge = forwardRef<SceneCanvasHandle, {
     scene.background = new Color('#000000');
     scene.fog = null;
     try {
-      gl.render(scene, camera);
+      gl.render(scene, cam);
       return snapshot(false);
     } finally {
       swapped.forEach(([mesh, mat]) => { mesh.material = mat; });
@@ -587,6 +591,35 @@ const Bridge = forwardRef<SceneCanvasHandle, {
         idPass: await toBlob(idCanvas, 'image/png'),
         idMap: idMap(),
         camera: currentPose(),
+        width: colourCanvas.width,
+        height: colourCanvas.height,
+      };
+    },
+    aspect() { return gl.domElement.width / Math.max(1, gl.domElement.height); },
+    async captureOrtho(shot) {
+      const [px, pz] = toScene(shot.position[0], shot.position[1], frame);
+      const [tx, tz] = toScene(shot.target[0], shot.target[1], frame);
+      const y = shot.eye_mm / 1000;
+      const cam = new OrthographicCamera(-shot.half_w_mm / 1000, shot.half_w_mm / 1000, shot.half_h_mm / 1000, -shot.half_h_mm / 1000, shot.near_mm / 1000, shot.far_mm / 1000);
+      cam.position.set(px, y, pz);
+      cam.up.set(0, 1, 0);
+      cam.lookAt(tx, y, tz);
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld();
+      const { colourCanvas, idCanvas } = withHelpersHidden(() => {
+        const tone = gl.toneMapping;
+        gl.toneMapping = ACESFilmicToneMapping;
+        gl.render(scene, cam);
+        gl.toneMapping = tone;
+        const colourCanvas = snapshot(true);
+        const idCanvas = renderIdPass(cam);
+        return { colourCanvas, idCanvas };
+      });
+      return {
+        colour: await toBlob(colourCanvas, 'image/jpeg'),
+        idPass: await toBlob(idCanvas, 'image/png'),
+        idMap: idMap(),
+        camera: { position: [px, y, pz], target: [tx, y, tz], fov: 0 },
         width: colourCanvas.width,
         height: colourCanvas.height,
       };

@@ -164,10 +164,12 @@ const PlanSheet: React.FC<{ rooms: PlanRoom[]; walls: PlanWall[]; openings: Plan
   );
 };
 
-const ElevationSheet: React.FC<{ e: Elevation }> = ({ e }) => {
+/** `place` pins the drawing: sheet x of the elevation's x = 0, sheet y of the floor, and mm to sheet units. */
+const ElevationSheet: React.FC<{ e: Elevation; place?: { x0: number; y0: number; s: number } }> = ({ e, place }) => {
   const pad = 500;
-  const { s, ox, oy } = fit(e.width_mm + 2 * pad, e.height_mm + 2 * pad);
-  const tx = (x: number, y: number): Pt => [ox + (x + pad) * s, oy + (e.height_mm + pad - y) * s];
+  const fitted = fit(e.width_mm + 2 * pad, e.height_mm + 2 * pad);
+  const { s, x0, y0 } = place ?? { s: fitted.s, x0: fitted.ox + pad * fitted.s, y0: fitted.oy + (e.height_mm + pad) * fitted.s };
+  const tx = (x: number, y: number): Pt => [x0 + x * s, y0 - y * s];
   const style: Record<string, { fill: string; stroke: string; w: number }> = {
     carcass: { fill: 'none', stroke: FAINT, w: 0.15 },
     plinth: { fill: '#d9d6cf', stroke: INK, w: 0.2 },
@@ -457,4 +459,4 @@ export const KitchenDrawings: React.FC<{
 };
 
 export const DRAWING = { SHEET_W, SHEET_H, MARGIN, BLOCK_H, SIDE_W, INK, FAINT, STATED, CONFLICT } as const;
-export { Sheet as DrawingSheet, Dim as DrawingDim, Hatch as ConflictHatch, fit as fitDrawing };
+export { Sheet as DrawingSheet, Dim as DrawingDim, Hatch as ConflictHatch, fit as fitDrawing, ElevationSheet as ElevationFigure, ReadingPanel as DrawingReadingPanel };

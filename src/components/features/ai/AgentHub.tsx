@@ -2722,7 +2722,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
   }, [workspaceId, openingIn3D, openSceneInCanvas, toast]);
 
   const handleSceneRendered = useCallback((ev: SceneRenderedEvent, sceneName: string) => {
-    const geminiImageData = { image_url: ev.image_url, mode: ev.kind === 'full' ? 'scene-render' : 'image-edit', model: 'scene-studio', job_id: '', credits_used: ev.credits_used };
+    const geminiImageData = { image_url: ev.image_url, mode: ev.kind === 'full' || ev.kind === 'elevation' ? 'scene-render' : 'image-edit', model: 'scene-studio', job_id: '', credits_used: ev.credits_used };
     const msg: Message = {
       id: `msg-scene-render-${Date.now()}`,
       role: 'assistant',
@@ -2746,6 +2746,9 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       role: 'assistant',
       content: saved.set === 'assembly'
         ? `${saved.title}: ${saved.page_count} ${saved.page_count === 1 ? 'sheet' : 'sheets'} for the workshop, one per distinct cabinet, each with its exploded view, panel list, edge banding and checks.`
+        : saved.set === 'elevations'
+          ? `${saved.title}: ${saved.page_count} ${saved.page_count === 1 ? 'sheet' : 'sheets'}, one per kitchen wall, the photo-real render above the dimensioned elevation${saved.project_id ? ', saved to the project for the client view and the deck' : ''}.${
+            saved.failed?.length ? `\n\n**Check before showing the client:**\n${saved.failed.map((f) => `- ${f}`).join('\n')}` : ''}`
         : `${saved.title}: ${saved.page_count} ${saved.page_count === 1 ? 'sheet' : 'sheets'}${saved.project_id ? ' saved to the project. They can go on the client view and into the deck.' : ' as a PDF. Put the room on a project to add them to the client view and the deck.'}${
           saved.trades?.length ? `\n\nIt includes the **${saved.trades.join('** and the **')}** drawings, each labelled on its own sheet.` : ''}${
           saved.failed?.length ? `\n\n**Not ready to build from yet.** These checks fail on the sheets:\n${saved.failed.map((f) => `- ${f}`).join('\n')}` : ''}`,
@@ -3785,11 +3788,11 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                   const opened = intent?.mode === 'walk' ? 'is open in walk mode: WASD or arrows to walk, drag to look.'
                     : intent?.mode === 'tour' ? 'is playing its tour through every space.'
                     : intent?.mode === 'make_3d' ? 'is open with the object selected. Press Make 3D to confirm (10 credits).'
-                        : intent?.mode === 'render' ? `is rendering${intent.style ? ` in ${intent.style}` : ''}; the render arrives here.`
+                        : intent?.mode === 'render' ? (intent.from_photo ? `is rendering from the camera of its photo${intent.style ? ` in ${intent.style}` : ''}; the render and the before and after arrive here.` : `is rendering${intent.style ? ` in ${intent.style}` : ''}; the render arrives here.`)
                           : intent?.mode === 'photograph' ? 'is photographing every room; keep this tab in front.'
                           : intent?.mode === 'bake_light' ? 'is baking its light; keep this tab in front.'
                           : intent?.mode === 'record_walkthrough' ? 'is recording its walkthrough video; keep this tab in front.'
-                            : intent?.mode === 'drawings' ? (intent.set === 'assembly' ? (intent.save ? 'is saving its workshop assembly sheets.' : 'has its workshop assembly sheets open.') : intent.save ? 'is saving its drawings to the project.' : 'has its drawings open.')
+                            : intent?.mode === 'drawings' ? (intent.set === 'elevations' ? (intent.render ? 'is rendering each kitchen wall square-on; the sheets are saved when every wall is done.' : 'has its rendered elevations open.') : intent.set === 'assembly' ? (intent.save ? 'is saving its workshop assembly sheets.' : 'has its workshop assembly sheets open.') : intent.save ? 'is saving its drawings to the project.' : 'has its drawings open.')
                               : 'is open on the canvas. Arrange it, then pick a style to render it.';
                   const scMsg: Message = {
                     id: `msg-scene-${Date.now()}`,
@@ -6027,6 +6030,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
             onRendered={(ev) => handleSceneRendered(ev, message.sceneData!.name)}
             onDrawingSetSaved={(saved) => void handleDrawingSetSaved(saved)}
             onWalkthroughVideo={(video) => handleWalkthroughVideo(video)}
+            onBeforeAfter={(before, after) => void makeBeforeAfter(before, after)}
             intent={message.sceneData.intent}
           />
         </Suspense>

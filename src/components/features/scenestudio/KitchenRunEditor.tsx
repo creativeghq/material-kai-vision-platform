@@ -7,7 +7,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import {
-  MODULE_LABELS, ZONE_MODULES, autoLayout, placeRun, runContext, runModulesOf, spansBehind,
+  MODULE_LABELS, MODULE_OPTIONS, ZONE_MODULES, autoLayout, placeRun, runContext, runModulesOf, spansBehind,
   type KitchenLayout, type Placement, type RunModule,
 } from '@/lib/scene/kitchenComposition';
 import type { PlanOpening, PlanWall } from '@/lib/scene/sceneGeometry';
@@ -63,7 +63,7 @@ export const KitchenRunEditor: React.FC<{
       </div>
       <ul className="space-y-1">
         {placed.map((m, i) => (
-          <li key={`${i}-${m.type}`} className="flex items-center gap-1 text-xs">
+          <li key={`${i}-${m.type}`} className="flex flex-wrap items-center gap-1 text-xs">
             {m.auto ? (
               <span className="flex-1 text-muted-foreground">Filler {Math.round(m.width_mm / 10)} cm (added)</span>
             ) : (
@@ -89,6 +89,18 @@ export const KitchenRunEditor: React.FC<{
                 <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move left"><ArrowUp className="h-3 w-3" /></Button>
                 <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i >= current.length - 1} onClick={() => move(i, 1)} aria-label="Move right"><ArrowDown className="h-3 w-3" /></Button>
                 <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => apply(current.filter((_, k) => k !== i))} aria-label="Remove unit"><Trash2 className="h-3 w-3" /></Button>
+                {MODULE_OPTIONS[m.type] && (() => {
+                  const opt = MODULE_OPTIONS[m.type];
+                  const value = current[i]?.options?.[opt.key];
+                  return (
+                    <Select value={value ?? ''} onValueChange={(v) => apply(current.map((c, k) => (k === i ? { ...c, options: { ...(c.options ?? {}), [opt.key]: v } } : c)))}>
+                      <SelectTrigger className={`h-7 w-full basis-full text-xs ${value ? '' : 'text-amber-800 dark:text-amber-300'}`} aria-label={opt.label}><SelectValue placeholder={`${opt.label}: not decided`} /></SelectTrigger>
+                      <SelectContent>
+                        {opt.choices.map((c) => <SelectItem key={c.value} value={c.value} className="text-xs">{opt.label}: {c.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  );
+                })()}
               </>
             )}
           </li>

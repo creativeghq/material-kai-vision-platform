@@ -1103,8 +1103,20 @@ Requires an existing room image — uses the most recent conversation image if n
  */
 export const createVisualizeOnSurfaceTool = (workspaceId: string, onChunk?: (chunk: any) => void) => {
   return tool(
-    async ({ product_id, productName, scene_id, sceneName, surfaceKey, pattern, groutWidthMm, groutColorHex, rotationDeg }) => {
+    async ({ product_id: productIdArg, productName, scene_id, sceneName, surfaceKey, pattern, groutWidthMm, groutColorHex, rotationDeg, quote_item_id }) => {
       try {
+        let product_id = productIdArg;
+        let quoteLine: { id: string; quote: string } | null = null;
+        if (quote_item_id) {
+          const { data: line } = await supabase.from('quote_items').select('id, product_id, quotes!inner(name, quote_number, workspace_id)')
+            .eq('id', quote_item_id).eq('quotes.workspace_id', workspaceId).maybeSingle();
+          const row = line as { id: string; product_id: string | null; quotes: { name: string | null; quote_number: string | null } } | null;
+          if (!row) return JSON.stringify({ success: false, error: 'No such quote line in this workspace.' });
+          if (!row.product_id) return JSON.stringify({ success: false, error: 'That quote line is a custom item with no catalogue product, so there is nothing to lay on a room.' });
+          if (product_id && product_id !== row.product_id) return JSON.stringify({ success: false, error: 'That product is not the one on the quote line; leave the product out to use the line\'s own.' });
+          product_id = row.product_id;
+          quoteLine = { id: row.id, quote: row.quotes.quote_number || row.quotes.name || 'the quote' };
+        }
         let productQuery = supabase.from('products').select('id, name').eq('workspace_id', workspaceId).limit(5);
         productQuery = product_id
           ? productQuery.eq('id', product_id)
@@ -1171,6 +1183,7 @@ export const createVisualizeOnSurfaceTool = (workspaceId: string, onChunk?: (chu
           grout_color_hex: groutColorHex ?? null,
           rotation_deg: rotationDeg ?? 0,
           url,
+          ...(quoteLine ? { quote_item_id: quoteLine.id } : {}),
         });
         return JSON.stringify({
           success: true,
@@ -1179,8 +1192,10 @@ export const createVisualizeOnSurfaceTool = (workspaceId: string, onChunk?: (chu
           surface: surface.kind,
           pattern: pattern ?? 'stack',
           url,
+          ...(quoteLine ? { attaches_to_quote: quoteLine.quote } : {}),
           note: 'The preview is drawn in the user\'s browser from the product\'s real face and recorded format; YOU CANNOT SEE IT. '
-            + 'Say which product, scene and surface were used and that the full visualizer is at the link. Never describe how it looks.',
+            + 'Say which product, scene and surface were used and that the full visualizer is at the link. Never describe how it looks.'
+            + (quoteLine ? ' Once drawn it is attached to the quote line as its sample render and prints on its own page of the quote PDF; regenerate the PDF to include it.' : ''),
         });
       } catch (e) {
         return JSON.stringify({ success: false, error: e instanceof Error ? e.message : 'visualize_on_surface failed' });
@@ -1188,7 +1203,7 @@ export const createVisualizeOnSurfaceTool = (workspaceId: string, onChunk?: (chu
     },
     {
       name: 'visualize_on_surface',
-      description: `Show a catalog product tiled on a room surface at its REAL format — a deterministic preview drawn in the user's browser: no model, no credits, exact scale, a chosen laying pattern and joint. Use it when the user wants to see how a SPECIFIC tile, stone, wood or wallcovering looks on a floor or wall. Prefer it over generate_gemini for "show me this product on the floor"; use generate_gemini for restyling or photoreal renders. Pass productName (or product_id); the scene defaults to the first library room.`,
+      description: `Show a catalog product tiled on a room surface at its REAL format — a deterministic preview drawn in the user's browser: no model, no credits, exact scale, a chosen laying pattern and joint. Use it when the user wants to see how a SPECIFIC tile, stone, wood or wallcovering looks on a floor or wall. Prefer it over generate_gemini for "show me this product on the floor"; use generate_gemini for restyling or photoreal renders. Pass productName (or product_id); the scene defaults to the first library room. With quote_item_id it renders that quote line's product and attaches the picture to the line as its sample render, printed on its own page of the quote PDF (free).`,
       schema: z.object({
         product_id: z.string().optional().describe('Product id when known'),
         productName: z.string().optional().describe('Product name to match (partial is fine) when the id is not known'),
@@ -1199,6 +1214,7 @@ export const createVisualizeOnSurfaceTool = (workspaceId: string, onChunk?: (chu
         groutWidthMm: z.number().min(0).max(20).optional().describe('Joint width in mm (default 3)'),
         groutColorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Joint colour as #rrggbb'),
         rotationDeg: z.number().optional().describe('Rotate the layout, in degrees (0, 45, 90)'),
+        quote_item_id: z.string().uuid().optional().describe('A quote line: lay ITS product and attach the picture to the line as its sample render, printed in the quote PDF'),
       }),
     },
   );

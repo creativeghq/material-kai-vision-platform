@@ -104,7 +104,7 @@ export const createManageScenesTool = (
   onChunk?: (chunk: any) => void,
   uploads: string[] = [],
 ) => tool(
-  async ({ action, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page }) => {
+  async ({ action, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, rerender, video_model: mode_model }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -274,7 +274,13 @@ export const createManageScenesTool = (
       const openingRows = ((openings ?? []) as Array<Record<string, unknown>>).map((o) => ({ wall_id: String(o.wall_id), kind: String(o.kind), offset_mm: n(o.offset_mm), width_mm: n(o.width_mm), sill_mm: n(o.sill_mm), head_mm: n(o.head_mm) }));
       const ctx = runContext(run, spansBehind(run, wallRows, openingRows));
       if (!ctx) return JSON.stringify({ success: false, error: 'That object is not a kitchen run.' });
-      const asked = units?.length ? units.map((u) => ({ type: u.type, width_mm: Math.round(u.width_cm * 10) })) : autoLayout(run.kind, ctx);
+      const optionsOf = (u: { fuel?: string; extraction?: string }) => {
+        const o: Record<string, string> = {};
+        if (u.fuel) o.fuel = u.fuel;
+        if (u.extraction) o.extraction = u.extraction;
+        return Object.keys(o).length ? { options: o } : {};
+      };
+      const asked = units?.length ? units.map((u) => ({ type: u.type, width_mm: Math.round(u.width_cm * 10), ...optionsOf(u) })) : autoLayout(run.kind, ctx);
       const placed = placeRun(asked, ctx);
       const previous = found.kitchen_layout as { seating_mm?: number } | null;
       const seating = seating_cm != null ? Math.round(seating_cm * 10) : previous?.seating_mm;
@@ -507,6 +513,51 @@ export const createManageScenesTool = (
       });
     }
 
+    if (action === 'before_after') {
+      if (!scene_id) return JSON.stringify({ success: false, error: 'before_after needs scene_id.' });
+      const { data: scene } = await sb.from('floor_plans').select(`${SCENE_COLUMNS}, source_storage_path, view_camera`).eq('id', scene_id).maybeSingle();
+      if (!scene) return JSON.stringify({ success: false, error: 'Scene not found.' });
+      const photo = scene.source_storage_path as string | null;
+      const cam = scene.view_camera as { x_mm?: number; y_mm?: number } | null;
+      if (scene.source_kind !== 'photo' || !photo || photo.endsWith('.pdf')) {
+        return JSON.stringify({ success: false, error: 'A before and after needs a 3D room read from a site photo: the photo is the before. Make one with create kind photo from the person\'s own photo.' });
+      }
+      if (!cam || (!cam.x_mm && !cam.y_mm)) return JSON.stringify({ success: false, error: 'The camera of this photo was not read, so the render could not match it. Read the photo again with create.' });
+      const before_image_url = serviceClient().storage.from(BUCKET).getPublicUrl(photo).data.publicUrl;
+      const { data: shots } = await sb.from('scene_renders').select('image_url, created_at').eq('floor_plan_id', scene_id).eq('kind', 'full')
+        .eq('camera->>from_photo', 'true').order('created_at', { ascending: false }).limit(1);
+      const after = ((shots ?? []) as Array<{ image_url: string }>)[0]?.image_url;
+      if (after && !rerender) {
+        if (mode_model) {
+          return JSON.stringify({
+            success: true, before_image_url, after_image_url: after,
+            next_step: { tool: 'generate_video', video_type: 'before_after', model: mode_model, source_image_url: before_image_url, before_image_url, last_frame_url: after },
+            message: 'Call generate_video with next_step: the AI clip starts on the site photo and ends on the render taken from its camera. It is charged; say the price first.',
+          });
+        }
+        onChunk?.({ type: 'before_after_video', before_image_url, after_image_url: after, timestamp: Date.now() });
+        return JSON.stringify({ success: true, credits_used: 0, before_image_url, after_image_url: after, message: 'The before and after is being drawn from the site photo and the render taken from its camera (free, about 10 seconds) and arrives in this conversation. If the room has changed since that render, call again with rerender. Do not call again otherwise.' });
+      }
+      onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'render', from_photo: true, object_id: null, room_id: null, ...(style ? { style } : {}), nonce: Date.now() } }, timestamp: Date.now() });
+      return JSON.stringify({
+        success: true, before_image_url,
+        message: `The room is rendering from the camera read off the site photo${style ? ` in ${style}` : ''} (charged like a render; the tab must stay in front); the render arrives in this conversation and the before and after is drawn from the two pictures straight after, free. The camera is read from the photo, so the two line up closely, not to the pixel. Do not call again.`,
+      });
+    }
+
+    if (action === 'elevation_renders') {
+      if (!scene_id) return JSON.stringify({ success: false, error: 'elevation_renders needs scene_id.' });
+      const { data: scene } = await sb.from('floor_plans').select(`${SCENE_COLUMNS}, project_id`).eq('id', scene_id).maybeSingle();
+      if (!scene) return JSON.stringify({ success: false, error: 'Scene not found.' });
+      const runs = (await kitchenRunsOf(sb, scene_id)).filter((r) => KITCHEN_KINDS.has(r.kind));
+      if (!runs.length) return JSON.stringify({ success: false, error: 'This room has no kitchen runs, so it has no elevations to render.' });
+      onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'drawings', set: 'elevations', render: true, save: true, object_id: null, room_id: null, ...(style ? { style } : {}), nonce: Date.now() } }, timestamp: Date.now() });
+      return JSON.stringify({
+        success: true, scene_id, runs: runs.map((r) => r.label),
+        message: `Each kitchen wall is being rendered square-on${style ? ` in ${style}` : ''} on the canvas (each wall is charged like a render; the tab must stay in front), then one sheet per wall pairs the render with its dimensioned elevation and is saved as a PDF${scene.project_id ? ' to the project' : ''}; the link arrives in this conversation. The render is an illustration: every size is on the drawing. Do not call again.`,
+      });
+    }
+
     if (action === 'render' || action === 'drawing_set' || action === 'walkthrough_video' || action === 'photograph' || action === 'bake_light') {
       if (!scene_id) return JSON.stringify({ success: false, error: `${action} needs scene_id.` });
       const { data: scene } = await sb.from('floor_plans').select(`${SCENE_COLUMNS}, project_id`).eq('id', scene_id).maybeSingle();
@@ -650,6 +701,8 @@ export const createManageScenesTool = (
       + 'project PDF as a plan and puts the room on the project. status: one scene by scene_id, with each kitchen run and the units read for it. list: the workspace\'s scenes. '
       + 'render: renders the room photo-real on the canvas in style (a style name or free words) or after style_reference_url, from the saved view or from eye height in room; '
       + 'the render arrives in the conversation and every image tool can take it. renders: the room\'s stored renders with their URLs. '
+      + 'before_after: for a 3D room read from a site photo (create kind photo), the before is that photo and the after a render from the camera read off it; renders first when there is none (charged like a render) and then draws the before and after free; rerender renders again after the room changed; video_model makes an AI clip instead (you then call generate_video with the next_step it returns). '
+      + 'elevation_renders: renders every kitchen wall square-on (each wall charged like a render) and saves one sheet per wall with the render above its dimensioned elevation, for the client; style as for render; failing checks (a wall changed since it was rendered) come back with the PDF. '
       + 'assembly_sheets: workshop sheets, one per distinct cabinet (exploded view, panel list with sizes and edge banding, hardware), saved as a PDF into the conversation; name every failed check per cabinet. '
         + 'drawing_set: saves the drawings (dimensioned plan of any room; elevations, separate sheets labelled Electrical and Plumbing for the electrician and plumber, and cut list for a kitchen) as a PDF: on the project as a sheet for the client view and deck, or into the conversation when the room is on no project; it returns checks, electrical and plumbing, name each failure. A KITCHEN MADE FROM A DESIGN (plan, sketch or render) ALWAYS GETS ITS ELECTRICAL AND PLUMBING DRAWINGS: status, layout, price_kitchen and drawing_set all return the electrical and plumbing checks; report them every time. '
       + 'walkthrough_video: records the walkthrough of the real plan as a video, free; it arrives in the conversation. '
@@ -673,7 +726,7 @@ export const createManageScenesTool = (
       + 'open with fronts closed/half/open shows the cabinets with their doors and drawers that way. '
       + 'Every render, drawing set and video returns to the conversation.',
     schema: z.object({
-      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
+      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
       image_url: z.string().url().optional().describe('create: the https URL of the plan, photo or render.'),
       kind: z.enum(['plan_image', 'photo', 'render']).default('photo').describe('create: what the image shows; a dimensioned sketch or elevation is plan_image.'),
       name: z.string().max(200).optional().describe('create: a name for the scene. Any other action: the scene by its name when scene_id is not known (e.g. "Demo Apartment").'),
@@ -689,7 +742,11 @@ export const createManageScenesTool = (
       fronts: z.enum(['closed', 'half', 'open']).optional().describe('open: show the kitchen doors and drawers closed, half open or open.'),
       look: z.enum(CLIENT_LOOKS).optional().describe('client_look: drawn or renders.'),
       handles: z.enum(CABINET_HARDWARE).optional().describe('handles: how the kitchen fronts open.'),
-      units: z.array(z.object({ type: z.enum(KITCHEN_MODULE_TYPES), width_cm: z.number() })).optional().describe('layout: the units of the run left to right; omit for an automatic layout.'),
+      units: z.array(z.object({
+        type: z.enum(KITCHEN_MODULE_TYPES), width_cm: z.number(),
+        fuel: z.enum(['electric', 'gas']).optional().describe('oven_base only: the hob above it. Ask; never assume.'),
+        extraction: z.enum(['ducted', 'recirculation']).optional().describe('extractor only: ducted to outside, or recirculating through a carbon filter. Ask; never assume.'),
+      })).optional().describe('layout: the units of the run left to right; omit for an automatic layout. Give each hob its fuel and each extractor its extraction once the person says.'),
       seating_cm: z.number().optional().describe('layout: seating overhang of an island worktop, cm.'),
       recipient_email: z.string().max(200).optional().describe('share_walkthrough: email the client view link to this address (optional).'),
       recipient_name: z.string().max(120).optional().describe('share_walkthrough: the recipient\'s name for the greeting.'),
@@ -700,10 +757,12 @@ export const createManageScenesTool = (
       note: z.string().max(80).optional().describe('callout: the short note shown under the object name (e.g. pivot door).'),
       hide: z.boolean().optional().describe('callout: true removes the label from the object.'),
       night: z.boolean().optional().describe('open: show the room at night, lit by its own lamps and pendants (and a ceiling light in every space without one).'),
-      style: z.string().max(200).optional().describe('render: the style, by name (e.g. Japandi) or in a few words.'),
+      style: z.string().max(200).optional().describe('render / elevation_renders: the style, by name (e.g. Japandi) or in a few words.'),
       style_reference_url: z.string().url().optional().describe('render: an image whose look the render follows, instead of a style name.'),
       drawing: z.string().max(200).optional().describe('create: a project drawing (number, title or revision id) to read instead of image_url.'),
       page: z.number().int().min(1).max(500).optional().describe('create with drawing: which page holds the plan (default 1).'),
+      rerender: z.boolean().optional().describe('before_after: render from the photo again even when one exists (the room changed since).'),
+      video_model: z.string().max(80).optional().describe('before_after: an AI video model key for a generated clip instead of the free drawn one; only when the person asks for it.'),
       blueprint: z.string().max(200).optional().describe('price_kitchen: the kitchen blueprint to price with, by name: New Kitchen From Boards prices from the boards, New Kitchen per running metre; default the first one listed.'),
     }),
   },

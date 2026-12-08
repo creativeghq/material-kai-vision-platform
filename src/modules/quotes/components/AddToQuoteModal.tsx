@@ -14,7 +14,7 @@ import { Label } from '@/components/core/ui/label';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
 import { Textarea } from '@/components/core/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { quotesService, Quote } from '../services/QuotesService';
+import { quotesService, Quote, type QuoteSampleRender } from '../services/QuotesService';
 import { QuantityInput } from './QuantityInput';
 import { LineIdentityPicker } from '@/components/business/lines/LineIdentityPicker';
 
@@ -30,6 +30,7 @@ interface AddToQuoteModalProps {
   /** The render this quantity came from, so the quote line can open it. */
   roomViewSheetId?: string | null;
   visualizerState?: string | null;
+  sampleRender?: () => Promise<QuoteSampleRender | null>;
   onClose: () => void;
   onSuccess: (quoteName: string) => void;
 }
@@ -43,10 +44,21 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
   roomId = null,
   roomViewSheetId = null,
   visualizerState = null,
+  sampleRender,
   onClose,
   onSuccess,
 }) => {
   const { toast } = useToast();
+  const takeSample = async (): Promise<{ sample_render?: QuoteSampleRender }> => {
+    if (!sampleRender) return {};
+    try {
+      const sample = await sampleRender();
+      return sample ? { sample_render: sample } : {};
+    } catch (e) {
+      toast({ title: 'The sample render was not kept', description: `The line is added without it. ${e instanceof Error ? e.message : ''}`.trim(), variant: 'destructive' });
+      return {};
+    }
+  };
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [quotes, setQuotes] = useState<Quote[]>([]);
@@ -112,6 +124,7 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
         ...(roomId && { room_id: roomId }),
         ...(roomViewSheetId && { room_view_sheet_id: roomViewSheetId }),
         ...(visualizerState && { visualizer_state: visualizerState }),
+        ...(await takeSample()),
         ...(dimensions && { dimensions }),
         ...(installationRequirements && { installation_requirements: installationRequirements }),
       });
@@ -151,6 +164,7 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
         ...(roomId && { room_id: roomId }),
         ...(roomViewSheetId && { room_view_sheet_id: roomViewSheetId }),
         ...(visualizerState && { visualizer_state: visualizerState }),
+        ...(await takeSample()),
         ...(dimensions && { dimensions }),
         ...(installationRequirements && { installation_requirements: installationRequirements }),
       });

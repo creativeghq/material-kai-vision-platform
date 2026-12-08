@@ -21,6 +21,7 @@ import {
 } from '@/lib/surfaceRenderer';
 import { roomViewService } from '@/services/roomViewService';
 import { AddToQuoteModal } from '@/modules/quotes/components/AddToQuoteModal';
+import { quotesService, type QuoteSampleRender } from '@/modules/quotes/services/QuotesService';
 import { unitSuffix } from '@/lib/units';
 import { SaveToMoodboardDialog } from './SaveToMoodboardDialog';
 import { tileFormatLabel } from '@/components/features/roomplanner/surfaceFormat';
@@ -40,12 +41,14 @@ interface Props {
    *  away a photoreal render the operator just spent credits on. */
   ratesVersion?: number;
   onStateChange?: (state: RenderState) => void;
+  /** A quote line this picture becomes the sample render of, as soon as it is drawn. */
+  attachToQuoteItemId?: string | null;
 }
 
 const ROTATIONS = [0, 45, 90];
 
 export const SurfaceVisualizer: React.FC<Props> = ({
-  scene, surfaces, products, workspaceId, initialState, compact = false, ratesVersion = 0, onStateChange,
+  scene, surfaces, products, workspaceId, initialState, compact = false, ratesVersion = 0, onStateChange, attachToQuoteItemId = null,
 }) => {
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -228,6 +231,27 @@ export const SurfaceVisualizer: React.FC<Props> = ({
     return res.sheetId;
   }, [rendered, surface, product, base, mask, scene, pattern, groutWidthMm, groutColorHex, rotationDeg]);
 
+  const makeSample = useCallback(async (): Promise<QuoteSampleRender | null> => {
+    if (!rendered || !product) return null;
+    return quotesService.uploadSampleRender(await rasterToBlob(rendered), {
+      scene: scene.name, surface: surface ? SURFACE_KIND_LABELS[surface.kind] : null, pattern: PATTERN_LABELS[pattern],
+      grout_mm: groutWidthMm, format: tileFormatLabel(product.texture),
+    });
+  }, [rendered, product, scene.name, surface, pattern, groutWidthMm]);
+
+  const attached = useRef<string | null>(null);
+  useEffect(() => {
+    if (!attachToQuoteItemId || !rendered || rendering || attached.current === attachToQuoteItemId) return;
+    attached.current = attachToQuoteItemId;
+    void makeSample()
+      .then((sample) => (sample ? quotesService.setSampleRender(attachToQuoteItemId, sample) : undefined))
+      .then(() => toast({ title: 'Sample render attached', description: 'It prints on its own page of the quote PDF.' }))
+      .catch((e: unknown) => {
+        attached.current = null;
+        toast({ title: 'The sample render was not attached', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      });
+  }, [attachToQuoteItemId, rendered, rendering, makeSample, toast]);
+
   const download = useCallback(async () => {
     if (!rendered) return;
     const blob = await rasterToBlob(rendered);
@@ -343,6 +367,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
             productImage={product.texture.url ?? undefined}
             defaultQuantity={order.quantity}
             visualizerState={serializeRenderState(state).toString()}
+            sampleRender={makeSample}
             defaultNotes={`${surface ? SURFACE_KIND_LABELS[surface.kind] : 'Surface'}, ${PATTERN_LABELS[pattern]}, ${groutWidthMm} mm joint (${coverage?.wastagePercent}% cutting allowance)`}
             onClose={() => setQuoteOpen(false)}
             onSuccess={(name) => { toast({ title: 'Added to quote', description: `${product.name} added to "${name}"` }); setQuoteOpen(false); }}

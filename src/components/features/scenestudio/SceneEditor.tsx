@@ -33,6 +33,7 @@ import { walkPlanOf, type WalkthroughPayload } from '@/components/features/scene
 import { roomPoses, type Pose } from '@/lib/scene/walkthroughTimeline';
 import { ReadyMadeLinePrice } from '@/components/features/scenestudio/ReadyMadeLinePrice';
 import { KITCHEN_KINDS } from '@/lib/scene/kitchenComposition';
+import { elevationShot, elevationSignature, kitchenElevations, type DrawRun } from '@/lib/scene/kitchenDrawings';
 import { CABINET_HARDWARE, CABINET_HARDWARE_OPTIONS } from '@/config/cabinetHardware';
 import { CLIENT_LOOKS, CLIENT_LOOK_LABELS, rendersForLook, type ClientLook } from '@/config/sceneClientLook';
 import { SCENE_READ_STATUS, SCENE_SOURCE_LABEL } from '@/lib/scene/sceneLabels';
@@ -61,7 +62,7 @@ export interface SceneRenderedEvent {
   image_url: string;
   label: string;
   credits_used: number;
-  kind: 'full' | 'object_edit' | 'area_edit';
+  kind: 'full' | 'object_edit' | 'area_edit' | 'elevation';
 }
 
 export interface SceneEditorProps {
@@ -70,6 +71,7 @@ export interface SceneEditorProps {
   onRendered?(event: SceneRenderedEvent): void;
   onDrawingSetSaved?(saved: DrawingSetSaved): void;
   onWalkthroughVideo?(video: { id: string; video_url: string; label: string }): void;
+  onBeforeAfter?(beforeUrl: string, afterUrl: string): void;
   intent?: SceneIntent;
 }
 
@@ -83,11 +85,14 @@ export interface SceneIntent {
   style?: string;
   style_reference_url?: string;
   save?: boolean;
-  set?: 'assembly';
+  set?: 'assembly' | 'elevations';
+  render?: boolean;
+  from_photo?: boolean;
   nonce: number;
 }
 
 const INTENT_FRESH_MS = 120_000;
+type DrawingsSetKind = 'drawings' | 'assembly' | 'elevations';
 const TOUR_STOP_MS = 4000;
 const LIGHT_PRESETS: Array<{ label: string; hour: number | null; night?: true }> = [
   { label: 'Studio', hour: null }, { label: 'Morning', hour: 8 }, { label: 'Midday', hour: 13 }, { label: 'Golden Hour', hour: 19 },
@@ -179,7 +184,7 @@ const hasWebGL2 = () => {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 };
 
-export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDrawingSetSaved, onWalkthroughVideo, intent }: SceneEditorProps) {
+export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDrawingSetSaved, onWalkthroughVideo, onBeforeAfter, intent }: SceneEditorProps) {
   const { toast } = useToast();
   const canvasRef = useRef<SceneCanvasHandle>(null);
 
@@ -199,7 +204,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [fronts, setFronts] = useState<FrontsState>('closed');
   const [drawingsOpen, setDrawingsOpen] = useState(false);
   const [drawingsAutoSave, setDrawingsAutoSave] = useState(false);
-  const [drawingsSet, setDrawingsSet] = useState<'drawings' | 'assembly'>('drawings');
+  const [drawingsSet, setDrawingsSet] = useState<DrawingsSetKind>('drawings');
+  const [elevationProgress, setElevationProgress] = useState<string | null>(null);
   const [recording, setRecording] = useState<{ auto: boolean } | null>(null);
   const [sunHour, setSunHour] = useState<number | null>(null);
   const [night, setNight] = useState(false);
@@ -756,7 +762,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const planFor = (choice: StyleChoice | null) => (choice?.kind === 'style' ? defaultColourPlan(choice.palette ?? [], objects) : []);
   const pickStyle = (choice: StyleChoice) => { setStyleChoice(choice); setColourPlan(planFor(choice)); setShowRender(false); };
 
-  const render = async (choice: StyleChoice | null): Promise<SceneRender | null> => {
+  const render = async (choice: StyleChoice | null, opts: { fromPhoto?: boolean } = {}): Promise<SceneRender | null> => {
     if (!data || !canvasRef.current || rendering) return null;
     setRendering(true);
     const plan = choice === styleChoice ? colourPlan : planFor(choice);
@@ -784,7 +790,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       });
       const saved = await sceneStudioService.saveRender({
         floor_plan_id: id, parent_render_id: null, kind: 'full', edited_object_id: null,
-        camera: cap.camera as unknown as Record<string, unknown>, capture_path: capturePath, id_pass_path: idPath, id_map: cap.idMap,
+        camera: { ...cap.camera, ...(opts.fromPhoto ? { from_photo: true } : {}) } as unknown as Record<string, unknown>, capture_path: capturePath, id_pass_path: idPath, id_map: cap.idMap,
         style_reference_url: choice?.kind === 'reference' ? choice.url : null, style_label: choice?.label ?? null, colour_plan: plan.length ? plan : null,
         instruction: null, image_url: result.image_url, layout_snapshot: layoutOf(objects, finishes),
       });
@@ -792,6 +798,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       setActiveRenderId(saved.id);
       setShowRender(true);
       onRendered?.({ image_url: saved.image_url, label: choice?.label ?? 'Render', credits_used: result.credits_used, kind: 'full' });
+      const photoPath = data.scene.source_storage_path;
+      if (opts.fromPhoto && photoPath && data.scene.source_kind === 'photo') onBeforeAfter?.(publicUrl(photoPath), saved.image_url);
       toast({ title: 'Rendered', description: `${result.credits_used} credits used. The render is also in the conversation.` });
       return saved;
     } catch (e) {
@@ -799,6 +807,63 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       return null;
     } finally {
       setRendering(false);
+    }
+  };
+
+  const renderElevations = async (choice: StyleChoice | null): Promise<number> => {
+    if (!data || !canvasRef.current || rendering) return 0;
+    const runs: DrawRun[] = objects.filter((o) => !o.removed_at && KITCHEN_KINDS.has(o.kind)).map((o) => ({
+      id: o.id, label: o.label, kind: o.kind, x_mm: o.x_mm, y_mm: o.y_mm, rotation_deg: o.rotation_deg,
+      width_mm: o.width_mm, depth_mm: o.depth_mm, height_mm: o.height_mm, elevation_mm: o.elevation_mm, kitchen_layout: o.kitchen_layout,
+    }));
+    const walls = kitchenElevations(runs, data.walls, data.openings);
+    if (!walls.length) { toast({ title: 'No kitchen to render', description: 'Rendered elevations are made from the kitchen runs in the room.' }); return 0; }
+    const plan = choice === styleChoice ? colourPlan : planFor(choice);
+    setRendering(true);
+    setShowRender(false);
+    setSelectedId(null);
+    let done = 0;
+    try {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      for (const [i, e] of walls.entries()) {
+        const letter = String.fromCharCode(65 + i);
+        setElevationProgress(`Wall ${letter}, ${i + 1} of ${walls.length}`);
+        const shot = elevationShot(e, canvasRef.current.aspect());
+        if (!shot) continue;
+        const cap = await canvasRef.current.captureOrtho(shot);
+        const [capturePath, idPath] = await Promise.all([
+          sceneStudioService.uploadCapture(data.scene, cap.colour, 'view'),
+          sceneStudioService.uploadCapture(data.scene, cap.idPass, 'ids'),
+        ]);
+        const result = await sceneStudioService.generate({
+          mode: 'scene-render',
+          reference_image_url: publicUrl(capturePath),
+          style: choice?.kind === 'style' ? `${choice.label} — ${choice.brief}. A straight-on elevation of one kitchen wall: keep the flat, square-on view and every unit exactly where it is.` : 'A straight-on elevation of one kitchen wall: keep the flat, square-on view and every unit exactly where it is.',
+          style_reference_url: choice?.kind === 'reference' ? choice.url : undefined,
+          material_images: materialImages(),
+          scene_objects: sceneLines(),
+          colour_plan: colourPlanLines(plan),
+          model_tier: 'fast',
+          workspace_id: data.scene.workspace_id,
+        });
+        const saved = await sceneStudioService.saveRender({
+          floor_plan_id: id, parent_render_id: null, kind: 'elevation', edited_object_id: null,
+          camera: { ...cap.camera, ortho: shot, elevation_key: e.key, elevation_sig: elevationSignature(e) } as unknown as Record<string, unknown>,
+          capture_path: capturePath, id_pass_path: idPath, id_map: cap.idMap,
+          style_reference_url: choice?.kind === 'reference' ? choice.url : null, style_label: choice?.label ?? null, colour_plan: plan.length ? plan : null,
+          instruction: null, image_url: result.image_url, layout_snapshot: layoutOf(objects, finishes),
+        });
+        setRenders((list) => [saved, ...list]);
+        onRendered?.({ image_url: saved.image_url, label: `elevation of wall ${letter} (${e.runs.join(', ')})`, credits_used: result.credits_used, kind: 'elevation' });
+        done += 1;
+      }
+      return done;
+    } catch (e) {
+      fail(done ? `${done} of ${walls.length} walls were rendered; the next one failed` : 'The elevations could not be rendered', e);
+      return done;
+    } finally {
+      setRendering(false);
+      setElevationProgress(null);
     }
   };
 
@@ -948,7 +1013,15 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     if (intent.sun_hour != null) { setNight(false); setSunHour(Math.min(20, Math.max(6, intent.sun_hour))); }
     if (intent.night) setNight(true);
     const fresh = Date.now() - intent.nonce < INTENT_FRESH_MS;
-    if (intent.mode === 'drawings') { setDrawingsSet(intent.set === 'assembly' ? 'assembly' : 'drawings'); setDrawingsAutoSave(!!intent.save && fresh); setDrawingsOpen(true); return; }
+    if (intent.mode === 'drawings') {
+      setDrawingsSet(intent.set ?? 'drawings');
+      if (intent.set === 'elevations' && intent.render && fresh) {
+        setTimeout(() => void renderElevations(intent.style?.trim() ? { kind: 'style', value: intent.style.trim().toLowerCase(), label: intent.style.trim(), brief: intent.style.trim() } : styleChoice)
+          .then((n) => { if (n) { setDrawingsAutoSave(!!intent.save); setDrawingsOpen(true); } }), 1500);
+        return;
+      }
+      setDrawingsAutoSave(!!intent.save && fresh); setDrawingsOpen(true); return;
+    }
     if (intent.mode === 'record_walkthrough') { setRecording({ auto: fresh }); return; }
     const obj = intent.object_id ? objects.find((o) => o.id === intent.object_id) : undefined;
     const roomId = intent.room_id ?? obj?.room_id ?? undefined;
@@ -960,6 +1033,13 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         ? { kind: 'reference', url: intent.style_reference_url, label: intent.style?.trim() || 'Reference' }
         : term ? { kind: 'style', value: term.value, label: term.label, brief: String((term.metadata as { brief?: string } | null)?.brief ?? term.label), palette: (term.metadata as { palette?: string[] } | null)?.palette }
           : intent.style?.trim() ? { kind: 'style', value: wanted!, label: intent.style.trim(), brief: intent.style.trim() } : styleChoice;
+      if (intent.from_photo) {
+        setWalkRoomId(undefined);
+        setFocusRoomId(null);
+        canvasRef.current?.resetView();
+        setTimeout(() => void render(choice, { fromPhoto: true }), 2200);
+        return;
+      }
       if (roomId) {
         setWalkRoomId(undefined);
         setFocusRoomId(roomId);
@@ -1484,6 +1564,9 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         autoSave={drawingsAutoSave}
         set={drawingsSet}
         onSetChange={setDrawingsSet}
+        elevationRenders={renders.filter((r) => r.kind === 'elevation')}
+        onRenderElevations={() => void renderElevations(styleChoice)}
+        elevationProgress={elevationProgress}
         onSaved={(saved) => {
           setDrawingsAutoSave(false);
           onDrawingSetSaved?.(saved);

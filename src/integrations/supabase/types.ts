@@ -27254,6 +27254,7 @@ export type Database = {
           room_id: string | null
           room_view_sheet_id: string | null
           visualizer_state: string | null
+          sample_render: Json | null
           selected_attributes: Json
           selected_color: string | null
           selected_size: string | null
@@ -27292,6 +27293,7 @@ export type Database = {
           room_id?: string | null
           room_view_sheet_id?: string | null
           visualizer_state?: string | null
+          sample_render?: Json | null
           selected_attributes?: Json
           selected_color?: string | null
           selected_size?: string | null
@@ -27330,6 +27332,7 @@ export type Database = {
           room_id?: string | null
           room_view_sheet_id?: string | null
           visualizer_state?: string | null
+          sample_render?: Json | null
           selected_attributes?: Json
           selected_color?: string | null
           selected_size?: string | null

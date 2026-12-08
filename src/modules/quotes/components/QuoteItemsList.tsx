@@ -28,6 +28,7 @@ import { lineIdentityService } from '@/services/lineIdentityService';
 import { composeLineName, partsNotInName } from '@/modules/finance/invoice-templates/lineName';
 import { LineIdentityPicker } from '@/components/business/lines/LineIdentityPicker';
 import { QuoteLineRenderLink } from '@/components/features/visualizer/QuoteLineRenderLink';
+import { QuoteLineSampleRender } from '@/components/features/visualizer/QuoteLineSampleRender';
 
 // Helper to extract size from notes (format: "Size: 15×38 cm")
 const extractSizeFromNotes = (notes?: string | null): string | null => {
@@ -505,6 +506,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                               {editPricing && (item.room_view_sheet_id || item.visualizer_state) && (
                                 <QuoteLineRenderLink roomViewSheetId={item.room_view_sheet_id} visualizerState={item.visualizer_state} />
                               )}
+                              {editPricing && item.sample_render && <QuoteLineSampleRender itemId={item.id} render={item.sample_render} />}
                               {/* What the warehouse actually has free, or that we could not tell.
                                   A quote cannot RESERVE stock (nothing writes stock_allocations
                                   for a quote line), so this is a reading at this moment, not a

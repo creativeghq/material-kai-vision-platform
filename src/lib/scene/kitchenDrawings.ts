@@ -1,7 +1,7 @@
 import { DEFAULT_CONSTRUCTION, generateCabinet, type CabinetConstruction } from '@/lib/scene/cabinetPanels';
 import {
   KITCHEN_KINDS, MODULE_LABELS, kitchenPieces, runModulesOf, runServicePoints, runShortfall, SERVICE_TRADE_OF, SERVICE_TRADES, spansBehind, tradeTitle, unitStated, zoneOfKind,
-  type KitchenLayout, type OpeningLike, type ServicePoint, type ServiceTrade, type WallLike,
+  type DrawingCheck, type KitchenLayout, type OpeningLike, type ServicePoint, type ServiceTrade, type WallLike,
 } from '@/lib/scene/kitchenComposition';
 
 export type Pt = [number, number];
@@ -102,7 +102,8 @@ export function roomPlan(
 
 export type ElevationKind = 'carcass' | 'front' | 'handle' | 'appliance' | 'worktop' | 'plinth' | 'window' | 'conflict';
 export interface ElevationRect { x: number; y: number; w: number; h: number; kind: ElevationKind }
-export interface Elevation { key: string; runs: string[]; run_ids: string[]; width_mm: number; height_mm: number; rects: ElevationRect[]; dims: Array<{ x0: number; x1: number; y: number; text: string; tone?: DimTone }>; heights: Array<{ y0: number; y1: number; text: string }>; services: ServicePoint[] }
+export interface ElevationView { origin: Pt; axis: Pt; front: Pt; depth_mm: number }
+export interface Elevation { key: string; runs: string[]; run_ids: string[]; width_mm: number; height_mm: number; rects: ElevationRect[]; dims: Array<{ x0: number; x1: number; y: number; text: string; tone?: DimTone }>; heights: Array<{ y0: number; y1: number; text: string }>; services: ServicePoint[]; view?: ElevationView }
 
 export function kitchenElevations(
   runs: DrawRun[], walls: Array<WallLike & { id: string }> = [], openings: OpeningLike[] = [], construction: Partial<CabinetConstruction> = {}, worktopMm = 40,
@@ -125,9 +126,14 @@ export function kitchenElevations(
 
   const elevations: Elevation[] = [];
   for (const [key, list] of groups) {
-    const { axis } = axes(list[0]);
+    const { axis, front } = axes(list[0]);
     const left = (r: DrawRun) => (r.x_mm * axis[0] + r.y_mm * axis[1]) - r.width_mm / 2;
     const origin = Math.min(...list.map(left));
+    const back = Math.min(...list.map((r) => r.x_mm * front[0] + r.y_mm * front[1] - r.depth_mm / 2));
+    const view: ElevationView = {
+      origin: [axis[0] * origin + front[0] * back, axis[1] * origin + front[1] * back], axis, front,
+      depth_mm: Math.max(...list.map((r) => r.x_mm * front[0] + r.y_mm * front[1] + r.depth_mm / 2)) - back,
+    };
     const rects: ElevationRect[] = [];
     const dims: Elevation['dims'] = [];
     let width = 0;
@@ -183,7 +189,7 @@ export function kitchenElevations(
     if (base) heights.push({ y0: 0, y1: base.height_mm, text: cm(base.height_mm) });
     const wall = list.find((r) => r.kind === 'kitchen_wall');
     if (wall) heights.push({ y0: wall.elevation_mm, y1: wall.elevation_mm + wall.height_mm, text: cm(wall.height_mm) });
-    elevations.push({ key, runs: list.map((r) => r.label), run_ids: list.map((r) => r.id), width_mm: width, height_mm: height, rects, dims, heights, services: services.sort((a, b) => a.x_mm - b.x_mm) });
+    elevations.push({ key, runs: list.map((r) => r.label), run_ids: list.map((r) => r.id), width_mm: width, height_mm: height, rects, dims, heights, services: services.sort((a, b) => a.x_mm - b.x_mm), view });
   }
   return elevations;
 }
@@ -199,4 +205,47 @@ export function tradeSheets(elevations: Elevation[]): TradeSheet[] {
     const drawn = all.filter((s) => s.points.length);
     return drawn.length ? drawn : all.slice(0, 1);
   });
+}
+
+const STANDOFF_MM = 4000;
+
+export interface ElevationShot { position: Pt; target: Pt; eye_mm: number; half_w_mm: number; half_h_mm: number; near_mm: number; far_mm: number; along: [number, number]; rise: [number, number] }
+
+export function elevationShot(e: Elevation, aspect: number, padMm = 300): ElevationShot | null {
+  if (!e.view || e.width_mm <= 0 || e.height_mm <= 0) return null;
+  const { origin, axis, front, depth_mm } = e.view;
+  const a = aspect > 0 && Number.isFinite(aspect) ? aspect : 1.5;
+  let hw = e.width_mm / 2 + padMm;
+  let hh = e.height_mm / 2 + padMm;
+  if (hw / hh < a) hw = hh * a; else hh = hw / a;
+  const mid = e.width_mm / 2;
+  const target: Pt = [origin[0] + axis[0] * mid, origin[1] + axis[1] * mid];
+  return {
+    position: [target[0] + front[0] * STANDOFF_MM, target[1] + front[1] * STANDOFF_MM], target, eye_mm: e.height_mm / 2,
+    half_w_mm: hw, half_h_mm: hh, near_mm: Math.max(10, STANDOFF_MM - depth_mm - 250), far_mm: STANDOFF_MM + 60,
+    along: [mid - hw, mid + hw], rise: [e.height_mm / 2 - hh, e.height_mm / 2 + hh],
+  };
+}
+
+export function elevationSignature(e: Elevation): string {
+  const text = JSON.stringify([Math.round(e.width_mm / 10), Math.round(e.height_mm / 10), e.rects.map((r) => [r.kind, Math.round(r.x / 10), Math.round(r.y / 10), Math.round(r.w / 10), Math.round(r.h / 10)])]);
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+  return h.toString(16);
+}
+
+export interface ElevationRenderRef { image_url: string; sig: string | null; ortho: boolean }
+
+export function elevationRenderChecks(e: Elevation, render: ElevationRenderRef | null): DrawingCheck[] {
+  const sig = elevationSignature(e);
+  return [
+    {
+      rule: 'Rendered Square to This Wall', ok: !!render?.ortho,
+      detail: render ? (render.ortho ? 'The picture was taken square-on to this wall, so it lines up with the drawing below.' : 'The picture was not taken square-on to this wall.') : 'This wall has no render yet: render the elevations.',
+    },
+    {
+      rule: 'Render Shows the Current Layout', ok: !!render && render.sig === sig,
+      detail: !render ? 'Nothing rendered.' : render.sig === sig ? 'The units, fronts and windows are the ones drawn below.' : 'The units on this wall changed after it was rendered: render the elevations again before showing the client.',
+    },
+  ];
 }

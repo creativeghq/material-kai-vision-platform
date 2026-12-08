@@ -117,6 +117,8 @@ export interface BuyPriceSuggestion {
   } | null;
 }
 
+export interface QuoteSampleRender { path: string; scene: string | null; surface: string | null; pattern: string | null; grout_mm: number | null; format: string | null }
+
 export interface QuoteItem {
   id: string;
   quote_id: string;
@@ -127,6 +129,7 @@ export interface QuoteItem {
   added_at: string;
   room_view_sheet_id?: string | null;
   visualizer_state?: string | null;
+  sample_render?: QuoteSampleRender | null;
   selected_size?: string;
   selected_color?: string;
   /** The chosen variant, every identity axis. */
@@ -887,6 +890,7 @@ export class QuotesService {
     delivery_date?: string;
     room_view_sheet_id?: string | null;
     visualizer_state?: string | null;
+    sample_render?: QuoteSampleRender | null;
   }): Promise<QuoteItem> {
     // The variant's unit of sale (#580); null = not stated for this piece, left for the operator.
     let customUnit: string | null = null;
@@ -973,6 +977,7 @@ export class QuotesService {
         delivery_date: data.delivery_date || null,
         room_view_sheet_id: data.room_view_sheet_id ?? null,
         visualizer_state: data.visualizer_state ?? null,
+        sample_render: data.sample_render ?? null,
         custom_unit: customUnit,
         unit_price: unitPrice,
         // `line_total` is a generated column — SQL derives it from the price and the quantity.
@@ -1159,6 +1164,20 @@ export class QuotesService {
 
     if (error) throw error;
     return item;
+  }
+
+  async setSampleRender(itemId: string, render: QuoteSampleRender | null): Promise<void> {
+    const { error } = await supabase.from('quote_items').update({ sample_render: render } as never).eq('id', itemId);
+    if (error) throw new Error(`The sample render could not be attached to the line: ${error.message}`);
+  }
+
+  async uploadSampleRender(png: Blob, meta: Omit<QuoteSampleRender, 'path'>): Promise<QuoteSampleRender> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Not signed in');
+    const path = `u/${user.id}/quote-samples/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
+    const { error } = await supabase.storage.from('generation-images').upload(path, png, { contentType: 'image/png', upsert: false });
+    if (error) throw new Error(`The sample render could not be uploaded: ${error.message}`);
+    return { path, ...meta };
   }
 
   /**

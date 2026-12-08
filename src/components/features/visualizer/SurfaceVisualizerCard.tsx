@@ -19,6 +19,7 @@ export interface VisualizerRenderData {
   grout_color_hex: string | null;
   rotation_deg: number;
   url: string;
+  quote_item_id?: string;
 }
 
 export const SurfaceVisualizerCard: React.FC<{ data: VisualizerRenderData; workspaceId: string }> = ({ data, workspaceId }) => {
@@ -60,6 +61,7 @@ export const SurfaceVisualizerCard: React.FC<{ data: VisualizerRenderData; works
           surfaces={surfaces}
           products={products}
           workspaceId={workspaceId}
+          attachToQuoteItemId={data.quote_item_id ?? null}
           initialState={{
             sceneId: scene.id,
             surfaceKey: data.surface_key,

@@ -65,6 +65,7 @@ export interface QuoteItemData {
   notes: string | null;
   /** Resolved thumbnail: product image (catalog) or custom_image_url (custom). */
   image_url: string | null;
+  sample_render?: { path: string; caption: string } | null;
   // FF&E fields
   room: string | null;
   dimensions: string | null;

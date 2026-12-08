@@ -73,6 +73,7 @@ function mapQuoteToBrandedDoc(quote: QuoteData, branding: BrandingConfig): Brand
     notes: quote.notes ?? null,
     terms: quote.terms ?? null,
     sections: [{ items }],
+    illustrations: quote.items.filter((it) => it.sample_render).map((it) => ({ image_key: `sample:${it.id}`, title: it.product_name, caption: it.sample_render!.caption })),
     prices_include_vat: gross,
     totals: anyPriced ? {
       final_only: gross,
@@ -210,7 +211,7 @@ Deno.serve(withApiLogging('generate-quote-pdf', async (req) => {
     const outputPath = async () => {
       const fingerprint = await documentFingerprint(mapQuoteToBrandedDoc(quoteData, branding), [
         branding.cover_image_path, branding.intro_page_path, branding.content_page_path,
-        branding.backcover_image_path, logoPath, ...quoteData.items.map((it) => it.image_url),
+        branding.backcover_image_path, logoPath, ...quoteData.items.map((it) => it.image_url), ...quoteData.items.map((it) => it.sample_render?.path ?? null),
       ]);
       return `quote-output/${quoteId}/quote-${quoteData.quote_number || quoteId}-${fingerprint}.pdf`;
     };
@@ -273,10 +274,20 @@ Deno.serve(withApiLogging('generate-quote-pdf', async (req) => {
         }),
     );
 
+    const illustrationImages: Record<string, Uint8Array> = {};
+    await Promise.all(
+      quoteData.items
+        .filter((it) => it.sample_render)
+        .map(async (it) => {
+          const bytes = await fetchStorageFile(supabase, 'generation-images', it.sample_render!.path);
+          if (bytes) illustrationImages[`sample:${it.id}`] = bytes;
+        }),
+    );
+
     // Build the PDF via the unified branded-document renderer.
     const { pdfBytes } = await renderBrandedDocument(mapQuoteToBrandedDoc(quoteData, branding), {
       coverBytes, introBytes, contentBgBytes: bgBytes, backCoverBytes: backBytes, logoBytes,
-      itemImages: itemImageBytes,
+      itemImages: itemImageBytes, illustrationImages,
     });
 
     const { error: uploadError } = await supabase.storage

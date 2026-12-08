@@ -10,6 +10,20 @@ import { customFieldsForSurface, customerBlockFields } from '../_shared/custom-f
 /**
  * Fetch complete quote data including items with product details
  */
+export function sampleRenderOf(raw: unknown): { path: string; caption: string } | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const path = typeof r.path === 'string' ? r.path : '';
+  if (!/^u\/[0-9a-f-]{36}\/quote-samples\/[A-Za-z0-9._-]+$/.test(path)) return null;
+  const text = (k: string) => (typeof r[k] === 'string' && (r[k] as string).trim() ? (r[k] as string).trim() : null);
+  const grout = typeof r.grout_mm === 'number' ? `${r.grout_mm} mm joint` : null;
+  const how = [text('scene'), text('surface'), text('pattern'), grout, text('format') ? `${text('format')} format` : null].filter(Boolean).join(' · ');
+  return {
+    path,
+    caption: `${how ? `${how}. ` : ''}An illustration of the product laid at its recorded format. Colour on screen and in print varies, so judge it against a physical sample; quantities are the ones on the quote lines.`,
+  };
+}
+
 export async function fetchQuoteData(
   supabase: DbClient,
   quoteId: string
@@ -46,6 +60,7 @@ export async function fetchQuoteData(
       custom_sku,
       custom_unit,
       custom_image_url,
+      sample_render,
       room,
       dimensions,
       installation_requirements,
@@ -184,6 +199,7 @@ export async function fetchQuoteData(
       dimensions: item.dimensions || null,
       installation_requirements: item.installation_requirements || null,
       delivery_date: item.delivery_date || null,
+      sample_render: sampleRenderOf(item.sample_render),
     };
   });
 
