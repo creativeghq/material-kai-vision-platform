@@ -71,6 +71,7 @@ interface QuoteItemsListProps {
   onRefresh?: () => void | Promise<void>;
   /** The parent quote's currency. Every figure on a line is in it — never assumed to be EUR. */
   currency?: string | null;
+  totals?: { grandTotal: number | null | undefined; vatRate?: number | null };
 }
 
 // Convert quote product to display product format.
@@ -207,6 +208,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
   customerContactId,
   onRefresh,
   currency: quoteCurrency,
+  totals,
 }) => {
   // Every figure on a line is in the QUOTE's currency. Defaulted, not assumed: a caller that has
   // not been given one still renders consistently, and the ones that have pass it (#358 PQ-11).
@@ -848,6 +850,19 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                   );
                 })}
               </tbody>
+              {showPricing && totals && (
+                <tfoot className="border-t border-hairline bg-surface-sunken">
+                  <tr>
+                    <td colSpan={5} className="px-5 py-3 text-right text-sm font-semibold">
+                      Total{totals.vatRate != null ? ` (VAT ${Number(totals.vatRate)}%)` : ''}
+                    </td>
+                    <td className="px-4 py-3 text-right text-sm font-bold tabular-nums">
+                      {fmtPrice(totals.grandTotal, currency)}
+                    </td>
+                    <td />
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
         ) : (

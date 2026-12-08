@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, ScrollText, Sparkles, ListPlus, Files, Lock } from 'lucide-react';
+import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, Link2, Copy, ScrollText, Sparkles, ListPlus, Files, Lock } from 'lucide-react';
 import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { marketplacePricingService } from '@/services/marketplacePricingService';
 
@@ -239,7 +239,7 @@ export const QuoteDetailPage: React.FC = () => {
         setItemPrices(prices);
         setItemDiscounts(discounts);
       }
-      if (data?.vat_rate) {
+      if (data?.vat_rate != null) {
         setVatRate(String(data.vat_rate));
       }
     } catch (error) {
@@ -795,6 +795,21 @@ export const QuoteDetailPage: React.FC = () => {
     else toast({ title: 'PDF download failed', description: result.error, variant: 'destructive' });
   };
 
+  const copyShareLink = async () => {
+    try {
+      let token = (quote as any).public_share_token as string | null;
+      if (!(quote as any).public_share_enabled || !token) {
+        token = (await quotesService.setQuotePublicShare(quote.id, true) as any).public_share_token as string;
+        void loadQuoteDetails();
+      }
+      const url = `${window.location.origin}/q/${token}`;
+      await navigator.clipboard.writeText(url);
+      toast({ title: 'Share link copied', description: url });
+    } catch (err) {
+      toast({ title: 'Could not copy the share link', description: err instanceof Error ? err.message : undefined, variant: 'destructive' });
+    }
+  };
+
   const actions = (
     <>
       <QuoteStatusMenu
@@ -826,6 +841,9 @@ export const QuoteDetailPage: React.FC = () => {
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void downloadPdf()}>
             <Download className="mr-2 h-4 w-4" /> Download PDF
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void copyShareLink()}>
+            <Link2 className="mr-2 h-4 w-4" /> Copy share link
           </DropdownMenuItem>
           {(canRevise || canAmend || procurement) && <DropdownMenuSeparator />}
           {canAmend && (
@@ -953,8 +971,16 @@ export const QuoteDetailPage: React.FC = () => {
         </HubPanel>
       )}
 
-      {(quote as any).public_share_token && (
+      {(quote as any).public_share_enabled && (quote as any).public_share_token && (
         <HubPanel title="Customer Link">
+          <div className="flex items-center gap-2">
+            <code className="min-w-0 flex-1 truncate rounded-sm border border-hairline bg-surface-sunken px-2 py-1 text-xs">
+              {`${window.location.origin}/q/${(quote as any).public_share_token}`}
+            </code>
+            <Button size="sm" variant="outline" onClick={() => void copyShareLink()}>
+              <Copy className="mr-1 h-3.5 w-3.5" /> Copy
+            </Button>
+          </div>
           <SendOnWhatsAppButton
             contactId={quote.customer_contact_id ?? null}
             companyId={quote.customer_company_id ?? null}
@@ -1079,6 +1105,7 @@ export const QuoteDetailPage: React.FC = () => {
             <QuoteItemsList
               currency={quote.currency}
               items={quote.items || []}
+              totals={{ grandTotal: quote.grand_total, vatRate: quote.vat_rate }}
               variant="detailed"
               showAddButton={!linesLocked}
               salesCanSeeCost={showCost}
