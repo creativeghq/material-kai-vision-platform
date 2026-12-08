@@ -150,6 +150,18 @@ export function objectParts(kind: string, w: number, d: number, h: number, c: st
       for (let i = 0; i < steps; i++) p.push({ pos: [0, (h / steps) * (i + 0.5), -d / 2 + (d / steps) * (i + 0.5)], size: [w, h / steps, d / steps], color: WOOD, slot: 'body', rough: 0.6 });
       return p;
     }
+    case 'pergola':
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.push({ pos: [sx * (w / 2 - 0.06), h / 2, sz * (d / 2 - 0.06)], size: [0.12, h, 0.12], color: c, slot: 'frame', rough: 0.7 });
+      p.push({ pos: [0, h - 0.09, 0], size: [w, 0.18, d], color: c, slot: 'frame', rough: 0.7 });
+      return p;
+    case 'parasol':
+      p.push({ pos: [0, h / 2, 0], size: [0.04, h, 0.04], color: WHITE, slot: null, rough: 0.5 });
+      p.push({ pos: [0, h - 0.2, 0], size: [w, 0.4, d], color: c, slot: 'fabric', rough: 0.95 });
+      return p;
+    case 'sun_lounger':
+      p.push({ pos: [0, Math.min(0.3, h) / 2, 0], size: [w, Math.min(0.3, h), d], color: WOOD, slot: null, rough: 0.6 });
+      p.push({ pos: [0, Math.min(0.3, h) + 0.03, 0], size: [w - 0.04, 0.06, d - 0.04], color: c, slot: 'upholstery', rough: 0.95, round: 0.02 });
+      return p;
     default:
       p.push({ pos: [0, h / 2, 0], size: [w, h, d], color: c, slot: 'body', rough: 0.7, round: Math.min(0.04, Math.min(w, d, h) * 0.15) });
       return p;

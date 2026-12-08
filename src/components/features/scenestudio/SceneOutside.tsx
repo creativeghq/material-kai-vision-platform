@@ -239,7 +239,11 @@ export const OutsideDialog: React.FC<{
               const gated = openings.some((o) => o.wall_id === w.id && o.kind === 'gate');
               return (
                 <div key={w.id} className="flex items-center gap-2 rounded-sm border border-hairline px-2 py-1.5 text-sm">
-                  <span className="min-w-0 flex-1 truncate">{WALL_KIND_LABELS[(w.wall_kind ?? 'fence') as WallKind]} · {len.toFixed(1)} m{gated ? ' · gate' : ''}</span>
+                  <span className="min-w-0 flex-1 truncate">{len.toFixed(1)} m{gated ? ' · gate' : ''}</span>
+                  <Select value={w.wall_kind ?? 'fence'} onValueChange={(v) => void onChanged(() => sceneStudioService.setWallKind(w.id, v as WallKind))}>
+                    <SelectTrigger aria-label="Kind of this run" className="h-8 w-32"><SelectValue /></SelectTrigger>
+                    <SelectContent>{BOUNDARY_KINDS.map((k) => <SelectItem key={k} value={k}>{WALL_KIND_LABELS[k]}</SelectItem>)}</SelectContent>
+                  </Select>
                   {!gated && w.wall_kind !== 'hedge' && <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-xs" onClick={() => void onChanged(() => sceneStudioService.addGate(sceneId, w))}><DoorOpen className="h-3.5 w-3.5" />Gate</Button>}
                   <Button size="sm" variant="ghost" className="h-8 w-8 p-0" aria-label="Remove this run" onClick={() => void onChanged(() => sceneStudioService.deleteBoundary(w.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
                 </div>
