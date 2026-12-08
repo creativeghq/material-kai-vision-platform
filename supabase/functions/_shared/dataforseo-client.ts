@@ -388,6 +388,7 @@ export class DataForSEOClient {
           language_code: languageCode,
           device: 'desktop',
           depth: 10,
+          resolve_poisoned_results: false,
         },
       ],
     );
