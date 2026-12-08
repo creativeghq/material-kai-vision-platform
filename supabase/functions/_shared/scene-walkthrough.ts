@@ -13,12 +13,12 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     console.error(`[scene-walkthrough] floor_plan ${fp} is not in the expected workspace, withheld`);
     return null;
   }
-  const [rooms, walls, openings, objects, surfaces, finishes, light, renders] = await Promise.all([
-    supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order').eq('floor_plan_id', fp).order('walk_order'),
-    supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm').eq('floor_plan_id', fp),
+  const [rooms, walls, openings, objects, surfaces, finishes, light, renders, levels] = await Promise.all([
+    supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order, level_index, floor_void').eq('floor_plan_id', fp).order('walk_order'),
+    supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index').eq('floor_plan_id', fp),
     supabase.from('floor_plan_openings').select('id, wall_id, kind, offset_mm, width_mm, sill_mm, head_mm').eq('floor_plan_id', fp),
     supabase.from('floor_plan_objects')
-      .select('id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, colour_hex, kitchen_layout, model_status, model_storage_path')
+      .select('id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, colour_hex, kitchen_layout, model_status, model_storage_path, level_index, stair_shape, stair_to_level, stair_going_mm')
       .eq('floor_plan_id', fp).is('removed_at', null),
     supabase.from('floor_plan_surfaces')
       .select('id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex')
@@ -26,6 +26,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     supabase.from('floor_plan_object_finishes').select('id, object_id, slot, product_id, colour_hex').eq('floor_plan_id', fp),
     supabase.from('scene_lightmaps').select('storage_path, intensity, atlas_sig, home_sig, room_gain').eq('floor_plan_id', fp).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('scene_renders').select('image_url, camera, source, room_sig, created_at').eq('floor_plan_id', fp).eq('kind', 'full').order('created_at', { ascending: false }).limit(24),
+    supabase.from('floor_plan_levels').select('level_index, name, elevation_mm, height_mm').eq('floor_plan_id', fp),
   ]);
   const productIds = [...new Set([
     ...((objects.data ?? []) as any[]).map((o) => o.product_id),
@@ -72,6 +73,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     name: plan.name,
     default_wall_height_mm: plan.default_wall_height_mm,
     cabinet_hardware: plan.cabinet_hardware,
+    levels: ((levels.data ?? []) as any[]).map((l) => ({ id: null, ...l })),
     rooms: rooms.data ?? [],
     walls: walls.data ?? [],
     openings: openings.data ?? [],

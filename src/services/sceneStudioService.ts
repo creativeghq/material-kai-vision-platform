@@ -4,7 +4,8 @@ import { KITCHEN_KINDS, runModulesOf, zoneOfKind, type KitchenLayout } from '@/l
 import { edgeError, parseEdgeError } from '@/utils/edgeError';
 import type { PlanOpening, PlanRoom, PlanWall, SizeMm } from '@/lib/scene/sceneGeometry';
 import type { SurfaceTarget } from '@/lib/scene/sceneSurfaces';
-import type { SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
+import type { SceneObjectSlot, StairShape } from '@/lib/scene/sceneReadSchema';
+import { resolveLevels, type PlanLevel } from '@/lib/scene/levels';
 import type { BoardDecorRef } from '@/lib/scene/boardDecor';
 import { hingeBandsOfSchema, type HingeBandsByZone } from '@/lib/scene/cabinetPanels';
 import { kitchenCompositionFromRoom, type RoomComposition } from '@/lib/scene/kitchenComposition';
@@ -65,6 +66,10 @@ export interface SceneObject {
   kitchen_layout?: KitchenLayout | null;
   callout?: boolean;
   callout_note?: string | null;
+  level_index?: number;
+  stair_shape?: StairShape | null;
+  stair_to_level?: number | null;
+  stair_going_mm?: number | null;
 }
 
 export interface ScenePose { position: [number, number, number]; target: [number, number, number]; fov: number }
@@ -167,10 +172,15 @@ export interface SceneData {
   products: Record<string, SceneProduct>;
   renders: SceneRender[];
   views: SceneView[];
+  levels: PlanLevel[];
 }
 
 const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, default_wall_height_mm, source_kind, source_storage_path, extract_status, extract_error, extract_notes, view_camera, cabinet_hardware, client_look, created_at, updated_at';
-const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, kitchen_layout, callout, callout_note';
+const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm';
+const LEVEL_COLUMNS = 'id, level_index, name, elevation_mm, height_mm';
+const toLevel = (r: Record<string, unknown>): PlanLevel => ({
+  id: r.id as string, level_index: num(r.level_index), name: (r.name as string) || 'Level', elevation_mm: num(r.elevation_mm), height_mm: num(r.height_mm, 2700),
+});
 const VIEW_COLUMNS = 'id, floor_plan_id, name, caption, sort_order, camera';
 const SURFACE_COLUMNS = 'id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex';
 const FINISH_COLUMNS = 'id, object_id, slot, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm';
@@ -182,6 +192,8 @@ const toObject = (r: Record<string, unknown>): SceneObject => ({
   ...(r as unknown as SceneObject),
   x_mm: num(r.x_mm), y_mm: num(r.y_mm), rotation_deg: num(r.rotation_deg),
   width_mm: num(r.width_mm, 600), depth_mm: num(r.depth_mm, 600), height_mm: num(r.height_mm, 800), elevation_mm: num(r.elevation_mm),
+  level_index: num(r.level_index),
+  stair_going_mm: r.stair_going_mm == null ? null : num(r.stair_going_mm),
 });
 
 export const sceneFolder = (s: Pick<SceneRow, 'workspace_id' | 'id'>) => `scene-studio/${s.workspace_id}/${s.id}`;
@@ -406,6 +418,37 @@ export const sceneStudioService = {
     if (wallErr) throw new Error(wallErr.message);
   },
 
+  async addLevel(sceneId: string, levels: PlanLevel[], level: Omit<PlanLevel, 'id'>, outline: Array<[number, number]>): Promise<void> {
+    const rows = [...levels, { ...level, id: null }].map((l) => ({ level_index: l.level_index, name: l.name, elevation_mm: l.elevation_mm, height_mm: l.height_mm }));
+    const { error } = await supabase.rpc('add_scene_level', {
+      p_floor_plan_id: sceneId, p_levels: rows, p_shell: { level_index: level.level_index, name: level.name, outline },
+    });
+    if (error) throw new Error(`The storey could not be added: ${error.message}`);
+  },
+
+  async saveLevel(sceneId: string, level: Omit<PlanLevel, 'id'>): Promise<void> {
+    const { error } = await supabase.from('floor_plan_levels').upsert({
+      floor_plan_id: sceneId, level_index: level.level_index, name: level.name.trim().slice(0, 60) || 'Level',
+      elevation_mm: Math.round(level.elevation_mm), height_mm: Math.round(level.height_mm),
+    }, { onConflict: 'floor_plan_id,level_index' });
+    if (error) throw new Error(`The storey could not be saved: ${error.message}`);
+  },
+
+  async deleteLevel(sceneId: string, levelIndex: number): Promise<void> {
+    const { error } = await supabase.rpc('delete_scene_level', { p_floor_plan_id: sceneId, p_level_index: levelIndex });
+    if (error) throw new Error(`The storey could not be deleted: ${error.message}`);
+  },
+
+  async setRoomOpenToBelow(roomId: string, open: boolean): Promise<void> {
+    const { error } = await supabase.from('floor_plan_rooms').update({ floor_void: open }).eq('id', roomId);
+    if (error) throw new Error(`The space could not be changed: ${error.message}`);
+  },
+
+  async setRoomHeight(roomId: string, heightMm: number | null): Promise<void> {
+    const { error } = await supabase.from('floor_plan_rooms').update({ height_mm: heightMm == null ? null : Math.round(heightMm) }).eq('id', roomId);
+    if (error) throw new Error(`The ceiling height could not be saved: ${error.message}`);
+  },
+
   async read(sceneId: string): Promise<void> {
     const { error } = await supabase.functions.invoke('scene-studio-read', { body: { floor_plan_id: sceneId } });
     if (error) {
@@ -423,31 +466,40 @@ export const sceneStudioService = {
   async load(id: string): Promise<SceneData | null> {
     const scene = await this.getScene(id);
     if (!scene) return null;
-    const [rooms, walls, openings, surfaces, objects, renders, finishes, views] = await Promise.all([
-      supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order').eq('floor_plan_id', id).order('walk_order', { ascending: true, nullsFirst: false }),
-      supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm').eq('floor_plan_id', id),
+    const [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels] = await Promise.all([
+      supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order, level_index, floor_void').eq('floor_plan_id', id).order('walk_order', { ascending: true, nullsFirst: false }),
+      supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index').eq('floor_plan_id', id),
       supabase.from('floor_plan_openings').select('id, wall_id, kind, offset_mm, width_mm, sill_mm, head_mm').eq('floor_plan_id', id),
       supabase.from('floor_plan_surfaces').select(SURFACE_COLUMNS).eq('floor_plan_id', id),
       supabase.from('floor_plan_objects').select(OBJECT_COLUMNS).eq('floor_plan_id', id).order('created_at', { ascending: true }),
       supabase.from('scene_renders').select(RENDER_COLUMNS).eq('floor_plan_id', id).order('created_at', { ascending: false }),
       supabase.from('floor_plan_object_finishes').select(FINISH_COLUMNS).eq('floor_plan_id', id),
       supabase.from('floor_plan_views').select(VIEW_COLUMNS).eq('floor_plan_id', id).order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+      supabase.from('floor_plan_levels').select(LEVEL_COLUMNS).eq('floor_plan_id', id),
     ]);
-    for (const r of [rooms, walls, openings, surfaces, objects, renders, finishes, views]) if (r.error) throw new Error(r.error.message);
+    for (const r of [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels]) if (r.error) throw new Error(r.error.message);
     const fin = (finishes.data ?? []) as SceneObjectFinish[];
     const objs = ((objects.data ?? []) as Record<string, unknown>[]).map(toObject);
     const surf = (surfaces.data ?? []) as SceneSurface[];
     const products = await fetchProducts([...objs.map((o) => o.product_id ?? ''), ...surf.map((s) => s.product_id ?? ''), ...fin.map((f) => f.product_id ?? '')]);
+    const roomRows: PlanRoom[] = ((rooms.data ?? []) as Record<string, unknown>[]).map((r) => ({
+      id: r.id as string, name: r.name as string, height_mm: r.height_mm == null ? null : num(r.height_mm),
+      outline: ((r.outline ?? []) as unknown[]).map((p) => [num((p as number[])[0]), num((p as number[])[1])] as [number, number]),
+      level_index: num(r.level_index), floor_void: r.floor_void === true,
+    }));
+    const wallRows: PlanWall[] = ((walls.data ?? []) as Record<string, unknown>[]).map((w) => ({
+      id: w.id as string, x1_mm: num(w.x1_mm), y1_mm: num(w.y1_mm), x2_mm: num(w.x2_mm), y2_mm: num(w.y2_mm),
+      thickness_mm: num(w.thickness_mm, 120), height_mm: w.height_mm == null ? null : num(w.height_mm), level_index: num(w.level_index),
+    }));
     return {
       scene,
-      rooms: ((rooms.data ?? []) as Record<string, unknown>[]).map((r) => ({
-        id: r.id as string, name: r.name as string, height_mm: r.height_mm == null ? null : num(r.height_mm),
-        outline: ((r.outline ?? []) as unknown[]).map((p) => [num((p as number[])[0]), num((p as number[])[1])] as [number, number]),
-      })),
-      walls: ((walls.data ?? []) as Record<string, unknown>[]).map((w) => ({
-        id: w.id as string, x1_mm: num(w.x1_mm), y1_mm: num(w.y1_mm), x2_mm: num(w.x2_mm), y2_mm: num(w.y2_mm),
-        thickness_mm: num(w.thickness_mm, 120), height_mm: w.height_mm == null ? null : num(w.height_mm),
-      })),
+      rooms: roomRows,
+      walls: wallRows,
+      levels: resolveLevels(
+        ((levels.data ?? []) as Record<string, unknown>[]).map(toLevel),
+        [...roomRows, ...wallRows, ...objs].map((x) => x.level_index ?? 0).concat(objs.flatMap((o) => (o.stair_to_level == null ? [] : [o.stair_to_level]))),
+        scene.default_wall_height_mm,
+      ),
       openings: ((openings.data ?? []) as Record<string, unknown>[]).map((o) => ({
         id: o.id as string, wall_id: o.wall_id as string, kind: o.kind as PlanOpening['kind'],
         offset_mm: num(o.offset_mm), width_mm: num(o.width_mm), sill_mm: num(o.sill_mm), head_mm: num(o.head_mm, 2100),
@@ -541,6 +593,10 @@ export const sceneStudioService = {
       width_mm: Math.max(1, Math.round(o.width_mm)), depth_mm: Math.max(1, Math.round(o.depth_mm)), height_mm: Math.max(1, Math.round(o.height_mm)), elevation_mm: Math.max(0, Math.round(o.elevation_mm)),
       size_source: o.size_source, colour_hex: o.colour_hex, source: o.source, removed_at: o.removed_at,
       kitchen_layout: o.kitchen_layout ?? null,
+      level_index: o.level_index ?? 0,
+      stair_shape: o.kind === 'stairs' ? o.stair_shape ?? null : null,
+      stair_to_level: o.kind === 'stairs' ? o.stair_to_level ?? null : null,
+      stair_going_mm: o.kind === 'stairs' ? o.stair_going_mm ?? null : null,
     }));
     const { error } = await supabase.from('floor_plan_objects').upsert(rows, { onConflict: 'id' });
     if (error) throw new Error(`The layout could not be saved: ${error.message}`);
@@ -810,5 +866,9 @@ function pickObjectFields(o: Omit<SceneObject, 'id' | 'floor_plan_id' | 'removed
     x_mm: Math.round(o.x_mm), y_mm: Math.round(o.y_mm), rotation_deg: Math.round(o.rotation_deg) % 360,
     width_mm: Math.max(1, Math.round(o.width_mm)), depth_mm: Math.max(1, Math.round(o.depth_mm)), height_mm: Math.max(1, Math.round(o.height_mm)), elevation_mm: Math.max(0, Math.round(o.elevation_mm)),
     size_source: o.size_source, colour_hex: o.colour_hex, source: o.source,
+    level_index: o.level_index ?? 0,
+    stair_shape: o.kind === 'stairs' ? o.stair_shape ?? null : null,
+    stair_to_level: o.kind === 'stairs' ? o.stair_to_level ?? null : null,
+    stair_going_mm: o.kind === 'stairs' ? o.stair_going_mm ?? null : null,
   };
 }

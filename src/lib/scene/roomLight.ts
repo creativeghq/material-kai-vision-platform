@@ -1,6 +1,6 @@
 import { pointInPolygon } from '@/lib/scene/sceneGeometry';
 
-export interface LitRoom { id: string; outline: Array<[number, number]>; centre: [number, number]; height: number }
+export interface LitRoom { id: string; outline: Array<[number, number]>; centre: [number, number]; height: number; base?: number }
 
 const DOORWAY_M = 0.6;
 
@@ -16,7 +16,7 @@ function awayFrom(x: number, z: number, outline: Array<[number, number]>): numbe
 }
 
 export function litRoomAt(rooms: LitRoom[], held: string | null, x: number, y: number, z: number): LitRoom | null {
-  const low = (r: LitRoom) => y > 0 && y < r.height;
+  const low = (r: LitRoom) => y > (r.base ?? 0) && y < (r.base ?? 0) + r.height;
   const inside = rooms.find((r) => low(r) && pointInPolygon(x, z, r.outline));
   if (inside) return inside;
   const last = rooms.find((r) => r.id === held);

@@ -11,7 +11,8 @@ import { callerDbClient } from '../caller-client.ts';
 import { serviceClient } from '../supabase-client.ts';
 import { fetchImageGuarded } from '../fetch-image.ts';
 import { emitFlowEvent } from '../flow-events.ts';
-import { SCENE_OBJECT_SLOTS, slotsForKind } from '../sceneReadSchema.generated.ts';
+import { SCENE_OBJECT_SLOTS, STAIR_SHAPES, STAIR_SHAPE_LABELS, slotsForKind } from '../sceneReadSchema.generated.ts';
+import { levelAt, levelSummaries, nextLevelAbove, resolveLevels, riserCount, type PlanLevel } from '../sceneLevels.generated.ts';
 import {
   KITCHEN_KINDS, KITCHEN_MODULE_TYPES, MODULE_LABELS, assemblyPiecesOf, autoLayout, drawingChecks, kitchenCompositionFromRoom, kitchenServices, placeRun, servicesNotOnPlan, runContext, runModulesOf, SERVICE_TRADES, spansBehind, unitStated, zoneOfKind,
   type KitchenLayout, type RoomComposition,
@@ -23,6 +24,31 @@ import { cabinetAssemblies, DEFAULT_CONSTRUCTION, hingeBandsOfSchema, type Board
 const MODULE_SLUG = 'scene-studio';
 const BUCKET = 'generation-images';
 const SCENE_COLUMNS = 'id, name, source_kind, extract_status, extract_error, extract_notes, created_at, updated_at';
+
+async function houseOf(sb: any, sceneId: string) {
+  const [{ data: scene, error }, levelRows, roomRows, wallRows, stairRows] = await Promise.all([
+    sb.from('floor_plans').select(SCENE_COLUMNS + ', default_wall_height_mm').eq('id', sceneId).maybeSingle(),
+    sb.from('floor_plan_levels').select('level_index, name, elevation_mm, height_mm').eq('floor_plan_id', sceneId),
+    sb.from('floor_plan_rooms').select('id, name, outline, height_mm, level_index, floor_void').eq('floor_plan_id', sceneId),
+    sb.from('floor_plan_walls').select('level_index').eq('floor_plan_id', sceneId),
+    sb.from('floor_plan_objects').select('level_index, stair_shape, stair_to_level').eq('floor_plan_id', sceneId).eq('kind', 'stairs').is('removed_at', null),
+  ]);
+  const failed = [levelRows, roomRows, wallRows, stairRows].find((r) => r.error);
+  if (error || failed) return { error: (error ?? failed.error).message as string };
+  if (!scene) return { error: 'Scene not found.' };
+  const rooms = ((roomRows.data ?? []) as any[]).map((r) => ({
+    id: r.id as string, name: r.name as string, height_mm: r.height_mm == null ? null : Number(r.height_mm),
+    level_index: Number(r.level_index ?? 0), floor_void: r.floor_void === true,
+    outline: ((r.outline ?? []) as number[][]).map((p) => [Number(p[0]), Number(p[1])] as [number, number]),
+  }));
+  const stairs = (stairRows.data ?? []) as Array<{ level_index: number; stair_shape: string | null; stair_to_level: number | null }>;
+  const levels = resolveLevels(
+    ((levelRows.data ?? []) as any[]).map((l) => ({ id: null, level_index: Number(l.level_index), name: l.name, elevation_mm: Number(l.elevation_mm), height_mm: Number(l.height_mm) })),
+    [...rooms.map((r) => r.level_index), ...((wallRows.data ?? []) as any[]).map((w) => Number(w.level_index ?? 0)), ...stairs.flatMap((o) => (o.stair_to_level == null ? [] : [o.stair_to_level]))],
+    Number(scene.default_wall_height_mm ?? 2700),
+  );
+  return { scene, levels, rooms, stairs };
+}
 
 const extOf = (mime: string) => (mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg');
 
@@ -104,7 +130,7 @@ export const createManageScenesTool = (
   onChunk?: (chunk: any) => void,
   uploads: string[] = [],
 ) => tool(
-  async ({ action, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, rerender, video_model: mode_model }) => {
+  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, rerender, video_model: mode_model }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -135,6 +161,67 @@ export const createManageScenesTool = (
       scene_id = pick.id;
     }
 
+    if (action === 'storeys' || action === 'add_storey' || action === 'add_stairs') {
+      if (!scene_id) return JSON.stringify({ success: false, error: `${action} needs scene_id (list the scenes first).` });
+      const house = await houseOf(sb, scene_id);
+      if ('error' in house) return JSON.stringify({ success: false, error: house.error });
+      const { scene, levels, rooms } = house;
+      const pickStorey = (q: string | undefined): PlanLevel | null => {
+        if (!q?.trim()) return null;
+        const needle = q.trim().toLowerCase();
+        return levels.find((l) => l.name.toLowerCase() === needle) ?? levels.find((l) => l.name.toLowerCase().includes(needle)) ?? null;
+      };
+      if (action === 'add_storey') {
+        const next = nextLevelAbove(levels, scene.default_wall_height_mm);
+        const below = rooms.filter((r) => r.level_index === next.level_index - 1);
+        const pts = (below.length ? below : rooms).flatMap((r) => r.outline);
+        if (!pts.length) return JSON.stringify({ success: false, error: 'This 3D room has no spaces yet to build a storey over.' });
+        const xs = pts.map((p) => p[0]); const ys = pts.map((p) => p[1]);
+        const outline = [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)], [Math.min(...xs), Math.max(...ys)]];
+        const level = { ...next, name: storey?.trim().slice(0, 60) || next.name };
+        const { error } = await sb.rpc('add_scene_level', {
+          p_floor_plan_id: scene_id,
+          p_levels: [...levels, level].map((l) => ({ level_index: l.level_index, name: l.name, elevation_mm: l.elevation_mm, height_mm: l.height_mm })),
+          p_shell: { level_index: level.level_index, name: level.name, outline },
+        });
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'view', object_id: null, room_id: null, level: level.level_index, nonce: Date.now() } }, timestamp: Date.now() });
+        return JSON.stringify({ success: true, storey: level, message: `${level.name} is on top, ${(level.elevation_mm / 1000).toFixed(2)} m above the ground floor, as one open space over the storey below. Add stairs to reach it; its spaces and walls are edited like any other.` });
+      }
+      if (action === 'add_stairs') {
+        if (levels.length < 2) return JSON.stringify({ success: false, error: 'This 3D room has one storey; add a storey first.' });
+        const fromLevel = pickStorey(storey) ?? levels[0];
+        const up = levels.find((l) => l.level_index > fromLevel.level_index);
+        if (!up) return JSON.stringify({ success: false, error: `${fromLevel.name} is the top storey; stairs start on the storey below the one they lead to.` });
+        const host = (room ? rooms.find((r) => r.level_index === fromLevel.level_index && r.name.toLowerCase().includes(room.trim().toLowerCase())) : null)
+          ?? rooms.find((r) => r.level_index === fromLevel.level_index && !r.floor_void);
+        if (!host) return JSON.stringify({ success: false, error: `${fromLevel.name} has no space to stand the stairs in.`, spaces: rooms.filter((r) => r.level_index === fromLevel.level_index).map((r) => r.name) });
+        const xs = host.outline.map((p) => p[0]); const ys = host.outline.map((p) => p[1]);
+        const rise = Math.abs(up.elevation_mm - fromLevel.elevation_mm);
+        const shape = stair_shape ?? 'straight';
+        const { data: created, error } = await sb.from('floor_plan_objects').insert({
+          floor_plan_id: scene_id, room_id: host.id, kind: 'stairs', label: 'Stairs', level_index: fromLevel.level_index,
+          stair_shape: shape, stair_to_level: up.level_index, stair_going_mm: 250,
+          x_mm: Math.round((Math.min(...xs) + Math.max(...xs)) / 2), y_mm: Math.round((Math.min(...ys) + Math.max(...ys)) / 2), rotation_deg: 0,
+          width_mm: 900, depth_mm: riserCount(rise) * 250, height_mm: rise, elevation_mm: 0, size_source: 'manual', source: 'placed',
+        }).select('id').single();
+        if (error || !created) return JSON.stringify({ success: false, error: error?.message ?? 'The stairs could not be added.' });
+        onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'view', object_id: created.id, room_id: host.id, level: up.level_index, nonce: Date.now() } }, timestamp: Date.now() });
+        return JSON.stringify({
+          success: true,
+          stairs: { shape: STAIR_SHAPE_LABELS[shape], from: fromLevel.name, to: up.name, risers: riserCount(rise), riser_mm: Math.round(rise / riserCount(rise)), in: host.name },
+          message: `${STAIR_SHAPE_LABELS[shape]} stairs from ${fromLevel.name} to ${up.name} stand in ${host.name}, selected on the canvas: the person drags them into place and sets width and going in the side panel. The slab above opens over them and walk mode climbs them.`,
+        });
+      }
+      const summary = levelSummaries(levels, rooms).map((x) => ({
+        storey: x.level.name, floor_level_m: x.level.elevation_mm / 1000, ceiling_m: x.ceilingM, interior_m2: Math.round(x.areaM2 * 10) / 10,
+        spaces: rooms.filter((r) => r.level_index === x.level.level_index).map((r) => (r.floor_void ? `${r.name} (open to below)` : r.name)),
+        ...(x.openToBelowM2 ? { open_to_below_m2: Math.round(x.openToBelowM2 * 10) / 10 } : {}),
+      }));
+      const stairs = house.stairs.map((o) => ({ from: levelAt(levels, o.level_index).name, to: o.stair_to_level == null ? null : levelAt(levels, o.stair_to_level).name, shape: o.stair_shape ? STAIR_SHAPE_LABELS[o.stair_shape as keyof typeof STAIR_SHAPE_LABELS] : 'read from the picture' }));
+      return JSON.stringify({ success: true, storeys: summary, stairs, interior_m2: Math.round(summary.reduce((s2, x) => s2 + x.interior_m2, 0) * 10) / 10 });
+    }
+
     if (action === 'open') {
       if (!scene_id) return JSON.stringify({ success: false, error: 'open needs scene_id (list the scenes first).' });
       const { data: scene, error } = await sb.from('floor_plans').select(SCENE_COLUMNS).eq('id', scene_id).maybeSingle();
@@ -162,7 +249,16 @@ export const createManageScenesTool = (
         if (!hit) return JSON.stringify({ success: false, error: `No space called "${room}" in this 3D room.`, spaces: list.map((r) => r.name) });
         roomId = hit.id;
       }
-      const intent = { mode: mode ?? 'view', object_id: target?.id ?? null, room_id: roomId, ...(fronts ? { fronts } : {}), ...(sun_hour != null ? { sun_hour } : {}), ...(night ? { night: true } : {}), nonce: Date.now() };
+      let level: number | 'all' | undefined;
+      if (storey?.trim()) {
+        const house = await houseOf(sb, scene_id);
+        if ('error' in house) return JSON.stringify({ success: false, error: house.error });
+        const needle = storey.trim().toLowerCase();
+        const hit = /whole|all|exterior|outside/.test(needle) ? 'all' : (house.levels.find((l) => l.name.toLowerCase() === needle) ?? house.levels.find((l) => l.name.toLowerCase().includes(needle)))?.level_index;
+        if (hit === undefined) return JSON.stringify({ success: false, error: `No storey called "${storey}".`, storeys: house.levels.map((l) => l.name) });
+        level = hit;
+      }
+      const intent = { mode: mode ?? 'view', object_id: target?.id ?? null, room_id: roomId, ...(level !== undefined ? { level } : {}), ...(fronts ? { fronts } : {}), ...(sun_hour != null ? { sun_hour } : {}), ...(night ? { night: true } : {}), nonce: Date.now() };
       onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent }, timestamp: Date.now() });
       const next = mode === 'make_3d'
         ? `${target?.label ?? 'The object'} is selected in the room; the user presses "Make 3D (10 credits)" to confirm.`
@@ -741,9 +837,14 @@ export const createManageScenesTool = (
       + 'price_line: prices the kitchen from a supplier ready-made cabinet line (line + series): every unit matched to a cabinet code, units with no code listed. '
       + 'cut_list: the board areas (carcass, fronts, back, plinth, m²), edge tape (m) and hardware the priced kitchen needs; price_kitchen first. '
       + 'open with fronts closed/half/open shows the cabinets with their doors and drawers that way. '
+      + 'storeys: the storeys of a house (floor level, ceiling height, interior m² and spaces per storey) and its stairs. '
+      + 'add_storey: puts a storey on top as one open space over the footprint below; add_stairs: stairs from a storey (storey, room) up to the next, shape by stair_shape; '
+      + 'open with storey shows that storey and everything below it, or the whole house. '
       + 'Every render, drawing set and video returns to the conversation.',
     schema: z.object({
-      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
+      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
+      storey: z.string().max(60).optional().describe('open: the storey to show (e.g. First Floor, or whole house); add_storey: a name for the new storey; add_stairs: the storey the stairs start on (default the lowest).'),
+      stair_shape: z.enum(STAIR_SHAPES).optional().describe('add_stairs: straight, l_shape, u_shape or spiral (default straight).'),
       image_url: z.string().url().optional().describe('create: the https URL of the plan, photo or render.'),
       kind: z.enum(['plan_image', 'photo', 'render']).default('photo').describe('create: what the image shows; a dimensioned sketch or elevation is plan_image.'),
       name: z.string().max(200).optional().describe('create: a name for the scene. Any other action: the scene by its name when scene_id is not known (e.g. "Demo Apartment").'),

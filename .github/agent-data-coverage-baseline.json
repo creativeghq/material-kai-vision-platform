@@ -5,6 +5,7 @@
     "acknowledge_ingestion_corrections",
     "add_agent_lesson",
     "add_configuration_to_quote",
+    "add_scene_level",
     "apply_assessment_action",
     "apply_quote_road_freight",
     "attach_order_to_inbound_doc",

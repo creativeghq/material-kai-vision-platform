@@ -44,6 +44,16 @@ A `scene_renders` row stores `capture_path` (the 3D view sent to Gemini), `id_pa
 (`#hex → object id`), `camera` and `layout_snapshot`. Photo Mode pictures are rows with `source='photo_mode'`,
 `credits_used=0`.
 
+**Storeys (#638).** `floor_plan_levels` (`level_index`, `name`, `elevation_mm`, `height_mm`) is optional: a scene
+with no row is one Ground Floor at 0 mm, and any `level_index` a room, wall or object uses without a row is
+synthesised as the storey below + its height + a 250 mm slab (`resolveLevels`, `src/lib/scene/levels.ts`, mirrored
+to Deno). Rooms, walls and objects carry `level_index`; a room with `floor_void` is Open to Below (no floor, no slab,
+no area). A wall with no height of its own stands to its storey's height, or to a taller room beside it (double
+height). Stairs are `floor_plan_objects` of kind `stairs` with `stair_shape`, `stair_to_level`, `stair_going_mm`;
+the rise is derived from the two storeys, never stored, and the stair cuts its footprint out of the slab above.
+A stairs row with no `stair_shape` is a stand-in read from a picture and keeps its own height. Adding and deleting a
+storey go through `add_scene_level` / `delete_scene_level` (one transaction each; level 0 cannot be deleted).
+
 ## 3. The ID pass — how an object is found in a picture
 
 Every render saves an ID pass: the same camera, each object drawn in one flat colour (`idColour(index)`, golden-angle
@@ -146,6 +156,8 @@ material maps, configurator, AR, Place in a room) · a Gemini "clean shot" befor
 ## 7. Known limits
 
 - Photo Mode, baked light and recording run in the browser: the tab must stay in front; OIDN needs WebGPU.
+- Storeys: baked light, Photo Mode's ceiling probe, kitchen elevations and the ID pass still read the ground storey
+  only; roof, exterior finishes, site and garden (#638 phases 2–5) are not built yet.
 - An object hidden in every render cannot be made 3D — render a view that shows it.
 - Credit labels in the UI ("10 credits", "6 credits") are text; the debit reads `ai_model_pricing`. Change both together.
 - Finishes are a library product or a bare colour today; a named material (oak, black steel …) with colours per

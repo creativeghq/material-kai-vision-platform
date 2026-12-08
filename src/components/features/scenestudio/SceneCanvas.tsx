@@ -3,7 +3,7 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { ContactShadows, Edges, Html, OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import {
-  ACESFilmicToneMapping, Color, DoubleSide, Material, Mesh, MeshBasicMaterial, OrthographicCamera, Plane, Shape, Vector3,
+  ACESFilmicToneMapping, Color, DoubleSide, Material, Mesh, MeshBasicMaterial, OrthographicCamera, Path, Plane, Shape, Vector3,
   type Camera, type Object3D, type Texture, type PerspectiveCamera, type RectAreaLight, type Group,
 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -30,6 +30,8 @@ import {
   type PlanFrame, type PlanOpening, type PlanRoom, type PlanWall,
 } from '@/lib/scene/sceneGeometry';
 import type { SceneCamera, SceneObject, SceneObjectFinish, SceneProduct, SceneSurface } from '@/services/sceneStudioService';
+import { levelAt, slabUnder, type PlanLevel } from '@/lib/scene/levels';
+import { isLevelStair, stairFootprintPlan, stairHeightAt, stairLayout, stairRise, toStairLocal, type StairLayout } from '@/lib/scene/stairs';
 
 export type SceneTool = 'view' | 'move' | 'turn' | 'remove' | 'paint';
 
@@ -114,6 +116,8 @@ interface Props {
   autoRotate?: boolean;
   /** Trades sharpness for speed on a slow device. */
   adaptive?: boolean;
+  levels?: PlanLevel[];
+  levelView?: number | 'all';
 }
 
 export interface LightMapRef { url: string; intensity: number; atlasSig: string; roomGain?: Record<string, number> | null }
@@ -202,7 +206,31 @@ const KIND_COLOURS: Record<string, string> = {
   shower: '#cfd8dc', vanity: '#d7ccc8', stairs: '#a1887f', fireplace: '#8d8d8d', radiator: '#f5f5f5', other: '#9e9aa6',
 };
 
+type PlanPoly = Array<[number, number]>;
+
+const shapeOf = (outline: PlanPoly, holes: PlanPoly[], frame: PlanFrame, flip: 1 | -1): Shape => {
+  const s = new Shape();
+  outline.forEach(([x, y], i) => {
+    const [sx, sz] = toScene(x, y, frame);
+    if (i === 0) s.moveTo(sx, flip * sz); else s.lineTo(sx, flip * sz);
+  });
+  s.closePath();
+  for (const h of holes) {
+    const path = new Path();
+    h.forEach(([x, y], i) => {
+      const [sx, sz] = toScene(x, y, frame);
+      if (i === 0) path.moveTo(sx, flip * sz); else path.lineTo(sx, flip * sz);
+    });
+    path.closePath();
+    s.holes.push(path);
+  }
+  return s;
+};
+
+const SLAB_EDGE = '#dedad3';
+
 const FloorMesh: React.FC<{
+  base: number; slabM: number | null; floorHoles: PlanPoly[]; ceilingHoles: PlanPoly[];
   room: PlanRoom; frame: PlanFrame; surface?: SceneSurface; product?: SceneProduct; wireframe: boolean; ceilingHeight: number;
   ceiling: Finish | null; highlightFloor: boolean; highlightCeiling: boolean;
   onPick(e: ThreeEvent<MouseEvent>): void;
@@ -211,29 +239,20 @@ const FloorMesh: React.FC<{
   onDouble?(e: ThreeEvent<MouseEvent>): void;
   onAreaDown?(e: ThreeEvent<PointerEvent>): void;
   onAreaMove?(e: ThreeEvent<PointerEvent>): void;
-}> = ({ room, frame, surface, product, wireframe, ceilingHeight, ceiling, highlightFloor, highlightCeiling, onPick, onPickCeiling, onHover, onDouble, onAreaDown, onAreaMove }) => {
-  const shape = useMemo(() => {
-    const s = new Shape();
-    room.outline.forEach(([x, y], i) => {
-      const [sx, sz] = toScene(x, y, frame);
-      if (i === 0) s.moveTo(sx, -sz); else s.lineTo(sx, -sz);
-    });
-    s.closePath();
-    return s;
-  }, [room.outline, frame]);
-  const ceilingShape = useMemo(() => {
-    const s = new Shape();
-    room.outline.forEach(([x, y], i) => {
-      const [sx, sz] = toScene(x, y, frame);
-      if (i === 0) s.moveTo(sx, sz); else s.lineTo(sx, sz);
-    });
-    s.closePath();
-    return s;
-  }, [room.outline, frame]);
+}> = ({ base, slabM, floorHoles, ceilingHoles, room, frame, surface, product, wireframe, ceilingHeight, ceiling, highlightFloor, highlightCeiling, onPick, onPickCeiling, onHover, onDouble, onAreaDown, onAreaMove }) => {
+  const shape = useMemo(() => shapeOf(room.outline, floorHoles, frame, -1), [room.outline, floorHoles, frame]);
+  const ceilingShape = useMemo(() => shapeOf(room.outline, ceilingHoles, frame, 1), [room.outline, ceilingHoles, frame]);
   const finish = useMemo(() => resolveFinish(surface ?? null, product), [surface, product]);
+  const open = !!room.floor_void;
   return (
     <group>
-      <mesh
+      {slabM && !open ? (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -slabM, 0]} castShadow receiveShadow userData={{ slab: true }}>
+          <extrudeGeometry args={[shape, { depth: slabM - 0.001, bevelEnabled: false }]} />
+          <meshStandardMaterial color={SLAB_EDGE} roughness={0.9} wireframe={wireframe} />
+        </mesh>
+      ) : null}
+      {!open && <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0.002, 0]}
         receiveShadow
@@ -247,8 +266,8 @@ const FloorMesh: React.FC<{
       >
         <shapeGeometry args={[shape]} />
         <FinishMaterial role="surface:floor" finish={finish} fallback={FLOOR_DEFAULT} w={1} h={1} wireframe={wireframe} highlight={highlightFloor} rough={0.5} />
-      </mesh>
-      <Ceiling height={ceilingHeight} onClick={onPickCeiling} onHover={(on) => onHover(on ? 'ceiling' : null)}>
+      </mesh>}
+      <Ceiling height={ceilingHeight} base={base} onClick={onPickCeiling} onHover={(on) => onHover(on ? 'ceiling' : null)}>
         <shapeGeometry args={[ceilingShape]} />
         <FinishMaterial role="surface:ceiling" finish={ceiling} fallback="#f4f2ee" w={1} h={1} wireframe={wireframe} highlight={highlightCeiling} side={DoubleSide} />
       </Ceiling>
@@ -264,7 +283,7 @@ interface WallOverlay {
 }
 
 const WallMesh: React.FC<{
-  wall: PlanWall; openings: PlanOpening[]; frame: PlanFrame; heightMm: number; sides: WallSides;
+  wall: PlanWall; openings: PlanOpening[]; frame: PlanFrame; heightMm: number; sides: WallSides; base: number;
   finishOf(roomId: string | null): Finish | null; overlaysOf(roomId: string | null): WallOverlay[];
   highlightOf(roomId: string | null): boolean;
   wireframe: boolean; cutaway: boolean; centre: Vector3;
@@ -272,7 +291,7 @@ const WallMesh: React.FC<{
   onHover(roomId: string | null): void;
   onAreaDown?(e: ThreeEvent<PointerEvent>, roomId: string | null): void;
   onAreaMove?(e: ThreeEvent<PointerEvent>, roomId: string | null): void;
-}> = ({ wall, openings, frame, heightMm, sides, finishOf, overlaysOf, highlightOf, wireframe, cutaway, centre, onPick, onHover, onAreaDown, onAreaMove }) => {
+}> = ({ wall, openings, frame, heightMm, sides, base, finishOf, overlaysOf, highlightOf, wireframe, cutaway, centre, onPick, onHover, onAreaDown, onAreaMove }) => {
   const pieces = useMemo(() => wallPieces(wall, openings, frame, heightMm), [wall, openings, frame, heightMm]);
   const [low, setLow] = useState(false);
   const outward = useMemo(() => {
@@ -286,7 +305,7 @@ const WallMesh: React.FC<{
   useFrame(({ camera }) => {
     if (!cutaway || sides.exterior === null) { if (low) setLow(false); return; }
     tmp.copy(camera.position).sub(centre).setY(0).normalize();
-    const shouldBeLow = tmp.dot(outward) > 0.35 && camera.position.y > 1.9;
+    const shouldBeLow = tmp.dot(outward) > 0.35 && camera.position.y - base > 1.9;
     if (shouldBeLow !== low) setLow(shouldBeLow);
   });
   const plusFinish = finishOf(sides.plus);
@@ -370,6 +389,26 @@ const WallMesh: React.FC<{
   );
 };
 
+const WOOD_TREAD = '#9c7550';
+
+const StairMesh: React.FC<{ layout: StairLayout; colour: string; finish?: Finish | null; wireframe: boolean; userData: Record<string, unknown> }> = ({ layout, colour, finish = null, wireframe, userData }) => (
+  <group>
+    {layout.blocks.map((b, i) => {
+      const h = (b.y1 - b.y0) / 1000;
+      if (h <= 0.001) return null;
+      const step = b.kind === 'tread' || b.kind === 'landing';
+      return (
+        <mesh key={i} position={[b.cx / 1000, (b.y0 + b.y1) / 2000, b.cz / 1000]} rotation={[0, b.rot, 0]} castShadow receiveShadow userData={userData}>
+          <boxGeometry args={[b.sx / 1000, h, b.sz / 1000]} />
+          {step
+            ? <FinishMaterial finish={finish} fallback={colour} w={b.sx / 1000} h={b.sz / 1000} wireframe={wireframe} role="kind:stairs" rough={0.55} />
+            : <meshStandardMaterial color={b.kind === 'column' ? '#3b3a38' : '#f2efe9'} roughness={b.kind === 'column' ? 0.4 : 0.85} metalness={b.kind === 'column' ? 0.5 : 0} wireframe={wireframe} />}
+        </mesh>
+      );
+    })}
+  </group>
+);
+
 const OpeningMesh: React.FC<{ wall: PlanWall; opening: PlanOpening; frame: PlanFrame; wireframe: boolean }> = ({ wall, opening, frame, wireframe }) => {
   const p = useMemo(() => openingPlacement(wall, opening, frame), [wall, opening, frame]);
   const thickness = Math.max(wall.thickness_mm, 20) / 1000;
@@ -385,12 +424,13 @@ const ObjectMesh: React.FC<{
   obj: SceneObject; idHex: string; frame: PlanFrame; product?: SceneProduct; selected: boolean; wireframe: boolean;
   tool: SceneTool; floorPlane: Plane; controls: React.MutableRefObject<OrbitControlsImpl | null>;
   onSelect(): void; onMove: Props['onMoveObject']; onRemove(): void; modelUrl?: string; finishes?: SlotFinishes;
-}> = ({ obj, idHex, frame, product, selected, wireframe, tool, floorPlane, controls, onSelect, onMove, onRemove, modelUrl, finishes }) => {
+  base: number; stair?: StairLayout | null;
+}> = ({ obj, idHex, frame, product, selected, wireframe, tool, floorPlane, controls, onSelect, onMove, onRemove, modelUrl, finishes, base, stair }) => {
   const size = effectiveSize(obj, product);
-  const w = size.width_mm / 1000;
-  const d = size.depth_mm / 1000;
-  const h = size.height_mm / 1000;
-  const elev = (obj.elevation_mm ?? 0) / 1000;
+  const w = stair ? stair.footprint.w / 1000 : size.width_mm / 1000;
+  const d = stair ? stair.footprint.d / 1000 : size.depth_mm / 1000;
+  const h = stair ? stair.riseMm / 1000 : size.height_mm / 1000;
+  const elev = base + (stair ? 0 : (obj.elevation_mm ?? 0) / 1000);
   const [x, z] = toScene(obj.x_mm, obj.y_mm, frame);
   const colour = obj.colour_hex ?? KIND_COLOURS[obj.kind] ?? KIND_COLOURS.other;
   const drag = useRef<{ dx: number; dz: number; startAngle: number; startRot: number; last: Partial<SceneObject> } | null>(null);
@@ -437,7 +477,9 @@ const ObjectMesh: React.FC<{
   const body = (() => {
     const edges = selected ? <Edges userData={{ helper: true }} color={SELECT_COLOUR} lineWidth={2} /> : null;
     const common = { castShadow: true, receiveShadow: true, userData: { objectId: obj.id, idHex } };
-    const shape = <ObjectShape kind={obj.kind} w={w} d={d} h={h} colour={colour} wireframe={wireframe} common={common} finishes={finishes} layout={obj.kitchen_layout} />;
+    const shape = stair
+      ? <StairMesh layout={stair} colour={obj.colour_hex ?? WOOD_TREAD} finish={finishes?.body ?? null} wireframe={wireframe} userData={common.userData} />
+      : <ObjectShape kind={obj.kind} w={w} d={d} h={h} colour={colour} wireframe={wireframe} common={common} finishes={finishes} layout={obj.kitchen_layout} />;
     return (
       <group>
         <mesh userData={common.userData} position={[0, h / 2, 0]}>
@@ -445,7 +487,7 @@ const ObjectMesh: React.FC<{
           <meshBasicMaterial visible={false} />
           {edges}
         </mesh>
-        {modelUrl && !wireframe
+        {modelUrl && !wireframe && !stair
           ? <MeshModel url={modelUrl} w={w} d={d} h={h} objectId={obj.id} idHex={idHex}>{shape}</MeshModel>
           : shape}
       </group>
@@ -473,7 +515,8 @@ const ObjectMesh: React.FC<{
 const Bridge = forwardRef<SceneCanvasHandle, {
   controls: React.MutableRefObject<OrbitControlsImpl | null>; span: number; initial: CameraPose; idHexById: Record<string, string>;
   rooms: PlanRoom[]; frame: PlanFrame; lit: React.MutableRefObject<boolean>; wallsUp(): boolean;
-}>(({ controls, span, initial, idHexById, rooms, frame, lit, wallsUp }, ref) => {
+  baseOf(levelIndex: number | undefined): number; topBase: number;
+}>(({ controls, span, initial, idHexById, rooms, frame, lit, wallsUp, baseOf, topBase }, ref) => {
   const { gl, scene, camera, size } = useThree();
   const flight = useRef<{ from: CameraPose; to: CameraPose; t: number } | null>(null);
 
@@ -507,14 +550,15 @@ const Bridge = forwardRef<SceneCanvasHandle, {
     const pts = room.outline.map(([x, y]) => toScene(x, y, frame));
     const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
     const cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    const y0 = baseOf(room.level_index);
     if (eyeLevel) {
       const far = pts.reduce((best, p) => (Math.hypot(p[0] - cx, p[1] - cz) > Math.hypot(best[0] - cx, best[1] - cz) ? p : best), pts[0]);
-      return { position: [cx + (far[0] - cx) * 0.72, 1.6, cz + (far[1] - cz) * 0.72], target: [cx, 1.1, cz], fov: 70 };
+      return { position: [cx + (far[0] - cx) * 0.72, y0 + 1.6, cz + (far[1] - cz) * 0.72], target: [cx, y0 + 1.1, cz], fov: 70 };
     }
     const w = Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0]));
     const d = Math.max(...pts.map((p) => p[1])) - Math.min(...pts.map((p) => p[1]));
     const s = Math.max(w, d, 2);
-    return { position: [cx + s * 0.7, s * 1.15, cz + s * 0.85], target: [cx, 0.3, cz], fov: 45 };
+    return { position: [cx + s * 0.7, y0 + s * 1.15, cz + s * 0.85], target: [cx, y0 + 0.3, cz], fov: 45 };
   };
 
   const snapshot = (smooth: boolean): HTMLCanvasElement => {
@@ -647,34 +691,53 @@ const Bridge = forwardRef<SceneCanvasHandle, {
       return { blob: await toBlob(out, 'image/jpeg'), camera: currentPose() };
     },
     setPose(pose) { flight.current = null; setPose(pose); },
-    topView() { flyTo({ position: [0, span * 1.35, 0.01], target: [0, 0, 0], fov: 45 }); },
+    topView() { flyTo({ position: [0, topBase + span * 1.35, 0.01], target: [0, topBase, 0], fov: 45 }); },
     resetView() { flyTo(initial); },
     focusRoom(roomId, eyeLevel) { const pose = roomPose(roomId, eyeLevel); if (pose) flyTo(pose); },
     flyTo(pose) { flyTo(pose); },
     pose() { return currentPose(); },
-  }), [gl, scene, camera, size, idHexById, span, initial, rooms, frame]);
+  }), [gl, scene, camera, size, idHexById, span, initial, rooms, frame, baseOf, topBase]);
 
   return null;
 });
 Bridge.displayName = 'SceneCanvasBridge';
 
-/** First-person walking: WASD or arrows, drag to look, click the floor to glide there; walls block, doors let you through. */
+interface WalkStair { obj: SceneObject; layout: StairLayout; lower: number; upper: number }
+
+/** First-person walking: WASD or arrows, drag to look, click the floor to glide there; walls block, doors let you through, stairs climb. */
 const WalkController: React.FC<{
   start: [number, number]; facing: [number, number]; walls: PlanWall[]; openings: PlanOpening[]; frame: PlanFrame;
   controls: React.MutableRefObject<OrbitControlsImpl | null>; onExit(): void;
-}> = ({ start, facing, walls, openings, frame, controls, onExit }) => {
+  startLevel: number; baseOf(levelIndex: number | undefined): number; stairs: WalkStair[];
+}> = ({ start, facing, walls, openings, frame, controls, onExit, startLevel, baseOf, stairs }) => {
   const { camera, gl } = useThree();
   const keys = useRef(new Set<string>());
   const look = useRef({ yaw: 0, pitch: 0 });
   const glide = useRef<[number, number] | null>(null);
+  const level = useRef(startLevel);
   const exitRef = useRef(onExit);
   exitRef.current = onExit;
   const EYE = 1.6;
+  const wallsOn = useMemo(() => {
+    const by = new Map<number, PlanWall[]>();
+    for (const w of walls) { const k = w.level_index ?? 0; by.set(k, [...(by.get(k) ?? []), w]); }
+    return by;
+  }, [walls]);
+  const onStair = (px: number, py: number) => {
+    for (const st of stairs) {
+      if (st.lower !== level.current && st.upper !== level.current) continue;
+      const [lx, lz] = toStairLocal(px, py, st.obj);
+      const hit = stairHeightAt(st.layout, lx, lz);
+      if (hit) return { st, ...hit };
+    }
+    return null;
+  };
 
   useEffect(() => {
     const orbit = controls.current;
     if (orbit) orbit.enabled = false;
-    camera.position.set(start[0], EYE, start[1]);
+    level.current = startLevel;
+    camera.position.set(start[0], baseOf(startLevel) + EYE, start[1]);
     look.current = { yaw: Math.atan2(-(facing[0] - start[0]), -(facing[1] - start[1])), pitch: -0.05 };
     (camera as PerspectiveCamera).fov = 70;
     (camera as PerspectiveCamera).updateProjectionMatrix();
@@ -698,7 +761,7 @@ const WalkController: React.FC<{
       const ndc = new Vector3(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, 0.5).unproject(camera);
       const dir = ndc.sub(camera.position).normalize();
       if (dir.y >= -0.01) return;
-      const t = -camera.position.y / dir.y;
+      const t = -(camera.position.y - baseOf(level.current)) / dir.y;
       glide.current = [camera.position.x + dir.x * t, camera.position.z + dir.z * t];
     };
     const onKey = (e: KeyboardEvent) => {
@@ -730,7 +793,7 @@ const WalkController: React.FC<{
         orbit.update();
       }
     };
-  }, [camera, gl, controls, start, facing]);
+  }, [camera, gl, controls, start, facing, startLevel, baseOf]);
 
   useFrame((_, dt) => {
     const k = keys.current;
@@ -753,14 +816,20 @@ const WalkController: React.FC<{
       if (dist < 0.05) glide.current = null;
       else { const step = Math.min(dist, 1.6 * Math.min(dt, 0.05)); nx += (dx / dist) * step; nz += (dz / dist) * step; }
     }
-    if (nx !== camera.position.x || nz !== camera.position.z) {
-      const from = toPlan(camera.position.x, camera.position.z, frame);
+    let x = camera.position.x; let z = camera.position.z;
+    if (nx !== x || nz !== z) {
+      const from = toPlan(x, z, frame);
       const to = toPlan(nx, nz, frame);
-      const [px, py] = walkStep(from, to, walls, openings);
+      const [px, py] = onStair(to[0], to[1]) ? to : walkStep(from, to, wallsOn.get(level.current) ?? [], openings);
       if (px === from[0] && py === from[1]) glide.current = null;
-      const [sx2, sz2] = toScene(px, py, frame);
-      camera.position.set(sx2, EYE, sz2);
+      [x, z] = toScene(px, py, frame);
     }
+    const [hx, hy] = toPlan(x, z, frame);
+    const stair = onStair(hx, hy);
+    if (stair) level.current = stair.t > 0.5 ? stair.st.upper : stair.st.lower;
+    const want = (stair ? baseOf(stair.st.lower) + stair.h / 1000 : baseOf(level.current)) + EYE;
+    const y = camera.position.y + (want - camera.position.y) * Math.min(1, Math.min(dt, 0.05) * 12);
+    camera.position.set(x, Math.abs(want - y) < 0.002 ? want : y, z);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
   });
 
@@ -783,7 +852,30 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     onSelect, onMoveObject, onRemoveObject, onPaint, onFocusRoom, modelUrls = {}, walkRoomId, onWalkEnd,
     paintScope = 'wall', splashBand = { fromMm: 900, toMm: 1500 }, photo = false, onPhotoProgress,
     frontsOpen = 0, cabinetHardware, sunHour = null, script, onAssets, adaptive = false, lightmap = null, labels = null, autoRotate = false, night = false,
+    levelView = 'all',
   } = props;
+  const levels = useMemo<PlanLevel[]>(
+    () => (props.levels?.length ? props.levels : [{ id: null, level_index: 0, name: 'Ground Floor', elevation_mm: 0, height_mm: defaultWallHeightMm }]),
+    [props.levels, defaultWallHeightMm],
+  );
+  const lowestLevel = Math.min(...levels.map((l) => l.level_index));
+  const baseOf = useCallback((i: number | undefined) => levelAt(levels, i ?? 0).elevation_mm / 1000, [levels]);
+  const heightOf = useCallback((i: number | undefined) => levelAt(levels, i ?? 0).height_mm, [levels]);
+  const shown = useCallback((i: number | undefined) => levelView === 'all' || (i ?? 0) <= levelView, [levelView]);
+  const topShown = Math.max(...levels.map((l) => l.level_index).filter((i) => shown(i)), lowestLevel);
+  const stairs = useMemo(() => objects.filter((o) => !o.removed_at && isLevelStair(o)).map((o) => {
+    const from = o.level_index ?? 0;
+    const to = o.stair_to_level!;
+    const layout = stairLayout(o.stair_shape!, o.width_mm, o.stair_going_mm ?? 250, stairRise(o, levels));
+    return { obj: o, layout, lower: Math.min(from, to), upper: Math.max(from, to), hole: stairFootprintPlan(o, layout) };
+  }), [objects, levels]);
+  const holesFor = useCallback((room: PlanRoom, upperFace: boolean) => {
+    const li = room.level_index ?? 0;
+    return stairs
+      .filter((st) => (upperFace ? li > st.lower && li <= st.upper : li >= st.lower && li < st.upper))
+      .filter((st) => pointInPolygon(st.obj.x_mm, st.obj.y_mm, room.outline))
+      .map((st) => st.hole);
+  }, [stairs]);
   const loading = useRef(new Set<string>());
   const reportAssets = useRef(onAssets);
   const quiet = useRef(0);
@@ -810,18 +902,18 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
   const frame = useMemo(() => planFrame(bounds), [bounds]);
   const walkPose = useMemo(() => {
     if (walkRoomId === undefined) return null;
-    const room = rooms.find((r) => r.id === walkRoomId) ?? rooms[0];
+    const room = rooms.find((r) => r.id === walkRoomId) ?? rooms.find((r) => (r.level_index ?? 0) === lowestLevel && !r.floor_void) ?? rooms[0];
     if (!room || room.outline.length < 3) return null;
     const pts = room.outline.map(([px, py]) => toScene(px, py, frame));
     const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length;
     const cz = pts.reduce((a, q) => a + q[1], 0) / pts.length;
     const far = pts.reduce((best, q) => (Math.hypot(q[0] - cx, q[1] - cz) > Math.hypot(best[0] - cx, best[1] - cz) ? q : best), pts[0]);
-    return { start: [cx + (far[0] - cx) * 0.6, cz + (far[1] - cz) * 0.6] as [number, number], facing: [cx, cz] as [number, number] };
-  }, [walkRoomId, rooms, frame]);
+    return { start: [cx + (far[0] - cx) * 0.6, cz + (far[1] - cz) * 0.6] as [number, number], facing: [cx, cz] as [number, number], level: room.level_index ?? 0 };
+  }, [walkRoomId, rooms, frame, lowestLevel]);
   const span = Math.max((bounds.maxX - bounds.minX) / 1000, (bounds.maxY - bounds.minY) / 1000, 2);
   const centre = useMemo(() => new Vector3(0, 0, 0), []);
   const controls = useRef<OrbitControlsImpl | null>(null);
-  const floorPlane = useMemo(() => new Plane(new Vector3(0, 1, 0), 0), []);
+  const floorPlanes = useMemo(() => new Map(levels.map((l) => [l.level_index, new Plane(new Vector3(0, 1, 0), -l.elevation_mm / 1000)])), [levels]);
 
   const initial = useMemo<CameraPose>(() => {
     if (viewCamera && (viewCamera.x_mm || viewCamera.y_mm)) {
@@ -858,7 +950,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     const [sx, sz] = toScene(wall.x1_mm, wall.y1_mm, frame);
     const len = Math.hypot(wall.x2_mm - wall.x1_mm, wall.y2_mm - wall.y1_mm) || 1;
     const dx = (wall.x2_mm - wall.x1_mm) / len; const dz = (wall.y2_mm - wall.y1_mm) / len;
-    return [Math.round(((point.x - sx) * dx + (point.z - sz) * dz) * 1000), Math.round(point.y * 1000)];
+    return [Math.round(((point.x - sx) * dx + (point.z - sz) * dz) * 1000), Math.round((point.y - baseOf(wall.level_index)) * 1000)];
   };
   const beginArea = (e: ThreeEvent<PointerEvent>, roomId: string, wall: PlanWall | null) => {
     if (tool !== 'paint' || paintScope !== 'area' || e.button !== 0) return;
@@ -903,13 +995,21 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       const mx = (w.x1_mm + w.x2_mm) / 2;
       const my = (w.y1_mm + w.y2_mm) / 2;
       const off = w.thickness_mm / 2 + 60;
-      const roomAt = (sx: number, sy: number) => rooms.find((r) => pointInPolygon(sx, sy, r.outline))?.id ?? null;
+      const li = w.level_index ?? 0;
+      const roomAt = (sx: number, sy: number) => rooms.find((r) => (r.level_index ?? 0) === li && pointInPolygon(sx, sy, r.outline))?.id ?? null;
       const plus = roomAt(mx + nx * off, my + ny * off);
       const minus = roomAt(mx - nx * off, my - ny * off);
       out.set(w.id, { plus, minus, exterior: plus && !minus ? 'minus' : minus && !plus ? 'plus' : null });
     }
     return out;
   }, [walls, rooms]);
+  /** A wall with no height of its own stands to its storey's ceiling, or to a taller space beside it (a double-height room). */
+  const wallHeightMm = useCallback((w: PlanWall) => {
+    const sides = wallSides.get(w.id);
+    const beside = rooms.filter((r) => r.id === sides?.plus || r.id === sides?.minus).map((r) => r.height_mm ?? 0);
+    return Math.max(heightOf(w.level_index), ...beside);
+  }, [wallSides, rooms, heightOf]);
+  const roomCeilingM = (r: PlanRoom) => (r.height_mm ?? heightOf(r.level_index)) / 1000;
 
   const idHexById = useMemo(() => {
     const out: Record<string, string> = {};
@@ -921,8 +1021,9 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     if (o.kind !== 'window') return [];
     const wall = walls.find((w) => w.id === o.wall_id);
     const sides = wall ? wallSides.get(wall.id) : undefined;
-    if (!wall || !sides || !sides.exterior) return [];
-    const p = openingPlacement(wall, o, frame);
+    if (!wall || !sides || !sides.exterior || !shown(wall.level_index)) return [];
+    const p0 = openingPlacement(wall, o, frame);
+    const p = { ...p0, center: [p0.center[0], p0.center[1] + baseOf(wall.level_index), p0.center[2]] as [number, number, number] };
     const len = Math.hypot(wall.x2_mm - wall.x1_mm, wall.y2_mm - wall.y1_mm) || 1;
     const sign = sides.exterior === 'minus' ? 1 : -1;
     const nx = (-(wall.y2_mm - wall.y1_mm) / len) * sign;
@@ -932,10 +1033,11 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     const look: [number, number, number] = [pos[0] + nx, pos[1], pos[2] + nz];
     const roomId = sides.exterior === 'minus' ? sides.plus : sides.minus;
     return [{ id: o.id, roomId, pos, look, width: p.width, height: p.height }];
-  }), [openings, walls, wallSides, frame]);
-  const litRooms = useMemo<LitRoom[]>(() => rooms.filter((r) => r.outline.length > 2).map((r) => ({
-    id: r.id, outline: r.outline.map(([x, y]) => toScene(x, y, frame)), centre: toScene(...polygonCentroid(r.outline), frame), height: (r.height_mm ?? defaultWallHeightMm) / 1000,
-  })), [rooms, frame, defaultWallHeightMm]);
+  }), [openings, walls, wallSides, frame, shown, baseOf]);
+  const litRooms = useMemo<LitRoom[]>(() => rooms.filter((r) => r.outline.length > 2 && shown(r.level_index)).map((r) => ({
+    id: r.id, outline: r.outline.map(([x, y]) => toScene(x, y, frame)), centre: toScene(...polygonCentroid(r.outline), frame),
+    height: (r.height_mm ?? heightOf(r.level_index)) / 1000, base: baseOf(r.level_index),
+  })), [rooms, frame, shown, heightOf, baseOf]);
   const lightVersion = useMemo(() => ({ surfaces, finishes, objects, products, sunHour, night }), [surfaces, finishes, objects, products, sunHour, night]);
   const ceilingLights = useMemo(() => {
     if (!night) return [];
@@ -944,38 +1046,23 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
   }, [night, objects, litRooms]);
   const lightReady = useCallback(() => !!drawn.current?.visible && (wallsGroup.current?.scale.y ?? 0) > 0.99, []);
 
-  const roomOfPoint = (xMm: number, yMm: number) => rooms.find((r) => pointInPolygon(xMm, yMm, r.outline))?.id ?? null;
+  const roomOfPoint = (xMm: number, yMm: number, levelIndex: number) =>
+    rooms.find((r) => (r.level_index ?? 0) === levelIndex && pointInPolygon(xMm, yMm, r.outline))?.id ?? null;
+  const roomById = useMemo(() => new Map(rooms.map((r) => [r.id, r])), [rooms]);
 
-  return (
-    <Canvas
-      shadows="soft"
-      dpr={adaptive ? dpr : [1, 2]}
-      resize={{ offsetSize: true }}
-      gl={{ preserveDrawingBuffer: true, antialias: true }}
-      camera={{ position: initial.position, fov: initial.fov, near: 0.05, far: 500 }}
-      onPointerMissed={() => onSelect(null)}
-      style={{ touchAction: 'none' }}
-    >
-      <color attach="background" args={[night ? '#141821' : '#e9e6e1']} />
-      {adaptive && loaded && !photo && <PerformanceMonitor onChange={({ factor }) => setDpr(Math.round((MIN_DPR + (sharp - MIN_DPR) * factor) * 4) / 4)} factor={1} flipflops={4} onFallback={() => setDpr(Math.min(1, sharp))} />}
-      {lightmap && !photo && !wireframe && <BakedLight lightmap={lightmap} ready={lightReady} rooms={litRooms} />}
-      <RoomLighting span={span} sunHour={sunHour} night={night} rooms={litRooms} version={lightVersion} solid={lightReady} lit={lit} loaded={loaded} />
-      {!wireframe && !night && windowLights.map(({ id, ...l }) => <WindowLight key={id} {...l} />)}
-      {!wireframe && ceilingLights.map((r) => (
-        <pointLight key={`ceiling-${r.id}`} position={[r.centre[0], r.height - 0.25, r.centre[1]]} color={FITTING_GLOW} intensity={6} distance={7} decay={2} />
-      ))}
-      {photo && !wireframe && <PhotoMode ceilingHeight={defaultWallHeightMm / 1000} onProgress={(n, settled, preparing) => onPhotoProgress?.(n, settled, preparing)} />}
-      <AssetContext.Provider value={track}>
-      <group ref={drawn}>
-      <group userData={{ contactShadow: true }}>
-        <ContactShadows position={[0, 0.004, 0]} scale={span * 1.6} far={2.5} blur={2.2} opacity={0.3} resolution={1024} />
-      </group>
-      {rooms.map((room) => (
+  const floorOf = (room: PlanRoom) => {
+    const li = room.level_index ?? 0;
+    const slab = slabUnder(levels, li);
+    return (
+      <group key={room.id} position={[0, baseOf(li), 0]} visible={shown(li)}>
         <FloorMesh
-          key={room.id}
           room={room}
           frame={frame}
-          ceilingHeight={defaultWallHeightMm / 1000}
+          base={baseOf(li)}
+          slabM={slab && slab > 0 ? slab / 1000 : null}
+          floorHoles={holesFor(room, true)}
+          ceilingHoles={holesFor(room, false)}
+          ceilingHeight={roomCeilingM(room)}
           surface={roomSurface(room.id, 'floor')}
           product={products[roomSurface(room.id, 'floor')?.product_id ?? '']}
           ceiling={finishOfSurface(roomSurface(room.id, 'ceiling'))}
@@ -1001,18 +1088,48 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
             onFocusRoom(room.id);
           }}
         />
+      </group>
+    );
+  };
+
+  return (
+    <Canvas
+      shadows="soft"
+      dpr={adaptive ? dpr : [1, 2]}
+      resize={{ offsetSize: true }}
+      gl={{ preserveDrawingBuffer: true, antialias: true }}
+      camera={{ position: initial.position, fov: initial.fov, near: 0.05, far: 500 }}
+      onPointerMissed={() => onSelect(null)}
+      style={{ touchAction: 'none' }}
+    >
+      <color attach="background" args={[night ? '#141821' : '#e9e6e1']} />
+      {adaptive && loaded && !photo && <PerformanceMonitor onChange={({ factor }) => setDpr(Math.round((MIN_DPR + (sharp - MIN_DPR) * factor) * 4) / 4)} factor={1} flipflops={4} onFallback={() => setDpr(Math.min(1, sharp))} />}
+      {lightmap && !photo && !wireframe && <BakedLight lightmap={lightmap} ready={lightReady} rooms={litRooms} />}
+      <RoomLighting span={span} sunHour={sunHour} night={night} rooms={litRooms} version={lightVersion} solid={lightReady} lit={lit} loaded={loaded} />
+      {!wireframe && !night && windowLights.map(({ id, ...l }) => <WindowLight key={id} {...l} />)}
+      {!wireframe && ceilingLights.map((r) => (
+        <pointLight key={`ceiling-${r.id}`} position={[r.centre[0], (r.base ?? 0) + r.height - 0.25, r.centre[1]]} color={FITTING_GLOW} intensity={6} distance={7} decay={2} />
       ))}
+      {photo && !wireframe && <PhotoMode ceilingHeight={defaultWallHeightMm / 1000} onProgress={(n, settled, preparing) => onPhotoProgress?.(n, settled, preparing)} />}
+      <AssetContext.Provider value={track}>
+      <group ref={drawn}>
+      <group userData={{ contactShadow: true }}>
+        <ContactShadows position={[0, 0.004, 0]} scale={span * 1.6} far={2.5} blur={2.2} opacity={0.3} resolution={1024} />
+      </group>
+      {rooms.filter((r) => (r.level_index ?? 0) === lowestLevel).map(floorOf)}
       {[...floorZones.map((z) => ({ z, r: { u0: z.zone_u0_mm ?? 0, u1: z.zone_u1_mm ?? 0, v0: z.zone_v0_mm ?? 0, v1: z.zone_v1_mm ?? 0 } })),
         ...(drag && !drag.wallId ? [{ z: null, r: dragRect(drag) }] : [])].map(({ z, r }) => {
         const [x0, z0] = toScene(r.u0, r.v0, frame);
         const [x1, z1] = toScene(r.u1, r.v1, frame);
         const w = x1 - x0; const d = z1 - z0;
         if (w < 0.01 || d < 0.01) return null;
+        const zoneLevel = roomById.get(z?.room_id ?? drag?.roomId ?? '')?.level_index ?? 0;
+        if (!shown(zoneLevel)) return null;
         return (
           <mesh
             key={z?.id ?? 'floor-preview'}
             rotation={[-Math.PI / 2, 0, 0]}
-            position={[(x0 + x1) / 2, z ? 0.004 : 0.006, (z0 + z1) / 2]}
+            position={[(x0 + x1) / 2, baseOf(zoneLevel) + (z ? 0.004 : 0.006), (z0 + z1) / 2]}
             receiveShadow
             userData={z ? { surface: 'zone', roomId: z.room_id } : { helper: true }}
             onClick={(e) => { if (!z || tool !== 'paint') return; e.stopPropagation(); onPaint(zoneTarget(z)); }}
@@ -1028,13 +1145,15 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         );
       })}
       <group ref={wallsGroup}>
+      {rooms.filter((r) => (r.level_index ?? 0) !== lowestLevel).map(floorOf)}
       {walls.map((wall) => (
+        <group key={wall.id} position={[0, baseOf(wall.level_index), 0]} visible={shown(wall.level_index)}>
         <WallMesh
-          key={wall.id}
           wall={wall}
           openings={openings}
           frame={frame}
-          heightMm={defaultWallHeightMm}
+          heightMm={wallHeightMm(wall)}
+          base={baseOf(wall.level_index)}
           sides={wallSides.get(wall.id)!}
           finishOf={(roomId) => finishOfSurface(wallFaceFinish(surfaceIndex, roomId, wall.id))}
           overlaysOf={(roomId) => {
@@ -1058,7 +1177,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
           }}
           highlightOf={(roomId) => tool === 'paint' && !!roomId && hover === wallHoverKey(roomId, wall.id)}
           wireframe={wireframe}
-          cutaway
+          cutaway={(wall.level_index ?? 0) === topShown}
           centre={centre}
           onHover={(roomId) => { if (tool === 'paint') hoverAt(roomId ? wallHoverKey(roomId, wall.id) : null); }}
           onPick={(e, roomId) => {
@@ -1070,37 +1189,49 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
           onAreaDown={(e, roomId) => { if (roomId) beginArea(e, roomId, wall); }}
           onAreaMove={(e, roomId) => { if (roomId) moveArea(e, roomId, wall); }}
         />
+        </group>
       ))}
       {openings.map((o) => {
         const wall = walls.find((w) => w.id === o.wall_id);
-        return wall ? <OpeningMesh key={o.id} wall={wall} opening={o} frame={frame} wireframe={wireframe} /> : null;
+        return wall ? (
+          <group key={o.id} position={[0, baseOf(wall.level_index), 0]} visible={shown(wall.level_index)}>
+            <OpeningMesh wall={wall} opening={o} frame={frame} wireframe={wireframe} />
+          </group>
+        ) : null;
       })}
       </group>
       <NightContext.Provider value={night}><CabinetViewContext.Provider value={cabinetView}>
       <group ref={objectsGroup}>
-      {objects.filter((o) => !o.removed_at).map((o) => (
+      {objects.filter((o) => !o.removed_at).map((o) => {
+        const li = o.level_index ?? 0;
+        const st = stairs.find((x) => x.obj.id === o.id);
+        return (
+        <group key={o.id} visible={shown(st ? st.lower : li)}>
         <ObjectMesh
-          key={o.id}
           obj={o}
+          base={baseOf(st ? st.lower : li)}
+          stair={st?.layout ?? null}
           idHex={idHexById[o.id]}
           frame={frame}
           product={o.product_id ? products[o.product_id] : undefined}
           selected={selectedId === o.id}
           wireframe={wireframe}
           tool={tool}
-          floorPlane={floorPlane}
+          floorPlane={floorPlanes.get(li) ?? floorPlanes.get(0)!}
           controls={controls}
           onSelect={() => onSelect(o.id)}
           onMove={(id, patch, commit) => {
             const next = { ...patch };
-            if (patch.x_mm !== undefined && patch.y_mm !== undefined) next.room_id = roomOfPoint(patch.x_mm, patch.y_mm);
+            if (patch.x_mm !== undefined && patch.y_mm !== undefined) next.room_id = roomOfPoint(patch.x_mm, patch.y_mm, li);
             onMoveObject(id, next, commit);
           }}
           onRemove={() => onRemoveObject(o.id)}
           modelUrl={modelUrls[o.id]}
           finishes={finishesByObject[o.id]}
         />
-      ))}
+        </group>
+        );
+      })}
       </group>
       </CabinetViewContext.Provider></NightContext.Provider>
       </group>
@@ -1108,10 +1239,10 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       {script && <ScriptDriver script={script} walls={wallsGroup} objects={objectsGroup} />}
       {labels?.map((l) => {
         const room = l.roomId ? litRooms.find((r) => r.id === l.roomId) : null;
-        const obj = l.objectId ? objects.find((o) => o.id === l.objectId) : null;
+        const obj = l.objectId ? objects.find((o) => o.id === l.objectId && shown(o.level_index)) : null;
         const at: [number, number, number] | null = room
-          ? [room.centre[0], room.height + 0.25, room.centre[1]]
-          : obj ? (() => { const [x, z] = toScene(obj.x_mm, obj.y_mm, frame); return [x, (obj.elevation_mm + obj.height_mm) / 1000 + 0.15, z] as [number, number, number]; })() : null;
+          ? [room.centre[0], (room.base ?? 0) + room.height + 0.25, room.centre[1]]
+          : obj ? (() => { const [x, z] = toScene(obj.x_mm, obj.y_mm, frame); return [x, baseOf(obj.level_index) + (obj.elevation_mm + obj.height_mm) / 1000 + 0.15, z] as [number, number, number]; })() : null;
         if (!at) return null;
         return (
           <Html key={l.key} position={at} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
@@ -1136,7 +1267,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         minDistance={0.5}
         maxDistance={span * 4}
       />
-      <Bridge ref={ref} controls={controls} span={span} initial={initial} idHexById={idHexById} rooms={rooms} frame={frame} lit={lit} wallsUp={lightReady} />
+      <Bridge ref={ref} controls={controls} span={span} initial={initial} idHexById={idHexById} rooms={rooms} frame={frame} lit={lit} wallsUp={lightReady} baseOf={baseOf} topBase={baseOf(topShown)} />
       <EffectComposer multisampling={4} enabled={!wireframe && !photo}>
         <N8AO aoRadius={0.5} distanceFalloff={0.5} intensity={1.7} halfRes quality="medium" />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
@@ -1146,6 +1277,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         <WalkController
           start={walkPose.start} facing={walkPose.facing} walls={walls} openings={openings} frame={frame}
           controls={controls} onExit={() => onWalkEnd?.()}
+          startLevel={walkPose.level} baseOf={baseOf} stairs={stairs}
         />
       )}
     </Canvas>

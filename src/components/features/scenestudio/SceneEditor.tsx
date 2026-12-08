@@ -48,6 +48,9 @@ import {
 } from '@/components/features/scenestudio/ScenePanels';
 import { floorSetOutGroups, type FloorSetOutGroup } from '@/lib/scene/floorSetOut';
 import { DEFAULT_TILE_FLOOR } from '@/lib/installation/tileFloorTemplate';
+import { StairCard, StoreyStrip, StoreysDialog, type LevelView } from '@/components/features/scenestudio/SceneLevels';
+import { levelAt, levelSummaries, nextLevelAbove } from '@/lib/scene/levels';
+import { STAIR_DEFAULT_GOING_MM, STAIR_DEFAULT_WIDTH_MM, stairLayout, stairRise } from '@/lib/scene/stairs';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
 const WalkthroughRecorder = lazy(() => import('@/components/features/scenestudio/WalkthroughRecorder'));
@@ -91,6 +94,7 @@ export interface SceneIntent {
   set?: 'assembly' | 'elevations';
   render?: boolean;
   from_photo?: boolean;
+  level?: number | 'all';
   nonce: number;
 }
 
@@ -258,6 +262,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   }, []);
   const creditsLabel = (n: number | null) => (n == null ? '' : ` (${n} credits)`);
   const [walkRoomId, setWalkRoomId] = useState<string | null | undefined>(undefined);
+  const [levelView, setLevelView] = useState<LevelView>('all');
+  const [storeysOpen, setStoreysOpen] = useState(false);
   const walking = walkRoomId !== undefined;
   const startWalk = (roomId: string | null) => { setShowRender(false); setSelectedId(null); setTool('view'); setWalkRoomId(roomId ?? focusRoomId ?? data?.rooms[0]?.id ?? null); };
   const webgl = useMemo(hasWebGL2, []);
@@ -469,9 +475,11 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     patchObject(objId, { product_id: p?.id ?? null, ...(p ? { label: p.name.slice(0, 200) } : {}) });
   };
 
+  const activeLevel = levelView === 'all' ? Math.min(...(data?.levels ?? [{ level_index: 0 }]).map((l) => l.level_index)) : levelView;
+  const roomsOnActive = (data?.rooms ?? []).filter((r) => (r.level_index ?? 0) === activeLevel);
   const addObject = async (input: { label: string; kind: string; product?: SceneProduct }) => {
     if (!data) return;
-    const room = data.rooms[0];
+    const room = (focusRoomId ? roomsOnActive.find((r) => r.id === focusRoomId) : null) ?? roomsOnActive.find((r) => !r.floor_void) ?? roomsOnActive[0];
     const [cx, cy] = room ? polygonCentroid(room.outline) : [2000, 2000];
     const size = input.product ? effectiveSize({ width_mm: 800, depth_mm: 600, height_mm: 800, size_source: 'estimated' }, input.product) : null;
     try {
@@ -480,7 +488,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         room_id: room?.id ?? null, kind: input.kind, label: input.label, product_id: input.product?.id ?? null,
         x_mm: cx, y_mm: cy, rotation_deg: 0,
         width_mm: size?.width_mm ?? 800, depth_mm: size?.depth_mm ?? 600, height_mm: size?.height_mm ?? 800,
-        elevation_mm: 0, size_source: 'estimated', colour_hex: null, source: 'placed',
+        elevation_mm: 0, size_source: 'estimated', colour_hex: null, source: 'placed', level_index: activeLevel,
       });
       if (input.product) setProducts((map) => ({ ...map, [input.product!.id]: input.product! }));
       setObjects((list) => [...list, created]);
@@ -489,6 +497,50 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       setAdding(null);
       setNewObj({ label: '', kind: 'other' });
     } catch (e) { fail('The object could not be added', e); }
+  };
+
+  const addStairs = async () => {
+    if (!data || data.levels.length < 2) return;
+    const above = data.levels.find((l) => l.level_index > activeLevel);
+    const below = [...data.levels].reverse().find((l) => l.level_index < activeLevel);
+    const to = (above ?? below)!.level_index;
+    const from = Math.min(activeLevel, to);
+    const host = data.rooms.filter((r) => (r.level_index ?? 0) === from && !r.floor_void)[0];
+    const [cx, cy] = host ? polygonCentroid(host.outline) : [2000, 2000];
+    const draft = { kind: 'stairs', level_index: from, stair_shape: 'straight' as const, stair_to_level: Math.max(activeLevel, to), stair_going_mm: STAIR_DEFAULT_GOING_MM, width_mm: STAIR_DEFAULT_WIDTH_MM, height_mm: 0 };
+    const layout = stairLayout('straight', STAIR_DEFAULT_WIDTH_MM, STAIR_DEFAULT_GOING_MM, stairRise(draft, data.levels));
+    try {
+      remember();
+      const created = await sceneStudioService.addObject(id, {
+        room_id: host?.id ?? null, kind: 'stairs', label: 'Stairs', product_id: null,
+        x_mm: cx, y_mm: cy, rotation_deg: 0,
+        width_mm: STAIR_DEFAULT_WIDTH_MM, depth_mm: layout.footprint.d, height_mm: layout.riseMm,
+        elevation_mm: 0, size_source: 'manual', colour_hex: null, source: 'placed',
+        level_index: from, stair_shape: 'straight', stair_to_level: draft.stair_to_level, stair_going_mm: STAIR_DEFAULT_GOING_MM,
+      });
+      setObjects((list) => [...list, created]);
+      setLevelView(draft.stair_to_level);
+      setSelectedId(created.id);
+      setTool('move');
+    } catch (e) { fail('The stairs could not be added', e); }
+  };
+
+  const addStorey = async () => {
+    if (!data) return;
+    const next = nextLevelAbove(data.levels, data.scene.default_wall_height_mm);
+    const top = data.rooms.filter((r) => (r.level_index ?? 0) === next.level_index - 1);
+    const b = planBounds(top.length ? top : data.rooms, top.length ? data.walls.filter((w) => (w.level_index ?? 0) === next.level_index - 1) : data.walls);
+    const outline: Array<[number, number]> = [[b.minX, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [b.minX, b.maxY]];
+    try {
+      await sceneStudioService.addLevel(id, data.levels, next, outline);
+      setLevelView(next.level_index);
+      await load();
+      toast({ title: `${next.name} added`, description: 'One open space over the storey below. Add stairs to reach it.' });
+    } catch (e) { fail('The storey could not be added', e); }
+  };
+
+  const storeyChange = async (fn: () => Promise<void>) => {
+    try { await fn(); await load(); } catch (e) { fail('The storey could not be changed', e); }
   };
 
   const modelUrls = useMemo(() => Object.fromEntries(objects
@@ -876,7 +928,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     const latest = shared[0];
     return {
       name: data?.scene.name ?? '3D room', default_wall_height_mm: data?.scene.default_wall_height_mm ?? 2600, cabinet_hardware: data?.scene.cabinet_hardware ?? null,
-      rooms: data?.rooms ?? [], walls: data?.walls ?? [], openings: data?.openings ?? [],
+      rooms: data?.rooms ?? [], walls: data?.walls ?? [], openings: data?.openings ?? [], levels: data?.levels ?? [],
       objects: objects.map((o) => ({ ...o, model_url: modelUrls[o.id] ?? null })), surfaces, finishes, products,
       renders: shared.map((r) => ({ image_url: r.image_url, camera: (r.camera as unknown as Pose | null) ?? null, source: r.source, sig: r.room_sig })),
       lightmap: lightmap ? { url: lightmap.url, intensity: lightmap.intensity, atlas_sig: lightmap.atlasSig, home_sig: lightmap.homeSig, room_gain: lightmap.roomGain } : null,
@@ -964,8 +1016,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     setPhoto(true);
     let done = 0;
     try {
-      const ordered = data.rooms.filter((r) => r.outline.length >= 3);
-      const { walk } = walkPlanOf(ordered, data.walls, objects, []);
+      const ordered = data.rooms.filter((r) => r.outline.length >= 3 && !r.floor_void);
+      const { walk } = walkPlanOf(ordered, data.walls, objects, [], data.levels);
       for (let i = 0; i < ordered.length; i++) {
         setPhotographing(`${ordered[i].name} (${i + 1} of ${ordered.length})`);
         const old = shotOf(ordered[i]);
@@ -1017,6 +1069,9 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     if (intent.fronts) setFronts(intent.fronts);
     if (intent.sun_hour != null) { setNight(false); setSunHour(Math.min(20, Math.max(6, intent.sun_hour))); }
     if (intent.night) setNight(true);
+    const roomLevel = intent.room_id ? data.rooms.find((r) => r.id === intent.room_id)?.level_index : undefined;
+    if (intent.level !== undefined) setLevelView(intent.level);
+    else if (roomLevel !== undefined && levelView !== 'all' && roomLevel > levelView) setLevelView(roomLevel);
     const fresh = Date.now() - intent.nonce < INTENT_FRESH_MS;
     if (intent.mode === 'drawings') {
       setDrawingsSet(intent.set ?? 'drawings');
@@ -1181,7 +1236,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
 
   const references = useMemo(() => renders.filter((r) => r.kind === 'full').slice(0, 9).map((r) => ({ url: r.image_url, label: r.style_label ?? 'Earlier render' })), [renders]);
   const removed = objects.filter((o) => o.removed_at);
-  const totalArea = useMemo(() => (data?.rooms ?? []).reduce((sum, r) => sum + roomArea(r.outline), 0), [data]);
+  const storeys = useMemo(() => (data ? levelSummaries(data.levels, data.rooms) : []), [data]);
+  const totalArea = useMemo(() => storeys.reduce((sum, x) => sum + x.areaM2, 0), [storeys]);
   const sceneLabels = useMemo(() => [
     ...(data?.rooms ?? []).map((r) => ({ key: `room-${r.id}`, roomId: r.id, title: r.name, detail: `${roomArea(r.outline).toFixed(1)} m²` })),
     ...objects.filter((o) => o.callout && !o.removed_at).map((o) => ({ key: `object-${o.id}`, objectId: o.id, title: o.label, detail: o.callout_note ?? undefined })),
@@ -1251,6 +1307,15 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <p className="text-muted-foreground">Floats over the object with its name, like the room labels. Not part of renders.</p>
       </CardContent>
     </Card>
+    {selected.kind === 'stairs' && data.levels.length > 1 && (
+      <StairCard obj={selected} levels={data.levels} onChange={(patch) => {
+        const next = { ...selected, ...patch };
+        const shape = next.stair_shape ?? 'straight';
+        const rise = next.stair_to_level == null ? next.height_mm : stairRise(next, data.levels);
+        const layout = stairLayout(shape, next.width_mm, next.stair_going_mm ?? STAIR_DEFAULT_GOING_MM, rise);
+        patchObject(selected.id, { ...patch, depth_mm: layout.footprint.d, height_mm: layout.riseMm, size_source: 'manual' });
+      }} />
+    )}
     {KITCHEN_KINDS.has(selected.kind) && (
       <Card>
         <CardContent className="p-3">
@@ -1655,6 +1720,16 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <StoreysDialog
+        open={storeysOpen}
+        levels={data.levels}
+        rooms={data.rooms}
+        onClose={() => setStoreysOpen(false)}
+        onSaveLevel={(l) => storeyChange(() => sceneStudioService.saveLevel(scene.id, l))}
+        onDeleteLevel={(i) => storeyChange(async () => { await sceneStudioService.deleteLevel(scene.id, i); setLevelView('all'); })}
+        onOpenToBelow={(roomId, v) => storeyChange(() => sceneStudioService.setRoomOpenToBelow(roomId, v))}
+        onRoomHeight={(roomId, h) => storeyChange(() => sceneStudioService.setRoomHeight(roomId, h))}
+      />
       <Dialog open={!!recording} onOpenChange={(o) => { if (!o) setRecording(null); }}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
@@ -1724,6 +1799,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 onWalkEnd={() => setWalkRoomId(undefined)}
                 labels={labels && !clean && !walking && !photo ? sceneLabels : null}
                 autoRotate={autoRotate && !walking && !touring}
+                levels={data.levels}
+                levelView={walking ? 'all' : levelView}
               />
             </Suspense>
           )}
@@ -1737,9 +1814,11 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                   <p className="truncate text-sm font-semibold">{scene.name}</p>
                   <dl className="mt-1.5 flex gap-4">
                     {[
-                      { value: `${totalArea.toFixed(1)} m²`, label: 'Floor Area' },
-                      { value: `${(scene.default_wall_height_mm / 1000).toFixed(2)} m`, label: 'Ceiling' },
-                      { value: String(data.rooms.length), label: data.rooms.length === 1 ? 'Space' : 'Spaces' },
+                      { value: `${totalArea.toFixed(1)} m²`, label: storeys.length > 1 ? 'Interior Area' : 'Floor Area' },
+                      storeys.length > 1
+                        ? { value: String(storeys.length), label: 'Storeys' }
+                        : { value: `${(levelAt(data.levels, 0).height_mm / 1000).toFixed(2)} m`, label: 'Ceiling' },
+                      { value: String(storeys.reduce((n, x) => n + x.spaces, 0)), label: storeys.reduce((n, x) => n + x.spaces, 0) === 1 ? 'Space' : 'Spaces' },
                       { value: String(objects.filter((o) => !o.removed_at).length), label: 'Objects' },
                     ].map((stat) => (
                       <div key={stat.label} className="flex flex-col-reverse">
@@ -1748,6 +1827,17 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                       </div>
                     ))}
                   </dl>
+                  {storeys.length > 1 && (
+                    <div className="mt-1.5 grid grid-cols-[auto_auto_auto] gap-x-3 text-[11px] tabular-nums">
+                      {[...storeys].reverse().map((x) => (
+                        <React.Fragment key={x.level.level_index}>
+                          <span className={levelView === x.level.level_index ? 'font-semibold' : 'text-muted-foreground'}>{x.level.name}</span>
+                          <span className={`text-right ${levelView === x.level.level_index ? 'font-semibold' : 'text-muted-foreground'}`}>{x.areaM2.toFixed(1)} m²</span>
+                          <span className="text-right text-muted-foreground">{x.ceilingM.toFixed(2)} m{x.openToBelowM2 > 0 ? ` · ${x.openToBelowM2.toFixed(1)} m² open` : ''}</span>
+                        </React.Fragment>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1861,6 +1951,16 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
               <Button key={p.label} size="sm" variant={(p.night ? night : !night && sunHour === p.hour) ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => { setNight(!!p.night); setSunHour(p.hour); }}>{p.label}</Button>
             ))}
             <span className="mx-1 h-5 w-px shrink-0 bg-hairline" />
+            <StoreyStrip
+              levels={data.levels}
+              view={levelView}
+              disabled={walking}
+              onView={(v) => { setLevelView(v); setFocusRoomId(null); setShowRender(false); }}
+              onAdd={() => void addStorey()}
+              onEdit={() => setStoreysOpen(true)}
+              onAddStairs={() => void addStairs()}
+            />
+            <span className="mx-1 h-5 w-px shrink-0 bg-hairline" />
             <span className="shrink-0 px-2 text-[11px] font-semibold text-muted-foreground">Views</span>
             {views.map((v) => (
               <Button key={v.id} size="sm" variant="ghost" className="h-7 shrink-0 px-2.5 text-xs" title={v.caption ?? undefined} onClick={() => { setTouring(false); setFocusRoomId(null); setShowRender(false); canvasRef.current?.flyTo(v.camera); }}>{v.name}</Button>
@@ -1884,11 +1984,11 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
               active={focusRoomId === null}
               onOpen={() => { setFocusRoomId(null); setShowRender(false); canvasRef.current?.resetView(); }}
             />
-            {data.rooms.map((r) => (
+            {data.rooms.filter((r) => levelView === 'all' || (r.level_index ?? 0) === levelView).map((r) => (
               <SpaceCard
                 key={r.id}
                 title={r.name}
-                meta={`${roomArea(r.outline).toFixed(1)} m² · ${count(objects.filter((o) => !o.removed_at && o.room_id === r.id).length, 'object')}`}
+                meta={`${data.levels.length > 1 ? `${levelAt(data.levels, r.level_index ?? 0).name} · ` : ''}${r.floor_void ? 'Open to below' : `${roomArea(r.outline).toFixed(1)} m²`} · ${count(objects.filter((o) => !o.removed_at && o.room_id === r.id).length, 'object')}`}
                 active={focusRoomId === r.id}
                 onOpen={() => { setEyeLevel(false); goToRoom(r.id, false); }}
                 onStand={() => startWalk(r.id)}

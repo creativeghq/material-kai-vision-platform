@@ -121,7 +121,7 @@ function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, 
       gl.toneMapping = NoToneMapping;
       scene.environment = base.current;
       scene.environmentIntensity = BASE_LIGHT;
-      eye.position.set(room.centre[0], Math.min(1.4, room.height / 2), room.centre[1]);
+      eye.position.set(room.centre[0], (room.base ?? 0) + Math.min(1.4, room.height / 2), room.centre[1]);
       eye.update(gl, scene);
       const target = pmrem.fromCubemap(cube.texture);
       const old = probes.current.get(room.id);
@@ -234,11 +234,11 @@ export const RoomLighting: React.FC<{ span: number; sunHour?: number | null; nig
 
 /** The ceiling of a room, shown only while the camera is below it (standing or walking inside). */
 export const Ceiling: React.FC<{
-  height: number; children: React.ReactNode; onClick?(e: ThreeEvent<MouseEvent>): void; onHover?(on: boolean): void;
-}> = ({ height, children, onClick, onHover }) => {
+  height: number; base?: number; children: React.ReactNode; onClick?(e: ThreeEvent<MouseEvent>): void; onHover?(on: boolean): void;
+}> = ({ height, base = 0, children, onClick, onHover }) => {
   const ref = useRef<Mesh>(null);
   useFrame(({ camera }) => {
-    if (ref.current) ref.current.visible = camera.position.y < height - 0.05;
+    if (ref.current) ref.current.visible = camera.position.y < base + height - 0.05 && camera.position.y > base;
   });
   return (
     <mesh

@@ -16,6 +16,7 @@ export const VOCABULARIES = [
   ['src/modules/crm/leadVocabulary.ts', 'supabase/functions/_shared/crm/leadVocabulary.generated.ts'],
   ['src/lib/installation/guideSchema.ts', 'supabase/functions/_shared/installationGuideSchema.generated.ts'],
   ['src/lib/scene/sceneReadSchema.ts', 'supabase/functions/_shared/sceneReadSchema.generated.ts'],
+  ['src/lib/scene/levels.ts', 'supabase/functions/_shared/sceneLevels.generated.ts'],
   ['src/lib/scene/kitchenComposition.ts', 'supabase/functions/_shared/kitchenComposition.generated.ts'],
   ['src/lib/scene/cabinetPanels.ts', 'supabase/functions/_shared/cabinetPanels.generated.ts'],
   ['src/config/brandProfileFields.ts', 'supabase/functions/_shared/brandProfileFields.generated.ts'],

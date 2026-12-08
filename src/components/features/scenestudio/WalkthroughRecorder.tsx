@@ -52,7 +52,7 @@ export const WalkthroughRecorder: React.FC<{
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const plan = useWalkthrough(data);
-  const { walk, shots, modelUrls, hero: heroShot, heroInRoom, lightmap } = plan;
+  const { levels, walk, shots, modelUrls, hero: heroShot, heroInRoom, lightmap } = plan;
   const assets = Object.keys(modelUrls).length;
   const [pending, setPending] = useState<number | null>(assets ? null : 0);
   const ready = pending === 0;
@@ -134,6 +134,7 @@ export const WalkthroughRecorder: React.FC<{
               objects={data.objects} products={data.products} defaultWallHeightMm={data.default_wall_height_mm} viewCamera={null}
               tool="view" wireframe={false} selectedId={null} onSelect={noop} onMoveObject={noop} onRemoveObject={noop} onPaint={noop}
               cabinetHardware={data.cabinet_hardware} modelUrls={modelUrls} lightmap={lightmap} script={script} onAssets={setPending}
+              levels={levels}
             />
           </Suspense>
         </div>

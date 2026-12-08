@@ -38,6 +38,10 @@ export const SCENE_SLOT_FOLLOWS: Partial<Record<SceneObjectSlot, SceneObjectSlot
 export const slotsForKind = (kind: string): readonly SceneObjectSlot[] =>
   SCENE_KIND_SLOTS[kind as SceneObjectKind] ?? ['body'];
 
+export const STAIR_SHAPES = ['straight', 'l_shape', 'u_shape', 'spiral'] as const;
+export type StairShape = typeof STAIR_SHAPES[number];
+export const STAIR_SHAPE_LABELS: Record<StairShape, string> = { straight: 'Straight', l_shape: 'L-Shaped', u_shape: 'U-Shaped', spiral: 'Spiral' };
+
 export const SCENE_OPENING_KINDS = ['door', 'window', 'opening'] as const;
 export type SceneOpeningKind = typeof SCENE_OPENING_KINDS[number];
 

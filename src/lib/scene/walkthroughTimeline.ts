@@ -2,7 +2,7 @@ import { pointInPolygon } from '@/lib/scene/sceneGeometry';
 
 export type V3 = [number, number, number];
 export interface Pose { position: V3; target: V3; fov: number }
-export interface WalkRoom { centre: [number, number]; far: [number, number]; focus?: [number, number] | null; corners?: Array<[number, number]>; shot?: Pose | null }
+export interface WalkRoom { centre: [number, number]; far: [number, number]; focus?: [number, number] | null; corners?: Array<[number, number]>; shot?: Pose | null; base?: number }
 export interface WalkFrame { pose: Pose; walls: number; objects: number; dip: number; render: number; room: number; shot: number }
 
 const EYE = 1.6;
@@ -28,6 +28,15 @@ function cornerPoses(r: WalkRoom, corners: Array<[number, number]>): [Pose, Pose
 }
 
 export function roomPoses(r: WalkRoom): [Pose, Pose] {
+  if (r.shot) return flatPoses(r);
+  const lift = r.base ?? 0;
+  if (!lift) return flatPoses(r);
+  const up = (q: Pose): Pose => ({ ...q, position: [q.position[0], q.position[1] + lift, q.position[2]], target: [q.target[0], q.target[1] + lift, q.target[2]] });
+  const [a, b] = flatPoses(r);
+  return [up(a), up(b)];
+}
+
+function flatPoses(r: WalkRoom): [Pose, Pose] {
   if (r.shot) {
     const { position: [px, py, pz], target: [tx, , tz] } = r.shot;
     const len = Math.max(1e-6, Math.hypot(tx - px, tz - pz));

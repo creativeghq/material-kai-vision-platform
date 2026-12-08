@@ -8,6 +8,7 @@ import { planBounds, planFrame, pointInPolygon, polygonCentroid, toScene, type P
 import { fitFov, walkthroughStage, type Pose, type WalkRoom } from '@/lib/scene/walkthroughTimeline';
 import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
 import type { SceneObject, SceneObjectFinish, SceneProduct, SceneSurface } from '@/services/sceneStudioService';
+import { levelAt, resolveLevels, type PlanLevel } from '@/lib/scene/levels';
 import { ExploreBar, ExploreShot, exploreHint, useExplore } from '@/components/features/scenestudio/WalkthroughExplore';
 import type { SceneCanvasHandle, ScriptFrame } from '@/components/features/scenestudio/SceneCanvas';
 
@@ -27,6 +28,12 @@ export interface WalkthroughPayload {
   render: { image_url: string; camera: Pose | null } | null;
   renders?: Array<{ image_url: string; camera: Pose | null; source?: string | null; sig?: string | null }>;
   lightmap?: { url: string; intensity: number; atlas_sig: string; home_sig: string; room_gain?: Record<string, number> | null } | null;
+  levels?: PlanLevel[];
+}
+
+export function payloadLevels(d: WalkthroughPayload): PlanLevel[] {
+  const used = [...d.rooms, ...d.walls, ...d.objects].map((x) => x.level_index ?? 0);
+  return resolveLevels(d.levels ?? [], used, d.default_wall_height_mm);
 }
 
 /** Pictures a room can end on: a Photo Mode picture of a room that has changed since is left out. */
@@ -45,13 +52,16 @@ type Shot = { image_url: string; camera: Pose };
 const noop = () => undefined;
 
 export function walkPlanOf(
-  ordered: PlanRoom[], walls: PlanWall[], objects: SceneObject[], renders: Shot[] = [],
+  ordered: PlanRoom[], walls: PlanWall[], objects: SceneObject[], renders: Shot[] = [], levels: PlanLevel[] = [],
 ): { span: number; walk: WalkRoom[]; shots: Array<Shot | null> } {
   const b = planBounds(ordered, walls);
   const f = planFrame(b);
   const shots: Array<Shot | null> = [];
-  const walk: WalkRoom[] = ordered.filter((r) => r.outline.length >= 3).map((r) => {
-    const shot = renders.find((x) => pointInPolygon(x.camera.position[0] * 1000 + f.cx, x.camera.position[2] * 1000 + f.cy, r.outline)) ?? null;
+  const walk: WalkRoom[] = ordered.filter((r) => r.outline.length >= 3 && !r.floor_void).map((r) => {
+    const storey = levelAt(levels, r.level_index ?? 0);
+    const base = storey.elevation_mm / 1000;
+    const onStorey = (y: number) => !levels.length || (y >= base && y < base + Math.max(storey.height_mm, r.height_mm ?? 0) / 1000);
+    const shot = renders.find((x) => onStorey(x.camera.position[1]) && pointInPolygon(x.camera.position[0] * 1000 + f.cx, x.camera.position[2] * 1000 + f.cy, r.outline)) ?? null;
     shots.push(shot);
     const [cx, cy] = polygonCentroid(r.outline);
     const far = r.outline.reduce((best, p) => (Math.hypot(p[0] - cx, p[1] - cy) > Math.hypot(best[0] - cx, best[1] - cy) ? p : best), r.outline[0]);
@@ -59,7 +69,7 @@ export function walkPlanOf(
     const focus = inside.length
       ? toScene(inside.reduce((s, o) => s + o.x_mm, 0) / inside.length, inside.reduce((s, o) => s + o.y_mm, 0) / inside.length, f)
       : null;
-    return { centre: toScene(cx, cy, f), far: toScene(far[0], far[1], f), focus, corners: r.outline.map((p) => toScene(p[0], p[1], f)), shot: shot?.camera ?? null };
+    return { centre: toScene(cx, cy, f), far: toScene(far[0], far[1], f), focus, corners: r.outline.map((p) => toScene(p[0], p[1], f)), shot: shot?.camera ?? null, base };
   });
   return { span: Math.max((b.maxX - b.minX) / 1000, (b.maxY - b.minY) / 1000, 2), walk, shots };
 }
@@ -67,15 +77,17 @@ export function walkPlanOf(
 /** Everything a walkthrough of this plan shows; the scroll page, the explorer and the recorder all read this one answer. */
 export function useWalkthrough(data: WalkthroughPayload) {
   return useMemo(() => {
-    const ordered = [...data.rooms].sort((a, b) => (a.walk_order ?? 0) - (b.walk_order ?? 0)).filter((r) => r.outline.length >= 3);
+    const levels = payloadLevels(data);
+    const ordered = [...data.rooms].sort((a, b) => (levelAt(levels, a.level_index ?? 0).elevation_mm - levelAt(levels, b.level_index ?? 0).elevation_mm) || (a.walk_order ?? 0) - (b.walk_order ?? 0))
+      .filter((r) => r.outline.length >= 3 && !r.floor_void);
     const current = currentRenders(data);
     const { span, walk, shots } = walkPlanOf(
-      ordered, data.walls, data.objects, current.filter((r): r is Shot => !!r.camera?.position),
+      ordered, data.walls, data.objects, current.filter((r): r is Shot => !!r.camera?.position), levels,
     );
     const hero = data.render && (!data.renders || current.some((r) => r.image_url === data.render!.image_url)) ? data.render : null;
     const heroInRoom = !!hero && shots.some((x) => x?.image_url === hero.image_url);
     return {
-      ordered, span, walk, shots, hero, heroInRoom,
+      levels, ordered, span, walk, shots, hero, heroInRoom,
       finalPose: heroInRoom ? null : hero?.camera ?? null,
       names: ordered.map((r) => r.name),
       shotByRoom: Object.fromEntries(ordered.flatMap((r, i) => (shots[i] ? [[r.id, shots[i]!.image_url]] : []))) as Record<string, string>,
@@ -102,7 +114,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
   const canRender = useMemo(() => typeof document !== 'undefined' && webgl2(), []);
 
   const plan = useWalkthrough(data);
-  const { ordered, walk, shots, hero, heroInRoom, names, shotByRoom, modelUrls, lightmap } = plan;
+  const { levels, ordered, walk, shots, hero, heroInRoom, names, shotByRoom, modelUrls, lightmap } = plan;
   const explore = useExplore(ordered, shotByRoom, canvas);
   const exploring = explore.on;
 
@@ -184,6 +196,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
               onWalkEnd={explore.overview}
               adaptive
               lightmap={lightmap}
+              levels={levels}
             />
           </Suspense>
           {exploring ? (
