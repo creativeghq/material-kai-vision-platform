@@ -10,6 +10,7 @@ export interface DrawRun {
   id: string; label: string; kind: string;
   x_mm: number; y_mm: number; rotation_deg: number; width_mm: number; depth_mm: number; height_mm: number; elevation_mm: number;
   kitchen_layout?: KitchenLayout | null;
+  level_index?: number;
 }
 
 export type DimTone = 'stated' | 'assumed';
@@ -103,7 +104,7 @@ export function roomPlan(
 export type ElevationKind = 'carcass' | 'front' | 'handle' | 'appliance' | 'worktop' | 'plinth' | 'window' | 'conflict';
 export interface ElevationRect { x: number; y: number; w: number; h: number; kind: ElevationKind }
 export interface ElevationView { origin: Pt; axis: Pt; front: Pt; depth_mm: number }
-export interface Elevation { key: string; runs: string[]; run_ids: string[]; width_mm: number; height_mm: number; rects: ElevationRect[]; dims: Array<{ x0: number; x1: number; y: number; text: string; tone?: DimTone }>; heights: Array<{ y0: number; y1: number; text: string }>; services: ServicePoint[]; view?: ElevationView }
+export interface Elevation { key: string; level_index?: number; runs: string[]; run_ids: string[]; width_mm: number; height_mm: number; rects: ElevationRect[]; dims: Array<{ x0: number; x1: number; y: number; text: string; tone?: DimTone }>; heights: Array<{ y0: number; y1: number; text: string }>; services: ServicePoint[]; view?: ElevationView }
 
 export function kitchenElevations(
   runs: DrawRun[], walls: Array<WallLike & { id: string }> = [], openings: OpeningLike[] = [], construction: Partial<CabinetConstruction> = {}, worktopMm = 40,
@@ -115,10 +116,11 @@ export function kitchenElevations(
     const { front } = axes(r);
     const back = r.x_mm * front[0] + r.y_mm * front[1] - r.depth_mm / 2;
     const rot = ((Math.round(r.rotation_deg) % 360) + 360) % 360;
+    const lv = r.level_index ?? 0;
     const key = [...groups.keys()].find((k) => {
       const [kr, kb] = k.split(':').map(Number);
-      return kr === rot && Math.abs(kb - back) < 400;
-    }) ?? `${rot}:${Math.round(back)}`;
+      return kr === rot && Math.abs(kb - back) < 400 && (groups.get(k)![0].level_index ?? 0) === lv;
+    }) ?? `${rot}:${Math.round(back)}${lv ? `:L${lv}` : ''}`;
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
   const islands = runs.filter((r) => r.kind === 'island');
@@ -144,7 +146,8 @@ export function kitchenElevations(
       const x0 = left(r) - origin;
       for (const p of runServicePoints(r)) services.push({ ...p, x_mm: x0 + p.x_mm });
       if (r.kind !== 'island') {
-        for (const sp of spansBehind(r, walls, openings)) {
+        const onLevel = walls.filter((w) => ((w as { level_index?: number }).level_index ?? 0) === (r.level_index ?? 0));
+        for (const sp of spansBehind(r, onLevel, openings)) {
           const key = `${Math.round(x0 + sp.from_mm)}:${Math.round(sp.sill_mm)}`;
           if (windows.has(key)) continue;
           windows.add(key);
@@ -189,7 +192,7 @@ export function kitchenElevations(
     if (base) heights.push({ y0: 0, y1: base.height_mm, text: cm(base.height_mm) });
     const wall = list.find((r) => r.kind === 'kitchen_wall');
     if (wall) heights.push({ y0: wall.elevation_mm, y1: wall.elevation_mm + wall.height_mm, text: cm(wall.height_mm) });
-    elevations.push({ key, runs: list.map((r) => r.label), run_ids: list.map((r) => r.id), width_mm: width, height_mm: height, rects, dims, heights, services: services.sort((a, b) => a.x_mm - b.x_mm), view });
+    elevations.push({ key, level_index: list[0].level_index ?? 0, runs: list.map((r) => r.label), run_ids: list.map((r) => r.id), width_mm: width, height_mm: height, rects, dims, heights, services: services.sort((a, b) => a.x_mm - b.x_mm), view });
   }
   return elevations;
 }

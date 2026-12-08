@@ -548,8 +548,8 @@ const ObjectMesh: React.FC<{
 const Bridge = forwardRef<SceneCanvasHandle, {
   controls: React.MutableRefObject<OrbitControlsImpl | null>; span: number; initial: CameraPose; idHexById: Record<string, string>;
   rooms: PlanRoom[]; frame: PlanFrame; lit: React.MutableRefObject<boolean>; wallsUp(): boolean;
-  baseOf(levelIndex: number | undefined): number; topBase: number;
-}>(({ controls, span, initial, idHexById, rooms, frame, lit, wallsUp, baseOf, topBase }, ref) => {
+  baseOf(levelIndex: number | undefined): number; topBase: number; ceilingOf(room: PlanRoom): number;
+}>(({ controls, span, initial, idHexById, rooms, frame, lit, wallsUp, baseOf, topBase, ceilingOf }, ref) => {
   const { gl, scene, camera, size } = useThree();
   const flight = useRef<{ from: CameraPose; to: CameraPose; t: number } | null>(null);
 
@@ -714,7 +714,9 @@ const Bridge = forwardRef<SceneCanvasHandle, {
     lit() { return lit.current; },
     async bakeLight(onProgress, stop) {
       if (!wallsUp()) throw new Error('Wait until the walls are up.');
-      return bakeLight(gl, scene, rooms.filter((r) => r.outline.length > 2).map((r) => ({ id: r.id, outline: r.outline.map(([x, y]) => toScene(x, y, frame)) })), onProgress, stop);
+      return bakeLight(gl, scene, rooms.filter((r) => r.outline.length > 2 && !r.outdoor_kind && !r.floor_void).map((r) => ({
+        id: r.id, outline: r.outline.map(([x, y]) => toScene(x, y, frame)), floorY: baseOf(r.level_index), ceilingY: baseOf(r.level_index) + ceilingOf(r),
+      })), onProgress, stop);
     },
     async picture() {
       const src = gl.domElement;
@@ -742,7 +744,8 @@ const WalkController: React.FC<{
   start: [number, number]; facing: [number, number]; walls: PlanWall[]; openings: PlanOpening[]; frame: PlanFrame;
   controls: React.MutableRefObject<OrbitControlsImpl | null>; onExit(): void;
   startLevel: number; baseOf(levelIndex: number | undefined): number; stairs: WalkStair[];
-}> = ({ start, facing, walls, openings, frame, controls, onExit, startLevel, baseOf, stairs }) => {
+  voids: Array<{ level: number; outline: Array<[number, number]> }>;
+}> = ({ start, facing, walls, openings, frame, controls, onExit, startLevel, baseOf, stairs, voids }) => {
   const { camera, gl } = useThree();
   const keys = useRef(new Set<string>());
   const look = useRef({ yaw: 0, pitch: 0 });
@@ -853,7 +856,10 @@ const WalkController: React.FC<{
     if (nx !== x || nz !== z) {
       const from = toPlan(x, z, frame);
       const to = toPlan(nx, nz, frame);
-      const [px, py] = onStair(to[0], to[1]) ? to : walkStep(from, to, wallsOn.get(level.current) ?? [], openings);
+      const climbing = onStair(to[0], to[1]);
+      const stepped = climbing ? to : walkStep(from, to, wallsOn.get(level.current) ?? [], openings);
+      const overVoid = !climbing && voids.some((v) => v.level === level.current && pointInPolygon(stepped[0], stepped[1], v.outline));
+      const [px, py] = overVoid ? from : stepped;
       if (px === from[0] && py === from[1]) glide.current = null;
       [x, z] = toScene(px, py, frame);
     }
@@ -957,6 +963,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     const f = facades.find((x) => x.wall_id === wallId) ?? facades.find((x) => x.wall_id === null);
     return f ? resolveFinish(f, f.product_id ? products[f.product_id] : undefined) : null;
   }, [facades, products]);
+  const voidOutlines = useMemo(() => rooms.filter((r) => r.floor_void || r.outdoor_kind === 'pool').map((r) => ({ level: r.level_index ?? 0, outline: r.outline })), [rooms]);
   const poolOutlines = useMemo(() => rooms.filter((r) => r.outdoor_kind === 'pool' && (r.level_index ?? 0) === lowestLevel).map((r) => r.outline), [rooms, lowestLevel]);
   const [library, setLibrary] = useState<SceneModel[]>([]);
   const wantsPlants = objects.some((o) => o.kind === 'tree' || o.kind === 'shrub' || o.kind === 'planter');
@@ -1066,6 +1073,11 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     return Math.max(heightOf(w.level_index), ...beside);
   }, [wallSides, rooms, heightOf]);
   const roomCeilingM = (r: PlanRoom) => (r.height_mm ?? heightOf(r.level_index)) / 1000;
+  const indoorAt = useCallback((x: number, y: number, z: number) => {
+    const [px, py] = toPlan(x, z, frame);
+    return rooms.some((r) => !r.outdoor_kind && r.outline.length > 2 && y >= baseOf(r.level_index) && y < baseOf(r.level_index) + (r.height_mm ?? heightOf(r.level_index)) / 1000
+      && pointInPolygon(px, py, r.outline));
+  }, [rooms, frame, baseOf, heightOf]);
 
   const idHexById = useMemo(() => {
     const out: Record<string, string> = {};
@@ -1166,7 +1178,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       {!wireframe && ceilingLights.map((r) => (
         <pointLight key={`ceiling-${r.id}`} position={[r.centre[0], (r.base ?? 0) + r.height - 0.25, r.centre[1]]} color={FITTING_GLOW} intensity={6} distance={7} decay={2} />
       ))}
-      {photo && !wireframe && <PhotoMode ceilingHeight={defaultWallHeightMm / 1000} onProgress={(n, settled, preparing) => onPhotoProgress?.(n, settled, preparing)} />}
+      {photo && !wireframe && <PhotoMode indoorAt={indoorAt} onProgress={(n, settled, preparing) => onPhotoProgress?.(n, settled, preparing)} />}
       <AssetContext.Provider value={track}>
       <group ref={drawn}>
       <group userData={{ contactShadow: true }}>
@@ -1335,7 +1347,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         minDistance={0.5}
         maxDistance={span * 4}
       />
-      <Bridge ref={ref} controls={controls} span={span} initial={initial} idHexById={idHexById} rooms={rooms} frame={frame} lit={lit} wallsUp={lightReady} baseOf={baseOf} topBase={baseOf(topShown)} />
+      <Bridge ref={ref} controls={controls} span={span} initial={initial} idHexById={idHexById} rooms={rooms} frame={frame} lit={lit} wallsUp={lightReady} baseOf={baseOf} topBase={baseOf(topShown)} ceilingOf={roomCeilingM} />
       <EffectComposer multisampling={4} enabled={!wireframe && !photo}>
         <N8AO aoRadius={0.5} distanceFalloff={0.5} intensity={1.7} halfRes quality="medium" />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
@@ -1345,7 +1357,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         <WalkController
           start={walkPose.start} facing={walkPose.facing} walls={walls} openings={openings} frame={frame}
           controls={controls} onExit={() => onWalkEnd?.()}
-          startLevel={walkPose.level} baseOf={baseOf} stairs={stairs}
+          startLevel={walkPose.level} baseOf={baseOf} stairs={stairs} voids={voidOutlines}
         />
       )}
     </Canvas>

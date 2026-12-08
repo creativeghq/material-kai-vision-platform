@@ -202,7 +202,7 @@ function dilate(rgb: Float32Array, mask: Float32Array, side: number, rounds: num
 
 export interface Bake { blob: Blob; intensity: number; atlasSig: string; side: number; samples: number; roomGain: Record<string, number> }
 
-export interface BakeRoom { id: string; outline: Array<[number, number]> }
+export interface BakeRoom { id: string; outline: Array<[number, number]>; floorY?: number; ceilingY?: number }
 
 /** Lights the whole home with the path tracer and keeps what each surface receives, divided by its colour. */
 export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom[], onProgress: (done: number) => void, stop: () => boolean): Promise<Bake> {
@@ -270,7 +270,8 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
       const lum = 0.2126 * irr[i * 4] + 0.7152 * irr[i * 4 + 1] + 0.0722 * irr[i * 4 + 2];
       walls.push(lum);
       const x = position[i * 4] + normal[i * 4] * 0.15; const z = position[i * 4 + 2] + normal[i * 4 + 2] * 0.15;
-      const room = rooms.find((r) => pointInPolygon(x, z, r.outline));
+      const y = position[i * 4 + 1];
+      const room = rooms.find((r) => (r.floorY === undefined || (y >= r.floorY - 0.05 && y <= (r.ceilingY ?? Infinity) + 0.05)) && pointInPolygon(x, z, r.outline));
       if (room) perRoom.set(room.id, [...(perRoom.get(room.id) ?? []), lum]);
     }
     dilate(irr, position, side, atlas.pad * 2 + 2);

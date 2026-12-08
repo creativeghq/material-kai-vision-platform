@@ -258,6 +258,7 @@ interface GenerateInteriorRequest {
   item_name?: string;
   spec?: Record<string, unknown>;
   scene_objects?: string[];
+  scene_view?: 'interior' | 'exterior';
   colour_plan?: string[];
   user_id?: string;
   workspace_id?: string;
@@ -974,7 +975,7 @@ VIEW OVERRIDE — the camera position above is replaced. Photograph this specifi
       roles.push('The LAST image is the 3D layout to photograph.');
       const objects = (body.scene_objects ?? []).slice(0, 80)
         .map((line) => `- ${String(line).replace(/\s+/g, ' ').slice(0, 160)}`).join('\n') || '- (no listed objects)';
-      const renderText = renderPromptTemplate(await getGenerationPrompt(supabase, 'scene_studio_render'), {
+      const renderText = renderPromptTemplate(await getGenerationPrompt(supabase, body.scene_view === 'exterior' ? 'scene_studio_render_exterior' : 'scene_studio_render'), {
         objects,
         image_roles: roles.join('\n'),
         style: (body.style ?? 'as the room already suggests').slice(0, 200),

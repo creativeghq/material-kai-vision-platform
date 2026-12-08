@@ -1,5 +1,5 @@
 /** The client's scroll walkthrough (#539, #604 phase 8): the real plan, its rooms and units, ending on the render from its own camera. */
-import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Footprints } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -89,8 +89,10 @@ export function useWalkthrough(data: WalkthroughPayload) {
     );
     const hero = data.render && (!data.renders || current.some((r) => r.image_url === data.render!.image_url)) ? data.render : null;
     const heroInRoom = !!hero && shots.some((x) => x?.image_url === hero.image_url);
+    const heightM = levels.reduce((m, l) => Math.max(m, (l.elevation_mm + l.height_mm) / 1000), data.default_wall_height_mm / 1000);
+    const outside = (data.roofs?.length || data.rooms.some((r) => r.outdoor_kind) || (data.site_outline?.length ?? 0) >= 3) ? { heightM } : null;
     return {
-      levels, ordered, span, walk, shots, hero, heroInRoom,
+      levels, ordered, span, walk, shots, hero, heroInRoom, outside,
       finalPose: heroInRoom ? null : hero?.camera ?? null,
       names: ordered.map((r) => r.name),
       shotByRoom: Object.fromEntries(ordered.flatMap((r, i) => (shots[i] ? [[r.id, shots[i]!.image_url]] : []))) as Record<string, string>,
@@ -118,6 +120,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
 
   const plan = useWalkthrough(data);
   const { levels, ordered, walk, shots, hero, heroInRoom, names, shotByRoom, modelUrls, lightmap } = plan;
+  const [outsideView, setOutsideView] = useState(false);
   const explore = useExplore(ordered, shotByRoom, canvas);
   const exploring = explore.on;
 
@@ -146,6 +149,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
       const f = st.frame;
       const aspect = window.innerWidth / Math.max(1, window.innerHeight);
       script.current = { pose: { ...f.pose, fov: fitFov(f.pose.fov, aspect) }, walls: f.walls, objects: f.objects };
+      setOutsideView(f.exterior);
       if (dip.current) dip.current.style.opacity = String(st.dip);
       const fit = aspect < 1.5 ? 'contain' : 'cover';
       if (photo.current) { photo.current.style.opacity = String(st.hero); photo.current.style.objectFit = fit; }
@@ -203,6 +207,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
               roofs={data.roofs}
               facades={data.facades}
               siteOutline={data.site_outline}
+              exterior={!exploring && outsideView}
             />
           </Suspense>
           {exploring ? (

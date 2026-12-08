@@ -83,7 +83,7 @@ export const KitchenDrawingsDialog: React.FC<{
 
   const toDraw = (o: SceneObject): DrawRun => ({
     id: o.id, label: o.label, kind: o.kind, x_mm: o.x_mm, y_mm: o.y_mm, rotation_deg: o.rotation_deg,
-    width_mm: o.width_mm, depth_mm: o.depth_mm, height_mm: o.height_mm, elevation_mm: o.elevation_mm, kitchen_layout: o.kitchen_layout,
+    width_mm: o.width_mm, depth_mm: o.depth_mm, height_mm: o.height_mm, elevation_mm: o.elevation_mm, kitchen_layout: o.kitchen_layout, level_index: o.level_index ?? 0,
   });
   const live = useMemo(() => objects.filter((o) => !o.removed_at), [objects]);
   const runs = useMemo(() => live.filter((o) => KITCHEN_KINDS.has(o.kind)).map(toDraw), [live]);

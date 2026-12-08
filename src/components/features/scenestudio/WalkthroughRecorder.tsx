@@ -51,17 +51,19 @@ export const WalkthroughRecorder: React.FC<{
   const [scale, setScale] = useState(0.5);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [outsideView, setOutsideView] = useState(false);
   const plan = useWalkthrough(data);
   const { levels, walk, shots, modelUrls, hero: heroShot, heroInRoom, lightmap } = plan;
   const assets = Object.keys(modelUrls).length;
   const [pending, setPending] = useState<number | null>(assets ? null : 0);
   const ready = pending === 0;
-  const seconds = Math.min(60, Math.max(12, (walk.length + 3) * SECONDS_PER_STOP));
+  const seconds = Math.min(60, Math.max(12, (walk.length + (plan.outside ? 5 : 3)) * SECONDS_PER_STOP));
   const canEncode = useMemo(canEncodeVideo, []);
 
   useEffect(() => {
     const f = walkthroughStage(0, plan).frame;
     script.current = { pose: f.pose, walls: f.walls, objects: f.objects };
+    setOutsideView(f.exterior);
   }, [plan]);
 
   useEffect(() => () => { stopped.current = true; }, []);
@@ -88,10 +90,12 @@ export const WalkthroughRecorder: React.FC<{
       const shotPictures = await Promise.all(shots.map((x) => (x ? loadPicture(x.image_url) : null)));
       const total = seconds * FPS;
       let room: number | null = null;
+      let outsideNow: boolean | null = null;
       const video = await encodeVideo(canvas, FPS, total, async (i) => {
         if (stopped.current) return false;
         const st = walkthroughStage(i / (total - 1), plan);
         script.current = { pose: st.frame.pose, walls: st.frame.walls, objects: st.frame.objects };
+        if (st.frame.exterior !== outsideNow) { outsideNow = st.frame.exterior; setOutsideView(outsideNow); await painted(); }
         await painted();
         const limit = st.frame.room === room && scene.current?.lit() ? SETTLE_FRAME_MS : SETTLE_ROOM_MS;
         room = st.frame.room;
@@ -134,7 +138,7 @@ export const WalkthroughRecorder: React.FC<{
               objects={data.objects} products={data.products} defaultWallHeightMm={data.default_wall_height_mm} viewCamera={null}
               tool="view" wireframe={false} selectedId={null} onSelect={noop} onMoveObject={noop} onRemoveObject={noop} onPaint={noop}
               cabinetHardware={data.cabinet_hardware} modelUrls={modelUrls} lightmap={lightmap} script={script} onAssets={setPending}
-              levels={levels} roofs={data.roofs} facades={data.facades} siteOutline={data.site_outline}
+              levels={levels} roofs={data.roofs} facades={data.facades} siteOutline={data.site_outline} exterior={outsideView}
             />
           </Suspense>
         </div>

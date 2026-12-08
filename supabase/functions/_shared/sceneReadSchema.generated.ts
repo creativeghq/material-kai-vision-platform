@@ -80,14 +80,20 @@ export const SCENE_SCALE_BASES = ['printed_dimensions', 'typical_sizes', 'assume
 export type SceneScaleBasis = typeof SCENE_SCALE_BASES[number];
 
 export interface ScenePoint { x: number; y: number }
-export interface SceneReadRoom { name: string; room_type: string; outline: ScenePoint[]; floor_colour_hex: string; wall_colour_hex: string }
-export interface SceneReadWall { x1: number; y1: number; x2: number; y2: number; thickness_mm: number }
+export interface SceneReadRoom {
+  name: string; room_type: string; outline: ScenePoint[]; floor_colour_hex: string; wall_colour_hex: string;
+  level: number; outdoor_kind: OutdoorKind | ''; open_to_below: boolean;
+}
+export interface SceneReadWall { x1: number; y1: number; x2: number; y2: number; thickness_mm: number; level: number; wall_kind: WallKind; height_mm: number | null }
+export interface SceneReadLevel { level_index: number; name: string; height_mm: number }
+export interface SceneReadRoof { level: number; shape: RoofShape; pitch_deg: number }
 export interface SceneReadOpening { wall: number; kind: SceneOpeningKind; offset_mm: number; width_mm: number; sill_mm: number; head_mm: number }
 export interface SceneReadObject {
   label: string; kind: SceneObjectKind; room: number;
   x_mm: number; y_mm: number; rotation_deg: number;
   width_mm: number; depth_mm: number; height_mm: number; elevation_mm: number; colour_hex: string;
   units: Array<{ type: string; width_mm: number; printed: boolean }>;
+  level: number; stair_shape: StairShape | ''; stair_to_level: number;
 }
 export interface SceneReadCamera { x_mm: number; y_mm: number; height_mm: number; look_x_mm: number; look_y_mm: number; fov_deg: number }
 
@@ -102,6 +108,9 @@ export interface SceneRead {
   openings: SceneReadOpening[];
   objects: SceneReadObject[];
   camera: SceneReadCamera;
+  levels: SceneReadLevel[];
+  roofs: SceneReadRoof[];
+  site_outline: ScenePoint[];
 }
 
 const str = { type: 'string' } as const;
@@ -127,9 +136,10 @@ export const SCENE_READ_SCHEMA = closed({
       name: str, room_type: str,
       outline: { type: 'array', items: closed({ x: num, y: num }) },
       floor_colour_hex: str, wall_colour_hex: str,
+      level: int, outdoor_kind: { type: 'string', enum: ['', ...OUTDOOR_KINDS] }, open_to_below: bool,
     }),
   },
-  walls: { type: 'array', items: closed({ x1: num, y1: num, x2: num, y2: num, thickness_mm: int }) },
+  walls: { type: 'array', items: closed({ x1: num, y1: num, x2: num, y2: num, thickness_mm: int, level: int, wall_kind: { type: 'string', enum: [...WALL_KINDS] } }) },
   openings: {
     type: 'array',
     items: closed({
@@ -144,9 +154,13 @@ export const SCENE_READ_SCHEMA = closed({
       x_mm: num, y_mm: num, rotation_deg: num,
       width_mm: num, depth_mm: num, height_mm: num, elevation_mm: num, colour_hex: str,
       units: { type: 'array', items: closed({ type: str, width_mm: num, printed: { type: 'boolean' } }) },
+      level: int, stair_shape: { type: 'string', enum: ['', ...STAIR_SHAPES] }, stair_to_level: int,
     }),
   },
   camera: closed({ x_mm: num, y_mm: num, height_mm: num, look_x_mm: num, look_y_mm: num, fov_deg: num }),
+  levels: { type: 'array', items: closed({ level_index: int, name: str, height_mm: int }) },
+  roofs: { type: 'array', items: closed({ level: int, shape: { type: 'string', enum: [...ROOF_SHAPES] }, pitch_deg: num }) },
+  site_outline: { type: 'array', items: closed({ x: num, y: num }) },
 });
 
 const MAX_ROOMS = 30;
@@ -154,6 +168,8 @@ const MAX_WALLS = 240;
 const MAX_OPENINGS = 160;
 const MAX_OBJECTS = 160;
 const MAX_EXTENT_MM = 100_000;
+const MAX_LEVEL = 5;
+const level = (v: unknown, top: number) => Math.round(clamp(finite(v), -1, top));
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
@@ -168,7 +184,7 @@ const hex = (v: unknown): string => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$
 export function wallsFromRooms(rooms: SceneReadRoom[]): SceneReadWall[] {
   const seen = new Set<string>();
   const out: SceneReadWall[] = [];
-  for (const room of rooms) {
+  for (const room of rooms.filter((r) => !r.outdoor_kind)) {
     const pts = room.outline;
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
@@ -177,7 +193,7 @@ export function wallsFromRooms(rooms: SceneReadRoom[]): SceneReadWall[] {
       const key = [`${a.x},${a.y}`, `${b.x},${b.y}`].sort().join('|');
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, thickness_mm: 120 });
+      out.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, thickness_mm: 120, level: room.level, wall_kind: 'wall', height_mm: null });
     }
   }
   return out.slice(0, MAX_WALLS);
@@ -186,6 +202,15 @@ export function wallsFromRooms(rooms: SceneReadRoom[]): SceneReadWall[] {
 export function sanitizeSceneRead(raw: unknown): SceneRead {
   const o = isObj(raw) ? raw : {};
   const wallHeight = size(o.wall_height_mm, 2000, 6000, 2700);
+  const levels: SceneReadLevel[] = [];
+  for (const l of Array.isArray(o.levels) ? o.levels : []) {
+    if (!isObj(l)) continue;
+    const idx = Math.round(clamp(finite(l.level_index), -1, MAX_LEVEL));
+    if (levels.some((x) => x.level_index === idx)) continue;
+    levels.push({ level_index: idx, name: text(l.name, 60), height_mm: size(l.height_mm, 2000, 6000, wallHeight) });
+  }
+  levels.sort((a, b) => a.level_index - b.level_index);
+  const top = levels.length ? levels[levels.length - 1].level_index : 0;
 
   const rooms: SceneReadRoom[] = [];
   for (const r of Array.isArray(o.rooms) ? o.rooms : []) {
@@ -198,13 +223,24 @@ export function sanitizeSceneRead(raw: unknown): SceneRead {
       outline,
       floor_colour_hex: hex(r.floor_colour_hex),
       wall_colour_hex: hex(r.wall_colour_hex),
+      level: level(r.level, top),
+      outdoor_kind: oneOf(r.outdoor_kind, ['', ...OUTDOOR_KINDS] as const, ''),
+      open_to_below: false,
     });
+    const last = rooms[rooms.length - 1];
+    last.open_to_below = r.open_to_below === true && !last.outdoor_kind && last.level > 0;
+    if (last.outdoor_kind) last.level = 0;
   }
 
   let walls: SceneReadWall[] = [];
   for (const w of Array.isArray(o.walls) ? o.walls : []) {
     if (!isObj(w) || walls.length >= MAX_WALLS) continue;
-    const wall = { x1: mm(w.x1), y1: mm(w.y1), x2: mm(w.x2), y2: mm(w.y2), thickness_mm: size(w.thickness_mm, 50, 600, 120) };
+    const kind = oneOf(w.wall_kind, WALL_KINDS, 'wall');
+    const boundary = kind === 'wall' ? null : BOUNDARY_DEFAULTS[kind];
+    const wall: SceneReadWall = {
+      x1: mm(w.x1), y1: mm(w.y1), x2: mm(w.x2), y2: mm(w.y2), thickness_mm: size(w.thickness_mm, 40, 800, boundary?.thickness_mm ?? 120),
+      level: boundary ? 0 : level(w.level, top), wall_kind: kind, height_mm: boundary?.height_mm ?? null,
+    };
     if (Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) < 100) continue;
     walls.push(wall);
   }
@@ -231,9 +267,16 @@ export function sanitizeSceneRead(raw: unknown): SceneRead {
   for (const b of Array.isArray(o.objects) ? o.objects : []) {
     if (!isObj(b) || objects.length >= MAX_OBJECTS) continue;
     const room = Math.round(finite(b.room, -1));
+    const kind = oneOf(b.kind, SCENE_OBJECT_KINDS, 'other');
+    const onLevel = level(b.level, top);
+    const to = Math.round(finite(b.stair_to_level, -9));
+    const climbs = kind === 'stairs' && to !== onLevel && to >= -1 && to <= top && levels.length > 1;
     objects.push({
       label: text(b.label, 120) || 'Object',
-      kind: oneOf(b.kind, SCENE_OBJECT_KINDS, 'other'),
+      kind,
+      level: onLevel,
+      stair_shape: climbs ? oneOf(b.stair_shape, STAIR_SHAPES, 'straight') : '',
+      stair_to_level: climbs ? to : -9,
       room: room >= 0 && room < rooms.length ? room : -1,
       x_mm: mm(b.x_mm), y_mm: mm(b.y_mm),
       rotation_deg: ((Math.round(finite(b.rotation_deg)) % 360) + 360) % 360,
@@ -249,6 +292,7 @@ export function sanitizeSceneRead(raw: unknown): SceneRead {
   }
 
   const c = isObj(o.camera) ? o.camera : {};
+  const site = (Array.isArray(o.site_outline) ? o.site_outline : []).filter(isObj).map((p) => ({ x: mm(p.x), y: mm(p.y) })).slice(0, 64);
   return {
     read_ok: o.read_ok === true && rooms.length > 0,
     reason: text(o.reason, 400),
@@ -263,5 +307,10 @@ export function sanitizeSceneRead(raw: unknown): SceneRead {
       x_mm: mm(c.x_mm), y_mm: mm(c.y_mm), height_mm: size(c.height_mm, 300, 20000, 1500),
       look_x_mm: mm(c.look_x_mm), look_y_mm: mm(c.look_y_mm), fov_deg: size(c.fov_deg, 20, 110, 60),
     },
+    levels: levels.length > 1 || (levels[0] && levels[0].level_index !== 0) ? levels : [],
+    roofs: (Array.isArray(o.roofs) ? o.roofs : []).filter(isObj)
+      .map((f) => ({ level: level(f.level, top), shape: oneOf(f.shape, ROOF_SHAPES, 'gable'), pitch_deg: Math.round(clamp(finite(f.pitch_deg, 30), 0, 60)) }))
+      .filter((f, i, all) => all.findIndex((g) => g.level === f.level) === i),
+    site_outline: site.length >= 3 ? site : [],
   };
 }

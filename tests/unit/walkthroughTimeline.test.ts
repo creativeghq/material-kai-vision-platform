@@ -95,3 +95,22 @@ describe('fitFov', () => {
     expect(h(390 / 844, 60)).toBeLessThan(h(1.5, 60) * 0.5);
   });
 });
+
+describe('a house with an outside opens on an orbit', () => {
+  const outside = { heightM: 6 };
+  it('starts outside, roof on, circling above the eaves and never inside the plan', () => {
+    for (const p of [0, 0.1, 0.2, 0.3]) {
+      const f = walkthroughFrame(p, 10, rooms, render, outside);
+      expect(f.exterior).toBe(true);
+      expect(Math.hypot(f.pose.position[0], f.pose.position[2])).toBeGreaterThan(10);
+      expect(f.pose.position[1]).toBeGreaterThan(outside.heightM * 0.9);
+    }
+  });
+  it('dips to white before the first room and goes inside with the roof off', () => {
+    expect(walkthroughFrame(0.349, 10, rooms, render, outside).dip).toBeGreaterThan(0.9);
+    expect(walkthroughFrame(0.36, 10, rooms, render, outside).exterior).toBe(false);
+  });
+  it('a house with no outside keeps the plan opening', () => {
+    expect(walkthroughFrame(0, 6, rooms, render).exterior).toBe(false);
+  });
+});

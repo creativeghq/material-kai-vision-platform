@@ -3,7 +3,8 @@ import { pointInPolygon } from '@/lib/scene/sceneGeometry';
 export type V3 = [number, number, number];
 export interface Pose { position: V3; target: V3; fov: number }
 export interface WalkRoom { centre: [number, number]; far: [number, number]; focus?: [number, number] | null; corners?: Array<[number, number]>; shot?: Pose | null; base?: number }
-export interface WalkFrame { pose: Pose; walls: number; objects: number; dip: number; render: number; room: number; shot: number }
+export interface WalkFrame { pose: Pose; walls: number; objects: number; dip: number; render: number; room: number; shot: number; exterior: boolean }
+export interface Outside { heightM: number }
 
 const EYE = 1.6;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
@@ -76,16 +77,26 @@ export function fitFov(fov: number, aspect: number, designAspect = 1.5): number 
   return Math.min(110, (half * 360) / Math.PI);
 }
 
-export function walkthroughFrame(p: number, span: number, rooms: WalkRoom[], finalPose: Pose | null): WalkFrame {
+export function orbitPose(t: number, span: number, outside: Outside): Pose {
+  const angle = (-0.35 + t * 0.9) * Math.PI;
+  const r = span * 0.95 + 4;
+  const target: V3 = [0, Math.max(1.2, outside.heightM * 0.45), 0];
+  return { position: [Math.sin(angle) * r, Math.max(3, outside.heightM * 0.9) + span * 0.18, Math.cos(angle) * r], target, fov: 50 };
+}
+
+export function walkthroughFrame(p: number, span: number, rooms: WalkRoom[], finalPose: Pose | null, outside: Outside | null = null): WalkFrame {
   const top: Pose = { position: [0, span * 1.7, 0.001], target: [0, 0, 0], fov: 42 };
   const three: Pose = { position: [span * 0.85, span * 0.95, span * 0.95], target: [0, 0.3, 0], fov: 45 };
   const end = finalPose ?? three;
   const walls = mix(0.02, 1, span01(p, 0.05, 0.25));
   const objects = span01(p, 0.2, 0.35);
+  if (outside && p < 0.35) {
+    return { pose: orbitPose(ease(p / 0.33), span, outside), walls: 1, objects: 1, dip: rooms.length ? span01(p, 0.29, 0.35) : 0, render: 0, room: -1, shot: 0, exterior: p < 0.345 };
+  }
   if (p < 0.35 || !rooms.length) {
     const t = rooms.length ? span01(p, 0.12, 0.35) : span01(p, 0.12, 0.9);
     const pose = mixPose(top, rooms.length ? three : end, t);
-    return { pose, walls, objects, dip: 0, render: rooms.length ? 0 : span01(p, 0.9, 1), room: -1, shot: 0 };
+    return { pose, walls, objects, dip: 0, render: rooms.length ? 0 : span01(p, 0.9, 1), room: -1, shot: 0, exterior: false };
   }
   if (p < 0.85) {
     const per = 0.5 / rooms.length;
@@ -95,20 +106,20 @@ export function walkthroughFrame(p: number, span: number, rooms: WalkRoom[], fin
     const dip = local < 0.15 ? 1 - local / 0.15 : local > 0.9 ? (local - 0.9) / 0.1 : 0;
     const shot = rooms[i].shot ? span01(local, 0.5, 0.68) : 0;
     const pose = mixPose(a, b, rooms[i].shot ? ease(local / 0.5) : ease(local));
-    return { pose, walls: 1, objects: 1, dip: clamp01(dip), room: i, render: 0, shot };
+    return { pose, walls: 1, objects: 1, dip: clamp01(dip), room: i, render: 0, shot, exterior: false };
   }
   const t = (p - 0.85) / 0.15;
-  return { pose: end, walls: 1, objects: 1, dip: clamp01(1 - t / 0.25), room: rooms.length, render: finalPose ? span01(p, 0.9, 1) : 0, shot: 0 };
+  return { pose: end, walls: 1, objects: 1, dip: clamp01(1 - t / 0.25), room: rooms.length, render: finalPose ? span01(p, 0.9, 1) : 0, shot: 0, exterior: false };
 }
 
 export interface WalkthroughStage { frame: WalkFrame; caption: string; dip: number; hero: number; shotRoom: number; shotOpacity: number }
 
 export function walkthroughStage(
-  p: number, plan: { span: number; walk: WalkRoom[]; names: string[]; finalPose: Pose | null },
+  p: number, plan: { span: number; walk: WalkRoom[]; names: string[]; finalPose: Pose | null; outside?: Outside | null },
 ): WalkthroughStage {
-  const frame = walkthroughFrame(p, plan.span, plan.walk, plan.finalPose);
+  const frame = walkthroughFrame(p, plan.span, plan.walk, plan.finalPose, plan.outside ?? null);
   const inRoom = frame.room >= 0 && frame.room < plan.walk.length;
-  const caption = frame.room < 0 ? (p < 0.12 ? 'The plan' : 'Your rooms, to scale')
+  const caption = frame.room < 0 ? (frame.exterior ? 'Your house' : p < 0.12 ? 'The plan' : 'Your rooms, to scale')
     : frame.room < plan.names.length ? plan.names[frame.room] : plan.finalPose ? 'The finished design' : 'Your home';
   const showsShot = inRoom && !!plan.walk[frame.room].shot;
   return { frame, caption, dip: frame.dip, hero: frame.render, shotRoom: showsShot ? frame.room : -1, shotOpacity: showsShot ? frame.shot : 0 };

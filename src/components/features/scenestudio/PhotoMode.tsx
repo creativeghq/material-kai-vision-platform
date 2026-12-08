@@ -61,7 +61,7 @@ function sceneSignature(scene: Object3D): number {
   return hash;
 }
 
-export const PhotoMode: React.FC<{ ceilingHeight: number; onProgress(samples: number, settled: boolean, preparing: boolean): void }> = ({ ceilingHeight, onProgress }) => {
+export const PhotoMode: React.FC<{ indoorAt(x: number, y: number, z: number): boolean; onProgress(samples: number, settled: boolean, preparing: boolean): void }> = ({ indoorAt, onProgress }) => {
   const { gl, scene, camera } = useThree();
   const depthOnly = useMemo(() => new MeshBasicMaterial({ colorWrite: false }), []);
   const denoise = useMemo(() => {
@@ -186,7 +186,7 @@ export const PhotoMode: React.FC<{ ceilingHeight: number; onProgress(samples: nu
 
   useFrame(({ clock }) => {
     const tracing = !(tracer as unknown as { isCompiling: boolean }).isCompiling && tracer.samples >= 1;
-    gl.toneMappingExposure = !tracing ? 1 : camera.position.y < ceilingHeight ? photo.current.exposure ?? 2.3 : 0.85;
+    gl.toneMappingExposure = !tracing ? 1 : indoorAt(camera.position.x, camera.position.y, camera.position.z) ? photo.current.exposure ?? 2.3 : 0.85;
     const sig = sceneSignature(scene);
     const now = clock.elapsedTime;
     if (sig !== built.current) {

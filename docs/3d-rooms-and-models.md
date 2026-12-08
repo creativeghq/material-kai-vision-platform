@@ -32,7 +32,8 @@ Plan/Photo"), or "Open in 3D" on an image. Gate: module `scene-studio` (client `
 price_kitchen, handles, cut_list, layout, price_line, share_walkthrough, render, renders, drawing_set,
 assembly_sheets, walkthrough_video, photograph, bake_light, client_look, storeys, add_storey, add_stairs, and for the
 outside: outside (the report), set_roof, set_facade, set_plot, add_zone, add_fence, add_plant; open with mode
-`exterior` shows the house from outside. The editor's strip has Exterior / Open roof and the Roof & Garden dialog.
+`exterior` shows the house from outside, render with mode `exterior` renders it photo-real from outside. create takes
+`pages` (several pages of a project drawing or a PDF link) or `image_urls` (several plan images) and reads a whole house. The editor's strip has Exterior / Open roof and the Roof & Garden dialog.
 
 ## 2. Data
 
@@ -74,6 +75,22 @@ storey go through `add_scene_level` / `delete_scene_level` (one transaction each
   listed in `build_storage_reference_set`): an object of kind tree / shrub / planter with no product draws the library
   mesh its label names (`pickModel`), else the kind's first choice, else a procedural stand-in. Pergola, parasol, sun
   lounger and garden light are procedural; garden lights glow at night.
+- **Reading a whole house.** `scene-studio-read` takes a multi-page PDF (≤ 20 MB; images several plans are combined into
+  one by the tool, PNG/JPEG only, ≤ 6 sheets). The strict schema carries `levels`, per-room `level` / `outdoor_kind` /
+  `open_to_below`, per-wall `level` / `wall_kind`, stairs' `stair_shape` / `stair_to_level`, `roofs` and `site_outline`;
+  `sanitizeSceneRead` puts every outside zone and boundary on level 0, lets only a stairs object climb, and stores no
+  storeys for a single-storey read. `scene_studio_apply_read` writes `floor_plan_levels` (elevations stacked with a
+  250 mm slab), upserts roofs per storey and keeps the existing plot when none was read. The prompt is the DB row
+  `extraction/scene_studio/plan` (section STOREYS AND SITE).
+- **Outside render.** `scene-render` with `scene_view: 'exterior'` loads `generation/scene_studio_render_exterior`;
+  the editor sends it whenever Exterior is on, with roof, facade, zone and boundary lines and the roof and facade
+  product pictures.
+- **Tour and video.** A house with a roof, a garden zone or a plot opens the client walkthrough and the recorded video
+  on an orbit from outside, roof on (`orbitPose`, `WalkFrame.exterior`), dipping to white into the first room; the
+  editor's Play tour starts on an Outside stop.
+- Walk mode never steps onto an Open to Below void or into a pool; Photo Mode's exposure and baked light's per-room
+  gain read the storey the camera or surface is on; kitchen elevations group runs per storey and draw only that
+  storey's windows.
 - Outside looks come from `scene_materials` rows with roles `surface:facade`, `surface:roof`, `surface:roof_flat` and
   `zone:<kind>` (CC0 Poly Haven at 2k). `pickMaterial` never offers a material whose roles are all outside to an indoor
   surface, however its words match.
@@ -189,9 +206,8 @@ material maps, configurator, AR, Place in a room) · a Gemini "clean shot" befor
 ## 7. Known limits
 
 - Photo Mode, baked light and recording run in the browser: the tab must stay in front; OIDN needs WebGPU.
-- Storeys: baked light, Photo Mode's ceiling probe, kitchen elevations and the ID pass still read the ground storey
-  only. Not built yet: reading storeys and a site plan from a drawing (#638 phase 4), the photoreal exterior render and
-  an exterior orbit in the tour and video (phase 5).
+- A read lines storeys up by their outer walls and stairs; a drawing whose pages are at different scales or rotated
+  may land offset and is corrected in the editor.
 - A pitched roof covers the bounding box of what it roofs: an L-shaped storey gets one roof over the whole L.
 - Garden zones are placed as a strip along one side of the house; they cannot yet be drawn or dragged freely.
 - An object hidden in every render cannot be made 3D — render a view that shows it.

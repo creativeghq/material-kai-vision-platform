@@ -51,7 +51,7 @@ import { DEFAULT_TILE_FLOOR } from '@/lib/installation/tileFloorTemplate';
 import { StairCard, StoreyStrip, StoreysDialog, type LevelView } from '@/components/features/scenestudio/SceneLevels';
 import { OutsideDialog, OutsideStrip } from '@/components/features/scenestudio/SceneOutside';
 import { facadeAreaM2, isBuildingWall, outdoorAreas, roofPlan } from '@/lib/scene/envelope';
-import { GARDEN_OBJECT_SIZES, type GARDEN_OBJECT_KINDS } from '@/lib/scene/sceneReadSchema';
+import { GARDEN_OBJECT_SIZES, OUTDOOR_KIND_LABELS, ROOF_SHAPE_LABELS, WALL_KIND_LABELS, type GARDEN_OBJECT_KINDS, type OutdoorKind, type WallKind } from '@/lib/scene/sceneReadSchema';
 import { sceneModels } from '@/services/sceneMaterialsService';
 import { levelAt, levelSummaries, nextLevelAbove } from '@/lib/scene/levels';
 import { STAIR_DEFAULT_GOING_MM, STAIR_DEFAULT_WIDTH_MM, stairLayout, stairRise } from '@/lib/scene/stairs';
@@ -270,6 +270,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [levelView, setLevelView] = useState<LevelView>('all');
   const [storeysOpen, setStoreysOpen] = useState(false);
   const [exterior, setExterior] = useState(false);
+  const exteriorRef = useRef(exterior);
+  exteriorRef.current = exterior;
   const [openRoof, setOpenRoof] = useState(false);
   const [outsideOpen, setOutsideOpen] = useState(false);
   const walking = walkRoomId !== undefined;
@@ -731,13 +733,24 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     canvasRef.current?.focusRoom(roomId, inside);
   };
 
+  const envelope = useMemo(() => {
+    if (!data) return null;
+    const outdoorM2 = outdoorAreas(data.rooms).reduce((s, a) => s + a.areaM2, 0);
+    const roofM2 = data.roofs.reduce((s, r) => s + (roofPlan(r, data.levels, data.rooms)?.slopeAreaM2 ?? 0), 0);
+    const facadeM2 = data.roofs.length || data.facades.length ? facadeAreaM2(data.walls, data.openings, data.rooms, data.levels) : 0;
+    return outdoorM2 || roofM2 || facadeM2 ? { outdoorM2, roofM2, facadeM2 } : null;
+  }, [data]);
   useEffect(() => {
     if (!touring || !data) { setTourStop(null); return; }
+    const hasOutside = data.roofs.length > 0 || data.rooms.some((r) => r.outdoor_kind) || (data.scene.site_outline?.length ?? 0) >= 3;
+    const outsideStop = hasOutside && !views.length
+      ? [{ title: 'Outside', caption: envelope ? `Garden ${envelope.outdoorM2.toFixed(0)} m² · Roof ${envelope.roofM2.toFixed(0)} m²` : null, go: () => { setFocusRoomId(null); setExterior(true); setOpenRoof(false); setLevelView('all'); canvasRef.current?.resetView(); } }]
+      : [];
     const stops = views.length
       ? views.map((v) => ({ title: v.name, caption: v.caption, go: () => { setFocusRoomId(null); canvasRef.current?.flyTo(v.camera); } }))
-      : data.rooms.filter((r) => r.outline.length > 2).map((r) => ({
-        title: r.name, caption: `${roomArea(r.outline).toFixed(1)} m²`, go: () => { setFocusRoomId(r.id); canvasRef.current?.focusRoom(r.id, eyeLevel); },
-      }));
+      : [...outsideStop, ...data.rooms.filter((r) => r.outline.length > 2 && !r.outdoor_kind && !r.floor_void).map((r) => ({
+        title: r.name, caption: `${roomArea(r.outline).toFixed(1)} m²`, go: () => { setExterior(false); setFocusRoomId(r.id); canvasRef.current?.focusRoom(r.id, eyeLevel); },
+      }))];
     let i = 0;
     const step = () => {
       if (i < stops.length) {
@@ -755,7 +768,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     step();
     const timer = window.setInterval(step, TOUR_STOP_MS);
     return () => window.clearInterval(timer);
-  }, [touring, data, eyeLevel, views]);
+  }, [touring, data, eyeLevel, views, envelope]);
 
   const setCallout = async (obj: SceneObject, on: boolean, note: string | null) => {
     const before = { callout: obj.callout ?? false, callout_note: obj.callout_note ?? null };
@@ -844,7 +857,25 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     }
     return lines;
   };
-  const sceneLines = () => [...objectLines(), ...surfaceLines()];
+  const finishWords = (productId: string | null, hex: string | null) =>
+    (productId && products[productId]?.name ? `the product "${products[productId].name}"` : hex ? `colour ${hex}` : null);
+  const exteriorLines = () => {
+    if (!data) return [];
+    const lines: string[] = [];
+    for (const r of data.roofs) {
+      const what = finishWords(r.product_id, r.colour_hex);
+      lines.push(`Roof over ${data.levels.find((l) => l.level_index === r.level_index)?.name ?? 'the house'}: ${ROOF_SHAPE_LABELS[r.shape].toLowerCase()}${r.shape === 'flat' ? '' : `, ${r.pitch_deg}° pitch`}${what ? `, covered in ${what}` : ''}`);
+    }
+    const whole = data.facades.find((f) => !f.wall_id);
+    const wholeWhat = whole ? finishWords(whole.product_id, whole.colour_hex) : null;
+    if (wholeWhat) lines.push(`Outside walls: ${wholeWhat}`);
+    for (const z of outdoorAreas(data.rooms)) lines.push(`${OUTDOOR_KIND_LABELS[z.kind as OutdoorKind] ?? z.kind}: about ${z.areaM2.toFixed(0)} m²`);
+    const runs = new Map<string, number>();
+    for (const w of data.walls) if (w.wall_kind && w.wall_kind !== 'wall') runs.set(w.wall_kind, (runs.get(w.wall_kind) ?? 0) + Math.hypot(w.x2_mm - w.x1_mm, w.y2_mm - w.y1_mm) / 1000);
+    for (const [k, m] of runs) lines.push(`${WALL_KIND_LABELS[k as WallKind]} round the plot: ${m.toFixed(0)} m`);
+    return lines;
+  };
+  const sceneLines = () => [...objectLines(), ...surfaceLines(), ...(exteriorRef.current ? exteriorLines() : [])];
 
   const materialImages = () => {
     const urls: string[] = [];
@@ -854,6 +885,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       const f = resolveFinish(s, s.product_id ? products[s.product_id] : undefined);
       if (s.product_id && f?.imageUrl) urls.push(f.imageUrl);
     }
+    if (exteriorRef.current && data) for (const pid of [...data.roofs.map((r) => r.product_id), ...data.facades.map((f) => f.product_id)]) if (pid && products[pid]?.imageUrl) urls.unshift(products[pid].imageUrl!);
     return [...new Set(urls)].filter((u) => u.startsWith('https://')).slice(0, 6);
   };
 
@@ -883,12 +915,13 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         material_images: materialImages(),
         scene_objects: sceneLines(),
         colour_plan: colourPlanLines(plan),
+        scene_view: exteriorRef.current ? 'exterior' : 'interior',
         model_tier: 'fast',
         workspace_id: data.scene.workspace_id,
       });
       const saved = await sceneStudioService.saveRender({
         floor_plan_id: id, parent_render_id: null, kind: 'full', edited_object_id: null,
-        camera: { ...cap.camera, ...(opts.fromPhoto ? { from_photo: true } : {}) } as unknown as Record<string, unknown>, capture_path: capturePath, id_pass_path: idPath, id_map: cap.idMap,
+        camera: { ...cap.camera, ...(opts.fromPhoto ? { from_photo: true } : {}), ...(exteriorRef.current ? { exterior: true } : {}) } as unknown as Record<string, unknown>, capture_path: capturePath, id_pass_path: idPath, id_map: cap.idMap,
         style_reference_url: choice?.kind === 'reference' ? choice.url : null, style_label: choice?.label ?? null, colour_plan: plan.length ? plan : null,
         instruction: null, image_url: result.image_url, layout_snapshot: layoutOf(objects, finishes),
       });
@@ -912,7 +945,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     if (!data || !canvasRef.current || rendering) return 0;
     const runs: DrawRun[] = objects.filter((o) => !o.removed_at && KITCHEN_KINDS.has(o.kind)).map((o) => ({
       id: o.id, label: o.label, kind: o.kind, x_mm: o.x_mm, y_mm: o.y_mm, rotation_deg: o.rotation_deg,
-      width_mm: o.width_mm, depth_mm: o.depth_mm, height_mm: o.height_mm, elevation_mm: o.elevation_mm, kitchen_layout: o.kitchen_layout,
+      width_mm: o.width_mm, depth_mm: o.depth_mm, height_mm: o.height_mm, elevation_mm: o.elevation_mm, kitchen_layout: o.kitchen_layout, level_index: o.level_index ?? 0,
     }));
     const walls = kitchenElevations(runs, data.walls, data.openings);
     if (!walls.length) { toast({ title: 'No kitchen to render', description: 'Rendered elevations are made from the kitchen runs in the room.' }); return 0; }
@@ -926,8 +959,9 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       for (const [i, e] of walls.entries()) {
         const letter = String.fromCharCode(65 + i);
         setElevationProgress(`Wall ${letter}, ${i + 1} of ${walls.length}`);
-        const shot = elevationShot(e, canvasRef.current.aspect());
-        if (!shot) continue;
+        const flat = elevationShot(e, canvasRef.current.aspect());
+        if (!flat) continue;
+        const shot = { ...flat, eye_mm: flat.eye_mm + levelAt(data.levels, e.level_index ?? 0).elevation_mm };
         const cap = await canvasRef.current.captureOrtho(shot);
         const [capturePath, idPath] = await Promise.all([
           sceneStudioService.uploadCapture(data.scene, cap.colour, 'view'),
@@ -1011,6 +1045,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     if (!data || !canvasRef.current || baking !== null) return;
     bakeStop.current = false;
     setShowRender(false); setSelectedId(null); setTool('view'); setWireframe(false); setPhoto(false);
+    setLevelView('all'); setExterior(false);
     setBaking(0);
     try {
       await new Promise((r) => setTimeout(r, 600));
@@ -1114,7 +1149,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     if (intent.night) setNight(true);
     const roomLevel = intent.room_id ? data.rooms.find((r) => r.id === intent.room_id)?.level_index : undefined;
     if (intent.level !== undefined) setLevelView(intent.level);
-    if (intent.exterior) { setExterior(true); setOpenRoof(false); }
+    if (intent.exterior) { setExterior(true); exteriorRef.current = true; setOpenRoof(false); }
     else if (roomLevel !== undefined && levelView !== 'all' && roomLevel > levelView) setLevelView(roomLevel);
     const fresh = Date.now() - intent.nonce < INTENT_FRESH_MS;
     if (intent.mode === 'drawings') {
@@ -1144,7 +1179,11 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         setTimeout(() => void render(choice, { fromPhoto: true }), 2200);
         return;
       }
-      if (roomId) {
+      if (intent.exterior) {
+        setWalkRoomId(undefined);
+        setFocusRoomId(null);
+        canvasRef.current?.resetView();
+      } else if (roomId) {
         setWalkRoomId(undefined);
         setFocusRoomId(roomId);
         setEyeLevel(true);
@@ -1282,13 +1321,6 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const removed = objects.filter((o) => o.removed_at);
   const storeys = useMemo(() => (data ? levelSummaries(data.levels, data.rooms) : []), [data]);
   const totalArea = useMemo(() => storeys.reduce((sum, x) => sum + x.areaM2, 0), [storeys]);
-  const envelope = useMemo(() => {
-    if (!data) return null;
-    const outdoorM2 = outdoorAreas(data.rooms).reduce((s, a) => s + a.areaM2, 0);
-    const roofM2 = data.roofs.reduce((s, r) => s + (roofPlan(r, data.levels, data.rooms)?.slopeAreaM2 ?? 0), 0);
-    const facadeM2 = data.roofs.length || data.facades.length ? facadeAreaM2(data.walls, data.openings, data.rooms, data.levels) : 0;
-    return outdoorM2 || roofM2 || facadeM2 ? { outdoorM2, roofM2, facadeM2 } : null;
-  }, [data]);
   const sceneLabels = useMemo(() => [
     ...(data?.rooms ?? []).map((r) => ({ key: `room-${r.id}`, roomId: r.id, title: r.name, detail: `${roomArea(r.outline).toFixed(1)} m²` })),
     ...objects.filter((o) => o.callout && !o.removed_at).map((o) => ({ key: `object-${o.id}`, objectId: o.id, title: o.label, detail: o.callout_note ?? undefined })),

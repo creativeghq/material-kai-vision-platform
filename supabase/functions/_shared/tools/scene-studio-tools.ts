@@ -9,7 +9,7 @@ const { z } = await import('npm:zod@3.25.76');
 import { moduleGate } from './module-gate.ts';
 import { callerDbClient } from '../caller-client.ts';
 import { serviceClient } from '../supabase-client.ts';
-import { fetchImageGuarded } from '../fetch-image.ts';
+import { fetchBinaryGuarded, fetchImageGuarded } from '../fetch-image.ts';
 import { emitFlowEvent } from '../flow-events.ts';
 import {
   BOUNDARY_DEFAULTS, GARDEN_OBJECT_KINDS, GARDEN_OBJECT_LABELS, GARDEN_OBJECT_SIZES, OUTDOOR_KINDS, OUTDOOR_KIND_LABELS, ROOF_SHAPES, ROOF_SHAPE_LABELS,
@@ -56,7 +56,8 @@ async function houseOf(sb: any, sceneId: string) {
 
 const extOf = (mime: string) => (mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg');
 
-const MAX_PAGE_BYTES = 4_500_000;
+const MAX_PAGE_BYTES = 20_000_000;
+const MAX_SHEETS = 6;
 
 type KitchenRun = { id: string; label: string; kind: string; x_mm: number; y_mm: number; rotation_deg: number; width_mm: number; depth_mm: number; height_mm: number; elevation_mm: number; kitchen_layout: KitchenLayout | null };
 
@@ -85,7 +86,7 @@ function servicesReport(runs: KitchenRun[]) {
 }
 
 async function drawingPage(
-  sb: ReturnType<typeof callerDbClient>, workspaceId: string, drawing: string, project: string | undefined, page: number,
+  sb: ReturnType<typeof callerDbClient>, workspaceId: string, drawing: string, project: string | undefined, pages: number[],
 ): Promise<{ bytes: Uint8Array; project_id: string; label: string } | { error: string; drawings?: string[] }> {
   let q = sb.from('project_document_revisions')
     .select('id, rev_label, storage_bucket, storage_object_path, is_current, project_documents!inner(id, title, drawing_number, project_id, projects!inner(id, name, workspace_id))')
@@ -113,16 +114,35 @@ async function drawingPage(
   }
   const { data: file, error: dlErr } = await sb.storage.from('pdf-documents').download(rev.storage_object_path);
   if (dlErr || !file) return { error: `The drawing could not be read: ${dlErr?.message ?? 'no file'}` };
+  const cut = await pdfPages(new Uint8Array(await file.arrayBuffer()), pages);
+  if ('error' in cut) return cut;
+  return { bytes: cut.bytes, project_id: doc.project_id, label: `${label(rev)}${cut.count > 1 ? ` p.${pages.join(',')}` : ''}` };
+}
+
+async function pdfPages(source: Uint8Array, pages: number[] | null): Promise<{ bytes: Uint8Array; count: number } | { error: string }> {
   const { PDFDocument } = await import('https://esm.sh/pdf-lib@1.17.1');
-  const src = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()), { ignoreEncryption: true });
+  const src = await PDFDocument.load(source, { ignoreEncryption: true });
   const count = src.getPageCount();
-  if (page < 1 || page > count) return { error: `The drawing has ${count} ${count === 1 ? 'page' : 'pages'}; pass page 1 to ${count}.` };
-  const one = await PDFDocument.create();
-  const [copied] = await one.copyPages(src, [page - 1]);
-  one.addPage(copied);
-  const bytes = await one.save();
-  if (bytes.byteLength > MAX_PAGE_BYTES) return { error: 'That page is too large to read; export the plan page as an image and attach it instead.' };
-  return { bytes, project_id: doc.project_id, label: `${label(rev)}${count > 1 ? ` p.${page}` : ''}` };
+  const wanted = pages ?? Array.from({ length: Math.min(count, MAX_SHEETS) }, (_, i) => i + 1);
+  if (!pages && count > MAX_SHEETS) return { error: `The PDF has ${count} pages; pass pages with the plan pages (at most ${MAX_SHEETS}).` };
+  if (wanted.some((p) => p < 1 || p > count)) return { error: `The drawing has ${count} ${count === 1 ? 'page' : 'pages'}; pass pages from 1 to ${count}.` };
+  const out = await PDFDocument.create();
+  for (const copied of await out.copyPages(src, wanted.map((p) => p - 1))) out.addPage(copied);
+  const bytes = await out.save();
+  if (bytes.byteLength > MAX_PAGE_BYTES) return { error: 'Those pages are too large to read together; read fewer pages, or export each plan as an image and attach them.' };
+  return { bytes, count };
+}
+
+async function sheetsToPdf(images: Array<{ bytes: Uint8Array; mimeType: string }>): Promise<Uint8Array | { error: string }> {
+  const { PDFDocument } = await import('https://esm.sh/pdf-lib@1.17.1');
+  const doc = await PDFDocument.create();
+  for (const img of images) {
+    if (img.mimeType !== 'image/png' && img.mimeType !== 'image/jpeg') return { error: 'Several plans are read together only as PNG or JPEG images.' };
+    const embedded = img.mimeType === 'image/png' ? await doc.embedPng(img.bytes) : await doc.embedJpg(img.bytes);
+    doc.addPage([embedded.width, embedded.height]).drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
+  }
+  const bytes = await doc.save();
+  return bytes.byteLength > MAX_PAGE_BYTES ? { error: 'Those images are too large to read together; send fewer or smaller ones.' } : bytes;
 }
 
 const isGeneratedImage = (url: string) => /\/generation-images\/(gemini\/|u\/[^/]+\/sessions\/[^/]+\/gen\/)/.test(url);
@@ -134,7 +154,7 @@ export const createManageScenesTool = (
   onChunk?: (chunk: any) => void,
   uploads: string[] = [],
 ) => tool(
-  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant }) => {
+  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, pages, image_urls, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -828,7 +848,7 @@ export const createManageScenesTool = (
         roomId = hit.id;
       }
       const intent = action === 'render'
-        ? { mode: 'render', object_id: null, room_id: roomId, ...(style ? { style } : {}), ...(style_reference_url ? { style_reference_url } : {}), nonce: Date.now() }
+        ? { mode: 'render', object_id: null, room_id: mode === 'exterior' ? null : roomId, ...(mode === 'exterior' ? { exterior: true, level: 'all' } : {}), ...(style ? { style } : {}), ...(style_reference_url ? { style_reference_url } : {}), nonce: Date.now() }
         : action === 'drawing_set'
           ? { mode: 'drawings', object_id: null, room_id: null, save: true, nonce: Date.now() }
           : { mode: action === 'photograph' ? 'photograph' : action === 'bake_light' ? 'bake_light' : 'record_walkthrough', object_id: null, room_id: null, nonce: Date.now() };
@@ -844,7 +864,7 @@ export const createManageScenesTool = (
           ...(failing ? { warning: `The set is saved with ${failing} failing ${failing === 1 ? 'check' : 'checks'} (drawing checks on sheet 1, electrical and plumbing checks on their own sheets). Name each failure to the person; the drawings are not ready to build from, and the electrician and plumber not ready to first-fix, until they pass.` } : {}),
         } : {}),
         message: action === 'render'
-          ? `The room is rendering on the canvas${style ? ` in ${style}` : ''}${roomId ? `, from eye height in ${room}` : ''}; it is charged like a render from the room and arrives in this conversation, where every image tool can take it. Do not call again.`
+          ? `${mode === 'exterior' ? 'The house is rendering from outside, roof, outside walls and garden included,' : 'The room is rendering'} on the canvas${style ? ` in ${style}` : ''}${roomId && mode !== 'exterior' ? `, from eye height in ${room}` : ''}; it is charged like a render from the room and arrives in this conversation, where every image tool can take it. Do not call again.`
           : action === 'drawing_set'
             ? 'The drawings (plan with wall lengths and areas; for a kitchen also the elevations, a sheet labelled Electrical and a sheet labelled Plumbing per wall that has points, and the cut list) are being saved to the project as one PDF; the link arrives in this conversation. Lay out each kitchen run first if it is not confirmed.'
             : action === 'bake_light'
@@ -898,12 +918,24 @@ export const createManageScenesTool = (
     let projectId: string | null = null;
     let sourceLabel = name ?? '';
     if (drawing) {
-      const picked = await drawingPage(sb, workspaceId, drawing, project, page ?? 1);
+      const picked = await drawingPage(sb, workspaceId, drawing, project, pages?.length ? pages : [page ?? 1]);
       if ('error' in picked) return JSON.stringify({ success: false, ...picked });
       image = { bytes: picked.bytes, mimeType: 'application/pdf' };
       sourceKind = 'plan_image';
       projectId = picked.project_id;
       sourceLabel ||= picked.label;
+    } else if (image_urls && image_urls.length > 1) {
+      const sheets: Array<{ bytes: Uint8Array; mimeType: string }> = [];
+      for (const url of image_urls) {
+        if (isGeneratedImage(url) && !uploads.includes(url)) return JSON.stringify({ success: false, error: `${url} is a generated image, so its numbers are invented. Read only the user's own plans.` });
+        try { sheets.push(await fetchImageGuarded(url)); } catch (e) {
+          return JSON.stringify({ success: false, error: `${url} could not be fetched: ${e instanceof Error ? e.message : String(e)}` });
+        }
+      }
+      const pdf = await sheetsToPdf(sheets);
+      if ('error' in pdf) return JSON.stringify({ success: false, error: pdf.error });
+      image = { bytes: pdf, mimeType: 'application/pdf' };
+      sourceKind = 'plan_image';
     } else {
       const ownUpload = uploads[uploads.length - 1];
       const source = image_url ?? ownUpload;
@@ -912,7 +944,16 @@ export const createManageScenesTool = (
         return JSON.stringify({ success: false, error: `That is a generated image, so its numbers are invented. Read the user's own sketch instead: create again without image_url, or with image_url ${ownUpload}.` });
       }
       try {
-        image = await fetchImageGuarded(source);
+        if (/\.pdf(\?|$)/i.test(source)) {
+          const raw = await fetchBinaryGuarded(source, { maxBytes: 40_000_000 });
+          if (raw.bytes[0] !== 0x25 || raw.bytes[1] !== 0x50) throw new Error('that link is not a PDF');
+          const cut = await pdfPages(raw.bytes, pages?.length ? pages : page ? [page] : null);
+          if ('error' in cut) return JSON.stringify({ success: false, error: cut.error });
+          image = { bytes: cut.bytes, mimeType: 'application/pdf' };
+          sourceKind = 'plan_image';
+        } else {
+          image = await fetchImageGuarded(source);
+        }
       } catch (e) {
         return JSON.stringify({ success: false, error: `The image could not be fetched: ${e instanceof Error ? e.message : String(e)}` });
       }
@@ -954,7 +995,8 @@ export const createManageScenesTool = (
       + 'create: reads image_url (an image the user attached, or a render from this conversation; omit it to read the image the user attached) as kind '
       + 'plan_image (a floor plan, or a kitchen sketch or elevation with printed sizes, hand-drawn or CAD), photo (a photo of a room) or render (a generated image); it is '
       + 'charged once and takes about a minute. create with drawing (a project drawing by number, title or revision id, + page, + project when names repeat) reads one page of that '
-      + 'project PDF as a plan and puts the room on the project. status: one scene by scene_id, with each kitchen run and the units read for it. list: the workspace\'s scenes. '
+      + 'project PDF as a plan and puts the room on the project; pages (several pages) or image_urls (several plan images) read a whole house at once: '
+      + 'every storey, the stairs between them, voids, and from a site plan the plot, garden zones, fences and trees. status: one scene by scene_id, with each kitchen run and the units read for it. list: the workspace\'s scenes. '
       + 'render: renders the room photo-real on the canvas in style (a style name or free words) or after style_reference_url, from the saved view or from eye height in room; '
       + 'the render arrives in the conversation and every image tool can take it. renders: the room\'s stored renders with their URLs. '
       + 'before_after: for a 3D room read from a site photo (create kind photo), the before is that photo and the after a render from the camera read off it; renders first when there is none (charged like a render) and then draws the before and after free; rerender renders again after the room changed; video_model makes an AI clip instead (you then call generate_video with the next_step it returns). '
@@ -997,7 +1039,7 @@ export const createManageScenesTool = (
       name: z.string().max(200).optional().describe('create: a name for the scene. Any other action: the scene by its name when scene_id is not known (e.g. "Demo Apartment").'),
       scene_id: z.string().uuid().optional().describe('status/open/finish: the scene.'),
       object: z.string().max(120).optional().describe('open/finish/callout: the object, by its name in the room (e.g. sofa).'),
-      mode: z.enum(['view', 'walk', 'tour', 'make_3d', 'drawings', 'exterior']).optional().describe('open: what to do in the room; exterior shows the house from outside with its roof on; tour flies the camera through every space in turn; drawings opens the kitchen drawing set (plan, elevations, cut list) to print.'),
+      mode: z.enum(['view', 'walk', 'tour', 'make_3d', 'drawings', 'exterior']).optional().describe('open: what to do in the room; exterior shows the house from outside with its roof on (render with mode exterior renders the house and garden photo-real from outside); tour flies the camera through every space in turn; drawings opens the kitchen drawing set (plan, elevations, cut list) to print.'),
       room: z.string().max(120).optional().describe('open/finish/render: the space, by name (e.g. living room).'),
       area: z.enum(['floor', 'walls', 'ceiling']).optional().describe('finish: which surface of the space.'),
       part: z.enum(SCENE_OBJECT_SLOTS).optional().describe('finish with object: which part (upholstery, legs, fronts, worktop, handles…); default the main one.'),
@@ -1035,6 +1077,8 @@ export const createManageScenesTool = (
       style_reference_url: z.string().url().optional().describe('render: an image whose look the render follows, instead of a style name.'),
       drawing: z.string().max(200).optional().describe('create: a project drawing (number, title or revision id) to read instead of image_url.'),
       page: z.number().int().min(1).max(500).optional().describe('create with drawing: which page holds the plan (default 1).'),
+      pages: z.array(z.number().int().min(1).max(500)).min(1).max(MAX_SHEETS).optional().describe('create with drawing or a PDF image_url: several pages read into ONE house, one per storey (ground first) plus a site plan, e.g. [3,4,5].'),
+      image_urls: z.array(z.string().url()).min(2).max(MAX_SHEETS).optional().describe('create: several plan images read into ONE house, one per storey (ground first) plus a site plan.'),
       rerender: z.boolean().optional().describe('before_after: render from the photo again even when one exists (the room changed since).'),
       video_model: z.string().max(80).optional().describe('before_after: an AI video model key for a generated clip instead of the free drawn one; only when the person asks for it.'),
       blueprint: z.string().max(200).optional().describe('price_kitchen: the kitchen blueprint to price with, by name: New Kitchen From Boards prices from the boards, New Kitchen per running metre; default the first one listed.'),
