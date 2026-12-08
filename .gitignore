@@ -40,6 +40,7 @@ dist-meta
 .env*.local
 nul
 .mcp.json
+.mcp.json.bak
 
 # AADE myDATA official spec (PDFs/XSDs) — local only, not deployed
 src/modules/myaade/AadeSpec/

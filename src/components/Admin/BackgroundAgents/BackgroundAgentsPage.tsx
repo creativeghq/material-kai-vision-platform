@@ -25,6 +25,7 @@ import { AgentLogsViewer }     from './AgentLogsViewer';
 import { AgentRunHistoryDrawer } from './AgentRunHistoryDrawer';
 import { EditBackgroundAgentDialog } from './EditBackgroundAgentDialog';
 import { buildAgentRunFilters } from './backgroundAgentFilters';
+import { AgentRunBoard, type AgentAlert } from './AgentRunBoard';
 import {
   listAgents, listAllRuns, getRun, cancelRun,
   formatDuration, isStuck,
@@ -112,6 +113,25 @@ export function BackgroundAgentsPage() {
   /** `?run=<id>` — the destination of the "task finished" bell notification. */
   const [searchParams, setSearchParams] = useSearchParams();
   const deepLinkRunId = searchParams.get('run');
+  const view: 'list' | 'board' = searchParams.get('view') === 'board' ? 'board' : 'list';
+  const setView = useCallback((next: 'list' | 'board') => {
+    setSearchParams(sp => {
+      const copy = new URLSearchParams(sp);
+      if (next === 'board') copy.set('view', 'board'); else copy.delete('view');
+      return copy;
+    }, { replace: true });
+  }, [setSearchParams]);
+
+  const showStatus = (s: StatusFilter) => { setStatusFilter(s); setView('list'); };
+
+  const openRunInList = useCallback((runId: string) => {
+    setView('list');
+    setStatusFilter('all');
+    setExpanded(runId);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById(`agent-run-${runId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }));
+  }, [setView]);
   const deepLinkedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -142,6 +162,7 @@ export function BackgroundAgentsPage() {
       if (cancelled) return;
       // A status tab (or a saved filter) can exclude the very run we were sent to open.
       setStatusFilter('all');
+      setView('list');
       setExpanded(deepLinkRunId);
       // The row mounts on the next paint; scroll once it is there.
       requestAnimationFrame(() => {
@@ -150,7 +171,7 @@ export function BackgroundAgentsPage() {
       });
     })();
     return () => { cancelled = true; };
-  }, [deepLinkRunId, loading, runs, toast]);
+  }, [deepLinkRunId, loading, runs, toast, setView]);
 
   /** Collapsing the deep-linked run drops `?run=` so a refresh doesn't re-open it. */
   const toggleExpanded = useCallback((runId: string) => {
@@ -199,15 +220,6 @@ export function BackgroundAgentsPage() {
     if (statusFilter !== 'all') return scoped.filter(r => r.status === statusFilter);
     return scoped;
   }, [scoped, statusFilter]);
-
-  // Synthetic "problem" rows injected at top of the tasks list — agent-level health
-  // issues that aren't tied to a single run (disabled cron, never-fired schedule, etc.).
-  type AgentAlert = {
-    key:    string;
-    agent:  BackgroundAgent;
-    kind:   'disabled' | 'never-ran' | 'last-failed';
-    detail: string;
-  };
 
   /** All agent-level alerts, narrowed by the same filter values — used for tab counters. */
   const allAlerts: AgentAlert[] = useMemo(() => {
@@ -341,27 +353,39 @@ export function BackgroundAgentsPage() {
       </Card>
 
       <HubStatGrid>
-        <HubStatTile label="Total Runs" value={formatNumber(stats.total)} onClick={() => setStatusFilter('all')} />
-        <HubStatTile label="Running" value={formatNumber(stats.running)} onClick={() => setStatusFilter('processing')} />
-        <HubStatTile label="Failed" value={formatNumber(stats.failed)} category="Includes open alerts" onClick={() => setStatusFilter('failed')} />
-        <HubStatTile label="Stuck" value={formatNumber(stats.stuck)} onClick={() => setStatusFilter('stuck')} />
+        <HubStatTile label="Total Runs" value={formatNumber(stats.total)} onClick={() => showStatus('all')} />
+        <HubStatTile label="Running" value={formatNumber(stats.running)} onClick={() => showStatus('processing')} />
+        <HubStatTile label="Failed" value={formatNumber(stats.failed)} category="Includes open alerts" onClick={() => showStatus('failed')} />
+        <HubStatTile label="Stuck" value={formatNumber(stats.stuck)} onClick={() => showStatus('stuck')} />
       </HubStatGrid>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <HubSegmented
-          aria-label="Run status"
-          value={statusFilter}
-          onChange={setStatusFilter}
+          aria-label="Layout"
+          value={view}
+          onChange={setView}
           options={[
-            { value: 'all', label: `All (${stats.total})` },
-            { value: 'processing', label: `Running (${stats.running})` },
-            { value: 'completed', label: `Completed (${stats.completed})` },
-            { value: 'failed', label: `Failed (${stats.failed})` },
-            { value: 'cancelled', label: `Cancelled (${stats.cancelled})` },
-            { value: 'stuck', label: `Stuck (${stats.stuck})` },
-          ] as const satisfies readonly { value: StatusFilter; label: string }[]}
+            { value: 'list', label: 'List' },
+            { value: 'board', label: 'Board' },
+          ]}
         />
+
+        {view === 'list' && (
+          <HubSegmented
+            aria-label="Run status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: 'all', label: `All (${stats.total})` },
+              { value: 'processing', label: `Running (${stats.running})` },
+              { value: 'completed', label: `Completed (${stats.completed})` },
+              { value: 'failed', label: `Failed (${stats.failed})` },
+              { value: 'cancelled', label: `Cancelled (${stats.cancelled})` },
+              { value: 'stuck', label: `Stuck (${stats.stuck})` },
+            ] as const satisfies readonly { value: StatusFilter; label: string }[]}
+          />
+        )}
 
         <FilterBar
           groups={filterGroups}
@@ -378,6 +402,16 @@ export function BackgroundAgentsPage() {
         <div className="flex items-center justify-center py-16 text-muted-foreground gap-2">
           <Loader2 className="h-5 w-5 animate-spin" /> Loading tasks…
         </div>
+      ) : view === 'board' ? (
+        <AgentRunBoard
+          runs={scoped}
+          alerts={allAlerts}
+          agentMap={agentMap}
+          taskTitle={getTaskTitle}
+          onOpenRun={openRunInList}
+          onOpenAgent={setHistoryAgent}
+          onCancel={(id) => void handleCancel(id)}
+        />
       ) : filtered.length === 0 && agentAlerts.length === 0 ? (
         <div className="text-center py-16 border rounded-lg">
           <Bot className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
