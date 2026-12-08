@@ -11,7 +11,11 @@ import { callerDbClient } from '../caller-client.ts';
 import { serviceClient } from '../supabase-client.ts';
 import { fetchImageGuarded } from '../fetch-image.ts';
 import { emitFlowEvent } from '../flow-events.ts';
-import { SCENE_OBJECT_SLOTS, STAIR_SHAPES, STAIR_SHAPE_LABELS, slotsForKind } from '../sceneReadSchema.generated.ts';
+import {
+  BOUNDARY_DEFAULTS, GARDEN_OBJECT_KINDS, GARDEN_OBJECT_LABELS, GARDEN_OBJECT_SIZES, OUTDOOR_KINDS, OUTDOOR_KIND_LABELS, ROOF_SHAPES, ROOF_SHAPE_LABELS,
+  SCENE_OBJECT_SLOTS, STAIR_SHAPES, STAIR_SHAPE_LABELS, WALL_KIND_LABELS, slotsForKind,
+} from '../sceneReadSchema.generated.ts';
+import { HOUSE_SIDES, facadeAreaM2, houseBounds, isBuildingWall, outdoorAreas, plotAround, roofPlan, zoneBeside } from '../sceneEnvelope.generated.ts';
 import { levelAt, levelSummaries, nextLevelAbove, resolveLevels, riserCount, type PlanLevel } from '../sceneLevels.generated.ts';
 import {
   KITCHEN_KINDS, KITCHEN_MODULE_TYPES, MODULE_LABELS, assemblyPiecesOf, autoLayout, drawingChecks, kitchenCompositionFromRoom, kitchenServices, placeRun, servicesNotOnPlan, runContext, runModulesOf, SERVICE_TRADES, spansBehind, unitStated, zoneOfKind,
@@ -130,7 +134,7 @@ export const createManageScenesTool = (
   onChunk?: (chunk: any) => void,
   uploads: string[] = [],
 ) => tool(
-  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, rerender, video_model: mode_model }) => {
+  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -222,6 +226,145 @@ export const createManageScenesTool = (
       return JSON.stringify({ success: true, storeys: summary, stairs, interior_m2: Math.round(summary.reduce((s2, x) => s2 + x.interior_m2, 0) * 10) / 10 });
     }
 
+    const OUTSIDE_ACTIONS = ['outside', 'set_roof', 'set_facade', 'set_plot', 'add_zone', 'add_fence', 'add_plant'];
+    if (OUTSIDE_ACTIONS.includes(action)) {
+      if (!scene_id) return JSON.stringify({ success: false, error: `${action} needs scene_id (list the scenes first).` });
+      const house = await houseOf(sb, scene_id);
+      if ('error' in house) return JSON.stringify({ success: false, error: house.error });
+      const { scene, levels } = house;
+      const [roomQ, wallQ, openQ, roofQ, facadeQ, plotQ] = await Promise.all([
+        sb.from('floor_plan_rooms').select('id, name, outline, height_mm, level_index, floor_void, outdoor_kind').eq('floor_plan_id', scene_id),
+        sb.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index, wall_kind').eq('floor_plan_id', scene_id),
+        sb.from('floor_plan_openings').select('wall_id, kind, width_mm, sill_mm, head_mm').eq('floor_plan_id', scene_id),
+        sb.from('floor_plan_roofs').select('level_index, shape, pitch_deg, overhang_mm, ridge_axis, parapet_mm, outline, product_id, colour_hex').eq('floor_plan_id', scene_id),
+        sb.from('floor_plan_facades').select('wall_id, product_id, colour_hex').eq('floor_plan_id', scene_id),
+        sb.from('floor_plans').select('site_outline').eq('id', scene_id).maybeSingle(),
+      ]);
+      const failed = [roomQ, wallQ, openQ, roofQ, facadeQ, plotQ].find((r) => r.error);
+      if (failed) return JSON.stringify({ success: false, error: failed.error?.message ?? 'The outside could not be read.' });
+      const num = (v: unknown) => Number(v ?? 0);
+      const rooms = ((roomQ.data ?? []) as any[]).map((r) => ({ ...r, level_index: num(r.level_index), outline: ((r.outline ?? []) as number[][]).map((p) => [num(p[0]), num(p[1])] as [number, number]) }));
+      const walls = ((wallQ.data ?? []) as any[]).map((w) => ({ ...w, level_index: num(w.level_index), x1_mm: num(w.x1_mm), y1_mm: num(w.y1_mm), x2_mm: num(w.x2_mm), y2_mm: num(w.y2_mm), thickness_mm: num(w.thickness_mm), height_mm: w.height_mm == null ? null : num(w.height_mm) }));
+      const openings = ((openQ.data ?? []) as any[]).map((o) => ({ ...o, width_mm: num(o.width_mm), sill_mm: num(o.sill_mm), head_mm: num(o.head_mm) }));
+      const roofs = ((roofQ.data ?? []) as any[]).map((r) => ({ ...r, level_index: num(r.level_index), pitch_deg: num(r.pitch_deg), overhang_mm: num(r.overhang_mm), parapet_mm: num(r.parapet_mm) }));
+      const plot = (plotQ.data?.site_outline ?? null) as Array<[number, number]> | null;
+      if (!houseBounds(rooms, walls)) return JSON.stringify({ success: false, error: 'This 3D room has no building on the ground floor yet; the outside is laid around it.' });
+      const show = (extra: Record<string, unknown> = {}) => onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'view', object_id: null, room_id: null, level: 'all', exterior: true, nonce: Date.now(), ...extra } }, timestamp: Date.now() });
+      const findProduct = async (): Promise<{ id: string; name: string } | string | null> => {
+        if (!product) return null;
+        const q = sb.from('products').select('id, name').eq('workspace_id', workspaceId).limit(10);
+        const isId = /^[0-9a-f-]{36}$/i.test(product.trim());
+        const { data: found } = isId ? await q.eq('id', product.trim()) : await q.ilike('name', `%${product.trim().replace(/[%_,()]/g, ' ')}%`);
+        const list = (found ?? []) as Array<{ id: string; name: string }>;
+        const hit = list.find((p) => p.name.toLowerCase() === product.trim().toLowerCase()) ?? (list.length === 1 ? list[0] : null);
+        if (!hit) return list.length ? `More than one product matches "${product}"; name one exactly: ${list.map((p) => p.name).join(', ')}.` : `No product called "${product}" in this workspace's catalogue.`;
+        return hit;
+      };
+      const report = () => {
+        const roofList = roofs.flatMap((r) => {
+          const plan = roofPlan(r, levels, rooms);
+          return plan ? [{ over: levelAt(levels, r.level_index).name, shape: ROOF_SHAPE_LABELS[r.shape as keyof typeof ROOF_SHAPE_LABELS], pitch_deg: r.pitch_deg, plan_m2: Math.round(plan.planAreaM2 * 10) / 10, roofing_m2: Math.round(plan.slopeAreaM2 * 10) / 10, ridge_m: Math.round(plan.riseMm / 10) / 100 }] : [];
+        });
+        return {
+          roofs: roofList,
+          outside_walls_m2: Math.round(facadeAreaM2(walls, openings, rooms, levels) * 10) / 10,
+          garden: outdoorAreas(rooms).map((a) => ({ kind: OUTDOOR_KIND_LABELS[a.kind as keyof typeof OUTDOOR_KIND_LABELS] ?? a.kind, m2: Math.round(a.areaM2 * 10) / 10, zones: a.zones })),
+          boundaries: Object.entries(walls.filter((w) => !isBuildingWall(w)).reduce((acc: Record<string, number>, w) => {
+            acc[w.wall_kind] = (acc[w.wall_kind] ?? 0) + Math.hypot(w.x2_mm - w.x1_mm, w.y2_mm - w.y1_mm) / 1000; return acc;
+          }, {})).map(([k, m]) => ({ kind: WALL_KIND_LABELS[k as keyof typeof WALL_KIND_LABELS] ?? k, m: Math.round(m * 10) / 10 })),
+          gates: openings.filter((o) => o.kind === 'gate').length,
+          plot_drawn: !!plot,
+        };
+      };
+      if (action === 'outside') return JSON.stringify({ success: true, ...report() });
+      if (action === 'set_roof') {
+        const target = storey?.trim()
+          ? levels.find((l) => l.name.toLowerCase().includes(storey.trim().toLowerCase()))
+          : [...levels].reverse().find((l) => roofPlan({ level_index: l.level_index, shape: 'flat', pitch_deg: 0, overhang_mm: 0, ridge_axis: null, parapet_mm: 0, outline: null }, levels, rooms));
+        if (!target) return JSON.stringify({ success: false, error: storey ? `No storey called "${storey}".` : 'No storey has open sky above it to roof.', storeys: levels.map((l) => l.name) });
+        const found = await findProduct();
+        if (typeof found === 'string') return JSON.stringify({ success: false, error: found });
+        const prev = roofs.find((r) => r.level_index === target.level_index);
+        const shape = roof_shape ?? prev?.shape ?? 'gable';
+        const row: Record<string, unknown> = {
+          floor_plan_id: scene_id, level_index: target.level_index, shape,
+          pitch_deg: Math.min(60, Math.max(0, pitch_deg ?? prev?.pitch_deg ?? (shape === 'flat' ? 0 : shape === 'shed' ? 15 : 30))),
+          overhang_mm: Math.round(Math.min(1.5, Math.max(0, overhang_m ?? (prev ? prev.overhang_mm / 1000 : 0.4))) * 1000),
+        };
+        if (found) { row.product_id = found.id; row.colour_hex = null; } else if (colour) row.colour_hex = colour.toLowerCase();
+        const { error } = await sb.from('floor_plan_roofs').upsert(row, { onConflict: 'floor_plan_id,level_index' });
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        const plan = roofPlan({ ...row, ridge_axis: prev?.ridge_axis ?? null, parapet_mm: prev?.parapet_mm ?? 0, outline: null } as any, levels, rooms);
+        show();
+        return JSON.stringify({ success: true, roof: { over: target.name, shape: ROOF_SHAPE_LABELS[shape as keyof typeof ROOF_SHAPE_LABELS], pitch_deg: row.pitch_deg, roofing_m2: plan ? Math.round(plan.slopeAreaM2 * 10) / 10 : null, finish: found?.name ?? colour ?? null }, message: `The roof over ${target.name} is on, shown from outside; Open roof lifts it off.` });
+      }
+      if (action === 'set_facade') {
+        const found = await findProduct();
+        if (typeof found === 'string') return JSON.stringify({ success: false, error: found });
+        if (!found && !colour) return JSON.stringify({ success: false, error: 'set_facade needs a catalogue product (cladding, brick, stone, render) or a colour for a painted render.' });
+        const { error } = await sb.from('floor_plan_facades').upsert({ floor_plan_id: scene_id, wall_id: null, product_id: found?.id ?? null, colour_hex: found ? null : colour!.toLowerCase() }, { onConflict: 'floor_plan_id,wall_id' });
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        show();
+        return JSON.stringify({ success: true, finish: found?.name ?? colour, outside_walls_m2: report().outside_walls_m2, message: `Every outside wall now shows ${found?.name ?? colour}, net of its doors and windows.` });
+      }
+      if (action === 'set_plot') {
+        const outline = plotAround(rooms, walls, Math.round((margin_m ?? 5) * 1000));
+        const { error } = await sb.from('floor_plans').update({ site_outline: outline }).eq('id', scene_id);
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        show();
+        return JSON.stringify({ success: true, margin_m: margin_m ?? 5, message: `The plot runs ${margin_m ?? 5} m clear of the house on every side. A fence or hedge can now run round it.` });
+      }
+      if (action === 'add_zone') {
+        const kindOf = zone_kind ?? 'terrace';
+        const outline = zoneBeside(rooms, walls, side ?? 'front', Math.round((depth_m ?? 3) * 1000));
+        if (!outline) return JSON.stringify({ success: false, error: 'The zone could not be placed beside the house.' });
+        const label = name?.trim().slice(0, 80) || OUTDOOR_KIND_LABELS[kindOf];
+        const { error } = await sb.from('floor_plan_rooms').insert({ floor_plan_id: scene_id, name: label, room_type: 'outdoor', outdoor_kind: kindOf, level_index: 0, outline: outline.map(([x, y]) => [Math.round(x), Math.round(y)]) });
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        show();
+        const [[ax, ay], , [bx, by]] = outline;
+        return JSON.stringify({ success: true, zone: { name: label, kind: OUTDOOR_KIND_LABELS[kindOf], side: side ?? 'front', m2: Math.round(Math.abs((bx - ax) * (by - ay)) / 1e5) / 10 }, message: `${label} is laid along the ${side ?? 'front'} of the house; its floor is finished like any space.` });
+      }
+      if (action === 'add_fence') {
+        if (!plot) return JSON.stringify({ success: false, error: 'Draw the plot first (set_plot); the fence runs round it.' });
+        const kindOf = fence_kind ?? 'fence';
+        const d = BOUNDARY_DEFAULTS[kindOf];
+        const rows = plot.map((a, i) => { const b = plot[(i + 1) % plot.length]; return { floor_plan_id: scene_id, x1_mm: Math.round(a[0]), y1_mm: Math.round(a[1]), x2_mm: Math.round(b[0]), y2_mm: Math.round(b[1]), thickness_mm: d.thickness_mm, height_mm: d.height_mm, wall_kind: kindOf, level_index: 0, source: 'manual' }; });
+        const { data: made, error } = await sb.from('floor_plan_walls').insert(rows).select('id, x1_mm, y1_mm, x2_mm, y2_mm');
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        const front = ((made ?? []) as any[]).sort((p, q) => Math.max(q.y1_mm, q.y2_mm) - Math.max(p.y1_mm, p.y2_mm))[0];
+        if (kindOf !== 'hedge' && front) {
+          const len = Math.hypot(front.x2_mm - front.x1_mm, front.y2_mm - front.y1_mm);
+          const { error: gateErr } = await sb.from('floor_plan_openings').insert({ floor_plan_id: scene_id, wall_id: front.id, kind: 'gate', offset_mm: Math.round((len - 1000) / 2), width_mm: 1000, sill_mm: 0, head_mm: d.height_mm });
+          if (gateErr) return JSON.stringify({ success: false, error: `The ${WALL_KIND_LABELS[kindOf].toLowerCase()} is up but the gate could not be added: ${gateErr.message}` });
+        }
+        show();
+        const total = rows.reduce((t, r) => t + Math.hypot(r.x2_mm - r.x1_mm, r.y2_mm - r.y1_mm), 0) / 1000;
+        return JSON.stringify({ success: true, boundary: { kind: WALL_KIND_LABELS[kindOf], length_m: Math.round(total * 10) / 10, height_m: d.height_mm / 1000, gate: kindOf !== 'hedge' }, message: `A ${WALL_KIND_LABELS[kindOf].toLowerCase()} runs ${total.toFixed(1)} m round the plot${kindOf !== 'hedge' ? ', with a gate at the front' : ''}.` });
+      }
+      if (action === 'add_plant') {
+        const { data: models } = await sb.from('scene_models').select('kind, label, words, width_mm, depth_mm, height_mm').eq('is_active', true);
+        const lib = (models ?? []) as Array<{ kind: string; label: string; words: string[]; width_mm: number; depth_mm: number; height_mm: number }>;
+        const needle = (plant ?? '').trim().toLowerCase();
+        const model = needle ? lib.find((m) => m.label.toLowerCase() === needle) ?? lib.find((m) => m.label.toLowerCase().includes(needle) || m.words.some((w) => needle.includes(w.toLowerCase()))) : null;
+        const kindOf = model?.kind ?? (GARDEN_OBJECT_KINDS as readonly string[]).find((k) => needle.includes(k.replace('_', ' '))) ?? null;
+        if (!kindOf) return JSON.stringify({ success: false, error: `"${plant ?? ''}" is not in the plant and garden library.`, library: [...lib.map((m) => m.label), ...GARDEN_OBJECT_KINDS.map((k) => GARDEN_OBJECT_LABELS[k])] });
+        const size = model ? { width_mm: model.width_mm, depth_mm: model.depth_mm, height_mm: model.height_mm } : GARDEN_OBJECT_SIZES[kindOf as keyof typeof GARDEN_OBJECT_SIZES];
+        const zone = rooms.find((r) => r.outdoor_kind && r.level_index === 0 && (room ? r.name.toLowerCase().includes(room.trim().toLowerCase()) : ['lawn', 'planting'].includes(r.outdoor_kind)))
+          ?? rooms.find((r) => r.outdoor_kind && r.level_index === 0);
+        const b = houseBounds(rooms, walls)!;
+        const at = zone ? zone.outline.reduce((acc: number[], p: number[]) => [acc[0] + p[0] / zone.outline.length, acc[1] + p[1] / zone.outline.length], [0, 0]) : [(b.x0 + b.x1) / 2, b.y1 + 1500 + size.depth_mm / 2];
+        const label = model?.label ?? GARDEN_OBJECT_LABELS[kindOf as keyof typeof GARDEN_OBJECT_LABELS];
+        const { data: created, error } = await sb.from('floor_plan_objects').insert({
+          floor_plan_id: scene_id, room_id: zone?.id ?? null, kind: kindOf, label, level_index: 0, x_mm: Math.round(at[0]), y_mm: Math.round(at[1]), rotation_deg: 0,
+          ...size, elevation_mm: 0, size_source: 'estimated', source: 'placed',
+        }).select('id').single();
+        if (error || !created) return JSON.stringify({ success: false, error: error?.message ?? 'The plant could not be added.' });
+        show({ object_id: created.id });
+        return JSON.stringify({ success: true, placed: { label, in: zone?.name ?? 'in front of the house', height_m: size.height_mm / 1000 }, message: `${label} stands ${zone ? `in ${zone.name}` : 'in front of the house'}, selected: the person drags it into place.` });
+      }
+    }
+
     if (action === 'open') {
       if (!scene_id) return JSON.stringify({ success: false, error: 'open needs scene_id (list the scenes first).' });
       const { data: scene, error } = await sb.from('floor_plans').select(SCENE_COLUMNS).eq('id', scene_id).maybeSingle();
@@ -258,7 +401,7 @@ export const createManageScenesTool = (
         if (hit === undefined) return JSON.stringify({ success: false, error: `No storey called "${storey}".`, storeys: house.levels.map((l) => l.name) });
         level = hit;
       }
-      const intent = { mode: mode ?? 'view', object_id: target?.id ?? null, room_id: roomId, ...(level !== undefined ? { level } : {}), ...(fronts ? { fronts } : {}), ...(sun_hour != null ? { sun_hour } : {}), ...(night ? { night: true } : {}), nonce: Date.now() };
+      const intent = { mode: mode === 'exterior' ? 'view' : (mode ?? 'view'), ...(mode === 'exterior' ? { exterior: true, level: 'all' } : {}), object_id: target?.id ?? null, room_id: roomId, ...(level !== undefined ? { level } : {}), ...(fronts ? { fronts } : {}), ...(sun_hour != null ? { sun_hour } : {}), ...(night ? { night: true } : {}), nonce: Date.now() };
       onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent }, timestamp: Date.now() });
       const next = mode === 'make_3d'
         ? `${target?.label ?? 'The object'} is selected in the room; the user presses "Make 3D (10 credits)" to confirm.`
@@ -840,9 +983,13 @@ export const createManageScenesTool = (
       + 'storeys: the storeys of a house (floor level, ceiling height, interior m² and spaces per storey) and its stairs. '
       + 'add_storey: puts a storey on top as one open space over the footprint below; add_stairs: stairs from a storey (storey, room) up to the next, shape by stair_shape; '
       + 'open with storey shows that storey and everything below it, or the whole house. '
+      + 'outside: the roof (shape, pitch, m² of roofing), outside wall m² net of openings, garden zones by kind and m², fences and gates. '
+      + 'set_roof: puts a roof (roof_shape, pitch_deg, overhang_m, a roofing product or colour) over the top of a storey; set_facade: one finish on every outside wall (cladding, brick or stone product, or a render colour); '
+      + 'set_plot: the plot round the house (margin_m); add_zone: a lawn, terrace, deck, pool or driveway along one side; add_fence: a fence, hedge, railing or low wall round the plot with a gate; '
+      + 'add_plant: a real 3D tree, shrub or garden piece from the plant library. open mode exterior shows it all from outside. '
       + 'Every render, drawing set and video returns to the conversation.',
     schema: z.object({
-      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
+      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs', 'outside', 'set_roof', 'set_facade', 'set_plot', 'add_zone', 'add_fence', 'add_plant']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
       storey: z.string().max(60).optional().describe('open: the storey to show (e.g. First Floor, or whole house); add_storey: a name for the new storey; add_stairs: the storey the stairs start on (default the lowest).'),
       stair_shape: z.enum(STAIR_SHAPES).optional().describe('add_stairs: straight, l_shape, u_shape or spiral (default straight).'),
       image_url: z.string().url().optional().describe('create: the https URL of the plan, photo or render.'),
@@ -850,12 +997,21 @@ export const createManageScenesTool = (
       name: z.string().max(200).optional().describe('create: a name for the scene. Any other action: the scene by its name when scene_id is not known (e.g. "Demo Apartment").'),
       scene_id: z.string().uuid().optional().describe('status/open/finish: the scene.'),
       object: z.string().max(120).optional().describe('open/finish/callout: the object, by its name in the room (e.g. sofa).'),
-      mode: z.enum(['view', 'walk', 'tour', 'make_3d', 'drawings']).optional().describe('open: what to do in the room; tour flies the camera through every space in turn; drawings opens the kitchen drawing set (plan, elevations, cut list) to print.'),
+      mode: z.enum(['view', 'walk', 'tour', 'make_3d', 'drawings', 'exterior']).optional().describe('open: what to do in the room; exterior shows the house from outside with its roof on; tour flies the camera through every space in turn; drawings opens the kitchen drawing set (plan, elevations, cut list) to print.'),
       room: z.string().max(120).optional().describe('open/finish/render: the space, by name (e.g. living room).'),
       area: z.enum(['floor', 'walls', 'ceiling']).optional().describe('finish: which surface of the space.'),
       part: z.enum(SCENE_OBJECT_SLOTS).optional().describe('finish with object: which part (upholstery, legs, fronts, worktop, handles…); default the main one.'),
       product: z.string().max(200).optional().describe('finish: the catalogue product to lay, by exact name or id.'),
-      colour: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('finish: one of the product\'s own colourways, as its #rrggbb (never a free colour).'),
+      colour: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('finish: one of the product\'s own colourways, as its #rrggbb (never a free colour). set_roof / set_facade with no product: the paint or tile colour.'),
+      roof_shape: z.enum(ROOF_SHAPES).optional().describe('set_roof: flat, gable, hip or shed (mono-pitch); default gable.'),
+      pitch_deg: z.number().min(0).max(60).optional().describe('set_roof: roof pitch in degrees (default 30, 15 for shed).'),
+      overhang_m: z.number().min(0).max(1.5).optional().describe('set_roof: how far the eaves stand out past the walls, m (default 0.4).'),
+      zone_kind: z.enum(OUTDOOR_KINDS).optional().describe('add_zone: lawn, paving, deck, gravel, planting, pool, terrace or driveway.'),
+      side: z.enum(HOUSE_SIDES).optional().describe('add_zone: which side of the house the zone runs along (front is the bottom of the plan).'),
+      depth_m: z.number().min(0.5).max(50).optional().describe('add_zone: how far the zone reaches out from the house, m (default 3).'),
+      margin_m: z.number().min(0).max(100).optional().describe('set_plot: the clear distance from the house to the plot boundary on every side, m (default 5).'),
+      fence_kind: z.enum(['fence', 'hedge', 'railing', 'low_wall']).optional().describe('add_fence: what runs round the plot (default fence); a gate is added at the front except on a hedge.'),
+      plant: z.string().max(80).optional().describe('add_plant: the plant or garden piece by name (olive tree, cypress, palm tree, boxwood, pergola, parasol, sun lounger, garden light).'),
       project: z.string().max(200).optional().describe('price_kitchen: the project to price on, by name, when the room has none yet; create with drawing: the project the drawing is on.'),
       fronts: z.enum(['closed', 'half', 'open']).optional().describe('open: show the kitchen doors and drawers closed, half open or open.'),
       look: z.enum(CLIENT_LOOKS).optional().describe('client_look: drawn or renders.'),

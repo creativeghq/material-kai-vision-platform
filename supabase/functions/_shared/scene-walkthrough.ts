@@ -7,15 +7,15 @@ const SCENE_MODEL_BUCKET = 'generation-images';
 /** Null when the room does not exist or is not in `workspaceId`; an unknown workspace withholds. */
 export async function buildSceneWalkthrough(supabase: DbClient, fp: string, workspaceId: string | null): Promise<unknown> {
   const { data: plan } = await supabase.from('floor_plans')
-    .select('id, name, workspace_id, default_wall_height_mm, cabinet_hardware, client_look').eq('id', fp).maybeSingle();
+    .select('id, name, workspace_id, default_wall_height_mm, cabinet_hardware, client_look, site_outline').eq('id', fp).maybeSingle();
   if (!plan) return null;
   if (!workspaceId || plan.workspace_id !== workspaceId) {
     console.error(`[scene-walkthrough] floor_plan ${fp} is not in the expected workspace, withheld`);
     return null;
   }
-  const [rooms, walls, openings, objects, surfaces, finishes, light, renders, levels] = await Promise.all([
-    supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order, level_index, floor_void').eq('floor_plan_id', fp).order('walk_order'),
-    supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index').eq('floor_plan_id', fp),
+  const [rooms, walls, openings, objects, surfaces, finishes, light, renders, levels, roofs, facades] = await Promise.all([
+    supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order, level_index, floor_void, outdoor_kind').eq('floor_plan_id', fp).order('walk_order'),
+    supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index, wall_kind').eq('floor_plan_id', fp),
     supabase.from('floor_plan_openings').select('id, wall_id, kind, offset_mm, width_mm, sill_mm, head_mm').eq('floor_plan_id', fp),
     supabase.from('floor_plan_objects')
       .select('id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, colour_hex, kitchen_layout, model_status, model_storage_path, level_index, stair_shape, stair_to_level, stair_going_mm')
@@ -27,11 +27,15 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     supabase.from('scene_lightmaps').select('storage_path, intensity, atlas_sig, home_sig, room_gain').eq('floor_plan_id', fp).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('scene_renders').select('image_url, camera, source, room_sig, created_at').eq('floor_plan_id', fp).eq('kind', 'full').order('created_at', { ascending: false }).limit(24),
     supabase.from('floor_plan_levels').select('level_index, name, elevation_mm, height_mm').eq('floor_plan_id', fp),
+    supabase.from('floor_plan_roofs').select('id, level_index, shape, pitch_deg, overhang_mm, ridge_axis, parapet_mm, outline, product_id, colour_hex').eq('floor_plan_id', fp),
+    supabase.from('floor_plan_facades').select('id, wall_id, product_id, colour_hex').eq('floor_plan_id', fp),
   ]);
   const productIds = [...new Set([
     ...((objects.data ?? []) as any[]).map((o) => o.product_id),
     ...((surfaces.data ?? []) as any[]).map((sf) => sf.product_id),
     ...((finishes.data ?? []) as any[]).map((f) => f.product_id),
+    ...((roofs.data ?? []) as any[]).map((r) => r.product_id),
+    ...((facades.data ?? []) as any[]).map((f) => f.product_id),
   ].filter(Boolean))];
   const products: Record<string, unknown> = {};
   if (productIds.length) {
@@ -75,6 +79,9 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     cabinet_hardware: plan.cabinet_hardware,
     levels: ((levels.data ?? []) as any[]).map((l) => ({ id: null, ...l })),
     rooms: rooms.data ?? [],
+    site_outline: plan.site_outline ?? null,
+    roofs: ((roofs.data ?? []) as any[]).map((r) => ({ ...r, pitch_deg: Number(r.pitch_deg), product_id: r.product_id && products[r.product_id] ? r.product_id : null })),
+    facades: ((facades.data ?? []) as any[]).map((f) => ({ ...f, product_id: f.product_id && products[f.product_id] ? f.product_id : null })),
     walls: walls.data ?? [],
     openings: openings.data ?? [],
     objects: ((objects.data ?? []) as any[]).map(({ model_status, model_storage_path, ...o }) => ({

@@ -259,7 +259,7 @@ export async function buildLook(f: Finish | null, want: LookWant): Promise<Look>
   if (!f?.imageUrl) {
     const colour = hex ?? want.fallback;
     const m = pickMaterial(library, { role: want.role, text, hex: colour });
-    return m ? libraryLook(m, m.kind === 'wood' && !hex ? null : colour) : plainLook(colour, want.rough ?? 0.6);
+    return m ? libraryLook(m, (m.kind === 'wood' || !m.tintOnly) && !hex ? null : colour) : plainLook(colour, want.rough ?? 0.6);
   }
   const named = pickMaterial(library, { role: null, text, hex });
   const swatch = await readOnce(f.imageUrl);

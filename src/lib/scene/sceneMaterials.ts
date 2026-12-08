@@ -1,7 +1,7 @@
 export interface SceneMaterial {
   key: string;
   label: string;
-  kind: 'wood' | 'fabric' | 'carpet' | 'leather' | 'paint' | 'stone' | 'metal';
+  kind: 'wood' | 'fabric' | 'carpet' | 'leather' | 'paint' | 'stone' | 'metal' | 'ground';
   roles: string[];
   words: string[];
   albedoUrl: string;
@@ -39,7 +39,11 @@ const says = (text: string, word: string) => new RegExp(`(^|[^\p{L}])${word}`, '
 
 const apart = (a: [number, number, number], b: [number, number, number]) => Math.hypot(...a.map((v, i) => Math.cbrt(v) - Math.cbrt(b[i])));
 
-export function pickMaterial(library: SceneMaterial[], { role, text, hex }: MaterialWant): SceneMaterial | null {
+const OUTDOOR_ROLE = /^(surface:(facade|roof)|zone:)/;
+
+export function pickMaterial(all: SceneMaterial[], { role, text, hex }: MaterialWant): SceneMaterial | null {
+  const outside = !!role && OUTDOOR_ROLE.test(role);
+  const library = outside ? all : all.filter((m) => !m.roles.length || !m.roles.every((r) => OUTDOOR_ROLE.test(r)));
   const named = text ? library.filter((m) => m.words.some((w) => says(text, w))) : [];
   const fits = (list: SceneMaterial[]) => (role ? list.filter((m) => m.roles.includes(role)) : []);
   const wood = !hex || looksLikeWood(hex);

@@ -16,7 +16,7 @@ import { sunAt } from '@/lib/scene/sun';
 import { KITCHEN_KINDS, type KitchenLayout } from '@/lib/scene/kitchenComposition';
 import type { BoardSlot } from '@/lib/scene/cabinetPanels';
 import { CabinetViewContext, buildKitchenGeometry, type FittingGroup } from '@/components/features/scenestudio/cabinetMesh';
-import { Curtain, Hob, HoodVisor, Lamp, OvenFace, Pendant, Picture, SinkBowl, worktopGeometry, type Common } from '@/components/features/scenestudio/fixtures';
+import { Curtain, GardenLight, Hob, HoodVisor, Lamp, OvenFace, Parasol, Pendant, Pergola, Picture, PlantStandIn, SinkBowl, SunLounger, worktopGeometry, type Common } from '@/components/features/scenestudio/fixtures';
 import { bowlFor, slabAround } from '@/lib/scene/fixturePlan';
 import { partGeometry } from '@/lib/scene/partGeometry';
 
@@ -372,8 +372,8 @@ const KitchenRun: React.FC<{
 
 /** The detailed body of one object; every part carries the object's id so picking and the ID pass still work. */
 export const ObjectShape: React.FC<{
-  kind: string; w: number; d: number; h: number; colour: string; wireframe: boolean; common: Common; finishes?: SlotFinishes; layout?: KitchenLayout | null;
-}> = ({ kind, w, d, h, colour, wireframe, common, finishes = {}, layout }) => {
+  kind: string; w: number; d: number; h: number; colour: string; wireframe: boolean; common: Common; finishes?: SlotFinishes; layout?: KitchenLayout | null; elevated?: boolean;
+}> = ({ kind, w, d, h, colour, wireframe, common, finishes = {}, layout, elevated = false }) => {
   const list = useMemo(() => objectParts(kind, w, d, h, colour), [kind, w, d, h, colour]);
   if (KITCHEN_KINDS.has(kind)) return <KitchenRun kind={kind} w={w} d={d} h={h} colour={colour} wireframe={wireframe} common={common} finishes={finishes} layout={layout} />;
   if (kind === 'plant') {
@@ -386,6 +386,11 @@ export const ObjectShape: React.FC<{
       </group>
     );
   }
+  if (kind === 'tree' || kind === 'shrub' || kind === 'planter') return <PlantStandIn kind={kind} w={Math.max(w, d)} h={h} wireframe={wireframe} common={common} />;
+  if (kind === 'garden_light') return <GardenLight w={Math.max(0.08, Math.min(w, d))} h={h} wall={elevated} wireframe={wireframe} common={common} />;
+  if (kind === 'pergola') return <Pergola w={w} d={d} h={h} colour={finishes.frame?.hex ?? colour} common={common} />;
+  if (kind === 'parasol') return <Parasol w={Math.max(w, d)} h={h} colour={finishes.fabric?.hex ?? colour} common={common} />;
+  if (kind === 'sun_lounger') return <SunLounger w={w} d={d} h={h} colour={finishes.upholstery?.hex ?? colour} common={common} />;
   if (kind === 'pendant') return <Pendant w={w} h={h} hex={finishes.shade?.hex ?? colour} wireframe={wireframe} common={common} />;
   if (kind === 'lamp') return <Lamp w={w} h={h} baseHex={finishes.base?.hex} shadeHex={finishes.shade?.hex} wireframe={wireframe} common={common} />;
   if (kind === 'curtain') {

@@ -28924,6 +28924,60 @@ export type Database = {
         }
         Relationships: []
       }
+      scene_models: {
+        Row: {
+          created_at: string
+          depth_mm: number
+          generator: string
+          height_mm: number
+          is_active: boolean
+          key: string
+          kind: string
+          label: string
+          license: string
+          model_path: string
+          preview_path: string | null
+          priority: number
+          storage_bucket: string
+          width_mm: number
+          words: string[]
+        }
+        Insert: {
+          created_at?: string
+          depth_mm: number
+          generator: string
+          height_mm: number
+          is_active?: boolean
+          key: string
+          kind: string
+          label: string
+          license?: string
+          model_path: string
+          preview_path?: string | null
+          priority?: number
+          storage_bucket?: string
+          width_mm: number
+          words?: string[]
+        }
+        Update: {
+          created_at?: string
+          depth_mm?: number
+          generator?: string
+          height_mm?: number
+          is_active?: boolean
+          key?: string
+          kind?: string
+          label?: string
+          license?: string
+          model_path?: string
+          preview_path?: string | null
+          priority?: number
+          storage_bucket?: string
+          width_mm?: number
+          words?: string[]
+        }
+        Relationships: []
+      }
       scene_settings: {
         Row: {
           camera_zoom: number | null

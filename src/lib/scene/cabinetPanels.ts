@@ -1,4 +1,3 @@
-/** A kitchen cabinet as the boards it is cut from (#604). One panel list feeds the 3D view, the cut list and the price. */
 
 export type CabinetZone = 'base' | 'wall' | 'tall' | 'highboard' | 'island';
 

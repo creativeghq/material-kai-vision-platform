@@ -134,7 +134,7 @@ export const WalkthroughRecorder: React.FC<{
               objects={data.objects} products={data.products} defaultWallHeightMm={data.default_wall_height_mm} viewCamera={null}
               tool="view" wireframe={false} selectedId={null} onSelect={noop} onMoveObject={noop} onRemoveObject={noop} onPaint={noop}
               cabinetHardware={data.cabinet_hardware} modelUrls={modelUrls} lightmap={lightmap} script={script} onAssets={setPending}
-              levels={levels}
+              levels={levels} roofs={data.roofs} facades={data.facades} siteOutline={data.site_outline}
             />
           </Suspense>
         </div>

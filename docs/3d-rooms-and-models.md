@@ -30,7 +30,9 @@ Plan/Photo"), or "Open in 3D" on an image. Gate: module `scene-studio` (client `
 
 `manage_scenes` actions: create, status, list, open (view / walk / make_3d / drawings, fronts, sun_hour), finish,
 price_kitchen, handles, cut_list, layout, price_line, share_walkthrough, render, renders, drawing_set,
-assembly_sheets, walkthrough_video, photograph, bake_light, client_look.
+assembly_sheets, walkthrough_video, photograph, bake_light, client_look, storeys, add_storey, add_stairs, and for the
+outside: outside (the report), set_roof, set_facade, set_plot, add_zone, add_fence, add_plant; open with mode
+`exterior` shows the house from outside. The editor's strip has Exterior / Open roof and the Roof & Garden dialog.
 
 ## 2. Data
 
@@ -53,6 +55,28 @@ height). Stairs are `floor_plan_objects` of kind `stairs` with `stair_shape`, `s
 the rise is derived from the two storeys, never stored, and the stair cuts its footprint out of the slab above.
 A stairs row with no `stair_shape` is a stand-in read from a picture and keeps its own height. Adding and deleting a
 storey go through `add_scene_level` / `delete_scene_level` (one transaction each; level 0 cannot be deleted).
+
+**The outside (#638).** The derivations live in `src/lib/scene/envelope.ts` (mirrored to Deno as
+`sceneEnvelope.generated.ts`), so the canvas, the dialog and the agent measure the same house.
+- `floor_plan_roofs`: one row per storey (`shape` flat/gable/hip/shed, `pitch_deg`, `overhang_mm`, `ridge_axis`,
+  `parapet_mm`, a roofing `product_id` or `colour_hex`). Its footprint is DERIVED by `roofPlan`: the indoor rooms of that
+  storey with no indoor room above their centre, unless the row stores its own `outline`. A pitched roof sits on their
+  bounding box grown by the overhang; roofing m² is plan m² ÷ cos(pitch).
+- `floor_plan_facades`: the outside-wall finish; `wall_id` NULL is the whole house, a wall id overrides one wall
+  (unique with NULLS NOT DISTINCT). A wall face is outside when no INDOOR room is on that side (`wallSidesOf`), so a wall
+  onto a terrace is a facade.
+- `floor_plans.site_outline`: the plot. Garden zones are `floor_plan_rooms` with `outdoor_kind` (lawn, paving, deck,
+  gravel, planting, pool, terrace, driveway): they take a floor finish like any space but have no ceiling, never count
+  in interior m² or Open to Below, and are never roofed. A pool is recessed 1.4 m and cut out of the ground.
+- Fences, hedges, railings and low walls are `floor_plan_walls` with `wall_kind` ≠ `wall` (height floor 300 mm, not
+  1500); a `gate` is an opening in one. They never bound a room.
+- Plants come from `scene_models` (a platform library, readable by anyone, files in `generation-images/scene-models/`,
+  listed in `build_storage_reference_set`): an object of kind tree / shrub / planter with no product draws the library
+  mesh its label names (`pickModel`), else the kind's first choice, else a procedural stand-in. Pergola, parasol, sun
+  lounger and garden light are procedural; garden lights glow at night.
+- Outside looks come from `scene_materials` rows with roles `surface:facade`, `surface:roof`, `surface:roof_flat` and
+  `zone:<kind>` (CC0 Poly Haven at 2k). `pickMaterial` never offers a material whose roles are all outside to an indoor
+  surface, however its words match.
 
 ## 3. The ID pass — how an object is found in a picture
 
@@ -142,6 +166,15 @@ dedicated eraser is added, Finegrain is the one to wire.
 - The old Replicate inpaint paths (`stable-diffusion-inpainting`, AnyDoor) are object INSERTION/fill helpers, verified
   working 2026-09-13; they are not a removal or staging path.
 
+### Plants (library, 2026-12-08)
+
+Generated once by the operator, never per user: Nano Banana Pro on fal draws the plant alone on white, then TRELLIS 2
+(`fal-ai/trellis-2`, `decimation_target` 40000, 1024 textures) makes the mesh, and `slim_glb_textures` shrinks it. Every
+material is double-sided (thin leaves are seen from both sides). Olive, palm and cypress exist; the cypress's foliage is
+fragmentary at 40k triangles and wants a re-run at a higher decimation target. Shade tree, lemon tree in pot,
+boxwood, oleander, lavender, ornamental grass and agave did not generate: the fal balance ran out mid-run. They draw the
+procedural stand-in until they are made.
+
 ### Image editing / video (bench of 2026-11-26, other session)
 
 Keep the MIVAA swatch restore on NB2 (NB 2.1 darkens swatches ΔE 14.8 vs 1.9); pin `aspect_ratio` on NB Pro with two
@@ -157,7 +190,10 @@ material maps, configurator, AR, Place in a room) · a Gemini "clean shot" befor
 
 - Photo Mode, baked light and recording run in the browser: the tab must stay in front; OIDN needs WebGPU.
 - Storeys: baked light, Photo Mode's ceiling probe, kitchen elevations and the ID pass still read the ground storey
-  only; roof, exterior finishes, site and garden (#638 phases 2–5) are not built yet.
+  only. Not built yet: reading storeys and a site plan from a drawing (#638 phase 4), the photoreal exterior render and
+  an exterior orbit in the tour and video (phase 5).
+- A pitched roof covers the bounding box of what it roofs: an L-shaped storey gets one roof over the whole L.
+- Garden zones are placed as a strip along one side of the house; they cannot yet be drawn or dragged freely.
 - An object hidden in every render cannot be made 3D — render a view that shows it.
 - Credit labels in the UI ("10 credits", "6 credits") are text; the debit reads `ai_model_pricing`. Change both together.
 - Finishes are a library product or a bare colour today; a named material (oak, black steel …) with colours per

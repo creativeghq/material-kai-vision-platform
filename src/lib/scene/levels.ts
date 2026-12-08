@@ -72,14 +72,15 @@ export function polygonAreaM2(outline: Array<[number, number]>): number {
   return Math.abs(a) / 2 / 1e6;
 }
 
-export interface LevelSummary { level: PlanLevel; spaces: number; areaM2: number; ceilingM: number; openToBelowM2: number }
+export interface LevelSummary { level: PlanLevel; spaces: number; areaM2: number; ceilingM: number; openToBelowM2: number; outdoorM2: number }
 
 export function levelSummaries(
   levels: PlanLevel[],
-  rooms: Array<{ outline: Array<[number, number]>; level_index?: number; floor_void?: boolean; height_mm: number | null }>,
+  rooms: Array<{ outline: Array<[number, number]>; level_index?: number; floor_void?: boolean; outdoor_kind?: string | null; height_mm: number | null }>,
 ): LevelSummary[] {
   return levels.map((level) => {
-    const here = rooms.filter((r) => (r.level_index ?? 0) === level.level_index && r.outline.length > 2);
+    const all = rooms.filter((r) => (r.level_index ?? 0) === level.level_index && r.outline.length > 2);
+    const here = all.filter((r) => !r.outdoor_kind);
     const floored = here.filter((r) => !r.floor_void);
     const heights = floored.map((r) => r.height_mm ?? level.height_mm);
     return {
@@ -88,6 +89,7 @@ export function levelSummaries(
       areaM2: floored.reduce((s, r) => s + polygonAreaM2(r.outline), 0),
       ceilingM: (heights.length ? Math.max(...heights) : level.height_mm) / 1000,
       openToBelowM2: here.filter((r) => r.floor_void).reduce((s, r) => s + polygonAreaM2(r.outline), 0),
+      outdoorM2: all.filter((r) => r.outdoor_kind).reduce((s, r) => s + polygonAreaM2(r.outline), 0),
     };
   });
 }

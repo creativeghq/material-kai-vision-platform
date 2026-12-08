@@ -7,7 +7,7 @@ import { Button } from '@/components/core/ui/button';
 import { planBounds, planFrame, pointInPolygon, polygonCentroid, toScene, type PlanOpening, type PlanRoom, type PlanWall } from '@/lib/scene/sceneGeometry';
 import { fitFov, walkthroughStage, type Pose, type WalkRoom } from '@/lib/scene/walkthroughTimeline';
 import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
-import type { SceneObject, SceneObjectFinish, SceneProduct, SceneSurface } from '@/services/sceneStudioService';
+import type { SceneFacade, SceneObject, SceneObjectFinish, SceneProduct, SceneRoof, SceneSurface } from '@/services/sceneStudioService';
 import { levelAt, resolveLevels, type PlanLevel } from '@/lib/scene/levels';
 import { ExploreBar, ExploreShot, exploreHint, useExplore } from '@/components/features/scenestudio/WalkthroughExplore';
 import type { SceneCanvasHandle, ScriptFrame } from '@/components/features/scenestudio/SceneCanvas';
@@ -29,6 +29,9 @@ export interface WalkthroughPayload {
   renders?: Array<{ image_url: string; camera: Pose | null; source?: string | null; sig?: string | null }>;
   lightmap?: { url: string; intensity: number; atlas_sig: string; home_sig: string; room_gain?: Record<string, number> | null } | null;
   levels?: PlanLevel[];
+  roofs?: SceneRoof[];
+  facades?: SceneFacade[];
+  site_outline?: Array<[number, number]> | null;
 }
 
 export function payloadLevels(d: WalkthroughPayload): PlanLevel[] {
@@ -57,7 +60,7 @@ export function walkPlanOf(
   const b = planBounds(ordered, walls);
   const f = planFrame(b);
   const shots: Array<Shot | null> = [];
-  const walk: WalkRoom[] = ordered.filter((r) => r.outline.length >= 3 && !r.floor_void).map((r) => {
+  const walk: WalkRoom[] = ordered.filter((r) => r.outline.length >= 3 && !r.floor_void && !r.outdoor_kind).map((r) => {
     const storey = levelAt(levels, r.level_index ?? 0);
     const base = storey.elevation_mm / 1000;
     const onStorey = (y: number) => !levels.length || (y >= base && y < base + Math.max(storey.height_mm, r.height_mm ?? 0) / 1000);
@@ -197,6 +200,9 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
               adaptive
               lightmap={lightmap}
               levels={levels}
+              roofs={data.roofs}
+              facades={data.facades}
+              siteOutline={data.site_outline}
             />
           </Suspense>
           {exploring ? (

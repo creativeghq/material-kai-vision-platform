@@ -3684,6 +3684,10 @@ export const TOOLKITS: ToolkitDefinition[] = [
       { label: 'Electrical and Plumbing', description: 'Labelled drawings for the electrician and plumber of a kitchen, with their checks', prompt: 'Make the electrical and plumbing drawings of the kitchen in my latest 3D room and tell me which checks fail.', icon: 'FileText' },
       { label: 'Price the Kitchen', description: 'Turn the kitchen in a 3D room into a priced plan you can quote', prompt: 'Price the kitchen in my latest 3D room.', icon: 'Calculator' },
       { label: 'Change an Object Material', description: 'A new fabric, colour or finish for one part of a sofa, kitchen, table or bed', prompt: 'In my latest 3D room, make the sofa upholstery dark green and the legs black.', icon: 'Palette' },
+      { label: 'Storeys and Stairs', description: 'Add a floor on top, stairs up to it, and see the area of every storey', prompt: 'In my latest 3D room, add a first floor with straight stairs up to it and tell me the area of each storey.', icon: 'Layers' },
+      { label: 'Roof and Outside Walls', description: 'A gable, hip, mono-pitch or flat roof and one finish on every outside wall, with the m² of each', prompt: 'In my latest 3D room, put a 30° clay tile gable roof on the house, render the outside walls off-white and show it from outside.', icon: 'Home' },
+      { label: 'Garden Around the House', description: 'The plot, a terrace, a lawn, a pool and a fence with a gate, at real size', prompt: 'In my latest 3D room, draw a plot 6 m round the house, add a 3 m terrace at the front and a lawn at the back, and run a fence with a gate round the plot.', icon: 'Trees' },
+      { label: 'Plant a Tree', description: 'A real 3D olive, cypress or palm from the plant library, placed in the garden', prompt: 'In my latest 3D room, plant an olive tree on the lawn.', icon: 'Trees' },
       {
         // A DIRECT run: no model turn, no credits. autoFields adds the pattern select, the joint
         // width and colour and the rotation from the tool's own schema.

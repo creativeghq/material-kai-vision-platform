@@ -29,7 +29,10 @@ import {
   rotationToPlan, rotationToScene, toPlan, toScene, walkStep, wallPieces,
   type PlanFrame, type PlanOpening, type PlanRoom, type PlanWall,
 } from '@/lib/scene/sceneGeometry';
-import type { SceneCamera, SceneObject, SceneObjectFinish, SceneProduct, SceneSurface } from '@/services/sceneStudioService';
+import type { SceneCamera, SceneFacade, SceneObject, SceneObjectFinish, SceneProduct, SceneRoof, SceneSurface } from '@/services/sceneStudioService';
+import { BoundaryMesh, Gate, PoolWater, POOL_DEPTH_M, RoofMesh, SiteGround } from '@/components/features/scenestudio/SceneExterior';
+import { isBuildingWall, roofPlan } from '@/lib/scene/envelope';
+import { pickModel, sceneModels, type SceneModel } from '@/services/sceneMaterialsService';
 import { levelAt, slabUnder, type PlanLevel } from '@/lib/scene/levels';
 import { isLevelStair, stairFootprintPlan, stairHeightAt, stairLayout, stairRise, toStairLocal, type StairLayout } from '@/lib/scene/stairs';
 
@@ -118,6 +121,11 @@ interface Props {
   adaptive?: boolean;
   levels?: PlanLevel[];
   levelView?: number | 'all';
+  roofs?: SceneRoof[];
+  facades?: SceneFacade[];
+  siteOutline?: Array<[number, number]> | null;
+  exterior?: boolean;
+  openRoof?: boolean;
 }
 
 export interface LightMapRef { url: string; intensity: number; atlasSig: string; roomGain?: Record<string, number> | null }
@@ -204,6 +212,7 @@ const KIND_COLOURS: Record<string, string> = {
   artwork: '#b0a8a0', mirror: '#cfd8dc', curtain: '#e8e0d4', kitchen_base: '#eceff1', kitchen_wall: '#eceff1',
   kitchen_tall: '#eceff1', island: '#eceff1', appliance: '#9e9e9e', sink: '#e0e0e0', toilet: '#fafafa', bathtub: '#fafafa',
   shower: '#cfd8dc', vanity: '#d7ccc8', stairs: '#a1887f', fireplace: '#8d8d8d', radiator: '#f5f5f5', other: '#9e9aa6',
+  pergola: '#8a6a4b', parasol: '#efe6d6', sun_lounger: '#e9e2d4', tree: '#4c7a3d', shrub: '#4c7a3d', planter: '#4c7a3d', garden_light: '#2b2a28',
 };
 
 type PlanPoly = Array<[number, number]>;
@@ -228,6 +237,9 @@ const shapeOf = (outline: PlanPoly, holes: PlanPoly[], frame: PlanFrame, flip: 1
 };
 
 const SLAB_EDGE = '#dedad3';
+const OUTDOOR_DEFAULT: Record<string, string> = {
+  lawn: '#6f8f4e', paving: '#c9c1b2', deck: '#9a7653', gravel: '#bdb6a8', planting: '#5d4a38', pool: '#7cc4dc', terrace: '#d2c7b6', driveway: '#a9a59e',
+};
 
 const FloorMesh: React.FC<{
   base: number; slabM: number | null; floorHoles: PlanPoly[]; ceilingHoles: PlanPoly[];
@@ -244,6 +256,20 @@ const FloorMesh: React.FC<{
   const ceilingShape = useMemo(() => shapeOf(room.outline, ceilingHoles, frame, 1), [room.outline, ceilingHoles, frame]);
   const finish = useMemo(() => resolveFinish(surface ?? null, product), [surface, product]);
   const open = !!room.floor_void;
+  const outdoor = room.outdoor_kind ?? null;
+  if (outdoor) {
+    const pool = outdoor === 'pool';
+    return (
+      <group>
+        {pool && <PoolWater outline={room.outline} frame={frame} wireframe={wireframe} />}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, pool ? -POOL_DEPTH_M : 0.004, 0]} receiveShadow userData={{ surface: 'floor', roomId: room.id }}
+          onClick={onPick} onPointerDown={onAreaDown} onPointerMove={onAreaMove} onPointerOver={() => onHover('floor')} onPointerOut={() => onHover(null)}>
+          <shapeGeometry args={[shape]} />
+          <FinishMaterial role={`zone:${outdoor}`} finish={finish} fallback={OUTDOOR_DEFAULT[outdoor] ?? '#b9b2a6'} w={1} h={1} wireframe={wireframe} highlight={highlightFloor} rough={0.9} />
+        </mesh>
+      </group>
+    );
+  }
   return (
     <group>
       {slabM && !open ? (
@@ -277,13 +303,15 @@ const FloorMesh: React.FC<{
 
 interface WallSides { plus: string | null; minus: string | null; exterior: 'plus' | 'minus' | null }
 
+const FACADE_DEFAULT = '#efe9df';
+
 interface WallOverlay {
   key: string; finish: Finish | null; fromM: number; toM: number; aFrom: number; aTo: number; lift: number;
   highlight?: boolean; preview?: boolean; onClick?(e: ThreeEvent<MouseEvent>): void;
 }
 
 const WallMesh: React.FC<{
-  wall: PlanWall; openings: PlanOpening[]; frame: PlanFrame; heightMm: number; sides: WallSides; base: number;
+  wall: PlanWall; openings: PlanOpening[]; frame: PlanFrame; heightMm: number; sides: WallSides; base: number; facade: Finish | null;
   finishOf(roomId: string | null): Finish | null; overlaysOf(roomId: string | null): WallOverlay[];
   highlightOf(roomId: string | null): boolean;
   wireframe: boolean; cutaway: boolean; centre: Vector3;
@@ -291,7 +319,7 @@ const WallMesh: React.FC<{
   onHover(roomId: string | null): void;
   onAreaDown?(e: ThreeEvent<PointerEvent>, roomId: string | null): void;
   onAreaMove?(e: ThreeEvent<PointerEvent>, roomId: string | null): void;
-}> = ({ wall, openings, frame, heightMm, sides, base, finishOf, overlaysOf, highlightOf, wireframe, cutaway, centre, onPick, onHover, onAreaDown, onAreaMove }) => {
+}> = ({ wall, openings, frame, heightMm, sides, base, facade, finishOf, overlaysOf, highlightOf, wireframe, cutaway, centre, onPick, onHover, onAreaDown, onAreaMove }) => {
   const pieces = useMemo(() => wallPieces(wall, openings, frame, heightMm), [wall, openings, frame, heightMm]);
   const [low, setLow] = useState(false);
   const outward = useMemo(() => {
@@ -350,8 +378,12 @@ const WallMesh: React.FC<{
             <meshStandardMaterial attach="material-1" color={WALL_DEFAULT} roughness={0.95} wireframe={wireframe} />
             <meshStandardMaterial attach="material-2" color={low ? '#ffffff' : WALL_DEFAULT} roughness={0.95} wireframe={wireframe} />
             <meshStandardMaterial attach="material-3" color={WALL_DEFAULT} roughness={0.95} wireframe={wireframe} />
-            <FinishMaterial attach="material-4" finish={plusFinish} fallback={WALL_DEFAULT} w={p.length} h={h} offX={p.start} offY={p.bottom} wireframe={wireframe} highlight={plusLit} />
-            <FinishMaterial attach="material-5" finish={minusFinish} fallback={WALL_DEFAULT} w={p.length} h={h} offX={p.wallLength - p.start - p.length} offY={p.bottom} wireframe={wireframe} highlight={minusLit} />
+            {sides.exterior === 'plus'
+              ? <FinishMaterial attach="material-4" finish={facade} role="surface:facade" fallback={FACADE_DEFAULT} w={p.length} h={h} offX={p.start} offY={p.bottom + base} wireframe={wireframe} />
+              : <FinishMaterial attach="material-4" finish={plusFinish} fallback={WALL_DEFAULT} w={p.length} h={h} offX={p.start} offY={p.bottom} wireframe={wireframe} highlight={plusLit} />}
+            {sides.exterior === 'minus'
+              ? <FinishMaterial attach="material-5" finish={facade} role="surface:facade" fallback={FACADE_DEFAULT} w={p.length} h={h} offX={p.wallLength - p.start - p.length} offY={p.bottom + base} wireframe={wireframe} />
+              : <FinishMaterial attach="material-5" finish={minusFinish} fallback={WALL_DEFAULT} w={p.length} h={h} offX={p.wallLength - p.start - p.length} offY={p.bottom} wireframe={wireframe} highlight={minusLit} />}
           </mesh>
           {!low && ([[plusOverlays, 1, sides.plus], [minusOverlays, -1, sides.minus]] as const).flatMap(([list, dir, roomId]) => list.map((o) => {
             const lo = Math.max(o.fromM, p.bottom);
@@ -413,6 +445,7 @@ const OpeningMesh: React.FC<{ wall: PlanWall; opening: PlanOpening; frame: PlanF
   const p = useMemo(() => openingPlacement(wall, opening, frame), [wall, opening, frame]);
   const thickness = Math.max(wall.thickness_mm, 20) / 1000;
   if (opening.kind === 'opening') return null;
+  if (opening.kind === 'gate') return <group position={p.center} rotation={[0, p.rotationY, 0]}><Gate width={p.width} height={p.height} wireframe={wireframe} /></group>;
   return (
     <group position={p.center} rotation={[0, p.rotationY, 0]}>
       <DoorOrWindow kind={opening.kind === 'window' ? 'window' : 'door'} width={p.width} height={p.height} depth={thickness} wireframe={wireframe} />
@@ -479,7 +512,7 @@ const ObjectMesh: React.FC<{
     const common = { castShadow: true, receiveShadow: true, userData: { objectId: obj.id, idHex } };
     const shape = stair
       ? <StairMesh layout={stair} colour={obj.colour_hex ?? WOOD_TREAD} finish={finishes?.body ?? null} wireframe={wireframe} userData={common.userData} />
-      : <ObjectShape kind={obj.kind} w={w} d={d} h={h} colour={colour} wireframe={wireframe} common={common} finishes={finishes} layout={obj.kitchen_layout} />;
+      : <ObjectShape kind={obj.kind} w={w} d={d} h={h} colour={colour} wireframe={wireframe} common={common} finishes={finishes} layout={obj.kitchen_layout} elevated={obj.elevation_mm > 300} />;
     return (
       <group>
         <mesh userData={common.userData} position={[0, h / 2, 0]}>
@@ -852,7 +885,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     onSelect, onMoveObject, onRemoveObject, onPaint, onFocusRoom, modelUrls = {}, walkRoomId, onWalkEnd,
     paintScope = 'wall', splashBand = { fromMm: 900, toMm: 1500 }, photo = false, onPhotoProgress,
     frontsOpen = 0, cabinetHardware, sunHour = null, script, onAssets, adaptive = false, lightmap = null, labels = null, autoRotate = false, night = false,
-    levelView = 'all',
+    levelView = 'all', roofs = [], facades = [], siteOutline = null, exterior = false, openRoof = false,
   } = props;
   const levels = useMemo<PlanLevel[]>(
     () => (props.levels?.length ? props.levels : [{ id: null, level_index: 0, name: 'Ground Floor', elevation_mm: 0, height_mm: defaultWallHeightMm }]),
@@ -911,6 +944,29 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     return { start: [cx + (far[0] - cx) * 0.6, cz + (far[1] - cz) * 0.6] as [number, number], facing: [cx, cz] as [number, number], level: room.level_index ?? 0 };
   }, [walkRoomId, rooms, frame, lowestLevel]);
   const span = Math.max((bounds.maxX - bounds.minX) / 1000, (bounds.maxY - bounds.minY) / 1000, 2);
+  const siteSpan = useMemo(() => {
+    if (!siteOutline?.length) return span;
+    const xs = siteOutline.map((p) => p[0]); const ys = siteOutline.map((p) => p[1]);
+    return Math.max(span, (Math.max(...xs) - Math.min(...xs)) / 1000, (Math.max(...ys) - Math.min(...ys)) / 1000);
+  }, [siteOutline, span]);
+  const roofPlans = useMemo(() => roofs.flatMap((r) => {
+    const plan = roofPlan(r, levels, rooms);
+    return plan ? [{ roof: r, plan }] : [];
+  }), [roofs, levels, rooms]);
+  const facadeOf = useCallback((wallId: string | null) => {
+    const f = facades.find((x) => x.wall_id === wallId) ?? facades.find((x) => x.wall_id === null);
+    return f ? resolveFinish(f, f.product_id ? products[f.product_id] : undefined) : null;
+  }, [facades, products]);
+  const poolOutlines = useMemo(() => rooms.filter((r) => r.outdoor_kind === 'pool' && (r.level_index ?? 0) === lowestLevel).map((r) => r.outline), [rooms, lowestLevel]);
+  const [library, setLibrary] = useState<SceneModel[]>([]);
+  const wantsPlants = objects.some((o) => o.kind === 'tree' || o.kind === 'shrub' || o.kind === 'planter');
+  useEffect(() => {
+    if (!wantsPlants) return;
+    let live = true;
+    sceneModels().then((m) => { if (live) setLibrary(m); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [wantsPlants]);
+  const plantUrl = useCallback((o: SceneObject) => (o.product_id ? null : pickModel(library, o.kind, o.label ?? '')?.url ?? null), [library]);
   const centre = useMemo(() => new Vector3(0, 0, 0), []);
   const controls = useRef<OrbitControlsImpl | null>(null);
   const floorPlanes = useMemo(() => new Map(levels.map((l) => [l.level_index, new Plane(new Vector3(0, 1, 0), -l.elevation_mm / 1000)])), [levels]);
@@ -988,7 +1044,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
 
   const wallSides = useMemo(() => {
     const out = new Map<string, WallSides>();
-    for (const w of walls) {
+    for (const w of walls.filter(isBuildingWall)) {
       const len = Math.hypot(w.x2_mm - w.x1_mm, w.y2_mm - w.y1_mm) || 1;
       const nx = -(w.y2_mm - w.y1_mm) / len;
       const ny = (w.x2_mm - w.x1_mm) / len;
@@ -996,7 +1052,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       const my = (w.y1_mm + w.y2_mm) / 2;
       const off = w.thickness_mm / 2 + 60;
       const li = w.level_index ?? 0;
-      const roomAt = (sx: number, sy: number) => rooms.find((r) => (r.level_index ?? 0) === li && pointInPolygon(sx, sy, r.outline))?.id ?? null;
+      const roomAt = (sx: number, sy: number) => rooms.find((r) => !r.outdoor_kind && (r.level_index ?? 0) === li && pointInPolygon(sx, sy, r.outline))?.id ?? null;
       const plus = roomAt(mx + nx * off, my + ny * off);
       const minus = roomAt(mx - nx * off, my - ny * off);
       out.set(w.id, { plus, minus, exterior: plus && !minus ? 'minus' : minus && !plus ? 'plus' : null });
@@ -1034,7 +1090,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     const roomId = sides.exterior === 'minus' ? sides.plus : sides.minus;
     return [{ id: o.id, roomId, pos, look, width: p.width, height: p.height }];
   }), [openings, walls, wallSides, frame, shown, baseOf]);
-  const litRooms = useMemo<LitRoom[]>(() => rooms.filter((r) => r.outline.length > 2 && shown(r.level_index)).map((r) => ({
+  const litRooms = useMemo<LitRoom[]>(() => rooms.filter((r) => r.outline.length > 2 && !r.outdoor_kind && shown(r.level_index)).map((r) => ({
     id: r.id, outline: r.outline.map(([x, y]) => toScene(x, y, frame)), centre: toScene(...polygonCentroid(r.outline), frame),
     height: (r.height_mm ?? heightOf(r.level_index)) / 1000, base: baseOf(r.level_index),
   })), [rooms, frame, shown, heightOf, baseOf]);
@@ -1116,6 +1172,9 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       <group userData={{ contactShadow: true }}>
         <ContactShadows position={[0, 0.004, 0]} scale={span * 1.6} far={2.5} blur={2.2} opacity={0.3} resolution={1024} />
       </group>
+      {(exterior || siteOutline || rooms.some((r) => r.outdoor_kind)) && (
+        <SiteGround outline={siteOutline} holes={poolOutlines} frame={frame} span={siteSpan} lawn={null} wireframe={wireframe} />
+      )}
       {rooms.filter((r) => (r.level_index ?? 0) === lowestLevel).map(floorOf)}
       {[...floorZones.map((z) => ({ z, r: { u0: z.zone_u0_mm ?? 0, u1: z.zone_u1_mm ?? 0, v0: z.zone_v0_mm ?? 0, v1: z.zone_v1_mm ?? 0 } })),
         ...(drag && !drag.wallId ? [{ z: null, r: dragRect(drag) }] : [])].map(({ z, r }) => {
@@ -1146,7 +1205,15 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       })}
       <group ref={wallsGroup}>
       {rooms.filter((r) => (r.level_index ?? 0) !== lowestLevel).map(floorOf)}
-      {walls.map((wall) => (
+      {walls.filter((w) => !isBuildingWall(w)).map((wall) => (
+        <group key={wall.id} position={[0, baseOf(wall.level_index), 0]} visible={shown(wall.level_index)}>
+          <BoundaryMesh wall={wall} openings={openings} frame={frame} facade={facadeOf(null)} wireframe={wireframe} />
+        </group>
+      ))}
+      {exterior && !openRoof && roofPlans.filter(({ roof }) => levelView === 'all' || roof.level_index < levelView).map(({ roof, plan }) => (
+        <RoofMesh key={roof.id} plan={plan} frame={frame} roof={resolveFinish(roof, roof.product_id ? products[roof.product_id] : undefined)} facade={facadeOf(null)} wireframe={wireframe} />
+      ))}
+      {walls.filter(isBuildingWall).map((wall) => (
         <group key={wall.id} position={[0, baseOf(wall.level_index), 0]} visible={shown(wall.level_index)}>
         <WallMesh
           wall={wall}
@@ -1155,6 +1222,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
           heightMm={wallHeightMm(wall)}
           base={baseOf(wall.level_index)}
           sides={wallSides.get(wall.id)!}
+          facade={facadeOf(wall.id)}
           finishOf={(roomId) => finishOfSurface(wallFaceFinish(surfaceIndex, roomId, wall.id))}
           overlaysOf={(roomId) => {
             const out: WallOverlay[] = [];
@@ -1177,7 +1245,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
           }}
           highlightOf={(roomId) => tool === 'paint' && !!roomId && hover === wallHoverKey(roomId, wall.id)}
           wireframe={wireframe}
-          cutaway={(wall.level_index ?? 0) === topShown}
+          cutaway={!exterior && (wall.level_index ?? 0) === topShown}
           centre={centre}
           onHover={(roomId) => { if (tool === 'paint') hoverAt(roomId ? wallHoverKey(roomId, wall.id) : null); }}
           onPick={(e, roomId) => {
@@ -1226,7 +1294,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
             onMoveObject(id, next, commit);
           }}
           onRemove={() => onRemoveObject(o.id)}
-          modelUrl={modelUrls[o.id]}
+          modelUrl={modelUrls[o.id] ?? plantUrl(o) ?? undefined}
           finishes={finishesByObject[o.id]}
         />
         </group>

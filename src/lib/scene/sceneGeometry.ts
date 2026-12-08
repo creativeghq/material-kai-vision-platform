@@ -1,6 +1,6 @@
-export interface PlanRoom { id: string; name: string; outline: Array<[number, number]>; height_mm: number | null; level_index?: number; floor_void?: boolean }
-export interface PlanWall { id: string; x1_mm: number; y1_mm: number; x2_mm: number; y2_mm: number; thickness_mm: number; height_mm: number | null; level_index?: number }
-export interface PlanOpening { id: string; wall_id: string; kind: 'door' | 'window' | 'opening'; offset_mm: number; width_mm: number; sill_mm: number; head_mm: number }
+export interface PlanRoom { id: string; name: string; outline: Array<[number, number]>; height_mm: number | null; level_index?: number; floor_void?: boolean; outdoor_kind?: string | null }
+export interface PlanWall { id: string; x1_mm: number; y1_mm: number; x2_mm: number; y2_mm: number; thickness_mm: number; height_mm: number | null; level_index?: number; wall_kind?: string }
+export interface PlanOpening { id: string; wall_id: string; kind: 'door' | 'window' | 'opening' | 'gate'; offset_mm: number; width_mm: number; sill_mm: number; head_mm: number }
 
 export interface Bounds { minX: number; minY: number; maxX: number; maxY: number }
 

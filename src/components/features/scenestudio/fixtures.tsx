@@ -238,3 +238,92 @@ export function worktopGeometry(pieces: Array<{ pos: V3; size: V3 }>): BufferGeo
     return g;
   });
 }
+
+const LANTERN = '#2b2a28';
+
+export const GardenLight: React.FC<{ w: number; h: number; wall: boolean; wireframe: boolean; common: Common }> = ({ w, h, wall, wireframe, common }) => {
+  const night = useContext(NightContext);
+  const lens = <meshStandardMaterial color="#fff3dc" emissive="#ffd59a" emissiveIntensity={night ? 4 : 0.3} wireframe={wireframe} />;
+  const body: Look = { ...IRON, color: LANTERN };
+  if (wall) {
+    return (
+      <group position={[0, h / 2, 0]}>
+        <Box size={[w * 0.5, h * 0.2, 0.02]} pos={[0, h * 0.3, -0.06]} look={body} common={common} />
+        <Box size={[w, h * 0.8, w]} pos={[0, 0, 0]} look={body} common={common} />
+        <mesh {...common} position={[0, 0, w / 2 + 0.002]}><planeGeometry args={[w * 0.7, h * 0.6]} />{lens}</mesh>
+        {!wireframe && <Glow y={0} intensity={2.5} />}
+      </group>
+    );
+  }
+  const spike = h < 0.45;
+  return (
+    <group>
+      <Box size={[w * (spike ? 0.25 : 0.7), h * 0.82, w * (spike ? 0.25 : 0.7)]} pos={[0, h * 0.41, 0]} look={body} common={common} />
+      <mesh {...common} position={[0, h * 0.9, 0]}><cylinderGeometry args={[w * 0.42, w * 0.42, h * 0.16, 20]} />{lens}</mesh>
+      <Box size={[w, 0.02, w]} pos={[0, h - 0.01, 0]} look={body} common={common} />
+      {!wireframe && <Glow y={h * 0.9} intensity={spike ? 1.5 : 2} />}
+    </group>
+  );
+};
+
+export const Pergola: React.FC<{ w: number; d: number; h: number; colour: string; common: Common }> = ({ w, d, h, colour, common }) => {
+  const look: Look = { color: colour, roughness: 0.7, metalness: 0 };
+  const post = 0.12; const beam = 0.18;
+  const slats = Math.max(4, Math.round(d / 0.3));
+  return (
+    <group>
+      {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => (
+        <Box key={`p${sx}${sz}`} size={[post, h - beam, post]} pos={[sx * (w / 2 - post / 2), (h - beam) / 2, sz * (d / 2 - post / 2)]} look={look} common={common} />
+      ))}
+      {[-1, 1].map((sz) => <Box key={`b${sz}`} size={[w + 0.3, beam, 0.08]} pos={[0, h - beam / 2, sz * (d / 2 - post / 2)]} look={look} common={common} />)}
+      {Array.from({ length: slats }, (_, i) => (
+        <Box key={`s${i}`} size={[0.05, 0.12, d + 0.3]} pos={[-w / 2 + (w / (slats - 1)) * i, h + 0.06, 0]} look={look} common={common} />
+      ))}
+    </group>
+  );
+};
+
+export const Parasol: React.FC<{ w: number; h: number; colour: string; common: Common }> = ({ w, h, colour, common }) => {
+  const canopy = Math.min(0.5, h * 0.2);
+  return (
+    <group>
+      <mesh {...common} position={[0, 0.04, 0]}><cylinderGeometry args={[0.25, 0.28, 0.08, 24]} /><meshStandardMaterial {...IRON} /></mesh>
+      <mesh {...common} position={[0, h / 2, 0]}><cylinderGeometry args={[0.02, 0.02, h, 12]} /><meshStandardMaterial color="#d9d3c9" roughness={0.5} /></mesh>
+      <Turned pts={[[w / 2, 0], [w * 0.3, canopy * 0.55], [0.02, canopy]]} common={common} y={h - canopy}>
+        <meshStandardMaterial color={colour} roughness={0.95} side={DoubleSide} />
+      </Turned>
+    </group>
+  );
+};
+
+export const SunLounger: React.FC<{ w: number; d: number; h: number; colour: string; common: Common }> = ({ w, d, h, colour, common }) => {
+  const frame: Look = { color: '#8a6b4c', roughness: 0.6, metalness: 0 };
+  const pad: Look = { color: colour, roughness: 0.95, metalness: 0 };
+  const seat = Math.min(0.32, h * 0.5);
+  const back = d * 0.32;
+  return (
+    <group>
+      <Box size={[w, 0.05, d]} pos={[0, seat - 0.05, 0]} look={frame} common={common} />
+      {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => (
+        <Box key={`${sx}${sz}`} size={[0.04, seat - 0.05, 0.04]} pos={[sx * (w / 2 - 0.03), (seat - 0.05) / 2, sz * (d / 2 - 0.05)]} look={frame} common={common} />
+      ))}
+      <Box size={[w - 0.04, 0.06, d - back]} pos={[0, seat, back / 2]} round={0.02} look={pad} common={common} />
+      <group position={[0, seat, -d / 2 + back]} rotation={[-0.8, 0, 0]}>
+        <Box size={[w - 0.04, 0.06, back]} pos={[0, 0, -back / 2]} round={0.02} look={pad} common={common} />
+      </group>
+    </group>
+  );
+};
+
+export const PlantStandIn: React.FC<{ kind: string; w: number; h: number; wireframe: boolean; common: Common }> = ({ kind, w, h, wireframe, common }) => {
+  const leaf = <meshStandardMaterial color="#4a7a37" roughness={0.9} flatShading wireframe={wireframe} />;
+  if (kind === 'tree') {
+    return (
+      <group>
+        <mesh {...common} position={[0, h * 0.25, 0]}><cylinderGeometry args={[w * 0.04, w * 0.06, h * 0.5, 10]} /><meshStandardMaterial color="#6b5440" roughness={0.9} wireframe={wireframe} /></mesh>
+        <mesh {...common} position={[0, h * 0.66, 0]} scale={[1, (h * 0.7) / w, 1]}><icosahedronGeometry args={[w / 2, 2]} />{leaf}</mesh>
+      </group>
+    );
+  }
+  return <mesh {...common} position={[0, h / 2, 0]} scale={[1, h / w, 1]}><icosahedronGeometry args={[w / 2, 2]} />{leaf}</mesh>;
+};

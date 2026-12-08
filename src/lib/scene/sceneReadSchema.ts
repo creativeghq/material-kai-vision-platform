@@ -2,7 +2,8 @@ export const SCENE_OBJECT_KINDS = [
   'sofa', 'armchair', 'chair', 'stool', 'dining_table', 'coffee_table', 'side_table', 'desk', 'bed', 'nightstand',
   'wardrobe', 'cabinet', 'shelving', 'tv_unit', 'tv', 'rug', 'lamp', 'pendant', 'plant', 'artwork', 'mirror', 'curtain',
   'kitchen_base', 'kitchen_wall', 'kitchen_tall', 'island', 'appliance', 'sink', 'toilet', 'bathtub', 'shower', 'vanity',
-  'stairs', 'fireplace', 'radiator', 'other',
+  'stairs', 'fireplace', 'radiator',
+  'tree', 'shrub', 'planter', 'pergola', 'parasol', 'sun_lounger', 'garden_light', 'other',
 ] as const;
 export type SceneObjectKind = typeof SCENE_OBJECT_KINDS[number];
 
@@ -27,6 +28,7 @@ export const SCENE_KIND_SLOTS: Partial<Record<SceneObjectKind, readonly SceneObj
   kitchen_tall: ['fronts', 'carcass', 'handles', 'plinth'], wardrobe: ['fronts', 'carcass', 'handles', 'plinth'],
   cabinet: ['fronts', 'handles', 'legs'], nightstand: ['fronts', 'handles', 'legs'], tv_unit: ['fronts', 'handles', 'legs'],
   vanity: ['fronts', 'handles', 'legs'], lamp: ['shade', 'base'], pendant: ['shade'], rug: ['fabric'], curtain: ['fabric'],
+  pergola: ['frame'], parasol: ['fabric'], sun_lounger: ['upholstery'],
 };
 
 export const SCENE_SLOT_FOLLOWS: Partial<Record<SceneObjectSlot, SceneObjectSlot>> = { carcass: 'fronts' };
@@ -38,7 +40,36 @@ export const STAIR_SHAPES = ['straight', 'l_shape', 'u_shape', 'spiral'] as cons
 export type StairShape = typeof STAIR_SHAPES[number];
 export const STAIR_SHAPE_LABELS: Record<StairShape, string> = { straight: 'Straight', l_shape: 'L-Shaped', u_shape: 'U-Shaped', spiral: 'Spiral' };
 
-export const SCENE_OPENING_KINDS = ['door', 'window', 'opening'] as const;
+export const GARDEN_OBJECT_KINDS = ['tree', 'shrub', 'planter', 'pergola', 'parasol', 'sun_lounger', 'garden_light'] as const;
+export const GARDEN_OBJECT_LABELS: Record<typeof GARDEN_OBJECT_KINDS[number], string> = {
+  tree: 'Tree', shrub: 'Shrub', planter: 'Planter', pergola: 'Pergola', parasol: 'Parasol', sun_lounger: 'Sun Lounger', garden_light: 'Garden Light',
+};
+export const GARDEN_OBJECT_SIZES: Record<typeof GARDEN_OBJECT_KINDS[number], { width_mm: number; depth_mm: number; height_mm: number }> = {
+  tree: { width_mm: 3500, depth_mm: 3500, height_mm: 4200 }, shrub: { width_mm: 1000, depth_mm: 1000, height_mm: 900 },
+  planter: { width_mm: 900, depth_mm: 900, height_mm: 1700 }, pergola: { width_mm: 3600, depth_mm: 3000, height_mm: 2600 },
+  parasol: { width_mm: 3000, depth_mm: 3000, height_mm: 2500 }, sun_lounger: { width_mm: 700, depth_mm: 1950, height_mm: 350 },
+  garden_light: { width_mm: 150, depth_mm: 150, height_mm: 600 },
+};
+
+export const ROOF_SHAPES = ['flat', 'gable', 'hip', 'shed'] as const;
+export type RoofShape = typeof ROOF_SHAPES[number];
+export const ROOF_SHAPE_LABELS: Record<RoofShape, string> = { flat: 'Flat', gable: 'Gable', hip: 'Hip', shed: 'Mono-Pitch' };
+
+export const OUTDOOR_KINDS = ['lawn', 'paving', 'deck', 'gravel', 'planting', 'pool', 'terrace', 'driveway'] as const;
+export type OutdoorKind = typeof OUTDOOR_KINDS[number];
+export const OUTDOOR_KIND_LABELS: Record<OutdoorKind, string> = {
+  lawn: 'Lawn', paving: 'Paving', deck: 'Deck', gravel: 'Gravel', planting: 'Planting Bed', pool: 'Pool', terrace: 'Terrace', driveway: 'Driveway',
+};
+
+export const WALL_KINDS = ['wall', 'fence', 'hedge', 'railing', 'low_wall'] as const;
+export type WallKind = typeof WALL_KINDS[number];
+export const WALL_KIND_LABELS: Record<WallKind, string> = { wall: 'Wall', fence: 'Fence', hedge: 'Hedge', railing: 'Railing', low_wall: 'Low Wall' };
+export const BOUNDARY_DEFAULTS: Record<Exclude<WallKind, 'wall'>, { height_mm: number; thickness_mm: number }> = {
+  fence: { height_mm: 1500, thickness_mm: 60 }, hedge: { height_mm: 1600, thickness_mm: 600 },
+  railing: { height_mm: 1000, thickness_mm: 60 }, low_wall: { height_mm: 900, thickness_mm: 200 },
+};
+
+export const SCENE_OPENING_KINDS = ['door', 'window', 'opening', 'gate'] as const;
 export type SceneOpeningKind = typeof SCENE_OPENING_KINDS[number];
 
 export const SCENE_SCALE_BASES = ['printed_dimensions', 'typical_sizes', 'assumed'] as const;

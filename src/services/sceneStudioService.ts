@@ -4,7 +4,7 @@ import { KITCHEN_KINDS, runModulesOf, zoneOfKind, type KitchenLayout } from '@/l
 import { edgeError, parseEdgeError } from '@/utils/edgeError';
 import type { PlanOpening, PlanRoom, PlanWall, SizeMm } from '@/lib/scene/sceneGeometry';
 import type { SurfaceTarget } from '@/lib/scene/sceneSurfaces';
-import type { SceneObjectSlot, StairShape } from '@/lib/scene/sceneReadSchema';
+import { BOUNDARY_DEFAULTS, OUTDOOR_KIND_LABELS, WALL_KIND_LABELS, type OutdoorKind, type RoofShape, type SceneObjectSlot, type StairShape, type WallKind } from '@/lib/scene/sceneReadSchema';
 import { resolveLevels, type PlanLevel } from '@/lib/scene/levels';
 import type { BoardDecorRef } from '@/lib/scene/boardDecor';
 import { hingeBandsOfSchema, type HingeBandsByZone } from '@/lib/scene/cabinetPanels';
@@ -37,6 +37,7 @@ export interface SceneRow {
   /** CABINET_HARDWARE key; null draws bar handles. */
   cabinet_hardware: string | null;
   client_look: ClientLook;
+  site_outline: Array<[number, number]> | null;
   created_at: string;
   updated_at: string;
 }
@@ -173,13 +174,29 @@ export interface SceneData {
   renders: SceneRender[];
   views: SceneView[];
   levels: PlanLevel[];
+  roofs: SceneRoof[];
+  facades: SceneFacade[];
 }
 
-const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, default_wall_height_mm, source_kind, source_storage_path, extract_status, extract_error, extract_notes, view_camera, cabinet_hardware, client_look, created_at, updated_at';
+export interface SceneRoof {
+  id: string; level_index: number; shape: RoofShape; pitch_deg: number; overhang_mm: number; ridge_axis: 'x' | 'y' | null;
+  parapet_mm: number; outline: Array<[number, number]> | null; product_id: string | null; colour_hex: string | null;
+}
+export interface SceneFacade { id: string; wall_id: string | null; product_id: string | null; colour_hex: string | null }
+export type RoofPatch = Partial<Omit<SceneRoof, 'id' | 'level_index'>>;
+
+const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, default_wall_height_mm, source_kind, source_storage_path, extract_status, extract_error, extract_notes, view_camera, cabinet_hardware, client_look, site_outline, created_at, updated_at';
 const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm';
 const LEVEL_COLUMNS = 'id, level_index, name, elevation_mm, height_mm';
 const toLevel = (r: Record<string, unknown>): PlanLevel => ({
   id: r.id as string, level_index: num(r.level_index), name: (r.name as string) || 'Level', elevation_mm: num(r.elevation_mm), height_mm: num(r.height_mm, 2700),
+});
+const ROOF_COLUMNS = 'id, level_index, shape, pitch_deg, overhang_mm, ridge_axis, parapet_mm, outline, product_id, colour_hex';
+const toRoof = (r: Record<string, unknown>): SceneRoof => ({
+  id: r.id as string, level_index: num(r.level_index), shape: r.shape as RoofShape, pitch_deg: num(r.pitch_deg, 30), overhang_mm: num(r.overhang_mm, 400),
+  ridge_axis: (r.ridge_axis as 'x' | 'y' | null) ?? null, parapet_mm: num(r.parapet_mm), product_id: (r.product_id as string | null) ?? null,
+  colour_hex: (r.colour_hex as string | null) ?? null,
+  outline: Array.isArray(r.outline) ? (r.outline as number[][]).map((p) => [num(p[0]), num(p[1])] as [number, number]) : null,
 });
 const VIEW_COLUMNS = 'id, floor_plan_id, name, caption, sort_order, camera';
 const SURFACE_COLUMNS = 'id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex';
@@ -449,6 +466,99 @@ export const sceneStudioService = {
     if (error) throw new Error(`The ceiling height could not be saved: ${error.message}`);
   },
 
+  async saveRoof(sceneId: string, levelIndex: number, patch: RoofPatch): Promise<void> {
+    const row: Record<string, unknown> = { floor_plan_id: sceneId, level_index: levelIndex };
+    if (patch.shape !== undefined) row.shape = patch.shape;
+    if (patch.pitch_deg !== undefined) row.pitch_deg = Math.min(60, Math.max(0, Math.round(patch.pitch_deg)));
+    if (patch.overhang_mm !== undefined) row.overhang_mm = Math.min(1500, Math.max(0, Math.round(patch.overhang_mm)));
+    if (patch.ridge_axis !== undefined) row.ridge_axis = patch.ridge_axis;
+    if (patch.parapet_mm !== undefined) row.parapet_mm = Math.min(1500, Math.max(0, Math.round(patch.parapet_mm)));
+    if (patch.product_id !== undefined) row.product_id = patch.product_id;
+    if (patch.colour_hex !== undefined) row.colour_hex = patch.colour_hex;
+    const { error } = await supabase.from('floor_plan_roofs').upsert(row, { onConflict: 'floor_plan_id,level_index' });
+    if (error) throw new Error(`The roof could not be saved: ${error.message}`);
+  },
+
+  async deleteRoof(sceneId: string, levelIndex: number): Promise<void> {
+    const { error } = await supabase.from('floor_plan_roofs').delete().eq('floor_plan_id', sceneId).eq('level_index', levelIndex);
+    if (error) throw new Error(`The roof could not be removed: ${error.message}`);
+  },
+
+  async saveFacade(sceneId: string, wallId: string | null, finish: { product_id: string | null; colour_hex: string | null }): Promise<void> {
+    const { error } = await supabase.from('floor_plan_facades').upsert(
+      { floor_plan_id: sceneId, wall_id: wallId, product_id: finish.product_id, colour_hex: finish.colour_hex },
+      { onConflict: 'floor_plan_id,wall_id' },
+    );
+    if (error) throw new Error(`The outside finish could not be saved: ${error.message}`);
+  },
+
+  async clearFacade(sceneId: string, wallId: string | null): Promise<void> {
+    const q = supabase.from('floor_plan_facades').delete().eq('floor_plan_id', sceneId);
+    const { error } = await (wallId ? q.eq('wall_id', wallId) : q.is('wall_id', null));
+    if (error) throw new Error(`The outside finish could not be cleared: ${error.message}`);
+  },
+
+  async setSiteOutline(sceneId: string, outline: Array<[number, number]> | null): Promise<void> {
+    const { error } = await supabase.from('floor_plans').update({ site_outline: outline?.map(([x, y]) => [Math.round(x), Math.round(y)]) ?? null }).eq('id', sceneId);
+    if (error) throw new Error(`The site could not be saved: ${error.message}`);
+  },
+
+  async addZone(sceneId: string, zone: { kind: OutdoorKind; name: string; outline: Array<[number, number]>; level_index: number }): Promise<string> {
+    const { data, error } = await supabase.from('floor_plan_rooms').insert({
+      floor_plan_id: sceneId, name: zone.name.trim().slice(0, 80) || OUTDOOR_KIND_LABELS[zone.kind], room_type: 'outdoor', outdoor_kind: zone.kind,
+      level_index: zone.level_index, outline: zone.outline.map(([x, y]) => [Math.round(x), Math.round(y)]),
+    }).select('id').single();
+    if (error || !data) throw new Error(`The zone could not be added: ${error?.message ?? 'no row'}`);
+    return data.id as string;
+  },
+
+  async setRoomOutdoor(roomId: string, kind: OutdoorKind | null): Promise<void> {
+    const patch: Record<string, unknown> = { outdoor_kind: kind };
+    if (kind) patch.floor_void = false;
+    const { error } = await supabase.from('floor_plan_rooms').update(patch).eq('id', roomId);
+    if (error) throw new Error(`The space could not be changed: ${error.message}`);
+  },
+
+  async addBoundary(sceneId: string, kind: Exclude<WallKind, 'wall'>, points: Array<[number, number]>, levelIndex: number, closed: boolean): Promise<void> {
+    const d = BOUNDARY_DEFAULTS[kind];
+    const segs = points.slice(0, closed ? points.length : points.length - 1).map((p, i) => [p, points[(i + 1) % points.length]] as const);
+    const rows = segs.filter(([a, b]) => a[0] !== b[0] || a[1] !== b[1]).map(([a, b]) => ({
+      floor_plan_id: sceneId, x1_mm: Math.round(a[0]), y1_mm: Math.round(a[1]), x2_mm: Math.round(b[0]), y2_mm: Math.round(b[1]),
+      thickness_mm: d.thickness_mm, height_mm: d.height_mm, wall_kind: kind, level_index: levelIndex, source: 'manual',
+    }));
+    if (!rows.length) return;
+    const { error } = await supabase.from('floor_plan_walls').insert(rows);
+    if (error) throw new Error(`The ${WALL_KIND_LABELS[kind].toLowerCase()} could not be added: ${error.message}`);
+  },
+
+  async setWallKind(wallId: string, kind: WallKind): Promise<void> {
+    const patch: Record<string, unknown> = { wall_kind: kind };
+    if (kind !== 'wall') Object.assign(patch, BOUNDARY_DEFAULTS[kind]);
+    else patch.height_mm = null;
+    const { error } = await supabase.from('floor_plan_walls').update(patch).eq('id', wallId);
+    if (error) throw new Error(`The wall could not be changed: ${error.message}`);
+  },
+
+  async deleteZone(roomId: string): Promise<void> {
+    const { error } = await supabase.from('floor_plan_rooms').delete().eq('id', roomId).not('outdoor_kind', 'is', null);
+    if (error) throw new Error(`The zone could not be removed: ${error.message}`);
+  },
+
+  async deleteBoundary(wallId: string): Promise<void> {
+    const { error } = await supabase.from('floor_plan_walls').delete().eq('id', wallId).neq('wall_kind', 'wall');
+    if (error) throw new Error(`The boundary could not be removed: ${error.message}`);
+  },
+
+  async addGate(sceneId: string, wall: PlanWall, widthMm = 1000): Promise<void> {
+    const len = Math.hypot(wall.x2_mm - wall.x1_mm, wall.y2_mm - wall.y1_mm);
+    const width = Math.min(widthMm, Math.max(300, len - 200));
+    const { error } = await supabase.from('floor_plan_openings').insert({
+      floor_plan_id: sceneId, wall_id: wall.id, kind: 'gate', offset_mm: Math.round((len - width) / 2), width_mm: Math.round(width),
+      sill_mm: 0, head_mm: Math.round(wall.height_mm ?? 1500),
+    });
+    if (error) throw new Error(`The gate could not be added: ${error.message}`);
+  },
+
   async read(sceneId: string): Promise<void> {
     const { error } = await supabase.functions.invoke('scene-studio-read', { body: { floor_plan_id: sceneId } });
     if (error) {
@@ -466,9 +576,9 @@ export const sceneStudioService = {
   async load(id: string): Promise<SceneData | null> {
     const scene = await this.getScene(id);
     if (!scene) return null;
-    const [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels] = await Promise.all([
-      supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order, level_index, floor_void').eq('floor_plan_id', id).order('walk_order', { ascending: true, nullsFirst: false }),
-      supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index').eq('floor_plan_id', id),
+    const [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels, roofs, facades] = await Promise.all([
+      supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order, level_index, floor_void, outdoor_kind').eq('floor_plan_id', id).order('walk_order', { ascending: true, nullsFirst: false }),
+      supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index, wall_kind').eq('floor_plan_id', id),
       supabase.from('floor_plan_openings').select('id, wall_id, kind, offset_mm, width_mm, sill_mm, head_mm').eq('floor_plan_id', id),
       supabase.from('floor_plan_surfaces').select(SURFACE_COLUMNS).eq('floor_plan_id', id),
       supabase.from('floor_plan_objects').select(OBJECT_COLUMNS).eq('floor_plan_id', id).order('created_at', { ascending: true }),
@@ -476,20 +586,26 @@ export const sceneStudioService = {
       supabase.from('floor_plan_object_finishes').select(FINISH_COLUMNS).eq('floor_plan_id', id),
       supabase.from('floor_plan_views').select(VIEW_COLUMNS).eq('floor_plan_id', id).order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
       supabase.from('floor_plan_levels').select(LEVEL_COLUMNS).eq('floor_plan_id', id),
+      supabase.from('floor_plan_roofs').select(ROOF_COLUMNS).eq('floor_plan_id', id),
+      supabase.from('floor_plan_facades').select('id, wall_id, product_id, colour_hex').eq('floor_plan_id', id),
     ]);
-    for (const r of [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels]) if (r.error) throw new Error(r.error.message);
+    for (const r of [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels, roofs, facades]) if (r.error) throw new Error(r.error.message);
+    const roofRows = ((roofs.data ?? []) as Record<string, unknown>[]).map(toRoof);
+    const facadeRows = (facades.data ?? []) as SceneFacade[];
     const fin = (finishes.data ?? []) as SceneObjectFinish[];
     const objs = ((objects.data ?? []) as Record<string, unknown>[]).map(toObject);
     const surf = (surfaces.data ?? []) as SceneSurface[];
-    const products = await fetchProducts([...objs.map((o) => o.product_id ?? ''), ...surf.map((s) => s.product_id ?? ''), ...fin.map((f) => f.product_id ?? '')]);
+    const products = await fetchProducts([...objs.map((o) => o.product_id ?? ''), ...surf.map((s) => s.product_id ?? ''), ...fin.map((f) => f.product_id ?? ''),
+      ...roofRows.map((r) => r.product_id ?? ''), ...facadeRows.map((f) => f.product_id ?? '')]);
     const roomRows: PlanRoom[] = ((rooms.data ?? []) as Record<string, unknown>[]).map((r) => ({
       id: r.id as string, name: r.name as string, height_mm: r.height_mm == null ? null : num(r.height_mm),
       outline: ((r.outline ?? []) as unknown[]).map((p) => [num((p as number[])[0]), num((p as number[])[1])] as [number, number]),
-      level_index: num(r.level_index), floor_void: r.floor_void === true,
+      level_index: num(r.level_index), floor_void: r.floor_void === true, outdoor_kind: (r.outdoor_kind as string | null) ?? null,
     }));
     const wallRows: PlanWall[] = ((walls.data ?? []) as Record<string, unknown>[]).map((w) => ({
       id: w.id as string, x1_mm: num(w.x1_mm), y1_mm: num(w.y1_mm), x2_mm: num(w.x2_mm), y2_mm: num(w.y2_mm),
       thickness_mm: num(w.thickness_mm, 120), height_mm: w.height_mm == null ? null : num(w.height_mm), level_index: num(w.level_index),
+      wall_kind: (w.wall_kind as string) ?? 'wall',
     }));
     return {
       scene,
@@ -510,6 +626,8 @@ export const sceneStudioService = {
       products,
       renders: (renders.data ?? []) as SceneRender[],
       views: (views.data ?? []) as SceneView[],
+      roofs: roofRows,
+      facades: facadeRows,
     };
   },
 
