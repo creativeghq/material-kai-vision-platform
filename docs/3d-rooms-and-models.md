@@ -189,9 +189,12 @@ dedicated eraser is added, Finegrain is the one to wire.
 
 Generated once by the operator, never per user: Nano Banana Pro draws the plant alone on white, a TRELLIS mesh is made
 from it, `slim_glb_textures` shrinks the textures and every material is set double-sided (thin leaves are seen from
-both sides). Measured side by side: `fal-ai/trellis-2` at `decimation_target` 40000 left foliage as scattered flecks
-(olive, cypress), while Replicate `firtoz/trellis` at `mesh_simplify` 0.9 (its floor) keeps a dense crown, so the library is
-made there (palm is the one fal mesh kept). Crop the picture to the plant before meshing: a tall narrow plant small in a square frame (the cypress) came back as a flat card. Library: olive, cypress, palm, shade (plane) tree; boxwood, oleander,
+both sides). The first three were made with `fal-ai/trellis-2` at `decimation_target` 40000, which shredded the
+olive's and cypress's leaves into flecks; the rest (and those two again, 2026-12-08) were made on Replicate
+`firtoz/trellis` (TRELLIS v1, `mesh_simplify` 0.9) because the fal balance was empty. That is NOT a model comparison:
+the flecks were most likely the 40k decimation, and trellis-2 was never re-run at a higher target. Palm is the one
+fal mesh kept. Crop the picture to the plant before meshing: a tall narrow plant small in a square frame (the
+cypress) came back as a flat card. Library: olive, cypress, palm, shade (plane) tree; boxwood, oleander,
 lavender, ornamental grass (shrub); lemon tree in a pot, agave (planter). `priority` picks the default for a bare
 kind: olive, boxwood, lemon. A kind with no library mesh draws the procedural stand-in.
 
