@@ -8,6 +8,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { computeTotalsBreakdown, totalsRows } from '@/modules/quotes/utils/quoteTotals';
 import { partsNotInName } from '@/modules/finance/invoice-templates/lineName';
@@ -154,26 +155,66 @@ function Fact({ label, children, strong }: { label: string; children: React.Reac
   );
 }
 
-function itemImage(it: PublicQuoteItem) {
-  if (!it.image_url) return null;
-  return (
-    <a href={safeHref(it.image_url)} target="_blank" rel="noreferrer" className="shrink-0">
-      <img src={it.image_url} alt={it.name} loading="lazy" className="h-16 w-16 rounded-sm border border-hairline object-cover bg-surface-sunken" />
-    </a>
-  );
-}
-
-function itemText(it: PublicQuoteItem) {
+function itemMeta(it: PublicQuoteItem): string[] {
   const parts = partsNotInName(
     it.name,
     it.variant_label ? it.variant_label.split(' · ') : [it.selected_size, it.selected_color],
   );
-  const meta = [it.sku, it.room, ...parts, it.dimensions].filter(Boolean) as string[];
+  return [it.sku, it.room, ...parts, it.dimensions].filter(Boolean) as string[];
+}
+
+function itemImage(it: PublicQuoteItem, onOpen: (it: PublicQuoteItem) => void) {
+  if (!it.image_url) return null;
+  return (
+    <button type="button" onClick={() => onOpen(it)} className="shrink-0 cursor-zoom-in" aria-label={`View ${it.name}`}>
+      <img src={it.image_url} alt={it.name} loading="lazy" className="h-16 w-16 rounded-sm border border-hairline object-cover bg-surface-sunken" />
+    </button>
+  );
+}
+
+function itemText(it: PublicQuoteItem, onOpen: (it: PublicQuoteItem) => void) {
+  const meta = itemMeta(it);
   return (
     <div className="min-w-0 flex-1">
-      <div className="font-medium break-words">{it.name}</div>
+      <button type="button" onClick={() => onOpen(it)} className="text-left font-medium break-words hover:text-primary hover:underline">
+        {it.name}
+      </button>
       {meta.length > 0 && <div className="text-xs text-muted-foreground mt-0.5 break-words">{meta.join(' · ')}</div>}
     </div>
+  );
+}
+
+function ItemDialog({ item, currency, onClose }: { item: PublicQuoteItem | null; currency: string; onClose: () => void }) {
+  return (
+    <Dialog open={item != null} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        {item && (
+          <>
+            <DialogHeader>
+              <DialogTitle className="break-words">{item.name}</DialogTitle>
+            </DialogHeader>
+            {item.image_url && (
+              <img src={safeHref(item.image_url)} alt={item.name} className="max-h-[60vh] w-full rounded-sm border border-hairline bg-surface-sunken object-contain" />
+            )}
+            {itemMeta(item).length > 0 && <p className="text-sm text-muted-foreground break-words">{itemMeta(item).join(' · ')}</p>}
+            <dl className="grid grid-cols-3 gap-2 border-t border-hairline pt-3 text-sm">
+              <div>
+                <dt className="text-xs text-muted-foreground">Qty</dt>
+                <dd className="tabular-nums">{item.quantity}{item.unit ? ` ${item.unit}` : ''}</dd>
+              </div>
+              <div className="text-right">
+                <dt className="text-xs text-muted-foreground">Unit Price</dt>
+                <dd className="tabular-nums">{money(item.discounted_price ?? item.unit_price, currency)}</dd>
+              </div>
+              <div className="text-right">
+                <dt className="text-xs text-muted-foreground">Total</dt>
+                <dd className="font-semibold tabular-nums">{money(item.line_total, currency)}</dd>
+              </div>
+            </dl>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -189,6 +230,7 @@ export default function PublicQuotePage() {
   const [notFound, setNotFound] = useState(false);
   const [pay, setPay] = useState<{ info: PayInfo; proofs: PublicPaymentProof[] } | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
+  const [openItem, setOpenItem] = useState<PublicQuoteItem | null>(null);
 
   // Stable per-visit session id so repeated downloads from the same visit
   // are attributable to one session in the admin analytics.
@@ -513,8 +555,8 @@ export default function PublicQuotePage() {
                     {quote.items.map((it) => (
                       <li key={it.id} className="p-4 space-y-3">
                         <div className="flex items-start gap-3">
-                          {itemImage(it)}
-                          {itemText(it)}
+                          {itemImage(it, setOpenItem)}
+                          {itemText(it, setOpenItem)}
                         </div>
                         <dl className="grid grid-cols-3 gap-2 text-sm">
                           <div>
@@ -548,8 +590,8 @@ export default function PublicQuotePage() {
                           <tr key={it.id} className="border-b border-hairline last:border-0 align-top">
                             <td className="px-4 py-3">
                               <div className="flex items-start gap-3">
-                                {itemImage(it)}
-                                {itemText(it)}
+                                {itemImage(it, setOpenItem)}
+                                {itemText(it, setOpenItem)}
                               </div>
                             </td>
                             <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{it.quantity}{it.unit ? ` ${it.unit}` : ''}</td>
@@ -712,6 +754,7 @@ export default function PublicQuotePage() {
           </Button>
         </div>
       )}
+      <ItemDialog item={openItem} currency={currency} onClose={() => setOpenItem(null)} />
     </div>
   );
 }
