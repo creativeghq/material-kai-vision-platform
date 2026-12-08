@@ -76,10 +76,12 @@ storey go through `add_scene_level` / `delete_scene_level` (one transaction each
   mesh its label names (`pickModel`), else the kind's first choice, else a procedural stand-in. Pergola, parasol, sun
   lounger and garden light are procedural; garden lights glow at night.
 - **Reading a whole house.** `scene-studio-read` takes a multi-page PDF (≤ 20 MB; images several plans are combined into
-  one by the tool, PNG/JPEG only, ≤ 6 sheets). The strict schema carries `levels`, per-room `level` / `outdoor_kind` /
-  `open_to_below`, per-wall `level` / `wall_kind`, stairs' `stair_shape` / `stair_to_level`, `roofs` and `site_outline`;
-  `sanitizeSceneRead` puts every outside zone and boundary on level 0, lets only a stairs object climb, and stores no
-  storeys for a single-storey read. `scene_studio_apply_read` writes `floor_plan_levels` (elevations stacked with a
+  one by the tool, PNG/JPEG only, ≤ 6 sheets). The strict schema is at the size limit of Claude's output grammar: ANY
+  new top-level list fails every read with 400 "compiled grammar is too large" (measured 2026-12-08), while fields on an
+  existing item fit. So storey facts ride on the rooms (`level`, `storey_height_mm`, `roof_shape`, `roof_pitch_deg`,
+  `outdoor_kind`, `open_to_below`), the plot is a room of outdoor_kind `plot`, and `sanitizeSceneRead` derives `levels`,
+  `roofs` and `site_outline` from them. It puts every outside zone and boundary on level 0, lets only a stairs object
+  climb, and stores no storeys for a single-storey read. Test a schema change against the live API before shipping. `scene_studio_apply_read` writes `floor_plan_levels` (elevations stacked with a
   250 mm slab), upserts roofs per storey and keeps the existing plot when none was read. The prompt is the DB row
   `extraction/scene_studio/plan` (section STOREYS AND SITE).
 - **Outside render.** `scene-render` with `scene_view: 'exterior'` loads `generation/scene_studio_render_exterior`;

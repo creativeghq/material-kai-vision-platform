@@ -132,10 +132,10 @@ export const SCENE_READ_SCHEMA = closed({
       name: str, room_type: str,
       outline: { type: 'array', items: closed({ x: num, y: num }) },
       floor_colour_hex: str, wall_colour_hex: str,
-      level: int, outdoor_kind: { type: 'string', enum: ['', ...OUTDOOR_KINDS] }, open_to_below: bool,
+      level: int, outdoor_kind: str, open_to_below: bool, storey_height_mm: int, roof_shape: str, roof_pitch_deg: num,
     }),
   },
-  walls: { type: 'array', items: closed({ x1: num, y1: num, x2: num, y2: num, thickness_mm: int, level: int, wall_kind: { type: 'string', enum: [...WALL_KINDS] } }) },
+  walls: { type: 'array', items: closed({ x1: num, y1: num, x2: num, y2: num, thickness_mm: int, level: int, wall_kind: str }) },
   openings: {
     type: 'array',
     items: closed({
@@ -150,13 +150,10 @@ export const SCENE_READ_SCHEMA = closed({
       x_mm: num, y_mm: num, rotation_deg: num,
       width_mm: num, depth_mm: num, height_mm: num, elevation_mm: num, colour_hex: str,
       units: { type: 'array', items: closed({ type: str, width_mm: num, printed: { type: 'boolean' } }) },
-      level: int, stair_shape: { type: 'string', enum: ['', ...STAIR_SHAPES] }, stair_to_level: int,
+      level: int, stair_shape: str, stair_to_level: int,
     }),
   },
   camera: closed({ x_mm: num, y_mm: num, height_mm: num, look_x_mm: num, look_y_mm: num, fov_deg: num }),
-  levels: { type: 'array', items: closed({ level_index: int, name: str, height_mm: int }) },
-  roofs: { type: 'array', items: closed({ level: int, shape: { type: 'string', enum: [...ROOF_SHAPES] }, pitch_deg: num }) },
-  site_outline: { type: 'array', items: closed({ x: num, y: num }) },
 });
 
 const MAX_ROOMS = 30;
@@ -198,35 +195,46 @@ export function wallsFromRooms(rooms: SceneReadRoom[]): SceneReadWall[] {
 export function sanitizeSceneRead(raw: unknown): SceneRead {
   const o = isObj(raw) ? raw : {};
   const wallHeight = size(o.wall_height_mm, 2000, 6000, 2700);
-  const levels: SceneReadLevel[] = [];
-  for (const l of Array.isArray(o.levels) ? o.levels : []) {
-    if (!isObj(l)) continue;
-    const idx = Math.round(clamp(finite(l.level_index), -1, MAX_LEVEL));
-    if (levels.some((x) => x.level_index === idx)) continue;
-    levels.push({ level_index: idx, name: text(l.name, 60), height_mm: size(l.height_mm, 2000, 6000, wallHeight) });
-  }
-  levels.sort((a, b) => a.level_index - b.level_index);
+  const rawRooms = (Array.isArray(o.rooms) ? o.rooms : []).map((r) => (isObj(r) ? r : {}));
+  const isPlot = (r: Record<string, unknown>) => r.outdoor_kind === 'plot';
+  const levelOf = (r: Record<string, unknown>) => Math.round(clamp(finite(r.level), -1, MAX_LEVEL));
+  const indoor = rawRooms.filter((r) => !isPlot(r) && !(OUTDOOR_KINDS as readonly unknown[]).includes(r.outdoor_kind));
+  const levels: SceneReadLevel[] = [...new Set(indoor.map(levelOf))].sort((a, b) => a - b).map((idx) => ({
+    level_index: idx, name: '',
+    height_mm: size(Math.max(0, ...indoor.filter((r) => levelOf(r) === idx).map((r) => finite(r.storey_height_mm))) || wallHeight, 2000, 6000, wallHeight),
+  }));
   const top = levels.length ? levels[levels.length - 1].level_index : 0;
+  const roofs: SceneReadRoof[] = levels.flatMap(({ level_index }) => {
+    const roofed = indoor.filter((r) => levelOf(r) === level_index && (ROOF_SHAPES as readonly unknown[]).includes(r.roof_shape));
+    if (!roofed.length) return [];
+    const count = new Map<RoofShape, number>();
+    for (const r of roofed) count.set(r.roof_shape as RoofShape, (count.get(r.roof_shape as RoofShape) ?? 0) + 1);
+    const shape = [...count].sort((a, b) => b[1] - a[1])[0][0];
+    const pitches = roofed.filter((r) => r.roof_shape === shape).map((r) => finite(r.roof_pitch_deg, shape === 'flat' ? 0 : 30));
+    return [{ level: level_index, shape, pitch_deg: Math.round(clamp(pitches.reduce((a, b) => a + b, 0) / pitches.length, 0, 60)) }];
+  });
+  const plot = rawRooms.find(isPlot);
+  const site = plot && Array.isArray(plot.outline) ? plot.outline.filter(isObj).map((p) => ({ x: mm(p.x), y: mm(p.y) })).slice(0, 64) : [];
 
   const rooms: SceneReadRoom[] = [];
-  for (const r of Array.isArray(o.rooms) ? o.rooms : []) {
-    if (!isObj(r) || rooms.length >= MAX_ROOMS) continue;
+  const roomIndex = new Map<number, number>();
+  rawRooms.forEach((r, rawIndex) => {
+    if (isPlot(r) || rooms.length >= MAX_ROOMS) return;
     const outline = (Array.isArray(r.outline) ? r.outline : []).filter(isObj).map((p) => ({ x: mm(p.x), y: mm(p.y) })).slice(0, 64);
-    if (outline.length < 3) continue;
+    if (outline.length < 3) return;
+    const outdoor = oneOf(r.outdoor_kind, ['', ...OUTDOOR_KINDS] as const, '');
+    roomIndex.set(rawIndex, rooms.length);
     rooms.push({
       name: text(r.name, 80) || `Room ${rooms.length + 1}`,
       room_type: text(r.room_type, 40),
       outline,
       floor_colour_hex: hex(r.floor_colour_hex),
       wall_colour_hex: hex(r.wall_colour_hex),
-      level: level(r.level, top),
-      outdoor_kind: oneOf(r.outdoor_kind, ['', ...OUTDOOR_KINDS] as const, ''),
-      open_to_below: false,
+      level: outdoor ? 0 : level(r.level, top),
+      outdoor_kind: outdoor,
+      open_to_below: r.open_to_below === true && !outdoor && level(r.level, top) > 0,
     });
-    const last = rooms[rooms.length - 1];
-    last.open_to_below = r.open_to_below === true && !last.outdoor_kind && last.level > 0;
-    if (last.outdoor_kind) last.level = 0;
-  }
+  });
 
   let walls: SceneReadWall[] = [];
   for (const w of Array.isArray(o.walls) ? o.walls : []) {
@@ -262,7 +270,7 @@ export function sanitizeSceneRead(raw: unknown): SceneRead {
   const objects: SceneReadObject[] = [];
   for (const b of Array.isArray(o.objects) ? o.objects : []) {
     if (!isObj(b) || objects.length >= MAX_OBJECTS) continue;
-    const room = Math.round(finite(b.room, -1));
+    const room = roomIndex.get(Math.round(finite(b.room, -1))) ?? -1;
     const kind = oneOf(b.kind, SCENE_OBJECT_KINDS, 'other');
     const onLevel = level(b.level, top);
     const to = Math.round(finite(b.stair_to_level, -9));
@@ -273,7 +281,7 @@ export function sanitizeSceneRead(raw: unknown): SceneRead {
       level: onLevel,
       stair_shape: climbs ? oneOf(b.stair_shape, STAIR_SHAPES, 'straight') : '',
       stair_to_level: climbs ? to : -9,
-      room: room >= 0 && room < rooms.length ? room : -1,
+      room,
       x_mm: mm(b.x_mm), y_mm: mm(b.y_mm),
       rotation_deg: ((Math.round(finite(b.rotation_deg)) % 360) + 360) % 360,
       width_mm: size(b.width_mm, 50, 12000, 600),
@@ -288,7 +296,6 @@ export function sanitizeSceneRead(raw: unknown): SceneRead {
   }
 
   const c = isObj(o.camera) ? o.camera : {};
-  const site = (Array.isArray(o.site_outline) ? o.site_outline : []).filter(isObj).map((p) => ({ x: mm(p.x), y: mm(p.y) })).slice(0, 64);
   return {
     read_ok: o.read_ok === true && rooms.length > 0,
     reason: text(o.reason, 400),
@@ -304,9 +311,7 @@ export function sanitizeSceneRead(raw: unknown): SceneRead {
       look_x_mm: mm(c.look_x_mm), look_y_mm: mm(c.look_y_mm), fov_deg: size(c.fov_deg, 20, 110, 60),
     },
     levels: levels.length > 1 || (levels[0] && levels[0].level_index !== 0) ? levels : [],
-    roofs: (Array.isArray(o.roofs) ? o.roofs : []).filter(isObj)
-      .map((f) => ({ level: level(f.level, top), shape: oneOf(f.shape, ROOF_SHAPES, 'gable'), pitch_deg: Math.round(clamp(finite(f.pitch_deg, 30), 0, 60)) }))
-      .filter((f, i, all) => all.findIndex((g) => g.level === f.level) === i),
+    roofs,
     site_outline: site.length >= 3 ? site : [],
   };
 }
