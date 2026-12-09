@@ -15,6 +15,7 @@ export const REPRESENTATION_KINDS = [
   { value: 'agent', label: 'Agent' },
   { value: 'exclusive_distributor', label: 'Exclusive Distributor' },
   { value: 'distributor', label: 'Distributor' },
+  { value: 'side_import', label: 'Side Import' },
 ] as const;
 
 export type RepresentationKind = (typeof REPRESENTATION_KINDS)[number]['value'];

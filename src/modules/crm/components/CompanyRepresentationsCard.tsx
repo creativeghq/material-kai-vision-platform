@@ -330,7 +330,10 @@ export const CompanyRepresentationsCard: React.FC<{ companyId: string; workspace
 
   const represents = rows.filter((r) => r.agent_company_id === companyId)
     .sort((a, b) => display(a.principal).localeCompare(display(b.principal)));
-  const representedBy = rows.filter((r) => r.principal_company_id === companyId);
+  const representedBy = rows.filter((r) => r.principal_company_id === companyId)
+    .sort((a, b) => Number(a.kind === 'side_import') - Number(b.kind === 'side_import')
+      || display(a.agent).localeCompare(display(b.agent)));
+  const firstAlternative = representedBy.findIndex((r) => r.kind === 'side_import');
 
   if (loading) return null;
 
@@ -398,8 +401,14 @@ export const CompanyRepresentationsCard: React.FC<{ companyId: string; workspace
             {representedBy.length === 0 ? (
               <HubEmptyState icon={Handshake} title="No agency linked" description="If a Greek agency sells this factory, link it so you know who to call."
                 action={<Button size="sm" onClick={() => setAdding('agent')}><Plus className="mr-2 h-4 w-4" />Add agency</Button>} />
-            ) : representedBy.map((r) => (
-              <div key={r.id} className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-3 last:border-0 last:pb-0">
+            ) : representedBy.map((r, i) => (
+              <React.Fragment key={r.id}>
+              {i === firstAlternative && (
+                <p className="border-t border-hairline pt-3 text-xs font-semibold text-muted-foreground">
+                  Alternatives — we buy from these instead of the factory directly
+                </p>
+              )}
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-3 last:border-0 last:pb-0">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <HubCellLink to={`/crm/companies/${r.agent_company_id}`}>{display(r.agent)}</HubCellLink>
@@ -415,6 +424,7 @@ export const CompanyRepresentationsCard: React.FC<{ companyId: string; workspace
                   <Button variant="ghost" size="icon" aria-label={`Unlink ${display(r.agent)}`} onClick={() => void remove(r.id)}><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
+              </React.Fragment>
             ))}
           </CardContent>
         </Card>
