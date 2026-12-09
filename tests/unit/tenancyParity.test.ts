@@ -40,13 +40,14 @@ describe('tenancy parity gate', () => {
     expect(Array.isArray(tables)).toBe(true);
     // Floor lowered 255 -> 254 on 2026-08-16: 16 of the 38 tables dropped as unreachable schema
     // carried workspace_id, so the list legitimately shrank. Only a DROP may move this number
-    // down, and only together with the migration that performed it.
+    // down, and only together with the migration that performed it. 254 -> 252 on 2026-12-09:
+    // retire_room_planner_656 dropped room_layouts, room_layout_items and its resolved view.
     expect(
       tables.length,
       'The tenant-table list got smaller. Every removed table drops out of the tenancy gate ' +
       'silently. Regenerate it from information_schema (SQL is in the file header) rather than ' +
       'hand-editing.',
-    ).toBeGreaterThanOrEqual(254);
+    ).toBeGreaterThanOrEqual(252);
     expect(new Set(tables).size, 'duplicate entries in tenant-tables.json').toBe(tables.length);
   });
 
