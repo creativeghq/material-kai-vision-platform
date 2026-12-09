@@ -38,9 +38,12 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     ...((facades.data ?? []) as any[]).map((f) => f.product_id),
   ].filter(Boolean))];
   const products: Record<string, unknown> = {};
+  const productModel = new Map<string, string>();
   if (productIds.length) {
-    const { data: sized } = await supabase.rpc('product_stated_sizes', { p_ids: productIds });
-    const sizeOf = new Map(((sized ?? []) as any[]).map((r) => [r.product_id, { width_mm: Number(r.width_mm), depth_mm: Number(r.depth_mm), height_mm: Number(r.height_mm) }]));
+    const { data: sized } = await supabase.rpc('product_scene_fit', { p_ids: productIds });
+    const fit = ((sized ?? []) as any[]);
+    const sizeOf = new Map(fit.filter((r) => r.width_mm && r.depth_mm && r.height_mm).map((r) => [r.product_id, { width_mm: Number(r.width_mm), depth_mm: Number(r.depth_mm), height_mm: Number(r.height_mm) }]));
+    for (const r of fit) if (r.model_bucket && r.model_path) productModel.set(r.product_id, supabase.storage.from(r.model_bucket).getPublicUrl(r.model_path).data.publicUrl);
     const { data: prows } = await supabase.from('products')
       .select('id, name, workspace_id, attributes, metadata, image_product_associations(overall_score, document_images(image_url)), product_material_maps(storage_bucket, albedo_path, normal_path, roughness_path, is_selected, option_value_id), product_colour_textures(colour_hex, storage_bucket, albedo_path, covers_mm)')
       .in('id', productIds);
@@ -87,7 +90,9 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     objects: ((objects.data ?? []) as any[]).map(({ model_status, model_storage_path, ...o }) => ({
       ...o,
       product_id: o.product_id && products[o.product_id] ? o.product_id : null,
-      model_url: model_status === 'ready' && model_storage_path ? supabase.storage.from(SCENE_MODEL_BUCKET).getPublicUrl(model_storage_path).data.publicUrl : null,
+      model_url: model_status === 'ready' && model_storage_path
+        ? supabase.storage.from(SCENE_MODEL_BUCKET).getPublicUrl(model_storage_path).data.publicUrl
+        : (o.product_id && products[o.product_id] ? productModel.get(o.product_id) ?? null : null),
     })),
     surfaces: surfaces.data ?? [],
     finishes: finishes.data ?? [],

@@ -1,4 +1,4 @@
-import { parseFormatText } from '@/components/features/roomplanner/surfaceFormat';
+import { parseFormatText } from '@/components/features/visualizer/surfaceFormat';
 
 export interface TileFormatCm {
   widthCm: number;

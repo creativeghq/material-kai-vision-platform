@@ -6,6 +6,8 @@ export type EmbedScopeType = 'all' | 'categories' | 'products' | 'blueprints';
 
 export interface EmbedKeyContext {
   keyId: string;
+  /** The key as the merchant's page sent it. Public by design; used only to build links back into the embed. */
+  publicKey: string;
   /** Derived from the key row. The ONLY source of tenancy on an embed request. */
   workspaceId: string;
   /**
@@ -129,6 +131,7 @@ export async function authenticateEmbedKey(
     ok: true,
     ctx: {
       keyId: row.id as string,
+      publicKey: key,
       workspaceId: row.workspace_id as string,
       // Default to the most restrictive reading of a missing value. A row that somehow carries no
       // scope_type is a bug, and an unrecognised one must not fall through to "serve everything".

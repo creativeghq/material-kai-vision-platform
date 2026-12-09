@@ -224,7 +224,7 @@ describe('catalog-image-search and intake enrichment', () => {
 
 describe('embed search returns a public projection only', () => {
   const ctx = (over: Partial<EmbedKeyContext> = {}): EmbedKeyContext => ({
-    keyId: 'k', workspaceId: 'ws', scopeType: 'all', scopeValues: [], cors: {}, ...over,
+    keyId: 'k', publicKey: 'pk', workspaceId: 'ws', scopeType: 'all', scopeValues: [], cors: {}, ...over,
   });
 
   function fakeDb(rows: unknown[]) {

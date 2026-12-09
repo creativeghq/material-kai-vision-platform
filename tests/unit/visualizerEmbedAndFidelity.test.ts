@@ -151,7 +151,7 @@ describe('the spec projection', () => {
 
   it('covers every key the format and pack parsers read', () => {
     const keys = read('src/lib/surfaceRenderer/productSpecKeys.ts');
-    const parser = stripComments(read('src/components/features/roomplanner/surfaceFormat.ts'));
+    const parser = stripComments(read('src/components/features/visualizer/surfaceFormat.ts'));
     // Every quoted key the parser looks up must be offered by the projection, or the embed silently
     // falls back to an assumed format on products whose size we actually hold.
     const looked = new Set<string>();

@@ -22783,7 +22783,6 @@ export type Database = {
           created_by: string | null
           embed_ffe: boolean
           embed_lighting: boolean
-          embed_room_plan: boolean
           error_message: string | null
           feedback_enabled: boolean
           files_purged_at: string | null
@@ -22796,7 +22795,6 @@ export type Database = {
           public_share_enabled: boolean
           public_share_token: string | null
           quote_id: string | null
-          room_layout_id: string | null
           share_expires_at: string | null
           share_view_count: number
           sheet_ids: string[]
@@ -22809,7 +22807,6 @@ export type Database = {
           created_by?: string | null
           embed_ffe?: boolean
           embed_lighting?: boolean
-          embed_room_plan?: boolean
           error_message?: string | null
           feedback_enabled?: boolean
           files_purged_at?: string | null
@@ -22822,7 +22819,6 @@ export type Database = {
           public_share_enabled?: boolean
           public_share_token?: string | null
           quote_id?: string | null
-          room_layout_id?: string | null
           share_expires_at?: string | null
           share_view_count?: number
           sheet_ids?: string[]
@@ -22835,7 +22831,6 @@ export type Database = {
           created_by?: string | null
           embed_ffe?: boolean
           embed_lighting?: boolean
-          embed_room_plan?: boolean
           error_message?: string | null
           feedback_enabled?: boolean
           files_purged_at?: string | null
@@ -22848,7 +22843,6 @@ export type Database = {
           public_share_enabled?: boolean
           public_share_token?: string | null
           quote_id?: string | null
-          room_layout_id?: string | null
           share_expires_at?: string | null
           share_view_count?: number
           sheet_ids?: string[]
@@ -22875,13 +22869,6 @@ export type Database = {
             columns: ["quote_id"]
             isOneToOne: false
             referencedRelation: "vw_quote_followup_queue"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_client_views_room_layout_id_fkey"
-            columns: ["room_layout_id"]
-            isOneToOne: false
-            referencedRelation: "room_layouts"
             referencedColumns: ["id"]
           },
         ]
@@ -28514,203 +28501,6 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
-      }
-      room_layout_items: {
-        Row: {
-          created_at: string
-          footprint_depth_m: number | null
-          footprint_width_m: number | null
-          id: string
-          layout_id: string
-          product_id: string
-          rotation_deg: number
-          sort_order: number
-          workspace_id: string
-          x_m: number
-          y_m: number
-        }
-        Insert: {
-          created_at?: string
-          footprint_depth_m?: number | null
-          footprint_width_m?: number | null
-          id?: string
-          layout_id: string
-          product_id: string
-          rotation_deg?: number
-          sort_order?: number
-          workspace_id: string
-          x_m?: number
-          y_m?: number
-        }
-        Update: {
-          created_at?: string
-          footprint_depth_m?: number | null
-          footprint_width_m?: number | null
-          id?: string
-          layout_id?: string
-          product_id?: string
-          rotation_deg?: number
-          sort_order?: number
-          workspace_id?: string
-          x_m?: number
-          y_m?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "room_layout_items_layout_id_fkey"
-            columns: ["layout_id"]
-            isOneToOne: false
-            referencedRelation: "room_layouts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "room_layout_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "catalog_master_price_drift"
-            referencedColumns: ["operator_product_id"]
-          },
-          {
-            foreignKeyName: "room_layout_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "room_layout_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products_effective_facts"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "room_layout_items_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      room_layout_surfaces: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          id: string
-          layout_id: string
-          product_id: string
-          surface: string
-          waste_pct: number
-          workspace_id: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          layout_id: string
-          product_id: string
-          surface: string
-          waste_pct?: number
-          workspace_id: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          layout_id?: string
-          product_id?: string
-          surface?: string
-          waste_pct?: number
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "room_layout_surfaces_layout_id_fkey"
-            columns: ["layout_id"]
-            isOneToOne: false
-            referencedRelation: "room_layouts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "room_layout_surfaces_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "catalog_master_price_drift"
-            referencedColumns: ["operator_product_id"]
-          },
-          {
-            foreignKeyName: "room_layout_surfaces_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "room_layout_surfaces_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products_effective_facts"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "room_layout_surfaces_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      room_layouts: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          id: string
-          lighting_preset: string
-          name: string
-          notes: string | null
-          room_depth_m: number
-          room_height_m: number
-          room_width_m: number
-          updated_at: string
-          workspace_id: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          lighting_preset?: string
-          name?: string
-          notes?: string | null
-          room_depth_m?: number
-          room_height_m?: number
-          room_width_m?: number
-          updated_at?: string
-          workspace_id: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          lighting_preset?: string
-          name?: string
-          notes?: string | null
-          room_depth_m?: number
-          room_height_m?: number
-          room_width_m?: number
-          updated_at?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "room_layouts_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       saved_searches: {
         Row: {
@@ -36474,111 +36264,6 @@ export type Database = {
           },
         ]
       }
-      room_layout_items_resolved: {
-        Row: {
-          effective_depth_m: number | null
-          effective_width_m: number | null
-          footprint_depth_m: number | null
-          footprint_source: string | null
-          footprint_width_m: number | null
-          id: string | null
-          layout_id: string | null
-          product_id: string | null
-          product_name: string | null
-          rotation_deg: number | null
-          sort_order: number | null
-          workspace_id: string | null
-          x_m: number | null
-          y_m: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "room_layout_items_layout_id_fkey"
-            columns: ["layout_id"]
-            isOneToOne: false
-            referencedRelation: "room_layouts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "room_layout_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "catalog_master_price_drift"
-            referencedColumns: ["operator_product_id"]
-          },
-          {
-            foreignKeyName: "room_layout_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "room_layout_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products_effective_facts"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "room_layout_items_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      room_layout_surfaces_resolved: {
-        Row: {
-          area_m2: number | null
-          id: string | null
-          layout_id: string | null
-          order_qty_m2: number | null
-          product_id: string | null
-          product_name: string | null
-          surface: string | null
-          waste_pct: number | null
-          workspace_id: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "room_layout_surfaces_layout_id_fkey"
-            columns: ["layout_id"]
-            isOneToOne: false
-            referencedRelation: "room_layouts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "room_layout_surfaces_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "catalog_master_price_drift"
-            referencedColumns: ["operator_product_id"]
-          },
-          {
-            foreignKeyName: "room_layout_surfaces_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "room_layout_surfaces_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products_effective_facts"
-            referencedColumns: ["product_id"]
-          },
-          {
-            foreignKeyName: "room_layout_surfaces_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       vw_ap_aging: {
         Row: {
           age_bucket: string | null
@@ -37235,10 +36920,6 @@ export type Database = {
           p_quantity?: number
           p_quote_id: string
         }
-        Returns: Json
-      }
-      add_layout_to_quote: {
-        Args: { p_layout_id: string; p_quote_id: string }
         Returns: Json
       }
       admin_agent_conversation_trace: {

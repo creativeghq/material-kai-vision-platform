@@ -1,7 +1,7 @@
 import type { SceneObjectFinish, SceneProduct, SceneSurface } from '@/services/sceneStudioService';
 import { SCENE_SLOT_FOLLOWS, SCENE_SLOT_LABELS, slotsForKind, type SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
 import { decorLabel, decorOfRow, decorPrompt, type BoardDecorRef } from '@/lib/scene/boardDecor';
-import { tileFormatM } from '@/components/features/roomplanner/surfaceFormat';
+import { tileFormatM } from '@/components/features/visualizer/surfaceFormat';
 
 export type SurfaceTarget =
   | { roomId: string; surface: 'floor' | 'ceiling' | 'walls' }

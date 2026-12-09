@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { computeCoverage, wastageFor, COVERAGE_GAP_LABEL, type CoverageInput } from '../../src/lib/surfaceRenderer';
-import { packCoverageM2 } from '../../src/components/features/roomplanner/surfaceFormat';
+import { packCoverageM2 } from '../../src/components/features/visualizer/surfaceFormat';
 
 const sixty = { widthCm: 60, lengthCm: 60 };
 

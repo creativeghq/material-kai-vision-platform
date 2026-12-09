@@ -49,9 +49,10 @@ describe('scene geometry', () => {
   it('reads a product size only from the SQL derivation, never by parsing attributes itself', () => {
     const geo = blankComments(readFileSync('src/lib/scene/sceneGeometry.ts', 'utf8'));
     expect(geo).not.toMatch(/MM_PER_UNIT|export function productSizeMm/);
-    for (const f of ['src/services/sceneStudioService.ts', 'supabase/functions/_shared/scene-walkthrough.ts', 'supabase/functions/object-3d/index.ts']) {
-      expect(blankComments(readFileSync(f, 'utf8'))).toContain("rpc('product_stated_sizes'");
+    for (const f of ['src/services/sceneStudioService.ts', 'supabase/functions/_shared/scene-walkthrough.ts']) {
+      expect(blankComments(readFileSync(f, 'utf8'))).toMatch(/rpc\('product_scene_fit'/);
     }
+    expect(blankComments(readFileSync('supabase/functions/object-3d/index.ts', 'utf8'))).toContain("rpc('product_stated_sizes'");
   });
 
   it('gives every object a distinct non-black ID colour and finds its pixels', () => {

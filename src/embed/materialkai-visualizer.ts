@@ -11,7 +11,7 @@ import {
   type Pattern, type Raster, type Pt, type WastageRates, type Coverage,
 } from '@/lib/surfaceRenderer';
 import { loadRaster, loadMaskFor, drawRaster } from '@/components/features/visualizer/raster';
-import { tileFormatM, packCoverageM2 } from '@/components/features/roomplanner/surfaceFormat';
+import { tileFormatM, packCoverageM2 } from '@/components/features/visualizer/surfaceFormat';
 import { trackEmbedEvent } from './embedSession';
 import { appOrigin } from './appOrigin';
 import { loadTurnstile } from './turnstileLoader';

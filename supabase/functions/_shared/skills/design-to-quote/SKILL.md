@@ -46,11 +46,12 @@ Facet keys are per-tenant and you cannot guess them. Asked for a navy armchair y
 
 **Step 4 — place it, when there is something to place.**
 
-`price_my_spec` returns `planner_url` on an exact match that has a 3D model. Offer it before you
-quote: "want to see it in the room at its real size?" — that is the stage that answers *will it
-fit*, and it is the one question a price cannot answer.
+`price_my_spec` reports `has_model` on an exact match that has a 3D model (and, for a website
+visitor, a `planner_url` to the public 3D room). Offer it before you quote: "want to see it in the
+room at its real size?" — that is the stage that answers *will it fit*, and it is the one question a
+price cannot answer. Inside the app, place it with `manage_scenes` `place_product` in their 3D room.
 
-- **Offer it only when `planner_url` is present.** Null means the product has no model, so the
+- **Offer it only when `has_model` is true (a visitor: when `planner_url` is present).** Null means the product has no model, so the
   planner has nothing to place and no size to place it at. Linking anyway sends the customer to an
   empty grid, which reads as a broken feature rather than a missing model.
 - **Never build the URL yourself.** It comes back from the tool. A hand-assembled link is a second

@@ -25,7 +25,6 @@
     "src/pages/Admin/OrderDetailPage.tsx",
     "src/pages/AgentHub.tsx",
     "src/pages/MaterialComparePage.tsx",
-    "src/pages/RoomPlannerPage.tsx",
     "src/pages/SupplierPortalPage.tsx",
     "src/pages/SurfaceVisualizerPage.tsx",
     "src/pages/TripExpensesPage.tsx"

@@ -267,9 +267,9 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
         requireCapability: 'agent.use',
       },
       {
-        label: 'Room Planner',
-        description: 'Lay catalog products out on a floor plan at their real size.',
-        route: '/room-planner',
+        label: '3D Rooms',
+        description: 'Read a plan into a 3D room, place catalogue products at their real size, render it and quote it.',
+        route: '/agent-hub?capability=interior&quickstart=generation:My%203D%20Rooms',
         icon: Ruler,
       },
       {

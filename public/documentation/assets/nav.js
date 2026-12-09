@@ -26,7 +26,6 @@
         { file: "moodboards-board.html", title: "Building a board" },
         { file: "moodboards-sheets.html", title: "Presentation sheets" },
       ]},
-      { file: "room-planner.html", title: "Room Planner", icon: "📐" },
       { file: "3d-rooms.html", title: "3D Rooms", icon: "🏠", children: [
         { file: "3d-technical.html", title: "How it works (technical)" },
       ]},

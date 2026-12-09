@@ -22,8 +22,8 @@ Generative is never in the deterministic render path (`tests/unit/surfaceRendere
 ## How a render is made
 
 1. **Scene** — a room photo with one or more **surfaces**: a flat rectangle given by four corners in the photo (far-left, far-right, near-right, near-left, normalised 0..1) and its real size in cm. A surface may carry a **mask** PNG (light = paint) so furniture in front of it stays.
-2. **Product face** — the selected tileable albedo from `product_material_maps`, else the product photo (`roomPlannerService.surfaceTexturesForProducts`). The longer image side is taken as the piece's length.
-3. **Format** — `tileFormatM` in `src/components/features/roomplanner/surfaceFormat.ts`: registry tile fields (cm unless `dimension_unit` says otherwise), `plank_*_mm`, `roll_width_cm`/`roll_length_m`, structured sizes, and the extractors' "60x60" strings. Absent → 60 × 60 cm and the label says **assumed**.
+2. **Product face** — the selected tileable albedo from `product_material_maps`, else the product photo (`surfaceTextureService.forProducts`). The longer image side is taken as the piece's length.
+3. **Format** — `tileFormatM` in `src/components/features/visualizer/surfaceFormat.ts`: registry tile fields (cm unless `dimension_unit` says otherwise), `plank_*_mm`, `roll_width_cm`/`roll_length_m`, structured sizes, and the extractors' "60x60" strings. Absent → 60 × 60 cm and the label says **assumed**.
 4. **Render** — `src/lib/surfaceRenderer/`: a homography maps world centimetres onto the quad; each pixel inside the quad (and the mask) is looked up in the pattern lattice, coloured from the face or the joint, and multiplied by the photo's own shading relative to the surface's mean brightness, so light and shadow survive.
 
 Patterns (`PATTERNS` in the import-free `patternVocabulary.ts`, mirrored to Deno as `surfacePatterns.generated.ts`): stack, offset ½, offset ⅓, diagonal, herringbone, herringbone at 45°, basket weave. Herringbone and basket weave need the length to be a whole number of widths; `patternWarning` says so rather than laying it wrong silently.

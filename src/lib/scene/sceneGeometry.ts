@@ -226,3 +226,17 @@ export function walkStep(from: [number, number], to: [number, number], walls: Pl
   if (!walkBlocked(from[0], to[1], walls, openings)) return [from[0], to[1]];
   return from;
 }
+
+export function boxRoom(widthM: number, depthM: number, heightM: number): { rooms: PlanRoom[]; walls: PlanWall[] } {
+  const w = Math.round(widthM * 1000);
+  const d = Math.round(depthM * 1000);
+  const h = Math.round(heightM * 1000);
+  const corners: Array<[number, number]> = [[0, 0], [w, 0], [w, d], [0, d]];
+  return {
+    rooms: [{ id: 'room', name: 'Your Room', outline: corners, height_mm: h, level_index: 0 }],
+    walls: corners.map(([x1, y1], i) => {
+      const [x2, y2] = corners[(i + 1) % 4];
+      return { id: `wall-${i}`, x1_mm: x1, y1_mm: y1, x2_mm: x2, y2_mm: y2, thickness_mm: 100, height_mm: h, level_index: 0 };
+    }),
+  };
+}

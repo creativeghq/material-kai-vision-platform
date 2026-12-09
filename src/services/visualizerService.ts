@@ -5,8 +5,8 @@
  */
 import { supabase } from '@/integrations/supabase/client';
 import { mivaaApi } from '@/services/mivaaApiClient';
-import { roomPlannerService } from '@/services/roomPlannerService';
-import type { SurfaceTexture } from '@/components/features/roomplanner/surfaceFormat';
+import { surfaceTextureService } from '@/services/surfaceTextureService';
+import type { SurfaceTexture } from '@/components/features/visualizer/surfaceFormat';
 import type { Pt, Pattern, WastageRates } from '@/lib/surfaceRenderer';
 
 export const SURFACE_KINDS = ['floor', 'wall', 'backsplash', 'countertop', 'shower_wall', 'stair', 'ceiling', 'outdoor'] as const;
@@ -311,8 +311,8 @@ export const visualizerService = {
     }
     const own = rows.filter((r) => !missing.includes(r.id)).map((r) => r.id);
     const [ownTextures, namedTextures] = await Promise.all([
-      roomPlannerService.surfaceTexturesForProducts(workspaceId, own),
-      roomPlannerService.surfaceTexturesForProducts(null, missing),
+      surfaceTextureService.forProducts(workspaceId, own),
+      surfaceTextureService.forProducts(null, missing),
     ]);
     const textures = new Map([...ownTextures, ...namedTextures]);
     return rows

@@ -27,9 +27,6 @@ export interface ClientView {
   embed_ffe: boolean;
   feedback_enabled: boolean;
   quote_id: string | null;
-  /** Room plan shown to the client (#259 Ph4). Attachment and visibility are separate. */
-  room_layout_id: string | null;
-  embed_room_plan: boolean;
   /** The scroll walkthrough of a Scene Studio room (#604 phase 8). */
   walkthrough_floor_plan_id: string | null;
   embed_walkthrough: boolean;
@@ -57,8 +54,6 @@ export interface CreateClientViewInput {
   embed_ffe?: boolean;
   feedback_enabled?: boolean;
   quote_id?: string | null;
-  room_layout_id?: string | null;
-  embed_room_plan?: boolean;
   walkthrough_floor_plan_id?: string | null;
   embed_walkthrough?: boolean;
 }
@@ -71,8 +66,6 @@ export interface UpdateClientViewInput {
   embed_ffe?: boolean;
   feedback_enabled?: boolean;
   quote_id?: string | null;
-  room_layout_id?: string | null;
-  embed_room_plan?: boolean;
   walkthrough_floor_plan_id?: string | null;
   embed_walkthrough?: boolean;
 }
@@ -124,8 +117,6 @@ class ClientViewsService {
         embed_ffe: input.embed_ffe ?? true,
         feedback_enabled: input.feedback_enabled ?? true,
         quote_id: input.quote_id ?? null,
-        room_layout_id: input.room_layout_id ?? null,
-        embed_room_plan: input.embed_room_plan ?? false,
         walkthrough_floor_plan_id: input.walkthrough_floor_plan_id ?? null,
         embed_walkthrough: input.embed_walkthrough ?? false,
         created_by: user.id,

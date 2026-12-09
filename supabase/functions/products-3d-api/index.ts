@@ -407,11 +407,12 @@ Deno.serve(withApiLogging((req) => {
 
     // Which of these have a ready model, in one query rather than N — AND how big it is.
     const formatsByProduct = new Map<string, string[]>();
+    const glbByProduct = new Map<string, string>();
     const sizeByProduct = new Map<string, { width_m: number | null; height_m: number | null; depth_m: number | null }>();
     if (ids.length) {
       const { data: models } = await supabase
         .from('product_3d_models')
-        .select('product_id, format, width_m, height_m, depth_m')
+        .select('product_id, format, width_m, height_m, depth_m, storage_bucket, storage_path')
         .eq('workspace_id', workspaceId)
         .eq('status', 'ready')
         .in('product_id', ids);
@@ -420,6 +421,7 @@ Deno.serve(withApiLogging((req) => {
         const list = formatsByProduct.get(row.product_id) ?? [];
         list.push(row.format);
         formatsByProduct.set(row.product_id, list);
+        if (row.format === 'glb' && row.storage_path) glbByProduct.set(row.product_id, `${supabaseUrl}/storage/v1/object/public/${row.storage_bucket}/${row.storage_path}`);
         // usdz is a zip container measured from its glb sibling, so a format may carry nulls. Keep
         // the first row that actually has a measurement rather than whichever arrived last.
         const known = sizeByProduct.get(row.product_id);
@@ -479,6 +481,7 @@ Deno.serve(withApiLogging((req) => {
       cutout_url: cutoutByProduct.get(r.product_id) ?? null,
       buy: buyByProduct.get(r.product_id) ?? {},
       model_formats: formatsByProduct.get(r.product_id) ?? [],
+      model_url: glbByProduct.get(r.product_id) ?? null,
       // Null means UNKNOWN, never a guessed size — a consumer that wants to place this at real
       // scale has to say out loud that it is assuming.
       width_m: sizeByProduct.get(r.product_id)?.width_m ?? null,

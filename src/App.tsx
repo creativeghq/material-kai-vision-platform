@@ -48,7 +48,6 @@ const SearchEntryRedirect: React.FC = () => {
 };
 
 const Index = lazy(() => import('./pages/Index'));
-const RoomPlannerPage = lazy(() => import('./pages/RoomPlannerPage').then(m => ({ default: m.RoomPlannerPage })));
 const SurfaceVisualizerPage = lazy(() => import('./pages/SurfaceVisualizerPage'));
 const GuidesPage = lazy(() => import('./pages/Guides/GuidesPage'));
 const GuideDetailPage = lazy(() => import('./pages/Guides/GuideDetailPage'));
@@ -567,18 +566,7 @@ const App = () => (
                     </AuthGuard>
                   }
                 />
-                {/* #321 M3 / #259 Phase 1 — 2D room planner. Its own route because a plan is
-                    referenced from quotes, client views and moodboards alike. */}
-                <Route
-                  path="/room-planner"
-                  element={
-                    <AuthGuard>
-                      <Layout>
-                        <RoomPlannerPage />
-                      </Layout>
-                    </AuthGuard>
-                  }
-                />
+                <Route path="/room-planner" element={<Navigate to="/agent-hub?capability=interior&quickstart=generation:My%203D%20Rooms" replace />} />
                 {/* #447 Phase 1 — a product's face on a room photo, at its real size, drawn in the browser. */}
                 <Route
                   path="/visualizer"

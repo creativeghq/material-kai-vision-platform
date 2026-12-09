@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Loader2 } from 'lucide-react';
-import { roomPlannerService } from '@/services/roomPlannerService';
+import { surfaceTextureService } from '@/services/surfaceTextureService';
 import { visualizerService, type VisualizerScene, type VisualizerSurface, type SurfaceProduct } from '@/services/visualizerService';
 import { PATTERNS, type Pattern } from '@/lib/surfaceRenderer';
 import { SurfaceVisualizer } from './SurfaceVisualizer';
@@ -32,7 +32,7 @@ export const SurfaceVisualizerCard: React.FC<{ data: VisualizerRenderData; works
     let live = true;
     Promise.all([
       visualizerService.getScene(data.scene_id),
-      roomPlannerService.surfaceTexturesForProducts(workspaceId, [data.product_id]),
+      surfaceTextureService.forProducts(workspaceId, [data.product_id]),
     ])
       .then(([s, textures]) => {
         if (!live) return;

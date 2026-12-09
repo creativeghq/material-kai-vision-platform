@@ -569,16 +569,12 @@ export const createPriceMySpecTool = (
         const { data: models } = await sb.from('product_3d_models')
           .select('format').eq('product_id', matches[0].product_id).limit(1);
         const hasModel = Array.isArray(models) && models.length > 0;
-        const appOrigin = (Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/$/, '');
         priced = {
           product_id: matches[0].product_id,
           name: matches[0].name,
           net_price: row.configured_price ?? null,
           currency: row.currency ?? 'EUR',
           has_model: hasModel,
-          // Present iff there is something to place. Its ABSENCE is the instruction not to offer
-          // the stage, in the same way a missing `product` means "offer a quote request".
-          planner_url: hasModel ? `${appOrigin}/room-planner?product=${matches[0].product_id}` : null,
         };
       }
 
@@ -608,8 +604,6 @@ export const createPriceMySpecTool = (
         // What the agent should do next, stated rather than inferred: this is the whole point of
         // the tool, and leaving it implicit is how "quote it" turns into "invent a price".
         next_step: priced ? 'quote_the_price' : 'offer_a_quote_request',
-        // The card shows the planner button only when the server said there is a model to place.
-        planner_url: (priced as Record<string, unknown> | null)?.planner_url ?? null,
         timestamp: Date.now(),
       });
 
@@ -621,10 +615,9 @@ export const createPriceMySpecTool = (
         near_matches: res.near_matches ?? [],
         available_vocabulary: vocabulary,
         guidance: priced
-          ? 'An exact match exists. If `planner_url` is present, offer to place it in the room at '
-            + 'real size BEFORE quoting — that is stage 4 of the flow and it is the stage that '
-            + 'answers "will it fit". A null `planner_url` means there is no model to place: skip '
-            + 'the offer rather than linking to an empty planner. Then quote this price.'
+          ? 'An exact match exists. If `has_model` is true, offer to place it in the 3D room at '
+            + 'real size BEFORE quoting (manage_scenes place_product) — that is stage 4 of the flow '
+            + 'and it answers "will it fit". Without a model, skip the offer. Then quote this price.'
           : 'No match for the keys you used. FIRST check `available_vocabulary` above — it lists the '
             + 'facet keys and in-stock values this catalogue actually uses, and your key names may '
             + 'simply differ (e.g. "colour" vs "color"). Retry once with the real keys. '

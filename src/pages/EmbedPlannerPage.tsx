@@ -1,25 +1,33 @@
-/** `/embed/planner?key=…` — the room planner, for a merchant's visitor (#341 join 4). */
-import React, { useEffect, useMemo, useState } from 'react';
+/** `/embed/planner?key=…&product=…` — a merchant's visitor tries pieces in a 3D room at their real size (#341, #656). Nothing is saved. */
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2, Plus, Ruler, Trash2, RotateCw } from 'lucide-react';
-import { Button } from '@/components/core/ui/button';
-import { MoneyInput } from '@/components/core/ui/money-input';
-import { Label } from '@/components/core/ui/label';
-import { RoomPlannerCanvas } from '@/components/features/roomplanner/RoomPlannerCanvas';
-import type { ResolvedLayoutItem } from '@/services/roomPlannerService';
-import { supabaseConfig } from '@/config/apis/supabaseConfig';
+import { Box, Hand, Loader2, Plus, RotateCw, Trash2 } from 'lucide-react';
 
-/** One product as the embed API returns it, reduced to what a plan needs. */
+import { Button } from '@/components/core/ui/button';
+import { Label } from '@/components/core/ui/label';
+import { MoneyInput } from '@/components/core/ui/money-input';
+import { supabaseConfig } from '@/config/apis/supabaseConfig';
+import type { SceneObject, SceneProduct } from '@/services/sceneStudioService';
+import { boxRoom } from '@/lib/scene/sceneGeometry';
+import type { SceneTool } from '@/components/features/scenestudio/SceneCanvas';
+
+const SceneCanvas = React.lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
+
 interface EmbedProduct {
   product_id: string;
   name: string;
   image: string | null;
-  width_m: number | null;
-  depth_m: number | null;
+  model_url: string | null;
+  size_mm: { width_mm: number; depth_mm: number; height_mm: number } | null;
 }
 
-/** Placeholder footprint for a product with no measured model. Stated in the UI, never implied. */
-const DEFAULT_FOOTPRINT_M = 0.6;
+/** Placeholder for a product nobody measured. Stated in the UI, never implied. */
+const ASSUMED = { width_mm: 600, depth_mm: 600, height_mm: 750 };
+const noop = () => undefined;
+
+const webgl2 = () => {
+  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+};
 
 export default function EmbedPlannerPage() {
   const [params] = useSearchParams();
@@ -27,13 +35,13 @@ export default function EmbedPlannerPage() {
   const initialProduct = params.get('product');
 
   const [products, setProducts] = useState<EmbedProduct[]>([]);
-  const [items, setItems] = useState<ResolvedLayoutItem[]>([]);
+  const [objects, setObjects] = useState<SceneObject[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [room, setRoom] = useState({ widthM: 5, depthM: 4 });
+  const [tool, setTool] = useState<SceneTool>('move');
+  const [room, setRoom] = useState({ widthM: 5, depthM: 4, heightM: 2.7 });
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState('');
-
-  const apiBase = supabaseConfig.projectUrl.replace(/\/$/, '');
+  const canRender = useMemo(() => typeof document !== 'undefined' && webgl2(), []);
 
   useEffect(() => {
     if (!apiKey) {
@@ -42,186 +50,132 @@ export default function EmbedPlannerPage() {
       return;
     }
     let cancelled = false;
-    const url = `${apiBase}/functions/v1/products-3d-api?action=list`
-      + `&key=${encodeURIComponent(apiKey)}&limit=60`;
+    const url = `${supabaseConfig.projectUrl.replace(/\/$/, '')}/functions/v1/products-3d-api?action=list&key=${encodeURIComponent(apiKey)}&limit=60`;
     fetch(url)
       .then((r) => r.json())
       .then((body) => {
         if (cancelled) return;
-        const rows = Array.isArray(body?.products) ? body.products : [];
-        setProducts(
-          rows
-            .map((p: Record<string, unknown>) => ({
-              product_id: String(p.product_id ?? p.id ?? ''),
-              name: String(p.name ?? 'Product'),
-              // `images` (plural) is what the listing returns — this read `p.image` and got
-              // undefined for every product, so the thumbnail map was always empty.
-              image: (Array.isArray(p.images) ? (p.images[0] as string) : null) ?? null,
-              // The embed API returns the model's measured dimensions when a model exists. It did
-              // NOT return them on `action=list` until #382, so every product placed at the 0.6 m
-              // placeholder however carefully its GLB had been measured.
-              width_m: (p.width_m as number) ?? null,
-              depth_m: (p.depth_m as number) ?? null,
-            }))
-            .filter((p: EmbedProduct) => p.product_id),
-        );
+        const rows = Array.isArray(body?.products) ? body.products as Array<Record<string, unknown>> : [];
+        setProducts(rows.map((p) => {
+          const w = Number(p.width_m); const dd = Number(p.depth_m); const hh = Number(p.height_m);
+          return {
+            product_id: String(p.product_id ?? ''),
+            name: String(p.name ?? 'Product'),
+            image: Array.isArray(p.images) ? (p.images[0] as string) ?? null : null,
+            model_url: typeof p.model_url === 'string' ? p.model_url : null,
+            size_mm: w > 0 && dd > 0 && hh > 0 ? { width_mm: w * 1000, depth_mm: dd * 1000, height_mm: hh * 1000 } : null,
+          };
+        }).filter((p) => p.product_id));
       })
-      .catch(() => {
-        if (!cancelled) setFailure('Could not load the catalogue.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      .catch(() => { if (!cancelled) setFailure('Could not load the catalogue.'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [apiKey, apiBase]);
+  }, [apiKey]);
 
-  const imageUrls = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const p of products) if (p.image) m.set(p.product_id, p.image);
-    return m;
-  }, [products]);
+  const byId = useMemo(() => new Map(products.map((p) => [p.product_id, p])), [products]);
+  const sceneProducts = useMemo<Record<string, SceneProduct>>(() => Object.fromEntries(products.map((p) => [p.product_id, {
+    id: p.product_id, name: p.name, imageUrl: p.image, attributes: null, metadata: null, statedSizeMm: p.size_mm, modelUrl: p.model_url,
+  }])), [products]);
+  const modelUrls = useMemo(() => Object.fromEntries(objects.flatMap((o) => {
+    const url = o.product_id ? byId.get(o.product_id)?.model_url : null;
+    return url ? [[o.id, url]] : [];
+  })), [objects, byId]);
+  const shell = useMemo(() => boxRoom(room.widthM, room.depthM, room.heightM), [room]);
 
-  /** Place one product in the middle of the room. Ids are local — nothing is persisted. */
-  const place = (product: EmbedProduct) => {
-    setItems((cur) => [
-      ...cur,
-      {
-        id: `local-${crypto.randomUUID()}`,
-        workspace_id: '',
-        layout_id: '',
-        product_id: product.product_id,
-        x_m: room.widthM / 2,
-        y_m: room.depthM / 2,
-        rotation_deg: 0,
-        sort_order: cur.length,
-        footprint_width_m: null,
-        footprint_depth_m: null,
-        effective_width_m: product.width_m ?? DEFAULT_FOOTPRINT_M,
-        effective_depth_m: product.depth_m ?? DEFAULT_FOOTPRINT_M,
-        footprint_source: product.width_m ? 'model' : 'default',
-        product_name: product.name,
-      },
-    ]);
+  const place = (p: EmbedProduct) => {
+    const size = p.size_mm ?? ASSUMED;
+    const id = `local-${crypto.randomUUID()}`;
+    setObjects((cur) => [...cur, {
+      id, floor_plan_id: '', room_id: 'room', kind: 'other', label: p.name, product_id: p.product_id,
+      x_mm: (room.widthM * 1000) / 2, y_mm: (room.depthM * 1000) / 2, rotation_deg: 0, ...size, elevation_mm: 0,
+      size_source: p.size_mm ? 'manual' : 'estimated', colour_hex: null, source: 'placed', removed_at: null, level_index: 0,
+    }]);
+    setSelectedId(id);
   };
 
-  // Place the product the visitor arrived with, once the catalogue is known.
   useEffect(() => {
-    if (!initialProduct || products.length === 0 || items.length > 0) return;
-    const p = products.find((x) => x.product_id === initialProduct);
+    if (!initialProduct || products.length === 0 || objects.length > 0) return;
+    const p = byId.get(initialProduct);
     if (p) place(p);
-    // Once, on arrival. Re-running would stack copies on the same spot, invisibly.
+    // Once, on arrival: re-running would stack copies on the same spot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialProduct, products]);
 
-  const assumed = items.filter((i) => i.footprint_source === 'default').length;
+  const assumed = objects.filter((o) => o.size_source === 'estimated').length;
+  const noModel = objects.filter((o) => !modelUrls[o.id]).length;
+  const setSize = (k: keyof typeof room, v: number | null, min: number) => setRoom((r) => ({ ...r, [k]: Math.max(min, v || min) }));
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   }
 
   return (
-    <div className="container mx-auto max-w-5xl space-y-5 p-6">
+    <div className="container mx-auto max-w-6xl space-y-4 p-6">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-semibold">
-          <Ruler className="h-5 w-5 text-primary" /> Plan your room
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Arrange the pieces at their real size to see how they fit. Nothing is saved — send it with
-          an enquiry when you are happy with it.
-        </p>
+        <h1 className="flex items-center gap-2 text-xl font-semibold"><Box className="h-5 w-5 text-primary" /> Plan your room</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Set your room&apos;s size and place the pieces in 3D at their real size. Nothing is saved.</p>
       </div>
 
       {failure && <p className="text-sm text-destructive">{failure}</p>}
 
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-28">
-          <Label className="text-xs">Room Width (m)</Label>
-          <MoneyInput
-            displayDecimals={null}
-            value={room.widthM}
-            onValueChange={(v) => setRoom((r) => ({ ...r, widthM: Math.max(1, v || 1) }))}
-          />
-        </div>
-        <div className="w-28">
-          <Label className="text-xs">Room Depth (m)</Label>
-          <MoneyInput
-            displayDecimals={null}
-            value={room.depthM}
-            onValueChange={(v) => setRoom((r) => ({ ...r, depthM: Math.max(1, v || 1) }))}
-          />
+        <div className="w-28"><Label className="text-xs">Room Width (m)</Label><MoneyInput displayDecimals={null} value={room.widthM} onValueChange={(v) => setSize('widthM', v, 1)} /></div>
+        <div className="w-28"><Label className="text-xs">Room Depth (m)</Label><MoneyInput displayDecimals={null} value={room.depthM} onValueChange={(v) => setSize('depthM', v, 1)} /></div>
+        <div className="w-28"><Label className="text-xs">Ceiling Height (m)</Label><MoneyInput displayDecimals={null} value={room.heightM} onValueChange={(v) => setSize('heightM', v, 2)} /></div>
+        <div className="flex gap-1">
+          <Button variant={tool === 'move' ? 'secondary' : 'outline'} className="gap-1" onClick={() => setTool('move')}><Hand className="h-3.5 w-3.5" />Move</Button>
+          <Button variant={tool === 'turn' ? 'secondary' : 'outline'} className="gap-1" onClick={() => setTool('turn')}><RotateCw className="h-3.5 w-3.5" />Turn</Button>
+          <Button variant="outline" className="gap-1" disabled={!selectedId} onClick={() => { setObjects((cur) => cur.filter((o) => o.id !== selectedId)); setSelectedId(null); }}>
+            <Trash2 className="h-3.5 w-3.5" />Remove
+          </Button>
         </div>
       </div>
 
-      <RoomPlannerCanvas
-        room={room}
-        items={items}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-        imageUrls={imageUrls}
-        onMoveCommit={(id, at) => setItems((cur) =>
-          cur.map((i) => (i.id === id ? { ...i, x_m: at.xM, y_m: at.yM } : i)))}
-        onRotate={(id, deg) => setItems((cur) =>
-          cur.map((i) => (i.id === id ? { ...i, rotation_deg: deg } : i)))}
-        onRemove={(id) => setItems((cur) => cur.filter((i) => i.id !== id))}
-      />
+      <div className="relative h-[60vh] min-h-[380px] overflow-hidden rounded-sm border border-hairline bg-card">
+        {canRender ? (
+          <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}>
+            <SceneCanvas
+              rooms={shell.rooms}
+              walls={shell.walls}
+              openings={[]}
+              surfaces={[]}
+              objects={objects}
+              products={sceneProducts}
+              defaultWallHeightMm={Math.round(room.heightM * 1000)}
+              viewCamera={null}
+              tool={tool}
+              wireframe={false}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onMoveObject={(id, patch) => setObjects((cur) => cur.map((o) => (o.id === id ? { ...o, ...patch } : o)))}
+              onRemoveObject={(id) => setObjects((cur) => cur.filter((o) => o.id !== id))}
+              onPaint={noop}
+              modelUrls={modelUrls}
+              adaptive
+            />
+          </Suspense>
+        ) : (
+          <p className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">This browser cannot draw 3D. Try a recent Chrome, Edge, Safari or Firefox.</p>
+        )}
+      </div>
 
-      {/* Which sizes are real. A 60 x 60 placeholder presented silently as a measurement is how
-          somebody orders a sofa that does not fit. */}
       <p className="text-xs text-muted-foreground">
-        {items.length} item{items.length === 1 ? '' : 's'}
-        {assumed > 0 && ` · ${assumed} shown at an assumed size — no measured model yet`}
+        {objects.length} item{objects.length === 1 ? '' : 's'}
+        {assumed > 0 && ` · ${assumed} shown at an assumed 60 × 60 cm: nobody has measured ${assumed === 1 ? 'it' : 'them'} yet`}
+        {noModel > 0 && ` · ${noModel} drawn as a plain block: no 3D model yet`}
       </p>
 
       <div>
-        <Label className="text-xs">Add a piece</Label>
+        <Label className="text-xs">Add a Piece</Label>
         <div className="mt-1 flex flex-wrap gap-2">
           {products.map((p) => (
-            <Button
-              key={p.product_id}
-              size="sm"
-              variant="outline"
-              className="text-xs"
-              onClick={() => place(p)}
-            >
-              <Plus className="mr-1 h-3 w-3" />
-              {p.name}
+            <Button key={p.product_id} size="sm" variant="outline" className="text-xs" onClick={() => place(p)}>
+              <Plus className="mr-1 h-3 w-3" />{p.name}
             </Button>
           ))}
-          {products.length === 0 && !failure && (
-            <span className="text-xs text-muted-foreground">Nothing published to plan with yet.</span>
-          )}
+          {products.length === 0 && !failure && <span className="text-xs text-muted-foreground">Nothing published to plan with yet.</span>}
         </div>
       </div>
-
-      {selectedId && (
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setItems((cur) => cur.map((i) => (
-              i.id === selectedId ? { ...i, rotation_deg: (Number(i.rotation_deg) + 90) % 360 } : i
-            )))}
-          >
-            <RotateCw className="mr-1 h-3.5 w-3.5" />
-            Rotate
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setItems((cur) => cur.filter((i) => i.id !== selectedId));
-              setSelectedId(null);
-            }}
-          >
-            <Trash2 className="mr-1 h-3.5 w-3.5" />
-            Remove
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

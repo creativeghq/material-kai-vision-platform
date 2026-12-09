@@ -11,7 +11,7 @@
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="3d-rooms.html">3D Rooms</a> / How It Works</div>
   <h1>3D &amp; Rendering — How It Works</h1>
   <div class="routes"><span class="badge">Technical reference</span><span class="badge gated">Scene Studio module</span></div>
-  <p class="lead">The technical side of <a href="3d-rooms.html">3D Rooms</a>, <a href="product-3d.html">Product 3D Models</a> and the <a href="room-planner.html">Room Planner</a>: every AI model we call and why it won, everything that runs in your browser and the technique behind it, the open-source projects it is built on, and what each step costs. Written for technical buyers, partners and our own team.</p>
+  <p class="lead">The technical side of <a href="3d-rooms.html">3D Rooms</a>, <a href="product-3d.html">Product 3D Models</a> and the public <em>Plan your room</em> embed: every AI model we call and why it won, everything that runs in your browser and the technique behind it, the open-source projects it is built on, and what each step costs. Written for technical buyers, partners and our own team.</p>
 
   <div class="callout"><p><strong>The split, in one line:</strong> the cloud does what needs a large model (reading a plan, photoreal renders, turning a photo into a 3D mesh); the <strong>browser</strong> does everything that is geometry or light (the live 3D room, path-traced Photo Mode, baked light, video), so those are free and private.</p></div>
 
@@ -99,7 +99,7 @@
 
   <h2 id="limits">Known limits</h2>
   <ul>
-    <li>A mesh made from one picture has the right <em>proportions</em> but no measured size; in a 3D room it takes the object's box, and in the Room Planner it takes a size someone stated (otherwise a 0.60 m placeholder, flagged as such).</li>
+    <li>A mesh made from one picture has the right <em>proportions</em> but no measured size; in a 3D room it takes the object's box; a catalogue product placed in a room takes its measured or stated size (otherwise an assumed 60 × 60 cm, flagged as such).</li>
     <li>A mesh cut from a render carries that render's lighting in its texture; a clean product photo gives truer colour.</li>
     <li>Photo Mode, baked light and video need the browser tab in front; the denoiser needs WebGPU (recent Chrome or Edge).</li>
   </ul>

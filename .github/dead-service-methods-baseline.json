@@ -162,9 +162,6 @@
       "trackPreview",
       "trackView"
     ],
-    "src/services/roomPlannerService.ts": [
-      "deleteLayout"
-    ],
     "src/services/supplierClaimsService.ts": [
       "revokeClaim",
       "workspaceNames"

@@ -1850,7 +1850,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     factory: 'createManageScenesTool',
     description: '3D rooms: turn a floor plan, a room photo or a render into an editable 3D room on the canvas, where the user rearranges it, recolours or swaps products, and renders it photo-real in any style. create: reads image_url …',
     params: [
-      { name: 'action', type: 'enum', enum: ['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs', 'outside', 'set_roof', 'set_facade', 'set_plot', 'add_zone', 'add_fence', 'add_plant'], optional: false, description: 'What to do. callout labels an object in the 3D room with its name and a short note.' },
+      { name: 'action', type: 'enum', enum: ['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs', 'outside', 'set_roof', 'set_facade', 'set_plot', 'add_zone', 'add_fence', 'add_plant', 'materials', 'add_to_quote', 'place_product'], optional: false, description: 'What to do. callout labels an object in the 3D room with its name and a short note.' },
       { name: 'storey', type: 'string', optional: true, description: 'open: the storey to show (e.g. First Floor, or whole house); add_storey: a name for the new storey; add_stairs: the storey the stairs start on (default the lowest).' },
       { name: 'stair_shape', type: 'enum', enum: ['straight', 'l_shape', 'u_shape', 'spiral'], optional: true, description: 'add_stairs: straight, l_shape, u_shape or spiral (default straight).' },
       { name: 'image_url', type: 'string', optional: true, description: 'create: the https URL of the plan, photo or render.' },
@@ -1883,6 +1883,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'recipient_name', type: 'string', optional: true, description: 'share_walkthrough: the recipient\'s name for the greeting.' },
       { name: 'confirm', type: 'boolean', optional: true, description: 'Leave unset. share_walkthrough previews and asks the user to approve; the Approve button re-invokes it with confirm:true.' },
       { name: 'line', type: 'string', optional: true, description: 'price_line: the ready-made cabinet line, by name (e.g. Trend Line).' },
+      { name: 'quote', type: 'string', optional: true, description: 'add_to_quote: the quote, by name or id.' },
       { name: 'series', type: 'string', optional: true, description: 'price_line: the front series of that line (e.g. BONO).' },
       { name: 'sun_hour', type: 'number', optional: true, description: 'open: light the room by the sun at this hour of the day (6 to 20).' },
       { name: 'note', type: 'string', optional: true, description: 'callout: the short note shown under the object name (e.g. pivot door).' },

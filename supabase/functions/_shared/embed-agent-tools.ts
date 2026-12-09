@@ -322,7 +322,9 @@ export async function publicSpecResult(db: DbClient, ctx: EmbedKeyContext, paylo
       name: allowed.get(exactId)!.name,
       net_price: payload.product.net_price ?? null,
       currency: payload.product.currency ?? null,
-      planner_url: payload.product.planner_url ?? null,
+      planner_url: payload.product.has_model
+        ? `${(Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/$/, '')}/embed/planner?key=${encodeURIComponent(ctx.publicKey)}&product=${exactId}`
+        : null,
     }
     : null;
 

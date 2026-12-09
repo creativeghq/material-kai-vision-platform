@@ -26,7 +26,6 @@ import {
   ImagePlus,
   Building2,
   Layers,
-  Ruler,
   Grid3x3,
   DraftingCompass,
   Handshake,
@@ -151,7 +150,6 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   // Interior Design is agent-first (the Vision agent + generation toolkit on the canvas), so the
   // Studio Hub entry deep-links into the Agent Hub with Vision pre-selected rather than a static page.
   { id: 'interior', label: 'Interior Design', path: '/agent-hub?capability=interior', icon: Sofa, surface: 'app', hub: 'studio', description: 'Design, render & stage rooms with the AI studio.' },
-  { id: 'room-planner', label: 'Room Planner', path: '/room-planner', icon: Ruler, surface: 'app', hub: 'studio', description: 'Arrange catalog products on a floor plan, at their real size.' },
   { id: 'surface-visualizer', label: 'Surface Visualizer', path: '/visualizer', icon: Grid3x3, surface: 'app', hub: 'studio', description: 'A tile, stone or floor on a room photo, at its real size — drawn in the browser.' },
   { id: 'blueprints', label: 'Blueprints', path: '/blueprints', icon: DraftingCompass, surface: 'app', hub: 'projects', description: 'Reusable room and scope templates that price a project in one click.' },
   { id: 'installation-guides', label: 'Installation Guides', path: '/guides', icon: BookOpen, moduleSlug: 'installation-guides', surface: 'app', hub: 'projects', description: 'Upload a supplier manual and watch it put together, step by step, in 3D.' },
@@ -360,7 +358,6 @@ export const BOTTOM_NAV_PRIORITY: readonly string[] = [
   // Design studio
   'moodboard',
   'interior',
-  'room-planner',
   'surface-visualizer',
   'blueprints',
   'installation-guides',

@@ -154,7 +154,7 @@ export const createManageScenesTool = (
   onChunk?: (chunk: any) => void,
   uploads: string[] = [],
 ) => tool(
-  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, pages, image_urls, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant }) => {
+  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, pages, image_urls, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant, quote }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -613,6 +613,71 @@ export const createManageScenesTool = (
       });
     }
 
+    if (action === 'materials' || action === 'add_to_quote') {
+      if (!scene_id) return JSON.stringify({ success: false, error: `${action} needs scene_id.` });
+      if (action === 'materials') {
+        const { data, error } = await sb.rpc('scene_material_quantities', { p_floor_plan_id: scene_id });
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        const rows = (data ?? []) as Array<{ product_name: string; unit: string | null; quantity: number; area_m2: number | null; waste_pct: number | null; faces: string | null; placed_count: number | null }>;
+        return JSON.stringify({
+          success: true,
+          materials: rows.map((r) => ({ product: r.product_name, quantity: Number(r.quantity), unit: r.unit === 'sqm' ? 'm²' : 'pieces', net_m2: r.area_m2, waste_pct: r.waste_pct, where: r.faces, placed: r.placed_count })),
+          message: rows.length ? 'Measured from the room: finishes less doors and windows, plus waste. add_to_quote puts them on a quote.' : 'No product is laid or placed in this room yet.',
+        });
+      }
+      if (!quote) {
+        const { data: open } = await sb.from('quotes').select('id, name').eq('workspace_id', workspaceId).in('status', ['draft', 'pending', 'sent']).order('updated_at', { ascending: false }).limit(10);
+        return JSON.stringify({ success: false, error: 'Name the quote (quote: its name or id).', open_quotes: ((open ?? []) as Array<{ name: string | null }>).map((q) => q.name ?? 'Untitled quote') });
+      }
+      const isId = /^[0-9a-f-]{36}$/i.test(quote.trim());
+      const q = sb.from('quotes').select('id, name').eq('workspace_id', workspaceId).limit(6);
+      const { data: found } = isId ? await q.eq('id', quote.trim()) : await q.ilike('name', `%${quote.trim().replace(/[%_,()]/g, ' ')}%`);
+      const list = (found ?? []) as Array<{ id: string; name: string | null }>;
+      const hit = list.find((x) => (x.name ?? '').toLowerCase() === quote.trim().toLowerCase()) ?? (list.length === 1 ? list[0] : null);
+      if (!hit) return JSON.stringify({ success: false, error: list.length ? `More than one quote matches "${quote}".` : `No quote called "${quote}".`, quotes: list.map((x) => x.name) });
+      const { data, error } = await sb.rpc('add_scene_to_quote', { p_quote_id: hit.id, p_floor_plan_id: scene_id });
+      if (error) return JSON.stringify({ success: false, error: error.message });
+      const r = data as { lines_added: number; lines_without_price: number };
+      return JSON.stringify({ success: true, quote: hit.name, quote_url: `/quotes/${hit.id}`, lines_added: r.lines_added, lines_without_price: r.lines_without_price,
+        message: r.lines_without_price ? `${r.lines_added} lines added; ${r.lines_without_price} have no price and are marked call for price. Say which.` : `${r.lines_added} priced lines added to ${hit.name}.` });
+    }
+
+    if (action === 'place_product') {
+      if (!scene_id || !product) return JSON.stringify({ success: false, error: 'place_product needs scene_id and product (its name or id).' });
+      const isId = /^[0-9a-f-]{36}$/i.test(product.trim());
+      const pq = sb.from('products').select('id, name').eq('workspace_id', workspaceId).limit(10);
+      const { data: found } = isId ? await pq.eq('id', product.trim()) : await pq.ilike('name', `%${product.trim().replace(/[%_,()]/g, ' ')}%`);
+      const list = (found ?? []) as Array<{ id: string; name: string }>;
+      const hit = list.find((p) => p.name.toLowerCase() === product.trim().toLowerCase()) ?? (list.length === 1 ? list[0] : null);
+      if (!hit) return JSON.stringify({ success: false, error: list.length ? `More than one product matches "${product}"; name one exactly.` : `No product called "${product}" in this workspace's catalogue.`, matches: list.map((p) => p.name) });
+      const [{ data: scene }, { data: roomRows }, { data: fit }] = await Promise.all([
+        sb.from('floor_plans').select(SCENE_COLUMNS).eq('id', scene_id).maybeSingle(),
+        sb.from('floor_plan_rooms').select('id, name, outline, level_index, outdoor_kind').eq('floor_plan_id', scene_id),
+        sb.rpc('product_scene_fit', { p_ids: [hit.id] }),
+      ]);
+      if (!scene) return JSON.stringify({ success: false, error: 'Scene not found.' });
+      const roomsList = ((roomRows ?? []) as Array<{ id: string; name: string; outline: number[][]; level_index: number | null; outdoor_kind: string | null }>).filter((r) => !r.outdoor_kind);
+      const target = (room ? roomsList.find((r) => r.name.toLowerCase().includes(room.trim().toLowerCase())) : null) ?? roomsList.find((r) => (r.level_index ?? 0) === 0) ?? roomsList[0];
+      if (!target) return JSON.stringify({ success: false, error: 'This 3D room has no room to place it in.' });
+      const f = ((fit ?? []) as Array<{ width_mm: number | null; depth_mm: number | null; height_mm: number | null; basis: string | null; model_path: string | null }>)[0];
+      const known = !!(f?.width_mm && f.depth_mm && f.height_mm);
+      const size = known ? { width_mm: Math.round(Number(f.width_mm)), depth_mm: Math.round(Number(f.depth_mm)), height_mm: Math.round(Number(f.height_mm)) } : { width_mm: 600, depth_mm: 600, height_mm: 750 };
+      const at = target.outline.reduce((acc, p) => [acc[0] + p[0] / target.outline.length, acc[1] + p[1] / target.outline.length], [0, 0]);
+      const { data: created, error } = await sb.from('floor_plan_objects').insert({
+        floor_plan_id: scene_id, room_id: target.id, kind: 'other', label: hit.name.slice(0, 200), product_id: hit.id, level_index: target.level_index ?? 0,
+        x_mm: Math.round(at[0]), y_mm: Math.round(at[1]), rotation_deg: 0, ...size, elevation_mm: 0, size_source: known ? 'manual' : 'estimated', source: 'placed',
+      }).select('id').single();
+      if (error || !created) return JSON.stringify({ success: false, error: error?.message ?? 'The product could not be placed.' });
+      onChunk?.({ type: 'scene_studio_scene', scene: { ...(scene as Record<string, unknown>), intent: { mode: 'view', object_id: created.id, room_id: target.id, nonce: Date.now() } }, timestamp: Date.now() });
+      return JSON.stringify({
+        success: true, placed: hit.name, in: target.name, size_m: [size.width_mm / 1000, size.depth_mm / 1000, size.height_mm / 1000],
+        has_3d_model: !!f?.model_path,
+        message: known
+          ? `${hit.name} stands in ${target.name} at its real size, selected: the person drags it into place.`
+          : `${hit.name} stands in ${target.name} at an ASSUMED 60 × 60 cm: nobody has stated its size. Say so.`,
+      });
+    }
+
     if (action === 'price_line') {
       if (!scene_id) return JSON.stringify({ success: false, error: 'price_line needs scene_id.' });
       const { data: codes, error: codeErr } = await sb.from('ready_made_cabinet_codes').select('supplier, product_line, prices').not('module_type', 'is', null);
@@ -1020,6 +1085,7 @@ export const createManageScenesTool = (
       + 'layout: lays out one kitchen run (object) through the placement engine, from units left to right or automatically; each unit is built or refused with the reason (a wall unit over a window, a unit that does not fit). '
       + 'share_walkthrough: puts the room\'s scroll walkthrough on the project\'s shared client view and, with recipient_email, emails the link; the user approves on a card first. '
       + 'price_line: prices the kitchen from a supplier ready-made cabinet line (line + series): every unit matched to a cabinet code, units with no code listed. '
+      + 'materials: the bill of materials, every laid finish in m² (less doors and windows, plus waste) and every placed product. add_to_quote (quote) puts it all on a quote, priced. place_product (product, room) stands a catalogue product in the room at its real size, drawn with its own 3D model when it has one. '
       + 'cut_list: the board areas (carcass, fronts, back, plinth, m²), edge tape (m) and hardware the priced kitchen needs; price_kitchen first. '
       + 'open with fronts closed/half/open shows the cabinets with their doors and drawers that way. '
       + 'storeys: the storeys of a house (floor level, ceiling height, interior m² and spaces per storey) and its stairs. '
@@ -1031,7 +1097,7 @@ export const createManageScenesTool = (
       + 'add_plant: a real 3D tree, shrub or garden piece from the plant library. open mode exterior shows it all from outside. '
       + 'Every render, drawing set and video returns to the conversation.',
     schema: z.object({
-      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs', 'outside', 'set_roof', 'set_facade', 'set_plot', 'add_zone', 'add_fence', 'add_plant']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
+      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs', 'outside', 'set_roof', 'set_facade', 'set_plot', 'add_zone', 'add_fence', 'add_plant', 'materials', 'add_to_quote', 'place_product']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
       storey: z.string().max(60).optional().describe('open: the storey to show (e.g. First Floor, or whole house); add_storey: a name for the new storey; add_stairs: the storey the stairs start on (default the lowest).'),
       stair_shape: z.enum(STAIR_SHAPES).optional().describe('add_stairs: straight, l_shape, u_shape or spiral (default straight).'),
       image_url: z.string().url().optional().describe('create: the https URL of the plan, photo or render.'),
@@ -1068,6 +1134,7 @@ export const createManageScenesTool = (
       recipient_name: z.string().max(120).optional().describe('share_walkthrough: the recipient\'s name for the greeting.'),
       confirm: z.boolean().optional().describe('Leave unset. share_walkthrough previews and asks the user to approve; the Approve button re-invokes it with confirm:true.'),
       line: z.string().max(200).optional().describe('price_line: the ready-made cabinet line, by name (e.g. Trend Line).'),
+      quote: z.string().max(200).optional().describe('add_to_quote: the quote, by name or id.'),
       series: z.string().max(120).optional().describe('price_line: the front series of that line (e.g. BONO).'),
       sun_hour: z.number().min(6).max(20).optional().describe('open: light the room by the sun at this hour of the day (6 to 20).'),
       note: z.string().max(80).optional().describe('callout: the short note shown under the object name (e.g. pivot door).'),

@@ -24,7 +24,7 @@ import { AddToQuoteModal } from '@/modules/quotes/components/AddToQuoteModal';
 import { quotesService, type QuoteSampleRender } from '@/modules/quotes/services/QuotesService';
 import { unitSuffix } from '@/lib/units';
 import { SaveToMoodboardDialog } from './SaveToMoodboardDialog';
-import { tileFormatLabel } from '@/components/features/roomplanner/surfaceFormat';
+import { tileFormatLabel } from '@/components/features/visualizer/surfaceFormat';
 import { visualizerService, SURFACE_KIND_LABELS, type VisualizerScene, type VisualizerSurface, type SurfaceProduct } from '@/services/visualizerService';
 import { loadRaster, loadMaskFor, drawRaster, rasterToBlob } from './raster';
 import { CoveragePanel } from './CoveragePanel';

@@ -17,7 +17,7 @@ import {
   orderQuantityForUnit,
   type Pattern, type Raster, type RoomViewLayer, type RoomViewPin, type WastageRates,
 } from '@/lib/surfaceRenderer';
-import { tileFormatLabel } from '@/components/features/roomplanner/surfaceFormat';
+import { tileFormatLabel } from '@/components/features/visualizer/surfaceFormat';
 import {
   visualizerService, SURFACE_KIND_LABELS,
   type VisualizerScene, type VisualizerSurface, type SurfaceProduct,

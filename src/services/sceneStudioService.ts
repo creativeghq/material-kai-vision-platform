@@ -120,8 +120,10 @@ export interface SceneProduct {
   colourTextures?: Record<string, { url: string; coversM: number }>;
   attributes: Record<string, unknown> | null;
   metadata: Record<string, unknown> | null;
-  /** From `product_stated_size_mm` in SQL, the one reading of a product's real size; null when nothing states it. */
+  /** From `product_scene_fit` in SQL: a measured model's size, else the stated size; null when nothing states it. */
   statedSizeMm?: SizeMm | null;
+  /** The product's own ready 3D model, drawn for an object that has no model of its own. */
+  modelUrl?: string | null;
 }
 
 export interface SceneRender {
@@ -273,11 +275,17 @@ function colourTextures(row: Record<string, unknown>): Record<string, { url: str
   return Object.fromEntries(list.map((c) => [c.colour_hex, { url: supabase.storage.from(c.storage_bucket).getPublicUrl(c.albedo_path).data.publicUrl, coversM: c.covers_mm / 1000 }]));
 }
 
-async function statedSizes(ids: string[]): Promise<Record<string, SizeMm>> {
+interface ProductFit { size: SizeMm | null; modelUrl: string | null }
+
+async function productFits(ids: string[]): Promise<Record<string, ProductFit>> {
   if (!ids.length) return {};
-  const { data, error } = await supabase.rpc('product_stated_sizes', { p_ids: ids });
+  const { data, error } = await supabase.rpc('product_scene_fit' as never, { p_ids: ids } as never);
   if (error) throw new Error(`Product sizes could not be loaded: ${error.message}`);
-  return Object.fromEntries(((data ?? []) as Array<SizeMm & { product_id: string }>).map((r) => [r.product_id, { width_mm: Number(r.width_mm), depth_mm: Number(r.depth_mm), height_mm: Number(r.height_mm) }]));
+  type Row = { product_id: string; width_mm: number | null; depth_mm: number | null; height_mm: number | null; model_bucket: string | null; model_path: string | null };
+  return Object.fromEntries(((data ?? []) as Row[]).map((r) => [r.product_id, {
+    size: r.width_mm && r.depth_mm && r.height_mm ? { width_mm: Number(r.width_mm), depth_mm: Number(r.depth_mm), height_mm: Number(r.height_mm) } : null,
+    modelUrl: r.model_bucket && r.model_path ? supabase.storage.from(r.model_bucket).getPublicUrl(r.model_path).data.publicUrl : null,
+  }]));
 }
 
 async function fetchProducts(ids: string[]): Promise<Record<string, SceneProduct>> {
@@ -285,7 +293,7 @@ async function fetchProducts(ids: string[]): Promise<Record<string, SceneProduct
   if (!unique.length) return {};
   const [{ data, error }, sizes] = await Promise.all([
     supabase.from('products').select(PRODUCT_COLUMNS).in('id', unique),
-    statedSizes(unique),
+    productFits(unique),
   ]);
   if (error) throw new Error(`Products could not be loaded: ${error.message}`);
   const out: Record<string, SceneProduct> = {};
@@ -298,13 +306,52 @@ async function fetchProducts(ids: string[]): Promise<Record<string, SceneProduct
       colourTextures: colourTextures(r),
       attributes: (r.attributes as Record<string, unknown>) ?? null,
       metadata: (r.metadata as Record<string, unknown>) ?? null,
-      statedSizeMm: sizes[r.id as string] ?? null,
+      statedSizeMm: sizes[r.id as string]?.size ?? null,
+      modelUrl: sizes[r.id as string]?.modelUrl ?? null,
     };
   }
   return out;
 }
 
+export interface SceneQuantity {
+  product_id: string; product_name: string; unit: 'sqm' | null; quantity: number;
+  area_m2: number | null; waste_pct: number | null; faces: string | null; placed_count: number | null;
+}
+
 export const sceneStudioService = {
+  /** What the room is made of, by product: m² of every finish (net of openings) and the count of placed pieces. Derived in SQL. */
+  async materialQuantities(sceneId: string): Promise<SceneQuantity[]> {
+    const { data, error } = await supabase.rpc('scene_material_quantities' as never, { p_floor_plan_id: sceneId } as never);
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as SceneQuantity[]).map((r) => ({
+      ...r, quantity: Number(r.quantity), area_m2: r.area_m2 == null ? null : Number(r.area_m2),
+      waste_pct: r.waste_pct == null ? null : Number(r.waste_pct), placed_count: r.placed_count == null ? null : Number(r.placed_count),
+    }));
+  },
+
+  /** Cutting waste for every finish of one product in this room. */
+  async setProductWaste(sceneId: string, productId: string, wastePct: number): Promise<void> {
+    const { error } = await supabase.from('floor_plan_surfaces').update({ waste_pct: wastePct } as never)
+      .eq('floor_plan_id', sceneId).eq('product_id', productId);
+    if (error) throw new Error(error.message);
+  },
+
+  /** Open quotes of this workspace, newest first. */
+  async openQuotes(workspaceId: string): Promise<Array<{ id: string; name: string }>> {
+    const { data, error } = await supabase.from('quotes').select('id, name')
+      .eq('workspace_id', workspaceId).in('status', ['draft', 'pending', 'sent'])
+      .order('updated_at', { ascending: false }).limit(25);
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as Array<{ id: string; name: string | null }>).map((q) => ({ id: q.id, name: q.name ?? 'Untitled quote' }));
+  },
+
+  /** Adds every product of the room to the quote, priced in SQL; repeats add to the line already there. */
+  async addToQuote(sceneId: string, quoteId: string): Promise<{ lines_added: number; lines_without_price: number }> {
+    const { data, error } = await supabase.rpc('add_scene_to_quote' as never, { p_quote_id: quoteId, p_floor_plan_id: sceneId } as never);
+    if (error) throw new Error(error.message);
+    return data as unknown as { lines_added: number; lines_without_price: number };
+  },
+
   async create(input: {
     workspaceId: string;
     name: string;
@@ -875,11 +922,12 @@ export const sceneStudioService = {
     const { data, error } = await req;
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as Record<string, unknown>[];
-    const sizes = await statedSizes(rows.map((r) => r.id as string));
+    const sizes = await productFits(rows.map((r) => r.id as string));
     return rows.map((r) => ({
       id: r.id as string, name: (r.name as string) || 'Product', imageUrl: firstImage(r), ...selectedMaps(r), colourTextures: colourTextures(r),
       attributes: (r.attributes as Record<string, unknown>) ?? null, metadata: (r.metadata as Record<string, unknown>) ?? null,
-      statedSizeMm: sizes[r.id as string] ?? null,
+      statedSizeMm: sizes[r.id as string]?.size ?? null,
+      modelUrl: sizes[r.id as string]?.modelUrl ?? null,
     }));
   },
 

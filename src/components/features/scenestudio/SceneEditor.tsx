@@ -32,6 +32,7 @@ import { MaterialsPanel, renderMaterialRows } from '@/components/features/scenes
 import { walkPlanOf, type WalkthroughPayload } from '@/components/features/scenestudio/ScrollWalkthrough';
 import { roomPoses, type Pose } from '@/lib/scene/walkthroughTimeline';
 import { ReadyMadeLinePrice } from '@/components/features/scenestudio/ReadyMadeLinePrice';
+import { SceneQuote } from '@/components/features/scenestudio/SceneQuote';
 import { KITCHEN_KINDS } from '@/lib/scene/kitchenComposition';
 import { elevationShot, elevationSignature, kitchenElevations, type DrawRun } from '@/lib/scene/kitchenDrawings';
 import { CABINET_HARDWARE, CABINET_HARDWARE_OPTIONS } from '@/config/cabinetHardware';
@@ -587,9 +588,11 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     } catch (e) { fail('The plant could not be added', e); }
   };
 
-  const modelUrls = useMemo(() => Object.fromEntries(objects
-    .filter((o) => o.model_status === 'ready' && o.model_storage_path)
-    .map((o) => [o.id, publicUrl(o.model_storage_path!)])), [objects]);
+  const modelUrls = useMemo(() => Object.fromEntries(objects.flatMap((o) => {
+    if (o.model_status === 'ready' && o.model_storage_path) return [[o.id, publicUrl(o.model_storage_path)]];
+    const own = o.product_id ? products[o.product_id]?.modelUrl : null;
+    return own ? [[o.id, own]] : [];
+  })), [objects, products]);
 
   const anyProcessing = objects.some((o) => o.model_status === 'processing');
   useEffect(() => {
@@ -1646,6 +1649,12 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           onSceneChange={(patch) => setData((d) => (d ? { ...d, scene: { ...d.scene, ...patch } } : d))}
         />
         <ReadyMadeLinePrice objects={objects} />
+        <SceneQuote
+          sceneId={scene.id}
+          workspaceId={scene.workspace_id}
+          contentKey={`${surfaces.map((x) => `${x.id}:${x.product_id ?? ''}`).join(',')}|${objects.filter((o) => !o.removed_at && o.product_id).map((o) => o.id).join(',')}`}
+          onAddProduct={() => setAdding('product')}
+        />
         <div className="space-y-1.5 border-t border-hairline pt-3">
           <Label className="text-xs">Client Sees</Label>
           <Select value={scene.client_look} onValueChange={(v) => { const look = CLIENT_LOOKS.find((k) => k === v); if (look) void setClientLook(look); }}>

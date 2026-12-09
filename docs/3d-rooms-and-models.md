@@ -1,7 +1,7 @@
 # 3D Rooms, Renders and Generated 3D Models
 
 Reference for the 3D and interior-visualisation stack as it runs today (2026-11-26).
-User-facing pages: `public/documentation/3d-rooms.html`, `room-planner.html`, `product-3d.html`.
+User-facing pages: `public/documentation/3d-rooms.html`, `product-3d.html`.
 Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 generators from geometry).
 
 ## 1. What exists
@@ -20,7 +20,9 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Walkthrough / before-after video | `WalkthroughRecorder.tsx`, `beforeAfterVideo.ts` | frame-by-frame 24 fps, `mediabunny` MP4/AVC or WebM/VP9 | free |
 | Kitchen drawings, cut list, assembly and tile sheets, kitchen price | `KitchenDrawings*`, `AssemblyDrawings`, `TileDrawings`, `price_kitchen` | browser + SQL | free |
 | Client walkthrough link | `/cv/:token` (`walkthrough_floor_plan_id`), `/p/:token` | `_shared/scene-walkthrough.ts` | free |
-| Room Planner | `/room-planner`, `/embed/planner` | `room_layouts_resolved` views, `RoomScene3D` | free; "Add to quote" via `add_layout_to_quote` |
+| Bill of materials and Add to quote | `SceneQuote` (editor), `manage_scenes` `materials` / `add_to_quote` | `scene_material_quantities` + `add_scene_to_quote` (SQL) | free |
+| Place a catalogue product at real size | editor "Product", `manage_scenes` `place_product` | `product_scene_fit` (SQL): measured model size, else stated size; draws the product's own GLB | free |
+| Public "Plan your room" | `/embed/planner?key=&product=` (product widget) | `SceneCanvas` on an in-memory box room; `products-3d-api` `list` gives `model_url` and size | free, nothing saved |
 | Virtual staging (furnish an empty photo) | `generate-virtual-staging` | Gemini 3 Pro Image (Nano Banana Pro) | `GENERATION_CREDIT_COSTS['gemini-3-pro-image']` |
 | Unstage (empty a photo) | `generate_gemini` mode `unstage` | Gemini 3 Pro Image | same |
 
@@ -132,9 +134,16 @@ hues). It is what lets an object edit change only that object and what cuts an o
 3. Browser: `meshModel.tsx` + `lib/scene/modelFit.ts` stand the GLB in the object's box (y-up, front +Z, natural axes, max
    per-axis stretch 1.8).
 
-**Size.** A SAM mesh has proportions, not metres. In a 3D room it takes the object's box. In the Room Planner a generated
-product model gets `width_m/depth_m/height_m` only from a size a PERSON stated (`size_mm` on the request, or a room object
-with `size_source='manual'`); otherwise the planner shows its 0.60 m placeholder (`footprint_source='default'`).
+**Size.** A SAM mesh has proportions, not metres. In a 3D room it takes the object's box. A generated product model gets
+`width_m/depth_m/height_m` only from a size a PERSON stated (`size_mm` on the request, or a room object with
+`size_source='manual'`). A product placed in a room or in the public embed takes, through `product_scene_fit`, that
+measured size, else the product's stated size, else an ASSUMED 60 × 60 cm that the screen and the agent say out loud.
+
+**One 3D system (#656).** Room Planner (`room_layouts`, `/room-planner`) was a second viewer of the same job and was
+folded in: its quote became `add_scene_to_quote` over `scene_material_quantities` (floor and ceiling from the room
+polygon; walls, one wall, splashback and painted areas from wall length × height, less openings and anything painted
+over them; `floor_plan_surfaces.waste_pct`, default 10), its product models and real size became `product_scene_fit`,
+and its public embed became a 3D box room. `/room-planner` redirects to My 3D Rooms. Never add a second 3D viewer.
 
 **Texture.** A mesh cut from a render carries that render's light: a sage sofa in a warm render came back taupe. A
 product packshot gives truer colour than a room crop.
