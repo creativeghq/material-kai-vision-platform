@@ -48,6 +48,16 @@ describe('what Room Planner did, the 3D room does', () => {
     expect(read('supabase/functions/_shared/tools/graph-tools.ts')).not.toContain('room-planner');
   });
 
+  it('a product with no model is offered Make 3D at its real price, and nothing is generated unasked', () => {
+    const tool = read('supabase/functions/_shared/tools/scene-studio-tools.ts');
+    const place = tool.slice(tool.indexOf("if (action === 'place_product')"), tool.indexOf("if (action === 'price_line')"));
+    expect(place).toContain('make3dCredits(sb)');
+    expect(place).toMatch(/Only if the person says yes, run open with object/);
+    expect(place).not.toMatch(/functions\.invoke\(|object-3d/);
+    expect(tool).not.toMatch(/Make 3D \(10 credits\)/);
+    expect(tool).toMatch(/from\('ai_model_pricing'\)\.select\('credits'\)\.eq\('model_key', 'object-3d'\)/);
+  });
+
   it('an unmeasured product is placed at an assumed size, and the assumption is said', () => {
     const tool = read('supabase/functions/_shared/tools/scene-studio-tools.ts');
     expect(tool).toMatch(/size_source: known \? 'manual' : 'estimated'/);

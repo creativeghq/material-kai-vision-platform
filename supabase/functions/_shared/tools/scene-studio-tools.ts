@@ -147,6 +147,12 @@ async function sheetsToPdf(images: Array<{ bytes: Uint8Array; mimeType: string }
 
 const isGeneratedImage = (url: string) => /\/generation-images\/(gemini\/|u\/[^/]+\/sessions\/[^/]+\/gen\/)/.test(url);
 
+async function make3dCredits(sb: ReturnType<typeof callerDbClient>): Promise<number | null> {
+  const { data } = await sb.from('ai_model_pricing').select('credits').eq('model_key', 'object-3d').eq('is_active', true).maybeSingle();
+  const v = Number((data as { credits?: number } | null)?.credits);
+  return Number.isFinite(v) && v > 0 ? Math.round(v) : null;
+}
+
 export const createManageScenesTool = (
   userId: string,
   workspaceId: string,
@@ -423,8 +429,9 @@ export const createManageScenesTool = (
       }
       const intent = { mode: mode === 'exterior' ? 'view' : (mode ?? 'view'), ...(mode === 'exterior' ? { exterior: true, level: 'all' } : {}), object_id: target?.id ?? null, room_id: roomId, ...(level !== undefined ? { level } : {}), ...(fronts ? { fronts } : {}), ...(sun_hour != null ? { sun_hour } : {}), ...(night ? { night: true } : {}), nonce: Date.now() };
       onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent }, timestamp: Date.now() });
+      const price = mode === 'make_3d' ? await make3dCredits(sb) : null;
       const next = mode === 'make_3d'
-        ? `${target?.label ?? 'The object'} is selected in the room; the user presses "Make 3D (10 credits)" to confirm.`
+        ? `${target?.label ?? 'The object'} is selected in the room; the user presses "Make 3D${price ? ` (${price} credits)` : ''}" to confirm.`
         : mode === 'walk' ? 'The room is open in walk mode: WASD or arrows, drag to look, click the floor to go there.'
           : mode === 'tour' ? 'The tour is playing: the camera visits each space in turn, then returns to the whole home. A click on the room stops it.'
             : mode === 'drawings' ? 'The kitchen drawings are open: floor plan with dimensions, an elevation per wall, the electrical and the plumbing drawings and the cut list; Print is in the dialog.' : 'The room is open on the canvas.';
@@ -668,13 +675,22 @@ export const createManageScenesTool = (
         x_mm: Math.round(at[0]), y_mm: Math.round(at[1]), rotation_deg: 0, ...size, elevation_mm: 0, size_source: known ? 'manual' : 'estimated', source: 'placed',
       }).select('id').single();
       if (error || !created) return JSON.stringify({ success: false, error: error?.message ?? 'The product could not be placed.' });
+      const hasModel = !!f?.model_path;
+      const [{ count: photos }, price] = hasModel ? [{ count: 0 }, null] : await Promise.all([
+        sb.from('image_product_associations').select('product_id', { count: 'exact', head: true }).eq('product_id', hit.id),
+        make3dCredits(sb),
+      ]);
+      const modelNote = hasModel ? ' It is drawn with its own 3D model.'
+        : photos
+          ? ` It has no 3D model yet, so it is drawn as a plain block. Offer to make one: ${price ? `${price} credits, ` : ''}charged once, and every later placement of this product, in any room, uses it free. Only if the person says yes, run open with object "${hit.name}" and mode make_3d: their press of Make 3D is the confirmation. Never start it unasked.`
+          : ' It has no 3D model and no photo to make one from, so it stays a plain block. Say so.';
       onChunk?.({ type: 'scene_studio_scene', scene: { ...(scene as Record<string, unknown>), intent: { mode: 'view', object_id: created.id, room_id: target.id, nonce: Date.now() } }, timestamp: Date.now() });
       return JSON.stringify({
         success: true, placed: hit.name, in: target.name, size_m: [size.width_mm / 1000, size.depth_mm / 1000, size.height_mm / 1000],
-        has_3d_model: !!f?.model_path,
-        message: known
+        has_3d_model: hasModel, ...(hasModel ? {} : { can_make_3d: !!photos, make_3d_credits: price }),
+        message: (known
           ? `${hit.name} stands in ${target.name} at its real size, selected: the person drags it into place.`
-          : `${hit.name} stands in ${target.name} at an ASSUMED 60 × 60 cm: nobody has stated its size. Say so.`,
+          : `${hit.name} stands in ${target.name} at an ASSUMED 60 × 60 cm: nobody has stated its size. Say so.`) + modelNote,
       });
     }
 
@@ -1085,7 +1101,7 @@ export const createManageScenesTool = (
       + 'layout: lays out one kitchen run (object) through the placement engine, from units left to right or automatically; each unit is built or refused with the reason (a wall unit over a window, a unit that does not fit). '
       + 'share_walkthrough: puts the room\'s scroll walkthrough on the project\'s shared client view and, with recipient_email, emails the link; the user approves on a card first. '
       + 'price_line: prices the kitchen from a supplier ready-made cabinet line (line + series): every unit matched to a cabinet code, units with no code listed. '
-      + 'materials: the bill of materials, every laid finish in m² (less doors and windows, plus waste) and every placed product. add_to_quote (quote) puts it all on a quote, priced. place_product (product, room) stands a catalogue product in the room at its real size, drawn with its own 3D model when it has one. '
+      + 'materials: the bill of materials, every laid finish in m² (less doors and windows, plus waste) and every placed product. add_to_quote (quote) puts it all on a quote, priced. place_product (product, room) stands a catalogue product in the room at its real size, drawn with its own 3D model when it has one; with none, offer Make 3D (paid once per product) and open it only on a yes. '
       + 'cut_list: the board areas (carcass, fronts, back, plinth, m²), edge tape (m) and hardware the priced kitchen needs; price_kitchen first. '
       + 'open with fronts closed/half/open shows the cabinets with their doors and drawers that way. '
       + 'storeys: the storeys of a house (floor level, ceiling height, interior m² and spaces per storey) and its stairs. '
