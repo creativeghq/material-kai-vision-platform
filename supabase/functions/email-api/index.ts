@@ -308,10 +308,7 @@ async function syncCrmContactsToResend(supabase: AnyClient, workspaceId: string)
 
   const { data: book, error: bookErr } = await supabase.rpc('resend_audience_sync_set', { p_workspace_id: workspaceId });
   if (bookErr) throw new HttpError(500, `Could not read the CRM address book: ${bookErr.message}`);
-  const { data: suppressedRows, error: suppErr } = await supabase
-    .from('email_unsubscribes').select('email').eq('workspace_id', workspaceId);
-  if (suppErr) throw new HttpError(500, `Could not read the suppression list: ${suppErr.message}`);
-  const suppressed = new Set((suppressedRows ?? []).map((u: { email: string }) => String(u.email).trim().toLowerCase()));
+  const suppressed = await loadSuppressedEmails(supabase, workspaceId);
 
   let added = 0, already = 0, unsubscribed = 0, removed = 0, withheld = 0, failed = 0, writes = 0, capped = false;
   let firstError: string | null = null;
@@ -1559,3 +1556,10 @@ Deno.serve(withApiLogging('email-api', async (req) => {
     );
   }
 }));
+
+/** Addresses this workspace has suppressed (bounce, complaint, opt-out). Throws on a failed read. */
+async function loadSuppressedEmails(supabase: AnyClient, workspaceId: string): Promise<Set<string>> {
+  const { data, error } = await supabase.from('email_unsubscribes').select('email').eq('workspace_id', workspaceId);
+  if (error) throw new HttpError(500, `Could not read the suppression list: ${error.message}`);
+  return new Set((data ?? []).map((u: { email: string }) => String(u.email).trim().toLowerCase()));
+}
