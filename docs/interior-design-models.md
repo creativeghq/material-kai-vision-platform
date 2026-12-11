@@ -70,7 +70,7 @@ Used when the variations grid is **not** appropriate — chip modes, iterative e
 |---|---|---|---|
 | `gemini-nano-banana-3` | `fast` | 6 cr | `text-to-image`, `image-edit`, `floor-plan-render`, `floor-plan-text` |
 | `gemini-3-pro-image` | `pro` | 15 cr | Same modes at 4K quality. **Forced for `materials-selection-board`.** |
-| `black-forest-labs/flux-depth-pro` (called inside the edge fn) | implied by mode | 20 cr | `copy-style` only (2 images). Not benchmarked yet — see #658. |
+| ~~`flux-depth-pro`~~ | — | — | **Removed from this function 2026-12-11.** Benchmarked against Gemini on redesign and copy-style (#658): Flux rebuilt the room (windows, island, layout); Gemini kept it. |
 | `aurora` (Grok image model, called inside edge fn when `model_tier=grok`) | `grok` | 15 cr | Best spatial accuracy alternative to Flux Depth Pro for `redesign` / `copy-style` |
 | `gpt-image-1` (OpenAI, called inside edge fn when `model_tier=chatgpt`; restored 2026-09-05) | `chatgpt` | 10 cr | `text-to-image` (no image) and `image-edit` (with an image) plus the product modes — strong prompt adherence. Same single-image shape as Grok: multi-reference briefs, `copy-style`, the diagram/board modes and `unstage` collapse to Gemini/Flux in `generation-routing.ts` and are billed as what runs. Needs `OPENAI_API_KEY` (Admin → Platform Secrets). |
 
@@ -81,7 +81,7 @@ Used when the variations grid is **not** appropriate — chip modes, iterative e
 | `text-to-image` | No image, free-form description | Gemini Flash/Pro |
 | `image-edit` | Targeted change on uploaded or most-recent generated image (e.g. "change the floor", "make it warmer") | Gemini Flash/Pro |
 | `redesign` | 1 uploaded image + style change ("redesign in Scandinavian") | Gemini (tier-priced; prompt `interior_redesign_gemini`). Moved off Flux 2026-12-11: in the benchmark Flux rebuilt the room (windows, island, bath layout), Gemini kept it. |
-| `copy-style` | 2 uploaded images (inspiration + room) | Gemini Vision (extracts spec) → Flux Depth Pro (applies it) |
+| `copy-style` | 2 uploaded images (inspiration + room) | Gemini, both images sent together (prompt `interior_dual_reference_style`); Grok tier does it natively in one step |
 | `floor-plan-render` | Floor plan image uploaded → photorealistic eye-level render | Gemini |
 | `floor-plan-text` | No image, text describes layout or `sqm` provided → 2D floor plan diagram | Gemini |
 | `materials-selection-board` | Reference design + material swatches → professional materials board | Gemini Pro (forced) |

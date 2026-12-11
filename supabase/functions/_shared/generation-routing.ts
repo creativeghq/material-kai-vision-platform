@@ -1,14 +1,13 @@
 /** One derivation for "which image model runs, and what does it cost". */
 
 export type GenerationTier = 'fast' | 'pro' | 'grok' | 'chatgpt';
-export type RoutedProvider = 'gemini' | 'grok' | 'flux' | 'openai';
+export type RoutedProvider = 'gemini' | 'grok' | 'openai';
 export type GeminiImageModelId = 'gemini-nano-banana-3' | 'gemini-3-pro-image';
 
 /** The ONLY place a credit figure for image generation is written. */
 export const GENERATION_CREDIT_COSTS: Record<string, number> = {
   'gemini-nano-banana-3': 6,
   'gemini-3-pro-image': 15,
-  'flux-depth-pro': 20,
   'grok-aurora': 15,
   // gpt-image-1 at the medium 1024px tier ($0.042/image, ai_model_pricing) — between
   // Gemini Flash ($0.067 → 6) and Grok ($0.07 → 15) on cost, priced at 10 so the
@@ -36,14 +35,6 @@ export interface GenerationRouting {
   modelLabel: string;
   credits: number;
   pricingKey: string;
-}
-
-/**
- * Copy-style keeps the Flux depth pass; Grok opts out because Aurora handles the two-image
- * case natively. Redesign is Gemini's: benchmarked 2026-12-11, Flux rebuilt the room.
- */
-function usesFlux(mode: string, useGrok: boolean): boolean {
-  return mode === 'copy-style' && !useGrok;
 }
 
 /**
@@ -87,20 +78,14 @@ export function resolveGenerationRouting(
   // collapse to Gemini for it too, and are priced as Gemini's.
   const singleImageProviderCanServe = !GROK_UNSUPPORTED_MODES.has(mode) && !opts.multiReference;
   const useGrok = tier === 'grok' && singleImageProviderCanServe;
-  const useOpenAI = tier === 'chatgpt' && singleImageProviderCanServe;
+  // No gpt-image-1 style-transfer template exists, so copy-style on that tier is Gemini's.
+  const useOpenAI = tier === 'chatgpt' && singleImageProviderCanServe && mode !== 'copy-style';
   const geminiModel: GeminiImageModelId =
     tier === 'pro' ? 'gemini-3-pro-image' : 'gemini-nano-banana-3';
 
-  // `usesFlux` is asked about Grok only: copy-style stays on the Gemini+Flux pipeline for
-  // the ChatGPT tier, because the one-step "image 1 is the style, image 2 is the room"
-  // prompt is written for Aurora and there is no gpt-image-1 template for it in the
-  // prompt registry. Routing it to Flux prices it as Flux, which is what actually runs.
-  const provider: RoutedProvider = usesFlux(mode, useGrok)
-    ? 'flux'
-    : useGrok ? 'grok' : useOpenAI ? 'openai' : 'gemini';
+  const provider: RoutedProvider = useGrok ? 'grok' : useOpenAI ? 'openai' : 'gemini';
   const modelLabel =
-    provider === 'flux' ? 'flux-depth-pro'
-      : provider === 'grok' ? 'grok-aurora'
+    provider === 'grok' ? 'grok-aurora'
       : provider === 'openai' ? 'gpt-image-1'
       : geminiModel;
 

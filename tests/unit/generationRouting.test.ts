@@ -21,7 +21,7 @@ describe('generation routing', () => {
         const r = resolveGenerationRouting(mode, tier);
         expect(r.credits, `${mode}/${tier} credits`).toBe(GENERATION_CREDIT_COSTS[r.modelLabel]);
         // The label must name the provider that actually runs.
-        const expectedPrefix = { gemini: 'gemini-', grok: 'grok-', flux: 'flux-', openai: 'gpt-' }[r.provider];
+        const expectedPrefix = { gemini: 'gemini-', grok: 'grok-', openai: 'gpt-' }[r.provider];
         expect(r.modelLabel.startsWith(expectedPrefix), `${mode}/${tier} label ${r.modelLabel} vs provider ${r.provider}`).toBe(true);
       }
     }
@@ -54,13 +54,11 @@ describe('generation routing', () => {
     expect(resolveGenerationRouting('redesign', 'pro').credits).toBe(15);
   });
 
-  it('lets copy-style opt out of Flux only for Grok, which does it in one step', () => {
-    expect(resolveGenerationRouting('copy-style', 'fast').provider).toBe('flux');
-    expect(resolveGenerationRouting('copy-style', 'pro').provider).toBe('flux');
+  it('runs copy-style on Gemini, except Grok which does it in one step', () => {
+    expect(resolveGenerationRouting('copy-style', 'fast').provider).toBe('gemini');
+    expect(resolveGenerationRouting('copy-style', 'pro').provider).toBe('gemini');
     expect(resolveGenerationRouting('copy-style', 'grok').provider).toBe('grok');
-    // No gpt-image-1 style-transfer template exists, so ChatGPT takes the Flux pipeline
-    // and is billed as Flux — the model that actually runs.
-    expect(resolveGenerationRouting('copy-style', 'chatgpt').provider).toBe('flux');
+    expect(resolveGenerationRouting('copy-style', 'chatgpt').provider).toBe('gemini');
   });
 
   it('routes the single-image modes to ChatGPT when ChatGPT is asked for, and prices it as gpt-image-1', () => {
@@ -96,7 +94,7 @@ describe('generation routing', () => {
   it('maps Grok to its own ai_model_pricing key, and leaves the others identity', () => {
     expect(resolveGenerationRouting('product-shot', 'grok').pricingKey).toBe('xai-aurora');
     expect(resolveGenerationRouting('product-shot', 'pro').pricingKey).toBe('gemini-3-pro-image');
-    expect(resolveGenerationRouting('copy-style', 'fast').pricingKey).toBe('flux-depth-pro');
+    expect(resolveGenerationRouting('copy-style', 'fast').pricingKey).toBe('gemini-nano-banana-3');
   });
 
   it('never returns an unpriced model', () => {

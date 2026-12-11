@@ -135,13 +135,14 @@ describe('a reference image on an edit is a MATERIAL, and its pixels are sent', 
     expect(editBranch).not.toContain('buildApplySpecPrompt');
   });
 
-  it('copy-style keeps the two-step spec extraction — there the reference IS a room', () => {
+  it('copy-style sends the inspiration room and the user room as pixels, in that order', () => {
     const fn = read(GEMINI_FN);
     const copyStyle = fn.slice(
       fn.indexOf("else if (mode === 'copy-style')"),
       fn.indexOf("else if (mode === 'floor-plan-render')"),
     );
-    expect(copyStyle).toContain('extractDesignSpec');
+    expect(copyStyle).toContain('buildDualReferenceStylePrompt');
+    expect(copyStyle).toContain('images: [inspirationBuffer, roomBuffer]');
   });
 
   it('a targeted edit is not silently promoted to a whole-room restyle', () => {

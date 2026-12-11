@@ -4,7 +4,6 @@ import type { DbClient } from '../_shared/supabase-client.ts';
 import { createClient } from '@supabase/supabase-js';
 import { corsHeaders } from '../_shared/cors.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
-import { resolveReplicateToken, REPLICATE_NOT_CONFIGURED } from '../_shared/replicate-token.ts';
 import { resolveOutputPath, isPlatformGeneratedImage, type SessionPathCtx } from '../_shared/storage-paths.ts';
 import {
   generateImageWithGemini as _generateImageWithGemini,
@@ -99,133 +98,6 @@ async function buildApplySpecPrompt(supabase: DbClient, designSpec: string, user
  */
 async function buildCopyStyleApplyPrompt(supabase: DbClient, designSpec: string, userInstruction?: string): Promise<string> {
   return renderPromptTemplate(await getGenerationPrompt(supabase, 'interior_copy_style_apply'), { design_spec: designSpec, user_instruction: userInstruction ? `\nADDITIONAL INSTRUCTION: ${userInstruction}` : '' });
-}
-
-// ── Flux Depth Pro (Replicate) ────────────────────────────────────────────────
-
-const STYLE_VOCAB: Record<string, string> = {
-  modern: 'clean lines, neutral palette, functional furniture, minimal clutter, recessed lighting',
-  minimalist: 'white surfaces, hidden storage, no ornamentation, single accent material, flooded with natural light',
-  scandinavian: 'light birch wood, linen textiles, hygge warmth, muted sage and white palette, indoor plants',
-  industrial: 'exposed brick, raw steel, polished concrete, Edison bulbs, dark moody palette',
-  luxury: 'marble surfaces, bespoke furniture, statement lighting, rich jewel tones, layered textures',
-  mediterranean: 'terracotta tiles, whitewashed plaster, wrought iron, arched openings, warm ochre tones',
-  japandi: 'dark stained oak, limewash walls, wabi-sabi textures, low-profile furniture, deep calm palette',
-  traditional: 'ornate mouldings, warm walnut wood, plush upholstery, Persian rugs, warm ambient lighting',
-  cabin: 'exposed timber beams, wide plank flooring, natural stone, cozy fireside, warm wood tones',
-  contemporary: 'bold geometric forms, mixed materials, statement art, dynamic lighting, open plan',
-};
-
-/**
- * Build a Flux text prompt for single-image room redesign.
- * No source image content — just the style direction we want applied.
- */
-function buildFluxRedesignPrompt(style?: string, roomType?: string, instruction?: string): string {
-  const room = roomType || 'interior space';
-  const styleName = style || 'contemporary';
-  const styleVocab = STYLE_VOCAB[styleName.toLowerCase()] || styleName;
-  const base = `A photorealistic ${styleName} ${room}. ${styleVocab}. Premium materials, precise textures, professional interior photography quality.`;
-  const extra = instruction ? ` ${instruction}.` : '';
-  return `${base}${extra} Ultra-realistic physically accurate materials and lighting. 24mm architectural lens, corrected verticals, no fisheye distortion.`;
-}
-
-/**
- * Step 2 of the 3-step copy-style pipeline.
- * Gemini replaces ONLY the fixtures that differ from the design spec — keeping surfaces and
- * colors unchanged. The resulting intermediate image is then fed into Flux Depth Pro (step 3)
- * so its depth map reflects the correct fixtures rather than the originals.
- */
-async function buildFixtureReplacementPrompt(supabase: DbClient, designSpec: string): Promise<string> {
-  return renderPromptTemplate(await getGenerationPrompt(supabase, 'interior_fixture_replacement'), { design_spec: designSpec });
-}
-
-/**
- * Build a Flux text prompt that applies an extracted design spec to a room.
- * Used for Copy Style — the spec was extracted from the inspiration image by Gemini Vision.
- */
-async function buildFluxCopyStylePrompt(supabase: DbClient, designSpec: string, roomType?: string, userInstruction?: string): Promise<string> {
-  const room = roomType || 'interior space';
-  return renderPromptTemplate(await getGenerationPrompt(supabase, 'interior_apply_aesthetic'), { room: room, design_spec: designSpec, user_instruction: userInstruction ? `\nAdditional instruction: ${userInstruction}\n` : '' });
-}
-
-/**
- * Call Flux Depth Pro on Replicate.
- * Uses depth-map extraction from the control image to lock spatial structure,
- * then applies the style prompt on top — positions are preserved by the model.
- *
- * @param controlImageUrl Public URL of the room image (structure donor)
- * @param prompt          Style description to apply
- * @returns               Replicate output image URL (temporary)
- */
-async function callFluxDepthPro(
-  controlImageUrl: string,
-  prompt: string,
-): Promise<string> {
-  const { token: replicateToken } = await resolveReplicateToken();
-  if (!replicateToken) throw new Error(REPLICATE_NOT_CONFIGURED);
-
-  const requestBody = {
-    input: {
-      control_image: controlImageUrl,
-      prompt,
-      guidance: 15,
-      steps: 28,
-      output_format: 'jpg',
-    },
-  };
-
-  console.log('[flux-depth-pro] control_image:', controlImageUrl);
-  console.log('[flux-depth-pro] prompt length:', prompt.length);
-
-  const createRes = await fetch(
-    'https://api.replicate.com/v1/models/black-forest-labs/flux-depth-pro/predictions',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${replicateToken}`,
-        'Content-Type': 'application/json',
-        Prefer: 'wait',
-      },
-      body: JSON.stringify(requestBody),
-    },
-  );
-
-  if (!createRes.ok) {
-    const err = await createRes.text();
-    console.error('[flux-depth-pro] API error:', createRes.status, err);
-    throw new Error(`Flux Depth Pro creation failed (${createRes.status}): ${err}`);
-  }
-
-  const prediction = await createRes.json();
-  console.log('[flux-depth-pro] prediction status:', prediction.status, 'id:', prediction.id);
-
-  if (prediction.status === 'succeeded') {
-    const out = Array.isArray(prediction.output) ? prediction.output[0] : prediction.output;
-    return out as string;
-  }
-  if (prediction.status === 'failed') {
-    throw new Error(`Flux Depth Pro failed: ${prediction.error}`);
-  }
-
-  // Poll until done (up to 3 min: 60 × 3s)
-  const predictionId = prediction.id;
-  for (let i = 0; i < 60; i++) {
-    await new Promise((r) => setTimeout(r, 3000));
-    const statusRes = await fetch(
-      `https://api.replicate.com/v1/predictions/${predictionId}`,
-      { headers: { Authorization: `Bearer ${replicateToken}` } },
-    );
-    const status = await statusRes.json();
-    if (status.status === 'succeeded') {
-      const out = Array.isArray(status.output) ? status.output[0] : status.output;
-      return out as string;
-    }
-    if (status.status === 'failed') {
-      throw new Error(`Flux Depth Pro failed: ${status.error}`);
-    }
-  }
-
-  throw new Error('Flux Depth Pro timed out after 3 minutes');
 }
 
 // Credit costs and provider routing now live in _shared/generation-routing.ts so the
@@ -552,7 +424,6 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
   // ChatGPT (gpt-image-1): the same single-image generate-or-edit shape as Grok, so it
   // sits beside `useGrok` in every branch below and is never derived from the tier here.
   const useOpenAI = routing.provider === 'openai';
-  const isFluxMode = routing.provider === 'flux';
   const model: GeminiImageModel = routing.geminiModel;
   const credits = routing.credits;
   const modelLabel = routing.modelLabel;
@@ -845,8 +716,7 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
     // Grok path (1-step): both images sent directly — Aurora natively understands
     //   "take the style from image 1, apply it to the room in image 2".
     //   Eliminates spec extraction delay and hallucination risk.
-    // Gemini+Flux path (2-step): Gemini Vision extracts spec → Flux Depth Pro applies
-    //   it depth-locked to the room. Inspiration never reaches Flux → zero spatial bleed.
+    // Gemini path: inspiration + room sent together under the interior_dual_reference_style prompt.
     else if (mode === 'copy-style') {
       if (!body.reference_image_url) {
         return jsonResponse({ success: false, error: 'reference_image_url required for copy-style mode' }, 400);
@@ -868,50 +738,15 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
         const result = await editImageWithGrok(grokCopyStylePrompt, roomBuffer);
         imageUrl = await uploadToStorage(supabase, result.base64, result.mimeType, jobId, uploadCtx);
       } else {
-        // Gemini + Flux 2-step pipeline (primary for non-grok)
         const inspirationBuffer = await fetchImageBuffer(body.style_reference_url);
-        // Measured up front rather than inside the failure path: it is what pins the OUTPUT SHAPE
-        // to the user's room, and the buffer is reused by both fallbacks below. Tolerant — a room
-        // photo too large to download for measurement must not fail a Flux run that never needed
-        // the bytes.
         const measuredRoom = await measureSource(body.reference_image_url);
-        const roomAspectRatio = measuredRoom.aspectRatio;
-        let fluxPrompt: string;
-        let designSpec: string | null = null;
-        try {
-          designSpec = await extractDesignSpec(supabase, inspirationBuffer, body.style, { userId: resolvedUserId, workspaceId: body.workspace_id });
-          fluxPrompt = await buildFluxCopyStylePrompt(supabase, designSpec, body.room_type, body.prompt);
-        } catch (specErr) {
-          console.warn('[copy-style] Spec extraction failed, using fallback:', specErr);
-          fluxPrompt = buildFluxRedesignPrompt(body.style, body.room_type, body.prompt ?? 'Apply a high-end complete visual transformation.');
-        }
-
-        try {
-          const replicateUrl = await callFluxDepthPro(body.reference_image_url, fluxPrompt);
-          if (!replicateUrl) throw new Error('Flux returned empty output URL');
-          const imgBuffer = await fetchImageBuffer(replicateUrl);
-          imageUrl = await uploadToStorage(supabase, toBase64(imgBuffer), 'image/jpeg', jobId, uploadCtx);
-        } catch (fluxErr) {
-          console.warn('[copy-style] Flux failed, falling back to Gemini:', String(fluxErr));
-          // Only the Gemini fallbacks genuinely need the pixels — if the measuring fetch failed,
-          // this is where it is allowed to throw, exactly as it did before.
-          const roomBuffer = measuredRoom.buffer ?? await fetchImageBuffer(body.reference_image_url);
-          if (designSpec) {
-            const applyPrompt = await buildCopyStyleApplyPrompt(supabase, designSpec, body.prompt);
-            const result = await generateImageWithGemini(
-              { text: applyPrompt, images: [roomBuffer] },
-              { model, aspectRatio: roomAspectRatio },
-            );
-            imageUrl = await uploadToStorage(supabase, result.base64, result.mimeType, jobId, uploadCtx);
-          } else {
-            const dualPrompt = await buildDualReferenceStylePrompt(supabase, body.style, body.prompt);
-            const result = await generateImageWithGemini(
-              { text: dualPrompt, images: [inspirationBuffer, roomBuffer] },
-              { model, aspectRatio: roomAspectRatio },
-            );
-            imageUrl = await uploadToStorage(supabase, result.base64, result.mimeType, jobId, uploadCtx);
-          }
-        }
+        const roomBuffer = measuredRoom.buffer ?? await fetchImageBuffer(body.reference_image_url);
+        const dualPrompt = await buildDualReferenceStylePrompt(supabase, body.style, body.prompt);
+        const result = await generateImageWithGemini(
+          { text: dualPrompt, images: [inspirationBuffer, roomBuffer] },
+          { model, aspectRatio: measuredRoom.aspectRatio },
+        );
+        imageUrl = await uploadToStorage(supabase, result.base64, result.mimeType, jobId, uploadCtx);
       }
     }
 
@@ -1159,9 +994,7 @@ VIEW OVERRIDE — the camera position above is replaced. Photograph this specifi
       // (client navigates away mid-turn — which happened, twice, in b520cc11) a paid render was
       // reachable from nothing at all.
       image_urls: [imageUrl],
-      models_queue: (mode === 'redesign' || mode === 'copy-style')
-        ? [{ id: 'flux-depth-pro', name: 'Flux Depth Pro', provider: 'replicate' }]
-        : [{ id: model, name: `Gemini ${model}`, provider: 'google' }],
+      models_queue: [{ id: model, name: `Gemini ${model}`, provider: 'google' }],
       models_results: {
         // `mode` is kept here because request_type can only hold one of three coarse values —
         // this is where the specific generation mode survives.
