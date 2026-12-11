@@ -14,11 +14,10 @@ const code = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').re
 describe('#353 CRM-22 — the auto kinds are enforced, not just hidden', () => {
   const src = code(SERVICE);
 
-  it('the vocabulary still names both derived kinds', () => {
-    // If one drops out, its category silently becomes hand-assignable everywhere at once.
-    expect([...AUTO_CATEGORY_KINDS].sort()).toEqual(['employment', 'role']);
+  it('the vocabulary still names the derived kind', () => {
+    // If it drops out, its category silently becomes hand-assignable everywhere at once.
+    expect([...AUTO_CATEGORY_KINDS]).toEqual(['role']);
     expect(isHandAssignableKind('role')).toBe(false);
-    expect(isHandAssignableKind('employment')).toBe(false);
     expect(isHandAssignableKind('manual')).toBe(true);
   });
 
@@ -55,14 +54,13 @@ describe('#353 CRM-22 — the auto kinds are enforced, not just hidden', () => {
     const raw = readFileSync(join(ROOT, SERVICE), 'utf8');
     const fn = raw.slice(raw.indexOf('async assertHandAssignable'), raw.indexOf('async addMember'));
     expect(fn).toContain('Profile → Team');
-    expect(fn).toContain('HR roster');
   });
 
   it('it reads the shared rule rather than restating the kinds', () => {
-    // A hand-written `kind === 'role' || kind === 'employment'` here is a second copy of
+    // A hand-written `kind === 'role' || kind === 'x'` here is a second copy of
     // AUTO_CATEGORY_KINDS, and the two would disagree the first time a third kind is added.
     const fn = src.slice(src.indexOf('async assertHandAssignable'), src.indexOf('async addMember'));
     expect(fn).toContain('isHandAssignableKind');
-    expect(fn).not.toMatch(/'role'|'employment'/);
+    expect(fn).not.toMatch(/'role'/);
   });
 });

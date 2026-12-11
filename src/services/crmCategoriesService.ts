@@ -20,6 +20,8 @@ export interface CrmCategory {
   material_category_id: string | null;
   /** NULL = platform taxonomy; set = this workspace's own custom list. */
   workspace_id: string | null;
+  /** A workspace tag filed under a shared industry (Tiles / Discount → Tiles). */
+  parent_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -106,10 +108,10 @@ class CrmCategoriesService {
     color_hex?: string;
     icon?: string;
     /** Operator-managed kinds only ('manual' default, 'industry', or the
-     * pick-one lead vocabularies). The auto kinds (professional_type / role /
-     * employment) are owned by the resync RPC. */
+     * pick-one lead vocabularies). The auto kinds (professional_type / role) are owned by the resync RPC. */
     kind?: Extract<CrmCategoryKind, 'manual' | 'industry' | 'lead_status' | 'lead_source'>;
     workspace_id?: string;
+    parent_id?: string | null;
   }): Promise<CrmCategory> {
     const { data: { user } } = await supabase.auth.getUser();
     const slug = foldedName((input.slug || input.name).trim())
@@ -128,6 +130,7 @@ class CrmCategoriesService {
         is_active: true,
         created_by: user?.id ?? null,
         workspace_id: input.workspace_id ?? null,
+        parent_id: input.parent_id ?? null,
       })
       .select('*').single();
     if (error?.code === '23505') throw new Error(`A category named "${input.name}" already exists.`);
@@ -135,7 +138,7 @@ class CrmCategoriesService {
     return data as CrmCategory;
   }
 
-  async update(categoryId: string, patch: Partial<Pick<CrmCategory, 'name' | 'description' | 'color_hex' | 'icon' | 'is_active'>>): Promise<CrmCategory> {
+  async update(categoryId: string, patch: Partial<Pick<CrmCategory, 'name' | 'description' | 'color_hex' | 'icon' | 'is_active' | 'parent_id'>>): Promise<CrmCategory> {
     const { data, error } = await supabase
       .from('crm_categories')
       .update(patch)
@@ -242,7 +245,7 @@ class CrmCategoriesService {
       const names = auto.map((c: any) => `"${c.name}" (${c.kind})`).join(', ');
       throw new Error(
         `${names} ${auto.length === 1 ? 'is' : 'are'} derived, not assigned by hand. `
-        + 'Membership comes from the workspace role (Profile → Team) or the HR roster, and the '
+        + 'Membership comes from the workspace role (Profile → Team), and the '
         + 'nightly resync rewrites it from there.',
       );
     }

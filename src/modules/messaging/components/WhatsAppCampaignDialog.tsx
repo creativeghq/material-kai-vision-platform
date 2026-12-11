@@ -18,7 +18,7 @@ interface Preview { sendable: number; opted_out: number; no_country_code: number
 interface AudienceFilter { inbox_label_ids: string[]; crm_category_ids: string[]; contact_tags: string[]; all_whatsapp_contacts: boolean }
 
 /** Team-facing categories describe colleagues, never an audience for a customer broadcast. */
-const NON_AUDIENCE_KINDS = new Set(['role', 'employment']);
+const NON_AUDIENCE_KINDS = new Set(['role']);
 
 export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: () => void; onCreated: () => void }> = ({ workspaceId, onClose, onCreated }) => {
   const { toast } = useToast();

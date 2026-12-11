@@ -40,7 +40,6 @@ import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 const KIND_LABELS: Record<CrmCategoryKind, string> = {
   professional_type: 'Professional Type',
   role: 'Access Role',
-  employment: 'Employment (HR)',
   manual: 'Custom',
   industry: 'Industry',
   lead_status: 'Lead Status',
@@ -48,19 +47,18 @@ const KIND_LABELS: Record<CrmCategoryKind, string> = {
 };
 
 /** Kinds whose members are derived by `crm_resync_auto_category_members`; operator-only surface. */
-const AUTO_KINDS: CrmCategoryKind[] = ['professional_type', 'role', 'employment'];
+const AUTO_KINDS: CrmCategoryKind[] = ['professional_type', 'role'];
 
 const AUTO_SOURCE: Partial<Record<CrmCategoryKind, string>> = {
   professional_type: 'user_profiles.professional_type',
   role: 'workspace_members.role',
-  employment: 'hr_employees',
 };
 
 /** Pick-one vocabularies: stored as a string on the contact, so they have no members. */
 const VOCAB_KINDS: CrmCategoryKind[] = ['lead_status', 'lead_source'];
 
 /** Row order: your own first, then the shared lists people actually pick from, then the derived ones. */
-const KIND_ORDER: CrmCategoryKind[] = ['manual', 'industry', 'lead_status', 'lead_source', 'role', 'employment', 'professional_type'];
+const KIND_ORDER: CrmCategoryKind[] = ['manual', 'industry', 'lead_status', 'lead_source', 'role', 'professional_type'];
 
 type NewKind = 'workspace' | 'industry' | 'lead_status' | 'lead_source';
 
@@ -72,6 +70,7 @@ interface FormState {
   color: string;
   active: boolean;
   materialId: string | null;
+  parentId: string | null;
 }
 
 export const CategoriesPanel: React.FC = () => {
@@ -95,11 +94,12 @@ export const CategoriesPanel: React.FC = () => {
         isOperator ? crmCategoriesService.listMaterialCategories() : Promise.resolve([]),
       ]);
       // Derived lists describe platform accounts — operator surface only.
-      setCategories(list
+      const visible = list
         .filter((c) => isOperator || !AUTO_KINDS.includes(c.kind))
         .sort((a, b) => Number(!a.workspace_id) - Number(!b.workspace_id)
           || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind)
-          || a.name.localeCompare(b.name)));
+          || a.name.localeCompare(b.name));
+      setCategories(visible);
       setMaterialCats(mats);
     } catch (err) {
       toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
@@ -123,13 +123,13 @@ export const CategoriesPanel: React.FC = () => {
 
   const openCreate = () => setForm({
     id: null, kind: canManageOwn ? 'workspace' : 'industry', name: '', description: '',
-    color: DEFAULT_CATEGORY_COLOR, active: true, materialId: null,
+    color: DEFAULT_CATEGORY_COLOR, active: true, materialId: null, parentId: null,
   });
   const openEdit = (c: CrmCategorySummary) => setForm({
     id: c.id,
     kind: c.workspace_id ? 'workspace' : (c.kind === 'lead_status' || c.kind === 'lead_source' ? c.kind : 'industry'),
     name: c.name, description: c.description ?? '', color: c.color_hex || DEFAULT_CATEGORY_COLOR,
-    active: c.is_active, materialId: c.material_category_id ?? null,
+    active: c.is_active, materialId: c.material_category_id ?? null, parentId: c.parent_id ?? null,
   });
   const editing = form?.id ? categories.find((c) => c.id === form.id) ?? null : null;
 
@@ -144,12 +144,13 @@ export const CategoriesPanel: React.FC = () => {
         await crmCategoriesService.update(editing.id, {
           name: form.name.trim(), description: form.description.trim() || null,
           color_hex: form.color, is_active: form.active,
+          ...(editing.workspace_id ? { parent_id: form.parentId } : {}),
         });
       } else if (form.kind === 'workspace') {
         if (!activeWorkspaceId) throw new Error('No active workspace.');
         await crmCategoriesService.create({
           name: form.name.trim(), description: form.description.trim() || undefined,
-          color_hex: form.color, kind: 'manual', workspace_id: activeWorkspaceId,
+          color_hex: form.color, kind: 'manual', workspace_id: activeWorkspaceId, parent_id: form.parentId,
         });
       } else {
         await crmCategoriesService.create({
@@ -226,7 +227,7 @@ export const CategoriesPanel: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           {isOperator && (
             <>
-              <Button variant="outline" size="sm" onClick={handleResync} disabled={busyAction === 'resync'} title="Re-derive access role / employment / professional type members">
+              <Button variant="outline" size="sm" onClick={handleResync} disabled={busyAction === 'resync'} title="Re-derive access role / professional type members">
                 {busyAction === 'resync' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
                 Resync auto
               </Button>
@@ -290,6 +291,8 @@ export const CategoriesPanel: React.FC = () => {
             <TableBody>
               {filtered.map((c) => {
                 const vocab = VOCAB_KINDS.includes(c.kind);
+                const parent = c.parent_id ? categories.find((p) => p.id === c.parent_id) : undefined;
+                const children = categories.filter((k) => k.parent_id === c.id);
                 return (
                   <TableRow key={c.id} className="cursor-pointer" onClick={() => openRow(c)}>
                     <TableCell>
@@ -297,6 +300,10 @@ export const CategoriesPanel: React.FC = () => {
                         <CategoryChip name={c.name} color={c.color_hex} />
                         {!c.is_active && <Lock className="h-3 w-3 text-muted-foreground" aria-label="Inactive" />}
                       </div>
+                      {parent && <div className="mt-1 text-xs text-muted-foreground">Part of {parent.name}</div>}
+                      {children.length > 0 && (
+                        <div className="mt-1 text-xs text-muted-foreground">Includes {children.map((k) => k.name).join(', ')}</div>
+                      )}
                       {isOperator && c.kind === 'industry' && (
                         <div className={`mt-1 flex items-center gap-1 text-xs ${c.material_category_id ? 'text-muted-foreground' : 'text-amber-800 dark:text-amber-300'}`}>
                           <Package className="h-3 w-3 shrink-0" />
@@ -383,6 +390,22 @@ export const CategoriesPanel: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Checkbox id="cat-active" checked={form.active} onCheckedChange={(v) => setForm({ ...form, active: v === true })} />
                   <Label htmlFor="cat-active" className="cursor-pointer">Active</Label>
+                </div>
+              )}
+              {form.kind === 'workspace' && (
+                <div className="space-y-1 border-t border-hairline pt-3">
+                  <Label>Part of Industry (optional)</Label>
+                  <Select value={form.parentId ?? '__none'} onValueChange={(v) => setForm({ ...form, parentId: v === '__none' ? null : v })}>
+                    <SelectTrigger><SelectValue placeholder="Standalone" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none">Standalone</SelectItem>
+                      {categories.filter((c) => c.kind === 'industry' && !c.workspace_id)
+                        .map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    A company with this tag is also listed under that industry, so "Tiles / Discount" shows up when you look at Tiles.
+                  </p>
                 </div>
               )}
               {editing?.kind === 'industry' && (

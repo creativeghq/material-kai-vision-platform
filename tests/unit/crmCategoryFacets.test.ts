@@ -27,7 +27,7 @@ const CATEGORIES: CategoryFacetRow[] = [
   cat('suppliers', 'professional_type', { company: 3, user: 1 }),
   cat('architects', 'professional_type'),
   cat('sales-managers', 'role', { user: 4 }),
-  cat('hr-active', 'employment', { contact: 2 }),
+  cat('hr-active', 'role', { contact: 2 }),
   cat('lead-new', 'lead_status'),
   cat('lead-website', 'lead_source'),
   cat('vip', 'manual', { contact: 5, company: 1 }),
@@ -79,7 +79,7 @@ describe('isHandAssignableKind — derived membership is never typed by hand', (
   it('refuses the kinds crm_resync_auto_category_members owns', () => {
     // The resync only deletes rows it wrote (source='auto'), so a manual row here is permanent.
     for (const kind of AUTO_CATEGORY_KINDS) expect(isHandAssignableKind(kind)).toBe(false);
-    expect([...AUTO_CATEGORY_KINDS].sort()).toEqual(['employment', 'role']);
+    expect([...AUTO_CATEGORY_KINDS]).toEqual(['role']);
   });
 
   it('allows the kinds an operator owns', () => {

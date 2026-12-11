@@ -14,7 +14,6 @@ const KIND_OPTIONS: { value: CrmCategoryKind; label: string }[] = [
   { value: 'lead_source', label: 'Lead Source' },
   { value: 'professional_type', label: 'Professional Type' },
   { value: 'role', label: 'Access Role' },
-  { value: 'employment', label: 'Employment (HR)' },
 ];
 
 export const CRM_CATEGORY_FILTERS: FilterGroupDef[] = [
