@@ -16441,7 +16441,7 @@
                   },
                   "model": {
                     "type": "string",
-                    "description": "gemini-nano-banana-3, gemini-nano-banana-2.1, gemini-3-pro-image or flux-depth-pro"
+                    "description": "gemini-nano-banana-3, gemini-nano-banana-2.1, gemini-3-pro-image, flux-depth-pro, grok-aurora or gpt-image-1"
                   },
                   "prompt": {
                     "type": "string",
@@ -16450,6 +16450,10 @@
                   "source_url": {
                     "type": "string",
                     "description": "Room photo to edit; required for flux-depth-pro"
+                  },
+                  "style_url": {
+                    "type": "string",
+                    "description": "Inspiration image for a two-image copy-style call (Gemini models)"
                   }
                 },
                 "required": [

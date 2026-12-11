@@ -8290,9 +8290,10 @@
     "request": [
       { "name": "run", "type": "string", "required": true, "desc": "Run label (folder under bench/)" },
       { "name": "name", "type": "string", "required": true, "desc": "Case label" },
-      { "name": "model", "type": "string", "required": true, "desc": "gemini-nano-banana-3, gemini-nano-banana-2.1, gemini-3-pro-image or flux-depth-pro" },
+      { "name": "model", "type": "string", "required": true, "desc": "gemini-nano-banana-3, gemini-nano-banana-2.1, gemini-3-pro-image, flux-depth-pro, grok-aurora or gpt-image-1" },
       { "name": "prompt", "type": "string", "required": true, "desc": "Generation or edit prompt" },
-      { "name": "source_url", "type": "string", "required": false, "desc": "Room photo to edit; required for flux-depth-pro" }
+      { "name": "source_url", "type": "string", "required": false, "desc": "Room photo to edit; required for flux-depth-pro" },
+      { "name": "style_url", "type": "string", "required": false, "desc": "Inspiration image for a two-image copy-style call (Gemini models)" }
     ],
     "response": "{ ok, model, name, ms, url } or { ok: false, error }"
   },
