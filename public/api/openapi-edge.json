@@ -16359,6 +16359,111 @@
         }
       }
     },
+    "/image-bench": {
+      "post": {
+        "tags": [
+          "Crons"
+        ],
+        "summary": "Operator benchmark: run one image model on one case and store the output under bench/",
+        "operationId": "post_image_bench",
+        "description": "Cron-secret only. One call = one model x one case; writes generation-images/bench/<run>/<name>__<model>.<ext>. Used to compare image models; never user-facing.\n\n**Response:** `{ ok, model, name, ms, url } or { ok: false, error }`",
+        "security": [
+          {
+            "cronSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "run": {
+                    "type": "string",
+                    "description": "Run label (folder under bench/)"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Case label"
+                  },
+                  "model": {
+                    "type": "string",
+                    "description": "gemini-nano-banana-3, gemini-nano-banana-2.1, gemini-3-pro-image or flux-depth-pro"
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "description": "Generation or edit prompt"
+                  },
+                  "source_url": {
+                    "type": "string",
+                    "description": "Room photo to edit; required for flux-depth-pro"
+                  }
+                },
+                "required": [
+                  "run",
+                  "name",
+                  "model",
+                  "prompt"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/storage-orphan-cleanup-cron": {
       "post": {
         "tags": [

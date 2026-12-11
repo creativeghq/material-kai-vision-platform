@@ -8275,6 +8275,28 @@
     "response": "text/html (confirmation page on GET, success page on POST)"
   },
   {
+    "name": "image-bench",
+    "tag": "Crons",
+    "summary": "Operator benchmark: run one image model on one case and store the output under bench/",
+    "description": "Cron-secret only. One call = one model x one case; writes generation-images/bench/<run>/<name>__<model>.<ext>. Used to compare image models; never user-facing.",
+    "security": [
+      "cronSecret"
+    ],
+    "docs": null,
+    "methods": [
+      "POST"
+    ],
+    "actions": [],
+    "request": [
+      { "name": "run", "type": "string", "required": true, "desc": "Run label (folder under bench/)" },
+      { "name": "name", "type": "string", "required": true, "desc": "Case label" },
+      { "name": "model", "type": "string", "required": true, "desc": "gemini-nano-banana-3, gemini-nano-banana-2.1, gemini-3-pro-image or flux-depth-pro" },
+      { "name": "prompt", "type": "string", "required": true, "desc": "Generation or edit prompt" },
+      { "name": "source_url", "type": "string", "required": false, "desc": "Room photo to edit; required for flux-depth-pro" }
+    ],
+    "response": "{ ok, model, name, ms, url } or { ok: false, error }"
+  },
+  {
     "name": "storage-orphan-cleanup-cron",
     "tag": "Crons",
     "summary": "Nightly cron (04:00 UTC): delete storage objects with no live DB reference",

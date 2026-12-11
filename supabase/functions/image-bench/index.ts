@@ -5,6 +5,7 @@ import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { isCronAuthorized } from '../_shared/auth.ts';
 import { generateImageWithGemini, type GeminiImageModel } from '../_shared/ai-client.ts';
+import { fetchImageGuarded } from '../_shared/fetch-image.ts';
 import { resolveReplicateToken, REPLICATE_NOT_CONFIGURED } from '../_shared/replicate-token.ts';
 
 const GEMINI_MODELS = new Set<string>(['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3-pro-image']);
@@ -32,7 +33,7 @@ async function flux(controlUrl: string, prompt: string): Promise<Uint8Array> {
   }
   if (p.status !== 'succeeded') throw new Error(`flux ${p.status}: ${p.error ?? 'timeout'}`);
   const out = Array.isArray(p.output) ? p.output[0] : p.output;
-  return new Uint8Array(await (await fetch(out)).arrayBuffer());
+  return (await fetchImageGuarded(out)).bytes;
 }
 
 Deno.serve(withApiLogging('image-bench', async (req) => {
@@ -55,7 +56,7 @@ Deno.serve(withApiLogging('image-bench', async (req) => {
     } else {
       const model = b.model as GeminiImageModel;
       const src = b.source_url
-        ? new Uint8Array(await (await fetch(b.source_url)).arrayBuffer())
+        ? (await fetchImageGuarded(b.source_url)).bytes
         : null;
       const r = await generateImageWithGemini(
         src ? { text: b.prompt, images: [src] } : b.prompt,
