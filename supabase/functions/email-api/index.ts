@@ -275,13 +275,13 @@ function splitName(name: string | null): { first?: string; last?: string } {
 }
 
 /** Resend's default limit is 2 req/s; an unpaced loop 429s from the third write onward. */
-async function resendWrite(url: string, method: 'POST' | 'PATCH', apiKey: string, body: unknown): Promise<string | null> {
+async function resendWrite(url: string, method: 'POST' | 'PATCH' | 'DELETE', apiKey: string, body?: unknown): Promise<string | null> {
   for (let attempt = 0; attempt < 3; attempt++) {
     await new Promise((r) => setTimeout(r, CONTACT_WRITE_SPACING_MS));
     const r = await fetch(url, {
       method,
       headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (r.ok) return null;
     const data = await r.json().catch(() => ({}));
@@ -293,8 +293,10 @@ async function resendWrite(url: string, method: 'POST' | 'PATCH', apiKey: string
 }
 
 /** Mirror `resend_audience_sync_set` (CRM contacts + companies, with the campaign consent verdict)
- *  into the Resend audience. Never deletes; a non-mailable address is added or kept as unsubscribed. */
-async function syncCrmContactsToResend(supabase: AnyClient, workspaceId: string): Promise<{ audience_id: string; added: number; already: number; unsubscribed: number; failed: number; total_crm: number; capped: boolean }> {
+ *  into the Resend audience. An address WE suppressed (bounce, complaint, opt-out) is kept there as
+ *  unsubscribed; one that merely has no marketing consent is not an unsubscribe, so it is left out of
+ *  the audience (and removed if an earlier sync added it flagged unsubscribed). */
+async function syncCrmContactsToResend(supabase: AnyClient, workspaceId: string): Promise<{ audience_id: string; added: number; already: number; unsubscribed: number; removed: number; withheld: number; failed: number; total_crm: number; capped: boolean }> {
   const { apiKey, allowed, creds } = await resolveContactsKey(supabase, workspaceId);
   if (!allowed || !apiKey) throw new HttpError(503, 'workspace_sender_required');
   const audienceId = await ensureAudience(supabase, workspaceId, creds);
@@ -306,16 +308,25 @@ async function syncCrmContactsToResend(supabase: AnyClient, workspaceId: string)
 
   const { data: book, error: bookErr } = await supabase.rpc('resend_audience_sync_set', { p_workspace_id: workspaceId });
   if (bookErr) throw new HttpError(500, `Could not read the CRM address book: ${bookErr.message}`);
+  const { data: suppressedRows, error: suppErr } = await supabase
+    .from('email_unsubscribes').select('email').eq('workspace_id', workspaceId);
+  if (suppErr) throw new HttpError(500, `Could not read the suppression list: ${suppErr.message}`);
+  const suppressed = new Set((suppressedRows ?? []).map((u: { email: string }) => String(u.email).trim().toLowerCase()));
 
-  let added = 0, already = 0, unsubscribed = 0, failed = 0, writes = 0, capped = false;
+  let added = 0, already = 0, unsubscribed = 0, removed = 0, withheld = 0, failed = 0, writes = 0, capped = false;
   let firstError: string | null = null;
   for (const row of (book ?? []) as { email: string; display_name: string | null; mailable: boolean }[]) {
     const have = existing.get(row.email);
-    if (have && (row.mailable || have.unsubscribed)) { already++; continue; }
+    const noConsentOnly = !row.mailable && !suppressed.has(row.email);
+    if (noConsentOnly && !have) { withheld++; continue; }
+    if (!noConsentOnly && have && (row.mailable || have.unsubscribed)) { already++; continue; }
     if (writes >= CONTACT_SYNC_CAP) { capped = true; break; }
     writes++;
     let err: string | null;
-    if (have) {
+    if (noConsentOnly && have) {
+      err = await resendWrite(`${creds.apiBase}/audiences/${audienceId}/contacts/${have.id}`, 'DELETE', apiKey);
+      if (!err) removed++;
+    } else if (have) {
       err = await resendWrite(`${creds.apiBase}/audiences/${audienceId}/contacts/${have.id}`, 'PATCH', apiKey, { unsubscribed: true });
       if (!err) unsubscribed++;
     } else {
@@ -333,7 +344,7 @@ async function syncCrmContactsToResend(supabase: AnyClient, workspaceId: string)
     contacts_last_sync_error: failed ? `${failed} address(es) not written to ${creds.label} — first: ${firstError}`.slice(0, 500) : null,
   }).eq('workspace_id', workspaceId);
 
-  return { audience_id: audienceId, added, already, unsubscribed, failed, total_crm: (book ?? []).length, capped };
+  return { audience_id: audienceId, added, already, unsubscribed, removed, withheld, failed, total_crm: (book ?? []).length, capped };
 }
 
 Deno.serve(withApiLogging('email-api', async (req) => {
