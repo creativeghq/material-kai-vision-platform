@@ -32,7 +32,7 @@ const SERVICE_KEYS = [
   'hunter-email-finder', 'hunter-domain-search',
   'zerobounce-validate', 'firecrawl-scrape',
   'zernio-publish', 'social-caption',
-  'gemini-nano-banana-2.1', 'xai-aurora', 'flux-dev',
+  'gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'xai-aurora', 'flux-dev',
 ];
 
 const USAGE_ROW_CAP = 1000;

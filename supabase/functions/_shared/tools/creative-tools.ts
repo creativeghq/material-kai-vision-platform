@@ -28,7 +28,7 @@ import {
 
 const MODULE_SLUG = 'creative-studio';
 const CAPABILITY = 'marketing.seo';
-const IMAGE_PRICING_KEY = 'gemini-nano-banana-2.1';
+const IMAGE_PRICING_KEY = 'gemini-nano-banana-3';
 const CAPTION_PRICING_KEY = 'social-caption';
 /** Headroom under agent-chat's wall clock; the next `run` picks up the rest. */
 const RUN_BUDGET_MS = 100_000;

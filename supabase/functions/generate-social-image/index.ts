@@ -16,7 +16,7 @@ const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 type ImageType = 'lifestyle' | 'product' | 'interior' | 'artistic';
 type AspectRatio = '1:1' | '4:5' | '9:16' | '16:9';
 
-const IMAGE_MODEL = 'gemini-nano-banana-2.1' as const;
+const IMAGE_MODEL = 'gemini-nano-banana-3' as const;
 const ACCEPTED_MODELS = new Set(['auto', 'gemini']);
 const CREDIT_ESTIMATE = 6;
 
