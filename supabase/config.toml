@@ -370,3 +370,6 @@ verify_jwt = false
 # Public: delivers a GoTrue sign-in code; rate-limited per email and IP (#614).
 [functions.customer-account-login]
 verify_jwt = false
+
+[functions.image-bench]
+verify_jwt = false
