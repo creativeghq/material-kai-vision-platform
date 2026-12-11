@@ -39,12 +39,11 @@ export interface GenerationRouting {
 }
 
 /**
- * Modes whose structure-locking depth pass only Flux can do. Grok opts out of
- * copy-style because Aurora handles the two-image case natively in one step;
- * redesign is Flux regardless of tier.
+ * Copy-style keeps the Flux depth pass; Grok opts out because Aurora handles the two-image
+ * case natively. Redesign is Gemini's: benchmarked 2026-12-11, Flux rebuilt the room.
  */
 function usesFlux(mode: string, useGrok: boolean): boolean {
-  return mode === 'redesign' || (mode === 'copy-style' && !useGrok);
+  return mode === 'copy-style' && !useGrok;
 }
 
 /**
@@ -65,6 +64,7 @@ const GROK_UNSUPPORTED_MODES = new Set([
   // listing it here is what stops `tier: 'grok'` billing grok-aurora for a Gemini run.
   'unstage',
   'scene-render',
+  'redesign',
 ]);
 
 export interface GenerationRoutingOptions {

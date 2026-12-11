@@ -817,22 +817,28 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
       imageUrl = await persistMeasured(result.base64, result.mimeType);
     }
 
-    // ── Mode 3: redesign — Flux Depth Pro, single image ───────────────────
-    // Extracts depth map from room image → locks structure → applies style.
-    // Positions are mathematically preserved — no prompting trick required.
+    // ── Mode 3: redesign — Gemini restyles, the prompt keeps the room ─────
     else if (mode === 'redesign') {
       if (!body.reference_image_url) {
         return jsonResponse({ success: false, error: 'reference_image_url required for redesign mode' }, 400);
       }
 
-      const fluxPrompt = buildFluxRedesignPrompt(body.style, body.room_type, body.edit_instruction ?? body.prompt);
-      // The output takes its shape from the control image; the model has no aspect_ratio input.
-      const replicateUrl = await callFluxDepthPro(body.reference_image_url, fluxPrompt);
-
-      // Download from Replicate (temp URL) and persist to Supabase Storage
-      const imgBuffer = await fetchImageBuffer(replicateUrl);
-      const base64 = toBase64(imgBuffer);
-      imageUrl = await uploadToStorage(supabase, base64, 'image/jpeg', jobId, uploadCtx);
+      const sourceBuffer = await fetchImageBuffer(body.reference_image_url);
+      sourceSize = readImageSize(sourceBuffer);
+      const extra = (body.edit_instruction ?? body.prompt ?? '').trim();
+      const redesignPrompt = renderPromptTemplate(
+        await getGenerationPrompt(supabase, 'interior_redesign_gemini'),
+        {
+          style: body.style || 'contemporary',
+          room: body.room_type || 'interior space',
+          instruction: extra ? `ADDITIONAL INSTRUCTION: ${extra}` : '',
+        },
+      );
+      const result = await generateImageWithGemini(
+        { text: redesignPrompt, images: [sourceBuffer] },
+        { model, aspectRatio: aspectRatioForSource(sourceBuffer) },
+      );
+      imageUrl = await persistMeasured(result.base64, result.mimeType);
     }
 
     // ── Mode 4: copy-style ─────────────────────────────────────────────────

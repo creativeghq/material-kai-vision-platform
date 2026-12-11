@@ -46,11 +46,12 @@ describe('generation routing', () => {
     }
   });
 
-  it('keeps redesign on Flux regardless of tier — it needs the depth pass', () => {
+  it('runs redesign on Gemini whatever the tier, and prices it as Gemini', () => {
     for (const tier of TIERS) {
-      expect(resolveGenerationRouting('redesign', tier).provider, tier).toBe('flux');
-      expect(resolveGenerationRouting('redesign', tier).credits, tier).toBe(20);
+      expect(resolveGenerationRouting('redesign', tier).provider, tier).toBe('gemini');
     }
+    expect(resolveGenerationRouting('redesign', 'fast').credits).toBe(6);
+    expect(resolveGenerationRouting('redesign', 'pro').credits).toBe(15);
   });
 
   it('lets copy-style opt out of Flux only for Grok, which does it in one step', () => {
@@ -95,7 +96,7 @@ describe('generation routing', () => {
   it('maps Grok to its own ai_model_pricing key, and leaves the others identity', () => {
     expect(resolveGenerationRouting('product-shot', 'grok').pricingKey).toBe('xai-aurora');
     expect(resolveGenerationRouting('product-shot', 'pro').pricingKey).toBe('gemini-3-pro-image');
-    expect(resolveGenerationRouting('redesign', 'fast').pricingKey).toBe('flux-depth-pro');
+    expect(resolveGenerationRouting('copy-style', 'fast').pricingKey).toBe('flux-depth-pro');
   });
 
   it('never returns an unpriced model', () => {
