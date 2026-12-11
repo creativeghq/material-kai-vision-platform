@@ -183,7 +183,7 @@ export const InlineText: React.FC<InlineTextProps> = ({
         role="button"
         tabIndex={0}
         onKeyDown={onEnterOrSpace(() => begin)}
-        className="group flex items-center gap-2 min-h-[28px] cursor-text rounded px-2 hover:bg-muted/40"
+        className="group flex items-center gap-2 min-h-[28px] cursor-text rounded -mx-2 px-2 hover:bg-muted/40"
         onClick={begin}
       >
         <span className="flex-1 text-sm break-words">
@@ -272,7 +272,7 @@ export const InlineMultiSelect: React.FC<InlineMultiSelectProps> = ({
   );
 
   if (readOnly) {
-    return <Field label={label} hint={hint}><div className="flex min-h-[28px] items-center px-2">{chips}</div></Field>;
+    return <Field label={label} hint={hint}><div className="flex min-h-[28px] items-center">{chips}</div></Field>;
   }
 
   return (
@@ -284,7 +284,7 @@ export const InlineMultiSelect: React.FC<InlineMultiSelectProps> = ({
               role="button"
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(true); } }}
-              className="group/trigger flex min-h-[28px] w-full cursor-pointer items-center justify-between gap-2 rounded px-2 py-1 hover:bg-muted/40 focus:outline-none"
+              className="group/trigger flex min-h-[28px] cursor-pointer items-center justify-between gap-2 rounded -mx-2 px-2 py-1 w-[calc(100%+1rem)] hover:bg-muted/40 focus:outline-none"
             >
               {chips}
               <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-50" />
@@ -392,7 +392,7 @@ export const InlineSelect: React.FC<InlineSelectProps> = ({
 
   const triggerClass = alwaysEdit
     ? 'flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2'
-    : 'group/trigger flex min-h-[28px] w-full items-center justify-between gap-2 rounded px-2 py-1 text-sm hover:bg-muted/40 focus:outline-none';
+    : 'group/trigger flex min-h-[28px] w-[calc(100%+1rem)] items-center justify-between gap-2 rounded -mx-2 px-2 py-1 text-sm hover:bg-muted/40 focus:outline-none';
 
   return (
     <Field label={label} hint={hint}>

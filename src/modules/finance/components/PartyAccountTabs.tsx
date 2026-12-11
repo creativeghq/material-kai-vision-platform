@@ -11,6 +11,7 @@ import {
 import { CustomerFinanceRulesCard } from '@/modules/finance/components/CustomerFinanceRulesCard';
 import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
 import { PartyInboundDocsCard } from '@/modules/finance/components/PartyInboundDocsCard';
+import { PartyShippingDocsCard } from '@/modules/finance/components/PartyShippingDocsCard';
 import { PartyIssuedInvoicesCard } from '@/modules/finance/components/PartyIssuedInvoicesCard';
 import { OpeningBalanceCard } from '@/modules/finance/components/OpeningBalanceCard';
 import { RecordPaymentDialog } from '@/modules/finance/components/RecordPaymentDialog';
@@ -98,6 +99,7 @@ export const PartyAccountTabs: React.FC<Props> = ({
     sections.push({
       id: 'invoices', label: 'Received Invoices', icon: InboxIcon,
       node: (
+        <div className="space-y-4">
         <PartyInboundDocsCard
           workspaceId={workspaceId}
           companyId={companyId}
@@ -107,6 +109,8 @@ export const PartyAccountTabs: React.FC<Props> = ({
           // rather than performed by disappearing — see the prop's own note.
           hideWhenEmpty={false}
         />
+        <PartyShippingDocsCard workspaceId={workspaceId} companyId={companyId} />
+        </div>
       ),
     });
   }

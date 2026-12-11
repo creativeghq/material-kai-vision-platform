@@ -869,7 +869,7 @@ export const CompanyDetailPage: React.FC = () => {
                     {isNew ? (
                       <p className="text-sm text-muted-foreground mt-0.5">Save the company first to assign industries.</p>
                     ) : (
-                      <div className="mt-0.5 flex items-center justify-between gap-2">
+                      <div className="mt-0.5 flex min-h-[28px] items-center justify-between gap-2">
                         <span className="min-w-0 truncate text-sm">{company.industry || '—'}</span>
                         <Button type="button" size="sm" variant="ghost" className="shrink-0"
                           onClick={() => { setMainTab('details'); setDetailsTab('categories'); }}>
