@@ -12,6 +12,9 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { emailService } from '@/modules/email/services/emailService';
+import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
+
+const PN = ACTIVE_EMAIL_PROVIDER.label;
 import { MarketingSetupCard } from '../components/MarketingSetupCard';
 import { MarketingTemplatesTab } from '../components/MarketingTemplatesTab';
 import { MarketingCampaignsTab } from '../components/MarketingCampaignsTab';
@@ -89,13 +92,13 @@ export default function EmailMarketingPage() {
   if (!byokReady) {
     return (
       <div className="min-h-screen">
-        <PageHeader icon={Megaphone} title="Email Marketing" subtitle="Connect your Resend account to start sending" />
+        <PageHeader icon={Megaphone} title="Email Marketing" subtitle={`Connect your ${PN} account to start sending`} />
         <div className="p-3 sm:p-6 max-w-2xl mx-auto space-y-4">
           <div className="dashboard-card">
             <h3 className="text-lg font-semibold mb-1">One step to activate</h3>
             <p className="text-sm text-muted-foreground">
-              Email Marketing sends from <strong>your own</strong> verified Resend domain — there's no shared platform
-              sender. Add your Resend API key and a verified sender in Profile → Keys → Email, then your Templates and
+              Email Marketing sends from <strong>your own</strong> verified {PN} domain — there's no shared platform
+              sender. Add your {PN} API key and a verified sender in Profile → Keys → Email, then your Templates and
               Campaigns unlock. Come back here and this page will pick it up.
             </p>
           </div>
@@ -107,7 +110,7 @@ export default function EmailMarketingPage() {
 
   return (
     <div className="min-h-screen">
-      <PageHeader icon={Megaphone} title="Email Marketing" subtitle="Design templates and send bulk campaigns from your own Resend domain" />
+      <PageHeader icon={Megaphone} title="Email Marketing" subtitle={`Design templates and send bulk campaigns from your own ${PN} domain`} />
 
       <div className="p-3 sm:p-6">
         <Tabs value={tab} onValueChange={setTab} className="space-y-6">

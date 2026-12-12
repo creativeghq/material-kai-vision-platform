@@ -11,6 +11,7 @@ import { TablePagination, paginate, clampPage } from '@/components/core/ui/table
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { SectionHeader } from '@/components/shared/SectionHeader';
+import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
 import { marketingService, type ResendContactsResult } from '../services/marketingService';
 import { OFFERED_EMAIL_PROVIDER_NAMES } from '@/modules/email/emailProviders';
 
@@ -130,7 +131,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
           <h4 className="font-semibold">Contacts in {provider} ({contacts.length})</h4>
         </div>
         {contacts.length === 0 ? (
-          <div className="py-10 text-center text-sm text-muted-foreground">No contacts in your Resend audience yet. Click “Sync now”.</div>
+          <div className="py-10 text-center text-sm text-muted-foreground">No contacts in your {ACTIVE_EMAIL_PROVIDER.label} audience yet. Click “Sync now”.</div>
         ) : (
           <>
           <div className="overflow-x-auto">

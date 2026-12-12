@@ -1,8 +1,9 @@
-/** Per-workspace email BYOK resolution (Resend or send.io) + send-cap enforcement. */
+/** Per-workspace email BYOK resolution (send.io or Resend) + send-cap enforcement. */
 
 import type { LayoutBrand } from './email-layout.ts';
-import { EMAIL_PROVIDERS, emailProviderOf } from './emailProviders.generated.ts';
-import type { EmailProviderId } from './emailProviders.generated.ts';
+import { resolveSecret } from './secrets.ts';
+import { ACTIVE_EMAIL_PROVIDER, EMAIL_PROVIDERS, EMAIL_PROVIDER_IDS, emailProviderOf } from './emailProviders.generated.ts';
+import type { EmailProviderId, EmailProviderInfo } from './emailProviders.generated.ts';
 
 // deno-lint-ignore no-explicit-any
 type SupabaseLike = any;
@@ -116,14 +117,36 @@ async function platformSender(supabase: SupabaseLike): Promise<PlatformIdentity>
 }
 
 /**
+ * The operator's own sending credential. The ACTIVE provider's secret wins; if only another
+ * provider's secret is set (mid-migration) that one is used WITH ITS OWN apiBase, so mail keeps
+ * flowing instead of sending one vendor's key to another vendor's API.
+ */
+export async function platformEmailCredential(
+  supabase: SupabaseLike,
+): Promise<{ provider: EmailProviderInfo; apiKey: string }> {
+  const active = ACTIVE_EMAIL_PROVIDER;
+  // Env first, then platform_secrets (the operator's admin-managed store) — see _shared/secrets.ts.
+  const read = async (p: EmailProviderInfo) => ((await resolveSecret(supabase, p.platformKeyEnv)).value || '').trim();
+  const activeKey = await read(active);
+  if (activeKey) return { provider: active, apiKey: activeKey };
+  for (const id of EMAIL_PROVIDER_IDS) {
+    const p = EMAIL_PROVIDERS[id];
+    if (p.id === active.id) continue;
+    const k = await read(p);
+    if (k) return { provider: p, apiKey: k };
+  }
+  return { provider: active, apiKey: '' };
+}
+
+/**
  * Resolve which provider key + sender to use for a send. Workspace BYOK wins (enabled + the
- * SELECTED provider's key + from_email); otherwise the platform default, which is Resend.
+ * SELECTED provider's key + from_email); otherwise the platform default (the ACTIVE provider's operator key).
  */
 export async function resolveWorkspaceEmailSender(
   supabase: SupabaseLike,
   workspaceId?: string | null,
 ): Promise<ResolvedEmailSender> {
-  const platformKey = Deno.env.get('RESEND_API_KEY') || '';
+  const platform = await platformEmailCredential(supabase);
 
   if (workspaceId) {
     const { data: cfg } = await supabase
@@ -193,10 +216,10 @@ export async function resolveWorkspaceEmailSender(
   const p = await platformSender(supabase);
   const appBase = (Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/+$/, '');
   return {
-    apiKey: platformKey,
-    provider: 'resend',
-    providerLabel: EMAIL_PROVIDERS.resend.label,
-    apiBase: EMAIL_PROVIDERS.resend.apiBase,
+    apiKey: platform.apiKey,
+    provider: platform.provider.id,
+    providerLabel: platform.provider.label,
+    apiBase: platform.provider.apiBase,
     fromEmail: p.fromEmail,
     fromName: p.fromName,
     replyTo: p.replyTo,

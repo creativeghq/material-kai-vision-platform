@@ -10,13 +10,14 @@ const read = (rel: string) => stripComments(readFileSync(join(root, rel), 'utf8'
 describe('email provider choice (Resend | send.io)', () => {
   it('falls back to the default for an unknown stored value, never to no provider', () => {
     expect(emailProviderOf('sendio').id).toBe('sendio');
-    expect(emailProviderOf(null).id).toBe('resend');
-    expect(emailProviderOf('mailgun').id).toBe('resend');
+    expect(emailProviderOf('resend').id).toBe('resend');
+    expect(emailProviderOf(null).id).toBe('sendio');
+    expect(emailProviderOf('mailgun').id).toBe('sendio');
   });
 
-  it('offers only Resend while send.io is hidden, and the default is always offered', () => {
-    expect(OFFERED_EMAIL_PROVIDER_IDS).toEqual(['resend']);
-    expect(OFFERED_EMAIL_PROVIDER_NAMES).toBe('Resend');
+  it('offers only send.io while Resend is hidden, and the default is always offered', () => {
+    expect(OFFERED_EMAIL_PROVIDER_IDS).toEqual(['sendio']);
+    expect(OFFERED_EMAIL_PROVIDER_NAMES).toBe('send.io');
     expect(OFFERED_EMAIL_PROVIDER_IDS).toContain(DEFAULT_EMAIL_PROVIDER);
   });
 

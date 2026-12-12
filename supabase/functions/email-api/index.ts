@@ -16,7 +16,7 @@ import { assertEntitled } from '../_shared/entitlement.ts';
 import { authenticate, isAdminAccess, userHasWorkspaceCapability, listWorkspaceIdsWithCapability, callerIsPlatformOperator } from '../_shared/auth.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { notConfiguredResponse } from '../_shared/api-provider-errors.ts';
-import { resolveWorkspaceEmailSender, checkWorkspaceSendQuota } from '../_shared/email-sender.ts';
+import { resolveWorkspaceEmailSender, checkWorkspaceSendQuota, platformEmailCredential } from '../_shared/email-sender.ts';
 import { EMAIL_PROVIDERS, OFFERED_EMAIL_PROVIDER_NAMES, type EmailProviderInfo } from '../_shared/emailProviders.generated.ts';
 import { wrapInLayout, htmlToPlainText, fillPlain, DEFAULT_LAYOUT_HTML, LAYOUT_PREVIEW_SAMPLE, LayoutHasNoContentSlot } from '../_shared/email-layout.ts';
 import { recordEmailEvent, DOCUMENT_ENTITY_TYPES } from '../_shared/document-events.ts';
@@ -467,7 +467,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           return notConfiguredResponse(
             {
               provider: sender.providerLabel,
-              envVarHint: sender.provider === 'resend' ? 'Set RESEND_API_KEY on the host, paste it' : `Paste the ${sender.providerLabel} API key`,
+              envVarHint: sender.source === 'platform' ? `Set ${EMAIL_PROVIDERS[sender.provider].platformKeyEnv} on the host, or paste it` : `Paste the ${sender.providerLabel} API key`,
               settingsPath: '/admin/modules/email/settings → Keys (or your workspace email settings)',
             },
             corsHeaders,
@@ -1160,13 +1160,16 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         if (!isAdminAccess(auth) && !(await callerIsPlatformOperator(auth))) {
           throw new HttpError(403, 'Platform operator access required');
         }
-        const key = Deno.env.get('RESEND_API_KEY') || '';
-        if (!key) throw new HttpError(503, 'RESEND_API_KEY is not configured');
+        const cred = await platformEmailCredential(supabaseClient);
+        const key = cred.apiKey;
+        const api = cred.provider.apiBase;
+        const pName = cred.provider.label;
+        if (!key) throw new HttpError(503, `${cred.provider.platformKeyEnv} is not configured`);
         const rHeaders = { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' };
 
-        const listRes = await fetch('https://api.resend.com/domains', { headers: rHeaders });
+        const listRes = await fetch(`${api}/domains`, { headers: rHeaders });
         const list = await listRes.json();
-        if (!listRes.ok) throw new HttpError(502, list?.message || `Resend ${listRes.status}`);
+        if (!listRes.ok) throw new HttpError(502, list?.message || `${pName} ${listRes.status}`);
 
         const body2 = (requestBody ?? {}) as {
           domain?: string;
@@ -1175,21 +1178,21 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         const wanted = (body2.domain || '').trim().toLowerCase();
         const domains: Array<{ id: string; name: string }> = list?.data ?? [];
         const target = wanted ? domains.find(d => d.name.toLowerCase() === wanted) : domains[0];
-        if (!target) throw new HttpError(404, `No such domain at Resend: ${wanted || '(none configured)'}`);
+        if (!target) throw new HttpError(404, `No such domain at ${pName}: ${wanted || '(none configured)'}`);
 
         if (body2.set && (body2.set.open_tracking !== undefined || body2.set.click_tracking !== undefined)) {
-          const patch = await fetch(`https://api.resend.com/domains/${target.id}`, {
+          const patch = await fetch(`${api}/domains/${target.id}`, {
             method: 'PATCH',
             headers: rHeaders,
             body: JSON.stringify(body2.set),
           });
           const patched = await patch.json();
-          if (!patch.ok) throw new HttpError(502, patched?.message || `Resend ${patch.status}`);
+          if (!patch.ok) throw new HttpError(502, patched?.message || `${pName} ${patch.status}`);
         }
 
-        const oneRes = await fetch(`https://api.resend.com/domains/${target.id}`, { headers: rHeaders });
+        const oneRes = await fetch(`${api}/domains/${target.id}`, { headers: rHeaders });
         const one = await oneRes.json();
-        if (!oneRes.ok) throw new HttpError(502, one?.message || `Resend ${oneRes.status}`);
+        if (!oneRes.ok) throw new HttpError(502, one?.message || `${pName} ${oneRes.status}`);
 
         const open = one?.open_tracking ?? null;
         const click = one?.click_tracking ?? null;
@@ -1211,9 +1214,9 @@ Deno.serve(withApiLogging('email-api', async (req) => {
             click_tracking: click,
             ...(refused.length
               ? {
-                  error: `Resend accepted the request but did not apply ${refused.join(' and ')}. `
-                    + 'Tracking needs the tracking-subdomain CNAME in DNS; enable it in the Resend '
-                    + 'dashboard (Domains → this domain), which prompts for the record.',
+                  error: `${pName} accepted the request but did not apply ${refused.join(' and ')}. `
+                    + 'Tracking needs the tracking-subdomain CNAME in DNS; enable it in the ' + pName
+                    + ' dashboard (Domains → this domain), which prompts for the record.',
                   refused,
                 }
               : {}),
@@ -1271,7 +1274,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           JSON.stringify({
             success: true,
             domain: data,
-            message: 'Domain added. Publish the DNS records shown at resend.com/domains, then use Check verification here — the status is read from Resend, never asserted.',
+            message: `Domain added. Publish the DNS records shown at ${(await platformEmailCredential(supabaseClient)).provider.domainsUrl.replace(/^https?:\/\//, '')}, then use Check verification here — the status is read from ${(await platformEmailCredential(supabaseClient)).provider.label}, never asserted.`,
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
@@ -1294,15 +1297,15 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         const { domain } = requestBody;
         if (!domain) throw new HttpError(400, 'Domain is required');
 
-        const resendKey = Deno.env.get('RESEND_API_KEY') || '';
-        if (!resendKey) throw new HttpError(503, 'RESEND_API_KEY is not configured, so the domain status cannot be checked.');
+        const cred = await platformEmailCredential(supabaseClient);
+        if (!cred.apiKey) throw new HttpError(503, `${cred.provider.platformKeyEnv} is not configured, so the domain status cannot be checked.`);
 
-        const listRes = await fetch('https://api.resend.com/domains', {
-          headers: { 'Authorization': `Bearer ${resendKey}` },
+        const listRes = await fetch(`${cred.provider.apiBase}/domains`, {
+          headers: { 'Authorization': `Bearer ${cred.apiKey}` },
         });
         const listJson = await listRes.json().catch(() => ({}));
         if (!listRes.ok) {
-          throw new HttpError(502, listJson?.message || `Resend API error: ${listRes.status}`);
+          throw new HttpError(502, listJson?.message || `${cred.provider.label} API error: ${listRes.status}`);
         }
 
         const known: Array<{ id: string; name: string; status: string }> = listJson?.data || [];
@@ -1334,10 +1337,10 @@ Deno.serve(withApiLogging('email-api', async (req) => {
             verification_status: localStatus,
             provider_status: providerStatus,
             message: verified
-              ? `Resend reports ${domain} as verified.`
+              ? `${cred.provider.label} reports ${domain} as verified.`
               : providerStatus === 'not_found'
-                ? `Resend does not hold ${domain}. Add it at resend.com/domains and publish the DNS records it shows.`
-                : `Resend reports ${domain} as "${providerStatus}". Finish the DNS records at resend.com/domains, then check again.`,
+                ? `${cred.provider.label} does not hold ${domain}. Add it at ${cred.provider.domainsUrl.replace(/^https?:\/\//, '')} and publish the DNS records it shows.`
+                : `${cred.provider.label} reports ${domain} as "${providerStatus}". Finish the DNS records at ${cred.provider.domainsUrl.replace(/^https?:\/\//, '')}, then check again.`,
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
@@ -1471,18 +1474,18 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           throw new HttpError(403, 'Platform operator access required');
         }
 
-        const apiKey = () => Deno.env.get('RESEND_API_KEY') || '';
-        if (!apiKey()) throw new HttpError(503, 'RESEND_API_KEY is not configured');
+        const cred = await platformEmailCredential(supabaseClient);
+        if (!cred.apiKey) throw new HttpError(503, `${cred.provider.platformKeyEnv} is not configured`);
 
-        // Fetch domains from Resend
-        const resendRes = await fetch('https://api.resend.com/domains', {
-          headers: { 'Authorization': `Bearer ${apiKey()}` },
+        // Fetch domains from the active email provider
+        const resendRes = await fetch(`${cred.provider.apiBase}/domains`, {
+          headers: { 'Authorization': `Bearer ${cred.apiKey}` },
         });
         const resendData = await resendRes.json();
 
         if (!resendRes.ok) {
           // 502 for the same reason as the send path: an upstream failure is not a bug here.
-          throw new HttpError(502, resendData.message || `Resend API error: ${resendRes.status}`);
+          throw new HttpError(502, resendData.message || `${cred.provider.label} API error: ${resendRes.status}`);
         }
 
         const resendDomains: Array<{ id: string; name: string; status: string }> = resendData.data || [];

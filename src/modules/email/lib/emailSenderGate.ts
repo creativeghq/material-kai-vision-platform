@@ -2,9 +2,10 @@
 
 import { flowEventService } from '@/services/flows/flowEventService';
 import { supabase } from '@/integrations/supabase/client';
+import { OFFERED_EMAIL_PROVIDER_NAMES } from '@/modules/email/emailProviders';
 import { EmailSendError } from '@/modules/email/services/emailService';
 
-/** Deep link to where a workspace owner/admin connects their Resend BYOK sender. */
+/** Deep link to where a workspace owner/admin connects their own BYOK email sender. */
 export const CONNECT_EMAIL_PATH = '/profile?tab=keys';
 
 /**
@@ -26,7 +27,7 @@ export async function unwrapEmailSendError(err: unknown): Promise<{ code: string
   return { code: null, message: anyErr?.message ? String(anyErr.message) : 'Send failed' };
 }
 
-/** True when a send failed only because the workspace has no BYOK Resend configured yet. */
+/** True when a send failed only because the workspace has no BYOK email sender configured yet. */
 export function isSenderNotConfiguredCode(code: string | null): boolean {
   return code === 'workspace_sender_required';
 }
@@ -78,7 +79,7 @@ export async function notifyEmailSenderNotConfigured(params: {
       feature: params.feature,
       action_url: CONNECT_EMAIL_PATH,
       title: 'Connect your email to send',
-      body: `The ${params.feature} feature tried to send an email, but this workspace hasn't connected its own email sender yet. Connect Resend to start sending from your own address.`,
+      body: `The ${params.feature} feature tried to send an email, but this workspace hasn't connected its own email sender yet. Connect ${OFFERED_EMAIL_PROVIDER_NAMES} to start sending from your own address.`,
       type: 'email_sender_not_configured',
     }),
   ));

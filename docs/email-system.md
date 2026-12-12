@@ -411,7 +411,7 @@ Daily aggregated email statistics.
 
 | Secret Name | Value | Description |
 |------------|-------|-------------|
-| `RESEND_API_KEY` | `re_xxxxxxxxxxxxxxxxxxxx` | Resend API key for email sending |
+| `SENDIO_API_KEY` | `mx_xxxxxxxxxxxxxxxxxxxx` | send.io operator API key (primary). `RESEND_API_KEY` is used only if this is unset |
 | `RESEND_WEBHOOK_SECRET` | `whsec_xxxxxxxxxxxxxxxxxxxx` | Resend webhook signing secret (add after Step 4) |
 
 **Why Supabase Secrets?**

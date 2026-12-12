@@ -250,7 +250,8 @@ modal app stop paddleocr-vl     # tear down
 
 | Secret Name | Type | Used By Edge Functions | Description | Example/Format |
 |------------|------|----------------------|-------------|----------------|
-| `RESEND_API_KEY` | **Secret** | `email-api` | Resend API key for email sending | `re_xxxxxxxxxxxxxxxxxxxxxxxx` |
+| `SENDIO_API_KEY` | **Secret** | `email-api` | send.io operator API key for platform email sending (primary provider) | `mx_xxxxxxxxxxxxxxxxxxxxxxxx` |
+| `RESEND_API_KEY` | **Secret** | `email-api` | Legacy Resend key — only used as a fallback while `SENDIO_API_KEY` is unset | `re_xxxxxxxxxxxxxxxxxxxxxxxx` |
 | `RESEND_WEBHOOK_SECRET` | **Secret** | `email-webhooks` | Resend webhook signing secret (Svix, prefix `whsec_`) | `whsec_xxxxxxxxxxxxxxxxxxxxxxxx` |
 | `ZERNIO_API_KEY` | **Secret** | `messaging-api`, `zernio-api`, `messaging-processor` | Zernio API key (WhatsApp + social). Inbox add-on required for sending. | `zer_xxxxxxxxxxxxxxxxxxxxxxxx` |
 | `ZERNIO_WEBHOOK_SECRET` | **Secret** | `zernio-webhook-handler` | Zernio webhook HMAC secret (`X-Zernio-Signature`) | `xxxxxxxxxxxxxxxxxxxxxxxx` |
@@ -1078,7 +1079,7 @@ This section covers all third-party services used by the platform, their pricing
 
 | Secret | Location | Description |
 |--------|----------|-------------|
-| `RESEND_API_KEY` | Supabase Edge Function Secrets | API key for sending emails (prefix `re_`) |
+| `SENDIO_API_KEY` | Supabase Edge Function Secrets | API key for sending emails (prefix `mx_`); `RESEND_API_KEY` (prefix `re_`) is a fallback only |
 | `RESEND_WEBHOOK_SECRET` | Supabase Edge Function Secrets | Svix webhook signing secret (prefix `whsec_`) |
 
 #### Billing Tips

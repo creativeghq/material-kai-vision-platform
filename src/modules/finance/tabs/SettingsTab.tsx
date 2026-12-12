@@ -10,6 +10,7 @@ import { MoneyInput } from '@/components/core/ui/money-input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Switch } from '@/components/core/ui/switch';
+import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { HubTabNav } from '@/components/core/hub';
@@ -91,7 +92,7 @@ const ProviderKeysNote: React.FC = () => (
   <div className="flex items-start gap-2 rounded-md border border-border/60 bg-muted/30 p-3 text-xs text-muted-foreground">
     <Info className="h-4 w-4 shrink-0 mt-0.5" />
     <span>
-      Provider keys — email sender (Resend), ΑΑΔΕ Special Access Codes and the myDATA Inbox — are managed in{' '}
+      Provider keys — email sender ({ACTIVE_EMAIL_PROVIDER.label}), ΑΑΔΕ Special Access Codes and the myDATA Inbox — are managed in{' '}
       <Link to="/profile?tab=keys" className="text-primary underline">Profile → Keys</Link>.
     </span>
   </div>

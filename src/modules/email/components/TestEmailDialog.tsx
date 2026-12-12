@@ -13,7 +13,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { emailService } from '../services/emailService';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
-import { OFFERED_EMAIL_PROVIDER_NAMES } from '@/modules/email/emailProviders';
+import { ACTIVE_EMAIL_PROVIDER, OFFERED_EMAIL_PROVIDER_NAMES } from '@/modules/email/emailProviders';
 
 interface TestEmailDialogProps {
   open: boolean;
@@ -90,9 +90,9 @@ export const TestEmailDialog: React.FC<TestEmailDialogProps> = ({ open, onOpenCh
 
       // Check for common edge function errors
       if (errorMessage.includes('FunctionsRelayError') || errorMessage.includes('FunctionsHttpError')) {
-        errorMessage = 'Email service is not configured. Please check RESEND_API_KEY in Supabase Edge Function secrets.';
-      } else if (errorMessage.includes('RESEND_API_KEY is not configured')) {
-        errorMessage = 'Resend API key is missing. Add RESEND_API_KEY to Supabase Edge Function secrets.';
+        errorMessage = `Email service is not configured. Please check ${ACTIVE_EMAIL_PROVIDER.platformKeyEnv} in Supabase Edge Function secrets.`;
+      } else if (errorMessage.includes('_API_KEY is not configured')) {
+        errorMessage = `${ACTIVE_EMAIL_PROVIDER.label} API key is missing. Add ${ACTIVE_EMAIL_PROVIDER.platformKeyEnv} to Supabase Edge Function secrets.`;
       } else if (errorMessage.includes('domain is not verified') || errorMessage.includes('You can only send')) {
         errorMessage = `Sender domain is not verified at your email provider. Verify it in your ${OFFERED_EMAIL_PROVIDER_NAMES} dashboard.`;
       }

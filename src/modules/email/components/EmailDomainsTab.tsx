@@ -1,6 +1,6 @@
 /**
  * Email Domains Tab
- * Manage email domains for Resend
+ * Manage email domains for the active email provider
  */
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -15,6 +15,7 @@ import { emailService, EmailDomain } from '../services/emailService';
 import { useToast } from '@/hooks/use-toast';
 import { HubEmptyState } from '@/components/core/hub';
 import { formatDate } from '@/utils/datetime';
+import { ACTIVE_EMAIL_PROVIDER as P } from '../emailProviders';
 
 interface EmailDomainsTabProps {
   onDomainVerified?: () => void;
@@ -60,7 +61,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
 
       toast({
         title: 'Domain Added',
-        description: `${newDomain} has been added. Publish the DNS records at resend.com/domains, then use Check verification — the status is read from Resend, never asserted here.`,
+        description: `${newDomain} has been added. Publish the DNS records at ${P.domainsUrl.replace(/^https?:\/\//, '')}, then use Check verification — the status is read from ${P.label}, never asserted here.`,
       });
 
       setShowAddDialog(false);
@@ -95,7 +96,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
       const result = await emailService.verifyDomainWithProvider(domain);
 
       toast({
-        title: result.verified ? 'Verified by Resend' : 'Not verified yet',
+        title: result.verified ? `Verified by ${P.label}` : 'Not verified yet',
         description: result.message,
         variant: result.verified ? undefined : 'destructive',
       });
@@ -105,7 +106,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
     } catch (error) {
       console.error('Error checking domain verification:', error);
       toast({
-        title: 'Could not reach Resend',
+        title: `Could not reach ${P.label}`,
         description: 'The domain status is unchanged — nothing was written. Try again in a moment.',
         variant: 'destructive',
       });
@@ -134,12 +135,12 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
   const getStatusBadge = (domain: EmailDomain) => {
     if (!domain.provider_checked_at) return <Badge variant="neutral">Not checked yet</Badge>;
     switch (domain.verification_status) {
-      case 'verified': return <Badge variant="success">Verified by Resend</Badge>;
-      case 'failed': return <Badge variant="error">Failed at Resend</Badge>;
+      case 'verified': return <Badge variant="success">Verified by {P.label}</Badge>;
+      case 'failed': return <Badge variant="error">Failed at {P.label}</Badge>;
       default:
         return (
           <Badge variant="warning">
-            {domain.provider_status === 'not_found' ? 'Not added in Resend' : 'Pending at Resend'}
+            {domain.provider_status === 'not_found' ? `Not added in ${P.label}` : `Pending at ${P.label}`}
           </Badge>
         );
     }
@@ -159,12 +160,12 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
           <>
             Manage sending domains via{' '}
             <a
-              href="https://resend.com/domains"
+              href={P.domainsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 underline underline-offset-2"
             >
-              Resend <ExternalLink className="h-3 w-3" />
+              {P.label} <ExternalLink className="h-3 w-3" />
             </a>
           </>
         }
@@ -182,15 +183,15 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
                 <DialogDescription>
                   Add a domain you've already added to your{' '}
                   <a
-                    href="https://resend.com/domains"
+                    href={P.domainsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline underline-offset-2"
                   >
-                    Resend dashboard
+                    {P.label} dashboard
                   </a>
                   . Publish the DNS records it shows, then use Check verification here — the
-                  status is read back from Resend, never asserted.
+                  status is read back from {P.label}, never asserted.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
@@ -217,19 +218,19 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
         }
       />
 
-      {/* Resend dashboard link banner */}
+      {/* Provider dashboard link banner */}
       <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
         Domain DNS verification is managed in the{' '}
         <a
-          href="https://resend.com/domains"
+          href={P.domainsUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
         >
-          Resend Dashboard <ExternalLink className="h-3 w-3" />
+          {P.label} Dashboard <ExternalLink className="h-3 w-3" />
         </a>
         . Publish the DNS records there, then use <strong>Check verification</strong> below — the
-        status shown here is read back from Resend, never asserted.
+        status shown here is read back from {P.label}, never asserted.
       </div>
 
       <div className="grid gap-4">
@@ -293,16 +294,16 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
                       disabled={checkingDomain === domain.domain}
                     >
                       <RefreshCw className="mr-2 h-4 w-4" />
-                      {checkingDomain === domain.domain ? 'Asking Resend...' : 'Check verification'}
+                      {checkingDomain === domain.domain ? `Asking ${P.label}...` : 'Check verification'}
                     </Button>
                     <a
-                      href="https://resend.com/domains"
+                      href={P.domainsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       <Button size="sm" variant="ghost">
                         <ExternalLink className="mr-2 h-4 w-4" />
-                        Check in Resend
+                        Check in {P.label}
                       </Button>
                     </a>
                   </div>

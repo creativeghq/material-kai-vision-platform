@@ -10,6 +10,9 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
 import { supabase } from '@/integrations/supabase/client';
 import { emailService, isSenderNotConfigured } from '@/modules/email/services/emailService';
+import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
+
+const PN = ACTIVE_EMAIL_PROVIDER.label;
 
 /** The one address that edits a workspace's Resend credentials. */
 export const EMAIL_SENDER_SETTINGS_PATH = '/profile?tab=keys&section=email';
@@ -57,7 +60,7 @@ export const MarketingSetupCard: React.FC<{
       toast({ title: 'Test email sent', description: `Check ${testTo.trim()} (and spam).` });
     } catch (err: any) {
       if (isSenderNotConfigured(err)) {
-        toast({ title: 'Connect your email first', description: 'Add a Resend API key + verified sender in Profile → Keys → Email.', variant: 'destructive' });
+        toast({ title: 'Connect your email first', description: `Add a ${PN} API key + verified sender in Profile → Keys → Email.`, variant: 'destructive' });
       } else {
         toast({ title: 'Test failed', description: err?.message ?? 'Unknown error', variant: 'destructive' });
       }
@@ -81,7 +84,7 @@ export const MarketingSetupCard: React.FC<{
         <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 flex items-start gap-2">
           <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
           <div className="text-sm">
-            <p className="font-medium">Sending from your own Resend account.</p>
+            <p className="font-medium">Sending from your own {PN} account.</p>
             <p className="text-xs text-muted-foreground">Campaigns go out from your verified domain, metered by your platform daily cap.</p>
           </div>
         </div>
@@ -91,8 +94,8 @@ export const MarketingSetupCard: React.FC<{
           <div className="text-sm">
             <p className="font-medium">Sending from the platform sender.</p>
             <p className="text-xs text-muted-foreground">
-              This is the operator workspace, so it is exempt from the bring-your-own-Resend rule that
-              applies to tenants. Connect your own Resend only if you want campaigns to leave from a
+              This is the operator workspace, so it is exempt from the bring-your-own-sender rule that
+              applies to tenants. Connect your own {PN} account only if you want campaigns to leave from a
               different domain.
             </p>
           </div>
@@ -101,9 +104,9 @@ export const MarketingSetupCard: React.FC<{
         <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
           <div className="text-sm">
-            <p className="font-medium">Connect your Resend account to start sending.</p>
+            <p className="font-medium">Connect your {PN} account to start sending.</p>
             <p className="text-xs text-muted-foreground">
-              Bulk campaigns send only from <strong>your own</strong> verified Resend domain — there is no
+              Bulk campaigns send only from <strong>your own</strong> verified {PN} domain — there is no
               shared platform fallback for tenant campaigns.
             </p>
           </div>
@@ -118,7 +121,7 @@ export const MarketingSetupCard: React.FC<{
           <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Recipients will see</span>
-              <span className="text-muted-foreground">{ownSender ? 'Your Resend account' : 'Platform sender'}</span>
+              <span className="text-muted-foreground">{ownSender ? `Your ${PN} account` : 'Platform sender'}</span>
             </div>
             <div><code className="font-mono">{senderLine || '— not configured —'}</code></div>
             {(cfg?.reply_to || cfg?.platform_reply_to) && (
@@ -141,7 +144,7 @@ export const MarketingSetupCard: React.FC<{
             {canManage ? (
               <Button asChild size="sm" variant={byokReady ? 'outline' : 'default'}>
                 <Link to={EMAIL_SENDER_SETTINGS_PATH}>
-                  {ownSender ? 'Manage email sender' : 'Set up your Resend account'}
+                  {ownSender ? 'Manage email sender' : `Set up your ${PN} account`}
                   <ExternalLink className="h-3.5 w-3.5 ml-2" />
                 </Link>
               </Button>

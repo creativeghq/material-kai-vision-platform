@@ -17,7 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { emailService, isSenderNotConfigured } from '@/modules/email/services/emailService';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { Link } from 'react-router-dom';
-import { EMAIL_PROVIDERS, OFFERED_EMAIL_PROVIDER_IDS, OFFERED_EMAIL_PROVIDER_NAMES, emailProviderOf } from '@/modules/email/emailProviders';
+import { DEFAULT_EMAIL_PROVIDER, EMAIL_PROVIDERS, OFFERED_EMAIL_PROVIDER_IDS, OFFERED_EMAIL_PROVIDER_NAMES, emailProviderOf } from '@/modules/email/emailProviders';
 import type { EmailProviderId } from '@/modules/email/emailProviders';
 
 export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?: () => void }> = ({ workspaceId, onSaved }) => {
@@ -29,8 +29,8 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
   const [fromEmail, setFromEmail] = useState('');
   const [fromName, setFromName] = useState('');
   const [replyTo, setReplyTo] = useState('');
-  const [provider, setProvider] = useState<EmailProviderId>('resend');
-  const [savedProvider, setSavedProvider] = useState<EmailProviderId>('resend');
+  const [provider, setProvider] = useState<EmailProviderId>(DEFAULT_EMAIL_PROVIDER);
+  const [savedProvider, setSavedProvider] = useState<EmailProviderId>(DEFAULT_EMAIL_PROVIDER);
   const [keysSet, setKeysSet] = useState<Record<EmailProviderId, boolean>>({ resend: false, sendio: false });
   const [enabled, setEnabled] = useState(true);
   const [limit, setLimit] = useState<number | null>(null);

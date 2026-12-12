@@ -15,6 +15,7 @@ import { ChannelsBillingDetail } from '../OperationsDashboard/ChannelsBillingDet
 import { ChannelsCostPanel } from '../OperationsDashboard/ChannelsCostPanel';
 import { EXT_SERVICE_COLORS, EXT_SERVICE_LABELS } from '../OperationsDashboard/constants';
 import { InboxAIPanel } from '../OperationsDashboard/InboxAIPanel';
+import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
 import type { ExternalServiceUsageData, ResendEmailStats } from '../OperationsDashboard/types';
 import { HqTabbedPage } from './HqTabbedPage';
 
@@ -179,7 +180,7 @@ const ServicesBillingPage: React.FC = () => {
         { id: 'inbox-ai', label: 'Inbox AI', render: () => <InboxAIPanel /> },
         { id: 'services', label: 'API Services', render: () => (<>
       <p className="text-sm text-muted-foreground">
-        Usage and cost of the external APIs: Resend (email), Apollo, Hunter.io, ZeroBounce, Firecrawl and Zernio (WhatsApp and social). For AI model costs see AI Configurations.
+        Usage and cost of the external APIs: {ACTIVE_EMAIL_PROVIDER.label} (email), Apollo, Hunter.io, ZeroBounce, Firecrawl and Zernio (WhatsApp and social). For AI model costs see AI Configurations.
       </p>
       <Card>
         <CardHeader>
@@ -267,7 +268,7 @@ const ServicesBillingPage: React.FC = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Mail className="h-4 w-4" />
-            Email Delivery — Resend
+            Email Delivery — {ACTIVE_EMAIL_PROVIDER.label}
           </CardTitle>
           <CardDescription>
             Live delivery metrics from <code>email_logs</code> for the selected window.

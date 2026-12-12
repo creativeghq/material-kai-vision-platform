@@ -23,7 +23,7 @@ describe('#357 AE-11 — the provider answers, the button does not', () => {
   });
 
   it('the status is read from Resend, not taken from the request', () => {
-    expect(verifyAction).toContain('https://api.resend.com/domains');
+    expect(verifyAction).toContain('${cred.provider.apiBase}/domains');
     // The verdict must be derived from the provider's word, never from anything in the body.
     expect(verifyAction).toMatch(/providerStatus === 'verified'/);
     expect(verifyAction, 'the request body can set the status again').not.toMatch(
@@ -87,7 +87,7 @@ describe('#357 AE-11 — the screen distinguishes unknown from pending', () => {
   it('a still-pending answer is reported, not swallowed as an error', () => {
     // The check succeeded; the domain is simply not ready. Treating that as a failure teaches
     // people to ignore the button.
-    expect(tab).toMatch(/result\.verified \? 'Verified by Resend' : 'Not verified yet'/);
+    expect(tab).toMatch(/result\.verified \? `Verified by \$\{P\.label\}` : 'Not verified yet'/);
     expect(tab).toMatch(/if \(result\.verified && onDomainVerified\)/);
   });
 

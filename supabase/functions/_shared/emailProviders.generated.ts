@@ -17,6 +17,8 @@ export interface EmailProviderInfo {
   apiBase: string;
   keyPrefix: string;
   hidden: boolean;
+  /** Edge secret holding the OPERATOR's key for this provider (the platform sender / root workspace). */
+  platformKeyEnv: 'RESEND_API_KEY' | 'SENDIO_API_KEY';
   keysUrl: string;
   domainsUrl: string;
   /** The column holding this provider's key on `workspace_email_config`. */
@@ -30,7 +32,8 @@ export const EMAIL_PROVIDERS: Record<EmailProviderId, EmailProviderInfo> = {
     label: 'Resend',
     apiBase: 'https://api.resend.com',
     keyPrefix: 're_',
-    hidden: false,
+    hidden: true,
+    platformKeyEnv: 'RESEND_API_KEY',
     keysUrl: 'https://resend.com/api-keys',
     domainsUrl: 'https://resend.com/domains',
     keyColumn: 'resend_api_key',
@@ -41,7 +44,8 @@ export const EMAIL_PROVIDERS: Record<EmailProviderId, EmailProviderInfo> = {
     label: 'send.io',
     apiBase: 'https://api.send.io',
     keyPrefix: 'mx_',
-    hidden: true,
+    hidden: false,
+    platformKeyEnv: 'SENDIO_API_KEY',
     keysUrl: 'https://app.send.io/integrations/api-keys',
     domainsUrl: 'https://app.send.io/domains',
     keyColumn: 'sendio_api_key',
@@ -53,7 +57,14 @@ export const OFFERED_EMAIL_PROVIDER_IDS: readonly EmailProviderId[] = EMAIL_PROV
 
 export const OFFERED_EMAIL_PROVIDER_NAMES = OFFERED_EMAIL_PROVIDER_IDS.map((id) => EMAIL_PROVIDERS[id].label).join(' or ');
 
-export const DEFAULT_EMAIL_PROVIDER: EmailProviderId = 'resend';
+export const DEFAULT_EMAIL_PROVIDER: EmailProviderId = 'sendio';
+
+/**
+ * The ONE provider the product currently presents and the platform sender uses. All user-facing
+ * copy ("Verified by …", "Connect … to start sending") reads `ACTIVE_EMAIL_PROVIDER.label`
+ * instead of naming a vendor, so switching the default switches the whole app.
+ */
+export const ACTIVE_EMAIL_PROVIDER: EmailProviderInfo = EMAIL_PROVIDERS[DEFAULT_EMAIL_PROVIDER];
 
 /** Unknown or missing → the default, so a bad stored value can never select no provider. */
 export function emailProviderOf(value: unknown): EmailProviderInfo {
