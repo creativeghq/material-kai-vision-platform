@@ -55,7 +55,10 @@ export const SEO_SECTIONS: readonly SeoSection[] = [
   },
   {
     value: 'gsc', label: 'Search performance', icon: LineChart, group: 'search',
-    views: [{ value: 'queries', label: 'Queries' }, { value: 'cannibalisation', label: 'Cannibalisation' }],
+    views: [
+      { value: 'queries', label: 'Queries' }, { value: 'positions', label: 'Positions' },
+      { value: 'indexing', label: 'Indexing' }, { value: 'cannibalisation', label: 'Cannibalisation' },
+    ],
   },
   {
     value: 'keywords', label: 'Keywords', icon: KeyRound, group: 'search',

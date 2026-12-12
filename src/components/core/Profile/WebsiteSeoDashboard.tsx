@@ -21,6 +21,7 @@ import { WebsiteSerpFeaturesPanel } from '@/components/core/Profile/WebsiteSerpF
 import { WebsiteReportsPanel } from '@/components/core/Profile/WebsiteReportsPanel';
 import { WebsiteCrawlPanel } from '@/components/core/Profile/WebsiteCrawlPanel';
 import { WebsitePagesPanel } from '@/components/core/Profile/seo/WebsitePagesPanel';
+import { WebsitePositionPanel, WebsitePageIndexingPanel } from '@/components/core/Profile/seo/WebsitePositionPanel';
 import { WebsiteFamiliesPanel } from '@/components/core/Profile/seo/WebsiteFamiliesPanel';
 import { WebsiteFamilyRulesPanel } from '@/components/core/Profile/seo/WebsiteFamilyRulesPanel';
 import { PageCheckCard } from '@/components/core/Profile/seo/PageCheckCard';
@@ -212,7 +213,10 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
 
         <TabsContent value="gsc" className="space-y-4">
           {viewStrip('gsc')}
-          {view === 'cannibalisation' ? <WebsiteCannibalisationPanel website={website} /> : <WebsiteGscPanel website={website} />}
+          {view === 'cannibalisation' ? <WebsiteCannibalisationPanel website={website} />
+            : view === 'positions' ? <WebsitePositionPanel websiteId={website.id} />
+            : view === 'indexing' ? <WebsitePageIndexingPanel websiteId={website.id} />
+            : <WebsiteGscPanel website={website} />}
         </TabsContent>
 
         {/* Tracked = the keywords the operator CHOSE. Every other view here is discovery. */}
