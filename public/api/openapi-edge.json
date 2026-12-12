@@ -16441,7 +16441,7 @@
                   },
                   "model": {
                     "type": "string",
-                    "description": "gemini-nano-banana-3, gemini-nano-banana-2.1, gemini-3-pro-image, flux-depth-pro, grok-aurora or gpt-image-1"
+                    "description": "gemini-nano-banana-3, gemini-nano-banana-2.1, gemini-3-pro-image, flux-depth-pro, grok-aurora, gpt-image-1, r-<replicate roster id>, flux-fill-pro, flux-fill-dev or region-gemini"
                   },
                   "prompt": {
                     "type": "string",
@@ -16450,6 +16450,10 @@
                   "source_url": {
                     "type": "string",
                     "description": "Room photo to edit; required for flux-depth-pro"
+                  },
+                  "mask_rect": {
+                    "type": "array",
+                    "description": "[x0,y0,x1,y1] fractions of the source; the region a fill / region-gemini model may change"
                   },
                   "style_url": {
                     "type": "string",
