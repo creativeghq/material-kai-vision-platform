@@ -56,9 +56,8 @@ export const OFFERED_EMAIL_PROVIDER_NAMES = OFFERED_EMAIL_PROVIDER_IDS.map((id) 
 export const DEFAULT_EMAIL_PROVIDER: EmailProviderId = 'sendio';
 
 /**
- * The ONE provider the product currently presents and the platform sender uses. All user-facing
- * copy ("Verified by …", "Connect … to start sending") reads `ACTIVE_EMAIL_PROVIDER.label`
- * instead of naming a vendor, so switching the default switches the whole app.
+ * The ONE provider the product presents and the platform sender uses. User-facing copy reads
+ * `ACTIVE_EMAIL_PROVIDER.label` instead of naming a vendor, so changing the default changes the app.
  */
 export const ACTIVE_EMAIL_PROVIDER: EmailProviderInfo = EMAIL_PROVIDERS[DEFAULT_EMAIL_PROVIDER];
 
