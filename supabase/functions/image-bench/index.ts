@@ -18,7 +18,9 @@ const SAFE = /^[a-z0-9._-]{1,80}$/i;
 
 interface BenchBody { run: string; name: string; model: string; prompt: string; source_url?: string; style_url?: string;
   /** [x0,y0,x1,y1] as fractions of the source: the area a region-edit model may change. */
-  mask_rect?: number[] }
+  mask_rect?: number[];
+  /** Wait this long (max 120s) before starting, so a caller can serialise a Replicate burst. */
+  delay_ms?: number }
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -126,6 +128,7 @@ Deno.serve(withApiLogging('image-bench', async (req) => {
   if ((fill || isRegionGemini) && (!b.source_url || !b.mask_rect || b.mask_rect.length !== 4)) return json({ error: 'region_needs_source_and_mask_rect' }, 400);
   if (isFlux && !b.source_url) return json({ error: 'flux_needs_source' }, 400);
 
+  if (b.delay_ms && b.delay_ms > 0) await new Promise((r) => setTimeout(r, Math.min(b.delay_ms!, 120_000)));
   const t0 = Date.now();
   try {
     let bytes: Uint8Array;

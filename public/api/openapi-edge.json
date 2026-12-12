@@ -16455,6 +16455,10 @@
                     "type": "array",
                     "description": "[x0,y0,x1,y1] fractions of the source; the region a fill / region-gemini model may change"
                   },
+                  "delay_ms": {
+                    "type": "number",
+                    "description": "Wait before starting (max 120000), to serialise Replicate bursts"
+                  },
                   "style_url": {
                     "type": "string",
                     "description": "Inspiration image for a two-image copy-style call (Gemini models)"

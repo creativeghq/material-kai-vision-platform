@@ -8294,6 +8294,7 @@
       { "name": "prompt", "type": "string", "required": true, "desc": "Generation or edit prompt" },
       { "name": "source_url", "type": "string", "required": false, "desc": "Room photo to edit; required for flux-depth-pro" },
       { "name": "mask_rect", "type": "array", "required": false, "desc": "[x0,y0,x1,y1] fractions of the source; the region a fill / region-gemini model may change" },
+      { "name": "delay_ms", "type": "number", "required": false, "desc": "Wait before starting (max 120000), to serialise Replicate bursts" },
       { "name": "style_url", "type": "string", "required": false, "desc": "Inspiration image for a two-image copy-style call (Gemini models)" }
     ],
     "response": "{ ok, model, name, ms, url } or { ok: false, error }"
