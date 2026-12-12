@@ -878,12 +878,12 @@ export const CompanyDetailPage: React.FC = () => {
                       </div>
                     )}
                   </div>
-                  <div className="flex items-end gap-2">
+                  <div className="flex items-end">
                     <div className="flex-1">
                       <InlineText alwaysEdit={isNew} type="email" label="Email" value={company.email} onSave={(v) => patchInline({ email: v })} placeholder="contact@company.com" />
                     </div>
                     <Button type="button" size="icon" variant="ghost" onClick={() => activityRef.current?.composeEmail(company.email ? { email: company.email, name: company.name || null } : undefined)} disabled={!company.email}
-                      title={company.email ? `Send email to ${company.email}` : 'No email on file'} className="shrink-0 mb-0.5 text-muted-foreground hover:bg-transparent hover:text-foreground">
+                      title={company.email ? `Send email to ${company.email}` : 'No email on file'} className="shrink-0 h-7 w-7 ml-2 text-muted-foreground hover:bg-transparent hover:text-foreground">
                       <Send className="h-4 w-4"/>
                     </Button>
                   </div>
