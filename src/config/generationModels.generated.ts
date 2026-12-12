@@ -249,8 +249,8 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
     },
     "pricing_key": "flux-depth-pro",
     "tier": "premium",
-    "status": "active",
-    "enabled": true,
+    "status": "dead",
+    "enabled": false,
     "sort_order": 180
   },
   {
@@ -535,7 +535,7 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
  * from the array above; a hand-edit changes the rows and not this constant, and the build fails.
  * Between the two, both directions of drift are covered without a secret in CI.
  */
-export const PROJECTION_FINGERPRINT = 'f60f0076bd5c5fc0834917ad2394ea34';
+export const PROJECTION_FINGERPRINT = 'acb2dea357148b568c2da23aae0b3b75';
 
 /** Model ids the registry knows about, for O(1) membership checks. */
 export const GENERATION_MODEL_IDS: ReadonlySet<string> = new Set(
