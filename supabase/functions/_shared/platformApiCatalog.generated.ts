@@ -1677,6 +1677,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "description": "Required. Description of what to generate in the masked area"
       },
+      "reference_image_url": {
+        "type": "string",
+        "description": "Optional. Public URL of a material photo to reproduce inside the masked area"
+      },
       "user_id": {
         "type": "string",
         "description": "Required when called with service-role key (server-to-server)"
