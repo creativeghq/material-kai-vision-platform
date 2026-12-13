@@ -9,7 +9,7 @@ Pixel-precise area selection and AI-powered inpainting — replace specific zone
 Two-stage pipeline:
 
 1. **Segmentation** — SAM 2 generates a pixel-perfect binary mask from user-drawn zone hints
-2. **Inpainting** — FLUX Fill Pro or AnyDoor fills the masked area based on a text prompt or reference product image
+2. **Inpainting** — Gemini (`generate-region-edit`, 6 credits) redraws the masked area from a text prompt and an optional reference product photo; the result is composited back through the mask client-side
 
 **Python API:** `/api/segment/*` (sam_routes.py)
 **Frontend:** `RegionEditCanvas.tsx` for user mask painting
@@ -153,3 +153,6 @@ generation-images/region-edit/{job-uuid}.{jpg|png}
 ---
 
 **Last Updated:** March 2026
+
+
+> 2026-12-13: the Material Picker no longer calls the MIVAA FLUX Fill / AnyDoor route. Benchmark #658 showed Gemini region edit beating Flux Fill Pro and Dev on all three cases. The MIVAA inpaint route is unused by the app.

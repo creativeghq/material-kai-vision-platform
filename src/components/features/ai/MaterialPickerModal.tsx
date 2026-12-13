@@ -1,7 +1,7 @@
 /**
  * MaterialPickerModal
  * Search materials, preview them composited into the zone, build a replacement queue,
- * and run sequential FLUX Fill inpainting. Returns the final Storage URL to caller.
+ * and run sequential Gemini region edits. Returns the final Storage URL to caller.
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -25,8 +25,6 @@ import {
   Check,
   Paintbrush,
   Package,
-  Zap,
-  Star,
   Layers,
   ChevronRight,
   AlertCircle,
@@ -34,11 +32,9 @@ import {
   Camera,
 } from 'lucide-react';
 import { mivaaApi } from '@/services/mivaaApiClient';
+import { keepOnlyMarkedArea, REGION_EDIT_CREDITS } from './regionEdit';
 import { SegmentWithResults } from '@/hooks/useSegmentation';
 import { supabase } from '@/integrations/supabase/client';
-import {
-  INPAINTING_MODEL_LABELS, InpaintingModel, INPAINT_PRICING_FALLBACK, loadInpaintPricing, type InpaintPricing,
-} from '@/services/inpaintPricing';
 import {
   getMaterialCategory,
   getProductImageUrl,
@@ -66,7 +62,6 @@ export interface QueueItem {
   maskBase64: string;
   material: PickedMaterial;
   colorOverride?: string;
-  quality: InpaintingModel;
 }
 
 export interface AppliedMaterial {
@@ -88,7 +83,6 @@ interface MaterialPickerModalProps {
   zone: SegmentWithResults | null;
   maskBase64: string;
   sourceImageUrl: string;
-  jobId: string;
   workspaceId?: string;
   preSelectedMaterial?: PickedMaterial | null;
   onEditedImage: (result: EditedImageResult) => void;
@@ -397,7 +391,7 @@ function buildInpaintingPrompt(zone: SegmentWithResults | null, material: Picked
   const zoneLabel = zone?.label || 'surface';
   const intent = zone?.zone_intent ?? 'surface';
 
-  // Custom color sentinel — always FLUX, no reference image
+  // Custom color sentinel — no reference image
   if (material.id === '__custom_color__' && colorOverride) {
     return `Paint the ${zoneLabel} with color ${colorOverride}, smooth flat finish, even coat, photorealistic interior`;
   }
@@ -519,7 +513,6 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
   zone,
   maskBase64,
   sourceImageUrl,
-  jobId,
   workspaceId,
   preSelectedMaterial,
   onEditedImage,
@@ -535,28 +528,10 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
   // Selection state
   const [selectedMaterial, setSelectedMaterial] = useState<PickedMaterial | null>(preSelectedMaterial || null);
   const [colorOverride, setColorOverride] = useState<string>('');
-  const [quality, setQuality] = useState<InpaintingModel>('flux-fill-pro');
 
-  // Live per-model prices from ai_model_pricing — the SAME rows sam_routes meters against,
-  // so what this modal prints is what the backend debits. The imported constants are only
-  // the first-paint fallback and must never become a hand-maintained price ladder.
-  const [pricing, setPricing] = useState<InpaintPricing>(INPAINT_PRICING_FALLBACK);
-  useEffect(() => {
-    let cancelled = false;
-    loadInpaintPricing().then((p) => { if (!cancelled) setPricing(p); });
-    return () => { cancelled = true; };
-  }, []);
-  const inpaintCosts = pricing.tiers;
-  // A material WITH a photo is placed by AnyDoor, which has its own row; the quality tier only
-  // prices the text-described fills. Showing the tier price for both is how the displayed number
-  // and the debited one came apart.
-  const anydoorCost = pricing.anydoor;
-
-  /** The catalog photo AnyDoor places, when the pick is a real product and not a sentinel. */
   const referenceImageFor = (m: PickedMaterial): string | undefined =>
     m.imageUrl && !m.id.startsWith('__') ? m.imageUrl : undefined;
-  const creditsFor = (m: PickedMaterial, q: InpaintingModel): number =>
-    referenceImageFor(m) ? anydoorCost : inpaintCosts[q];
+  const creditsFor = (): number => REGION_EDIT_CREDITS;
 
   // Queue state
   const [queue, setQueue] = useState<QueueItem[]>([]);
@@ -773,7 +748,6 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
       maskBase64,
       material: selectedMaterial,
       colorOverride: colorOverride || undefined,
-      quality,
     };
     setQueue(prev => [...prev, item]);
     setSelectedMaterial(null);
@@ -796,7 +770,6 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
         maskBase64,
         material: selectedMaterial,
         colorOverride: colorOverride || undefined,
-        quality,
       });
     }
     if (finalQueue.length === 0) return;
@@ -832,26 +805,26 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
         } else {
           prompt = buildInpaintingPrompt(item.zone, item.material, item.colorOverride);
         }
-        const negativePrompt = 'blurry, artifacts, distorted, low quality, unrealistic, cartoon, illustration, collage edges, visible seams';
-
-        const referenceImageUrl = referenceImageFor(item.material);
-
-        const res = await mivaaApi.inpaintRegion({
-          image_url: currentImageUrl,
-          mask_base64: item.maskBase64,
-          prompt,
-          negative_prompt: negativePrompt,
-          model: item.quality,
-          job_id: jobId,
-          workspace_id: workspaceId,
-          reference_image_url: referenceImageUrl,
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error('Not authenticated');
+        const maskDataUrl = `data:image/png;base64,${item.maskBase64}`;
+        const { data: res, error: editError } = await supabase.functions.invoke('generate-region-edit', {
+          body: {
+            image_url: currentImageUrl,
+            mask_data_url: maskDataUrl,
+            prompt,
+            reference_image_url: referenceImageFor(item.material),
+            workspace_id: workspaceId,
+          },
         });
-
-        if (!res.success || !res.data?.storage_url) {
-          throw new Error(res.error || `Inpainting failed for item ${i + 1}`);
+        if (editError || !res?.success || !res.image_url) {
+          throw new Error(res?.error || editError?.message || `Edit failed for item ${i + 1}`);
         }
-
-        currentImageUrl = res.data.storage_url;
+        currentImageUrl = await keepOnlyMarkedArea(
+          { imageUrl: currentImageUrl, maskDataUrl, prompt },
+          res.image_url,
+          session.user.id,
+        );
         appliedMaterials.push({
           zone_label: item.zone?.label || 'custom area',
           product_id: item.material.id,
@@ -883,8 +856,8 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
 
   // ── Credit calculations ───────────────────────────────────────────────────────
 
-  const queueCredits = queue.reduce((sum, item) => sum + creditsFor(item.material, item.quality), 0);
-  const currentItemCredits = selectedMaterial ? creditsFor(selectedMaterial, quality) : 0;
+  const queueCredits = queue.length * creditsFor();
+  const currentItemCredits = selectedMaterial ? creditsFor() : 0;
   const totalCredits = queueCredits + currentItemCredits;
 
   const hasAnythingToApply = selectedMaterial !== null || queue.length > 0;
@@ -924,7 +897,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
             </div>
             <div className="text-center space-y-1">
               <p className="font-medium text-foreground">{applyStep || 'Processing...'}</p>
-              <p className="text-sm text-muted-foreground">FLUX Fill Pro is working its magic</p>
+              <p className="text-sm text-muted-foreground">Applying your change to the marked area</p>
             </div>
             {/* Progress bar */}
             <div className="w-full max-w-xs bg-muted rounded-full h-2">
@@ -1324,36 +1297,9 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Quality selector */}
-                    <div className="space-y-1.5">
-                      <span className="text-xs font-medium text-foreground">Quality</span>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {(Object.keys(inpaintCosts) as InpaintingModel[]).map(model => {
-                          const icons = { 'sd-inpainting': <Zap className="w-3 h-3" />, 'flux-fill-dev': <Layers className="w-3 h-3" />, 'flux-fill-pro': <Star className="w-3 h-3" /> };
-                          return (
-                            <button
-                              key={model}
-                              onClick={() => setQuality(model)}
-                              className={`flex flex-col items-center gap-0.5 p-2 rounded-lg border-2 text-center transition-all ${
-                                quality === model
-                                  ? 'border-violet-600 bg-violet-50 text-violet-700'
-                                  : 'border-border hover:border-violet-300 text-foreground'
-                              }`}
-                            >
-                              {icons[model]}
-                              <span className="text-[10px] font-medium leading-tight">{INPAINTING_MODEL_LABELS[model]}</span>
-                              <span className="text-[10px] text-muted-foreground">{inpaintCosts[model]} cr</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {selectedMaterial && referenceImageFor(selectedMaterial) && (
-                        <p className="text-[10px] text-muted-foreground">
-                          This material has a product photo, so it is placed as-is by AnyDoor ({anydoorCost} cr).
-                          Quality applies to fills described in words.
-                        </p>
-                      )}
-                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      {creditsFor()} cr per area. A product photo, when the material has one, is used as the reference.
+                    </p>
 
                     {/* Add to queue button */}
                     {queue.length > 0 && (
@@ -1391,7 +1337,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                         {item.colorOverride && (
                           <div className="w-3.5 h-3.5 rounded-full border border-border flex-shrink-0" style={{ backgroundColor: item.colorOverride }} />
                         )}
-                        <span className="text-muted-foreground flex-shrink-0">{creditsFor(item.material, item.quality)}cr</span>
+                        <span className="text-muted-foreground flex-shrink-0">{creditsFor()}cr</span>
                         <button
                           onClick={() => handleRemoveFromQueue(item.queueId)}
                           className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0"

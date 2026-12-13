@@ -1845,7 +1845,6 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
           zone={activeZone}
           maskBase64={activeMask}
           sourceImageUrl={selectedImage.url}
-          jobId={jobId}
           workspaceId={workspaceId}
           preSelectedMaterial={pickerPreselectedMaterial}
           onEditedImage={(result: EditedImageResult) => {

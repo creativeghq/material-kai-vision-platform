@@ -62,6 +62,7 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
     image_url: string;
     mask_data_url: string;
     prompt: string;
+    reference_image_url?: string;
     user_id?: string;
     workspace_id?: string;
     conversation_id?: string;
@@ -137,14 +138,20 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
     const prompt = renderPromptTemplate(await getGenerationPrompt(supabase, 'interior_region_edit'), { instruction: body.prompt.trim() });
     const { bytes: imageBytes } = await fetchImageGuarded(body.image_url);
 
+    const reference = body.reference_image_url ? (await fetchImageGuarded(body.reference_image_url)).bytes : null;
+
     // Gemini has no mask input: the caller composites the result back through its own mask.
     const result = await generateImageWithGemini(
-      { text: prompt, images: [body.mask_data_url, imageBytes] },
+      { text: prompt, images: reference ? [body.mask_data_url, imageBytes, reference] : [body.mask_data_url, imageBytes] },
       {
         model: MODEL,
         task: 'region_edit', userId, workspaceId: body.workspace_id ?? undefined, logUsage: false,
         aspectRatio: aspectRatioOfImage(imageBytes, IMAGE_ASPECT_RATIOS) ?? undefined,
-        imageLabels: ['MASK (white = the only area to change, black = keep exactly as it is):', 'PHOTO TO EDIT:'],
+        imageLabels: [
+          'MASK (white = the only area to change, black = keep exactly as it is):',
+          'PHOTO TO EDIT:',
+          ...(reference ? ['MATERIAL REFERENCE (reproduce this material, its colour and pattern, inside the white area):'] : []),
+        ],
       },
     );
 
