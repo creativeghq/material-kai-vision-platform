@@ -835,28 +835,6 @@ export class MivaaApiClient {
   }
 
   /**
-   * Replace a masked region in an image using FLUX Fill Pro (or other models).
-   * Mask must be a base64 PNG where white = replace area, black = keep.
-   * Returns a permanent Supabase Storage URL for the inpainted result.
-   */
-  async inpaintRegion(payload: {
-    image_url: string;
-    mask_base64: string;
-    prompt: string;
-    negative_prompt?: string;
-    model?: 'flux-fill-pro' | 'flux-fill-dev' | 'sd-inpainting';
-    job_id: string;
-    workspace_id?: string;
-    /** Catalog product photo — triggers AnyDoor reference-image inpainting instead of FLUX */
-    reference_image_url?: string;
-  }): Promise<MivaaApiResponse<{ storage_url: string; replicate_url: string; model_used: string; processing_time_ms: number }>> {
-    return this.request('/api/segment/inpaint', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  /**
    * Generate a Claude-written inpainting prompt for the given zone + description.
    * Calls POST /api/segment/generate-prompt on the MIVAA backend.
    */
