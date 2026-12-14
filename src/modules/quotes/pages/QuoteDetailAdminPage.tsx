@@ -859,9 +859,6 @@ export const QuoteDetailPage: React.FC = () => {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuItem onSelect={() => window.open(`/quotes/${quote.id}/preview`, '_blank')}>
-            <Eye className="mr-2 h-4 w-4" /> Preview
-          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void downloadPdf()}>
             <Download className="mr-2 h-4 w-4" /> Download PDF
           </DropdownMenuItem>
