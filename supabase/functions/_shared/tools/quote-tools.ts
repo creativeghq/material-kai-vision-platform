@@ -36,7 +36,7 @@ const itemSchema = z.object({
   unit: z.string().optional().describe("Unit of measure for a custom item, e.g. 'sqm', 'pcs', 'm'. Defaults to 'pcs'."),
   variant: z.record(z.string()).optional().describe('For a catalog product: which variant this line is, as axis → value, e.g. {"piece_type": "Step"} or {"piece_type": "Skirting", "color": "grey"}. A special piece (skirting, step, trim, mosaic) MUST name its piece_type, because it is sold in its own unit (often per piece) and priced on its own, never as the field tile per m2. Only values the product offers are accepted; an invalid one returns the valid options. Colour and size are REQUIRED when the product offers more than one: state them here or in `name`, and if the user did not say, ask them.'),
   quantity: z.number().positive().describe('Quantity in the line\'s unit of sale (e.g. 75 for 75 sqm of field tiles, 12 for 12 step pieces).'),
-  unit_price: z.number().nonnegative().optional().describe('Unit price ex-VAT. Required for custom items; on a catalog line it overrides the auto-resolved price.'),
+  unit_price: z.number().nonnegative().optional().describe('Unit price: ex-VAT, or the final VAT-included price when prices_include_vat is true. Required for custom items; on a catalog line it overrides the auto-resolved price.'),
   discounted_price: z.number().nonnegative().optional().describe('Optional per-line discounted unit price; wins over unit_price for the line total.'),
   image_url: z.string().optional().describe('Optional image URL for a custom item (ignored for catalog items, which use the product image).'),
   room: z.string().optional().describe('FF&E: room / area this item belongs to.'),
@@ -240,6 +240,7 @@ export const createCreateQuoteTool = (
       notes?: string;
       vat_rate?: number;
       paid_upfront?: boolean;
+      prices_include_vat?: boolean;
       generate_pdf?: boolean;
     }) => {
       // `quotes` is a paid addon (public.modules: is_addon, price_tier 'pro'). Every one of these
@@ -280,6 +281,12 @@ export const createCreateQuoteTool = (
           }
         }
         const vatRate = input.vat_rate ?? 24;
+        let pricesInclVat = input.prices_include_vat;
+        if (pricesInclVat == null) {
+          const { data: fsRow } = await sb.from('finance_settings').select('quote_prices_include_vat')
+            .eq('workspace_id', workspaceId).maybeSingle();
+          pricesInclVat = (fsRow as { quote_prices_include_vat?: boolean } | null)?.quote_prices_include_vat === true;
+        }
         const generatePdf = input.generate_pdf !== false; // default true
         if (generatePdf && !userJwt) {
           return JSON.stringify({ success: false, error: 'Rendering the quote PDF needs a signed-in user session. Retry with generate_pdf: false to save the quote without one.' });
@@ -314,6 +321,7 @@ export const createCreateQuoteTool = (
             customer_company_id: customerCompanyId,
             customer_contact_id: customerContactId,
             vat_rate: vatRate,
+            show_prices_incl_vat: pricesInclVat,
             paid_upfront: Boolean(input.paid_upfront),
             currency: 'EUR',
           })
@@ -350,7 +358,9 @@ export const createCreateQuoteTool = (
             await rollback();
             return JSON.stringify({ success: false, error: resolved.error });
           }
-          payloads.push(resolved.payload);
+          payloads.push(pricesInclVat && (resolved.payload as any).unit_price != null
+            ? { ...resolved.payload, gross_unit_price: (resolved.payload as any).unit_price }
+            : resolved.payload);
           costBases.push(resolved.cost_snapshot);
           lineSummaries.push({
             label: resolved.label,
@@ -440,9 +450,19 @@ export const createCreateQuoteTool = (
           });
           cashPct = Number(pct) || 0;
         }
-        const netAfterCash = subtotal * (1 - cashPct / 100);
-        const vatAmount = netAfterCash * (vatRate / 100);
-        const grandTotal = netAfterCash + vatAmount;
+        let netAfterCash = subtotal * (1 - cashPct / 100);
+        let vatAmount = netAfterCash * (vatRate / 100);
+        let grandTotal = netAfterCash + vatAmount;
+        if (pricesInclVat) {
+          const { data: tot } = await sb.rpc('get_quote_totals', { p_quote_ids: [quoteId] });
+          const t = (tot as Array<{ subtotal: number; vat_amount: number; grand_total: number }> | null)?.[0];
+          if (t) {
+            subtotal = Number(t.subtotal);
+            vatAmount = Number(t.vat_amount);
+            grandTotal = Number(t.grand_total);
+            netAfterCash = subtotal;
+          }
+        }
         await sb.from('quotes').update({
           subtotal: round2(subtotal),
           vat_rate: vatRate,
@@ -535,6 +555,7 @@ export const createCreateQuoteTool = (
         'and linked to them; use this whenever the customer picked options, because a bare product_id quotes the base ' +
         'price and drops what they chose), or a custom item (pass name + unit_price + unit, e.g. 75 sqm at €34/sqm → ' +
         '{name:"Tagina", unit:"sqm", quantity:75, unit_price:34}). Optionally link a CRM customer (company OR contact). ' +
+        'ASK the user whether the prices are FINAL (VAT included) or NET (VAT added on top) unless they already said — never guess; pass prices_include_vat accordingly. ' +
         'The quote is saved to the Quotes module and can be refined there. Returns the quote id, totals, and PDF.',
       schema: z.object({
         name: z.string().optional().describe('Quote title, e.g. "Tagina & Keros — Living room".'),
@@ -544,6 +565,7 @@ export const createCreateQuoteTool = (
         notes: z.string().optional().describe('Free-text notes shown on the quote.'),
         vat_rate: z.number().optional().describe('VAT percentage. Defaults to 24.'),
         paid_upfront: z.boolean().optional().describe('When true, applies the workspace cash-payment discount before VAT.'),
+        prices_include_vat: z.boolean().optional().describe('true = every unit_price is the FINAL price with VAT inside (VAT is carved out, total = sum of lines); false = prices are net and VAT is added on top. Omit only when the user has not said — the workspace default then applies, so ask first.'),
         generate_pdf: z.boolean().optional().describe('Generate the PDF immediately (default true).'),
       }),
     },

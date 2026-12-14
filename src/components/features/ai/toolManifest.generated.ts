@@ -567,6 +567,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'notes', type: 'string', optional: true, description: 'Free-text notes shown on the quote.' },
       { name: 'vat_rate', type: 'number', optional: true, description: 'VAT percentage. Defaults to 24.' },
       { name: 'paid_upfront', type: 'boolean', optional: true, description: 'When true, applies the workspace cash-payment discount before VAT.' },
+      { name: 'prices_include_vat', type: 'boolean', optional: true, description: 'true = every unit_price is the FINAL price with VAT inside (VAT is carved out, total = sum of lines); false = prices are net and VAT is added on top. Omit only when the user has not said — the workspace default then applies, so ask first.' },
       { name: 'generate_pdf', type: 'boolean', optional: true, description: 'Generate the PDF immediately (default true).' },
     ],
   },
