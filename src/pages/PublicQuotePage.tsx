@@ -378,7 +378,8 @@ export default function PublicQuotePage() {
     extras: quote.extras_total ? [{ label: 'Extras', value: quote.extras_total }] : [],
   }).map((r) => !quote.prices_include_vat ? r
     : r.kind === 'price' ? { ...r, label: 'Price (Excl. VAT)' }
-    : r.kind === 'final' ? { ...r, label: 'Total (Incl. VAT)' } : r);
+    : r.kind === 'final' ? { ...r, label: 'Total (Incl. VAT)' } : r)
+    .filter((r, _i, all) => !(quote.prices_include_vat && all.every((x) => ['price', 'vat', 'final'].includes(x.kind)) && r.kind !== 'final'));
   const finalRow = rows.find((r) => r.kind === 'final');
 
   const accepted = quote.status === 'accepted' || !!quote.signed_by;
@@ -638,7 +639,7 @@ export default function PublicQuotePage() {
               <Card className="overflow-hidden">
                 <CardHeader>
                   <CardTitle>Documents</CardTitle>
-                  <CardDescription>Part of this quote — please read them before you sign.</CardDescription>
+                  <CardDescription>{accepted ? 'Part of this quote — available here any time.' : 'Part of this quote — please read them before you sign.'}</CardDescription>
                 </CardHeader>
                 <ul className="divide-y divide-hairline text-sm">
                   {documents.map((d) => (
