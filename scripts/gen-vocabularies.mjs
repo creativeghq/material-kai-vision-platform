@@ -30,6 +30,8 @@ export const VOCABULARIES = [
   ['src/utils/csv.ts', 'supabase/functions/_shared/csv.generated.ts'],
   ['src/modules/email/emailProviders.ts', 'supabase/functions/_shared/emailProviders.generated.ts'],
   ['src/modules/messaging/whatsappForms.ts', 'supabase/functions/_shared/whatsappForms.generated.ts'],
+  ['src/services/seo/queryIntent.ts', 'supabase/functions/_shared/seo/queryIntent.generated.ts'],
+  ['src/services/seo/articleQuality.ts', 'supabase/functions/_shared/seo/articleQuality.generated.ts'],
   ['src/services/seo/pageReviewVocabulary.ts', 'supabase/functions/_shared/seo/pageReviewVocabulary.generated.ts'],
   ['src/modules/travel/travelVocabulary.ts', 'supabase/functions/_shared/travel/travelVocabulary.generated.ts'],
   ['src/modules/social-research/socialResearchVocabulary.ts', 'supabase/functions/_shared/social-research/vocabulary.generated.ts'],
@@ -332,6 +334,10 @@ export const VOCABULARIES = [
     // web page could be told "our oil is 10.2 kWh/L" and the agent could not.
     'src/lib/calculators/heatingCostComparison.ts',
     'supabase/functions/_shared/calculators/heatingCostComparison.generated.ts',
+  ],
+  [
+    'src/lib/calculators/interiorDesignCost.ts',
+    'supabase/functions/_shared/calculators/interiorDesignCost.generated.ts',
   ],
   [
     // The IBAN normaliser + mod-97 check. NOT a value-set, and mirrored for the reason the

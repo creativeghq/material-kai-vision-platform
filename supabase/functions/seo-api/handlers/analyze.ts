@@ -27,12 +27,12 @@ import type {
   SerpGuidelines,
   SerpSignalBlob,
 } from '../../_shared/seo-types.ts';
+import { MIN_ARTICLE_SCORE } from '../../_shared/seo/articleQuality.generated.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
 const ANALYSIS_CREDIT_COST = 2;
-const MIN_ACCEPTABLE_SCORE = 70;
 
 /**
  * How many individually-applicable fixes one check may raise.
@@ -194,7 +194,7 @@ export async function handleAnalyze(req: Request, body: any): Promise<Response> 
         content_markdown: content,
         word_count: wordCount,
         analysis,
-        meets_threshold: analysis.overallScore >= MIN_ACCEPTABLE_SCORE,
+        meets_threshold: analysis.overallScore >= MIN_ARTICLE_SCORE,
         credits_used: ANALYSIS_CREDIT_COST,
       },
     };

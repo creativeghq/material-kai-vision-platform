@@ -193,7 +193,7 @@ function ArticleExportPanel({ article }: { article: SEOArticle }) {
             <Download className="w-3 h-3 mr-1" />
             Download .json
           </Button>
-          {article.status === 'completed' && <PublishToWordPressButtons articleId={article.id} disabled={!markdown} />}
+          {article.status === 'completed' && <PublishToWordPressButtons articleId={article.id} disabled={!markdown} score={article.seo_score} live={!!article.published_at} />}
         </div>
       </CardHeader>
       <CardContent>

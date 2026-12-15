@@ -4,17 +4,22 @@ import { Loader2, Upload } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { callSeoPublish } from '@/components/core/Profile/WordPressConnectionCard';
+import { MIN_ARTICLE_SCORE, belowPublishScore } from '@/services/seo/articleQuality';
 
-export const PublishToWordPressButtons: React.FC<{ articleId: string; disabled?: boolean; onPublished?: (url: string | null) => void }> = ({
-  articleId, disabled, onPublished,
+export const PublishToWordPressButtons: React.FC<{
+  articleId: string; disabled?: boolean; score?: number | null; live?: boolean; onPublished?: (url: string | null) => void;
+}> = ({
+  articleId, disabled, score, live, onPublished,
 }) => {
   const { toast } = useToast();
   const [busy, setBusy] = useState<'draft' | 'publish' | null>(null);
 
   const send = async (status: 'draft' | 'publish') => {
+    const low = status === 'publish' && !live && belowPublishScore(score);
+    if (low && !window.confirm(`This article scores ${Math.round(Number(score))}/100 and ${MIN_ARTICLE_SCORE} is the bar for going live. The Optimize tab lists what to fix. Publish it anyway?`)) return;
     setBusy(status);
     try {
-      const r = await callSeoPublish<{ url: string | null; status: string }>({ action: 'publish', article_id: articleId, status }, 'Could not publish');
+      const r = await callSeoPublish<{ url: string | null; status: string }>({ action: 'publish', article_id: articleId, status, ...(low ? { accept_low_score: true } : {}) }, 'Could not publish');
       toast({
         title: status === 'publish' ? 'Published to WordPress' : 'Saved as a WordPress draft',
         description: r.url ?? undefined,

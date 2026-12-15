@@ -3534,6 +3534,12 @@
             "desc": "draft | publish"
           },
           {
+            "name": "accept_low_score",
+            "type": "boolean",
+            "required": false,
+            "desc": "Publish for the first time even though the article scores under 70. Without it the call returns 409 with code low_score."
+          },
+          {
             "name": "user_id",
             "type": "string",
             "required": false,
@@ -7944,6 +7950,31 @@
         "response": "{success: boolean, data: {plan_id, created_at, website_id, brand, keywords: string[], market, platforms: [{platform, status, note, matches, actions: [{text, url?, keyword?}], errors}]}}"
       },
       {
+        "name": "query_intents",
+        "summary": "Sort a website's unsorted Search Console queries into buyer, research or other, judged against what that site sells (prompt row seo_query_intent). Up to 500 queries a run; a verdict is stored once per site and never asked for twice. Requires marketing.seo on the website's workspace and the seo-toolkit module; the ceiling is reserved before the call and settled at the real token cost.",
+        "params": [
+          {
+            "name": "website_id",
+            "type": "string",
+            "required": true,
+            "desc": "Connected website. Must belong to the caller's workspace."
+          },
+          {
+            "name": "days",
+            "type": "integer",
+            "required": false,
+            "desc": "Search Console window to read, 7 to 180. Default 28."
+          },
+          {
+            "name": "estimate",
+            "type": "boolean",
+            "required": false,
+            "desc": "Return how many queries are unsorted and the most a run can cost, without running it."
+          }
+        ],
+        "response": "{success: boolean, data: {sorted, buyers, failed, remaining, credits_used, note} | {unsorted, this_run, max_credits}}"
+      },
+      {
         "name": "page_review",
         "summary": "Review one crawled page of a workspace website (#399): the stored text, its Search Console queries (90 days), its latest on-page audit and its 8 nearest sibling pages go to one Claude turn (prompt row seo_page_reviewer), which proposes a title, meta description, H1, content gaps and internal links. Proposals are saved by save_page_review and closed by the crawler (apply_page_recommendation_outcomes) when the change is seen live. Requires marketing.seo on the website's workspace and the seo-toolkit module; reserves up to 10 credits before the call and settles at the real token cost. A link to a page outside the sibling set is dropped. A page never read returns 409 status not_fetched.",
         "params": [
@@ -8233,6 +8264,7 @@
             "add_faq",
             "score_url",
             "page_review",
+            "query_intents",
             "presence_plan",
             "collector_estimates"
           ],

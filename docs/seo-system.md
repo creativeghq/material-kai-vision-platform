@@ -456,6 +456,14 @@ days). Anything else is listed as *watching* — visible, offered, but not auto-
 hand is making a decision, not spending an allowance. Turning the engine on is a spending decision
 and the switch says so.
 
+**Who is searching** (`seo_query_intents`). `seo-api` `query_intents` sorts unsorted queries into
+`buyer | research | other` for that one site, from the site's own homepage titles (prompt row
+`seo_query_intent`, Haiku 5.5, 500 queries a run, `estimate=true` for the ceiling). A verdict is
+stored once per (website, normalised query). `seo_keyword_candidates` returns it and lists buyers
+first; the nightly engine spends its ceiling on buyers first but never drops a query for its
+verdict. An unsorted query is shown as unsorted, never as "not a buyer". Vocabulary:
+`src/services/seo/queryIntent.ts`, mirrored.
+
 **Watched by `seo.keyword_autotrack_stalled`**, which probes the janitor's *output* — keywords that
 meet the retirement rule and are still billing, a sweep older than three days, or a recorded
 failure — because a sweep that quietly stops leaves a growing pile under a panel that looks normal.
@@ -478,6 +486,11 @@ The five original functions (`seo-research` / `seo-plan` / `seo-write` / `seo-an
 **Inter-link suggestions are inserted into the article.** They used to be produced as a list you copied out and applied by hand, which meant most of them were never applied. The suggester now writes the links into the draft body; `user_website_pages` is the link target corpus.
 
 Every action is surfaced to the `kai` agent as a first-class tool, so the same work can be done from chat or from the dashboard (capability-fabric parity). The DataForSEO gap capabilities were promoted from internal helpers to agent tools in the same pass.
+
+**A low score has to be confirmed.** `seo-publish` refuses an article's FIRST live publish under
+`MIN_ARTICLE_SCORE` (70, `src/services/seo/articleQuality.ts`, mirrored) with code `low_score`, unless
+`accept_low_score` is sent; the article viewer asks first. Drafts, updates to a live article and
+articles with no score pass.
 
 ### 5.1 Helpful-content / E-E-A-T (2026-08-10)
 

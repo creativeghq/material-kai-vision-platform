@@ -25,10 +25,13 @@ import {
 } from '@/components/core/ui/table-column-header';
 import { useToast } from '@/hooks/use-toast';
 import { timeAgo } from '@/utils/datetime';
+import { formatNumber } from '@/utils/decimal';
 import { sourceStatusPresentation, statusPresentation } from '@/components/core/Profile/seo/seoMetrics';
 import {
   userWebsitesService, type KeywordCandidate, type KeywordCandidates, type UserWebsite,
 } from '@/services/userWebsitesService';
+import { QUERY_INTENTS, QUERY_INTENT_EXPLAIN, QUERY_INTENT_LABELS, type QueryIntent } from '@/services/seo/queryIntent';
+import { KeywordActions } from './KeywordActions';
 import { refreshTrackedKeywords } from './useWebsiteKeywords';
 
 /** The verdict, in the reader's words. The engine takes the first three. */
@@ -55,7 +58,11 @@ const WATCHING = {
   explain: 'Visible, but too few impressions or too few separate days to be worth a daily check yet. It is offered here if you want it anyway.',
 };
 
-type SortKey = 'keyword' | 'impressions' | 'clicks' | 'position' | 'days_seen' | 'score' | 'reason';
+const INTENT_TONE: Record<QueryIntent, 'success' | 'info' | 'neutral'> = { buyer: 'success', research: 'info', other: 'neutral' };
+const INTENT_ORDER = [...QUERY_INTENTS, 'unsorted'] as const;
+const intentKey = (c: KeywordCandidate) => c.intent ?? 'unsorted';
+
+type SortKey = 'intent' | 'keyword' | 'impressions' | 'clicks' | 'position' | 'days_seen' | 'score' | 'reason';
 
 /** How far back to judge from. Wider finds more; narrower reacts faster to a new page. */
 const WINDOWS: { value: string; label: string }[] = [
@@ -79,6 +86,8 @@ export const KeywordDiscoveryCard: React.FC<{
   const [busy, setBusy] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [reasons, setReasons] = useState<string[]>([]);
+  const [intents, setIntents] = useState<string[]>([]);
+  const [sortPrice, setSortPrice] = useState<{ this_run: number; max_credits: number } | null>(null);
   const [page, setPage] = useState(1);
   const [showDismissed, setShowDismissed] = useState(false);
   const [limitDraft, setLimitDraft] = useState<string>('');
@@ -92,7 +101,7 @@ export const KeywordDiscoveryCard: React.FC<{
       setLoadError(null);
       setLimitDraft(String(d?.autotrack_limit ?? 40));
       // A list that empties while a filter is set leaves no toolbar to clear it from.
-      if ((d?.candidates.length ?? 0) === 0) { setSearch(''); setReasons([]); }
+      if ((d?.candidates.length ?? 0) === 0) { setSearch(''); setReasons([]); setIntents([]); }
     } catch (e: any) {
       // Swallowing this removed the whole card from the page, so a failing RPC looked
       // exactly like a feature that does not exist here.
@@ -105,9 +114,40 @@ export const KeywordDiscoveryCard: React.FC<{
 
   useEffect(() => { void load(); }, [load]);
 
+  const unsorted = data?.counts.unsorted ?? 0;
+  useEffect(() => {
+    let live = true;
+    setSortPrice(null);
+    if (unsorted > 0) {
+      userWebsitesService.estimateQueryIntents(website.id, days)
+        .then((p) => { if (live) setSortPrice(p); }, () => { if (live) setSortPrice(null); });
+    }
+    return () => { live = false; };
+  }, [website.id, days, unsorted]);
+
   const refresh = async () => {
     await load();
     onTracked?.();
+  };
+
+  const sortByBuyer = async () => {
+    setBusy('intents');
+    try {
+      const r = await userWebsitesService.sortQueryIntents(website.id, days);
+      toast({
+        title: r.sorted > 0 ? `${r.buyers} of ${r.sorted} queries come from buyers` : 'Nothing to sort',
+        description: [
+          r.sorted > 0 ? `${r.credits_used} credits.` : null,
+          r.remaining > 0 ? `${r.remaining} still to sort.` : null,
+          r.note,
+        ].filter(Boolean).join(' ') || undefined,
+      });
+      await load();
+    } catch (e: any) {
+      toast({ title: 'Could not sort them', description: e?.message, variant: 'destructive' });
+    } finally {
+      setBusy(null);
+    }
   };
 
   const track = async (keywords: string[]) => {
@@ -190,10 +230,11 @@ export const KeywordDiscoveryCard: React.FC<{
     const q = search.trim().toLowerCase();
     return rows.filter((c) => {
       if (reasons.length && !reasons.includes(reasonKey(c))) return false;
+      if (intents.length && !intents.includes(intentKey(c))) return false;
       if (!q) return true;
       return c.keyword.includes(q) || c.variants.some((v) => v.includes(q));
     });
-  }, [rows, search, reasons]);
+  }, [rows, search, reasons, intents]);
 
   const sorted = useMemo(() => {
     const dir = sort.dir === 'asc' ? 1 : -1;
@@ -201,6 +242,9 @@ export const KeywordDiscoveryCard: React.FC<{
       if (sort.key === 'keyword') return a.keyword.localeCompare(b.keyword, 'el') * dir;
       if (sort.key === 'reason') {
         return (REASON_ORDER.indexOf(reasonKey(a) as never) - REASON_ORDER.indexOf(reasonKey(b) as never)) * dir;
+      }
+      if (sort.key === 'intent') {
+        return (INTENT_ORDER.indexOf(intentKey(a)) - INTENT_ORDER.indexOf(intentKey(b))) * dir || b.score - a.score;
       }
       if (sort.key === 'position') {
         // A query with no average position has none — sorted as 0 it would rank as the
@@ -344,14 +388,23 @@ export const KeywordDiscoveryCard: React.FC<{
                   search={search}
                   onSearchChange={(v) => { setSearch(v); setPage(1); }}
                   searchPlaceholder="Search these queries…"
-                  actions={
-                    eligibleNow.length > 0 ? (
+                  actions={(
+                    <>
+                    {unsorted > 0 && (
+                      <Button size="sm" variant="outline" onClick={() => void sortByBuyer()} disabled={!!busy} title="Judges who types each query: a buyer, someone researching, or not a customer. Charged at the real cost.">
+                        {busy === 'intents' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1 h-3.5 w-3.5" />}
+                        Find the buyers in {sortPrice?.this_run ?? unsorted}
+                        {sortPrice ? <span className="ml-1 text-[11px] font-normal text-muted-foreground">· up to {formatNumber(sortPrice.max_credits)} cr</span> : null}
+                      </Button>
+                    )}
+                    {eligibleNow.length > 0 && (
                       <Button size="sm" onClick={() => void track(eligibleNow)} disabled={!!busy}>
                         {busy === 'bulk' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Plus className="mr-1 h-3.5 w-3.5" />}
                         Track the {eligibleNow.length} that qualify
                       </Button>
-                    ) : null
-                  }
+                    )}
+                    </>
+                  )}
                 />
                 {/* <Table> carries its own horizontal scroller — a second wrapper here
                     would nest two, and the inner one never gets a scrollbar. */}
@@ -390,7 +443,20 @@ export const KeywordDiscoveryCard: React.FC<{
                         >
                           Why
                         </TableColumnHeader>
-                        <TableColumnHeader align="right" className="w-24">Track</TableColumnHeader>
+                        <TableColumnHeader
+                          sortKey="intent"
+                          sort={sort}
+                          onSort={(k) => setSort((s) => nextSort(s, k, ['keyword', 'intent']))}
+                          segment={{
+                            label: 'Searcher',
+                            options: segmentOptions(rows, intentKey, { ...QUERY_INTENT_LABELS, unsorted: 'Not sorted' }, INTENT_ORDER),
+                            selected: intents,
+                            onChange: (v) => { setIntents(v); setPage(1); },
+                          }}
+                        >
+                          Searcher
+                        </TableColumnHeader>
+                        <TableColumnHeader align="right" className="w-40">Actions</TableColumnHeader>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -419,8 +485,16 @@ export const KeywordDiscoveryCard: React.FC<{
                                 {r ? r.label : WATCHING.label}
                               </Badge>
                             </TableCell>
+                            <TableCell>
+                              {c.intent ? (
+                                <Badge variant={INTENT_TONE[c.intent]} title={`${QUERY_INTENT_EXPLAIN[c.intent]}${c.intent_confidence != null ? ` ${c.intent_confidence}% sure.` : ''}`}>
+                                  {QUERY_INTENT_LABELS[c.intent]}
+                                </Badge>
+                              ) : <span className="text-muted-foreground" title="Not sorted yet">—</span>}
+                            </TableCell>
                             <TableCell className="text-right">
                               <div className="flex items-center justify-end gap-1">
+                                <KeywordActions websiteId={website.id} keyword={c.keyword} track={false} />
                                 <Button
                                   size="icon" variant="ghost" className="h-7 w-7"
                                   disabled={!!busy}
@@ -450,9 +524,9 @@ export const KeywordDiscoveryCard: React.FC<{
                   <HubEmptyState
                     variant="filtered"
                     title="Nothing matches those filters"
-                    description="The queries are still there — the search box or the verdict filter is excluding them."
+                    description="The queries are still there — the search box or a column filter is excluding them."
                     action={
-                      <Button size="sm" variant="outline" onClick={() => { setSearch(''); setReasons([]); }}>
+                      <Button size="sm" variant="outline" onClick={() => { setSearch(''); setReasons([]); setIntents([]); }}>
                         Clear filters
                       </Button>
                     }

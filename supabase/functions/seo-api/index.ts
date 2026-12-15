@@ -17,6 +17,7 @@ import { handleAddFaq } from './handlers/faq.ts';
 import { handlePageIdeas } from './handlers/page-ideas.ts';
 import { handleScoreUrl } from './handlers/score-url.ts';
 import { handlePageReview } from './handlers/page-review.ts';
+import { handleQueryIntents } from './handlers/query-intents.ts';
 import { handlePresencePlan } from './handlers/presence-plan.ts';
 import { handleCollectorEstimates } from './handlers/collector-estimates.ts';
 import { handleCitability } from './handlers/citability.ts';
@@ -45,6 +46,7 @@ const ROUTES: Record<string, (req: Request, body: any) => Promise<Response>> = {
   add_faq: handleAddFaq,
   score_url: handleScoreUrl,
   page_review: handlePageReview,
+  query_intents: handleQueryIntents,
   presence_plan: handlePresencePlan,
   collector_estimates: handleCollectorEstimates,
   citability: handleCitability,

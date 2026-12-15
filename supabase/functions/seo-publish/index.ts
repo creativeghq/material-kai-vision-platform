@@ -11,6 +11,7 @@ import { fetchImageGuarded } from '../_shared/fetch-image.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { markContentOutcome } from '../_shared/content-outputs.ts';
 import { faqPairs, jsonLdScript, markdownToHtml } from '../_shared/seo/markdown-html.ts';
+import { MIN_ARTICLE_SCORE, belowPublishScore } from '../_shared/seo/articleQuality.generated.ts';
 import { submitIndexNow, type IndexNowResult, type IndexNowSite } from '../_shared/seo/indexnow.ts';
 
 const SEO_MODULE = 'seo-toolkit';
@@ -214,7 +215,7 @@ async function handlePublish(req: Request, body: any): Promise<Response> {
   }
 
   const { data: row, error: rowErr } = await supabase.from('seo_articles')
-    .select('title, meta_description, slug, markdown_content, publish_external_id, publish_site_url, publish_started_at, published_url, published_at, target_keyword, publish_media, website_id')
+    .select('title, meta_description, slug, markdown_content, publish_external_id, publish_site_url, publish_started_at, published_url, published_at, target_keyword, publish_media, website_id, seo_score')
     .eq('id', articleId).single();
   if (rowErr || !row) return jsonResponse({ success: false, error: 'Could not read the article.' }, 500);
   let markdown = String(row.markdown_content ?? '');
@@ -224,6 +225,13 @@ async function handlePublish(req: Request, body: any): Promise<Response> {
     return jsonResponse({
       success: false,
       error: `${emptySlots} picture slot${emptySlots === 1 ? ' is' : 's are'} still empty. Generate or remove ${emptySlots === 1 ? 'it' : 'them'} in the article first.`,
+    }, 409);
+  }
+
+  if (status === 'publish' && !row.published_at && belowPublishScore(row.seo_score) && body.accept_low_score !== true) {
+    return jsonResponse({
+      success: false, code: 'low_score',
+      error: `This article scores ${Math.round(Number(row.seo_score))}/100 and ${MIN_ARTICLE_SCORE} is the bar for going live. Fix what the Optimize tab lists, or publish it anyway.`,
     }, 409);
   }
 

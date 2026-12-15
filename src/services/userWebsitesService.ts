@@ -7,6 +7,7 @@
  *  - edge function `crawl-user-website` (manual recrawl)
  */
 
+import type { QueryIntent } from '@/services/seo/queryIntent';
 import { supabase } from '@/integrations/supabase/client';
 import type {
   AiCitationReport, AiKeywordVolumes, AiQuestionsReport, AiReferrals, CitabilityReport, CitedPageComparison, LlmMentionsReport,
@@ -557,6 +558,10 @@ export interface KeywordCandidate {
   score: number;
   reason: CandidateReason | null;
   brand: boolean;
+  /** Who types it, once sorted. Absent or null = not sorted yet. */
+  intent?: QueryIntent | null;
+  /** 0–100, the model's own certainty in `intent`. */
+  intent_confidence?: number | null;
   country_code: string;
   language_code: string;
 }
@@ -584,6 +589,8 @@ export interface KeywordCandidates {
     junk: number;
     eligible: number;
     watching: number;
+    buyers?: number;
+    unsorted?: number;
   };
   candidates: KeywordCandidate[];
   dismissed_list: { keyword: string; norm: string; impressions: number; clicks: number; position: number | null }[];
@@ -1564,6 +1571,26 @@ export const userWebsitesService = {
     );
     if (error) throw error;
     return data as PromoteResult;
+  },
+
+  /** What sorting this window's unsorted queries would cost, without doing it. */
+  async estimateQueryIntents(websiteId: string, days: number): Promise<{ unsorted: number; this_run: number; max_credits: number }> {
+    const { data, error } = await supabase.functions.invoke('seo-api', {
+      body: { action: 'query_intents', website_id: websiteId, days, estimate: true },
+    });
+    if (error) throw new Error(await edgeErrorMessage(error, 'Could not price the sort'));
+    if (data?.success === false) throw new Error(String(data.error ?? 'Could not price the sort'));
+    return data.data;
+  },
+
+  /** Judge who types each unsorted query. Charged at the real cost; a verdict is kept, never asked for twice. */
+  async sortQueryIntents(websiteId: string, days: number): Promise<{ sorted: number; buyers: number; failed: number; remaining: number; credits_used: number; note: string | null }> {
+    const { data, error } = await supabase.functions.invoke('seo-api', {
+      body: { action: 'query_intents', website_id: websiteId, days },
+    });
+    if (error) throw new Error(await edgeErrorMessage(error, 'Could not sort the queries'));
+    if (data?.success === false) throw new Error(String(data.error ?? 'Could not sort the queries'));
+    return data.data;
   },
 
   /** Stop offering a query. `undo` puts it back in the running. */

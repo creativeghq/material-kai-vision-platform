@@ -31,9 +31,11 @@ const IconButton: React.FC<{ label: string; onClick: () => void; disabled?: bool
  */
 export const KeywordActions: React.FC<{
   websiteId: string; keyword: string; className?: string;
+  /** False where the row has its own tracking button. */
+  track?: boolean;
   /** Called after a research or article run starts or finishes, so the list showing it can reload. */
   onDone?: (kind: 'track' | 'research' | 'article') => void;
-}> = ({ websiteId, keyword, className, onDone }) => {
+}> = ({ websiteId, keyword, className, track: showTrack = true, onDone }) => {
   const { toast } = useToast();
   const { tracked } = useTrackedKeywords(websiteId);
   const [busy, setBusy] = useState<Busy>(null);
@@ -67,7 +69,7 @@ export const KeywordActions: React.FC<{
 
   return (
     <div className={cn('flex shrink-0 items-center gap-0.5', className)}>
-      {isTracked ? (
+      {!showTrack ? null : isTracked ? (
         <IconButton label="Tracked in the Rank Tracker" onClick={() => undefined} disabled>
           <Check className="h-3.5 w-3.5 text-[hsl(var(--success))]" />
         </IconButton>

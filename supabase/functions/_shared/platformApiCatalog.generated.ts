@@ -4537,6 +4537,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
           "add_faq",
           "score_url",
           "page_review",
+          "query_intents",
           "presence_plan",
           "collector_estimates"
         ],
@@ -4633,6 +4634,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "status": {
         "type": "string",
         "description": "draft | publish"
+      },
+      "accept_low_score": {
+        "type": "boolean",
+        "description": "Publish for the first time even though the article scores under 70. Without it the call returns 409 with code low_score."
       },
       "user_id": {
         "type": "string",
