@@ -858,3 +858,5 @@ For questions or issues:
 - 📊 Monitoring & Analytics: 3 guides
 - 💼 Business Features: 10 guides
 
+
+**[showroom-scenes.md](showroom-scenes.md)** — Showroom Scenes: pre-rendered product variants of one scene, operator builder, public viewer (2026-12, #662)
