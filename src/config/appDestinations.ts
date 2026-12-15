@@ -121,6 +121,7 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
   { id: 'creative-studio-plans', breadcrumb: 'Creative Studio → Plans', route: '/creative-studio?tab=plans' },
   { id: 'creative-studio-library', breadcrumb: 'Creative Studio → Library', route: '/creative-studio?tab=library' },
   { id: 'creative-studio-brand-kit', breadcrumb: 'Creative Studio → Brand Kit', route: '/creative-studio?tab=brand-kit' },
+  { id: 'showroom-scenes', breadcrumb: 'Showroom Scenes', route: '/showroom-scenes' },
 
   // ── Operator surfaces (admin-only pages; the link still resolves, the page guards itself) ──
   {

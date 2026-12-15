@@ -1,0 +1,9 @@
+{
+  "slug": "showroom-scenes",
+  "name": "Showroom Scenes",
+  "description": "Render one photographed scene once per product. Visitors swap finishes instantly on a public page.",
+  "category": "sales",
+  "priceTier": "pro",
+  "icon": "Images",
+  "version": "0.1.0"
+}

@@ -30,6 +30,8 @@ interface RegionEditCanvasProps {
   onApply: (result: RegionEditResult) => Promise<void>;
   onClose: () => void;
   colours?: string[];
+  /** Marks an area instead of editing it: the text is returned as typed, with the keep-everything-else suffix left off. */
+  markOnly?: { placeholder: string; applyLabel: string };
 }
 
 const BRUSH_SIZES = [12, 24, 40, 64] as const;
@@ -41,6 +43,7 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
   onApply,
   onClose,
   colours,
+  markOnly,
 }) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -193,7 +196,7 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
 
     try {
       const maskDataUrl = exportMaskDataUrl();
-      const finalPrompt = `${prompt.trim()}\n\nEverything OUTSIDE the marked area must remain completely unchanged: same colors, materials, lighting, furniture, camera angle, and architecture. Zero changes outside the mask.`;
+      const finalPrompt = markOnly ? prompt.trim() : `${prompt.trim()}\n\nEverything OUTSIDE the marked area must remain completely unchanged: same colors, materials, lighting, furniture, camera angle, and architecture. Zero changes outside the mask.`;
 
       await onApply({ imageUrl, maskDataUrl, prompt: finalPrompt });
     } finally {
@@ -342,7 +345,7 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
             type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="What should change in the painted area? e.g. Replace with marble tile herringbone"
+            placeholder={markOnly?.placeholder ?? 'What should change in the painted area? e.g. Replace with marble tile herringbone'}
             className="flex-1 text-sm rounded-full border border-border bg-muted/30 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             onKeyDown={(e) => { if (e.key === 'Enter' && canApply) handleApply(); }}
           />
@@ -352,7 +355,7 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
             className="gap-1.5 shrink-0"
           >
             <Sparkles className="w-4 h-4" />
-            {applying ? 'Applying…' : 'Apply'}
+            {applying ? (markOnly ? 'Saving…' : 'Applying…') : (markOnly?.applyLabel ?? 'Apply')}
           </Button>
         </div>
 

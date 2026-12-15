@@ -56,7 +56,7 @@ export default function PublicShowroomScenePage() {
   }
 
   return (
-    <div className="mx-auto grid min-h-screen max-w-6xl gap-6 p-4 lg:grid-cols-[1fr_320px] lg:p-8">
+    <div className="mx-auto grid min-h-screen max-w-6xl content-start items-start gap-6 p-4 lg:grid-cols-[1fr_320px] lg:p-8">
       <div className="relative overflow-hidden rounded-sm border border-hairline bg-card">
         <img src={front.a} alt={scene.name} className={cn('block w-full transition-opacity duration-500', front.showA ? 'opacity-100' : 'opacity-0')} />
         <img src={front.b} alt="" aria-hidden className={cn('absolute inset-0 w-full transition-opacity duration-500', front.showA ? 'opacity-0' : 'opacity-100')} />

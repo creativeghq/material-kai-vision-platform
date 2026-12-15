@@ -61,7 +61,8 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
   let body: {
     image_url: string;
     mask_data_url: string;
-    prompt: string;
+    prompt?: string;
+    scene_variant?: { zone_label: string; product_name: string };
     reference_image_url?: string;
     user_id?: string;
     workspace_id?: string;
@@ -102,11 +103,18 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
   // Validate inputs
   if (!body.image_url) return jsonResponse({ success: false, error: 'image_url is required' }, 400);
   if (!body.mask_data_url) return jsonResponse({ success: false, error: 'mask_data_url is required' }, 400);
-  if (!body.prompt?.trim()) return jsonResponse({ success: false, error: 'prompt is required' }, 400);
+  let instruction = body.prompt?.trim() ?? '';
+  if (body.scene_variant) {
+    const zone = String(body.scene_variant.zone_label ?? '').trim().slice(0, 80);
+    const product = String(body.scene_variant.product_name ?? '').trim().slice(0, 120);
+    if (!zone || !product) return jsonResponse({ success: false, error: 'scene_variant needs zone_label and product_name' }, 400);
+    instruction = renderPromptTemplate(await getGenerationPrompt(supabase, 'showroom_scene_variant'), { zone, product });
+  }
+  if (!instruction) return jsonResponse({ success: false, error: 'prompt is required' }, 400);
 
   // Invariant 9b: the source artefact is gated before any debit, exactly as the gemini edit modes are.
   const gate = await assertEditableSource(
-    supabase, body.image_url, body.prompt, isPlatformGeneratedImage(body.image_url), userId, body.workspace_id ?? null,
+    supabase, body.image_url, instruction, isPlatformGeneratedImage(body.image_url), userId, body.workspace_id ?? null,
   );
   if (!gate.allowed) {
     console.warn(`[generate-region-edit] edit refused (${gate.documentKind ?? 'unknown'}) user=${userId}`);
@@ -135,7 +143,7 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
   }
 
   try {
-    const prompt = renderPromptTemplate(await getGenerationPrompt(supabase, 'interior_region_edit'), { instruction: body.prompt.trim() });
+    const prompt = renderPromptTemplate(await getGenerationPrompt(supabase, 'interior_region_edit'), { instruction });
     const { bytes: imageBytes } = await fetchImageGuarded(body.image_url);
 
     const reference = body.reference_image_url ? (await fetchImageGuarded(body.reference_image_url)).bytes : null;

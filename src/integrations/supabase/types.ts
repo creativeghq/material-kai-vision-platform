@@ -14,6 +14,132 @@ export type Database = {
   }
   public: {
     Tables: {
+      showroom_scenes: {
+        Row: {
+          category: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          status: string
+          storage_bucket: string
+          storage_object_path: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          status?: string
+          storage_bucket?: string
+          storage_object_path: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          status?: string
+          storage_bucket?: string
+          storage_object_path?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      showroom_scene_zones: {
+        Row: {
+          created_at: string
+          hotspot_x: number
+          hotspot_y: number
+          id: string
+          label: string
+          mask_bucket: string
+          mask_object_path: string
+          scene_id: string
+          sort_order: number
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          hotspot_x: number
+          hotspot_y: number
+          id?: string
+          label: string
+          mask_bucket?: string
+          mask_object_path: string
+          scene_id: string
+          sort_order?: number
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          hotspot_x?: number
+          hotspot_y?: number
+          id?: string
+          label?: string
+          mask_bucket?: string
+          mask_object_path?: string
+          scene_id?: string
+          sort_order?: number
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      showroom_scene_variants: {
+        Row: {
+          cache_status: string
+          claimed_at: string | null
+          created_at: string
+          credits_debited: number | null
+          error: string | null
+          id: string
+          product_id: string
+          render_bucket: string | null
+          render_object_path: string | null
+          rendered_at: string | null
+          scene_id: string
+          workspace_id: string
+          zone_id: string
+        }
+        Insert: {
+          cache_status?: string
+          claimed_at?: string | null
+          created_at?: string
+          credits_debited?: number | null
+          error?: string | null
+          id?: string
+          product_id: string
+          render_bucket?: string | null
+          render_object_path?: string | null
+          rendered_at?: string | null
+          scene_id: string
+          workspace_id: string
+          zone_id: string
+        }
+        Update: {
+          cache_status?: string
+          claimed_at?: string | null
+          created_at?: string
+          credits_debited?: number | null
+          error?: string | null
+          id?: string
+          product_id?: string
+          render_bucket?: string | null
+          render_object_path?: string | null
+          rendered_at?: string | null
+          scene_id?: string
+          workspace_id?: string
+          zone_id?: string
+        }
+        Relationships: []
+      }
       aade_lookup_log: {
         Row: {
           company_id: string | null
@@ -36606,6 +36732,16 @@ export type Database = {
       }
     }
     Functions: {
+      claim_showroom_variant: { Args: { p_variant_id: string }; Returns: boolean }
+      fail_showroom_variant: {
+        Args: { p_error: string; p_variant_id: string }
+        Returns: undefined
+      }
+      finish_showroom_variant: {
+        Args: { p_bucket: string; p_credits: number; p_path: string; p_variant_id: string }
+        Returns: undefined
+      }
+      get_public_showroom_scene: { Args: { p_scene_id: string }; Returns: Json }
       delivery_note_lifecycle: { Args: { p_note: string }; Returns: Json }
       delivery_note_returnable: { Args: { p_note: string }; Returns: Json }
       discard_unfiled_delivery_event: {
