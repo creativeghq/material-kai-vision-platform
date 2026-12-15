@@ -6,11 +6,11 @@ AI-powered room staging that transforms empty room photos into fully furnished i
 
 ## Overview
 
-Virtual staging uses Gemini 3 Pro Image to place realistic furniture and décor into empty room photos. Users provide a room image, select a room type and furniture style, and receive a furnished render in about 30 seconds.
+Virtual staging uses Gemini Nano Banana 3 to place realistic furniture and décor into empty room photos. Users provide a room image, select a room type and furniture style, and receive a furnished render in about 30 seconds.
 
 **Edge Function:** `generate-virtual-staging`
-**Credit Cost:** 15 credits per generation
-**Model:** `gemini-3-pro-image` (prompt: `interior_virtual_staging`)
+**Credit Cost:** 6 credits per generation
+**Model:** `gemini-nano-banana-3` (prompt: `interior_virtual_staging`)
 
 ---
 
@@ -58,7 +58,7 @@ Content-Type: application/json
 {
   "success": true,
   "image_url": "https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/generation-images/virtual-staging/job-uuid.jpg",
-  "credits_used": 15
+  "credits_used": 6
 }
 ```
 
@@ -68,7 +68,7 @@ Content-Type: application/json
 {
   "success": false,
   "error": "Insufficient credits",
-  "credits_required": 15,
+  "credits_required": 6,
   "credits_available": 5
 }
 ```
@@ -79,7 +79,7 @@ Content-Type: application/json
 
 - Credits are checked **before** the Gemini call
 - Credits are debited on **success only** — failed generations are not charged
-- Minimum 15 credits required in workspace balance
+- Minimum 6 credits required in workspace balance
 
 ---
 

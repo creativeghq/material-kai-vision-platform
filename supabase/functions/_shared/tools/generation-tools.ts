@@ -298,13 +298,14 @@ export const createGeminiGenerationTool = (
   return tool(
     async ({ prompt: rawPrompt, roomType, style, mode, referenceImageUrl, baseImageIndex, referenceImageIndex, modelTier: agentModelTier, materialImages, sqm, boardMode, productName }) => {
       try {
-        // Strip [model:grok] or [model:pro] prefix injected by the edit modal for auto-submit
+        // Strip the [model:grok] prefix injected by the edit modal for auto-submit
         // The prefix encodes the model tier chosen by the user without going through the agent.
         let prompt = rawPrompt;
         let modelTier = agentModelTier;
         const modelPrefixMatch = rawPrompt?.match(/^\[model:(fast|pro|grok|chatgpt)\]\s*/);
         if (modelPrefixMatch) {
-          modelTier = modelPrefixMatch[1] as 'fast' | 'pro' | 'grok' | 'chatgpt';
+          // 'pro' is retired; a tab opened before that still sends it.
+          modelTier = modelPrefixMatch[1] === 'pro' ? 'fast' : modelPrefixMatch[1] as 'fast' | 'grok' | 'chatgpt';
           prompt = rawPrompt.slice(modelPrefixMatch[0].length);
         }
 
@@ -496,14 +497,7 @@ export const createGeminiGenerationTool = (
           room_type: roomType,
           style,
           sqm,
-          // `unstage` joins materials-board on the forced-pro rail. Deleting an object is the
-          // easy half; what the model then has to invent is the floor and skirting that were
-          // behind it, continuing a tile course or a board direction across the gap. Flash
-          // smears that, and a smeared floor is the one artefact that makes a listing photo
-          // unusable — so the mode is not offered at a tier that cannot do it.
-          model_tier: (resolvedMode === 'materials-selection-board' || resolvedMode === 'unstage')
-            ? 'pro'
-            : (modelTier ?? 'fast') as 'fast' | 'pro' | 'grok' | 'chatgpt',
+          model_tier: modelTier ?? 'fast',
           user_id: userId,
           workspace_id: workspaceId,
           conversation_id: conversationId,
@@ -647,7 +641,7 @@ export const createGeminiGenerationTool = (
           ...(KITCHEN_DESIGN_MODES.has(resolvedMode) ? kitchenServicesStep(roomType, prompt) : {}),
           message: edited
             ? `Edit run on ${edited.base_image_origin}.`
-            : `I've ${modeLabels[resolvedMode] || 'generated the image'}! ${modelTier === 'pro' ? 'Using Gemini Pro for maximum quality.' : 'You can ask me to refine it — e.g., "change the floor to marble" or "make it warmer".'}`,
+            : `I've ${modeLabels[resolvedMode] || 'generated the image'}! You can ask me to refine it — e.g., "change the floor to marble" or "make it warmer".`,
         });
       } catch (error) {
         console.error('Gemini generation error:', error);
@@ -727,7 +721,7 @@ a call that will be refused.`,
         baseImageIndex: z.number().int().optional().describe('1-based index of the attached image that is the PHOTO TO EDIT — the room whose pixels must survive. Default with two attachments is image 2 ("Your Room" in the composer). Pass it when the user attached them the other way round, e.g. "here is a tile, put it in this room" with the tile first: baseImageIndex=2.'),
         referenceImageIndex: z.number().int().optional().describe('1-based index of the attached image that is the MATERIAL or STYLE reference — a tile, a swatch, an inspiration photo. Default with two attachments is image 1. Its pixels are sent to the model alongside the room, so a specific tile is applied as that tile, not as a description of one.'),
         productName: z.string().optional().describe('Name of the single item being rendered, for product-shot / product-lifestyle / material-texture (e.g. "Fenwick lounge chair", "olive green boucle").'),
-        modelTier: z.enum(['fast', 'pro', 'grok', 'chatgpt']).optional().describe('fast=Gemini Flash (6 credits), pro=Gemini Pro (15 credits), grok=Aurora best spatial accuracy (15 credits), chatgpt=OpenAI GPT Image 2.6 strong prompt adherence (10 credits). Use pro or grok when user requests maximum quality. materials-selection-board always uses pro. If the user names a model ("use Grok", "try Gemini Pro", "use ChatGPT"), honour it; if they ask to compare, call once per tier so they can pick.'),
+        modelTier: z.enum(['fast', 'grok', 'chatgpt']).optional().describe('fast=Nano Banana 3 (6 credits, the default and best at keeping a real room intact), grok=Aurora best spatial accuracy (15 credits), chatgpt=OpenAI GPT Image 2.6 strong prompt adherence (10 credits). Unstage, floor plans and materials boards always run on Nano Banana 3. If the user names a model ("use Grok", "use Nano Banana", "use ChatGPT"), honour it; if they ask to compare, call once per tier so they can pick.'),
         materialImages: z.array(z.string()).optional().describe('URLs of catalog material images to incorporate into the design (up to 14)'),
         sqm: z.number().optional().describe('Floor area in sqm for floor-plan-text generation'),
         boardMode: z.enum(['presentation-board', 'selection-board', 'photorealistic-render']).optional().describe('Board layout when mode=materials-selection-board. presentation-board=fitment + isometric + material column; selection-board=cutaway view with swatches; photorealistic-render=magazine-quality 16:9 render. Defaults to selection-board.'),

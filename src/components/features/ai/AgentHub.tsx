@@ -2567,7 +2567,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
           mode: 'materials-selection-board',
           board_mode: boardMode,
           reference_image_url: imageUrl,
-          model_tier: 'pro',
+          model_tier: 'fast',
           aspect_ratio: boardMode === 'photorealistic-render' ? '16:9' : '1:1',
           workspace_id: workspaceId,
           conversation_id: conversationIdRef.current ?? undefined,

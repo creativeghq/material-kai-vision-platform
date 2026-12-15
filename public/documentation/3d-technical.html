@@ -31,7 +31,7 @@
     <tbody>
       <tr><td>Read a plan / photo / render / drawing into a 3D room</td><td>Claude <code>claude-fable-5-2</code>, strict JSON schema output</td><td>Anthropic API, from the <code>scene-studio-read</code> edge function</td><td>Per image read</td></tr>
       <tr><td>Photoreal render of a view; object and area edits</td><td>Gemini <strong>Nano Banana 3</strong> (fast tier)</td><td>Google AI, from <code>generate-interior-gemini</code></td><td>6 credits</td></tr>
-      <tr><td>Virtual staging (furnish an empty photo) and unstaging (empty a room)</td><td>Gemini <strong>3 Pro Image</strong> (Nano Banana Pro)</td><td>Google AI, from <code>generate-virtual-staging</code> / <code>generate_gemini</code></td><td>Pro-tier credits</td></tr>
+      <tr><td>Virtual staging (furnish an empty photo) and unstaging (empty a room)</td><td>Gemini <strong>Nano Banana 3</strong></td><td>Google AI, from <code>generate-virtual-staging</code> / <code>generate_gemini</code></td><td>Pro-tier credits</td></tr>
       <tr><td>Make 3D: any product photo or piece of a 3D room → 3D mesh</td><td><strong>SAM 3D Objects</strong> (Meta) — <a href="https://github.com/facebookresearch/sam-3d-objects">repo</a>, hosted on <a href="https://fal.ai/models/fal-ai/sam-3/3d-objects">fal</a>. The only one that can be told which object to build (exact mask from the ID pass, or a noun)</td><td>fal queue, called by our backend (MIVAA)</td><td>10 credits per new model, refunded on failure; an existing model is placed free</td></tr>
       <tr><td>Premium Generation: a product photo on a white background → sharper 3D mesh</td><td><strong>Hunyuan 3D 3.1 Pro</strong> (Tencent) at 50,000 faces — <a href="https://github.com/Tencent-Hunyuan">repo</a>, hosted on <a href="https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/pro/image-to-3d">fal</a>. Only when you choose it</td><td>fal queue, called by our backend (MIVAA)</td><td>15 credits per model. A photo that is not on white is refunded and the standard model is kept</td></tr>
       <tr><td>"In these materials" variant of a 3D model</td><td>Gemini repaints the source photo on white first, then SAM 3D, or Hunyuan 3D with Premium Generation</td><td>Google AI + fal</td><td>Charged separately</td></tr>
@@ -82,12 +82,12 @@
   <h3>Removing one object, emptying and furnishing a room</h3>
   <ul>
     <li><strong>Remove one object (masked):</strong> Finegrain Eraser was cleanest; Bria and FLUX Erase were clean but removed or invented something nearby; fal Object Removal failed. Our object edit keeps every pixel outside the mask exact, which none of the prompt-only models do.</li>
-    <li><strong>Empty a room:</strong> Nano Banana Pro followed the removal list; Nano Banana 2 left lamps behind.</li>
-    <li><strong>Furnish an empty room:</strong> Nano Banana Pro kept the architecture; Nano Banana 2 deleted a wall and a FLUX staging LoRA furnished the next room as well.</li>
+    <li><strong>Empty a room:</strong> Nano Banana 3 emptied all six test rooms; Nano Banana Pro made serious errors in three (a sofa left in, a recoloured fridge, an invented fireplace). The older Nano Banana 2 left lamps behind.</li>
+    <li><strong>Furnish an empty room:</strong> Nano Banana 3 kept the room and camera in all six tests; Nano Banana Pro changed them in two. Earlier, Nano Banana 2 deleted a wall and a FLUX staging LoRA furnished the next room as well.</li>
   </ul>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/3d/virtual-staging-benchmark.png" alt="Virtual staging compared across three models">
-    <figcaption>Furnishing the same emptied living room: Nano Banana Pro (ours), Nano Banana 2, FLUX 2 staging LoRA.</figcaption>
+    <figcaption>Furnishing the same emptied living room: Nano Banana Pro (used until December 2026), Nano Banana 2, FLUX 2 staging LoRA.</figcaption>
   </figure>
 
   <h2 id="retired">What we tried and retired</h2>

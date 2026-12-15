@@ -23,8 +23,8 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Bill of materials and Add to quote | `SceneQuote` (editor), `manage_scenes` `materials` / `add_to_quote` | `scene_material_quantities` + `add_scene_to_quote` (SQL) | free |
 | Place a catalogue product at real size | editor "Product", `manage_scenes` `place_product` | `product_scene_fit` (SQL): measured model size, else stated size; draws the product's own GLB | free |
 | Public "Plan your room" | `/embed/planner?key=&product=` (product widget) | `SceneCanvas` on an in-memory box room; `products-3d-api` `list` gives `model_url` and size | free, nothing saved |
-| Virtual staging (furnish an empty photo) | `generate-virtual-staging` | Gemini 3 Pro Image (Nano Banana Pro) | `GENERATION_CREDIT_COSTS['gemini-3-pro-image']` |
-| Unstage (empty a photo) | `generate_gemini` mode `unstage` | Gemini 3 Pro Image | same |
+| Virtual staging (furnish an empty photo) | `generate-virtual-staging` | Gemini Nano Banana 3 | `GENERATION_CREDIT_COSTS['gemini-nano-banana-3']` |
+| Unstage (empty a photo) | `generate_gemini` mode `unstage` | Gemini Nano Banana 3 | same |
 
 There is no standalone Scene Studio page. A 3D room opens on the agent canvas (`AgentHub` → lazy `SceneEditor`),
 from the Vision / JARVIS `manage_scenes` tool, the Interior Design toolkit ("My 3D Rooms", "Editable 3D From a
@@ -186,10 +186,16 @@ dedicated eraser is added, Finegrain is the one to wire.
 
 ### Empty a room (unstage) and furnish it (virtual staging)
 
-- **Unstage: Nano Banana Pro (current) follows the removal list; Nano Banana 2 left a floor lamp and a pendant.**
-- **Staging: Nano Banana Pro (current) keeps the architecture.** Nano Banana 2 deleted the partition wall between two
-  rooms; the FLUX 2 apartment-staging LoRA furnished the next room too.
-- **Proplabs is not used.** `generate-virtual-staging` calls Gemini 3 Pro Image directly; `PROPLABS_API_KEY` survives
+- **Both run on Nano Banana 3 (current), which replaced Nano Banana Pro on 2026-12-15.** Same prompts, six real room
+  photos per job, one run each, judged by eye (`generation-images/bench/r2`):
+  - **Unstage:** Nano Banana 3 emptied all six. Pro left a sofa and recoloured the walls in one, turned a black fridge
+    white in another and invented a fireplace and ceiling fan in a third.
+  - **Staging:** Nano Banana 3 kept room and camera in all six. Pro changed the camera and room shape in two.
+  - **Known slips of Nano Banana 3:** invented wall sockets, furniture or curtains in front of a radiator, and on a 3D
+    floor plan it drops the plan's labels and dimensions, which Pro kept.
+- Earlier run: Nano Banana 2 left a floor lamp and a pendant when emptying and deleted a partition wall when staging;
+  the FLUX 2 apartment-staging LoRA furnished the next room too.
+- **Proplabs is not used.** `generate-virtual-staging` calls Gemini Nano Banana 3 directly; `PROPLABS_API_KEY` survives
   only in the model health-check key list.
 - The old Replicate inpaint paths (`stable-diffusion-inpainting`, AnyDoor) are object INSERTION/fill helpers, verified
   working 2026-09-13; they are not a removal or staging path.

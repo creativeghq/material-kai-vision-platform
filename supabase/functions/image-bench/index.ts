@@ -13,7 +13,7 @@ import { readImageSize } from '../_shared/image-dimensions.ts';
 import { getGenerationPrompt, renderPromptTemplate } from '../_shared/prompt-utils.ts';
 import { resolveReplicateToken, REPLICATE_NOT_CONFIGURED } from '../_shared/replicate-token.ts';
 
-const GEMINI_MODELS = new Set<string>(['gemini-nano-banana-3', 'gemini-3-pro-image']);
+const GEMINI_MODELS = new Set<string>(['gemini-nano-banana-3']);
 const SAFE = /^[a-z0-9._-]{1,80}$/i;
 
 interface BenchBody { run: string; name: string; model: string; prompt: string; source_url?: string; style_url?: string;

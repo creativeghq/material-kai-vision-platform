@@ -87,30 +87,6 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
     "sort_order": 15
   },
   {
-    "id": "gemini-3-pro-image",
-    "display_name": "Gemini 3 Pro Image (Nano Banana Pro)",
-    "capability": "image",
-    "sub_capability": "text-or-image-to-image",
-    "provider": "google",
-    "slug": "gemini-3-pro-image",
-    "version": null,
-    "adapter": "gemini",
-    "input_requirements": {
-      "max_images": 2,
-      "min_images": 0,
-      "image_roles": [
-        "source",
-        "style_reference"
-      ],
-      "needs_prompt": true
-    },
-    "pricing_key": "gemini-3-pro-image",
-    "tier": "premium",
-    "status": "active",
-    "enabled": true,
-    "sort_order": 20
-  },
-  {
     "id": "seedream-5-pro",
     "display_name": "Seedream 5 Pro",
     "capability": "image",
@@ -511,7 +487,7 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
  * from the array above; a hand-edit changes the rows and not this constant, and the build fails.
  * Between the two, both directions of drift are covered without a secret in CI.
  */
-export const PROJECTION_FINGERPRINT = '2073a757ac778d050305b05ae4a8b34d';
+export const PROJECTION_FINGERPRINT = '03993c7f1f11db5bcfc85da3f729ab1b';
 
 /** Model ids the registry knows about, for O(1) membership checks. */
 export const GENERATION_MODEL_IDS: ReadonlySet<string> = new Set(

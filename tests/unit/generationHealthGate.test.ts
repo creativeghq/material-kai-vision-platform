@@ -24,8 +24,8 @@ function fakeDb(row: unknown, error: unknown = null) {
 describe('generation health gate', () => {
   it('lets an active + enabled model through', async () => {
     const h = await checkGenerationModelHealth(
-      fakeDb({ id: 'gemini-3-pro-image', enabled: true, status: 'active' }),
-      'gemini-3-pro-image',
+      fakeDb({ id: 'gemini-nano-banana-3', enabled: true, status: 'active' }),
+      'gemini-nano-banana-3',
     );
     expect(h.runnable).toBe(true);
   });

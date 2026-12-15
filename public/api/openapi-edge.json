@@ -6386,7 +6386,7 @@
         ],
         "summary": "Multi-mode interior design image generation (Gemini, FLUX, Grok)",
         "operationId": "post_generate_interior_gemini",
-        "description": "Generates interior design images across seven modes: text-to-image, image-edit, redesign, copy-style, floor-plan-render, floor-plan-text, and materials-selection-board. Routes to Gemini (flash 6cr / pro 15cr), FLUX Depth Pro (redesign/copy-style 20cr), or Grok Aurora (15cr) based on mode and model_tier. Accepts service-role key for server-to-server calls from agent-chat; otherwise requires user JWT.\n\n**Response:** (`application/json`)\n\n📖 [docs/interior-design-models.md](https://github.com/creativeghq/material-kai-vision-platform/blob/main/docs/interior-design-models.md)",
+        "description": "Generates interior design images across seven modes: text-to-image, image-edit, redesign, copy-style, floor-plan-render, floor-plan-text, and materials-selection-board. Routes to Gemini Nano Banana 3 (6cr), FLUX Depth Pro (redesign/copy-style 20cr), or Grok Aurora (15cr) based on mode and model_tier. Accepts service-role key for server-to-server calls from agent-chat; otherwise requires user JWT.\n\n**Response:** (`application/json`)\n\n📖 [docs/interior-design-models.md](https://github.com/creativeghq/material-kai-vision-platform/blob/main/docs/interior-design-models.md)",
         "security": [
           {
             "supabaseJwt": []
@@ -6491,10 +6491,10 @@
                     "type": "string",
                     "enum": [
                       "fast",
-                      "pro",
-                      "grok"
+                      "grok",
+                      "chatgpt"
                     ],
-                    "description": "Model quality tier: fast=Gemini flash (6cr), pro=Gemini pro (15cr), grok=Grok Aurora (15cr)"
+                    "description": "Which model runs: fast=Gemini Nano Banana 3 (6cr, the default), grok=Grok Aurora (15cr), chatgpt=GPT Image (10cr). The retired value pro is still accepted and runs fast."
                   },
                   "material_images": {
                     "type": "array",
@@ -9558,7 +9558,7 @@
         ],
         "summary": "AI virtual staging of an empty room with Gemini",
         "operationId": "post_generate_virtual_staging",
-        "description": "Takes an empty room image, room type, and optional furniture style/items. Gemini 3 Pro Image adds the furniture and keeps the room itself (15 credits). Emits virtual_staging_completed flow event on success. Accepts service-role key for agent-chat internal calls.\n\n**Response:** (`application/json`)\n\n📖 [docs/virtual-staging.md](https://github.com/creativeghq/material-kai-vision-platform/blob/main/docs/virtual-staging.md)",
+        "description": "Takes an empty room image, room type, and optional furniture style/items. Gemini Nano Banana 3 adds the furniture and keeps the room itself (6 credits). Emits virtual_staging_completed flow event on success. Accepts service-role key for agent-chat internal calls.\n\n**Response:** (`application/json`)\n\n📖 [docs/virtual-staging.md](https://github.com/creativeghq/material-kai-vision-platform/blob/main/docs/virtual-staging.md)",
         "security": [
           {
             "supabaseJwt": []
@@ -16445,7 +16445,7 @@
                   },
                   "model": {
                     "type": "string",
-                    "description": "gemini-nano-banana-3, gemini-3-pro-image, flux-depth-pro, grok-aurora, gpt-image-1, r-<replicate roster id>, flux-fill-pro, flux-fill-dev or region-gemini"
+                    "description": "gemini-nano-banana-3, flux-depth-pro, grok-aurora, gpt-image-1, r-<replicate roster id>, flux-fill-pro, flux-fill-dev or region-gemini"
                   },
                   "prompt": {
                     "type": "string",

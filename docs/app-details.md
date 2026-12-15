@@ -101,10 +101,10 @@ The platform's core differentiator is not a single AI model — it is the orches
 | Modal | SLIG SigLIP2 (768D × 5 types) | Visual / color / texture / style / material embeddings | Modal endpoint (scale-to-zero; moved off HuggingFace 2026-06-14) |
 | Replicate | FLUX.1-dev, FLUX.1-schnell, SDXL, SD3, Playground v2.5, Kandinsky 2.2, Proteus v0.2 | Text-to-image interior design generation | Per image |
 | Replicate | ComfyUI Interior Remodel, Interiorly Gen1 Dev, Designer Architecture + 4 others | Image-to-image interior transformation | Per image |
-| Google Gemini | gemini-3-pro-image | AI room staging from empty photos | 15 credits/run |
+| Google Gemini | gemini-nano-banana-3 | AI room staging from empty photos | 6 credits/run |
 | fal / Replicate / Alibaba / ByteDance / Luma / Google | H3 Max, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2, Gemini Omni | Interior video generation | 15–125 credits |
 | Replicate | meta/sam-2, ali-vilab/anydoor | Pixel-precise mask generation, product placement | Per use |
-| Google Gemini | gemini-nano-banana-3, gemini-3-pro-image | Interior image generation (4 modes) | 6/15 credits |
+| Google Gemini | gemini-nano-banana-3 | Interior image generation (4 modes) | 6 credits |
 | Google Gemini | gemini-nano-banana-3 | Social images | 6 credits |
 
 ### 7-Vector Embedding Fusion — The Search Backbone
@@ -243,7 +243,7 @@ The Gemini system uses a two-step style-transfer pipeline — an inspiration ima
 
 **C. Virtual Staging (with Before/After QA)**
 
-Empty room photos → furnished renders via Gemini 3 Pro Image. 8 room types, 8 furniture styles. 20 credits per run. Accessible as both a standalone tool and a JARVIS agent tool.
+Empty room photos → furnished renders via Gemini Nano Banana 3. 8 room types, 8 furniture styles. 6 credits per run. Accessible as both a standalone tool and a JARVIS agent tool.
 
 Virtual staging results now include a **before/after comparison viewer** (`VirtualStagingViewer` component) with an interactive slider that lets users drag between the original empty room and the staged result. An "Analyze Quality" button triggers a Claude Vision assessment of the staging quality — evaluating lighting consistency, perspective accuracy, furniture scale, material realism, and edge blending — each scored 1–10.
 
@@ -588,9 +588,8 @@ All AI costs tracked in real-time via `ai_usage_logs`. The platform charges cred
 | GPT-4o-mini (query parsing) | ~$0.0002 | 1 credit | 50x+ |
 | Voyage AI text embedding (1K tokens) | ~$0.00006 | Bundled into search | High |
 | Interior design (Replicate) | Replicate variable | Credits per image | Variable |
-| Gemini interior (flash) | ~$0.02 | 6 credits | 3x markup |
-| Gemini interior (pro/4K) | ~$0.06 | 15 credits | 2.5x markup |
-| Virtual staging | ~$0.134 Google | 15 credits ($0.15) | 1.1x |
+| Gemini interior (Nano Banana 3) | ~$0.034 Google | 6 credits ($0.06) | 1.8x |
+| Virtual staging | ~$0.034 Google | 6 credits ($0.06) | 1.8x |
 | Interior video | per model, priced for a max-length clip | 15–125 credits | see `generate-interior-video-v2` `CREDIT_COSTS` |
 | Region edit (Gemini) | ~$0.034 Google | 6 credits ($0.06) | 1.8x |
 | Social image (Aurora) | ~$0.04 | 10 credits | 2.5x markup |
@@ -714,7 +713,7 @@ No competitor currently offers: ingestion → AI search → agent interaction �
 - Interior Designer agent (room analysis, 3D generation, material matching, cost estimation)
 - 14 Replicate generation models (7 text-to-image, 7 image-to-image)
 - Gemini interior generation (4 modes: text-to-image, image-edit, floor-plan-render, floor-plan-text)
-- Virtual staging (AI-furnished rooms from empty photos — Gemini 3 Pro, 15cr)
+- Virtual staging (AI-furnished rooms from empty photos — Nano Banana 3, 6cr)
 - Region editing / masked inpainting (Gemini, 6cr)
 - Interior video generation (H3 Max, Gemini Omni, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2; 15–125cr)
 - Social media suite (caption/image/video generation + Zernio publishing across 8 platforms)

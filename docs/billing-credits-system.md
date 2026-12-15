@@ -30,10 +30,9 @@ Credits are workspace-scoped. Each generation feature deducts a fixed amount.
 
 | Feature | Credits | Edge Function |
 |---|---|---|
-| Interior image (Gemini flash) | 6 | `generate-interior-gemini` |
-| Interior image (Gemini pro / 4K) | 15 | `generate-interior-gemini` |
+| Interior image (Nano Banana 3) | 6 | `generate-interior-gemini` |
 | Region edit (Gemini) | 6 | `generate-region-edit` |
-| Virtual staging | 15 | `generate-virtual-staging` |
+| Virtual staging | 6 | `generate-virtual-staging` |
 | Social caption generation | 2 | `generate-social-content` |
 | Social image (Nano Banana 3) | 6 | `generate-social-image` |
 | Video (H3 Max 480p / 768p) | 15 / 25 | `generate-interior-video-v2`, `generate-social-video` |

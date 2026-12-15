@@ -1428,7 +1428,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "POST"
     ],
     "summary": "Multi-mode interior design image generation (Gemini, FLUX, Grok)",
-    "description": "Generates interior design images across seven modes: text-to-image, image-edit, redesign, copy-style, floor-plan-render, floor-plan-text, and materials-selection-board. Routes to Gemini (flash 6cr / pro 15cr), FLUX Depth Pro (redesign/copy-style 20cr), or Grok Aurora (15cr) based on mode and model_tier. Accepts service-role key for server-to-server calls from agent-chat; otherwise requires user JW",
+    "description": "Generates interior design images across seven modes: text-to-image, image-edit, redesign, copy-style, floor-plan-render, floor-plan-text, and materials-selection-board. Routes to Gemini Nano Banana 3 (6cr), FLUX Depth Pro (redesign/copy-style 20cr), or Grok Aurora (15cr) based on mode and model_tier. Accepts service-role key for server-to-server calls from agent-chat; otherwise requires user JWT.",
     "fields": {
       "mode": {
         "type": "string",
@@ -1467,10 +1467,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "enum": [
           "fast",
-          "pro",
-          "grok"
+          "grok",
+          "chatgpt"
         ],
-        "description": "Model quality tier: fast=Gemini flash (6cr), pro=Gemini pro (15cr), grok=Grok Aurora (15cr)"
+        "description": "Which model runs: fast=Gemini Nano Banana 3 (6cr, the default), grok=Grok Aurora (15cr), chatgpt=GPT Image (10cr). The r"
       },
       "material_images": {
         "type": "array",
@@ -1863,7 +1863,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "POST"
     ],
     "summary": "AI virtual staging of an empty room with Gemini",
-    "description": "Takes an empty room image, room type, and optional furniture style/items. Gemini 3 Pro Image adds the furniture and keeps the room itself (15 credits). Emits virtual_staging_completed flow event on success. Accepts service-role key for agent-chat internal calls.",
+    "description": "Takes an empty room image, room type, and optional furniture style/items. Gemini Nano Banana 3 adds the furniture and keeps the room itself (6 credits). Emits virtual_staging_completed flow event on success. Accepts service-role key for agent-chat internal calls.",
     "fields": {
       "source_image_url": {
         "type": "string",

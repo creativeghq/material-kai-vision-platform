@@ -71,7 +71,7 @@ Material Kai Vision Platform is an enterprise AI system that automatically extra
 - PaddleOCR-VL (`PaddlePaddle/PaddleOCR-VL-1.6`, 0.9B) on Modal — two-stage structural layout (PP-DocLayoutV3) + OCR backbone (replaced Surya-2 2026-06-13)
 - OpenAI (GPT-4o, GPT-5 — optional alternative for product discovery / agents; NOT vision)
 - Replicate (Kling 4.0 video; Nano Banana 3, GPT Image 2.6, Seedream 5 Pro, Krea 3, FLUX 3 images; SAM 2, AnyDoor)
-- Google Gemini (gemini-nano-banana-3, gemini-3-pro-image — interior generation)
+- Google Gemini (gemini-nano-banana-3 — interior generation)
 - xAI Aurora (grok-2-aurora — social image generation)
 - Zernio (social media OAuth broker + publishing platform)
 

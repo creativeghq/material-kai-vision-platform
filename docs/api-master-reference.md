@@ -471,9 +471,9 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 
 | Function | Method | Auth | Purpose | Credits | Deep docs |
 |----------|--------|------|---------|---------|-----------|
-| `generate-interior-gemini` | POST | JWT | 4 modes: text-to-image / image-edit / floor-plan-render / floor-plan-text. Two-step style-transfer pipeline. | 6 (flash) / 15 (pro) | [generate-interior-gemini-api](interior-design-models.md) |
+| `generate-interior-gemini` | POST | JWT | 4 modes: text-to-image / image-edit / floor-plan-render / floor-plan-text. Two-step style-transfer pipeline. | 6 (Nano Banana 3) / 10 (chatgpt) / 15 (grok) | [generate-interior-gemini-api](interior-design-models.md) |
 | `generate-interior-video-v2` | POST | JWT | Auto-routes by video type: H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2. Async polling. | 15–125 | [generate-interior-video-v2-api](interior-video-generation.md) |
-| `generate-virtual-staging` | POST | JWT | Furnishes empty room photos (Replicate proplabs, 8 room types × 8 styles). | 20 | [generate-virtual-staging-api](virtual-staging.md) |
+| `generate-virtual-staging` | POST | JWT | Furnishes empty room photos (Gemini Nano Banana 3, 8 room types × 8 styles). | 6 | [generate-virtual-staging-api](virtual-staging.md) |
 | `generate-region-edit` | POST | JWT | Masked inpainting with Grok Aurora. SAM 2 auto-mask + Pillow fallback. | 20 | [generate-region-edit-api](segmentation-inpainting.md) |
 | ~~`generate-pbr-maps`~~ | — | — | **REMOVED 2026-08-11.** Never existed as source; wrote a `pbr_maps` value 0 times. Replaced by `generate-interior-gemini` `mode: material-texture` → `product_material_maps`. | — | — |
 | `generate-quote-pdf` | POST | JWT | Branded quote PDFs with cover/backcover templates from `quote-templates` storage bucket. | — | — |

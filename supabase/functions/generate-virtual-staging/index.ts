@@ -21,7 +21,7 @@ import { fetchImageGuarded } from '../_shared/fetch-image.ts';
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
-const MODEL = 'gemini-3-pro-image' as const;
+const MODEL = 'gemini-nano-banana-3' as const;
 const CREDIT_COST = GENERATION_CREDIT_COSTS[MODEL];
 const PRICING_KEY = MODEL;
 const DEFAULT_STYLE = 'Default (AI decides)';

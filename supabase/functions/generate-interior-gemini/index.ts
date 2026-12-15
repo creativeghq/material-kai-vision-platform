@@ -115,7 +115,7 @@ interface GenerateInteriorRequest {
   /** floor-plan-render only: which room to photograph and from where. */
   room_view?: string;
   aspect_ratio?: ImageAspectRatio;
-  model_tier?: 'fast' | 'pro' | 'grok' | 'chatgpt';
+  model_tier?: 'fast' | 'grok' | 'chatgpt';
   material_images?: string[]; // up to 14 catalog product image URLs
   reference_image_url?: string;
   edit_instruction?: string;

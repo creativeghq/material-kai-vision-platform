@@ -6,7 +6,7 @@ import {
   type GenerationTier,
 } from '../../supabase/functions/_shared/generation-routing.ts';
 
-const TIERS: GenerationTier[] = ['fast', 'pro', 'grok', 'chatgpt'];
+const TIERS: GenerationTier[] = ['fast', 'grok', 'chatgpt'];
 const ALL_MODES = [
   'text-to-image', 'image-edit', 'redesign', 'copy-style',
   'floor-plan-render', 'floor-plan-3d', 'floor-plan-text', 'materials-selection-board',
@@ -37,12 +37,19 @@ describe('generation routing', () => {
     }
   });
 
-  it('gives the product modes real Gemini tiers', () => {
+  it('runs the product modes on Nano Banana 3 by default', () => {
     for (const mode of PRODUCT_MODES) {
       expect(resolveGenerationRouting(mode, 'fast').modelLabel).toBe('gemini-nano-banana-3');
       expect(resolveGenerationRouting(mode, 'fast').credits).toBe(6);
-      expect(resolveGenerationRouting(mode, 'pro').modelLabel).toBe('gemini-3-pro-image');
-      expect(resolveGenerationRouting(mode, 'pro').credits).toBe(15);
+    }
+  });
+
+  it('runs and prices the retired pro tier as Nano Banana 3, in every mode', () => {
+    // API callers and tabs opened before 2026-12-15 still send it.
+    for (const mode of [...ALL_MODES, 'unstage']) {
+      const r = resolveGenerationRouting(mode, 'pro' as GenerationTier);
+      expect(r.modelLabel, mode).toBe('gemini-nano-banana-3');
+      expect(r.credits, mode).toBe(6);
     }
   });
 
@@ -51,12 +58,10 @@ describe('generation routing', () => {
       expect(resolveGenerationRouting('redesign', tier).provider, tier).toBe('gemini');
     }
     expect(resolveGenerationRouting('redesign', 'fast').credits).toBe(6);
-    expect(resolveGenerationRouting('redesign', 'pro').credits).toBe(15);
   });
 
   it('runs copy-style on Gemini, except Grok which does it in one step', () => {
     expect(resolveGenerationRouting('copy-style', 'fast').provider).toBe('gemini');
-    expect(resolveGenerationRouting('copy-style', 'pro').provider).toBe('gemini');
     expect(resolveGenerationRouting('copy-style', 'grok').provider).toBe('grok');
     expect(resolveGenerationRouting('copy-style', 'chatgpt').provider).toBe('gemini');
   });
@@ -93,7 +98,6 @@ describe('generation routing', () => {
 
   it('maps Grok to its own ai_model_pricing key, and leaves the others identity', () => {
     expect(resolveGenerationRouting('product-shot', 'grok').pricingKey).toBe('xai-aurora');
-    expect(resolveGenerationRouting('product-shot', 'pro').pricingKey).toBe('gemini-3-pro-image');
     expect(resolveGenerationRouting('copy-style', 'fast').pricingKey).toBe('gemini-nano-banana-3');
   });
 

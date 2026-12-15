@@ -1026,9 +1026,9 @@ export async function callClaudeMessages(
 }
 
 // ── Gemini: Image generation + editing ──
-// GA image models (Nano Banana 3 / Pro). The `-preview` aliases were deprecated
+// GA image model (Nano Banana 3). The `-preview` aliases were deprecated
 // and shut down; the GA ids use the identical generateContent API.
-export type GeminiImageModel = 'gemini-nano-banana-3' | 'gemini-3-pro-image';
+export type GeminiImageModel = 'gemini-nano-banana-3';
 /**
  * The output shapes the image models accept. Declared ONCE as values: `nearestAspectRatio`
  * (_shared/image-dimensions.ts) is handed this list to match a source photo against, rather than

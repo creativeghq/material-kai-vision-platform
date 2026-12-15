@@ -17,7 +17,7 @@ The grid and the single-result path **must not both run for the same user reques
 
 | Model ID | Backing model | Provider | Cost (raw) | Purpose |
 |---|---|---|---|---|
-| `gemini-interior` | `gemini-nano-banana-3` (fast tier) via `generate-interior-gemini` edge function | Gemini | billed by edge fn (6 cr fast / 15 cr pro) | Photorealistic interior render via Gemini 3 Flash Image. Edge fn handles credits + uploads internally. |
+| `gemini-interior` | `gemini-nano-banana-3` (fast tier) via `generate-interior-gemini` edge function | Gemini | billed by edge fn (6 cr) | Photorealistic interior render via Gemini 3 Flash Image. Edge fn handles credits + uploads internally. |
 | `playground-v2.5` | `playgroundai/playground-v2.5-1024px-aesthetic` | Replicate | $0.01 | Aesthetic-tuned SD model — soft, magazine-style interiors. |
 | `sd3` | `stability-ai/stable-diffusion-3` | Replicate | $0.055 | SD 3 baseline — strong prompt adherence, neutral aesthetic. |
 
@@ -25,7 +25,7 @@ The grid and the single-result path **must not both run for the same user reques
 
 | Model ID | Backing model | Provider | Cost (raw) | Schema / Notes |
 |---|---|---|---|---|
-| `gemini-interior` | `gemini-nano-banana-3` (fast tier, image-edit mode) | Gemini | billed by edge fn (6 cr fast / 15 cr pro) | Image-edit / redesign on the uploaded room. |
+| `gemini-interior` | `gemini-nano-banana-3` (fast tier, image-edit mode) | Gemini | billed by edge fn (6 cr) | Image-edit / redesign on the uploaded room. |
 | `comfyui-interior-remodel` | `jschoormans/comfyui-interior-remodel` | Replicate | $0.02 | `comfyui_interior` schema. Minimal: image + prompt only — sending standard SD params triggers 422. Strong remodel results. |
 | `interiorly-gen1-dev` | `julian-at/interiorly-gen1-dev` | Replicate | $0.015 | `flux_lora_interior` schema. Flux LoRA tuned on interiors, supports `prompt_strength` for img2img. |
 | `designer-architecture` | `davisbrown/designer-architecture` | Replicate | $0.018 | Generic schema. Architecture-focused, holds structure tightly. |
@@ -68,8 +68,8 @@ Used when the variations grid is **not** appropriate — chip modes, iterative e
 
 | Backing model | Tier | Cost (credits) | Mode(s) |
 |---|---|---|---|
-| `gemini-nano-banana-3` | `fast` | 6 cr | `text-to-image`, `image-edit`, `floor-plan-render`, `floor-plan-text` |
-| `gemini-3-pro-image` | `pro` | 15 cr | Same modes at 4K quality. **Forced for `materials-selection-board`.** |
+| `gemini-nano-banana-3` | `fast` | 6 cr | `text-to-image`, `image-edit`, `redesign`, `copy-style`, `unstage`, `scene-render`, `materials-selection-board`, floor plans |
+| ~~`gemini-3-pro-image`~~ | ~~`pro`~~ | — | **Retired 2026-12-15.** Nano Banana 3 beat it on unstage and staging and matched it on boards and floor plans. A caller still sending `pro` gets `fast` at 6 cr. |
 | ~~`flux-depth-pro`~~ | — | — | **Removed from this function 2026-12-11.** Benchmarked against Gemini on redesign and copy-style (#658): Flux rebuilt the room (windows, island, layout); Gemini kept it. |
 | `aurora` (Grok image model, called inside edge fn when `model_tier=grok`) | `grok` | 15 cr | Best spatial accuracy alternative to Flux Depth Pro for `redesign` / `copy-style` |
 | `gpt-image-1` (OpenAI, called inside edge fn when `model_tier=chatgpt`; restored 2026-09-05) | `chatgpt` | 10 cr | `text-to-image` (no image) and `image-edit` (with an image) plus the product modes — strong prompt adherence. Same single-image shape as Grok: multi-reference briefs, `copy-style`, the diagram/board modes and `unstage` collapse to Gemini/Flux in `generation-routing.ts` and are billed as what runs. Needs `OPENAI_API_KEY` (Admin → Platform Secrets). |
@@ -78,13 +78,13 @@ Used when the variations grid is **not** appropriate — chip modes, iterative e
 
 | Mode | Trigger | Backing model |
 |---|---|---|
-| `text-to-image` | No image, free-form description | Gemini Flash/Pro |
-| `image-edit` | Targeted change on uploaded or most-recent generated image (e.g. "change the floor", "make it warmer") | Gemini Flash/Pro |
-| `redesign` | 1 uploaded image + style change ("redesign in Scandinavian") | Gemini (tier-priced; prompt `interior_redesign_gemini`). Moved off Flux 2026-12-11: in the benchmark Flux rebuilt the room (windows, island, bath layout), Gemini kept it. |
+| `text-to-image` | No image, free-form description | Nano Banana 3 |
+| `image-edit` | Targeted change on uploaded or most-recent generated image (e.g. "change the floor", "make it warmer") | Nano Banana 3 |
+| `redesign` | 1 uploaded image + style change ("redesign in Scandinavian") | Gemini Nano Banana 3 ( prompt `interior_redesign_gemini`). Moved off Flux 2026-12-11: in the benchmark Flux rebuilt the room (windows, island, bath layout), Gemini kept it. |
 | `copy-style` | 2 uploaded images (inspiration + room) | Gemini, both images sent together (prompt `interior_dual_reference_style`); Grok tier does it natively in one step |
 | `floor-plan-render` | Floor plan image uploaded → photorealistic eye-level render | Gemini |
 | `floor-plan-text` | No image, text describes layout or `sqm` provided → 2D floor plan diagram | Gemini |
-| `materials-selection-board` | Reference design + material swatches → professional materials board | Gemini Pro (forced) |
+| `materials-selection-board` | Reference design + material swatches → professional materials board | Nano Banana 3 |
 
 UI chips (`Image Edit`, `Redesign`, `Copy Style`, `Floor Plan`, `Materials Board`) override auto-detection via `forcedMode` in the edge function.
 
@@ -96,7 +96,7 @@ These are called by the agent independently and do **not** participate in the va
 
 | Tool | Backing model | Cost | Purpose |
 |---|---|---|---|
-| `virtual_staging` | `gemini-3-pro-image` | 15 cr | Stage an empty room with AI furniture (uses `room` + `furniture_style` enums). Triggered when the user has an empty room photo. |
+| `virtual_staging` | `gemini-nano-banana-3` | 6 cr | Stage an empty room with AI furniture (uses `room` + `furniture_style` enums). Triggered when the user has an empty room photo. |
 | ~~`generate_pbr_maps`~~ | — | — | **REMOVED.** The edge function was deleted and `products.metadata.pbr_maps` has never been written for any product, so this tool charged nobody and produced nothing. `ARPreviewModal` falls back to the plain product image — its `normalMap`/`roughnessMap`/`metalnessMap` slots are wired and simply never receive anything. Rebuilding the producer is audit #310 item 2. (audit #286 doc drift) |
 | Lighting Variants (in ProgressiveImageGrid) | Gemini (same edit pipeline) | per-edit | Re-renders the same room under 6 lighting presets (Natural Daylight, Golden Hour, Overcast, Showroom Spots, Warm Evening, Night). |
 
@@ -111,7 +111,7 @@ The agent (`KAI` / `Interior Designer`) picks tools per user request using these
 - **Chip selected** (`image-edit`, `redesign`, `copy-style`, `floor-plan-render`, `floor-plan-text`, `materials-selection-board`) → `generate_gemini` only. Server-side enforces this.
 - **Iterative edit on a previously generated image** ("change the floor to marble") → `generate_gemini` (mode auto-detects to `image-edit`).
 - **Floor plan request** (sqm or "draw me a floor plan") → `generate_gemini` (mode `floor-plan-text` or `floor-plan-render`).
-- **Materials selection board** → `generate_gemini` with `mode=materials-selection-board` (forced to Pro tier).
+- **Materials selection board** → `generate_gemini` with `mode=materials-selection-board`.
 - **Empty room with intent to furnish** → `virtual_staging` tool.
 
 ---
@@ -127,7 +127,7 @@ A typical text-to-image variations request runs 4 tiles in parallel:
 A typical image-to-image variations request runs up to 12 tiles in parallel:
 - 1× Gemini (6 cr) + 11× Replicate ($0.014–$0.14 each, ~$0.30 total raw)
 
-Single inline (`generate_gemini`) is always cheapest: 6 cr (fast), 10 cr (chatgpt) or 15 cr (pro/grok).
+Single inline (`generate_gemini`) is always cheapest: 6 cr (fast), 10 cr (chatgpt) or 15 cr (grok).
 
 ---
 

@@ -651,8 +651,8 @@ A video of a 3D room is recorded in the browser from the room itself and is free
 
 **Documentation**: [virtual-staging.md](virtual-staging.md)
 
-- ✅ Gemini 3 Pro Image
-- ✅ 15 credits per generation
+- ✅ Gemini Nano Banana 3
+- ✅ 6 credits per generation
 - ✅ Room types: living_room, bedroom, dining_room, kitchen, bathroom, home_office, kids_room, outdoor
 - ✅ Styles: modern, scandinavian, industrial, traditional, bohemian, minimalist, luxury, rustic
 - ✅ Optional free-text `furniture_items` override
@@ -687,13 +687,13 @@ A video of a 3D room is recorded in the browser from the room itself and is free
 
 | Mode | Description | Credits |
 |---|---|---|
-| `text-to-image` | Prompt → new room render | 6/15 |
-| `image-edit` | Image + instruction → edited image | 6/15 |
-| `floor-plan-render` | Floor plan → photorealistic perspective | 6/15 |
-| `floor-plan-text` | Text description → 2D floor plan | 6/15 |
+| `text-to-image` | Prompt → new room render | 6 |
+| `image-edit` | Image + instruction → edited image | 6 |
+| `floor-plan-render` | Floor plan → photorealistic perspective | 6 |
+| `floor-plan-text` | Text description → 2D floor plan | 6 |
 
 - ✅ Two-step style-transfer pipeline (inspiration → design spec → edit)
-- ✅ Models: gemini-nano-banana-3 (6cr) and gemini-3-pro-image (15cr)
+- ✅ Model: gemini-nano-banana-3 (6cr)
 
 ---
 

@@ -21,7 +21,6 @@ import {
   Check,
   Crop,
   Zap,
-  Crown,
   Wand2,
   Bot,
 } from 'lucide-react';
@@ -202,23 +201,13 @@ function buildPrompt(
 const MODEL_OPTIONS = [
   {
     id: 'fast' as const,
-    label: 'Fast',
-    description: 'Gemini Flash — quick iterations',
+    label: 'Nano Banana 3',
+    description: 'Google — keeps your room intact',
     credits: 6,
     icon: Zap,
     color: 'text-blue-500',
     bg: 'bg-blue-50 border-blue-200',
     active: 'bg-blue-600 border-blue-600 text-white',
-  },
-  {
-    id: 'pro' as const,
-    label: 'Pro',
-    description: 'Gemini Pro — high quality',
-    credits: 15,
-    icon: Crown,
-    color: 'text-violet-500',
-    bg: 'bg-violet-50 border-violet-200',
-    active: 'bg-violet-600 border-violet-600 text-white',
   },
   {
     id: 'grok' as const,
@@ -243,7 +232,7 @@ const MODEL_OPTIONS = [
   },
 ] as const;
 
-export type EditModelTier = 'fast' | 'pro' | 'grok' | 'chatgpt';
+export type EditModelTier = 'fast' | 'grok' | 'chatgpt';
 
 // ── Exported types ───────────────────────────────────────────────────────────
 

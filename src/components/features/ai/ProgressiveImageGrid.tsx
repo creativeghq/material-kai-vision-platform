@@ -1322,7 +1322,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                           onEditImage(selectedImage.url + '|UNSTAGE|' + prompt);
                         }}
                         className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 transition-colors shadow-sm"
-                        title="Remove all furniture and decor, keeping the room's architecture — do this before staging a furnished photo (15 credits)"
+                        title="Remove all furniture and decor, keeping the room's architecture — do this before staging a furnished photo (6 credits)"
                       >
                         <Eraser className="w-3.5 h-3.5" />
                         Empty Room
@@ -1379,7 +1379,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                               <div className="font-medium">Presentation Board</div>
                               <div className="text-xs text-muted-foreground">Fitment selection + isometric drawing + material column</div>
                             </div>
-                            <span className="ml-auto text-xs text-muted-foreground pl-4">15 cr</span>
+                            <span className="ml-auto text-xs text-muted-foreground pl-4">6 cr</span>
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => onGenerateMaterialsBoard(selectedImage.url, 'selection-board')}>
                             <Layers className="h-4 w-4 mr-2" />
@@ -1387,7 +1387,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                               <div className="font-medium">Selection Board</div>
                               <div className="text-xs text-muted-foreground">Cutaway view with material swatch callouts</div>
                             </div>
-                            <span className="ml-auto text-xs text-muted-foreground pl-4">15 cr</span>
+                            <span className="ml-auto text-xs text-muted-foreground pl-4">6 cr</span>
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -1397,7 +1397,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                       <button
                         onClick={() => onGenerateMaterialsBoard(selectedImage.url, 'photorealistic-render')}
                         className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-medium text-rose-700 dark:text-rose-300 transition-colors shadow-sm"
-                        title="Generate ultra-detailed magazine-quality photorealistic render (15 credits)"
+                        title="Generate ultra-detailed magazine-quality photorealistic render (6 credits)"
                       >
                         <Camera className="w-3.5 h-3.5" />
                         Photorealistic Render

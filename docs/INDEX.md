@@ -135,11 +135,11 @@ Complete documentation for Material Kai Vision Platform.
 - Admin UI at `/admin/agent-ops?tab=background-agents`
 
 **[virtual-staging.md](virtual-staging.md)** - Virtual Staging ✨ NEW
-- Gemini 3 Pro Image, 15 credits
+- Gemini Nano Banana 3, 6 credits
 - 8 room types, 8 furniture styles
 
 **[gemini-image-generation.md](gemini-image-generation.md)** - Gemini image generation patterns ✨ NEW (2026-05-02)
-- Models, costs, response shape (`gemini-nano-banana-3`, `gemini-3-pro-image`)
+- Models, costs, response shape (`gemini-nano-banana-3`)
 - Minimal copy-paste skeleton for new image-generation endpoints
 - Reference implementation: `seed-sheet-references` (admin static-asset seeder)
 - Admin-secret pattern, bucket conventions, prompt-engineering notes
