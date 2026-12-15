@@ -4,8 +4,8 @@ import { rendersForLook } from './sceneClientLook.generated.ts';
 
 const SCENE_MODEL_BUCKET = 'generation-images';
 
-/** Null when the room does not exist or is not in `workspaceId`; an unknown workspace withholds. */
-export async function buildSceneWalkthrough(supabase: DbClient, fp: string, workspaceId: string | null): Promise<unknown> {
+/** Null when the room does not exist or is not in `workspaceId`; `withChoices` only where the visitor can send them back. */
+export async function buildSceneWalkthrough(supabase: DbClient, fp: string, workspaceId: string | null, withChoices = false): Promise<unknown> {
   const { data: plan } = await supabase.from('floor_plans')
     .select('id, name, workspace_id, default_wall_height_mm, cabinet_hardware, client_look, site_outline').eq('id', fp).maybeSingle();
   if (!plan) return null;
@@ -13,7 +13,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     console.error(`[scene-walkthrough] floor_plan ${fp} is not in the expected workspace, withheld`);
     return null;
   }
-  const [rooms, walls, openings, objects, surfaces, finishes, light, renders, levels, roofs, facades, views] = await Promise.all([
+  const [rooms, walls, openings, objects, surfaces, finishes, light, renders, levels, roofs, facades, views, choices] = await Promise.all([
     supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order, level_index, floor_void, outdoor_kind').eq('floor_plan_id', fp).order('walk_order'),
     supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index, wall_kind').eq('floor_plan_id', fp),
     supabase.from('floor_plan_openings').select('id, wall_id, kind, offset_mm, width_mm, sill_mm, head_mm').eq('floor_plan_id', fp),
@@ -30,6 +30,9 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     supabase.from('floor_plan_roofs').select('id, level_index, shape, pitch_deg, overhang_mm, ridge_axis, parapet_mm, outline, product_id, colour_hex').eq('floor_plan_id', fp),
     supabase.from('floor_plan_facades').select('id, wall_id, product_id, colour_hex').eq('floor_plan_id', fp),
     supabase.from('floor_plan_views').select('id, name, caption, sort_order, camera').eq('floor_plan_id', fp).order('sort_order').order('created_at'),
+    withChoices
+      ? supabase.from('floor_plan_choices').select('id, object_id, slot, room_id, surface, label, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, price_delta, currency').eq('floor_plan_id', fp).order('created_at')
+      : { data: [] },
   ]);
   const productIds = [...new Set([
     ...((objects.data ?? []) as any[]).map((o) => o.product_id),
@@ -37,6 +40,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     ...((finishes.data ?? []) as any[]).map((f) => f.product_id),
     ...((roofs.data ?? []) as any[]).map((r) => r.product_id),
     ...((facades.data ?? []) as any[]).map((f) => f.product_id),
+    ...((choices.data ?? []) as any[]).map((c) => c.product_id),
   ].filter(Boolean))];
   const products: Record<string, unknown> = {};
   const productModel = new Map<string, string>();
@@ -98,6 +102,8 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     })),
     surfaces: surfaces.data ?? [],
     finishes: finishes.data ?? [],
+    choices: ((choices.data ?? []) as any[]).filter((c) => !c.product_id || products[c.product_id])
+      .map((c) => ({ ...c, price_delta: c.price_delta == null ? null : Number(c.price_delta) })),
     products,
     render: render ? { image_url: render.image_url, camera: render.camera } : null,
     renders: pictures.map((r) => ({ image_url: r.image_url, camera: r.camera, source: r.source, sig: r.room_sig })),

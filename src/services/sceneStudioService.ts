@@ -2,6 +2,7 @@ import type { ClientLook, RenderSource } from '@/config/sceneClientLook';
 import { supabase } from '@/integrations/supabase/client';
 import { KITCHEN_KINDS, runModulesOf, zoneOfKind, type KitchenLayout } from '@/lib/scene/kitchenComposition';
 import { edgeError, parseEdgeError } from '@/utils/edgeError';
+import type { SceneChoice } from '@/lib/scene/clientChoices';
 import type { PlanOpening, PlanRoom, PlanWall, SizeMm } from '@/lib/scene/sceneGeometry';
 import type { SurfaceTarget } from '@/lib/scene/sceneSurfaces';
 import { BOUNDARY_DEFAULTS, OUTDOOR_KIND_LABELS, WALL_KIND_LABELS, type OutdoorKind, type RoofShape, type SceneObjectSlot, type StairShape, type WallKind } from '@/lib/scene/sceneReadSchema';
@@ -178,6 +179,7 @@ export interface SceneData {
   levels: PlanLevel[];
   roofs: SceneRoof[];
   facades: SceneFacade[];
+  choices: SceneChoice[];
 }
 
 export interface SceneRoof {
@@ -207,6 +209,8 @@ const toRoof = (r: Record<string, unknown>): SceneRoof => ({
 const VIEW_COLUMNS = 'id, floor_plan_id, name, caption, sort_order, camera';
 const SURFACE_COLUMNS = 'id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex';
 const FINISH_COLUMNS = 'id, object_id, slot, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm';
+const CHOICE_COLUMNS = 'id, object_id, slot, room_id, surface, label, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, price_delta, currency';
+const toChoice = (r: Record<string, unknown>): SceneChoice => ({ ...(r as unknown as SceneChoice), price_delta: r.price_delta == null ? null : num(r.price_delta) });
 const RENDER_COLUMNS = 'id, floor_plan_id, parent_render_id, kind, edited_object_id, camera, capture_path, id_pass_path, id_map, style_reference_url, style_label, colour_plan, instruction, image_url, layout_snapshot, source, room_sig, created_at';
 
 const num = (v: unknown, fallback = 0) => { const n = Number(v); return Number.isFinite(n) ? n : fallback; };
@@ -627,7 +631,7 @@ export const sceneStudioService = {
   async load(id: string): Promise<SceneData | null> {
     const scene = await this.getScene(id);
     if (!scene) return null;
-    const [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels, roofs, facades] = await Promise.all([
+    const [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels, roofs, facades, choices] = await Promise.all([
       supabase.from('floor_plan_rooms').select('id, name, outline, height_mm, walk_order, level_index, floor_void, outdoor_kind').eq('floor_plan_id', id).order('walk_order', { ascending: true, nullsFirst: false }),
       supabase.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index, wall_kind').eq('floor_plan_id', id),
       supabase.from('floor_plan_openings').select('id, wall_id, kind, offset_mm, width_mm, sill_mm, head_mm').eq('floor_plan_id', id),
@@ -639,15 +643,17 @@ export const sceneStudioService = {
       supabase.from('floor_plan_levels').select(LEVEL_COLUMNS).eq('floor_plan_id', id),
       supabase.from('floor_plan_roofs').select(ROOF_COLUMNS).eq('floor_plan_id', id),
       supabase.from('floor_plan_facades').select('id, wall_id, product_id, colour_hex').eq('floor_plan_id', id),
+      supabase.from('floor_plan_choices' as never).select(CHOICE_COLUMNS).eq('floor_plan_id', id).order('created_at', { ascending: true }),
     ]);
-    for (const r of [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels, roofs, facades]) if (r.error) throw new Error(r.error.message);
+    for (const r of [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels, roofs, facades, choices]) if (r.error) throw new Error(r.error.message);
     const roofRows = ((roofs.data ?? []) as Record<string, unknown>[]).map(toRoof);
     const facadeRows = (facades.data ?? []) as SceneFacade[];
     const fin = (finishes.data ?? []) as SceneObjectFinish[];
     const objs = ((objects.data ?? []) as Record<string, unknown>[]).map(toObject);
     const surf = (surfaces.data ?? []) as SceneSurface[];
+    const offered = ((choices.data ?? []) as unknown as Record<string, unknown>[]).map(toChoice);
     const products = await fetchProducts([...objs.map((o) => o.product_id ?? ''), ...surf.map((s) => s.product_id ?? ''), ...fin.map((f) => f.product_id ?? ''),
-      ...roofRows.map((r) => r.product_id ?? ''), ...facadeRows.map((f) => f.product_id ?? '')]);
+      ...roofRows.map((r) => r.product_id ?? ''), ...facadeRows.map((f) => f.product_id ?? ''), ...offered.map((c) => c.product_id ?? '')]);
     const roomRows: PlanRoom[] = ((rooms.data ?? []) as Record<string, unknown>[]).map((r) => ({
       id: r.id as string, name: r.name as string, height_mm: r.height_mm == null ? null : num(r.height_mm),
       outline: ((r.outline ?? []) as unknown[]).map((p) => [num((p as number[])[0]), num((p as number[])[1])] as [number, number]),
@@ -679,7 +685,20 @@ export const sceneStudioService = {
       views: (views.data ?? []) as SceneView[],
       roofs: roofRows,
       facades: facadeRows,
+      choices: offered,
     };
+  },
+
+  async offerChoice(sceneId: string, draft: Omit<SceneChoice, 'id' | 'currency'>): Promise<SceneChoice> {
+    const { data, error } = await supabase.from('floor_plan_choices' as never)
+      .insert({ ...draft, floor_plan_id: sceneId } as never).select(CHOICE_COLUMNS).single();
+    if (error) throw new Error(error.message);
+    return toChoice(data as unknown as Record<string, unknown>);
+  },
+
+  async withdrawChoice(id: string): Promise<void> {
+    const { error } = await supabase.from('floor_plan_choices' as never).delete().eq('id', id);
+    if (error) throw new Error(error.message);
   },
 
   async setCallout(objectId: string, on: boolean, note: string | null): Promise<void> {

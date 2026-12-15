@@ -10,6 +10,8 @@ import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
 import type { SceneFacade, SceneObject, SceneObjectFinish, SceneProduct, SceneRoof, SceneSurface } from '@/services/sceneStudioService';
 import type { TourView } from '@/lib/scene/homeTour';
 import { levelAt, resolveLevels, type PlanLevel } from '@/lib/scene/levels';
+import { choiceGroups, pickedChoices, withChoices, type Picked, type SceneChoice } from '@/lib/scene/clientChoices';
+import type { SendChoices, TourChoices } from '@/components/features/scenestudio/WalkthroughChoices';
 import { ExploreTour, useExplore } from '@/components/features/scenestudio/WalkthroughExplore';
 import { LIGHT_PRESETS } from '@/lib/scene/lightPresets';
 import type { SceneCanvasHandle, ScriptFrame } from '@/components/features/scenestudio/SceneCanvas';
@@ -35,6 +37,7 @@ export interface WalkthroughPayload {
   facades?: SceneFacade[];
   site_outline?: Array<[number, number]> | null;
   views?: TourView[];
+  choices?: SceneChoice[];
 }
 
 export function payloadLevels(d: WalkthroughPayload): PlanLevel[] {
@@ -112,7 +115,7 @@ const webgl2 = () => {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 };
 
-export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data }) => {
+export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoices?: SendChoices }> = ({ data, onSendChoices }) => {
   const section = useRef<HTMLDivElement>(null);
   const dip = useRef<HTMLDivElement>(null);
   const photo = useRef<HTMLImageElement>(null);
@@ -132,6 +135,13 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
   }), [data, ordered, levels, heightM, shotsByRoom]);
   const explore = useExplore(tourPlan, canvas, reduced);
   const exploring = explore.on;
+  const [picked, setPicked] = useState<Picked>({});
+  const groups = useMemo(() => choiceGroups(data.choices ?? [], data, data.rooms, data.objects), [data]);
+  const shown = useMemo(() => withChoices(data, exploring ? pickedChoices(groups, picked) : []), [data, exploring, groups, picked]);
+  const choices: TourChoices | null = onSendChoices && groups.length ? {
+    groups, picked, design: data, products: data.products, send: onSendChoices,
+    pick: (key, id) => setPicked(({ [key]: _, ...rest }) => (id ? { ...rest, [key]: id } : rest)),
+  } : null;
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
   useEffect(() => {
@@ -213,8 +223,8 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
               rooms={data.rooms}
               walls={data.walls}
               openings={data.openings}
-              surfaces={data.surfaces}
-              finishes={data.finishes}
+              surfaces={shown.surfaces}
+              finishes={shown.finishes}
               objects={data.objects}
               products={data.products}
               defaultWallHeightMm={data.default_wall_height_mm}
@@ -247,7 +257,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
             />
           </Suspense>
           {exploring ? (
-            <ExploreTour explore={explore} root={stage} ready={ready} />
+            <ExploreTour explore={explore} root={stage} ready={ready} choices={choices} />
           ) : (
             <>
               {shots.map((x, i) => x && (

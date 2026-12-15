@@ -161,7 +161,9 @@ Deno.serve(withApiLogging('moodboard-sheet-share', async (req: Request) => {
       const budget = await checkFeedbackBudget(supabase, req, view.id);
       if (budget instanceof Response) return budget;
       const kind = ['comment', 'approval', 'change_request'].includes(feedback.kind) ? feedback.kind : 'comment';
-      const status = ['approved', 'changes_requested'].includes(feedback.status) ? feedback.status : null;
+      const choiceIds = Array.isArray(feedback.choice_ids)
+        ? feedback.choice_ids.filter((c: unknown): c is string => typeof c === 'string' && /^[0-9a-f-]{36}$/i.test(c)).slice(0, 60) : [];
+      const status = choiceIds.length ? 'changes_requested' : ['approved', 'changes_requested'].includes(feedback.status) ? feedback.status : null;
       // The RPC re-checks the token and keeps only a sheet_id that belongs to THIS view; it writes
       // the feedback row and the project request in one transaction and replays an identical retry.
       const { data: recorded, error: fErr } = await supabase.rpc('record_client_view_feedback', {
@@ -173,9 +175,12 @@ Deno.serve(withApiLogging('moodboard-sheet-share', async (req: Request) => {
         p_session_id: typeof session_id === 'string' ? session_id.slice(0, 200) : null,
         p_sheet_id: typeof feedback.sheet_id === 'string' && /^[0-9a-f-]{36}$/i.test(feedback.sheet_id) ? feedback.sheet_id : null,
         p_ip_hash: budget.ipHash,
+        p_choice_ids: choiceIds,
       });
+      if (fErr?.code === '22023') return jsonResponse({ error: 'These options have changed. Reload the page to see the current ones.' }, 409);
       if (fErr || !recorded) return jsonResponse({ error: 'Could not save feedback' }, 500);
-      const rec = recorded as { request_id: string | null; request_opened: boolean; replayed: boolean };
+      const rec = recorded as { request_id: string | null; request_opened: boolean; replayed: boolean; body?: string | null };
+      const said = rec.body ?? (typeof feedback.body === 'string' ? feedback.body : '');
       if (rec.replayed) return jsonResponse({ success: true });
       const requestUrl = rec.request_id
         ? `/projects/${view.project_id}?tab=requests&request=${rec.request_id}`
@@ -213,10 +218,10 @@ Deno.serve(withApiLogging('moodboard-sheet-share', async (req: Request) => {
           view_title: view.title,
           kind, status,
           author_name: authorName,
-          comment: typeof feedback.body === 'string' ? feedback.body.slice(0, 300) : null,
+          comment: said ? said.slice(0, 300) : null,
           title: `${authorName} ${verb} "${view.title}"`,
-          body: typeof feedback.body === 'string' && feedback.body.trim()
-            ? `${authorName} ${verb} the deliverable: "${String(feedback.body).slice(0, 200)}"`
+          body: said.trim()
+            ? `${authorName} ${verb} the deliverable: "${said.slice(0, 200)}"`
             : `${authorName} ${verb} the deliverable "${view.title}".`,
           action_url: requestUrl,
           request_id: rec.request_id,
@@ -349,7 +354,7 @@ Deno.serve(withApiLogging('moodboard-sheet-share', async (req: Request) => {
 
     // `embed_walkthrough` is the access control; the builder withholds a room from another workspace.
     const walkthrough = view.embed_walkthrough && view.walkthrough_floor_plan_id
-      ? await buildSceneWalkthrough(supabase, view.walkthrough_floor_plan_id, viewWorkspaceId)
+      ? await buildSceneWalkthrough(supabase, view.walkthrough_floor_plan_id, viewWorkspaceId, view.feedback_enabled)
       : null;
 
     // WS4 #285 — the handover snag list. ONLY client_visible snags, and only the fields a client

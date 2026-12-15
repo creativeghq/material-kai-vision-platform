@@ -109,8 +109,11 @@ export interface ProjectRequestMessage {
   created_at: string;
 }
 
+interface ClientChoiceAnswer { id: string; created_at: string; choice_ids: string[] | null; choices_applied_at: string | null }
+
 export interface ProjectRequestWithMessages extends ProjectRequest {
   messages: ProjectRequestMessage[];
+  client_choices: ClientChoiceAnswer | null;
 }
 
 export interface NewRequest {
@@ -152,7 +155,7 @@ export const projectRequestsService = {
       // "A-201 rev C" beside the question, and a per-row lookup would make that N+1 requests for a
       // string that is already one join away.
       .select(
-        '*, messages:project_request_messages(*), '
+        '*, messages:project_request_messages(*), feedback:client_view_feedback(id, created_at, choice_ids, choices_applied_at), '
         + 'drawing:project_document_revisions(id, rev_label, is_current, document:project_documents(drawing_number, title))',
       )
       .eq('project_id', projectId)
@@ -169,6 +172,8 @@ export const projectRequestsService = {
             title: r.drawing.document?.title ?? '',
           }
         : null,
+      client_choices: ((r.feedback || []) as ClientChoiceAnswer[]).filter((f) => f.choice_ids?.length)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null,
       messages: ((r.messages || []) as ProjectRequestMessage[])
         .slice()
         .sort((a, b) => a.created_at.localeCompare(b.created_at)),
@@ -257,6 +262,13 @@ export const projectRequestsService = {
     }
 
     return data as ProjectRequestMessage;
+  },
+
+  async acceptChoices(request: ProjectRequestWithMessages): Promise<void> {
+    if (!request.client_choices) return;
+    const { error } = await (supabase as any).rpc('apply_client_choices', { p_feedback_id: request.client_choices.id });
+    if (error) throw error;
+    await this.setStatus(request, 'resolved');
   },
 
   async setStatus(request: ProjectRequest, status: RequestStatus): Promise<void> {

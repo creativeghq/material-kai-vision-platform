@@ -136,12 +136,14 @@ export function objectSlotFinishes(
   return out;
 }
 
+export const madeColour = (obj: { model_finish?: string | null }, slot: SceneObjectSlot): string | null =>
+  obj.model_finish?.match(new RegExp(`(?:^|, )${SCENE_SLOT_LABELS[slot].toLowerCase()} in colour (#[0-9a-f]{6})`, 'i'))?.[1] ?? null;
+
 export function partColours(obj: { kind: string; colour_hex?: string | null; model_finish?: string | null }, slots: Partial<Record<SceneObjectSlot, Finish | null>> | undefined): PartColour[] {
   const parts = slotsForKind(obj.kind).flatMap((slot) => {
     const to = slots?.[slot]?.hex;
     if (!to) return [];
-    const made = obj.model_finish?.match(new RegExp(`(?:^|, )${SCENE_SLOT_LABELS[slot].toLowerCase()} in colour (#[0-9a-f]{6})`, 'i'))?.[1];
-    return [{ from: made ?? to, to }];
+    return [{ from: madeColour(obj, slot) ?? to, to }];
   });
   return parts.length || !obj.colour_hex ? parts : [{ from: obj.colour_hex, to: obj.colour_hex }];
 }

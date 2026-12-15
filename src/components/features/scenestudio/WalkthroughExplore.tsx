@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
-  Box, Check, ChevronLeft, ChevronRight, DoorOpen, Footprints, Image as ImageIcon, LayoutPanelTop, Loader2, Maximize, Minimize, Minus, Moon, Plus, RotateCcw, Sun, X,
+  Box, Check, ChevronLeft, ChevronRight, DoorOpen, Footprints, Image as ImageIcon, LayoutPanelTop, Loader2, Maximize, Minimize, Minus, Moon, Palette, Plus, RotateCcw, Sun, X,
 } from 'lucide-react';
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
@@ -14,6 +14,7 @@ import { levelAt, type PlanLevel } from '@/lib/scene/levels';
 import { LIGHT_PRESETS, type LightPreset } from '@/lib/scene/lightPresets';
 import { planBounds, planFrame, type PlanOpening, type PlanRoom, type PlanWall } from '@/lib/scene/sceneGeometry';
 import type { Pose } from '@/lib/scene/walkthroughTimeline';
+import { ChoicesPanel, type TourChoices } from '@/components/features/scenestudio/WalkthroughChoices';
 import type { SceneCanvasHandle } from '@/components/features/scenestudio/SceneCanvas';
 
 const PlanView2D = lazy(() => import('@/components/features/scenestudio/PlanView2D'));
@@ -239,8 +240,11 @@ const FullScreen: React.FC = () => {
 };
 
 /** Everything that floats over the home while it is toured. */
-export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTMLDivElement>; ready: boolean }> = ({ explore, root, ready }) => {
-  const { plan, state, room, view, finished, shot } = explore;
+export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTMLDivElement>; ready: boolean; choices: TourChoices | null }> = ({ explore, root, ready, choices }) => {
+  const { plan, state, room, view, finished } = explore;
+  const [choosing, setChoosing] = useState(false);
+  const changed = !!choices && Object.keys(choices.picked).length > 0;
+  const shot = changed ? undefined : explore.shot;
   const { mode } = state;
   useFocusTrap(root, true);
   const back = useRef(explore.back);
@@ -255,7 +259,7 @@ export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTM
 
   const title = view?.name ?? room?.name ?? (mode === 'plan' ? 'Floor Plan' : 'Whole Home');
   const tip = exploreHint(mode, coarse());
-  const toggles = mode !== 'plan' && (explore.canOpenFronts || shot);
+  const toggles = mode !== 'plan' && (explore.canOpenFronts || shot || choices);
   return (
     <>
       <div role="status" className={cn('absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background text-sm text-muted-foreground transition-opacity duration-500 motion-reduce:transition-none', ready && 'pointer-events-none opacity-0')}>
@@ -292,15 +296,19 @@ export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTM
           </div>
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="flex min-h-0 flex-1 items-center justify-between">
           {toggles ? (
-            <div role="group" aria-label="Show" className={cn(PANEL, 'flex flex-col gap-0.5 p-1')}>
+            <div className="flex min-h-0 items-end gap-2 self-stretch py-3">
+            <div role="group" aria-label="Show" className={cn(PANEL, 'flex flex-col gap-0.5 self-center p-1', choosing && 'max-sm:self-start')}>
+              {choices && <Toggle on={choosing} label="Your Choices" icon={<Palette />} onClick={() => setChoosing((v) => !v)} />}
               {explore.canOpenFronts && <Toggle on={explore.fronts} label="Open Cabinets" icon={<DoorOpen />} onClick={explore.toggleFronts} />}
               {shot && <Toggle on={finished} label="See It Finished" icon={<ImageIcon />} onClick={explore.toggleFinished} />}
             </div>
+            {choices && choosing && <ChoicesPanel choices={choices} roomId={room?.id} className={cn(PANEL, 'flex flex-col max-sm:absolute max-sm:inset-x-3 max-sm:bottom-20 max-sm:max-h-[36vh] sm:max-h-full sm:w-72 sm:self-center')} />}
+            </div>
           ) : <span />}
           {mode !== 'plan' && !finished && (
-            <div role="group" aria-label="Zoom" className={cn(PANEL, 'flex flex-col p-1')}>
+            <div role="group" aria-label="Zoom" className={cn(PANEL, 'flex flex-col p-1', choices && choosing && 'max-sm:hidden')}>
               <button type="button" className={ICON} aria-label="Zoom In" onClick={() => explore.zoom(1)}><Plus /></button>
               <button type="button" className={ICON} aria-label="Zoom Out" onClick={() => explore.zoom(-1)}><Minus /></button>
               <button type="button" className={ICON} aria-label="Reset View" onClick={explore.reset}><RotateCcw /></button>

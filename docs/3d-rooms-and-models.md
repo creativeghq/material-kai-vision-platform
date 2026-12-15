@@ -20,6 +20,7 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Baked light | `bakedLight.ts` (browser) → `scene_lightmaps` | path tracer, 256 spp, 5 bounces | free |
 | Walkthrough / before-after video | `WalkthroughRecorder.tsx`, `beforeAfterVideo.ts` | frame-by-frame 24 fps, `mediabunny` MP4/AVC or WebM/VP9 | free |
 | Kitchen drawings, cut list, assembly and tile sheets, kitchen price | `KitchenDrawings*`, `AssemblyDrawings`, `TileDrawings`, `price_kitchen` | browser + SQL | free |
+| Client Choices | `ClientChoices` in the editor → `floor_plan_choices` → `WalkthroughChoices` on `/cv/:token` → a project request → Accept Choices (`apply_client_choices`) | browser + SQL | free |
 | Client walkthrough link | `/cv/:token` (`walkthrough_floor_plan_id`), `/p/:token` | `_shared/scene-walkthrough.ts` | free |
 | Bill of materials and Add to quote | `SceneQuote` (editor), `manage_scenes` `materials` / `add_to_quote` | `scene_material_quantities` + `add_scene_to_quote` (SQL) | free |
 | Place a catalogue product at real size | editor "Product", `manage_scenes` `place_product` | `product_scene_fit` (SQL): measured model size, else stated size; draws the product's own GLB | free |
@@ -148,6 +149,12 @@ folded in: its quote became `add_scene_to_quote` over `scene_material_quantities
 polygon; walls, one wall, splashback and painted areas from wall length × height, less openings and anything painted
 over them; `floor_plan_surfaces.waste_pct`, default 10), its product models and real size became `product_scene_fit`,
 and its public embed became a 3D box room. `/room-planner` redirects to My 3D Rooms. Never add a second 3D viewer.
+
+**Client Choices.** The designer sets a finish and offers it, with an optional price difference. The client tries the offers in the
+shared tour (nothing is saved) and sends them; `record_client_view_feedback` words the request from the stored labels and prices, so
+only ids come from the browser. The design changes when the designer presses Accept Choices in the project's Requests; the other
+options are then repriced from the new design. Served only on a client view with feedback on, never on a property listing. A painted
+feature wall is kept when Walls is chosen. A model made from a product instead of a plain colour cannot be recoloured, so its parts cannot be offered.
 
 **Colour.** Generators drift: the Demo Apartment's sage sofa came back brown. `matchColours` (`lib/scene/colourMatch.ts`) moves the
 baked texture onto the chosen colour of each part when the model loads, in the editor and on the client link, keeping its shading. A

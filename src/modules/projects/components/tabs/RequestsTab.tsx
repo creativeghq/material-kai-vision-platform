@@ -118,6 +118,14 @@ export const RequestsTab: React.FC<{
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
 
+  const acceptChoices = async (request: ProjectRequestWithMessages) => {
+    try {
+      await projectRequestsService.acceptChoices(request);
+      await load();
+      toast({ title: 'Choices Accepted', description: 'The 3D room and the client walkthrough now show them. Update the quote if the price changed.' });
+    } catch (err: any) { toast({ title: 'The choices could not be added', description: err?.message, variant: 'destructive' }); }
+  };
+
   const review = async (request: ProjectRequestWithMessages, decision: ReviewDecision) => {
     try {
       await projectRequestsService.setReviewDecision(request, decision);
@@ -312,6 +320,17 @@ export const RequestsTab: React.FC<{
                             <Check className="h-3.5 w-3.5 mr-1" /> Approve
                           </Button>
                           <Button size="sm" variant="outline" onClick={() => decide(r, 'declined')}>
+                            <X className="h-3.5 w-3.5 mr-1" /> Decline
+                          </Button>
+                        </div>
+                      )}
+
+                      {isOwner && r.client_choices && !r.client_choices.choices_applied_at && !REQUEST_CLOSED_STATUSES.includes(r.status) && (
+                        <div className="flex gap-2">
+                          <Button size="sm" onClick={() => void acceptChoices(r)}>
+                            <Check className="h-3.5 w-3.5 mr-1" /> Accept Choices
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => void setStatus(r, 'wont_do')}>
                             <X className="h-3.5 w-3.5 mr-1" /> Decline
                           </Button>
                         </div>

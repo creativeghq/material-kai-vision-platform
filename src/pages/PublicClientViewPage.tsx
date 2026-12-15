@@ -5,6 +5,7 @@ import { RoomViewHotspots, type HotspotLayer, type HotspotPin } from '@/componen
 import { Button } from '@/components/core/ui/button';
 import { Card } from '@/components/core/ui/card';
 import { supabase } from '@/integrations/supabase/client';
+import { edgeErrorMessage } from '@/utils/edgeError';
 
 /**
  * /cv/:token — public, unauthenticated viewer for a shared project Client View.
@@ -109,17 +110,16 @@ export default function PublicClientViewPage() {
     return () => { cancelled = true; };
   }, [token]);
 
+  const sendFeedback = async (feedback: Record<string, unknown>) => {
+    const { error } = await supabase.functions.invoke('moodboard-sheet-share', { body: { token, session_id: sessionId.current, feedback } });
+    if (error) throw new Error(await edgeErrorMessage(error, 'Could not send right now. Please try again.'));
+  };
+
   const submitFeedback = async (kind: 'comment' | 'approval' | 'change_request', status?: 'approved' | 'changes_requested') => {
     if (!token) return;
     setSubmitting(true);
     try {
-      await supabase.functions.invoke('moodboard-sheet-share', {
-        body: {
-          token,
-          session_id: sessionId.current,
-          feedback: { kind, status, author_name: authorName || null, body: comment || null, sheet_id: aboutSheetId },
-        },
-      });
+      await sendFeedback({ kind, status, author_name: authorName || null, body: comment || null, sheet_id: aboutSheetId });
       setSubmitted(
         status === 'approved' ? 'Thanks — your approval has been sent to the designer.'
         : status === 'changes_requested' ? 'Thanks — your change request has been sent.'
@@ -292,7 +292,10 @@ export default function PublicClientViewPage() {
             <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><Box className="h-5 w-5 text-primary" /> Walk Through Your Design</h2>
             <p className="mb-3 text-sm text-muted-foreground">Scroll: the plan rises into your rooms, then the finished design. A schematic of the specified design, to scale.</p>
             <Suspense fallback={<div className="flex h-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>}>
-              <ScrollWalkthrough data={view.walkthrough} />
+              <ScrollWalkthrough
+                data={view.walkthrough}
+                onSendChoices={view.feedback_enabled ? (choice_ids, name) => sendFeedback({ kind: 'change_request', choice_ids, author_name: name || null }) : undefined}
+              />
             </Suspense>
           </section>
         )}

@@ -42,7 +42,7 @@ import type { PaintScope, SceneCanvasHandle, SceneTool } from '@/components/feat
 import { decorOfRow, type BoardDecorRef } from '@/lib/scene/boardDecor';
 import { applyColourPlan, colourPlanLines, defaultColourPlan, type ColourPlanEntry } from '@/lib/scene/colourPlan';
 import {
-  DEFAULT_SPLASH, colourOptions, describeObjectFinishes, describeTarget, finishSignature, objectSlotFinishes, resolveFinish, surfaceKey, targetKey, type SurfaceTarget,
+  DEFAULT_SPLASH, colourOptions, describeObjectFinishes, describeTarget, finishSignature, madeColour, objectSlotFinishes, resolveFinish, surfaceKey, targetKey, type SurfaceTarget,
 } from '@/lib/scene/sceneSurfaces';
 import {
   COLOUR_SWATCHES, ObjectInspector, PinnedProductsContext, ProductPicker, StylePanel, type StyleChoice,
@@ -58,6 +58,8 @@ import { levelAt, levelSummaries, nextLevelAbove } from '@/lib/scene/levels';
 import { STAIR_DEFAULT_GOING_MM, STAIR_DEFAULT_WIDTH_MM, stairLayout, stairRise } from '@/lib/scene/stairs';
 import { LIGHT_PRESETS } from '@/lib/scene/lightPresets';
 import { SimilarItem } from '@/components/features/scenestudio/SimilarItem';
+import { ClientChoices, type ChoiceDraft, type ChoiceTarget } from '@/components/features/scenestudio/ClientChoices';
+import { SURFACE_LABELS } from '@/lib/scene/clientChoices';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
 const WalkthroughRecorder = lazy(() => import('@/components/features/scenestudio/WalkthroughRecorder'));
@@ -418,6 +420,39 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       setFinishes((list) => list.filter((f) => f.id !== row.id));
     } catch (e) { fail('The material could not be reset', e); }
   };
+
+  const offerChoice = async (draft: ChoiceDraft): Promise<boolean> => {
+    try {
+      const saved = await sceneStudioService.offerChoice(id, draft);
+      setData((d) => (d ? { ...d, choices: [...d.choices, saved] } : d));
+      return true;
+    } catch (e) { fail('The choice could not be offered', e); return false; }
+  };
+  const withdrawChoice = async (choiceId: string) => {
+    try {
+      await sceneStudioService.withdrawChoice(choiceId);
+      setData((d) => (d ? { ...d, choices: d.choices.filter((c) => c.id !== choiceId) } : d));
+    } catch (e) { fail('The choice could not be removed', e); }
+  };
+  const objectTargets = (o: SceneObject): ChoiceTarget[] => slotsForKind(o.kind).flatMap((slot) => {
+    const row = finishes.find((f) => f.object_id === o.id && f.slot === slot);
+    const look = row && resolveFinish(row, row.product_id ? products[row.product_id] : undefined);
+    if (!row || !look) return [];
+    return [{
+      name: SCENE_SLOT_LABELS[slot], finishLabel: look.label ?? look.hex ?? '',
+      draft: { object_id: o.id, slot, room_id: null, surface: null, product_id: row.product_id, colour_hex: row.colour_hex, decor_brand: row.decor_brand, decor_code: row.decor_code, decor_name: row.decor_name, decor_sheet_mm: row.decor_sheet_mm },
+      ...(modelUrls[o.id] && (!look.hex || !madeColour(o, slot)) ? { blocked: 'This 3D model was not made in a plain colour, so it cannot show the client another one.' } : {}),
+    }];
+  });
+  const surfaceTargets = (): ChoiceTarget[] => surfaces.flatMap((s) => {
+    const room = data?.rooms.find((r) => r.id === s.room_id);
+    const look = resolveFinish(s, s.product_id ? products[s.product_id] : undefined);
+    if (!room || !look || (s.surface !== 'floor' && s.surface !== 'walls' && s.surface !== 'ceiling')) return [];
+    return [{
+      name: `${room.name} · ${SURFACE_LABELS[s.surface]}`, finishLabel: look.label ?? look.hex ?? '',
+      draft: { object_id: null, slot: null, room_id: s.room_id, surface: s.surface, product_id: s.product_id, colour_hex: s.colour_hex },
+    }];
+  });
 
   const describeFinishes = (o: SceneObject): string => describeObjectFinishes(o, finishes, products);
   const staleModels = new Set(objects.filter((o) => o.model_status === 'ready' && (o.model_finish ?? '') !== describeFinishes(o)).map((o) => o.id));
@@ -1452,8 +1487,20 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         onMake={(reference) => void make3d(selected, false, false, reference)}
       />
     )}
+    {!selected.product_id && (
+      <ClientChoices
+        key={`choices-${selected.id}`}
+        targets={objectTargets(selected)}
+        choices={data.choices}
+        products={products}
+        empty="Choose a material above, then offer it to the client here."
+        onOffer={offerChoice}
+        onWithdraw={(c) => void withdrawChoice(c)}
+      />
+    )}
     </div>
   ) : tool === 'paint' ? (
+    <div className="space-y-3">
     <Card>
       <CardHeader className="pb-2"><CardTitle className="text-sm">Paint</CardTitle></CardHeader>
       <CardContent className="space-y-3">
@@ -1559,6 +1606,15 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <p className="text-xs text-muted-foreground">Then click a floor, a wall or a ceiling; what will change lights up blue. Tiles are laid at their real size, with joints.</p>
       </CardContent>
     </Card>
+    <ClientChoices
+      targets={surfaceTargets()}
+      choices={data.choices}
+      products={products}
+      empty="Paint a floor, the walls or a ceiling, then offer that finish to the client here."
+      onOffer={offerChoice}
+      onWithdraw={(c) => void withdrawChoice(c)}
+    />
+    </div>
   ) : (
     <Card>
       <CardHeader className="pb-2"><CardTitle className="text-sm">This Room</CardTitle></CardHeader>
