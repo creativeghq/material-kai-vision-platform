@@ -4,6 +4,7 @@
  * Notifications go out via Flows from the service; nothing here sends anything directly.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Loader2, Plus, MessageSquare, Send, Trash2, Check, X, Eye, EyeOff, FileText, AlertTriangle, Pencil } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub';
@@ -26,6 +27,8 @@ import {
   projectDocumentsService, type ProjectDocumentWithRevisions,
 } from '../../services/projectDocumentsService';
 import { projectsService, type CollaboratorRole } from '../../services/projectsService';
+import { sceneQuoteNote } from '@/lib/scene/sceneQuoteResult';
+import { sceneStudioService } from '@/services/sceneStudioService';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { AmendRequestDialog } from '../AmendRequestDialog';
 import { ClientTimelinePanel } from '../ClientTimelinePanel';
@@ -49,6 +52,8 @@ export const RequestsTab: React.FC<{
   const [openId, setOpenId] = useState<string | null>(null);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
+  const [quoting, setQuoting] = useState(false);
+  const [quoted, setQuoted] = useState<Record<string, { id: string; name: string }>>({});
   // #413: who owes the answer, and the amend dialog for a request already raised. A date slip
   // or a re-issued drawing revision used to mean raising a duplicate.
   const [assignees, setAssignees] = useState<Array<{ id: string; name: string }>>([]);
@@ -87,8 +92,8 @@ export const RequestsTab: React.FC<{
   }, [focusRequestId, requests]);
 
   const visible = useMemo(
-    () => requests.filter((r) => showClosed || !REQUEST_CLOSED_STATUSES.includes(r.status)),
-    [requests, showClosed],
+    () => requests.filter((r) => showClosed || r.id === openId || !REQUEST_CLOSED_STATUSES.includes(r.status)),
+    [requests, showClosed, openId],
   );
   const openCount = requests.filter((r) => !REQUEST_CLOSED_STATUSES.includes(r.status)).length;
 
@@ -122,8 +127,18 @@ export const RequestsTab: React.FC<{
     try {
       await projectRequestsService.acceptChoices(request);
       await load();
-      toast({ title: 'Choices Accepted', description: 'The 3D room and the client walkthrough now show them. Update the quote if the price changed.' });
+      toast({ title: 'Choices Accepted', description: 'The 3D room and the client walkthrough now show them. Add to Quote puts them on the quote.' });
     } catch (err: any) { toast({ title: 'The choices could not be added', description: err?.message, variant: 'destructive' }); }
+  };
+
+  const addToQuote = async (sceneId: string) => {
+    setQuoting(true);
+    try {
+      const r = await sceneStudioService.addToQuote(sceneId, null);
+      setQuoted((q) => ({ ...q, [sceneId]: { id: r.quote_id, name: r.quote_name } }));
+      toast({ title: r.quote_created ? `Draft Quote "${r.quote_name}" Created` : `Quote "${r.quote_name}" Updated`, description: sceneQuoteNote(r) });
+    } catch (err: any) { toast({ title: 'The room could not be added to the quote', description: err?.message, variant: 'destructive' }); }
+    finally { setQuoting(false); }
   };
 
   const review = async (request: ProjectRequestWithMessages, decision: ReviewDecision) => {
@@ -335,6 +350,20 @@ export const RequestsTab: React.FC<{
                           </Button>
                         </div>
                       )}
+
+                      {isOwner && r.client_choices?.choices_applied_at && r.client_choices.view?.walkthrough_floor_plan_id && (() => {
+                        const sceneId = r.client_choices.view.walkthrough_floor_plan_id;
+                        return (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button size="sm" variant="outline" disabled={quoting} onClick={() => void addToQuote(sceneId)}>
+                              {quoting ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <FileText className="h-3.5 w-3.5 mr-1" />} Add to Quote
+                            </Button>
+                            {quoted[sceneId]
+                              ? <Link className="text-xs underline" to={`/quotes/${quoted[sceneId].id}`}>Open {quoted[sceneId].name}</Link>
+                              : <span className="text-xs text-muted-foreground">Puts the 3D room on this project&apos;s draft quote, or updates it there.</span>}
+                          </div>
+                        );
+                      })()}
 
                       {/* A submittal is closed by RECORDING THE VERDICT, never by the status
                           dropdown: the database refuses a resolved submittal with no decision, and

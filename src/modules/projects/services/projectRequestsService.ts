@@ -109,7 +109,7 @@ export interface ProjectRequestMessage {
   created_at: string;
 }
 
-interface ClientChoiceAnswer { id: string; created_at: string; choice_ids: string[] | null; choices_applied_at: string | null }
+interface ClientChoiceAnswer { id: string; created_at: string; choice_ids: string[] | null; choices_applied_at: string | null; view: { walkthrough_floor_plan_id: string | null } | null }
 
 export interface ProjectRequestWithMessages extends ProjectRequest {
   messages: ProjectRequestMessage[];
@@ -155,7 +155,7 @@ export const projectRequestsService = {
       // "A-201 rev C" beside the question, and a per-row lookup would make that N+1 requests for a
       // string that is already one join away.
       .select(
-        '*, messages:project_request_messages(*), feedback:client_view_feedback(id, created_at, choice_ids, choices_applied_at), '
+        '*, messages:project_request_messages(*), feedback:client_view_feedback(id, created_at, choice_ids, choices_applied_at, view:project_client_views(walkthrough_floor_plan_id)), '
         + 'drawing:project_document_revisions(id, rev_label, is_current, document:project_documents(drawing_number, title))',
       )
       .eq('project_id', projectId)

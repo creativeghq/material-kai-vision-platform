@@ -9,30 +9,39 @@ import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { HubEmptyState } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
-import { sceneStudioService, type SceneQuantity } from '@/services/sceneStudioService';
-import { formatNumber } from '@/utils/decimal';
+import { sceneQuoteNote } from '@/lib/scene/sceneQuoteResult';
+import { sceneStudioService, type AcceptedChoice, type SceneQuantity } from '@/services/sceneStudioService';
+import { formatMoney, formatNumber } from '@/utils/decimal';
+
+const PROJECT = 'project';
 
 const qty = (n: number) => formatNumber(n, { maxDecimals: 2 });
 
 export const SceneQuote: React.FC<{
   sceneId: string;
   workspaceId: string;
+  inProject: boolean;
   /** Changes whenever a finish or a placed product changes, so an open list re-reads. */
   contentKey: string;
   onAddProduct(): void;
-}> = ({ sceneId, workspaceId, contentKey, onAddProduct }) => {
+}> = ({ sceneId, workspaceId, inProject, contentKey, onAddProduct }) => {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<SceneQuantity[] | null>(null);
+  const [choices, setChoices] = useState<AcceptedChoice[]>([]);
   const [quotes, setQuotes] = useState<Array<{ id: string; name: string }> | null>(null);
-  const [quoteId, setQuoteId] = useState<string | null>(null);
+  const [quoteId, setQuoteId] = useState<string | null>(inProject ? PROJECT : null);
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setFailure(null);
-    try { setRows(await sceneStudioService.materialQuantities(sceneId)); } catch (e) {
+    try {
+      const [materials, accepted] = await Promise.all([sceneStudioService.materialQuantities(sceneId), sceneStudioService.acceptedChoices(sceneId)]);
+      setRows(materials);
+      setChoices(accepted.filter((c) => c.price_total !== 0 && !c.from_price_list));
+    } catch (e) {
       setRows(null);
       setFailure(e instanceof Error ? e.message : String(e));
     }
@@ -57,11 +66,11 @@ export const SceneQuote: React.FC<{
     if (!quoteId) return;
     setBusy(true);
     try {
-      const r = await sceneStudioService.addToQuote(sceneId, quoteId);
-      setAdded(quoteId);
+      const r = await sceneStudioService.addToQuote(sceneId, quoteId === PROJECT ? null : quoteId);
+      setAdded(r.quote_id);
       toast({
-        title: `${r.lines_added} line${r.lines_added === 1 ? '' : 's'} added to the quote`,
-        description: r.lines_without_price ? `${r.lines_without_price} without a price: they are marked call for price.` : 'Every line is priced.',
+        title: `${r.lines_added} line${r.lines_added === 1 ? '' : 's'} of this room on "${r.quote_name}"`,
+        description: sceneQuoteNote(r),
       });
     } catch (e) {
       toast({ title: 'The room could not be added to the quote', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
@@ -77,7 +86,7 @@ export const SceneQuote: React.FC<{
         <div className="space-y-2">
           {failure && <p className="text-[11px] text-destructive">The quantities could not be read: {failure}</p>}
           {!rows && !failure && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-          {rows && rows.length === 0 && (
+          {rows && rows.length === 0 && choices.length === 0 && (
             <HubEmptyState
               icon={Package}
               title="No products in this room"
@@ -127,18 +136,29 @@ export const SceneQuote: React.FC<{
               </table>
             </div>
           )}
-          {rows && rows.length > 0 && (
+          {choices.length > 0 && (
+            <div className="space-y-1 text-[11px]">
+              <div className="font-semibold text-muted-foreground">Chosen by the Client</div>
+              {choices.map((c) => (
+                <div key={c.id} className="flex items-baseline justify-between gap-2 border-t border-hairline py-1">
+                  <span>{c.part}: {c.label}{!c.shown && <span className="block text-muted-foreground">Not quoted: the room has changed since.</span>}</span>
+                  <span className="shrink-0 tabular-nums">{c.price_total > 0 ? '+' : ''}{formatMoney(c.price_total, c.currency)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {rows && (rows.length > 0 || choices.length > 0) && (
             <div className="space-y-1.5">
               <Label className="text-xs">Add to Quote</Label>
               <Select value={quoteId ?? undefined} onValueChange={(v) => { setQuoteId(v); setAdded(null); }}>
-                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder={quotes?.length === 0 ? 'No open quotes' : 'Choose an open quote'} /></SelectTrigger>
-                <SelectContent>{(quotes ?? []).map((q) => <SelectItem key={q.id} value={q.id} className="text-xs">{q.name}</SelectItem>)}</SelectContent>
+                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder={quotes?.length === 0 ? 'No draft quotes' : 'Choose a draft quote'} /></SelectTrigger>
+                <SelectContent>{inProject && <SelectItem value={PROJECT} className="text-xs">This Project&apos;s Draft Quote</SelectItem>}{(quotes ?? []).map((q) => <SelectItem key={q.id} value={q.id} className="text-xs">{q.name}</SelectItem>)}</SelectContent>
               </Select>
               <Button size="sm" variant="outline" className="w-full gap-1.5" disabled={!quoteId || busy} onClick={() => void add()}>
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}Add Everything to the Quote
               </Button>
               {added && <Link className="block text-[11px] underline" to={`/quotes/${added}`}>Open the quote</Link>}
-              <p className="text-[11px] text-muted-foreground">Floors, walls and splashbacks are measured from the room, less doors and windows, plus the waste above. Prices come from your price list for the quote&apos;s customer.</p>
+              <p className="text-[11px] text-muted-foreground">Floors, walls and splashbacks are measured from the room, less doors and windows, plus the waste above. Prices come from your price list for the quote&apos;s customer. Adding the room again updates its lines.</p>
             </div>
           )}
         </div>

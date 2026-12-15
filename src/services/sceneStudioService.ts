@@ -1,6 +1,7 @@
 import type { ClientLook, RenderSource } from '@/config/sceneClientLook';
 import { supabase } from '@/integrations/supabase/client';
 import { KITCHEN_KINDS, runModulesOf, zoneOfKind, type KitchenLayout } from '@/lib/scene/kitchenComposition';
+import type { SceneQuoteResult } from '@/lib/scene/sceneQuoteResult';
 import { edgeError, parseEdgeError } from '@/utils/edgeError';
 import type { SceneChoice } from '@/lib/scene/clientChoices';
 import type { PlanOpening, PlanRoom, PlanWall, SizeMm } from '@/lib/scene/sceneGeometry';
@@ -326,6 +327,10 @@ export interface SceneQuantity {
   area_m2: number | null; waste_pct: number | null; faces: string | null; placed_count: number | null;
 }
 
+export interface AcceptedChoice {
+  id: string; part: string; label: string; price_total: number; currency: string; shown: boolean; from_price_list: boolean;
+}
+
 export const sceneStudioService = {
   /** What the room is made of, by product: m² of every finish (net of openings) and the count of placed pieces. Derived in SQL. */
   async materialQuantities(sceneId: string): Promise<SceneQuantity[]> {
@@ -344,20 +349,27 @@ export const sceneStudioService = {
     if (error) throw new Error(error.message);
   },
 
-  /** Open quotes of this workspace, newest first. */
+  /** Draft quotes of this workspace, newest first: a quote that has gone out takes no new lines. */
   async openQuotes(workspaceId: string): Promise<Array<{ id: string; name: string }>> {
     const { data, error } = await supabase.from('quotes').select('id, name')
-      .eq('workspace_id', workspaceId).in('status', ['draft', 'pending', 'sent'])
+      .eq('workspace_id', workspaceId).eq('status', 'draft')
       .order('updated_at', { ascending: false }).limit(25);
     if (error) throw new Error(error.message);
     return ((data ?? []) as Array<{ id: string; name: string | null }>).map((q) => ({ id: q.id, name: q.name ?? 'Untitled quote' }));
   },
 
-  /** Adds every product of the room to the quote, priced in SQL; repeats add to the line already there. */
-  async addToQuote(sceneId: string, quoteId: string): Promise<{ lines_added: number; lines_without_price: number }> {
+  /** What the client chose and the designer accepted, worded and checked against the room in SQL. */
+  async acceptedChoices(sceneId: string): Promise<AcceptedChoice[]> {
+    const { data, error } = await supabase.rpc('scene_accepted_choices' as never, { p_floor_plan_id: sceneId } as never);
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as AcceptedChoice[]).map((c) => ({ ...c, price_total: Number(c.price_total) }));
+  },
+
+  /** Puts the room on a draft quote, or updates what it put there before. No quote = the project's draft, created if there is none. */
+  async addToQuote(sceneId: string, quoteId: string | null): Promise<SceneQuoteResult> {
     const { data, error } = await supabase.rpc('add_scene_to_quote' as never, { p_quote_id: quoteId, p_floor_plan_id: sceneId } as never);
     if (error) throw new Error(error.message);
-    return data as unknown as { lines_added: number; lines_without_price: number };
+    return data as unknown as SceneQuoteResult;
   },
 
   async create(input: {

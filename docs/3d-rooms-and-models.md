@@ -160,6 +160,14 @@ A layout (`floor_plan_choices.layout`, rules in `roomLayout.ts`, mirrored) is th
 stairs are fixed. Once a piece is added or removed the layout is hidden from the client and refused on accept. Baked light is not shown
 while a layout other than the design is tried.
 
+**On the quote.** `apply_client_choices` also records each accepted option in `floor_plan_accepted_choices`, with its difference against the
+original design (`floor_plan_choices.price_delta` restarts on every accept). `add_scene_to_quote` puts the measured products and those
+differences on a draft quote: the one named, or with none the project's draft, created when there is none (never a project plan's quote,
+which is rebuilt from its plan). A catalogue floor, wall or ceiling is priced by its m², not by the difference. A reduction is a discount
+on the room's own lines, because an invoice takes no negative line. `scene_quote_lines` remembers what each room put on each quote, so
+adding it again updates that share only. A choice the room no longer shows is left out and reported. Reached from Add to Quote on the
+accepted request, Bill of Materials and Quote in the editor, and `manage_scenes` `add_to_quote`.
+
 **Colour.** Generators drift: the Demo Apartment's sage sofa came back brown. `matchColours` (`lib/scene/colourMatch.ts`) moves the
 baked texture onto the chosen colour of each part when the model loads, in the editor and on the client link, keeping its shading. A
 new choice starts from the colour named in `model_finish`, so recolouring is free. A part that is a wholly different colour is left

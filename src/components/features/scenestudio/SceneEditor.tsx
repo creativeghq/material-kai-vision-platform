@@ -1747,7 +1747,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <SceneQuote
           sceneId={scene.id}
           workspaceId={scene.workspace_id}
-          contentKey={`${surfaces.map((x) => `${x.id}:${x.product_id ?? ''}`).join(',')}|${objects.filter((o) => !o.removed_at && o.product_id).map((o) => o.id).join(',')}`}
+          inProject={!!scene.project_id}
+          contentKey={`${surfaces.map((x) => `${x.id}:${x.product_id ?? ''}:${x.colour_hex ?? ''}`).join(',')}|${finishes.map((f) => `${f.object_id}:${f.slot}:${f.product_id ?? ''}:${f.colour_hex ?? ''}`).join(',')}|${objects.filter((o) => !o.removed_at && o.product_id).map((o) => o.id).join(',')}`}
           onAddProduct={() => setAdding('product')}
         />
         <div className="space-y-1.5 border-t border-hairline pt-3">

@@ -1897,7 +1897,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'recipient_name', type: 'string', optional: true, description: 'share_walkthrough: the recipient\'s name for the greeting.' },
       { name: 'confirm', type: 'boolean', optional: true, description: 'Leave unset. share_walkthrough and accept_choices preview and ask the user to approve; the Approve button re-invokes them with confirm:true.' },
       { name: 'line', type: 'string', optional: true, description: 'price_line: the ready-made cabinet line, by name (e.g. Trend Line).' },
-      { name: 'quote', type: 'string', optional: true, description: 'add_to_quote: the quote, by name or id.' },
+      { name: 'quote', type: 'string', optional: true, description: 'add_to_quote: the draft quote, by name or id. Leave out for the project\'s own draft.' },
       { name: 'series', type: 'string', optional: true, description: 'price_line: the front series of that line (e.g. BONO).' },
       { name: 'sun_hour', type: 'number', optional: true, description: 'open: light the room by the sun at this hour of the day (6 to 20).' },
       { name: 'note', type: 'string', optional: true, description: 'callout: the short note shown under the object name (e.g. pivot door).' },

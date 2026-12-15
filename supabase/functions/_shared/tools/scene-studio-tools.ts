@@ -641,7 +641,7 @@ export const createManageScenesTool = (
             tool: 'manage_scenes',
             input: { action: 'accept_choices', scene_id, confirm: true },
             title: 'Accept what the client chose?',
-            summary: `${answer.body ?? ''}\n\nThe 3D room changes to these and the request is resolved. The quote is not changed.`,
+            summary: `${answer.body ?? ''}\n\nThe 3D room changes to these and the request is resolved. Putting them on the quote is a separate step.`,
             toolkit_id: 'generation',
             timestamp: Date.now(),
           });
@@ -653,7 +653,7 @@ export const createManageScenesTool = (
         await openRoom(null, null);
         return JSON.stringify({
           success: true, accepted: answer.body, link: `/projects/${answer.project_client_views.project_id}?tab=requests`,
-          message: `The room and the client walkthrough now show them.${closeErr ? ` The request could not be closed: ${closeErr.message}.` : ''} Update the quote if the price changed.`,
+          message: `The room and the client walkthrough now show them.${closeErr ? ` The request could not be closed: ${closeErr.message}.` : ''} Offer to put them on the quote: add_to_quote without a quote uses the draft quote of the project.`,
         });
       }
 
@@ -772,21 +772,32 @@ export const createManageScenesTool = (
           message: rows.length ? 'Measured from the room: finishes less doors and windows, plus waste. add_to_quote puts them on a quote.' : 'No product is laid or placed in this room yet.',
         });
       }
-      if (!quote) {
-        const { data: open } = await sb.from('quotes').select('id, name').eq('workspace_id', workspaceId).in('status', ['draft', 'pending', 'sent']).order('updated_at', { ascending: false }).limit(10);
-        return JSON.stringify({ success: false, error: 'Name the quote (quote: its name or id).', open_quotes: ((open ?? []) as Array<{ name: string | null }>).map((q) => q.name ?? 'Untitled quote') });
+      const { data: placed } = quote ? { data: null } : await sb.from('floor_plans').select('project_id').eq('id', scene_id).maybeSingle();
+      if (!quote && !placed?.project_id) {
+        const { data: open } = await sb.from('quotes').select('id, name').eq('workspace_id', workspaceId).eq('status', 'draft').order('updated_at', { ascending: false }).limit(10);
+        return JSON.stringify({ success: false, error: 'This 3D room is not in a project, so name the quote (quote: its name or id).', open_quotes: ((open ?? []) as Array<{ name: string | null }>).map((q) => q.name ?? 'Untitled quote') });
       }
-      const isId = /^[0-9a-f-]{36}$/i.test(quote.trim());
-      const q = sb.from('quotes').select('id, name').eq('workspace_id', workspaceId).limit(6);
-      const { data: found } = isId ? await q.eq('id', quote.trim()) : await q.ilike('name', `%${quote.trim().replace(/[%_,()]/g, ' ')}%`);
-      const list = (found ?? []) as Array<{ id: string; name: string | null }>;
-      const hit = list.find((x) => (x.name ?? '').toLowerCase() === quote.trim().toLowerCase()) ?? (list.length === 1 ? list[0] : null);
-      if (!hit) return JSON.stringify({ success: false, error: list.length ? `More than one quote matches "${quote}".` : `No quote called "${quote}".`, quotes: list.map((x) => x.name) });
-      const { data, error } = await sb.rpc('add_scene_to_quote', { p_quote_id: hit.id, p_floor_plan_id: scene_id });
+      let quoteId: string | null = null;
+      if (quote) {
+        const isId = /^[0-9a-f-]{36}$/i.test(quote.trim());
+        const q = sb.from('quotes').select('id, name').eq('workspace_id', workspaceId).eq('status', 'draft').limit(6);
+        const { data: found } = isId ? await q.eq('id', quote.trim()) : await q.ilike('name', `%${quote.trim().replace(/[%_,()]/g, ' ')}%`);
+        const list = (found ?? []) as Array<{ id: string; name: string | null }>;
+        const hit = list.find((x) => (x.name ?? '').toLowerCase() === quote.trim().toLowerCase()) ?? (list.length === 1 ? list[0] : null);
+        if (!hit) return JSON.stringify({ success: false, error: list.length ? `More than one draft quote matches "${quote}".` : `No draft quote called "${quote}". A quote that has gone out takes no new lines.`, quotes: list.map((x) => x.name) });
+        quoteId = hit.id;
+      }
+      const { data, error } = await sb.rpc('add_scene_to_quote', { p_quote_id: quoteId, p_floor_plan_id: scene_id });
       if (error) return JSON.stringify({ success: false, error: error.message });
-      const r = data as { lines_added: number; lines_without_price: number };
-      return JSON.stringify({ success: true, quote: hit.name, quote_url: `/quotes/${hit.id}`, lines_added: r.lines_added, lines_without_price: r.lines_without_price,
-        message: r.lines_without_price ? `${r.lines_added} lines added; ${r.lines_without_price} have no price and are marked call for price. Say which.` : `${r.lines_added} priced lines added to ${hit.name}.` });
+      const r = data as { quote_id: string; quote_name: string; quote_created: boolean; lines_added: number; lines_without_price: number; reduction: number; reduction_left: number; currency: string; choices_changed: string | null; already_sent_on: string | null };
+      const { data: lines } = await sb.from('scene_quote_lines').select('quote_items(custom_product_name, quantity, unit_price, line_total, pricing_status, products(name))').eq('quote_id', r.quote_id).eq('floor_plan_id', scene_id);
+      return JSON.stringify({
+        success: true, quote: r.quote_name, quote_created: r.quote_created, quote_url: `/quotes/${r.quote_id}`, currency: r.currency,
+        lines: ((lines ?? []) as any[]).map(({ quote_items: i }) => ({ name: i?.custom_product_name ?? i?.products?.name ?? 'Item', quantity: Number(i?.quantity), total: i?.line_total == null ? null : Number(i.line_total), ...(i?.pricing_status === 'priced' ? {} : { price: 'call for price' }) })),
+        lines_without_price: r.lines_without_price, discount_for_client_choices: r.reduction, discount_not_placed: r.reduction_left,
+        choices_left_out_because_the_room_changed: r.choices_changed, already_sent_on: r.already_sent_on,
+        message: `The room is on the draft quote ${r.quote_name}; adding it again updates its lines. Name the lines marked call for price, and any other point above that is set. The user reviews and sends the quote.`,
+      });
     }
 
     if (action === 'place_product') {
@@ -1244,7 +1255,7 @@ export const createManageScenesTool = (
       + 'choices: everything offered and what the client sent back. accept_choices: puts the newest answer of the client into the room; the user approves on a card first. withdraw_choice (option_name): stops offering it. '
       + 'A piece the catalogue does not have: open with object and mode find_similar. '
       + 'price_line: prices the kitchen from a supplier ready-made cabinet line (line + series): every unit matched to a cabinet code, units with no code listed. '
-      + 'materials: the bill of materials, every laid finish in m² (less doors and windows, plus waste) and every placed product. add_to_quote (quote) puts it all on a quote, priced. place_product (product, room) stands a catalogue product in the room at its real size, drawn with its own 3D model when it has one; with none, offer Make 3D (paid once per product) and open it only on a yes. '
+      + 'materials: the bill of materials, every laid finish in m² (less doors and windows, plus waste) and every placed product. add_to_quote puts it all on a draft quote, priced, with the price differences of the choices the client made; leave quote out to use the draft of the project (created if there is none). Adding the room again updates its lines. place_product (product, room) stands a catalogue product in the room at its real size, drawn with its own 3D model when it has one; with none, offer Make 3D (paid once per product) and open it only on a yes. '
       + 'cut_list: the board areas (carcass, fronts, back, plinth, m²), edge tape (m) and hardware the priced kitchen needs; price_kitchen first. '
       + 'open with fronts closed/half/open shows the cabinets with their doors and drawers that way. '
       + 'storeys: the storeys of a house (floor level, ceiling height, interior m² and spaces per storey) and its stairs. '
@@ -1295,7 +1306,7 @@ export const createManageScenesTool = (
       recipient_name: z.string().max(120).optional().describe('share_walkthrough: the recipient\'s name for the greeting.'),
       confirm: z.boolean().optional().describe('Leave unset. share_walkthrough and accept_choices preview and ask the user to approve; the Approve button re-invokes them with confirm:true.'),
       line: z.string().max(200).optional().describe('price_line: the ready-made cabinet line, by name (e.g. Trend Line).'),
-      quote: z.string().max(200).optional().describe('add_to_quote: the quote, by name or id.'),
+      quote: z.string().max(200).optional().describe('add_to_quote: the draft quote, by name or id. Leave out for the project\'s own draft.'),
       series: z.string().max(120).optional().describe('price_line: the front series of that line (e.g. BONO).'),
       sun_hour: z.number().min(6).max(20).optional().describe('open: light the room by the sun at this hour of the day (6 to 20).'),
       note: z.string().max(80).optional().describe('callout: the short note shown under the object name (e.g. pivot door).'),

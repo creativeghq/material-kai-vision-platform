@@ -1,3 +1,4 @@
+import { sceneQuoteNote } from '@/lib/scene/sceneQuoteResult';
 import { describe, expect, it } from 'vitest';
 import { choiceGroups, pickedChoices, priceOf, withChoices, type SceneChoice } from '../../src/lib/scene/clientChoices';
 import { FIXED_KINDS, furnitureLayout, sameLayout } from '../../src/lib/scene/roomLayout';
@@ -72,6 +73,19 @@ describe('client choices', () => {
     expect(accept.indexOf('confirm !== true')).toBeGreaterThan(0);
     expect(accept.indexOf('confirm !== true')).toBeLessThan(accept.indexOf("rpc('apply_client_choices'"));
     expect(tool).toMatch(/action: z\.enum\(\[[^\]]*'choices', 'offer_choice', 'offer_layout', 'withdraw_choice', 'accept_choices'/);
+  });
+  it('go on the quote in SQL, from the requests, the room and the agent, with or without a quote named', () => {
+    const tool = blankedSource('supabase/functions/_shared/tools/scene-studio-tools.ts');
+    expect(tool).toContain("rpc('add_scene_to_quote', { p_quote_id: quoteId, p_floor_plan_id: scene_id })");
+    expect(blankedSource('src/modules/projects/components/tabs/RequestsTab.tsx')).toContain('sceneStudioService.addToQuote(sceneId, null)');
+    expect(blankedSource('src/components/features/scenestudio/SceneQuote.tsx')).toContain('quoteId === PROJECT ? null : quoteId');
+    expect(tool + blankedSource('src/services/sceneStudioService.ts')).not.toMatch(/'draft', 'pending', 'sent'/);
+  });
+  it('tell the designer what did not reach the quote', () => {
+    const base = { quote_id: 'q', quote_name: 'Q', quote_created: false, lines_added: 2, lines_without_price: 0, reduction: 0, reduction_left: 0, currency: 'EUR', choices_changed: null, already_sent_on: null };
+    expect(sceneQuoteNote(base)).toBe('Every line is priced.');
+    const note = sceneQuoteNote({ ...base, lines_without_price: 1, reduction: 45, reduction_left: 10, choices_changed: 'Sofa · Upholstery: Navy', already_sent_on: 'Q-12' });
+    for (const part of ['1 without a price', '45', '10', 'Sofa · Upholstery: Navy', 'Q-12']) expect(note).toContain(part);
   });
   it('are served only where the visitor can answer, and only their ids come back', () => {
     const share = blankedSource('supabase/functions/moodboard-sheet-share/index.ts');
