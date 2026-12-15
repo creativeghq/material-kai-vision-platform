@@ -115,7 +115,7 @@ const webgl2 = () => {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 };
 
-export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoices?: SendChoices }> = ({ data, onSendChoices }) => {
+export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoices: SendChoices | null }> = ({ data, onSendChoices }) => {
   const section = useRef<HTMLDivElement>(null);
   const dip = useRef<HTMLDivElement>(null);
   const photo = useRef<HTMLImageElement>(null);

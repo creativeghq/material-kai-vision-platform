@@ -126,7 +126,7 @@ export default function PublicListingPage() {
             <h2 className="font-semibold">Walk Through the Home</h2>
             <p className="mb-3 text-sm text-muted-foreground">Scroll to move through the rooms, drawn to scale. Furniture and finishes show a possible design and are not part of the sale.</p>
             <Suspense fallback={<div className="flex h-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>}>
-              <ScrollWalkthrough data={data.walkthrough} />
+              <ScrollWalkthrough onSendChoices={null} data={data.walkthrough} />
             </Suspense>
           </section>
         )}

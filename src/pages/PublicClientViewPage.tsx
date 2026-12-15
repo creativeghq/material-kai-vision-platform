@@ -294,7 +294,7 @@ export default function PublicClientViewPage() {
             <Suspense fallback={<div className="flex h-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>}>
               <ScrollWalkthrough
                 data={view.walkthrough}
-                onSendChoices={view.feedback_enabled ? (choice_ids, name) => sendFeedback({ kind: 'change_request', choice_ids, author_name: name || null }) : undefined}
+                onSendChoices={view.feedback_enabled ? (choice_ids, name) => sendFeedback({ kind: 'change_request', choice_ids, author_name: name || null }) : null}
               />
             </Suspense>
           </section>
