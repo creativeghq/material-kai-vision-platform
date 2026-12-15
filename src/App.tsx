@@ -148,6 +148,7 @@ const HeatingCostPage = lazy(() => import('./pages/Tools/HeatingCostPage'));
 const KitchenCostPage = lazy(() => import('./pages/Tools/KitchenCostPage'));
 const TileInstallationPage = lazy(() => import('./pages/Tools/TileInstallationPage'));
 const PublicQuotePage = lazy(() => import('./pages/PublicQuotePage'));
+const PublicShowroomScenePage = lazy(() => import('./pages/PublicShowroomScenePage'));
 const PublicClientViewPage = lazy(() => import('./pages/PublicClientViewPage'));
 const EmbedPlannerPage = lazy(() => import('./pages/EmbedPlannerPage'));
 const PublicListingPage = lazy(() => import('./pages/PublicListingPage'));
@@ -208,6 +209,7 @@ const App = () => (
                 <Route path="/sheets/share/:token" element={<PageErrorBoundary name="Shared Sheet"><SheetSharePage /></PageErrorBoundary>} />
                 <Route path="/g/:token" element={<PageErrorBoundary name="Shared Guide"><PublicGuidePage /></PageErrorBoundary>} />
                 <Route path="/q/:token" element={<PageErrorBoundary name="Public Quote"><PublicQuotePage /></PageErrorBoundary>} />
+                <Route path="/showroom/:sceneId" element={<PageErrorBoundary name="Showroom Scene"><PublicShowroomScenePage /></PageErrorBoundary>} />
                 <Route path="/cv/:token" element={<PageErrorBoundary name="Client View"><PublicClientViewPage /></PageErrorBoundary>} />
                 {/* The embed's "place it" stage (#341 join 4). PUBLIC and unauthenticated by
                     design: the visitor is a stranger on a merchant's website. The embed key in the
