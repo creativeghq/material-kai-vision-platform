@@ -184,6 +184,10 @@ export interface SceneRoof {
   id: string; level_index: number; shape: RoofShape; pitch_deg: number; overhang_mm: number; ridge_axis: 'x' | 'y' | null;
   parapet_mm: number; outline: Array<[number, number]> | null; product_id: string | null; colour_hex: string | null;
 }
+export interface SimilarPhoto { thumb: string; full: string; title: string | null; path?: string }
+/** The photo a room piece takes its shape from: a web address, or a capture of the same room. */
+export type ModelReference = { url: string; fallback_url?: string } | { path: string };
+
 export interface SceneFacade { id: string; wall_id: string | null; product_id: string | null; colour_hex: string | null }
 export type RoofPatch = Partial<Omit<SceneRoof, 'id' | 'level_index'>>;
 
@@ -726,7 +730,16 @@ export const sceneStudioService = {
     return { standard: of('object-3d'), premium: of('object-3d-premium') };
   },
 
-  async make3d(body: { floor_plan_object_id?: string; image_path?: string; mask_path?: string; product_id?: string; workspace_id?: string; finish?: { description: string; image_url?: string }; quality?: 'premium' }): Promise<{ status: 'ready' | 'processing'; url?: string; charged: boolean; credits_used?: number }> {
+  async findSimilarPhotos(workspaceId: string, what: string): Promise<SimilarPhoto[]> {
+    const { data, error } = await supabase.functions.invoke('catalog-image-search', {
+      body: { query: `${what.trim()} product photo white background`.slice(0, 140), workspace_id: workspaceId, max_candidates: 9, search_db_first: false },
+    });
+    if (error) throw await edgeError(error, 'The photo search failed');
+    const list = (data?.candidates ?? []) as Array<{ thumb_url?: string; full_url?: string; title?: string | null }>;
+    return list.flatMap((c) => (c.full_url ? [{ thumb: c.thumb_url || c.full_url, full: c.full_url, title: c.title ?? null }] : []));
+  },
+
+  async make3d(body: { reference?: ModelReference;  floor_plan_object_id?: string; image_path?: string; mask_path?: string; product_id?: string; workspace_id?: string; finish?: { description: string; image_url?: string }; quality?: 'premium' }): Promise<{ status: 'ready' | 'processing'; url?: string; charged: boolean; credits_used?: number }> {
     const { data, error } = await supabase.functions.invoke('object-3d', { body });
     if (error) throw await edgeError(error, 'The 3D model could not be started');
     if (!data?.success) throw new Error(data?.error || 'The 3D model could not be started.');

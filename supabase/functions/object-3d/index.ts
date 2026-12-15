@@ -36,7 +36,10 @@ interface Target {
   noun: string;
   workspaceId: string;
   folder: string;
-  source: { url?: string; path?: string; maskPath?: string };
+  source: { url?: string; fallbackUrl?: string; path?: string; maskPath?: string };
+  /** The source is another product's photo: it gives the shape, and is always redrawn alone on white. */
+  reference?: boolean;
+  colourHex?: string;
   linkObjectId?: string;
   sizeM?: { width: number; depth: number; height: number };
   premium?: boolean;
@@ -82,6 +85,12 @@ async function sha32(text: string): Promise<string> {
 
 async function markFailed(admin: DbClient, t: Target, message: string) {
   const msg = message.slice(0, 500);
+  if (t.previousPath && t.kind === 'scene_object') {
+    await admin.from('floor_plan_objects').update({
+      model_status: 'ready', model_storage_path: t.previousPath, model_error: msg, model_updated_at: new Date().toISOString(),
+    }).eq('id', t.rowId);
+    return;
+  }
   if (t.previousPath) {
     await admin.from(productTable(t)).update({ status: 'ready', storage_path: t.previousPath, error: msg }).eq('id', t.rowId);
     if (t.linkObjectId) {
@@ -106,7 +115,12 @@ async function readSource(admin: DbClient, t: Target): Promise<{ bytes: Uint8Arr
     if (error || !data) throw new Error('The object image could not be read.');
     return { bytes: new Uint8Array(await data.arrayBuffer()), mimeType: data.type || 'image/png' };
   }
-  return await fetchImageGuarded(t.source.url!);
+  try {
+    return await fetchImageGuarded(t.source.url!);
+  } catch (err) {
+    if (!t.source.fallbackUrl) throw err;
+    return await fetchImageGuarded(t.source.fallbackUrl);
+  }
 }
 
 async function store(admin: DbClient, path: string, bytes: Uint8Array, mimeType: string): Promise<void> {
@@ -116,11 +130,11 @@ async function store(admin: DbClient, path: string, bytes: Uint8Array, mimeType:
 
 /** The image SAM 3D reads: a finish variant is repainted first, a plain model uses the photo or capture as it is. */
 async function modelInput(admin: DbClient, t: Target, charge: Charge, stamp: number): Promise<{ imagePath: string; maskPath: string | null; cleanBackground?: boolean }> {
-  if (t.finish) {
+  if (t.finish || t.reference) {
     const images = [(await readSource(admin, t)).bytes];
-    if (t.finish.imageUrl) images.push((await fetchImageGuarded(t.finish.imageUrl)).bytes);
+    if (t.finish?.imageUrl) images.push((await fetchImageGuarded(t.finish.imageUrl)).bytes);
     const prompt = (await loadPrompt(admin, 'generation', 'object_3d', 'clean_shot_finish'))
-      .split('{object}').join(t.what).split('{finish}').join(t.finish.text);
+      .split('{object}').join(t.what).split('{finish}').join(t.finish?.text ?? (t.colourHex ? `main body in colour ${t.colourHex}` : 'in its own colours and materials, unchanged'));
     const shot = await generateImageWithGemini(
       { text: prompt, images },
       { task: 'object-3d-clean-shot', userId: charge.uid, workspaceId: charge.workspaceId, chargedSeparately: true },
@@ -183,12 +197,21 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     size_mm?: { width?: number; depth?: number; height?: number };
     finish?: { description?: string; image_url?: string };
     quality?: string;
+    reference?: { url?: string; fallback_url?: string; path?: string };
   };
   const premium = body.quality === 'premium';
   if (premium && !body.product_id) throw new HttpError(400, 'Premium Generation works from a product photo, not from a piece of a room.');
   const finishText = typeof body.finish?.description === 'string' ? body.finish.description.trim().slice(0, 600) : '';
   const finishImage = typeof body.finish?.image_url === 'string' && body.finish.image_url.startsWith('https://') ? body.finish.image_url : null;
   const finish = finishText ? { text: finishText, imageUrl: finishImage } : undefined;
+
+  const https = (u?: string) => (typeof u === 'string' && u.startsWith('https://') ? u : undefined);
+  const reference = body.reference && typeof body.reference === 'object'
+    ? { url: https(body.reference.url), fallbackUrl: https(body.reference.fallback_url), path: typeof body.reference.path === 'string' ? body.reference.path : undefined }
+    : null;
+  if (reference && (body.product_id || (!reference.url && !reference.path))) {
+    throw new HttpError(400, 'reference needs a photo (https url, or path of a capture of this room) and works on a piece of a room, not on a product.');
+  }
 
   let target: Target;
   let productWorkspace = '';
@@ -252,7 +275,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     }
   } else if (body.floor_plan_object_id) {
     const { data: obj } = await admin.from('floor_plan_objects')
-      .select('id, label, kind, floor_plan_id, product_id, model_status, model_storage_path, model_updated_at, model_finish, floor_plans(workspace_id)')
+      .select('id, label, kind, colour_hex, floor_plan_id, product_id, model_status, model_storage_path, model_updated_at, model_finish, floor_plans(workspace_id)')
       .eq('id', body.floor_plan_object_id).maybeSingle();
     const ws = (obj?.floor_plans as { workspace_id?: string } | null)?.workspace_id;
     if (!obj || !ws || !(await userHasWorkspaceCapability(admin, uid, ws, 'moodboards.use'))) throw new HttpError(404, 'Object not found');
@@ -260,13 +283,15 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     target = {
       kind: 'scene_object', id: obj.id, rowId: obj.id, what: `the ${obj.label} (${String(obj.kind).replace(/_/g, ' ')})`,
       noun: String(obj.kind).replace(/_/g, ' '), workspaceId: ws,
-      folder: `${folder}/object-3d/${obj.id}`, source: { path: body.image_path, maskPath: body.mask_path }, finish,
+      folder: `${folder}/object-3d/${obj.id}`, source: reference ?? { path: body.image_path, maskPath: body.mask_path }, finish, reference: !!reference, colourHex: /^#[0-9a-f]{6}$/i.test(obj.colour_hex ?? '') ? obj.colour_hex : undefined,
     };
-    if (obj.model_status === 'ready' && isMesh(obj.model_storage_path) && (obj.model_finish ?? '') === (finish?.text ?? '')) ready = obj.model_storage_path;
+    const hasModel = obj.model_status === 'ready' && isMesh(obj.model_storage_path);
+    if (hasModel) target.previousPath = obj.model_storage_path;
+    if (hasModel && !reference && (obj.model_finish ?? '') === (finish?.text ?? '')) ready = obj.model_storage_path;
     else if (obj.model_status === 'processing' && obj.model_updated_at && Date.parse(obj.model_updated_at) > Date.now() - STALE_MS) processing = true;
     else {
       const inScene = (p?: string) => !!p && p.startsWith(`${folder}/`) && !p.includes('..');
-      if (!inScene(body.image_path)) throw new HttpError(400, 'image_path must be a capture of this 3D room.');
+      if (reference ? !!reference.path && !inScene(reference.path) : !inScene(body.image_path)) throw new HttpError(400, 'image_path must be a capture of this 3D room.');
       if (body.mask_path !== undefined && !inScene(body.mask_path)) throw new HttpError(400, 'mask_path must be a capture of this 3D room.');
     }
   } else {

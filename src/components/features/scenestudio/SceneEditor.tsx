@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { loadVocabulary, type VocabularyTerm } from '@/services/vocabularies';
 import {
   publicUrl, sceneStudioService,
-  type LayoutEntry, type SceneData, type SceneLightmap, type SceneObject, type SceneObjectFinish, type SceneProduct, type SceneRender, type SceneSurface, type SceneView,
+  type LayoutEntry, type SceneData, type SceneLightmap, type SceneObject, type SceneObjectFinish, type SceneProduct, type SceneRender, type SceneSurface, type SceneView, type ModelReference,
 } from '@/services/sceneStudioService';
 import { describeBox, describeObject, effectiveSize, planBounds, planFrame, pointInPolygon, polygonCentroid, type PlanRoom } from '@/lib/scene/sceneGeometry';
 import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
@@ -56,6 +56,8 @@ import { GARDEN_OBJECT_SIZES, OUTDOOR_KIND_LABELS, ROOF_SHAPE_LABELS, WALL_KIND_
 import { sceneModels } from '@/services/sceneMaterialsService';
 import { levelAt, levelSummaries, nextLevelAbove } from '@/lib/scene/levels';
 import { STAIR_DEFAULT_GOING_MM, STAIR_DEFAULT_WIDTH_MM, stairLayout, stairRise } from '@/lib/scene/stairs';
+import { LIGHT_PRESETS } from '@/lib/scene/lightPresets';
+import { SimilarItem } from '@/components/features/scenestudio/SimilarItem';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
 const WalkthroughRecorder = lazy(() => import('@/components/features/scenestudio/WalkthroughRecorder'));
@@ -107,10 +109,6 @@ export interface SceneIntent {
 const INTENT_FRESH_MS = 120_000;
 type DrawingsSetKind = 'drawings' | 'assembly' | 'elevations';
 const TOUR_STOP_MS = 4000;
-const LIGHT_PRESETS: Array<{ label: string; hour: number | null; night?: true }> = [
-  { label: 'Studio', hour: null }, { label: 'Morning', hour: 8 }, { label: 'Midday', hour: 13 }, { label: 'Golden Hour', hour: 19 },
-  { label: 'Night', hour: null, night: true },
-];
 const PHOTO_LIMIT_MS = 600_000;
 
 interface Snapshot { objects: SceneObject[]; surfaces: SceneSurface[]; finishes: SceneObjectFinish[] }
@@ -647,7 +645,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     return { image_path, mask_path };
   };
 
-  const make3d = async (o: SceneObject, quiet = false, premium = false) => {
+  const make3d = async (o: SceneObject, quiet = false, premium = false, reference?: ModelReference) => {
     if (!data || (making3d && !quiet)) return false;
     setMaking3d(o.id);
     try {
@@ -657,7 +655,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         ? await sceneStudioService.make3d({
           product_id: o.product_id, workspace_id: data.scene.workspace_id, floor_plan_object_id: o.id, finish, ...(premium ? { quality: 'premium' as const } : {}),
         })
-        : await sceneStudioService.make3d({ floor_plan_object_id: o.id, ...(await cropFromRender(o)), finish });
+        : await sceneStudioService.make3d({ floor_plan_object_id: o.id, ...(reference ? { reference } : await cropFromRender(o)), finish });
       const states = new Map((await sceneStudioService.objectModelStates(id)).map((r) => [r.id, r]));
       setObjects((list) => list.map((x) => (states.has(x.id) ? { ...x, ...states.get(x.id) } : x)));
       if (quiet) return result.charged ? (result.credits_used ?? 0) : 0;
@@ -1424,7 +1422,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         ) : selected.model_status === 'ready' ? (
           <>
             <p className="flex items-center gap-1.5"><BoxIcon className="h-3.5 w-3.5" />Shown as a photo-real 3D model{selected.model_finish ? `, ${selected.model_finish}` : ''}.</p>
-            {selected.model_error && <p className="text-destructive">Premium Generation did not run and was refunded: {selected.model_error} The standard model is kept.</p>}
+            {selected.model_error && <p className="text-destructive">The last attempt did not work and was refunded: {selected.model_error} The earlier model is kept.</p>}
             {premiumOption(selected)}
           </>
         ) : selected.model_status === 'processing' ? (
@@ -1442,6 +1440,18 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         )}
       </CardContent>
     </Card>
+    {!selected.product_id && (FREE_STANDING.has(selected.kind) || selected.kind === 'pendant') && (
+      <SimilarItem
+        key={selected.id}
+        obj={selected}
+        workspaceId={scene.workspace_id}
+        finish={describeFinishes(selected) || (selected.colour_hex ? `colour ${selected.colour_hex}` : '')}
+        credits={creditsLabel(credits3d.standard)}
+        busy={making3d === selected.id || selected.model_status === 'processing'}
+        onUpload={(f) => sceneStudioService.uploadCapture(scene, f, `reference-${selected.id.slice(0, 8)}`)}
+        onMake={(reference) => void make3d(selected, false, false, reference)}
+      />
+    )}
     </div>
   ) : tool === 'paint' ? (
     <Card>

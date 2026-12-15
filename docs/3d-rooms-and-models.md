@@ -14,6 +14,7 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Photoreal render of the current view | `generate-interior-gemini` `mode: 'scene-render'`, `model_tier: 'fast'` | Gemini Nano Banana 3 | 6 credits |
 | Object edit / area edit on a render | `generate-interior-gemini` `mode: 'image-edit'` + client mask composite | Gemini Nano Banana 3 | 6 credits |
 | Make one object 3D / Make All Furniture 3D | `object-3d` → MIVAA `/api/internal/object3d/generate` | SAM 3D Objects on fal, for every product photo and room piece | 10 credits per NEW model (an existing one is placed free), refunded on failure |
+| Find Something Similar (a room piece with no catalogue product) | `SimilarItem` in the editor → `catalog-image-search` → `object-3d` with `reference` | Google Images, Gemini Nano Banana 3, then SAM 3D | 1 credit a search, 10 per model, refunded on failure |
 | Premium Generation (a product only, asked for) | `object-3d` with `quality: 'premium'` | Hunyuan 3D 3.1 Pro on fal | 15 credits (`object-3d-premium`); a photo not on white fails, refunds and keeps the standard model |
 | Photo Mode picture | `PhotoMode.tsx` (browser) | `three-gpu-pathtracer` 0.0.23 + Intel OIDN (`oidn-webgpu`) | free |
 | Baked light | `bakedLight.ts` (browser) → `scene_lightmaps` | path tracer, 256 spp, 5 bounces | free |
@@ -120,6 +121,9 @@ hues). It is what lets an object edit change only that object and what cuts an o
    - Scene object: crop of the best render + exact mask (`cropFromRender`), noun = the object kind.
    - Product: the product photo + `object_kind` (required; a product NAME is not a prompt — a box around the whole photo modelled the floor).
    - "In these materials": the photo is first repainted with Gemini (`object_3d/clean_shot_finish`, charged separately).
+   - Similar item (`reference`: a web photo with a preview to fall back on, or an uploaded capture of the room): the photo gives the
+     shape only. It is always redrawn alone on white in the object's own materials (else its `colour_hex`) with the same prompt.
+   - A failed remake of a room piece puts back the model it had (`previous_path`).
 2. MIVAA `object3d_routes.py` picks the engine (`choose_engine`) from what was PAID for, never on its own:
    - **SAM 3D Objects** (`fal-ai/sam-3/3d-objects`, $0.02) unless `premium`: every scene object (render crop + mask) and
      every product photo. `mask_urls` if given, else a `box_prompts` foreground box when the photo is a clean shot
@@ -144,6 +148,11 @@ folded in: its quote became `add_scene_to_quote` over `scene_material_quantities
 polygon; walls, one wall, splashback and painted areas from wall length × height, less openings and anything painted
 over them; `floor_plan_surfaces.waste_pct`, default 10), its product models and real size became `product_scene_fit`,
 and its public embed became a 3D box room. `/room-planner` redirects to My 3D Rooms. Never add a second 3D viewer.
+
+**Colour.** Generators drift: the Demo Apartment's sage sofa came back brown. `matchColours` (`lib/scene/colourMatch.ts`) moves the
+baked texture onto the chosen colour of each part when the model loads, in the editor and on the client link, keeping its shading. A
+new choice starts from the colour named in `model_finish`, so recolouring is free. A part that is a wholly different colour is left
+alone: that model needs making again.
 
 **Texture.** A mesh cut from a render carries that render's light: a sage sofa in a warm render came back taupe. A
 product packshot gives truer colour than a room crop.

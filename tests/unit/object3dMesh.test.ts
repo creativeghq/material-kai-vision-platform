@@ -19,7 +19,7 @@ describe('object-3d makes a GLB mesh', () => {
   it('sends the object mask and a noun, so the model never guesses which object', () => {
     expect(EDGE).toContain('mask_path: maskPath, prompt: t.noun');
     expect(EDITOR).toContain('`${tag}-mask`');
-    expect(EDITOR).toMatch(/make3d\(\{ floor_plan_object_id: o\.id, \.\.\.\(await cropFromRender\(o\)\)/);
+    expect(EDITOR).toMatch(/make3d\(\{ floor_plan_object_id: o\.id, \.\.\.\(reference \? \{ reference \} : await cropFromRender\(o\)\)/);
   });
 
   it('crops each object from the render that shows it most, never just the one on screen', () => {
@@ -36,12 +36,20 @@ describe('object-3d makes a GLB mesh', () => {
     expect(tol).toBeLessThanOrEqual(8);
   });
 
-  it('repaints with Gemini only for a finish variant', () => {
+  it('repaints with Gemini only for a finish variant or the photo of a similar item', () => {
     const input = EDGE.slice(EDGE.indexOf('async function modelInput('), EDGE.indexOf('async function generate('));
-    const finishBranch = input.slice(input.indexOf('if (t.finish) {'), input.indexOf('if (t.source.path) return'));
+    const finishBranch = input.slice(input.indexOf('if (t.finish || t.reference) {'), input.indexOf('if (t.source.path) return'));
     expect(input.match(/generateImageWithGemini\(/g)).toHaveLength(1);
     expect(finishBranch).toContain('generateImageWithGemini(');
     expect(EDGE.match(/generateImageWithGemini\(/g)).toHaveLength(1);
+  });
+
+  it("a similar item's photo is taken for a room piece only, and a failed try keeps the model that was there", () => {
+    expect(EDGE).toMatch(/if \(reference && \(body\.product_id \|\|/);
+    expect(EDGE).toContain('reference ? !!reference.path && !inScene(reference.path) : !inScene(body.image_path)');
+    expect(EDGE).toContain('if (hasModel) target.previousPath = obj.model_storage_path;');
+    const failed = EDGE.slice(EDGE.indexOf('async function markFailed('), EDGE.indexOf('async function readSource('));
+    expect(failed).toContain("t.previousPath && t.kind === 'scene_object'");
   });
 
   it('never prompts with a product name: a product-only call states what the object is', () => {
@@ -88,7 +96,7 @@ describe('object-3d makes a GLB mesh', () => {
     expect(EDGE).toContain('premium ? PREMIUM_SERVICE : SERVICE');
     expect(EDGE).toContain('premium: !!t.premium,');
     expect(EDITOR).toContain("onClick={() => void make3d(o, false, true)}");
-    expect(EDITOR).toMatch(/const make3d = async \(o: SceneObject, quiet = false, premium = false\)/);
+    expect(EDITOR).toMatch(/const make3d = async \(o: SceneObject, quiet = false, premium = false, reference\?: ModelReference\)/);
     expect(EDITOR).not.toMatch(/\(1[05] credits\)/);
   });
 

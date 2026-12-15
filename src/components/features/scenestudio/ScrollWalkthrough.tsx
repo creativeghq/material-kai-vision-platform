@@ -1,5 +1,5 @@
 /** The client's scroll walkthrough (#539, #604 phase 8): the real plan, its rooms and units, ending on the render from its own camera. */
-import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Footprints } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -8,8 +8,10 @@ import { planBounds, planFrame, pointInPolygon, polygonCentroid, toScene, type P
 import { fitFov, walkthroughStage, type Pose, type WalkRoom } from '@/lib/scene/walkthroughTimeline';
 import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
 import type { SceneFacade, SceneObject, SceneObjectFinish, SceneProduct, SceneRoof, SceneSurface } from '@/services/sceneStudioService';
+import type { TourView } from '@/lib/scene/homeTour';
 import { levelAt, resolveLevels, type PlanLevel } from '@/lib/scene/levels';
-import { ExploreBar, ExploreShot, exploreHint, useExplore } from '@/components/features/scenestudio/WalkthroughExplore';
+import { ExploreTour, useExplore } from '@/components/features/scenestudio/WalkthroughExplore';
+import { LIGHT_PRESETS } from '@/lib/scene/lightPresets';
 import type { SceneCanvasHandle, ScriptFrame } from '@/components/features/scenestudio/SceneCanvas';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
@@ -32,6 +34,7 @@ export interface WalkthroughPayload {
   roofs?: SceneRoof[];
   facades?: SceneFacade[];
   site_outline?: Array<[number, number]> | null;
+  views?: TourView[];
 }
 
 export function payloadLevels(d: WalkthroughPayload): PlanLevel[] {
@@ -53,6 +56,8 @@ export function currentRenders(d: WalkthroughPayload): NonNullable<WalkthroughPa
 type Shot = { image_url: string; camera: Pose };
 
 const noop = () => undefined;
+const MODELS_WAIT_MS = 20_000;
+const WALL_TOP = '#4a423b';
 
 export function walkPlanOf(
   ordered: PlanRoom[], walls: PlanWall[], objects: SceneObject[], renders: Shot[] = [], levels: PlanLevel[] = [],
@@ -92,10 +97,10 @@ export function useWalkthrough(data: WalkthroughPayload) {
     const heightM = levels.reduce((m, l) => Math.max(m, (l.elevation_mm + l.height_mm) / 1000), data.default_wall_height_mm / 1000);
     const outside = (data.roofs?.length || data.rooms.some((r) => r.outdoor_kind) || (data.site_outline?.length ?? 0) >= 3) ? { heightM } : null;
     return {
-      levels, ordered, span, walk, shots, hero, heroInRoom, outside,
+      levels, heightM, ordered, span, walk, shots, hero, heroInRoom, outside,
       finalPose: heroInRoom ? null : hero?.camera ?? null,
       names: ordered.map((r) => r.name),
-      shotByRoom: Object.fromEntries(ordered.flatMap((r, i) => (shots[i] ? [[r.id, shots[i]!.image_url]] : []))) as Record<string, string>,
+      shotsByRoom: Object.fromEntries(ordered.filter((r) => !r.outdoor_kind).flatMap((r, i) => (shots[i] ? [[r.id, shots[i]!]] : []))) as Record<string, Shot>,
       lightmap: data.lightmap && data.lightmap.home_sig === homeSignature(data.rooms.map((r) => r.id), data.objects, data.surfaces, data.finishes)
         ? { url: data.lightmap.url, intensity: data.lightmap.intensity, atlasSig: data.lightmap.atlas_sig, roomGain: data.lightmap.room_gain ?? null } : null,
       modelUrls: Object.fromEntries(data.objects.filter((o) => o.model_url).map((o) => [o.id, o.model_url as string])) as Record<string, string>,
@@ -119,10 +124,27 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
   const canRender = useMemo(() => typeof document !== 'undefined' && webgl2(), []);
 
   const plan = useWalkthrough(data);
-  const { levels, ordered, walk, shots, hero, heroInRoom, names, shotByRoom, modelUrls, lightmap } = plan;
+  const { levels, heightM, ordered, walk, shots, hero, heroInRoom, names, shotsByRoom, modelUrls, lightmap } = plan;
   const [outsideView, setOutsideView] = useState(false);
-  const explore = useExplore(ordered, shotByRoom, canvas);
+  const stage = useRef<HTMLDivElement>(null);
+  const tourPlan = useMemo(() => ({
+    name: data.name, rooms: ordered, walls: data.walls, openings: data.openings, objects: data.objects, views: data.views ?? [], levels, heightM, shots: shotsByRoom,
+  }), [data, ordered, levels, heightM, shotsByRoom]);
+  const explore = useExplore(tourPlan, canvas, reduced);
   const exploring = explore.on;
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  useEffect(() => {
+    if (!exploring || ready) return;
+    const t = setTimeout(onReady, MODELS_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [exploring, ready, onReady]);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const toured = useRef(false);
+  useEffect(() => {
+    if (toured.current && !exploring) trigger.current?.focus({ preventScroll: true });
+    toured.current = exploring;
+  }, [exploring]);
 
   useLayoutEffect(() => {
     const el = section.current;
@@ -163,19 +185,27 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
   }, [reduced, canRender, plan, exploring]);
 
-  if (reduced || !canRender) {
+  if (reduced && canRender && !exploring) {
+    return (
+      <div className="relative">
+        {hero && <img src={hero.image_url} alt={`The design of ${data.name}`} className="w-full rounded-sm border border-hairline" />}
+        <Button ref={trigger} size="sm" variant="outline" className={hero ? 'absolute right-4 top-4 shadow-overlay' : ''} onClick={explore.start}><Footprints className="h-4 w-4" />Walk around</Button>
+      </div>
+    );
+  }
+  if (!canRender) {
     return hero
       ? <img src={hero.image_url} alt={`The design of ${data.name}`} className="w-full rounded-sm border border-hairline" />
-      : <p className="text-sm text-muted-foreground">{canRender ? '' : 'This device cannot show the 3D walkthrough.'} Rooms: {names.join(', ')}.</p>;
+      : <p className="text-sm text-muted-foreground">This device cannot show the 3D walkthrough. Rooms: {names.join(', ')}.</p>;
   }
 
   return (
-    <div ref={section} style={{ height: `${(walk.length + 3) * 100}vh` }} className="relative">
+    <div ref={section} style={{ height: reduced ? undefined : `${(walk.length + 3) * 100}vh` }} className="relative">
       <div
+        ref={stage}
         className={exploring ? 'fixed inset-0 z-50 flex flex-col bg-background' : 'sticky top-0 flex h-screen w-full flex-col overflow-hidden bg-surface-sunken'}
         {...(exploring ? { role: 'dialog', 'aria-modal': true, 'aria-label': `Walk around ${data.name}` } : {})}
       >
-        {exploring && <ExploreBar name={data.name} rooms={ordered} explore={explore} />}
         <div key="stage" className="relative min-h-0 flex-1">
           <Suspense fallback={null}>
             <SceneCanvas
@@ -199,10 +229,16 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
               cabinetHardware={data.cabinet_hardware}
               modelUrls={modelUrls}
               script={exploring ? undefined : script}
-              walkRoomId={exploring ? explore.roomId : undefined}
-              onWalkEnd={explore.overview}
+              walkRoomId={explore.walkRoomId}
+              onReady={onReady}
+              walkFrom={explore.walkFrom}
+              onFocusRoom={exploring ? (id) => explore.go({ type: 'room', id }) : undefined}
+              stage={exploring ? { backdrop: explore.light.backdrop, wallTop: WALL_TOP } : null}
+              sunHour={exploring ? explore.light.hour : null}
+              night={exploring && !!explore.light.night}
+              frontsOpen={exploring && explore.fronts ? 1 : 0}
               adaptive
-              lightmap={lightmap}
+              lightmap={exploring && explore.light !== LIGHT_PRESETS[0] ? null : lightmap}
               levels={levels}
               roofs={data.roofs}
               facades={data.facades}
@@ -211,10 +247,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
             />
           </Suspense>
           {exploring ? (
-            <>
-              <p className="pointer-events-none absolute bottom-4 left-4 max-w-[80%] rounded-sm bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-overlay">{exploreHint(explore)}</p>
-              <ExploreShot explore={explore} />
-            </>
+            <ExploreTour explore={explore} root={stage} ready={ready} />
           ) : (
             <>
               {shots.map((x, i) => x && (
@@ -225,7 +258,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload }> = ({ data
                 <img ref={photo} src={hero.image_url} alt="" className="pointer-events-none absolute inset-0 h-full w-full bg-background object-cover" style={{ opacity: 0 }} />
               )}
               <p ref={caption} className="pointer-events-none absolute bottom-6 left-6 rounded-sm bg-card px-3 py-1.5 text-sm shadow-overlay" />
-              <Button size="sm" variant="secondary" className="absolute right-4 top-4 gap-1.5 bg-card shadow-overlay" onClick={explore.start}>
+              <Button ref={trigger} size="sm" variant="secondary" className="absolute right-4 top-4 gap-1.5 bg-card shadow-overlay" onClick={explore.start}>
                 <Footprints className="h-4 w-4" />Walk around
               </Button>
             </>

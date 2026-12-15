@@ -1,86 +1,318 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Image as ImageIcon, X } from 'lucide-react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+  Box, Check, ChevronLeft, ChevronRight, DoorOpen, Footprints, Image as ImageIcon, LayoutPanelTop, Loader2, Maximize, Minimize, Minus, Moon, Plus, RotateCcw, Sun, X,
+} from 'lucide-react';
 
-import { Button } from '@/components/core/ui/button';
-import type { PlanRoom } from '@/lib/scene/sceneGeometry';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { cn } from '@/lib/utils';
+import {
+  TOUR_START, atStart, boxOf, endOn, hasFronts, inRoom, poseToFit, roomOfView, standIn, tourStep,
+  type Stand, type TourAction, type TourHome, type TourMode, type TourObject, type TourState, type TourView,
+} from '@/lib/scene/homeTour';
+import { levelAt, type PlanLevel } from '@/lib/scene/levels';
+import { LIGHT_PRESETS, type LightPreset } from '@/lib/scene/lightPresets';
+import { planBounds, planFrame, type PlanOpening, type PlanRoom, type PlanWall } from '@/lib/scene/sceneGeometry';
+import type { Pose } from '@/lib/scene/walkthroughTimeline';
 import type { SceneCanvasHandle } from '@/components/features/scenestudio/SceneCanvas';
+
+const PlanView2D = lazy(() => import('@/components/features/scenestudio/PlanView2D'));
+
+interface ExplorePlan {
+  name: string;
+  rooms: PlanRoom[];
+  walls: PlanWall[];
+  openings: PlanOpening[];
+  objects: Array<TourObject & { id: string; label: string; rotation_deg: number }>;
+  views: TourView[];
+  levels: PlanLevel[];
+  heightM: number;
+  shots: Record<string, { image_url: string; camera: Pose }>;
+}
 
 export interface Explore {
   on: boolean;
-  roomId: string | undefined;
-  roomName: string | undefined;
-  shot: string | undefined;
+  plan: ExplorePlan;
+  state: TourState;
+  room: PlanRoom | undefined;
+  view: TourView | undefined;
+  light: LightPreset;
+  fronts: boolean;
+  canOpenFronts: boolean;
   finished: boolean;
+  shot: string | undefined;
+  walkRoomId: string | undefined;
+  walkFrom: Stand | null;
   start(): void;
   close(): void;
-  overview(): void;
-  go(roomId: string): void;
+  back(): void;
+  go(action: TourAction): void;
+  setLight(l: LightPreset): void;
+  toggleFronts(): void;
   toggleFinished(): void;
+  zoom(step: 1 | -1): void;
+  reset(): void;
 }
 
-/** Walking freely through the home the page is already showing: same canvas, so nothing is loaded twice. */
-export function useExplore(rooms: PlanRoom[], shots: Record<string, string>, canvas: React.RefObject<SceneCanvasHandle>): Explore {
+/** Touring the home the page is already showing: same canvas, so nothing is loaded twice. */
+export function useExplore(plan: ExplorePlan, canvas: React.RefObject<SceneCanvasHandle>, still: boolean): Explore {
+  const { rooms, walls, objects, views, levels, heightM, shots } = plan;
+  const frame = useMemo(() => planFrame(planBounds(rooms, walls)), [rooms, walls]);
+  const home = useMemo<TourHome>(() => ({ rooms, views, frame }), [rooms, views, frame]);
   const [on, setOn] = useState(false);
-  const [roomId, setRoomId] = useState<string | undefined>(undefined);
+  const [state, go] = useReducer((s: TourState, a: TourAction | { type: 'open' }) => (a.type === 'open' ? TOUR_START : tourStep(s, a, home)), TOUR_START);
+  const [light, setLight] = useState(LIGHT_PRESETS[0]);
+  const [fronts, setFronts] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [again, setAgain] = useState(0);
+  const { mode, place } = state;
+  const room = place.kind === 'room' ? rooms.find((r) => r.id === place.id) : undefined;
+  const view = place.kind === 'view' ? views.find((v) => v.id === place.id) : undefined;
+  const walking = on && mode === 'walk' && !!room;
 
   useEffect(() => {
     if (!on) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    const roots = [document.documentElement, document.body];
+    const prev = roots.map((r) => [r.style.overflow, r.style.scrollbarGutter]);
+    roots.forEach((r) => { r.style.overflow = 'hidden'; r.style.scrollbarGutter = 'auto'; });
+    return () => roots.forEach((r, i) => { [r.style.overflow, r.style.scrollbarGutter] = prev[i]; });
   }, [on]);
 
+  const walkFrom = useMemo(
+    () => (walking && room ? { ...standIn(room, objects, frame, shots[room.id]?.camera) } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [walking, room, objects, frame, shots, again],
+  );
+
+  const place3d = useCallback((aspect: number): Pose => {
+    if (view) return view.camera;
+    const whole = boxOf(rooms.map((r) => r.outline), frame, 0, heightM);
+    const fromEnd = endOn(whole, aspect);
+    if (!room) return poseToFit(whole, aspect, fromEnd);
+    const storey = levelAt(levels, room.level_index ?? 0);
+    const base = storey.elevation_mm / 1000;
+    return poseToFit(boxOf([room.outline], frame, base, base + (room.height_mm ?? storey.height_mm) / 1000), aspect, fromEnd);
+  }, [view, room, rooms, frame, heightM, levels]);
+
+  const first = useRef(true);
   useEffect(() => {
-    if (!on || roomId !== undefined) return;
-    const t = setTimeout(() => canvas.current?.resetView(), 0);
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOn(false); };
-    window.addEventListener('keydown', onKey);
-    return () => { clearTimeout(t); window.removeEventListener('keydown', onKey); };
-  }, [on, roomId, canvas]);
+    if (!on) { first.current = true; return; }
+    if (mode !== 'home') return;
+    const jump = first.current || still;
+    let t = 0;
+    const move = () => {
+      const c = canvas.current;
+      if (!c) { t = window.setTimeout(move, 60); return; }
+      first.current = false;
+      if (jump) c.setPose(place3d(c.aspect())); else c.flyTo(place3d(c.aspect()));
+    };
+    t = window.setTimeout(move, 60);
+    return () => clearTimeout(t);
+  }, [on, mode, place3d, still, again, canvas]);
+
+  const zoom = (step: 1 | -1) => {
+    const c = canvas.current;
+    if (!c) return;
+    const p = c.pose();
+    const d = p.position.map((v, i) => v - p.target[i]);
+    if (walking) { c.setPose({ ...p, fov: Math.min(90, Math.max(30, p.fov - step * 10)), target: [p.position[0], p.position[1] - 0.5, p.position[2] - 1] }); return; }
+    const k = step > 0 ? 0.78 : 1.28;
+    const to: Pose = { ...p, position: p.position.map((_, i) => p.target[i] + d[i] * k) as Pose['position'] };
+    if (still) c.setPose(to); else c.flyTo(to);
+  };
 
   return {
-    on, roomId, finished,
-    roomName: rooms.find((r) => r.id === roomId)?.name,
-    shot: roomId ? shots[roomId] : undefined,
-    start: () => { setFinished(false); setRoomId(rooms[0]?.id); setOn(true); },
-    close: () => setOn(false),
-    overview: () => { setRoomId(undefined); setFinished(false); },
-    go: (id) => { setRoomId(id); setFinished(false); },
+    on, plan, state, room, view, light, fronts, finished, walkFrom,
+    canOpenFronts: useMemo(() => {
+      const at = room ?? rooms.find((r) => r.id === roomOfView(view, home));
+      return hasFronts(at ? objects.filter((o) => inRoom(o, at)) : objects);
+    }, [objects, room, rooms, view, home]),
+    shot: room && mode !== 'plan' ? shots[room.id]?.image_url : undefined,
+    walkRoomId: walking ? room!.id : undefined,
+    start: () => { go({ type: 'open' }); setFinished(false); setLight(LIGHT_PRESETS[0]); setFronts(false); setOn(true); },
+    close: () => { if (document.fullscreenElement) void document.exitFullscreen(); setOn(false); },
+    back: () => { if (finished) setFinished(false); else if (!atStart(state)) { go({ type: 'home' }); if (mode === 'plan') go({ type: 'mode', mode: 'home' }); } else setOn(false); },
+    go: (a) => { setFinished(false); go(a); if (a.type !== 'mode') setAgain((n) => n + 1); },
+    setLight,
+    toggleFronts: () => setFronts((v) => !v),
     toggleFinished: () => setFinished((v) => !v),
+    zoom,
+    reset: () => setAgain((n) => n + 1),
   };
 }
 
-const touch = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+const PANEL = 'pointer-events-auto rounded-md border border-hairline bg-card/95 shadow-overlay backdrop-blur-sm';
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const ICON = cn('inline-flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground [&_svg]:h-[18px] [&_svg]:w-[18px]', FOCUS);
 
-export function exploreHint({ roomId }: Explore): string {
-  if (roomId === undefined) return touch() ? 'Drag to turn, pinch to zoom, or pick a room to walk in it.' : 'Drag to turn, scroll to zoom, or pick a room to walk in it.';
-  return touch() ? 'Drag to look around. Tap the floor to walk there.' : 'Drag to look. W A S D or the arrows to walk, or click the floor to go there. Esc for the overview.';
+const MODES: Array<{ id: TourMode; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: 'home', label: '3D View', icon: Box }, { id: 'walk', label: 'Walk', icon: Footprints }, { id: 'plan', label: 'Plan', icon: LayoutPanelTop },
+];
+
+const coarse = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+
+export function exploreHint(mode: TourMode, touch: boolean): string {
+  if (mode === 'plan') return '';
+  if (mode === 'walk') return touch ? 'Drag to look around. Tap the floor to walk there.' : 'Drag to look. Click the floor or use W A S D to walk.';
+  return touch ? 'Drag to turn. Pinch to zoom.' : 'Drag to turn. Scroll to zoom. Double-click a floor to go there.';
 }
 
-export const ExploreBar: React.FC<{ name: string; rooms: PlanRoom[]; explore: Explore }> = ({ name, rooms, explore }) => {
-  const list = useMemo(() => rooms.map((r) => ({ id: r.id, name: r.name })), [rooms]);
+const Chip: React.FC<{ active: boolean; onClick(): void; children: React.ReactNode }> = ({ active, onClick, children }) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (active) ref.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); }, [active]);
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-hairline bg-card px-4 py-2">
-      <p className="mr-2 text-sm font-semibold">{name}</p>
-      <div className="flex flex-1 flex-wrap gap-1.5">
-        <Button size="sm" variant={explore.roomId === undefined ? 'secondary' : 'outline'} onClick={explore.overview}>Whole Home</Button>
-        {list.map((r) => (
-          <Button key={r.id} size="sm" variant={explore.roomId === r.id ? 'secondary' : 'outline'} onClick={() => explore.go(r.id)}>{r.name}</Button>
-        ))}
-      </div>
-      {explore.shot && (
-        <Button size="sm" variant="outline" className="gap-1.5" aria-pressed={explore.finished} onClick={explore.toggleFinished}>
-          <ImageIcon className="h-4 w-4" />{explore.finished ? 'Back to 3D' : 'See it finished'}
-        </Button>
-      )}
-      <Button size="sm" variant="ghost" aria-label="Close" onClick={explore.close}><X className="h-4 w-4" /></Button>
-    </div>
+    <button ref={ref} type="button" aria-pressed={active} onClick={onClick}
+      className={cn('h-10 shrink-0 whitespace-nowrap rounded-sm px-3.5 text-sm transition-colors', FOCUS, active ? 'bg-primary font-semibold text-primary-foreground' : 'text-foreground hover:bg-surface-hover')}>
+      {children}
+    </button>
   );
 };
 
-export const ExploreShot: React.FC<{ explore: Explore }> = ({ explore }) => (explore.finished && explore.shot ? (
-  <button type="button" className="absolute inset-0 bg-background" onClick={explore.toggleFinished} aria-label="Back to 3D">
-    <img src={explore.shot} alt={`The finished ${explore.roomName ?? 'room'}`} className="h-full w-full object-contain" />
+const PlaceBar: React.FC<{ explore: Explore }> = ({ explore }) => {
+  const { plan: { rooms, views }, state: { place }, go } = explore;
+  const strip = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+  const measure = useCallback(() => {
+    const el = strip.current;
+    if (el) setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+  }, []);
+  useEffect(() => {
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (strip.current) ro.observe(strip.current);
+    return () => ro.disconnect();
+  }, [measure, rooms, views]);
+  const slide = (dir: 1 | -1) => strip.current?.scrollBy({ left: dir * strip.current.clientWidth * 0.7, behavior: 'smooth' });
+  const is = (kind: 'room' | 'view', id: string) => place.kind === kind && place.id === id;
+  return (
+    <nav aria-label="Rooms and Views" className={cn(PANEL, 'flex max-w-full items-center p-1')}>
+      {edge.left && <button type="button" className={cn(ICON, 'hidden shrink-0 sm:inline-flex')} aria-label="Scroll Left" onClick={() => slide(-1)}><ChevronLeft /></button>}
+      <div ref={strip} onScroll={measure} className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <Chip active={place.kind === 'home'} onClick={() => go({ type: 'home' })}>Whole Home</Chip>
+        {rooms.map((r) => <Chip key={r.id} active={is('room', r.id)} onClick={() => go({ type: 'room', id: r.id })}>{r.name}</Chip>)}
+        {views.length > 0 && <span aria-hidden className="mx-2 h-5 w-px shrink-0 bg-hairline" />}
+        {views.map((v) => <Chip key={v.id} active={is('view', v.id)} onClick={() => go({ type: 'view', id: v.id })}>{v.name}</Chip>)}
+      </div>
+      {edge.right && <button type="button" className={cn(ICON, 'hidden shrink-0 sm:inline-flex')} aria-label="Scroll Right" onClick={() => slide(1)}><ChevronRight /></button>}
+    </nav>
+  );
+};
+
+const Toggle: React.FC<{ on: boolean; label: string; icon: React.ReactNode; onClick(): void }> = ({ on, label, icon, onClick }) => (
+  <button type="button" aria-pressed={on} aria-label={label} onClick={onClick}
+    className={cn('flex h-10 items-center gap-2.5 rounded-sm px-3 text-sm transition-colors [&_svg]:h-[18px] [&_svg]:w-[18px]', FOCUS, on ? 'bg-primary/15 font-medium text-primary' : 'text-foreground hover:bg-surface-hover')}>
+    {icon}<span className="hidden sm:inline">{label}</span>
   </button>
-) : null);
+);
+
+const LightMenu: React.FC<{ explore: Explore }> = ({ explore }) => (
+  <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <button type="button" className={cn(ICON, 'sm:w-auto sm:gap-2 sm:px-3')} aria-label={`Light: ${explore.light.label}`}>
+        {explore.light.night ? <Moon /> : <Sun />}<span className="hidden text-sm sm:inline">{explore.light.label}</span>
+      </button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" className="min-w-[10rem]">
+      {LIGHT_PRESETS.map((l) => (
+        <DropdownMenuItem key={l.label} role="menuitemradio" aria-checked={l === explore.light} className="h-9 justify-between" onSelect={() => explore.setLight(l)}>
+          {l.label}{l === explore.light && <Check className="h-4 w-4 text-primary" />}
+        </DropdownMenuItem>
+      ))}
+    </DropdownMenuContent>
+  </DropdownMenu>
+);
+
+const FullScreen: React.FC = () => {
+  const [full, setFull] = useState(() => !!document.fullscreenElement);
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  if (!document.fullscreenEnabled) return null;
+  return (
+    <button type="button" className={ICON} aria-label={full ? 'Leave Full Screen' : 'Full Screen'}
+      onClick={() => void (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}>
+      {full ? <Minimize /> : <Maximize />}
+    </button>
+  );
+};
+
+/** Everything that floats over the home while it is toured. */
+export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTMLDivElement>; ready: boolean }> = ({ explore, root, ready }) => {
+  const { plan, state, room, view, finished, shot } = explore;
+  const { mode } = state;
+  useFocusTrap(root, true);
+  const back = useRef(explore.back);
+  back.current = explore.back;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) back.current(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const [hint, setHint] = useState(true);
+  useEffect(() => { setHint(true); const t = setTimeout(() => setHint(false), 6000); return () => clearTimeout(t); }, [mode]);
+
+  const title = view?.name ?? room?.name ?? (mode === 'plan' ? 'Floor Plan' : 'Whole Home');
+  const tip = exploreHint(mode, coarse());
+  const toggles = mode !== 'plan' && (explore.canOpenFronts || shot);
+  return (
+    <>
+      <div role="status" className={cn('absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background text-sm text-muted-foreground transition-opacity duration-500 motion-reduce:transition-none', ready && 'pointer-events-none opacity-0')}>
+        {!ready && <><Loader2 className="h-6 w-6 animate-spin motion-reduce:animate-none" />Preparing Your Home</>}
+      </div>
+      {mode === 'plan' && (
+        <div className="absolute inset-0 bg-[#faf9f6] pb-20 pt-32 sm:px-2 sm:pt-20 max-sm:[&_[data-testid=plan-view-2d]>div:nth-child(2)]:hidden">
+          <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-neutral-500" /></div>}>
+            <PlanView2D key={`${room?.level_index ?? 'all'}-${!!room}`} rooms={plan.rooms} walls={plan.walls} openings={plan.openings} objects={plan.objects} levels={plan.levels} title={plan.name} level={room?.level_index} focusId={room?.id ?? null} />
+          </Suspense>
+        </div>
+      )}
+      {finished && shot && <img src={shot} alt={`The finished ${room?.name ?? 'room'}`} className="absolute inset-0 h-full w-full bg-background object-contain" />}
+
+      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <div className={cn(PANEL, 'min-w-0 max-w-full justify-self-start px-4 py-2.5 sm:max-w-[20rem]')} aria-live="polite">
+            <p className="truncate text-xs text-muted-foreground">{plan.name}</p>
+            <h2 className="truncate font-heading text-lg leading-tight sm:text-2xl">{title}</h2>
+            {view?.caption && <p className="mt-0.5 text-sm text-muted-foreground">{view.caption}</p>}
+          </div>
+          <div role="group" aria-label="How to See the Home" className={cn(PANEL, 'col-span-2 row-start-2 flex justify-self-center p-1 sm:col-span-1 sm:col-start-2 sm:row-start-1')}>
+            {MODES.map(({ id, label, icon: Icon }) => (
+              <button key={id} type="button" aria-pressed={mode === id} onClick={() => explore.go({ type: 'mode', mode: id })}
+                className={cn('flex h-10 items-center gap-2 rounded-sm px-3.5 text-sm transition-colors sm:px-4', FOCUS, mode === id ? 'bg-primary font-semibold text-primary-foreground' : 'text-foreground hover:bg-surface-hover')}>
+                <Icon className="h-[18px] w-[18px]" />{label}
+              </button>
+            ))}
+          </div>
+          <div className={cn(PANEL, 'flex justify-self-end p-1 sm:col-start-3')}>
+            {mode !== 'plan' && <LightMenu explore={explore} />}
+            <FullScreen />
+            <button type="button" className={ICON} aria-label="Close" onClick={explore.close}><X /></button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between">
+          {toggles ? (
+            <div role="group" aria-label="Show" className={cn(PANEL, 'flex flex-col gap-0.5 p-1')}>
+              {explore.canOpenFronts && <Toggle on={explore.fronts} label="Open Cabinets" icon={<DoorOpen />} onClick={explore.toggleFronts} />}
+              {shot && <Toggle on={finished} label="See It Finished" icon={<ImageIcon />} onClick={explore.toggleFinished} />}
+            </div>
+          ) : <span />}
+          {mode !== 'plan' && !finished && (
+            <div role="group" aria-label="Zoom" className={cn(PANEL, 'flex flex-col p-1')}>
+              <button type="button" className={ICON} aria-label="Zoom In" onClick={() => explore.zoom(1)}><Plus /></button>
+              <button type="button" className={ICON} aria-label="Zoom Out" onClick={() => explore.zoom(-1)}><Minus /></button>
+              <button type="button" className={ICON} aria-label="Reset View" onClick={explore.reset}><RotateCcw /></button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col items-center gap-2">
+          {tip && !finished && <p className={cn('rounded-sm bg-card/90 px-3 py-1.5 text-center text-xs text-muted-foreground transition-opacity duration-500', !hint && 'opacity-0')}>{tip}</p>}
+          <PlaceBar explore={explore} />
+        </div>
+      </div>
+    </>
+  );
+};
