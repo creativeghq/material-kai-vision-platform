@@ -39,7 +39,7 @@ resolve server-side to `kai`.
 
 | Toolkit id | Name | Gate | Tools |
 |---|---|---|---|
-| `calculators` | Calculators | always on; offered on Trinity, Vision, Baxter | `calculate_heat_pump_sizing`, `calculate_heating_cost_comparison`, `calculate_kitchen_cost`, `plan_tile_installation` (boxes from room sizes or a project's floor-plan rooms, via the quote-line derivation), `estimate_project_plan` (renovation priced off the live price lists) — all 0 credits |
+| `calculators` | Calculators | always on; offered on Trinity, Vision, Baxter | `calculate_heat_pump_sizing`, `calculate_heating_cost_comparison`, `calculate_interior_design_cost`, `calculate_kitchen_cost`, `plan_tile_installation` (boxes from room sizes or a project's floor-plan rooms, via the quote-line derivation), `estimate_project_plan` (renovation priced off the live price lists) — all 0 credits |
 | `signals-hiring` / `signals-technographics` / `signals-intent` | Hiring / Technology / Intent Signals | module of the same slug | `find_hiring_companies`, `find_companies_using_technology`, `find_companies_in_market`, `company_signals`, `manage_signal` (delete needs `confirm`) |
 | `signals-described` | Described Signals | module `signals-described` | `describe_signal` (draft + test, save only with the shown rules) |
 | `catalog-ingestion` | Catalogue Ingestion | `adminOnly`; MIVAA accepts a catalogue import only from the platform operator | `ingest_catalog` (start, status, review, approve, embed, resume, merge/drop/wipe, apply an edition, job rules, maker-site enrichment), `ingestion_report` (what the pipeline corrected, degraded or left for a decision), `import_catalog_data` (XML feed, CSV, exports) |

@@ -258,6 +258,7 @@ const TOOLS: { label: string; to: string }[] = [
   { label: 'Material Search', to: '/tools/product-search' },
   { label: 'Heat-Pump Sizer', to: '/tools/heat-pump' },
   { label: 'Heating Cost Comparison', to: '/tools/heating-cost' },
+  { label: 'Interior Design Cost', to: '/tools/interior-design-cost' },
   { label: 'Kitchen Cost Calculator', to: '/tools/kitchen-cost' },
   { label: 'Price Scan', to: '/tools/price-scan' },
   { label: 'Mention Scan', to: '/tools/mention-scan' },

@@ -118,6 +118,15 @@ const KAI_TOOLS: AgentToolEntry[] = [
     ],
   },
   {
+    id: 'calculate_interior_design_cost', name: 'Interior Design Cost', category: 'Calculators',
+    credits: 0,
+    desc: 'Estimate the design fee of an interior design project from its area, property type and package, with the design timeline. Free, instant, no upstream API.',
+    examples: [
+      'What would a full interior design project cost for an 80 m² apartment?',
+      'Compare the interior design packages for a 250 m² restaurant',
+    ],
+  },
+  {
     id: 'calculate_kitchen_cost', name: 'Kitchen Cost', category: 'Calculators',
     credits: 0,
     desc: 'Price a fitted kitchen from its running metres and finishes, off the live blueprint price list. Lists every model, worktop and add-on with what each costs for that kitchen. Free, instant, no upstream API.',
@@ -1730,7 +1739,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     // finally shows the two calculators it was silently binding all along.
     id: 'calculators',
     name: 'Calculators',
-    description: 'Deterministic home maths — heat-pump sizing, heating running costs, kitchen and renovation pricing off the live price lists, and tile-floor quantities. Free, instant, no upstream API.',
+    description: 'Deterministic home maths — heat-pump sizing, heating running costs, interior design fees, kitchen and renovation pricing off the live price lists, and tile-floor quantities. Free, instant, no upstream API.',
     icon: 'Calculator',
     alwaysOn: true,
     // Bound everywhere, OFFERED only where the maths belongs. Heat-pump sizing, annual
@@ -1739,7 +1748,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     // — an SEO agent — they read as the app having no idea what it is for.
     starterAgents: ['erp', 'interior-designer', 'property-advisor'],
     tool_ids: [
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
     ],
     quick_starts: [
@@ -1769,6 +1778,18 @@ export const TOOLKITS: ToolkitDefinition[] = [
         form: [
           { key: 'floor_area_m2', label: 'Heated Floor Area (m²)', kind: 'number', required: true, placeholder: '200' },
           { key: 'specific_energy_kwh_m2_yr', label: 'Energy Intensity (kWh/m²·yr)', kind: 'number', required: true, placeholder: '132', help: 'From the ΠΕΑ energy certificate. ~40–60 well-insulated, ~70–90 partial, ~90–120 uninsulated.' },
+        ],
+      },
+      {
+        label: 'Price an interior design project',
+        description: 'Design fee and timeline from area, property type and package',
+        icon: 'Calculator',
+        prompt: 'What would a full interior design project cost for an 80 m² apartment?',
+        done: 'I\'ve estimated the design fee for that project.',
+        run: { tool: 'calculate_interior_design_cost' },
+        autoFields: true,
+        form: [
+          { key: 'project_area_m2', label: 'Area (m²)', kind: 'number', required: true, placeholder: '80' },
         ],
       },
       {

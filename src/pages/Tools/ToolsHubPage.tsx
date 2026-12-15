@@ -27,6 +27,7 @@ import {
   Radar,
   Megaphone,
   Share2,
+  Sofa,
   Search,
   type LucideIcon,
 } from 'lucide-react';
@@ -81,6 +82,14 @@ const TOOLS: ToolEntry[] = [
     description:
       'Configure a kitchen — run length, cabinet finish, worktop, drawers and mechanisms — and watch the price update as you go.',
     icon: CookingPot,
+    badge: 'Free · instant',
+  },
+  {
+    slug: 'interior-design-cost',
+    title: 'Interior Design Cost',
+    description:
+      'See what an interior design project costs to start from, by area, property type and package.',
+    icon: Sofa,
     badge: 'Free · instant',
   },
   {

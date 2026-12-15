@@ -33,6 +33,7 @@ describe('a free-tools key stays free', () => {
     const names = toolsForKey(TOOLS_KEY).map((t) => t.name).sort();
     expect(names).toContain('calculate_heat_pump_sizing');
     expect(names).toContain('calculate_heating_cost_comparison');
+    expect(names).toContain('calculate_interior_design_cost');
     expect(names).toContain('calculate_kitchen_cost');
     // The whole point of the arrangement: the embedder gets the lead.
     expect(names).toContain('raise_quote_request');

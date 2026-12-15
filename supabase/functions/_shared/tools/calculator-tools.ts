@@ -23,6 +23,7 @@ import {
   type ClimateZone, type EmitterType, type GlazingExposure, type InsulationLevel,
 } from '../calculators/heatPumpSizing.generated.ts';
 import { computeHeatingCostComparison, HEATING_COST_DEFAULTS, type AcType } from '../calculators/heatingCostComparison.generated.ts';
+import { computeInteriorDesignCost, type InteriorPackage, type InteriorPropertyType } from '../calculators/interiorDesignCost.generated.ts';
 import {
   buildTileFloorPlan, DEFAULT_TILE_FLOOR, floorMaterialsKg, suggestBackButter, suggestedTrowelNotchMm, TILE_FLOOR_LIMITS, tileSetOut, type TileCheck,
 } from '../installation/tileFloorTemplate.generated.ts';
@@ -168,6 +169,41 @@ export const createHeatingCostComparisonTool = (onChunk: ChunkSink) => {
         wood_calorific_kwh_per_kg: z.number().optional().describe('Raw firewood calorific value in kWh/kg (default 6.0101).'),
         energy_fireplace_efficiency: z.number().optional().describe('Energy-fireplace efficiency, 0–1 (default 0.85).'),
         open_fireplace_efficiency: z.number().optional().describe('Open-fireplace efficiency, 0–1 (default 0.3).'),
+      }),
+    },
+  );
+};
+
+// ── Interior design cost ──────────────────────────────────────────────────
+export const createInteriorDesignCostTool = (onChunk: ChunkSink) => {
+  return tool(
+    async (input: { project_area_m2: number; property_type: InteriorPropertyType; design_package: InteriorPackage }) => {
+      const result = computeInteriorDesignCost({
+        areaM2: input.project_area_m2,
+        propertyType: input.property_type,
+        pkg: input.design_package,
+      });
+
+      try {
+        onChunk?.({ type: 'interior_design_cost', input, result });
+      } catch {
+        /* stream may be closed */
+      }
+
+      return JSON.stringify({ success: true, ...result });
+    },
+    {
+      name: 'calculate_interior_design_cost',
+      description:
+        'Estimate the DESIGN FEE of an interior design project from its area, property type and package. Deterministic, free, instant — no external API. ' +
+        'Use when a user asks what an interior designer or an interior design project costs. ' +
+        'Returns the starting price of the chosen package, the other packages for the same area, and the design timeline in weeks. ' +
+        'A house or villa has no rate: say it is quoted individually and give no number. ' +
+        'Present every price as a "from" figure. It covers design only, not construction or furniture; for renovation works use estimate_project_plan.',
+      schema: z.object({
+        property_type: z.enum(['apartment', 'commercial', 'house']).describe('Property type. commercial = restaurant, café, hotel, shop or office; house = house or villa, quoted individually.'),
+        project_area_m2: z.number().positive().describe('Area to be designed in m².'),
+        design_package: z.enum(['basic', 'full', 'supervised']).describe('Project package. basic = layouts and visualizations; full = plus construction drawings and specification; supervised = plus supervision of the client\'s own contractor (we do not build).'),
       }),
     },
   );

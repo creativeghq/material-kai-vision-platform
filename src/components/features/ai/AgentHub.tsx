@@ -122,6 +122,7 @@ import type { AgentRunState } from './runs/runTypes';
 import { InspirationCard } from './InspirationCard';
 import { HeatPumpResultCard } from './HeatPumpResultCard';
 import { HeatingCostResultCard } from './HeatingCostResultCard';
+import { InteriorCostResultCard } from './InteriorCostResultCard';
 import { KitchenCostResultCard, type KitchenCostResult } from './KitchenCostResultCard';
 import { TileInstallationResultCard, type TileInstallationResult } from './TileInstallationResultCard';
 import { ProjectPlanEstimateCard, type ProjectPlanEstimateResult } from './ProjectPlanEstimateCard';
@@ -770,6 +771,10 @@ interface Message {
     input: Record<string, unknown>;
     result: import('@/lib/calculators/heatingCostComparison').HeatingCostResult;
   }; // Heating-method cost comparison
+  interiorCostData?: {
+    input: Record<string, unknown>;
+    result: import('@/lib/calculators/interiorDesignCost').InteriorCostResult;
+  };
   kitchenCostData?: {
     input: Record<string, unknown>;
     result: KitchenCostResult;
@@ -3570,6 +3575,28 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                     metadata: { agentId: selectedAgent, model: selectedModel, heatingCostData: heatingMsg.heatingCostData },
                   });
                 }
+              } else if (chunk.type === 'interior_design_cost') {
+                const r = chunk.result;
+                const interiorMsg: Message = {
+                  id: `msg-interiorcost-${Date.now()}`,
+                  role: 'assistant',
+                  content: r?.selected
+                    ? `Interior design, ${r.selected.label} project: from ${r.currency} ${r.selected.total}.`
+                    : 'A house or villa interior is quoted individually.',
+                  timestamp: new Date(),
+                  agentId: selectedAgent,
+                  model: selectedModel,
+                  interiorCostData: { input: chunk.input, result: r },
+                };
+                setMessages(prev => [...prev, interiorMsg]);
+                if (conversationId) {
+                  await saveAndLinkMessage(interiorMsg.id, {
+                    conversationId,
+                    role: 'assistant',
+                    content: interiorMsg.content,
+                    metadata: { agentId: selectedAgent, model: selectedModel, interiorCostData: interiorMsg.interiorCostData },
+                  });
+                }
               // Handle kitchen_cost — fitted-kitchen price off the live blueprint price list
               } else if (chunk.type === 'kitchen_cost') {
                 const r = chunk.result;
@@ -4914,6 +4941,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
           inspirationData: msg.metadata?.inspirationData as any | undefined,
           heatPumpData: msg.metadata?.heatPumpData as any | undefined,
           heatingCostData: msg.metadata?.heatingCostData as any | undefined,
+          interiorCostData: msg.metadata?.interiorCostData as Message['interiorCostData'],
           kitchenCostData: msg.metadata?.kitchenCostData as any | undefined,
           tileInstallationData: msg.metadata?.tileInstallationData as any | undefined,
           projectPlanData: msg.metadata?.projectPlanData as any | undefined,
@@ -5079,6 +5107,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     if (m.demoData) return { id: m.id, kind: 'demo', title: 'Demo results', meta: count(Array.isArray(m.demoData.data) ? m.demoData.data.length : undefined, 'item') };
     if (m.heatPumpData) return { id: m.id, kind: 'calc', title: 'Heat-pump sizing' };
     if (m.heatingCostData) return { id: m.id, kind: 'calc', title: 'Heating Cost Comparison' };
+    if (m.interiorCostData) return { id: m.id, kind: 'calc', title: 'Interior Design Cost' };
     // The third calculator. `renderCanvasArtifact` has drawn a KitchenCostResultCard since the day
     // the canvas shipped, and nothing could ever reach it: the canvas only renders a message that
     // got a TAB here, and this branch was missing. Two registries, and the complete-looking one
@@ -6005,6 +6034,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     if (message.visualizerData) return <SurfaceVisualizerCard data={message.visualizerData} workspaceId={workspaceId} />;
     if (message.heatPumpData) return <HeatPumpResultCard result={message.heatPumpData.result} />;
     if (message.heatingCostData) return <HeatingCostResultCard result={message.heatingCostData.result} />;
+    if (message.interiorCostData) return <InteriorCostResultCard result={message.interiorCostData.result} />;
     if (message.kitchenCostData) return <KitchenCostResultCard result={message.kitchenCostData.result} />;
     if (message.tileInstallationData) return <TileInstallationResultCard result={message.tileInstallationData.result} />;
     if (message.projectPlanData) return <ProjectPlanEstimateCard result={message.projectPlanData.result} />;

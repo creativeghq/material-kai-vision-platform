@@ -1103,7 +1103,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'manage_docs',
       'document_templates',
       // Calculators (all users; deterministic, free, no upstream API)
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       // CRM roster query — "which businesses have ΚΑΔ X?" + create-from-VAT (all users; workspace-scoped)
       'search_crm_by_kad', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health',
@@ -1311,7 +1311,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'discover_platform_api', 'call_platform_api',
       'discover_platform_data', 'call_platform_rpc',
       // Calculators (all users; deterministic, free, no upstream API)
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       // Image-driven post-processing tools (require an existing room image in the conversation)
       'apply_lighting_preset', 'generate_video',
@@ -1362,7 +1362,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'search_crm_by_kad', 'manage_appointments',
       // core search + calculators (all users)
       'knowledge_base_search', 'read_document_section', 'material_search', 'analyze_inspiration_url',
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       // AI Assessment — the real-estate subject. Baxter is the agent that would be asked "why is
       // this listing not moving", and this is the tool that answers it from the data.
@@ -1380,7 +1380,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
     description: 'Product & business — catalogs, B2B research, product knowledge-graph, tech radar, job research',
     allowedRoles: ['viewer', 'member', 'admin', 'owner'],
     tools: [
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       'knowledge_base_search', 'read_document_section', 'material_search', 'visual_search', 'analyze_inspiration_url',
       'create_catalog', 'attach_catalog_pdfs', 'extract_from_catalog_pdfs', 'translate_pdf_to_catalog',
@@ -1432,7 +1432,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
     allowedRoles: ['viewer', 'member', 'admin', 'owner'],
     tools: [
       'visual_search',
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       'knowledge_base_search', 'read_document_section', 'material_search', 'analyze_inspiration_url',
       'seo_research_keyword', 'seo_keyword_difficulty', 'seo_keyword_suggestions', 'seo_search_intent',
@@ -1481,7 +1481,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
     allowedRoles: ['viewer', 'member', 'admin', 'owner'],
     tools: [
       'visual_search', 'analyze_inspiration_url',
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       'knowledge_base_search', 'read_document_section', 'material_search',
       'web_search', 'web_fetch', 'web_research_validate',
@@ -1540,7 +1540,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
     allowedRoles: ['viewer', 'member', 'admin', 'owner'],
     tools: [
       'material_search', 'visual_search', 'analyze_inspiration_url',
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       'knowledge_base_search', 'read_document_section',
       'web_search', 'web_fetch', 'web_research_validate',
@@ -2631,11 +2631,12 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
 
   // 🌡️ Heat-pump sizer — deterministic, free, no upstream API. Self-contained
   // import (no shared module batch needed).
-  if (['calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_kitchen_cost', 'plan_tile_installation', 'estimate_project_plan'].some((t) => config.tools.includes(t))) {
+  if (['calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost', 'plan_tile_installation', 'estimate_project_plan'].some((t) => config.tools.includes(t))) {
     try {
       const calcMod = await import('../_shared/tools/calculator-tools.ts');
       if (config.tools.includes('calculate_heat_pump_sizing')) tools.push(calcMod.createHeatPumpSizingTool(onChunk));
       if (config.tools.includes('calculate_heating_cost_comparison')) tools.push(calcMod.createHeatingCostComparisonTool(onChunk));
+      if (config.tools.includes('calculate_interior_design_cost')) tools.push(calcMod.createInteriorDesignCostTool(onChunk));
       // Takes the client: kitchen rates live in the blueprint, not in constants like the two above.
       if (config.tools.includes('calculate_kitchen_cost')) tools.push(calcMod.createKitchenCostTool(supabase, onChunk));
       if (config.tools.includes('plan_tile_installation')) tools.push(calcMod.createTileInstallationTool(onChunk, { userId, workspaceId, jwt: userJwt }));

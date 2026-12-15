@@ -151,6 +151,7 @@ const PublicQuotePage = lazy(() => import('./pages/PublicQuotePage'));
 const PublicShowroomScenePage = lazy(() => import('./pages/PublicShowroomScenePage'));
 const PublicClientViewPage = lazy(() => import('./pages/PublicClientViewPage'));
 const EmbedPlannerPage = lazy(() => import('./pages/EmbedPlannerPage'));
+const InteriorDesignCostPage = lazy(() => import('./pages/Tools/InteriorDesignCostPage'));
 const PublicListingPage = lazy(() => import('./pages/PublicListingPage'));
 const BuyerPortalPage = lazy(() => import('./pages/BuyerPortalPage'));
 const TenantPortalPage = lazy(() => import('./pages/TenantPortalPage'));
@@ -236,6 +237,7 @@ const App = () => (
                 <Route path="/tools/heat-pump" element={<PageErrorBoundary name="Heat Pump Sizer"><HeatPumpToolPage /></PageErrorBoundary>} />
                 <Route path="/tools/heating-cost" element={<PageErrorBoundary name="Heating Cost Comparison"><HeatingCostPage /></PageErrorBoundary>} />
                 <Route path="/tools/kitchen-cost" element={<PageErrorBoundary name="Kitchen Cost Calculator"><KitchenCostPage /></PageErrorBoundary>} />
+                <Route path="/tools/interior-design-cost" element={<PageErrorBoundary name="Interior Design Cost"><InteriorDesignCostPage /></PageErrorBoundary>} />
                 <Route path="/tools/tile-installation" element={<PageErrorBoundary name="Tile Installation Guide"><TileInstallationPage /></PageErrorBoundary>} />
                 {/* Public changelog — deliberately outside AuthGuard: a changelog you must log in to
                     read is useless to the two audiences that need it (prospects and API consumers).

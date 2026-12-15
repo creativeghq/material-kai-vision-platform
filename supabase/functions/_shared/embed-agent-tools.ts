@@ -96,6 +96,14 @@ export const PUBLIC_TOOLS: PublicTool[] = [
     writes: false,
     needsCatalog: false,
   },
+  {
+    name: 'calculate_interior_design_cost',
+    label: 'Price an interior design project',
+    deterministic: true,
+    upstreamCostUsd: 0,
+    writes: false,
+    needsCatalog: false,
+  },
 ];
 
 /** What a given KEY may actually run. */
@@ -194,6 +202,7 @@ export async function buildPublicTools(
   // to a key that has no catalogue behind it.
   out.set('calculate_heat_pump_sizing', calcMod.createHeatPumpSizingTool(onChunk as never));
   out.set('calculate_heating_cost_comparison', calcMod.createHeatingCostComparisonTool(onChunk as never));
+  out.set('calculate_interior_design_cost', calcMod.createInteriorDesignCostTool(onChunk as never));
   out.set('raise_quote_request', quoteMod.createRaiseQuoteRequestTool('', workspaceId, onChunk as never));
 
   return out;

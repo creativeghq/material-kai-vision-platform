@@ -353,6 +353,45 @@ export class MaterialKaiAssistant extends HTMLElement {
     return box;
   }
 
+  private renderInteriorCostResult(r: Record<string, unknown>): HTMLElement {
+    const box = document.createElement('div');
+    box.className = 'result';
+    const copy = this.copy.interiorCost;
+    const currency = String(r.currency ?? 'EUR');
+    const selected = r.selected as Record<string, unknown> | null;
+    const line = (cls: string, text: string) => {
+      const el = document.createElement('div');
+      el.className = cls;
+      el.textContent = text;
+      box.appendChild(el);
+    };
+
+    if (!selected) {
+      line('headline', copy.individually);
+      line('sub', copy.houseNote);
+      return box;
+    }
+    line('headline', copy.from(this.money(Number(selected.total), currency)));
+    line('sub', copy.weeks(this.num(selected.weeksMin), this.num(selected.weeksMax)));
+    if (Number(r.discountPct) > 0) line('sub', copy.discount(this.num(r.discountPct)));
+
+    const ul = document.createElement('ul');
+    ul.className = 'rows';
+    for (const p of (r.packages ?? []) as Array<Record<string, unknown>>) {
+      const li = document.createElement('li');
+      const l = document.createElement('span');
+      l.textContent = this.copy.options.design_package?.[String(p.key)] ?? String(p.label ?? '');
+      const n = document.createElement('span');
+      n.className = 'n';
+      n.textContent = copy.from(this.money(Number(p.total), currency));
+      li.append(l, n);
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
+    line('sub', copy.note);
+    return box;
+  }
+
   private renderSearchResult(r: Record<string, unknown>): HTMLElement {
     const box = document.createElement('div');
     box.className = 'result';
@@ -518,6 +557,7 @@ export class MaterialKaiAssistant extends HTMLElement {
       case 'material_search': return this.renderSearchResult(this.result);
       case 'calculate_heat_pump_sizing': return this.renderHeatPumpResult(this.result);
       case 'calculate_heating_cost_comparison': return this.renderHeatingCostResult(this.result);
+      case 'calculate_interior_design_cost': return this.renderInteriorCostResult(this.result);
       default: return this.renderUnknown(this.result);
     }
   }

@@ -3,6 +3,7 @@ export const ROUTE_LIST = [
   '/auth',
   '/tools', '/tools/price-scan', '/tools/mention-scan',
   '/tools/project-plan', '/tools/heat-pump', '/tools/heating-cost',
+  '/tools/interior-design-cost',
   '/tools/tile-installation',
   '/knowledge-base', '/brands',
   // Core authed

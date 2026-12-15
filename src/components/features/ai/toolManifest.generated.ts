@@ -363,6 +363,17 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'calculate_interior_design_cost',
+    file: 'supabase/functions/_shared/tools/calculator-tools.ts',
+    factory: 'createInteriorDesignCostTool',
+    description: 'Estimate the DESIGN FEE of an interior design project from its area, property type and package.',
+    params: [
+      { name: 'property_type', type: 'enum', enum: ['apartment', 'commercial', 'house'], optional: false, description: 'Property type. commercial = restaurant, café, hotel, shop or office; house = house or villa, quoted individually.' },
+      { name: 'project_area_m2', type: 'number', optional: false, description: 'Area to be designed in m².' },
+      { name: 'design_package', type: 'enum', enum: ['basic', 'full', 'supervised'], optional: false, description: 'Project package. basic = layouts and visualizations; full = plus construction drawings and specification; supervised = plus supervision of the client\'s own contractor (we do not build).' },
+    ],
+  },
+  {
     name: 'calculate_kitchen_cost',
     file: 'supabase/functions/_shared/tools/calculator-tools.ts',
     factory: 'createKitchenCostTool',
