@@ -13,7 +13,7 @@ import { readImageSize } from '../_shared/image-dimensions.ts';
 import { getGenerationPrompt, renderPromptTemplate } from '../_shared/prompt-utils.ts';
 import { resolveReplicateToken, REPLICATE_NOT_CONFIGURED } from '../_shared/replicate-token.ts';
 
-const GEMINI_MODELS = new Set<string>(['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3-pro-image']);
+const GEMINI_MODELS = new Set<string>(['gemini-nano-banana-3', 'gemini-3-pro-image']);
 const SAFE = /^[a-z0-9._-]{1,80}$/i;
 
 interface BenchBody { run: string; name: string; model: string; prompt: string; source_url?: string; style_url?: string;
@@ -29,7 +29,7 @@ function json(body: unknown, status = 200) {
 
 interface ReplicateModel { slug: string; input: (prompt: string, img: string | null) => Record<string, unknown> }
 const REPLICATE_MODELS: Record<string, ReplicateModel> = {
-  'r-nano-banana-2.1': { slug: 'google/nano-banana-2.1', input: (p, i) => ({ prompt: p, resolution: '2K', output_format: 'jpg', aspect_ratio: i ? 'match_input_image' : '4:3', ...(i ? { image_input: [i] } : {}) }) },
+  'r-nano-banana-3': { slug: 'google/nano-banana-3', input: (p, i) => ({ prompt: p, resolution: '2K', output_format: 'jpg', aspect_ratio: i ? 'match_input_image' : '4:3', ...(i ? { image_input: [i] } : {}) }) },
   'r-gpt-image-2.6': { slug: 'openai/gpt-image-2.6-sunburst', input: (p, i) => ({ prompt: p, quality: 'medium', complexity: 'high', output_format: 'jpeg', aspect_ratio: i ? 'auto' : '3:2', ...(i ? { input_images: [i] } : {}) }) },
   'r-seedream-5-pro': { slug: 'bytedance/seedream-5-pro', input: (p, i) => ({ prompt: p, size: '2K', output_format: 'jpeg', aspect_ratio: i ? 'match_input_image' : '4:3', ...(i ? { image_input: [i] } : {}) }) },
   'r-krea-3': { slug: 'krea/krea-3', input: (p, i) => ({ prompt: p, resolution: '2k', thinking_mode: 'high', aspect_ratio: i ? 'auto' : '4:3', ...(i ? { images: [i] } : {}) }) },

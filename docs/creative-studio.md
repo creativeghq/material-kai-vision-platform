@@ -5,7 +5,7 @@ Paid module `creative-studio` (#344). One brief becomes a campaign **plan**; not
 ## Flow
 
 1. The agent (`manage_creative` on Edith and JARVIS) reads `brand_kit`, then `propose_plan` saves a `creative_plans` row (status `draft`) and its `creative_assets`.
-2. Each asset carries `estimated_credits`, priced when the plan is proposed from the same tables the generators debit from: `ai_model_pricing` (`social-caption`, `gemini-nano-banana-2.1`) via `estimateServiceCredits`, and `CREDIT_COSTS` in `_shared/video-models.ts` for video. That is the one copy of video prices; `generate-interior-video-v2` imports it.
+2. Each asset carries `estimated_credits`, priced when the plan is proposed from the same tables the generators debit from: `ai_model_pricing` (`social-caption`, `gemini-nano-banana-3`) via `estimateServiceCredits`, and `CREDIT_COSTS` in `_shared/video-models.ts` for video. That is the one copy of video prices; `generate-interior-video-v2` imports it.
 3. `approve` shows an Approve/Decline card with the total. On approval the plan runs: captions through `generate-social-content`, images through `generate-social-image`, videos through `generate-social-video`, all called AS the user so their own capability, tenancy and credit checks apply.
 4. Every result is a **draft** social post. Publishing stays with `manage_social` publish/schedule.
 

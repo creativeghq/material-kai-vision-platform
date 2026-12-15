@@ -107,7 +107,7 @@ Complete documentation for Material Kai Vision Platform.
 - Zernio OAuth integration for per-user platform connections
 - Publishing, scheduling, analytics via Zernio API
 - xAI Aurora / Gemini Flash / FLUX Dev image generation routing
-- Multi-model interior video (Veo 2, Kling 1.6 Pro, Wan, Runway)
+- Multi-model interior video (H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2)
 - Background agents for analytics sync
 - Admin panel at /admin/social-media/*
 - Deployment checklist + required secrets
@@ -139,7 +139,7 @@ Complete documentation for Material Kai Vision Platform.
 - 8 room types, 8 furniture styles
 
 **[gemini-image-generation.md](gemini-image-generation.md)** - Gemini image generation patterns ✨ NEW (2026-05-02)
-- Models, costs, response shape (`gemini-nano-banana-2.1`, `gemini-3-pro-image`)
+- Models, costs, response shape (`gemini-nano-banana-3`, `gemini-3-pro-image`)
 - Minimal copy-paste skeleton for new image-generation endpoints
 - Reference implementation: `seed-sheet-references` (admin static-asset seeder)
 - Admin-secret pattern, bucket conventions, prompt-engineering notes
@@ -163,7 +163,7 @@ Complete documentation for Material Kai Vision Platform.
 - 5 tables, 3 RPCs, 1 view, 5 storage buckets, 6 edge functions, 1 MIVAA endpoint
 
 **[interior-video-generation.md](interior-video-generation.md)** - Interior Video Generation ✨ NEW
-- 4 models: Veo-2 (30cr), Kling v3.0 (20cr), Wan 2.1 (12cr), Runway Gen4 (40cr)
+- Models: H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2 (15–125cr)
 - 5 video types with auto model routing
 - Async polling pattern for long renders
 
@@ -820,7 +820,7 @@ All documentation follows these standards:
 
 **Previous Changes (2026-03):**
 - ✨ **NEW**: Flow Engine — Visual workflow automation with triggers, conditions, actions (`flow-engine.md`)
-- ✨ **NEW**: Interior Video Generation — 4 AI models: Veo-2, Kling v3, Wan 2.1, Runway Gen4 (`interior-video-generation.md`)
+- ✨ **NEW**: Interior Video Generation (`interior-video-generation.md`)
 - ✨ **NEW**: Virtual Staging — Replicate proplabs room staging (`virtual-staging.md`)
 - ✨ **NEW**: Region Editing — Grok Aurora masked inpainting + SAM 2 (`segmentation-inpainting.md`)
 - ✨ **NEW**: Social Media Suite — Content/image/video + Zernio publishing (see `social-media-system.md`)

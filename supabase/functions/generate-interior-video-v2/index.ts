@@ -844,7 +844,7 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
       });
 
     } else {
-      // Replicate (Kling v4.0). It keeps the photo's own framing, so aspect_ratio is not sent.
+      // Replicate (Kling 4.0). It keeps the photo's own framing, so aspect_ratio is not sent.
       const replicateModel = REPLICATE_MODELS[resolvedModel];
       if (!replicateModel) throw new Error(`Unknown model: ${resolvedModel}`);
       const replicateInput: Record<string, unknown> = {

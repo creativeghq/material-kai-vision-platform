@@ -70,10 +70,9 @@ Material Kai Vision Platform is an enterprise AI system that automatically extra
 - SigLIP2 (SLIG) via Modal Endpoint (5 visual embedding types, 768D each)
 - PaddleOCR-VL (`PaddlePaddle/PaddleOCR-VL-1.6`, 0.9B) on Modal — two-stage structural layout (PP-DocLayoutV3) + OCR backbone (replaced Surya-2 2026-06-13)
 - OpenAI (GPT-4o, GPT-5 — optional alternative for product discovery / agents; NOT vision)
-- Replicate (virtual staging, Wan video, Runway Gen4, FLUX Dev, SAM 2, AnyDoor)
-- Google Gemini (gemini-nano-banana-2.1, gemini-3-pro-image — interior generation)
+- Replicate (Kling 4.0 video; Nano Banana 3, GPT Image 2.6, Seedream 5 Pro, Krea 3, FLUX 3 images; SAM 2, AnyDoor)
+- Google Gemini (gemini-nano-banana-3, gemini-3-pro-image — interior generation)
 - xAI Aurora (grok-2-aurora — social image generation)
-- Kling (kling-v3.0 — interior and social video generation)
 - Zernio (social media OAuth broker + publishing platform)
 
 ### System Flow
@@ -523,7 +522,7 @@ The platform uses **7 embedding types** for comprehensive search:
 
 **Recent Enhancements**:
 - ✨ Flow Engine — Visual workflow automation with triggers, conditions, actions (2026-03)
-- ✨ Interior Video Generation — 4 AI models: Veo-2, Kling v3, Wan 2.1, Runway Gen4 (2026-03)
+- ✨ Interior Video Generation (2026-03)
 - ✨ Virtual Staging — AI-furnished room renders via Replicate proplabs (2026-03)
 - ✨ Region Editing — Pixel-precise masked inpainting with Grok Aurora + SAM 2 (2026-03)
 - ✨ Social Media Suite — Content/image/video generation + Zernio publishing (2026-03)

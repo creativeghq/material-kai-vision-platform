@@ -44,7 +44,7 @@ Admin Panel → /admin/social-media/* → Direct DB queries (social_posts, socia
 | `zernio-api` | Unified router (`action` selects handler): **oauth** (connect/callback/disconnect/list), **publish** (publish_now/schedule), **analytics** (get_post_analytics/get_account_insights/get_best_time) | `ZERNIO_API_KEY` |
 | `zernio-webhook-handler` | Receive Zernio webhooks (`post.published`, `post.failed`, `post.partial`, `post.cancelled`, `post.scheduled`, `account.disconnected`) | `ZERNIO_WEBHOOK_SECRET` |
 | `generate-social-content` | Claude Haiku generates 3 caption variants + hashtags | *(uses shared ANTHROPIC_API_KEY)* |
-| `generate-social-image` | Image generation with Gemini Nano Banana 2.1 | `GOOGLE_GENERATIVE_AI_API_KEY` |
+| `generate-social-image` | Image generation with Gemini Nano Banana 3 | `GOOGLE_GENERATIVE_AI_API_KEY` |
 | `generate-social-video` | Short-form reel. Delegates every model to `generate-interior-video-v2`; attaches the result to the post. `{ action: 'status', job_id }` collects a render that outran the inline poll | none directly — credentials are resolved by the shared client it delegates to |
 | `generate-interior-video-v2` | Multi-model interior video (Omni / Kling / Wan / Seedance / H3 Max / Ray) | none directly — resolved through `_shared` provider clients |
 
@@ -85,7 +85,7 @@ Resolution is **env-first, then `platform_secrets` (DB)** — set via edge-funct
 
 ## Image Generation
 
-Every `image_type` runs `gemini-nano-banana-2.1` (6 cr).
+Every `image_type` runs `gemini-nano-banana-3` (6 cr).
 
 ---
 
@@ -188,13 +188,13 @@ The `SocialAccountsTab` component (`src/modules/social-media/components/SocialAc
 | Action | Credits |
 |--------|---------|
 | Caption generation (3 variants) | 2 cr |
-| Social image — lifestyle (xAI Aurora) | 10 cr |
-| Social image — product/interior (Gemini) | 5 cr |
-| Social image — artistic (FLUX Dev) | 6 cr |
-| Social video — Kling 1.6 Pro | 15 cr |
-| Social video — Veo 2 | 30 cr |
-| Interior video — Veo 2 | 30 cr |
-| Interior video — Kling 1.6 Pro | 15 cr |
+| Social image (Nano Banana 3) | 6 cr |
+| Video — H3 Max 480p / 768p | 15 / 25 cr |
+| Video — Gemini Omni 1.2 Flash | 30 cr |
+| Video — Kling 4.0 | 45 cr |
+| Video — Wan 3.0 480p / 720p / 1080p | 30 / 55 / 110 cr |
+| Video — Seedance 2.5 480p / 720p | 60 / 125 cr |
+| Video — Ray 3.2 720p / 1080p | 20 / 70 cr |
 | Publishing via Zernio | 0 cr (API cost covered by Zernio plan) |
 
 ---

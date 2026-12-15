@@ -115,8 +115,6 @@ The catalog pipeline's layout + OCR backbone is **PaddleOCR-VL** (`PaddlePaddle/
 | **Replicate** | `REPLICATE_API_TOKEN` | Edge Functions (`generate-interior-gemini`) | https://replicate.com/account/api-tokens | Pay-per-use |
 | **Replicate** | `REPLICATE_API_KEY` | Edge Functions (`generate-interior-video-v2`, `generate-social-image`, `generate-social-video`) | https://replicate.com/account/api-tokens | Same token as `REPLICATE_API_TOKEN` — set both to the same value |
 | **xAI / Aurora** | `XAI_API_KEY` | Edge Functions (`generate-social-image`) | https://console.x.ai/ | Pay-per-use — for Aurora image generation |
-| **Kling AI** | `KLINGAI_ACCESS_KEY` | Edge Functions (video generation via `_shared/ai-client.ts`) | https://platform.kling.ai/ → API Settings | Pay-per-use |
-| **Kling AI** | `KLINGAI_SECRET_KEY` | Edge Functions (video generation via `_shared/ai-client.ts`) | https://platform.kling.ai/ → API Settings | Pay-per-use |
 | **fal (H3 Max video)** | `FAL_KEY` | Edge Functions (`_shared/ai-client.ts` → H3 Max — the **default** social/interior reel) | https://fal.ai/dashboard/keys | Pay-per-use — **replaced direct MiniMax H3 on 2026-08-30 (#396)** |
 | **BytePlus ModelArk (Seedance 2.5)** | `ARK_API_KEY` | Edge Functions (`_shared/ai-client.ts` → Seedance video) | https://console.byteplus.com/ark → API Keys | Pay-per-use — must be a **BytePlus ModelArk** key, NOT a Volcano Engine key |
 | **Luma (Ray 3.2 video)** | `LUMA_API_KEY` | Edge Functions (`_shared/ai-client.ts` → Ray 3.2) | https://lumalabs.ai/ → Dream Machine API → Keys | Pay-per-use |
@@ -300,8 +298,6 @@ modal app stop paddleocr-vl     # tear down
 |------------|------|----------------------|-------------|----------------|
 | `REPLICATE_API_TOKEN` | **Secret** | `generate-interior-gemini` | Replicate API token for image generation models | `r8_xxxxxxxxxxxxxxxx` |
 | `REPLICATE_API_KEY` | **Secret** | `generate-interior-video-v2`, `generate-social-image`, `generate-social-video` | Replicate API key (same value as `REPLICATE_API_TOKEN` — set both identically) | `r8_xxxxxxxxxxxxxxxx` |
-| `KLINGAI_ACCESS_KEY` | **Secret** | `_shared/ai-client.ts` (video generation) | Kling AI native SDK access key for kling-v3.0 video model | Obtained from https://platform.kling.ai/ |
-| `KLINGAI_SECRET_KEY` | **Secret** | `_shared/ai-client.ts` (video generation) | Kling AI native SDK secret key | Obtained from https://platform.kling.ai/ |
 | `XAI_API_KEY` | **Secret** | `generate-social-image`, `generate-interior-gemini` (Grok path) | xAI Aurora / Grok image generation API key | Obtained from https://console.x.ai/ |
 | `FAL_KEY` | **Secret** | `_shared/ai-client.ts` (**H3 Max** video — the default reel) | fal H3 Max — **replaced `MINIMAX_API_KEY` on 2026-08-30 (#396)** | Obtained from https://fal.ai/dashboard/keys |
 | `ARK_API_KEY` | **Secret** | `_shared/ai-client.ts` (Seedance 2.5 video) | BytePlus ModelArk key (NOT Volcano Engine) | Obtained from https://console.byteplus.com/ark |
@@ -311,9 +307,9 @@ modal app stop paddleocr-vl     # tear down
 
 > **Note on Replicate key naming**: `REPLICATE_API_TOKEN` and `REPLICATE_API_KEY` refer to the same Replicate account token. Different edge functions use different variable names due to historical reasons — set both to the same value.
 >
-> **Where these resolve (admin page vs edge secret)**: `FAL_KEY`, `ARK_API_KEY`, `LUMA_API_KEY` and `DASHSCOPE_API_KEY` are read through `resolveSecret()`, so they can be set **either** as a Supabase Edge Function secret **or** from the admin **Platform Secrets** page (all four are declared rows there). `KLINGAI_ACCESS_KEY`, `KLINGAI_SECRET_KEY` and `XAI_API_KEY` are read via `Deno.env.get()` **only** — they MUST be set as Supabase Edge Function secrets; a value saved on the admin page alone will not reach them.
+> **Where these resolve (admin page vs edge secret)**: `FAL_KEY`, `ARK_API_KEY`, `LUMA_API_KEY` and `DASHSCOPE_API_KEY` are read through `resolveSecret()`, so they can be set **either** as a Supabase Edge Function secret **or** from the admin **Platform Secrets** page (all four are declared rows there). `XAI_API_KEY` is read via `Deno.env.get()` **only** — it MUST be set as a Supabase Edge Function secret; a value saved on the admin page alone will not reach it.
 >
-> **Retired — do NOT re-add**: `MINIMAX_API_KEY` (direct MiniMax H3) was removed on 2026-08-30 (#396); H3 Max on fal (`FAL_KEY`) replaced it — same model lineage, cheaper vendor. It is gone from the code's env sync and from `platform_secrets`.
+> **Retired — do NOT re-add**: `KLINGAI_ACCESS_KEY` / `KLINGAI_SECRET_KEY` (Kling 4.0 runs on Replicate with `REPLICATE_API_KEY`). `MINIMAX_API_KEY` (direct MiniMax H3) was removed on 2026-08-30 (#396); H3 Max on fal (`FAL_KEY`) replaced it — same model lineage, cheaper vendor. It is gone from the code's env sync and from `platform_secrets`.
 
 #### **Social Media (Zernio)**
 

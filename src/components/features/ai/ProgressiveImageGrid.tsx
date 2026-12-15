@@ -27,8 +27,8 @@ const VIDEO_MODEL_OPTIONS: ReadonlyArray<{
   value: string; label: string; description: string; credits?: number;
 }> = [
   { value: 'auto', label: 'Auto', description: 'Best model selected automatically' },
-  // `value` MUST match generate-interior-video-v2's VideoModel keys exactly. It used to emit
-  // 'kling-3.0' and 'wan2.1-i2v', neither of which the generator knows: CREDIT_COSTS[model]
+  // `value` MUST match generate-interior-video-v2's VideoModel keys exactly. An id the
+  // generator does not know breaks billing: CREDIT_COSTS[model]
   // came back undefined, debit_credits was called with p_amount undefined, a generation_videos
   // row was written with credits_used undefined, and the run then threw "Unknown model" and
   // refunded undefined credits. Wan's price was also advertised at 10 while the generator

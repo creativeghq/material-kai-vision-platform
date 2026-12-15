@@ -328,7 +328,7 @@ export const createInteriorVideoV2Tool = (
       description: `Generate an interior design video using AI. Routes to the best model based on video type.
 Video types and the model each one prefers (the five values video_type accepts — there are no others):
 - walkthrough: of a picture rendered from a 3D room, the real walkthrough is recorded free from that room; otherwise Gemini Omni or Wan3.0 invents a camera move through the picture (20-55cr). Say which one it was.
-- product_spotlight: Kling v4.0 (45cr, 1080p) — keeps the room exactly as photographed while the camera moves
+- product_spotlight: Kling 4.0 (45cr, 1080p) — keeps the room exactly as photographed while the camera moves
 - before_after: free, drawn in the browser from before_image_url and the source image, so it starts and ends exactly on the two real pictures; passing a model makes an AI clip instead
 - floorplan_flythrough: Wan3.0 720p (55cr) — aerial view flythrough
 - social_reel: MiniMax H3 768p (25cr) — 15s with stereo audio, the reel format itself
@@ -357,10 +357,7 @@ Returns video_url when complete, or prediction_id if still processing (poll chec
         video_type: z.enum(['walkthrough', 'product_spotlight', 'before_after', 'floorplan_flythrough', 'social_reel'])
           .describe('Type of video to generate'),
         // These MUST be generate-interior-video-v2's VideoModel keys — the value is
-        // forwarded to it verbatim. 'kling-3.0', 'kling-1.6-pro' and 'wan2.1-i2v'
-        // were none of them, so any agent that took the description at its word got
-        // a failed generation. 'wan2.1-i2v-720p' dropped 2026-08-12 (issue #4) — 404
-        // upstream, so it was a fourth way to say the same thing.
+        // forwarded to it verbatim, so any other id is a failed generation.
         model: z.enum([
           'gemini-omni-1.2-flash-1080p', 'kling-v4.0',
           'wan-3.0-480p', 'wan-3.0-720p', 'wan-3.0-1080p',

@@ -37,11 +37,11 @@ Credit prices are floors, not preferences: each one covers the provider bill for
 clip of that model at the platform's declared 1.5x markup, checked by
 [tests/unit/videoCreditFloor.test.ts](../tests/unit/videoCreditFloor.test.ts).
 
-Routing per provider: Kling, Seedance and Wan go through the AI SDK inside
-`_shared/ai-client.ts` (`@ai-sdk/klingai@3`, `@ai-sdk/bytedance@1` and
+Routing per provider: Seedance and Wan go through the AI SDK inside
+`_shared/ai-client.ts` (`@ai-sdk/bytedance@1` and
 `@ai-sdk/alibaba@1` — each pinned to its **spec-v3** major, which is the one
 `npm:ai@6` accepts; a spec-v4 package throws `AI_UnsupportedModelVersionError` before the
-request is built). Gemini Omni uses Google's API, Ray goes direct to Luma (below), and Kling v4.0 is the
+request is built). Gemini Omni uses Google's API, Ray goes direct to Luma (below), and Kling 4.0 is the
 only Replicate model here.
 
 **Luma Ray3.2 is raw REST, and not because no provider exists.** `@ai-sdk/luma` exposes exactly
@@ -172,7 +172,7 @@ Poll with `GET /functions/v1/generate-interior-video-v2?job_id=<uuid>` until `st
 
 ## Async Polling Pattern
 
-Kling v4.0 takes about 4 minutes, longer than the call waits (about 45s):
+Kling 4.0 takes about 4 minutes, longer than the call waits (about 45s):
 
 1. The response returns `job_id` and `status: 'processing'`; `replicate_prediction_id` is stored on `generation_videos`.
 2. pg_cron `generation-videos-collect` calls `{ action: 'collect' }` every minute while such a job exists.

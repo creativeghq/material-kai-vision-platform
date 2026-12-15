@@ -47,9 +47,7 @@ describe('the provider key audit cannot invent or destroy a verdict', () => {
       .toContain("'no_probe_implemented'");
   });
 
-  it('a provider needing a key PAIR is unreachable unless both resolve', () => {
-    // Kling signs a JWT from an access key and a secret. One of the two is not a credential.
-    expect(src).toMatch(/klingai:\s*\['KLINGAI_ACCESS_KEY', 'KLINGAI_SECRET_KEY'\]/);
+  it('a provider listing several keys is unreachable unless all resolve', () => {
     const audit = src.slice(src.indexOf('const missing: string[] = [];'));
     expect(audit.slice(0, 400), 'every listed key must be checked, not just the first')
       .toMatch(/for \(const key of keys\)/);

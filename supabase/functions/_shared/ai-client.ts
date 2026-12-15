@@ -9,8 +9,6 @@
 const _AI_ENV_KEYS = [
   'GOOGLE_GENERATIVE_AI_API_KEY',
   'ANTHROPIC_API_KEY',
-  'KLINGAI_ACCESS_KEY',
-  'KLINGAI_SECRET_KEY',
   'XAI_API_KEY',
   // BytePlus ModelArk (Seedance 2.5). The ByteDance provider reads `ARK_API_KEY` from
   // process.env when no explicit apiKey is passed; we pass one, but the sync keeps the
@@ -1030,7 +1028,7 @@ export async function callClaudeMessages(
 // ── Gemini: Image generation + editing ──
 // GA image models (Nano Banana 3 / Pro). The `-preview` aliases were deprecated
 // and shut down; the GA ids use the identical generateContent API.
-export type GeminiImageModel = 'gemini-nano-banana-3' | 'gemini-nano-banana-2.1' | 'gemini-3-pro-image';
+export type GeminiImageModel = 'gemini-nano-banana-3' | 'gemini-3-pro-image';
 /**
  * The output shapes the image models accept. Declared ONCE as values: `nearestAspectRatio`
  * (_shared/image-dimensions.ts) is handed this list to match a source photo against, rather than

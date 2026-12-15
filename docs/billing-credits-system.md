@@ -33,16 +33,15 @@ Credits are workspace-scoped. Each generation feature deducts a fixed amount.
 | Interior image (Gemini flash) | 6 | `generate-interior-gemini` |
 | Interior image (Gemini pro / 4K) | 15 | `generate-interior-gemini` |
 | Region edit (Gemini) | 6 | `generate-region-edit` |
-| Virtual staging | 20 | `generate-virtual-staging` |
+| Virtual staging | 15 | `generate-virtual-staging` |
 | Social caption generation | 2 | `generate-social-content` |
-| Social image (Gemini) | 5 | `generate-social-image` |
-| Social image (FLUX Dev) | 6 | `generate-social-image` |
-| Social image (xAI Aurora) | 10 | `generate-social-image` |
-| Social video (Kling 1.6 Pro) | 15 | `generate-social-video` |
-| Interior video (Wan 2.1) | 12 | `generate-interior-video-v2` |
-| Interior video (Kling v3.0) | 20 | `generate-interior-video-v2` |
-| Interior video (Veo-2) | 30 | `generate-interior-video-v2` |
-| Interior video (Runway Gen4 Turbo) | 40 | `generate-interior-video-v2` |
+| Social image (Nano Banana 3) | 6 | `generate-social-image` |
+| Video (H3 Max 480p / 768p) | 15 / 25 | `generate-interior-video-v2`, `generate-social-video` |
+| Video (Gemini Omni 1.2 Flash) | 30 | `generate-interior-video-v2`, `generate-social-video` |
+| Video (Kling 4.0) | 45 | `generate-interior-video-v2`, `generate-social-video` |
+| Video (Wan 3.0 480p / 720p / 1080p) | 30 / 55 / 110 | `generate-interior-video-v2`, `generate-social-video` |
+| Video (Seedance 2.5 480p / 720p) | 60 / 125 | `generate-interior-video-v2`, `generate-social-video` |
+| Video (Ray 3.2 720p / 1080p) | 20 / 70 | `generate-interior-video-v2`, `generate-social-video` |
 | AI search re-ranking | Usage-based | `ai-rerank` |
 
 ### Credit Balance

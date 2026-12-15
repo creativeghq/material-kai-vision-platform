@@ -3942,7 +3942,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
           // the offered values.
           { key: 'model', label: 'Model', kind: 'select', default: 'gemini-omni-1.2-flash-1080p', options: [
             { value: 'gemini-omni-1.2-flash-1080p', label: 'Gemini Omni 1080p — 15s with audio, 30 credits' },
-            { value: 'kling-v4.0', label: 'Kling v4.0 — 1080p, keeps the room exact, 45 credits' },
+            { value: 'kling-v4.0', label: 'Kling 4.0 — 1080p, keeps the room exact, 45 credits' },
             { value: 'wan-3.0-480p', label: 'Wan3.0 480p — 30s with audio, 30 credits' },
             { value: 'wan-3.0-720p', label: 'Wan3.0 720p — 30s with audio, 55 credits' },
             { value: 'wan-3.0-1080p', label: 'Wan3.0 1080p — 30s with audio, 110 credits' },

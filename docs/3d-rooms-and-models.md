@@ -11,8 +11,8 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Read a plan / photo / render / drawing page into a 3D room | `scene-studio-read` | Claude `claude-fable-5-2`, strict `output_config.format` schema | `scene-studio-extract` ($0.25/image, `ai_markup` ×1.5) |
 | Edit the room (move, rotate, walk, finishes, colour plan, sun) | `SceneEditor` / `SceneCanvas` (browser) | three.js 0.178 | free |
 | Clean seamless texture for a surface | `surface-texture` | Gemini | 6 credits |
-| Photoreal render of the current view | `generate-interior-gemini` `mode: 'scene-render'`, `model_tier: 'fast'` | Gemini Nano Banana 2.1 | 6 credits |
-| Object edit / area edit on a render | `generate-interior-gemini` `mode: 'image-edit'` + client mask composite | Gemini Nano Banana 2.1 | 6 credits |
+| Photoreal render of the current view | `generate-interior-gemini` `mode: 'scene-render'`, `model_tier: 'fast'` | Gemini Nano Banana 3 | 6 credits |
+| Object edit / area edit on a render | `generate-interior-gemini` `mode: 'image-edit'` + client mask composite | Gemini Nano Banana 3 | 6 credits |
 | Make one object 3D / Make All Furniture 3D | `object-3d` → MIVAA `/api/internal/object3d/generate` | SAM 3D Objects on fal, for every product photo and room piece | 10 credits per NEW model (an existing one is placed free), refunded on failure |
 | Premium Generation (a product only, asked for) | `object-3d` with `quality: 'premium'` | Hunyuan 3D 3.1 Pro on fal | 15 credits (`object-3d-premium`); a photo not on white fails, refunds and keeps the standard model |
 | Photo Mode picture | `PhotoMode.tsx` (browser) | `three-gpu-pathtracer` 0.0.23 + Intel OIDN (`oidn-webgpu`) | free |

@@ -24,8 +24,8 @@ const MODEL_READ: Record<string, { url: (slug: string) => string; headers: (key:
  * We cannot say whether these providers WORK — nobody has written their submit shape — but we
  * can always say whether this deployment could even reach them, and that costs no upstream call.
  * Turning "never probed" into "no token deployed" is the difference between a silence the reader
- * has to interpret and a sentence they can act on. Where a provider needs BOTH halves of a pair
- * (Kling signs a JWT), all of them must resolve or the provider is unreachable.
+ * has to interpret and a sentence they can act on. Where a provider lists several keys,
+ * all of them must resolve or the provider is unreachable.
  */
 const PROVIDER_KEYS: Record<string, string[]> = {
   // `GOOGLE_GENERATIVE_AI_API_KEY`, NOT `GEMINI_API_KEY`. Every path that actually calls
@@ -39,7 +39,6 @@ const PROVIDER_KEYS: Record<string, string[]> = {
   bytedance: ['ARK_API_KEY'],
   fal:       ['FAL_KEY'],
   luma:      ['LUMA_API_KEY'],
-  klingai:   ['KLINGAI_ACCESS_KEY', 'KLINGAI_SECRET_KEY'],
   minimax:   ['MINIMAX_API_KEY'],
   proplabs:  ['PROPLABS_API_KEY'],
   xai:       ['XAI_API_KEY'],

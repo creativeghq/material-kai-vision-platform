@@ -30,13 +30,13 @@
     <thead><tr><th>Step</th><th>Model</th><th>Where it runs</th><th>Cost to you</th></tr></thead>
     <tbody>
       <tr><td>Read a plan / photo / render / drawing into a 3D room</td><td>Claude <code>claude-fable-5-2</code>, strict JSON schema output</td><td>Anthropic API, from the <code>scene-studio-read</code> edge function</td><td>Per image read</td></tr>
-      <tr><td>Photoreal render of a view; object and area edits</td><td>Gemini <strong>Nano Banana 2.1</strong> (fast tier)</td><td>Google AI, from <code>generate-interior-gemini</code></td><td>6 credits</td></tr>
+      <tr><td>Photoreal render of a view; object and area edits</td><td>Gemini <strong>Nano Banana 3</strong> (fast tier)</td><td>Google AI, from <code>generate-interior-gemini</code></td><td>6 credits</td></tr>
       <tr><td>Virtual staging (furnish an empty photo) and unstaging (empty a room)</td><td>Gemini <strong>3 Pro Image</strong> (Nano Banana Pro)</td><td>Google AI, from <code>generate-virtual-staging</code> / <code>generate_gemini</code></td><td>Pro-tier credits</td></tr>
       <tr><td>Make 3D: any product photo or piece of a 3D room → 3D mesh</td><td><strong>SAM 3D Objects</strong> (Meta) — <a href="https://github.com/facebookresearch/sam-3d-objects">repo</a>, hosted on <a href="https://fal.ai/models/fal-ai/sam-3/3d-objects">fal</a>. The only one that can be told which object to build (exact mask from the ID pass, or a noun)</td><td>fal queue, called by our backend (MIVAA)</td><td>10 credits per new model, refunded on failure; an existing model is placed free</td></tr>
       <tr><td>Premium Generation: a product photo on a white background → sharper 3D mesh</td><td><strong>Hunyuan 3D 3.1 Pro</strong> (Tencent) at 50,000 faces — <a href="https://github.com/Tencent-Hunyuan">repo</a>, hosted on <a href="https://fal.ai/models/fal-ai/hunyuan-3d/v3.1/pro/image-to-3d">fal</a>. Only when you choose it</td><td>fal queue, called by our backend (MIVAA)</td><td>15 credits per model. A photo that is not on white is refunded and the standard model is kept</td></tr>
       <tr><td>"In these materials" variant of a 3D model</td><td>Gemini repaints the source photo on white first, then SAM 3D, or Hunyuan 3D with Premium Generation</td><td>Google AI + fal</td><td>Charged separately</td></tr>
       <tr><td>Clean seamless texture from a product photo</td><td>Gemini</td><td>Google AI, from <code>surface-texture</code></td><td>6 credits</td></tr>
-      <tr><td>Video from a picture (not from a 3D room)</td><td>H3 Max, Kling v4.0, Wan 3.0, Seedance 2.5, Ray 3.2, Gemini Omni — picked by video type</td><td>fal, Replicate, Alibaba, ByteDance, Luma, Google</td><td>15–125 credits</td></tr>
+      <tr><td>Video from a picture (not from a 3D room)</td><td>H3 Max, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2, Gemini Omni — picked by video type</td><td>fal, Replicate, Alibaba, ByteDance, Luma, Google</td><td>15–125 credits</td></tr>
     </tbody>
   </table>
   <p>Every paid step debits credits <strong>before</strong> the provider is called and refunds on failure. There is no silent fallback to another model: if a provider fails, the step says so.</p>

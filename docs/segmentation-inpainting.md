@@ -68,7 +68,7 @@ Content-Type: application/json
 
 **Credits:** 6 per call
 
-**Model:** `gemini-nano-banana-2.1` with the mask as a second image; the client composites the result through the mask, so nothing outside the painted area changes.
+**Model:** `gemini-nano-banana-3` with the mask as a second image; the client composites the result through the mask, so nothing outside the painted area changes.
 
 ### Response
 

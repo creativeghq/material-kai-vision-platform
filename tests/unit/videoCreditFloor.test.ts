@@ -15,7 +15,7 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 const PROVIDER_USD_PER_SECOND: Record<string, number> = {
   // Gemini Omni 1.2 Flash: $12/1M output tokens x 8,688 tok/s at 1080p.
   'gemini-omni-1.2-flash-1080p': 0.1043,
-  // Kling v4.0 on Replicate, 1080p from a start image.
+  // Kling 4.0 on Replicate, 1080p from a start image.
   'kling-v4.0': 0.235,
   // Wan3.0 (model id wan3.0-video), one row per tier — the rate differs 4x across them, so a
   // single averaged entry here would pass the floor for 1080p while underpricing it.

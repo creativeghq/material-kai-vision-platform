@@ -55,40 +55,16 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
     "sort_order": 8
   },
   {
-    "id": "gemini-nano-banana-2.1",
-    "display_name": "Gemini Nano Banana 2.1",
-    "capability": "image",
-    "sub_capability": "text-or-image-to-image",
-    "provider": "google",
-    "slug": "gemini-nano-banana-2.1",
-    "version": null,
-    "adapter": "gemini",
-    "input_requirements": {
-      "max_images": 2,
-      "min_images": 0,
-      "image_roles": [
-        "source",
-        "style_reference"
-      ],
-      "needs_prompt": true
-    },
-    "pricing_key": "gemini-nano-banana-2.1",
-    "tier": "budget",
-    "status": "active",
-    "enabled": true,
-    "sort_order": 9
-  },
-  {
-    "id": "nano-banana-2.1",
-    "display_name": "Nano Banana 2.1",
+    "id": "nano-banana-3",
+    "display_name": "Nano Banana 3",
     "capability": "image",
     "sub_capability": "text-to-image+image-to-image",
     "provider": "replicate",
-    "slug": "google/nano-banana-2.1",
+    "slug": "google/nano-banana-3",
     "version": null,
     "adapter": "nano_banana",
     "input_requirements": {},
-    "pricing_key": "nano-banana-2.1",
+    "pricing_key": "nano-banana-3",
     "tier": "standard",
     "status": "active",
     "enabled": true,
@@ -535,7 +511,7 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
  * from the array above; a hand-edit changes the rows and not this constant, and the build fails.
  * Between the two, both directions of drift are covered without a secret in CI.
  */
-export const PROJECTION_FINGERPRINT = 'acb2dea357148b568c2da23aae0b3b75';
+export const PROJECTION_FINGERPRINT = '2073a757ac778d050305b05ae4a8b34d';
 
 /** Model ids the registry knows about, for O(1) membership checks. */
 export const GENERATION_MODEL_IDS: ReadonlySet<string> = new Set(
