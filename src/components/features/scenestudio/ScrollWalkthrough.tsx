@@ -130,14 +130,15 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
   const { levels, heightM, ordered, walk, shots, hero, heroInRoom, names, shotsByRoom, modelUrls, lightmap } = plan;
   const [outsideView, setOutsideView] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState<Picked>({});
+  const groups = useMemo(() => choiceGroups(data.choices ?? [], data, data.rooms), [data]);
+  const chosen = useMemo(() => withChoices(data, pickedChoices(groups, picked)), [data, groups, picked]);
   const tourPlan = useMemo(() => ({
-    name: data.name, rooms: ordered, walls: data.walls, openings: data.openings, objects: data.objects, views: data.views ?? [], levels, heightM, shots: shotsByRoom,
-  }), [data, ordered, levels, heightM, shotsByRoom]);
+    name: data.name, rooms: ordered, walls: data.walls, openings: data.openings, objects: chosen.objects, views: data.views ?? [], levels, heightM, shots: shotsByRoom,
+  }), [data, chosen.objects, ordered, levels, heightM, shotsByRoom]);
   const explore = useExplore(tourPlan, canvas, reduced);
   const exploring = explore.on;
-  const [picked, setPicked] = useState<Picked>({});
-  const groups = useMemo(() => choiceGroups(data.choices ?? [], data, data.rooms, data.objects), [data]);
-  const shown = useMemo(() => withChoices(data, exploring ? pickedChoices(groups, picked) : []), [data, exploring, groups, picked]);
+  const shown = exploring ? chosen : data;
   const choices: TourChoices | null = onSendChoices && groups.length ? {
     groups, picked, design: data, products: data.products, send: onSendChoices,
     pick: (key, id) => setPicked(({ [key]: _, ...rest }) => (id ? { ...rest, [key]: id } : rest)),
@@ -225,7 +226,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
               openings={data.openings}
               surfaces={shown.surfaces}
               finishes={shown.finishes}
-              objects={data.objects}
+              objects={shown.objects}
               products={data.products}
               defaultWallHeightMm={data.default_wall_height_mm}
               viewCamera={null}
@@ -248,7 +249,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
               night={exploring && !!explore.light.night}
               frontsOpen={exploring && explore.fronts ? 1 : 0}
               adaptive
-              lightmap={exploring && explore.light !== LIGHT_PRESETS[0] ? null : lightmap}
+              lightmap={(exploring && explore.light !== LIGHT_PRESETS[0]) || shown.objects !== data.objects ? null : lightmap}
               levels={levels}
               roofs={data.roofs}
               facades={data.facades}

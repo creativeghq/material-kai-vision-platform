@@ -1,5 +1,5 @@
 import type { SceneObjectFinish, SceneProduct, SceneSurface } from '@/services/sceneStudioService';
-import { SCENE_SLOT_FOLLOWS, SCENE_SLOT_LABELS, slotsForKind, type SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
+import { SCENE_SLOT_FOLLOWS, SCENE_SLOT_LABELS, madeColour, slotsForKind, type SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
 import { decorLabel, decorOfRow, decorPrompt, type BoardDecorRef } from '@/lib/scene/boardDecor';
 import type { PartColour } from '@/lib/scene/colourMatch';
 import { tileFormatM } from '@/components/features/visualizer/surfaceFormat';
@@ -135,9 +135,6 @@ export function objectSlotFinishes(
   }
   return out;
 }
-
-export const madeColour = (obj: { model_finish?: string | null }, slot: SceneObjectSlot): string | null =>
-  obj.model_finish?.match(new RegExp(`(?:^|, )${SCENE_SLOT_LABELS[slot].toLowerCase()} in colour (#[0-9a-f]{6})`, 'i'))?.[1] ?? null;
 
 export function partColours(obj: { kind: string; colour_hex?: string | null; model_finish?: string | null }, slots: Partial<Record<SceneObjectSlot, Finish | null>> | undefined): PartColour[] {
   const parts = slotsForKind(obj.kind).flatMap((slot) => {

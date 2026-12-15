@@ -31,7 +31,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     supabase.from('floor_plan_facades').select('id, wall_id, product_id, colour_hex').eq('floor_plan_id', fp),
     supabase.from('floor_plan_views').select('id, name, caption, sort_order, camera').eq('floor_plan_id', fp).order('sort_order').order('created_at'),
     withChoices
-      ? supabase.from('floor_plan_choices').select('id, object_id, slot, room_id, surface, label, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, price_delta, currency').eq('floor_plan_id', fp).order('created_at')
+      ? supabase.from('floor_plan_choices').select('id, object_id, slot, room_id, surface, layout, label, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, price_delta, currency').eq('floor_plan_id', fp).order('created_at')
       : { data: [] },
   ]);
   const productIds = [...new Set([

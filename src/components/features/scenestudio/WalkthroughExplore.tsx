@@ -82,7 +82,7 @@ export function useExplore(plan: ExplorePlan, canvas: React.RefObject<SceneCanva
   const walkFrom = useMemo(
     () => (walking && room ? { ...standIn(room, objects, frame, shots[room.id]?.camera) } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [walking, room, objects, frame, shots, again],
+    [walking, room, frame, shots, again],
   );
 
   const place3d = useCallback((aspect: number): Pose => {

@@ -40,6 +40,17 @@ export const SCENE_SLOT_FOLLOWS: Partial<Record<SceneObjectSlot, SceneObjectSlot
 export const slotsForKind = (kind: string): readonly SceneObjectSlot[] =>
   SCENE_KIND_SLOTS[kind as SceneObjectKind] ?? ['body'];
 
+export const madeColour = (obj: { model_finish?: string | null }, slot: SceneObjectSlot): string | null =>
+  obj.model_finish?.match(new RegExp(`(?:^|, )${SCENE_SLOT_LABELS[slot].toLowerCase()} in colour (#[0-9a-f]{6})`, 'i'))?.[1] ?? null;
+
+export const FREE_STANDING_KINDS: ReadonlySet<string> = new Set([
+  'sofa', 'armchair', 'chair', 'stool', 'dining_table', 'coffee_table', 'side_table', 'desk', 'bed', 'nightstand',
+  'wardrobe', 'cabinet', 'shelving', 'tv_unit', 'lamp', 'plant', 'toilet', 'bathtub', 'vanity',
+]);
+
+export const canFindSimilar = (o: { kind: string; product_id?: string | null }) =>
+  !o.product_id && (FREE_STANDING_KINDS.has(o.kind) || o.kind === 'pendant');
+
 export const STAIR_SHAPES = ['straight', 'l_shape', 'u_shape', 'spiral'] as const;
 export type StairShape = typeof STAIR_SHAPES[number];
 export const STAIR_SHAPE_LABELS: Record<StairShape, string> = { straight: 'Straight', l_shape: 'L-Shaped', u_shape: 'U-Shaped', spiral: 'Spiral' };

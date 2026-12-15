@@ -209,7 +209,7 @@ const toRoof = (r: Record<string, unknown>): SceneRoof => ({
 const VIEW_COLUMNS = 'id, floor_plan_id, name, caption, sort_order, camera';
 const SURFACE_COLUMNS = 'id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex';
 const FINISH_COLUMNS = 'id, object_id, slot, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm';
-const CHOICE_COLUMNS = 'id, object_id, slot, room_id, surface, label, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, price_delta, currency';
+const CHOICE_COLUMNS = 'id, object_id, slot, room_id, surface, layout, label, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, price_delta, currency';
 const toChoice = (r: Record<string, unknown>): SceneChoice => ({ ...(r as unknown as SceneChoice), price_delta: r.price_delta == null ? null : num(r.price_delta) });
 const RENDER_COLUMNS = 'id, floor_plan_id, parent_render_id, kind, edited_object_id, camera, capture_path, id_pass_path, id_map, style_reference_url, style_label, colour_plan, instruction, image_url, layout_snapshot, source, room_sig, created_at';
 

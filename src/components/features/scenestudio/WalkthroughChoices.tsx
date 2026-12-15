@@ -3,9 +3,11 @@ import { Check, Loader2, Send } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
-import { designedLook, pickedChoices, priceOf, type ChoiceGroup, type Picked } from '@/lib/scene/clientChoices';
+import { LayoutThumb } from '@/components/features/scenestudio/LayoutThumb';
+import { designedLook, pickedChoices, priceOf, type ChoiceGroup, type Design, type Picked, type SceneChoice } from '@/lib/scene/clientChoices';
 import { cn } from '@/lib/utils';
-import type { SceneObjectFinish, SceneProduct, SceneSurface } from '@/services/sceneStudioService';
+import type { PlanRoom } from '@/lib/scene/sceneGeometry';
+import type { SceneProduct } from '@/services/sceneStudioService';
 import { formatMoney } from '@/utils/decimal';
 
 export type SendChoices = (choiceIds: string[], name: string) => Promise<void>;
@@ -13,7 +15,7 @@ export type SendChoices = (choiceIds: string[], name: string) => Promise<void>;
 export interface TourChoices {
   groups: ChoiceGroup[];
   picked: Picked;
-  design: { finishes: SceneObjectFinish[]; surfaces: SceneSurface[] };
+  design: Design & { rooms: PlanRoom[] };
   products: Record<string, SceneProduct>;
   pick(key: string, id: string | null): void;
   send: SendChoices;
@@ -21,12 +23,12 @@ export interface TourChoices {
 
 const signed = (amount: number, currency: string) => `${amount > 0 ? '+' : ''}${formatMoney(amount, currency)}`;
 
-const Option: React.FC<{ label: string; detail?: string; hex: string | null; photo?: string | null; active: boolean; onClick(): void }> = ({ label, detail, hex, photo, active, onClick }) => (
+const Option: React.FC<{ label: string; detail?: string; hex: string | null; photo?: string | null; picture?: React.ReactNode; active: boolean; onClick(): void }> = ({ label, detail, hex, photo, picture, active, onClick }) => (
   <button type="button" aria-pressed={active} onClick={onClick}
     className={cn('flex min-h-11 w-full items-center gap-3 rounded-sm px-2 py-1.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', active ? 'bg-primary/15' : 'hover:bg-surface-hover')}>
-    <span className="h-8 w-8 shrink-0 overflow-hidden rounded-sm border border-hairline bg-surface-sunken" style={hex ? { backgroundColor: hex } : undefined}>
+    {picture ?? <span className="h-8 w-8 shrink-0 overflow-hidden rounded-sm border border-hairline bg-surface-sunken" style={hex ? { backgroundColor: hex } : undefined}>
       {!hex && photo && <img src={photo} alt="" className="h-full w-full object-cover" />}
-    </span>
+    </span>}
     <span className="min-w-0 flex-1"><span className="block truncate">{label}</span>{detail && <span className="block text-xs tabular-nums text-muted-foreground">{detail}</span>}</span>
     {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
   </button>
@@ -54,13 +56,15 @@ export const ChoicesPanel: React.FC<{ choices: TourChoices; roomId: string | und
         {shown.length === 0 && <p className="text-sm text-muted-foreground">There is nothing to choose in this room. Pick Whole Home to see every choice.</p>}
         {shown.map((g) => {
           const base = designedLook(g.options[0], design);
+          const room = g.options[0].layout ? design.rooms.find((r) => r.id === g.roomId) : undefined;
+          const picture = (o: SceneChoice | null) => room && <LayoutThumb outline={room.outline} roomId={room.id} objects={design.objects} layout={o?.layout ?? null} className="h-16 w-16" />;
           return (
             <div key={g.key}>
               <h3 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{g.title}</h3>
-              <Option label="As Designed" hex={base?.colour_hex ?? null} photo={photoOf(base?.product_id)} active={!picked[g.key]} onClick={() => change(g.key, null)} />
+              <Option label="As Designed" hex={base?.colour_hex ?? null} photo={photoOf(base?.product_id)} picture={picture(null)} active={!picked[g.key]} onClick={() => change(g.key, null)} />
               {g.options.map((o) => (
                 <Option key={o.id} label={o.label} detail={o.price_delta != null ? signed(o.price_delta, o.currency) : undefined}
-                  hex={o.colour_hex} photo={photoOf(o.product_id)} active={picked[g.key] === o.id} onClick={() => change(g.key, o.id)} />
+                  hex={o.colour_hex} photo={photoOf(o.product_id)} picture={picture(o)} active={picked[g.key] === o.id} onClick={() => change(g.key, o.id)} />
               ))}
             </div>
           );

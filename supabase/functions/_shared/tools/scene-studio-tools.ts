@@ -13,8 +13,9 @@ import { fetchBinaryGuarded, fetchImageGuarded } from '../fetch-image.ts';
 import { emitFlowEvent } from '../flow-events.ts';
 import {
   BOUNDARY_DEFAULTS, GARDEN_OBJECT_KINDS, GARDEN_OBJECT_LABELS, GARDEN_OBJECT_SIZES, OUTDOOR_KINDS, OUTDOOR_KIND_LABELS, ROOF_SHAPES, ROOF_SHAPE_LABELS,
-  SCENE_OBJECT_SLOTS, STAIR_SHAPES, STAIR_SHAPE_LABELS, WALL_KIND_LABELS, slotsForKind,
+  SCENE_OBJECT_SLOTS, SCENE_SLOT_LABELS, STAIR_SHAPES, STAIR_SHAPE_LABELS, WALL_KIND_LABELS, canFindSimilar, madeColour, slotsForKind,
 } from '../sceneReadSchema.generated.ts';
+import { layoutFits, furnitureLayout, sameLayout, type PlacedItem } from '../sceneRoomLayout.generated.ts';
 import { HOUSE_SIDES, facadeAreaM2, houseBounds, isBuildingWall, outdoorAreas, plotAround, roofPlan, zoneBeside } from '../sceneEnvelope.generated.ts';
 import { levelAt, levelSummaries, nextLevelAbove, resolveLevels, riserCount, type PlanLevel } from '../sceneLevels.generated.ts';
 import {
@@ -145,6 +146,29 @@ async function sheetsToPdf(images: Array<{ bytes: Uint8Array; mimeType: string }
   return bytes.byteLength > MAX_PAGE_BYTES ? { error: 'Those images are too large to read together; send fewer or smaller ones.' } : bytes;
 }
 
+type CatalogueHit = { id: string; name: string; colour_name: string | null };
+
+async function catalogueProduct(sb: ReturnType<typeof callerDbClient>, workspaceId: string, product: string, colour: string | undefined): Promise<CatalogueHit | { error: string; [k: string]: unknown }> {
+  const isId = /^[0-9a-f-]{36}$/i.test(product.trim());
+  const q = sb.from('products').select('id, name, metadata').eq('workspace_id', workspaceId).limit(10);
+  const { data: found } = isId ? await q.eq('id', product.trim()) : await q.ilike('name', `%${product.trim().replace(/[%_,()]/g, ' ')}%`);
+  const list = (found ?? []) as Array<{ id: string; name: string; metadata: Record<string, unknown> | null }>;
+  const hit = list.find((p) => p.name.toLowerCase() === product.trim().toLowerCase()) ?? list[0] ?? null;
+  if (!hit) return { error: `No product called "${product}" in this workspace's catalogue.` };
+  if (list.length > 1 && hit.name.toLowerCase() !== product.trim().toLowerCase()) return { error: 'More than one product matches; name one exactly.', matches: list.map((p) => p.name) };
+  const options = (Array.isArray(hit.metadata?.colour_options) ? hit.metadata!.colour_options : []) as Array<{ hex?: string; name?: string }>;
+  const option = colour ? options.find((o) => (o.hex ?? '').toLowerCase() === colour.toLowerCase()) : undefined;
+  if (colour && !option) return { error: `${hit.name} is not sold in ${colour}.`, colourways: options.map((o) => ({ name: o.name, hex: o.hex })) };
+  return { id: hit.id, name: hit.name, colour_name: option?.name ?? null };
+}
+
+const called = <T,>(list: T[], q: string, name: (x: T) => string): T | undefined => {
+  const needle = q.trim().toLowerCase();
+  return list.find((x) => name(x).toLowerCase() === needle) ?? list.find((x) => name(x).toLowerCase().includes(needle));
+};
+
+const CHOICE_ACTIONS: ReadonlySet<string> = new Set(['choices', 'offer_choice', 'offer_layout', 'withdraw_choice', 'accept_choices']);
+
 const isGeneratedImage = (url: string) => /\/generation-images\/(gemini\/|u\/[^/]+\/sessions\/[^/]+\/gen\/)/.test(url);
 
 async function make3dCredits(sb: ReturnType<typeof callerDbClient>): Promise<number | null> {
@@ -160,7 +184,7 @@ export const createManageScenesTool = (
   onChunk?: (chunk: any) => void,
   uploads: string[] = [],
 ) => tool(
-  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, pages, image_urls, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant, quote }) => {
+  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, option_name, price_delta, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, pages, image_urls, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant, quote }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -398,14 +422,17 @@ export const createManageScenesTool = (
       if (!scene) return JSON.stringify({ success: false, error: 'Scene not found.' });
       let target: { id: string; label: string } | null = null;
       if (object) {
-        const { data: objs } = await sb.from('floor_plan_objects').select('id, label, kind')
+        const { data: objs } = await sb.from('floor_plan_objects').select('id, label, kind, product_id')
           .eq('floor_plan_id', scene_id).is('removed_at', null);
-        const list = (objs ?? []) as Array<{ id: string; label: string; kind: string }>;
+        const list = (objs ?? []) as Array<{ id: string; label: string; kind: string; product_id: string | null }>;
         const needle = object.trim().toLowerCase();
         const found = list.find((o) => o.label.toLowerCase() === needle)
           ?? list.find((o) => o.label.toLowerCase().includes(needle) || o.kind.replace(/_/g, ' ').includes(needle));
         if (!found) {
           return JSON.stringify({ success: false, error: `No object called "${object}" in this room.`, objects: list.map((o) => o.label).slice(0, 30) });
+        }
+        if (mode === 'find_similar' && !canFindSimilar(found)) {
+          return JSON.stringify({ success: false, error: `${found.label} cannot be searched for: it is a catalogue product already, or it is built in.` });
         }
         target = { id: found.id, label: found.label };
       }
@@ -432,6 +459,8 @@ export const createManageScenesTool = (
       const price = mode === 'make_3d' ? await make3dCredits(sb) : null;
       const next = mode === 'make_3d'
         ? `${target?.label ?? 'The object'} is selected in the room; the user presses "Make 3D${price ? ` (${price} credits)` : ''}" to confirm.`
+        : mode === 'find_similar' ? `${target?.label ?? 'The object'} is selected. Under Find Something Similar the user searches for a photo (1 credit) or uploads one, picks it, and presses Make 3D; the model takes its shape from the photo and its colours from the room.`
+        : mode === 'plan' ? 'The 2D floor plan is open: walls, doors and windows, rooms with their areas, furniture, scale bar and legend. The person pans, zooms, clicks anything to inspect it, switches storey, exports a PDF, or switches back to 3D.'
         : mode === 'walk' ? 'The room is open in walk mode: WASD or arrows, drag to look, click the floor to go there.'
           : mode === 'tour' ? 'The tour is playing: the camera visits each space in turn, then returns to the whole home. A click on the room stops it.'
             : mode === 'drawings' ? 'The kitchen drawings are open: floor plan with dimensions, an elevation per wall, the electrical and the plumbing drawings and the cut list; Print is in the dialog.' : 'The room is open on the canvas.';
@@ -459,25 +488,8 @@ export const createManageScenesTool = (
     if (action === 'finish') {
       if (!scene_id || (!object && (!room || !area))) return JSON.stringify({ success: false, error: 'finish needs scene_id and either an object, or a room and an area.' });
       if (!product) return JSON.stringify({ success: false, error: 'finish needs a catalogue product: a bare colour is not something the business sells. Search the catalogue and name the product; colour picks one of its colourways.' });
-      let productRow: { id: string; name: string } | null = null;
-      {
-        const isId = /^[0-9a-f-]{36}$/i.test(product.trim());
-        const q = sb.from('products').select('id, name, metadata').eq('workspace_id', workspaceId).limit(10);
-        const { data: found } = isId ? await q.eq('id', product.trim()) : await q.ilike('name', `%${product.trim().replace(/[%_,()]/g, ' ')}%`);
-        const list = (found ?? []) as Array<{ id: string; name: string; metadata: Record<string, unknown> | null }>;
-        const hit = list.find((p) => p.name.toLowerCase() === product.trim().toLowerCase()) ?? list[0] ?? null;
-        if (!hit) return JSON.stringify({ success: false, error: `No product called "${product}" in this workspace's catalogue.` });
-        if (list.length > 1 && hit.name.toLowerCase() !== product.trim().toLowerCase()) {
-          return JSON.stringify({ success: false, error: 'More than one product matches; name one exactly.', matches: list.map((p) => p.name) });
-        }
-        if (colour) {
-          const options = (Array.isArray(hit.metadata?.colour_options) ? hit.metadata!.colour_options : []) as Array<{ hex?: string; name?: string }>;
-          if (!options.some((o) => (o.hex ?? '').toLowerCase() === colour.toLowerCase())) {
-            return JSON.stringify({ success: false, error: `${hit.name} is not sold in ${colour}.`, colourways: options.map((o) => ({ name: o.name, hex: o.hex })) });
-          }
-        }
-        productRow = { id: hit.id, name: hit.name };
-      }
+      const productRow = await catalogueProduct(sb, workspaceId, product, colour);
+      if ('error' in productRow) return JSON.stringify({ success: false, ...productRow });
       if (object) {
         const { data: objs } = await sb.from('floor_plan_objects').select('id, label, kind').eq('floor_plan_id', scene_id).is('removed_at', null);
         const list = (objs ?? []) as Array<{ id: string; label: string; kind: string }>;
@@ -489,15 +501,15 @@ export const createManageScenesTool = (
         const slot = part ?? slots[0];
         if (!slots.includes(slot)) return JSON.stringify({ success: false, error: `A ${found.kind.replace(/_/g, ' ')} has no ${slot}.`, parts: slots });
         const { error: finErr } = await sb.from('floor_plan_object_finishes').upsert(
-          { floor_plan_id: scene_id, object_id: found.id, slot, product_id: productRow?.id ?? null, colour_hex: colour?.toLowerCase() ?? null },
+          { floor_plan_id: scene_id, object_id: found.id, slot, product_id: productRow.id, colour_hex: colour?.toLowerCase() ?? null },
           { onConflict: 'object_id,slot' },
         );
         if (finErr) return JSON.stringify({ success: false, error: finErr.message });
         const { data: scene } = await sb.from('floor_plans').select(SCENE_COLUMNS).eq('id', scene_id).maybeSingle();
         if (scene) onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'view', object_id: found.id, room_id: null, nonce: Date.now() } }, timestamp: Date.now() });
         return JSON.stringify({
-          success: true, object: found.label, part: slot, product: productRow?.name ?? null, colour: colour ?? null,
-          message: `The ${slot} of the ${found.label} now shows ${productRow ? productRow.name : colour}. Render, or "Apply to render" on the object, shows it photo-real.`,
+          success: true, object: found.label, part: slot, product: productRow.name, colour: colour ?? null,
+          message: `The ${slot} of the ${found.label} now shows ${productRow.name}. Render, or "Apply to render" on the object, shows it photo-real.`,
         });
       }
       const { data: rooms } = await sb.from('floor_plan_rooms').select('id, name').eq('floor_plan_id', scene_id);
@@ -506,7 +518,7 @@ export const createManageScenesTool = (
       const hit = spaces.find((r) => r.name.toLowerCase() === needle) ?? spaces.find((r) => r.name.toLowerCase().includes(needle));
       if (!hit) return JSON.stringify({ success: false, error: `No space called "${room}" in this 3D room.`, spaces: spaces.map((r) => r.name) });
       const { error: upErr } = await sb.from('floor_plan_surfaces').upsert(
-        { floor_plan_id: scene_id, room_id: hit.id, surface: area, wall_id: null, band_from_mm: null, band_to_mm: null, product_id: productRow?.id ?? null, colour_hex: colour?.toLowerCase() ?? null },
+        { floor_plan_id: scene_id, room_id: hit.id, surface: area, wall_id: null, band_from_mm: null, band_to_mm: null, product_id: productRow.id, colour_hex: colour?.toLowerCase() ?? null },
         { onConflict: 'room_id,surface,wall_id,zone_key' },
       );
       if (upErr) return JSON.stringify({ success: false, error: upErr.message });
@@ -514,8 +526,8 @@ export const createManageScenesTool = (
       const { data: scene } = await sb.from('floor_plans').select(SCENE_COLUMNS).eq('id', scene_id).maybeSingle();
       if (scene) onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'view', object_id: null, room_id: hit.id, nonce: Date.now() } }, timestamp: Date.now() });
       return JSON.stringify({
-        success: true, room: hit.name, area, product: productRow?.name ?? null, colour: colour ?? null,
-        message: `The ${area} of ${hit.name} now show ${productRow ? productRow.name : colour}. One wall or a backsplash is picked by clicking it with Paint in the room.`,
+        success: true, room: hit.name, area, product: productRow.name, colour: colour ?? null,
+        message: `The ${area} of ${hit.name} now show ${productRow.name}. One wall or a backsplash is picked by clicking it with Paint in the room.`,
       });
     }
 
@@ -568,6 +580,134 @@ export const createManageScenesTool = (
         message: placed.rejected.length
           ? 'Some units were refused by the placement engine; tell the user which and why. Once every run is laid out, drawing_set makes the electrical and plumbing drawings again from it; price_kitchen updates the price.'
           : 'The run is laid out in the room. Once every run is laid out, drawing_set makes the electrical and plumbing drawings again from it; price_kitchen updates the price.',
+      });
+    }
+
+    if (CHOICE_ACTIONS.has(action)) {
+      if (!scene_id) return JSON.stringify({ success: false, error: `${action} needs scene_id (list the scenes first).` });
+      const [roomQ, objQ, choiceQ, sentQ] = await Promise.all([
+        sb.from('floor_plan_rooms').select('id, name').eq('floor_plan_id', scene_id),
+        sb.from('floor_plan_objects').select('id, label, kind, room_id, x_mm, y_mm, rotation_deg, elevation_mm, removed_at, model_status, model_finish').eq('floor_plan_id', scene_id).is('removed_at', null),
+        sb.from('floor_plan_choices').select('id, object_id, slot, room_id, surface, layout, label, product_id, colour_hex, price_delta, currency').eq('floor_plan_id', scene_id).order('created_at'),
+        sb.from('client_view_feedback').select('id, body, author_name, created_at, request_id, choice_ids, choices_applied_at, project_client_views!inner(project_id, walkthrough_floor_plan_id)')
+          .eq('project_client_views.walkthrough_floor_plan_id', scene_id).not('choice_ids', 'is', null).order('created_at', { ascending: false }).limit(5),
+      ]);
+      const failed = [roomQ, objQ, choiceQ, sentQ].find((r) => r.error);
+      if (failed) return JSON.stringify({ success: false, error: failed.error!.message });
+      type Offer = { id: string; object_id: string | null; slot: (typeof SCENE_OBJECT_SLOTS)[number] | null; room_id: string | null; surface: string | null; layout: PlacedItem[] | null; label: string; product_id: string | null; colour_hex: string | null; price_delta: number | null; currency: string };
+      type Sent = { id: string; body: string | null; author_name: string | null; created_at: string; request_id: string | null; choices_applied_at: string | null; project_client_views: { project_id: string } };
+      const spaces = (roomQ.data ?? []) as Array<{ id: string; name: string }>;
+      const things = ((objQ.data ?? []) as any[]).map((o) => ({ ...o, label: String(o.label), kind: String(o.kind) })) as Array<{ id: string; label: string; kind: string; room_id: string | null; x_mm: number; y_mm: number; rotation_deg: number; elevation_mm: number; model_status: string | null; model_finish: string | null }>;
+      const offers = (choiceQ.data ?? []) as unknown as Offer[];
+      const sent = (sentQ.data ?? []) as unknown as Sent[];
+      const partOf = (c: Offer) => (c.object_id ? `${things.find((o) => o.id === c.object_id)?.label ?? 'Removed object'} · ${SCENE_SLOT_LABELS[c.slot!]}`
+        : `${spaces.find((r) => r.id === c.room_id)?.name ?? 'Room'} · ${c.layout ? 'Furniture Layout' : c.surface}`);
+      const show = (c: Offer) => ({
+        part: partOf(c), option: c.label, price_difference: c.price_delta == null ? null : `${Number(c.price_delta)} ${c.currency}`,
+        ...(c.layout && !layoutFits(c.layout, furnitureLayout(things, c.room_id!)) ? { hidden_from_client: 'The furniture in this room has changed since; arrange it and offer the layout again.' } : {}),
+      });
+      const openRoom = async (objectId: string | null, roomId: string | null) => {
+        const { data: scene } = await sb.from('floor_plans').select(SCENE_COLUMNS).eq('id', scene_id).maybeSingle();
+        if (scene) onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'view', object_id: objectId, room_id: roomId, nonce: Date.now() } }, timestamp: Date.now() });
+      };
+
+      if (action === 'choices') {
+        return JSON.stringify({
+          success: true, offered: offers.map(show),
+          sent_by_client: sent.map((f) => ({ from: f.author_name ?? 'Client', sent_at: f.created_at, chose: f.body, accepted: !!f.choices_applied_at })),
+          message: offers.length || sent.length
+            ? 'An option the room already shows is not listed to the client. accept_choices puts the newest answer into the room, after the user approves.'
+            : 'Nothing is offered yet. offer_choice offers a material or colour, offer_layout the way a room is arranged now.',
+        });
+      }
+
+      if (action === 'withdraw_choice') {
+        if (!option_name) return JSON.stringify({ success: false, error: 'withdraw_choice needs option_name.', offered: offers.map(show) });
+        const at = object ?? room;
+        const hits = offers.filter((c) => c.label.toLowerCase() === option_name.trim().toLowerCase() && (!at || partOf(c).toLowerCase().includes(at.trim().toLowerCase())));
+        if (hits.length !== 1) return JSON.stringify({ success: false, error: hits.length ? 'That option is offered on more than one part; name the object or room.' : `No option called "${option_name}" is offered.`, offered: offers.map(show) });
+        const { error } = await sb.from('floor_plan_choices').delete().eq('id', hits[0].id);
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        return JSON.stringify({ success: true, withdrawn: show(hits[0]), message: 'The client no longer sees it. The room itself did not change.' });
+      }
+
+      if (action === 'accept_choices') {
+        const answer = sent[0];
+        if (!answer) return JSON.stringify({ success: false, error: 'No choices of the client are here for this 3D room. Only the project owner and whoever made the client view can read them.' });
+        if (answer.choices_applied_at) return JSON.stringify({ success: false, error: 'The newest choices of the client are already in the room.', chose: answer.body });
+        if (confirm !== true) {
+          onChunk?.({
+            type: 'action_confirmation',
+            tool: 'manage_scenes',
+            input: { action: 'accept_choices', scene_id, confirm: true },
+            title: 'Accept what the client chose?',
+            summary: `${answer.body ?? ''}\n\nThe 3D room changes to these and the request is resolved. The quote is not changed.`,
+            toolkit_id: 'generation',
+            timestamp: Date.now(),
+          });
+          return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Waiting for the user to approve on the card. Do not retry.' });
+        }
+        const { error } = await sb.rpc('apply_client_choices', { p_feedback_id: answer.id });
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        const { error: closeErr } = answer.request_id ? await sb.from('project_requests').update({ status: 'resolved' }).eq('id', answer.request_id) : { error: null };
+        await openRoom(null, null);
+        return JSON.stringify({
+          success: true, accepted: answer.body, link: `/projects/${answer.project_client_views.project_id}?tab=requests`,
+          message: `The room and the client walkthrough now show them.${closeErr ? ` The request could not be closed: ${closeErr.message}.` : ''} Update the quote if the price changed.`,
+        });
+      }
+
+      const draft = { object_id: null as string | null, slot: null as string | null, room_id: null as string | null, surface: null as string | null, layout: null as PlacedItem[] | null, product_id: null as string | null, colour_hex: null as string | null };
+      let label = option_name?.trim() ?? '';
+      const space = room ? called(spaces, room, (r) => r.name) : undefined;
+      if (room && !space) return JSON.stringify({ success: false, error: `No space called "${room}" in this 3D room.`, spaces: spaces.map((r) => r.name) });
+
+      if (action === 'offer_layout') {
+        if (!space) return JSON.stringify({ success: false, error: 'offer_layout needs room.', spaces: spaces.map((r) => r.name) });
+        draft.room_id = space.id;
+        draft.layout = furnitureLayout(things, space.id);
+        if (!draft.layout.length) return JSON.stringify({ success: false, error: `${space.name} has no furniture to arrange. Kitchen units and stairs are fixed.` });
+        const saved = offers.filter((c) => c.layout && c.room_id === space.id);
+        const twin = saved.find((c) => sameLayout(c.layout!, draft.layout!));
+        if (twin) return JSON.stringify({ success: false, error: `${space.name} stands as "${twin.label}", which is already offered. The user moves the furniture on the canvas first, then this offers the new arrangement.` });
+        label ||= `Layout ${saved.length + 1}`;
+      } else {
+        const thing = object ? called(things, object, (o) => o.label) ?? called(things, object, (o) => o.kind.replace(/_/g, ' ')) : undefined;
+        if (object && !thing) return JSON.stringify({ success: false, error: `No object called "${object}" in this room.`, objects: things.map((o) => o.label).slice(0, 30) });
+        if (!thing && (!space || !area)) return JSON.stringify({ success: false, error: 'offer_choice needs an object, or a room and an area.' });
+        if (thing) {
+          const slots = slotsForKind(thing.kind);
+          const slot = part ?? slots[0];
+          if (!slots.includes(slot)) return JSON.stringify({ success: false, error: `A ${thing.kind.replace(/_/g, ' ')} has no ${slot}.`, parts: slots });
+          draft.object_id = thing.id; draft.slot = slot;
+          if (thing.model_status === 'ready' && (!madeColour(thing, slot) || (product && !colour))) {
+            return JSON.stringify({ success: false, error: madeColour(thing, slot) ? 'This 3D model can only change to a plain colour; pass one of the product\'s colourways as colour.' : 'This 3D model was not made in a plain colour, so it cannot show the client another one.' });
+          }
+        } else { draft.room_id = space!.id; draft.surface = area!; }
+        if (product) {
+          const hit = await catalogueProduct(sb, workspaceId, product, colour);
+          if ('error' in hit) return JSON.stringify({ success: false, ...hit });
+          draft.product_id = hit.id; draft.colour_hex = colour?.toLowerCase() ?? null;
+          label ||= hit.colour_name ? `${hit.name} ${hit.colour_name}` : hit.name;
+        } else {
+          const { data: now } = thing
+            ? await sb.from('floor_plan_object_finishes').select('product_id, colour_hex, products(name)').eq('object_id', thing.id).eq('slot', draft.slot!).maybeSingle()
+            : await sb.from('floor_plan_surfaces').select('product_id, colour_hex, products(name)').eq('room_id', space!.id).eq('surface', area!).is('wall_id', null).maybeSingle();
+          const row = now as { product_id: string | null; colour_hex: string | null; products: { name: string } | null } | null;
+          if (!row?.product_id && !row?.colour_hex) return JSON.stringify({ success: false, error: 'That part has no finish yet. Name the catalogue product to offer.' });
+          draft.product_id = row.product_id; draft.colour_hex = row.colour_hex;
+          label ||= row.products?.name ?? row.colour_hex ?? '';
+        }
+        const twin = offers.find((c) => c.object_id === draft.object_id && c.slot === draft.slot && c.room_id === draft.room_id && c.surface === draft.surface && c.product_id === draft.product_id && c.colour_hex === draft.colour_hex);
+        if (twin) return JSON.stringify({ success: false, error: `That is already offered as "${twin.label}".` });
+      }
+      const { data: saved, error } = await sb.from('floor_plan_choices').insert({ ...draft, floor_plan_id: scene_id, label: label.slice(0, 80), price_delta: price_delta ?? null })
+        .select('id, object_id, slot, room_id, surface, layout, label, product_id, colour_hex, price_delta, currency').single();
+      if (error) return JSON.stringify({ success: false, error: error.message });
+      await openRoom(draft.object_id, draft.room_id);
+      return JSON.stringify({
+        success: true, offered: show(saved as unknown as Offer),
+        message: 'The client can try it under Your Choices in the shared walkthrough when the client view takes feedback; share_walkthrough sends the link. An option appears there once the room shows something else.',
       });
     }
 
@@ -1100,6 +1240,9 @@ export const createManageScenesTool = (
       + 'handles: sets how the kitchen fronts open (handles: bar_handles, knobs, gola, push_to_open, edge_pull, cup_pulls). '
       + 'layout: lays out one kitchen run (object) through the placement engine, from units left to right or automatically; each unit is built or refused with the reason (a wall unit over a window, a unit that does not fit). '
       + 'share_walkthrough: puts the room\'s scroll walkthrough on the project\'s shared client view and, with recipient_email, emails the link; the user approves on a card first. '
+      + 'THE CLIENT CHOOSES: offer_choice (object + part, or room + area; product and colour, or the finish it has now) and offer_layout (room: its furniture as it stands now) let the client try that option in the shared walkthrough, with option_name and price_delta; the room does not change. '
+      + 'choices: everything offered and what the client sent back. accept_choices: puts the newest answer of the client into the room; the user approves on a card first. withdraw_choice (option_name): stops offering it. '
+      + 'A piece the catalogue does not have: open with object and mode find_similar. '
       + 'price_line: prices the kitchen from a supplier ready-made cabinet line (line + series): every unit matched to a cabinet code, units with no code listed. '
       + 'materials: the bill of materials, every laid finish in m² (less doors and windows, plus waste) and every placed product. add_to_quote (quote) puts it all on a quote, priced. place_product (product, room) stands a catalogue product in the room at its real size, drawn with its own 3D model when it has one; with none, offer Make 3D (paid once per product) and open it only on a yes. '
       + 'cut_list: the board areas (carcass, fronts, back, plinth, m²), edge tape (m) and hardware the priced kitchen needs; price_kitchen first. '
@@ -1113,7 +1256,7 @@ export const createManageScenesTool = (
       + 'add_plant: a real 3D tree, shrub or garden piece from the plant library. open mode exterior shows it all from outside. '
       + 'Every render, drawing set and video returns to the conversation.',
     schema: z.object({
-      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs', 'outside', 'set_roof', 'set_facade', 'set_plot', 'add_zone', 'add_fence', 'add_plant', 'materials', 'add_to_quote', 'place_product']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
+      action: z.enum(['create', 'status', 'list', 'open', 'finish', 'price_kitchen', 'handles', 'cut_list', 'layout', 'price_line', 'share_walkthrough', 'render', 'renders', 'drawing_set', 'elevation_renders', 'before_after', 'assembly_sheets', 'walkthrough_video', 'photograph', 'bake_light', 'client_look', 'callout', 'storeys', 'add_storey', 'add_stairs', 'outside', 'set_roof', 'set_facade', 'set_plot', 'add_zone', 'add_fence', 'add_plant', 'materials', 'add_to_quote', 'place_product', 'choices', 'offer_choice', 'offer_layout', 'withdraw_choice', 'accept_choices']).describe('What to do. callout labels an object in the 3D room with its name and a short note.'),
       storey: z.string().max(60).optional().describe('open: the storey to show (e.g. First Floor, or whole house); add_storey: a name for the new storey; add_stairs: the storey the stairs start on (default the lowest).'),
       stair_shape: z.enum(STAIR_SHAPES).optional().describe('add_stairs: straight, l_shape, u_shape or spiral (default straight).'),
       image_url: z.string().url().optional().describe('create: the https URL of the plan, photo or render.'),
@@ -1121,11 +1264,11 @@ export const createManageScenesTool = (
       name: z.string().max(200).optional().describe('create: a name for the scene. Any other action: the scene by its name when scene_id is not known (e.g. "Demo Apartment").'),
       scene_id: z.string().uuid().optional().describe('status/open/finish: the scene.'),
       object: z.string().max(120).optional().describe('open/finish/callout: the object, by its name in the room (e.g. sofa).'),
-      mode: z.enum(['view', 'walk', 'tour', 'make_3d', 'drawings', 'exterior']).optional().describe('open: what to do in the room; exterior shows the house from outside with its roof on (render with mode exterior renders the house and garden photo-real from outside); tour flies the camera through every space in turn; drawings opens the kitchen drawing set (plan, elevations, cut list) to print.'),
-      room: z.string().max(120).optional().describe('open/finish/render: the space, by name (e.g. living room).'),
-      area: z.enum(['floor', 'walls', 'ceiling']).optional().describe('finish: which surface of the space.'),
-      part: z.enum(SCENE_OBJECT_SLOTS).optional().describe('finish with object: which part (upholstery, legs, fronts, worktop, handles…); default the main one.'),
-      product: z.string().max(200).optional().describe('finish: the catalogue product to lay, by exact name or id.'),
+      mode: z.enum(['view', 'plan', 'walk', 'tour', 'make_3d', 'find_similar', 'drawings', 'exterior']).optional().describe('open: what to do in the room; plan opens the 2D floor plan of a storey square-on (walls, doors and windows, rooms with areas, furniture, scale bar, legend; pan, zoom, click to inspect, PDF) with a 2D / 3D toggle; find_similar (with object) selects a piece the catalogue does not have, so the user finds a photo of something like it and makes it 3D in the room\'s colours; exterior shows the house from outside with its roof on (render with mode exterior renders the house and garden photo-real from outside); tour flies the camera through every space in turn; drawings opens the kitchen drawing set (plan, elevations, cut list) to print.'),
+      room: z.string().max(120).optional().describe('open/finish/render/offer_choice/offer_layout: the space, by name (e.g. living room).'),
+      area: z.enum(['floor', 'walls', 'ceiling']).optional().describe('finish / offer_choice: which surface of the space.'),
+      part: z.enum(SCENE_OBJECT_SLOTS).optional().describe('finish / offer_choice with object: which part (upholstery, legs, fronts, worktop, handles…); default the main one.'),
+      product: z.string().max(200).optional().describe('finish / offer_choice: the catalogue product, by exact name or id.'),
       colour: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('finish: one of the product\'s own colourways, as its #rrggbb (never a free colour). set_roof / set_facade with no product: the paint or tile colour.'),
       roof_shape: z.enum(ROOF_SHAPES).optional().describe('set_roof: flat, gable, hip or shed (mono-pitch); default gable.'),
       pitch_deg: z.number().min(0).max(60).optional().describe('set_roof: roof pitch in degrees (default 30, 15 for shed).'),
@@ -1146,9 +1289,11 @@ export const createManageScenesTool = (
         extraction: z.enum(['ducted', 'recirculation']).optional().describe('extractor only: ducted to outside, or recirculating through a carbon filter. Ask; never assume.'),
       })).optional().describe('layout: the units of the run left to right; omit for an automatic layout. Give each hob its fuel and each extractor its extraction once the person says.'),
       seating_cm: z.number().optional().describe('layout: seating overhang of an island worktop, cm.'),
+      option_name: z.string().max(80).optional().describe('offer_choice / offer_layout / withdraw_choice: the name the client sees (e.g. Navy Linen, Sofa by the Window).'),
+      price_delta: z.number().optional().describe('offer_choice / offer_layout: what the option adds to the price, negative when it saves. Only a figure the user gave.'),
       recipient_email: z.string().max(200).optional().describe('share_walkthrough: email the client view link to this address (optional).'),
       recipient_name: z.string().max(120).optional().describe('share_walkthrough: the recipient\'s name for the greeting.'),
-      confirm: z.boolean().optional().describe('Leave unset. share_walkthrough previews and asks the user to approve; the Approve button re-invokes it with confirm:true.'),
+      confirm: z.boolean().optional().describe('Leave unset. share_walkthrough and accept_choices preview and ask the user to approve; the Approve button re-invokes them with confirm:true.'),
       line: z.string().max(200).optional().describe('price_line: the ready-made cabinet line, by name (e.g. Trend Line).'),
       quote: z.string().max(200).optional().describe('add_to_quote: the quote, by name or id.'),
       series: z.string().max(120).optional().describe('price_line: the front series of that line (e.g. BONO).'),

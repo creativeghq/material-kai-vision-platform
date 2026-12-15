@@ -23,7 +23,7 @@ import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { compositeMasked, idPassCoverage, loadImage, objectMask, paintedMask } from '@/lib/scene/sceneCompositing';
 import { RegionEditCanvas, type RegionEditResult } from '@/components/features/ai/RegionEditCanvas';
-import { SCENE_OBJECT_KINDS, SCENE_SLOT_LABELS, slotsForKind, type SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
+import { SCENE_OBJECT_KINDS, SCENE_SLOT_LABELS, slotsForKind, type SceneObjectSlot, FREE_STANDING_KINDS, canFindSimilar, madeColour } from '@/lib/scene/sceneReadSchema';
 import { SlotMaterials } from '@/components/features/scenestudio/SlotMaterials';
 import { KitchenPrice } from '@/components/features/scenestudio/KitchenPrice';
 import { KitchenRunEditor } from '@/components/features/scenestudio/KitchenRunEditor';
@@ -42,7 +42,7 @@ import type { PaintScope, SceneCanvasHandle, SceneTool } from '@/components/feat
 import { decorOfRow, type BoardDecorRef } from '@/lib/scene/boardDecor';
 import { applyColourPlan, colourPlanLines, defaultColourPlan, type ColourPlanEntry } from '@/lib/scene/colourPlan';
 import {
-  DEFAULT_SPLASH, colourOptions, describeObjectFinishes, describeTarget, finishSignature, madeColour, objectSlotFinishes, resolveFinish, surfaceKey, targetKey, type SurfaceTarget,
+  DEFAULT_SPLASH, colourOptions, describeObjectFinishes, describeTarget, finishSignature, objectSlotFinishes, resolveFinish, surfaceKey, targetKey, type SurfaceTarget,
 } from '@/lib/scene/sceneSurfaces';
 import {
   COLOUR_SWATCHES, ObjectInspector, PinnedProductsContext, ProductPicker, StylePanel, type StyleChoice,
@@ -58,12 +58,15 @@ import { levelAt, levelSummaries, nextLevelAbove } from '@/lib/scene/levels';
 import { STAIR_DEFAULT_GOING_MM, STAIR_DEFAULT_WIDTH_MM, stairLayout, stairRise } from '@/lib/scene/stairs';
 import { LIGHT_PRESETS } from '@/lib/scene/lightPresets';
 import { SimilarItem } from '@/components/features/scenestudio/SimilarItem';
-import { ClientChoices, type ChoiceDraft, type ChoiceTarget } from '@/components/features/scenestudio/ClientChoices';
-import { SURFACE_LABELS } from '@/lib/scene/clientChoices';
+import { ClientChoices, type LayoutPreview, type ChoiceDraft, type ChoiceTarget } from '@/components/features/scenestudio/ClientChoices';
+import { SURFACE_LABELS, type SceneChoice } from '@/lib/scene/clientChoices';
+import { furnitureLayout, placeLayout } from '@/lib/scene/roomLayout';
+import { LayoutThumb } from '@/components/features/scenestudio/LayoutThumb';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
 const WalkthroughRecorder = lazy(() => import('@/components/features/scenestudio/WalkthroughRecorder'));
 const TileDrawingsDialog = lazy(() => import('@/components/features/scenestudio/TileDrawingsDialog'));
+const PlanView2D = lazy(() => import('@/components/features/scenestudio/PlanView2D'));
 
 const TOOLS: Array<{ id: SceneTool; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }> = [
   { id: 'view', label: 'View', icon: Eye, hint: 'Drag to turn the view · right-drag to pan · scroll to zoom · double-click a floor to go to that room · click an object to select it' },
@@ -91,7 +94,7 @@ export interface SceneEditorProps {
 }
 
 export interface SceneIntent {
-  mode: 'view' | 'walk' | 'tour' | 'make_3d' | 'drawings' | 'render' | 'record_walkthrough' | 'photograph' | 'bake_light';
+  mode: 'view' | 'plan' | 'walk' | 'tour' | 'make_3d' | 'find_similar' | 'drawings' | 'render' | 'record_walkthrough' | 'photograph' | 'bake_light';
   object_id: string | null;
   room_id?: string | null;
   fronts?: FrontsState;
@@ -129,11 +132,6 @@ const layoutOf = (objects: SceneObject[], finishes: SceneObjectFinish[]): Record
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const MIN_VISIBLE_COVERAGE = 0.0004;
-
-const FREE_STANDING = new Set([
-  'sofa', 'armchair', 'chair', 'stool', 'dining_table', 'coffee_table', 'side_table', 'desk', 'bed', 'nightstand',
-  'wardrobe', 'cabinet', 'shelving', 'tv_unit', 'lamp', 'plant', 'toilet', 'bathtub', 'vanity',
-]);
 
 const PAINT_SCOPES: Array<{ id: PaintScope; label: string }> = [
   { id: 'wall', label: 'This Wall' },
@@ -271,6 +269,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [levelView, setLevelView] = useState<LevelView>('all');
   const [storeysOpen, setStoreysOpen] = useState(false);
   const [exterior, setExterior] = useState(false);
+  const [planView, setPlanView] = useState(false);
   const exteriorRef = useRef(exterior);
   exteriorRef.current = exterior;
   const [openRoof, setOpenRoof] = useState(false);
@@ -302,7 +301,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     }
   }, [id, apply]);
 
-  useEffect(() => { void load(); }, [load]);
+  const opened = intent?.nonce;
+  useEffect(() => { void load(); }, [load, opened]);
   useEffect(() => { loadVocabulary('interior_styles').then(setStyles).catch(() => setStyles([])); }, []);
 
   const reading = data?.scene.extract_status === 'extracting';
@@ -453,6 +453,20 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       draft: { object_id: null, slot: null, room_id: s.room_id, surface: s.surface, product_id: s.product_id, colour_hex: s.colour_hex },
     }];
   });
+
+  const layoutTargets = (): ChoiceTarget[] => (data?.rooms ?? []).flatMap((room) => {
+    const saved = (data?.choices ?? []).filter((c) => c.layout && c.room_id === room.id).length;
+    const layout = furnitureLayout(objects, room.id);
+    if (!layout.length || (room.id !== focusRoomId && !saved)) return [];
+    return [{
+      name: `${room.name} · Furniture Layout`, finishLabel: `Layout ${saved + 1}`,
+      draft: { object_id: null, slot: null, room_id: room.id, surface: null, layout, product_id: null, colour_hex: null },
+    }];
+  });
+  const layoutPreview: LayoutPreview = (roomId, layout) => {
+    const room = data?.rooms.find((x) => x.id === roomId);
+    return room ? <LayoutThumb outline={room.outline} roomId={roomId} objects={objects} layout={layout} className="h-12 w-12" /> : null;
+  };
 
   const describeFinishes = (o: SceneObject): string => describeObjectFinishes(o, finishes, products);
   const staleModels = new Set(objects.filter((o) => o.model_status === 'ready' && (o.model_finish ?? '') !== describeFinishes(o)).map((o) => o.id));
@@ -724,7 +738,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     </>
   ) : null);
 
-  const batchCandidates = objects.filter((o) => !o.removed_at && FREE_STANDING.has(o.kind) && o.model_status !== 'ready' && o.model_status !== 'processing');
+  const batchCandidates = objects.filter((o) => !o.removed_at && FREE_STANDING_KINDS.has(o.kind) && o.model_status !== 'ready' && o.model_status !== 'processing');
   const [visibleIds, setVisibleIds] = useState<Set<string> | null>(null);
   const idPassKey = renders.filter((r) => r.id_pass_path).map((r) => r.id).join(',');
   useEffect(() => {
@@ -1197,6 +1211,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       }
       setDrawingsAutoSave(!!intent.save && fresh); setDrawingsOpen(true); return;
     }
+    if (intent.mode === 'plan') { setPlanView(true); return; }
     if (intent.mode === 'record_walkthrough') { setRecording({ auto: fresh }); return; }
     const obj = intent.object_id ? objects.find((o) => o.id === intent.object_id) : undefined;
     const roomId = intent.room_id ?? obj?.room_id ?? undefined;
@@ -1236,6 +1251,9 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     if (obj) setSelectedId(obj.id);
     if (intent.mode === 'make_3d' && obj) {
       toast({ title: `${obj.label} is selected`, description: 'Press Make 3D in the panel below the room to confirm; the price is on the button.' });
+    }
+    if (intent.mode === 'find_similar' && obj) {
+      toast({ title: `${obj.label} is selected`, description: 'Search for a photo, or upload one, under Find Something Similar in its panel.' });
     }
   }, [intent, data]);
 
@@ -1475,7 +1493,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         )}
       </CardContent>
     </Card>
-    {!selected.product_id && (FREE_STANDING.has(selected.kind) || selected.kind === 'pendant') && (
+    {canFindSimilar(selected) && (
       <SimilarItem
         key={selected.id}
         obj={selected}
@@ -1616,6 +1634,17 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     />
     </div>
   ) : (
+    <div className="space-y-3">
+    <ClientChoices
+      targets={layoutTargets()}
+      choices={data.choices}
+      products={products}
+      empty="Open a room from the list below the view, arrange its furniture, then offer that layout to the client here."
+      onOffer={offerChoice}
+      onWithdraw={(c) => void withdrawChoice(c)}
+      onPlace={(c: SceneChoice) => changeObjects((list) => placeLayout(list, c.layout!, c.room_id!))}
+      preview={layoutPreview}
+    />
     <Card>
       <CardHeader className="pb-2"><CardTitle className="text-sm">This Room</CardTitle></CardHeader>
       <CardContent className="space-y-3 text-xs">
@@ -1765,6 +1794,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <p className="text-[11px] text-muted-foreground">Built-ins (kitchen, wardrobes fitted to walls) stay as true-size models; free-standing furniture can become photo-real.</p>
       </CardContent>
     </Card>
+    </div>
   );
 
   const viewingRender = showRender && activeRender ? activeRender : null;
@@ -1925,6 +1955,15 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-3">
         <div className="relative h-[64vh] min-h-[440px] overflow-hidden rounded-md border border-hairline bg-surface-sunken" onPointerDown={() => { if (touring) setTouring(false); }}>
+          {!reading && !noRoom && (
+            <div role="tablist" aria-label="View" className="absolute left-3 top-3 z-20 flex rounded-lg border border-hairline bg-card/95 p-0.5 text-xs shadow-sm">
+              {([['3D', false], ['2D Plan', true]] as const).map(([label, is2d]) => (
+                <button key={label} type="button" role="tab" aria-selected={planView === is2d} onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => { setPlanView(is2d); if (is2d) { setWalkRoomId(undefined); setTouring(false); } }}
+                  className={`rounded-md px-3 py-1.5 font-medium ${planView === is2d ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}>{label}</button>
+              ))}
+            </div>
+          )}
           {reading ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-sm text-muted-foreground">
               <Loader2 className="h-6 w-6 animate-spin" />Reading the image into rooms, walls and furniture. This takes about a minute.
@@ -1936,6 +1975,19 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
               description={scene.extract_status === 'failed' ? (scene.extract_error ?? undefined) : 'Add a rectangular room to start.'}
               action={<Button onClick={async () => { try { await sceneStudioService.addRectRoom(scene.id, 5000, 4000, 'Room'); void load(); } catch (e) { fail('The room could not be added', e); } }}>Add a 5 × 4 m room</Button>}
             />
+          ) : planView ? (
+            <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>}>
+              <PlanView2D
+                rooms={data.rooms}
+                walls={data.walls}
+                openings={data.openings}
+                objects={data.objects}
+                levels={data.levels}
+                title={scene.name}
+                level={levelView}
+                focusId={selectedId}
+              />
+            </Suspense>
           ) : !webgl ? (
             <HubEmptyState icon={Box} title="3D is not available in this browser" description="This device does not support WebGL 2. Open the conversation on a computer to edit the room in 3D." />
           ) : (

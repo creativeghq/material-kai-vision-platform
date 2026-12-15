@@ -3812,7 +3812,8 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                 if (sc.id) {
                   const intent = sc.intent && typeof sc.intent === 'object' ? sc.intent as NonNullable<NonNullable<Message['sceneData']>['intent']> : undefined;
                   const sceneData = { scene_id: sc.id as string, name: (sc.name as string) || '3D room', source_kind: (sc.source_kind as string) || 'photo', ...(intent ? { intent } : {}) };
-                  const opened = intent?.mode === 'walk' ? 'is open in walk mode: WASD or arrows to walk, drag to look.'
+                  const opened = intent?.mode === 'plan' ? 'is open as a 2D floor plan: pan, zoom, click to inspect, PDF in the corner.'
+                    : intent?.mode === 'walk' ? 'is open in walk mode: WASD or arrows to walk, drag to look.'
                     : intent?.mode === 'tour' ? 'is playing its tour through every space.'
                     : intent?.mode === 'make_3d' ? 'is open with the object selected. Press Make 3D to confirm (10 credits).'
                         : intent?.mode === 'render' ? (intent.from_photo ? `is rendering from the camera of its photo${intent.style ? ` in ${intent.style}` : ''}; the render and the before and after arrive here.` : `is rendering${intent.style ? ` in ${intent.style}` : ''}; the render arrives here.`)

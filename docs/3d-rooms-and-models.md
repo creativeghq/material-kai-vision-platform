@@ -9,6 +9,7 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Capability | Where | Runs on | Cost to the user |
 |---|---|---|---|
 | Read a plan / photo / render / drawing page into a 3D room | `scene-studio-read` | Claude `claude-fable-5-2`, strict `output_config.format` schema | `scene-studio-extract` ($0.25/image, `ai_markup` ×1.5) |
+| 2D floor plan of a storey (walls by type, doors with swing, windows, rooms with areas, furniture, scale bar, legend, level switch, PDF), read-only | `PlanView2D` + `src/lib/scene/planDrawing.ts` (`levelPlan`), the editor's 3D / 2D toggle, `manage_scenes` `open` `mode: 'plan'` | browser, the same `floor_plan_*` rows | free |
 | Edit the room (move, rotate, walk, finishes, colour plan, sun) | `SceneEditor` / `SceneCanvas` (browser) | three.js 0.178 | free |
 | Clean seamless texture for a surface | `surface-texture` | Gemini | 6 credits |
 | Photoreal render of the current view | `generate-interior-gemini` `mode: 'scene-render'`, `model_tier: 'fast'` | Gemini Nano Banana 3 | 6 credits |
@@ -32,9 +33,9 @@ There is no standalone Scene Studio page. A 3D room opens on the agent canvas (`
 from the Vision / JARVIS `manage_scenes` tool, the Interior Design toolkit ("My 3D Rooms", "Editable 3D From a
 Plan/Photo"), or "Open in 3D" on an image. Gate: module `scene-studio` (client `isModuleAvailable`, server `moduleGate`).
 
-`manage_scenes` actions: create, status, list, open (view / walk / make_3d / drawings, fronts, sun_hour), finish,
+`manage_scenes` actions: create, status, list, open (view / plan / walk / make_3d / find_similar / drawings, fronts, sun_hour), finish,
 price_kitchen, handles, cut_list, layout, price_line, share_walkthrough, render, renders, drawing_set,
-assembly_sheets, walkthrough_video, photograph, bake_light, client_look, storeys, add_storey, add_stairs, and for the
+assembly_sheets, choices, offer_choice, offer_layout, withdraw_choice, accept_choices (card first), walkthrough_video, photograph, bake_light, client_look, storeys, add_storey, add_stairs, and for the
 outside: outside (the report), set_roof, set_facade, set_plot, add_zone, add_fence, add_plant; open with mode
 `exterior` shows the house from outside, render with mode `exterior` renders it photo-real from outside. create takes
 `pages` (several pages of a project drawing or a PDF link) or `image_urls` (several plan images) and reads a whole house. The editor's strip has Exterior / Open roof and the Roof & Garden dialog.
@@ -150,11 +151,14 @@ polygon; walls, one wall, splashback and painted areas from wall length × heigh
 over them; `floor_plan_surfaces.waste_pct`, default 10), its product models and real size became `product_scene_fit`,
 and its public embed became a 3D box room. `/room-planner` redirects to My 3D Rooms. Never add a second 3D viewer.
 
-**Client Choices.** The designer sets a finish and offers it, with an optional price difference. The client tries the offers in the
+**Client Choices.** The designer sets a finish, or arranges a room, and offers it, with an optional price difference. The client tries the offers in the
 shared tour (nothing is saved) and sends them; `record_client_view_feedback` words the request from the stored labels and prices, so
 only ids come from the browser. The design changes when the designer presses Accept Choices in the project's Requests; the other
 options are then repriced from the new design. Served only on a client view with feedback on, never on a property listing. A painted
 feature wall is kept when Walls is chosen. A model made from a product instead of a plain colour cannot be recoloured, so its parts cannot be offered.
+A layout (`floor_plan_choices.layout`, rules in `roomLayout.ts`, mirrored) is the places of one room's loose furniture; kitchen units and
+stairs are fixed. Once a piece is added or removed the layout is hidden from the client and refused on accept. Baked light is not shown
+while a layout other than the design is tried.
 
 **Colour.** Generators drift: the Demo Apartment's sage sofa came back brown. `matchColours` (`lib/scene/colourMatch.ts`) moves the
 baked texture onto the chosen colour of each part when the model loads, in the editor and on the client link, keeping its shading. A
