@@ -160,7 +160,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
             <HubPropertyList>
               <HubProperty label="Areas">{zones.length}</HubProperty>
               <HubProperty label="Rendered">{`${okCount} of ${variants.length}`}</HubProperty>
-              <HubProperty label="Cost per render">{`${REGION_EDIT_CREDITS} credits`}</HubProperty>
+              <HubProperty label="Cost per Render">{`${REGION_EDIT_CREDITS} credits`}</HubProperty>
             </HubPropertyList>
             {!published && okCount === 0 && <p className="mt-2 text-xs text-muted-foreground">Render at least one variant to publish.</p>}
           </HubPanel>
