@@ -116,8 +116,9 @@ export async function addZone(scene: SceneRow, label: string, maskDataUrl: strin
   const path = `u/${uid}/showroom/masks/${crypto.randomUUID()}.png`;
   await upload(path, blob, 'image/png');
   const { x, y } = await maskCentroid(maskDataUrl);
+  const { count } = await supabase.from('showroom_scene_zones').select('id', { count: 'exact', head: true }).eq('scene_id', scene.id);
   const { data, error } = await supabase.from('showroom_scene_zones')
-    .insert({ scene_id: scene.id, workspace_id: scene.workspace_id, label: label.trim(), mask_object_path: path, hotspot_x: x, hotspot_y: y })
+    .insert({ scene_id: scene.id, sort_order: count ?? 0, workspace_id: scene.workspace_id, label: label.trim(), mask_object_path: path, hotspot_x: x, hotspot_y: y })
     .select('*').single();
   if (error) throw error;
   return data;

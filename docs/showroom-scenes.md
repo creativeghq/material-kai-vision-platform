@@ -14,14 +14,16 @@ One photographed scene, many pre-rendered product variants. An operator builds i
 - `claim_showroom_variant` is the claim: a retry cannot render or bill the same variant twice, and a claim older than 10 minutes becomes `failed` rather than re-running.
 
 ## Public read
-- `get_public_showroom_scene` is SECURITY DEFINER and anon-executable on purpose. It returns only published scenes and only product id and name. The `2-anon-definer-exec` WARN on it is intended.
-- Prices and cost are never returned.
+- `get_public_showroom_scene` is SECURITY DEFINER and anon-executable on purpose. It returns only published scenes, each zone's mask, and per product its id, name and buyer price.
+- The price is `get_product_price_for_workspace(..., 'buyer')` through `_showroom_buyer_price`, which forces the anon claim so a signed-in non-member sees the same thing. No cost, margin or supplier is ever returned; an unpriced product reads "Price on request".
+- The viewer keeps one pick per area and layers each render over the photo through its mask (`paintedMask` + feather, the same compositing the builder uses), so several areas combine in one image.
+- `submit_showroom_enquiry` (anon, DEFINER) creates a `crm_leads` row (source website, `source_ref` = `showroom:<scene id>`) in the scene's workspace. The product must be a rendered variant of that scene, the same email is deduped for 24 hours, and a scene takes at most 10 enquiries an hour.
+- Both functions are on the `check_security_invariants` anon allowlist.
 
 ## Storage
 The three tables are in `build_storage_reference_set()`, so the orphan cron keeps live scene, mask and render files.
 
 ## Not built yet
-- Add to quote and prices on hotspots (needs a decision on public price exposure and an anon lead RPC; none exists today).
-- Combining swaps from several zones in one image (each variant is edited from the original, so choosing another zone resets).
 - An agent tool to list and render scenes.
-- A credited end-to-end Gemini render test.
+- Add to quote from the viewer (an enquiry becomes a lead; a quote is the operator's step).
+- The enquiry cap is per scene, not per visitor, because SQL has no trusted client IP.

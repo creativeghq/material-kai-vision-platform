@@ -1,11 +1,21 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+import { paintedMask } from '@/lib/scene/sceneCompositing';
+import { Button } from '@/components/core/ui/button';
+import { Input } from '@/components/core/ui/input';
+import { Label } from '@/components/core/ui/label';
+import { Textarea } from '@/components/core/ui/textarea';
 
-interface ShowroomVariant { id: string; product_id: string; product_name: string; bucket: string; path: string }
-interface ShowroomZone { id: string; label: string; hotspot_x: number; hotspot_y: number; variants: ShowroomVariant[] }
+interface ShowroomPrice { amount: number; currency: string | null; unit: string | null }
+interface ShowroomVariant { id: string; product_id: string; product_name: string; bucket: string; path: string; price: ShowroomPrice | null }
+interface ShowroomZone {
+  id: string; label: string; hotspot_x: number; hotspot_y: number;
+  mask: { bucket: string; path: string };
+  variants: ShowroomVariant[];
+}
 interface ShowroomScene {
   id: string; name: string; category: string | null;
   base: { bucket: string; path: string };
@@ -16,13 +26,70 @@ type RpcCall = (fn: string, args: Record<string, unknown>) => Promise<{ data: un
 
 const publicUrl = (bucket: string, path: string) => supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 
-/** /showroom/:sceneId: a published scene; each swatch shows its pre-rendered variant. */
+const imageCache = new Map<string, Promise<HTMLImageElement>>();
+const loadImage = (url: string) => {
+  let hit = imageCache.get(url);
+  if (!hit) {
+    hit = new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('image failed'));
+      img.src = url;
+    });
+    imageCache.set(url, hit);
+  }
+  return hit;
+};
+
+const UNIT_LABEL: Record<string, string> = { m2: 'm²', m: 'm', pcs: 'piece', piece: 'piece' };
+
+const formatPrice = (p: ShowroomPrice | null) => {
+  if (!p) return 'Price on request';
+  const amount = new Intl.NumberFormat('en', { style: 'currency', currency: p.currency || 'EUR' }).format(p.amount);
+  return p.unit ? `${amount} / ${UNIT_LABEL[p.unit] ?? p.unit}` : amount;
+};
+
+/** Layers each picked render over the base photo through its zone mask (painted = show the render). */
+async function compose(scene: ShowroomScene, picks: { zone: ShowroomZone; variant: ShowroomVariant }[]) {
+  const base = await loadImage(publicUrl(scene.base.bucket, scene.base.path));
+  const w = base.naturalWidth;
+  const h = base.naturalHeight;
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const ctx = out.getContext('2d');
+  if (!ctx) throw new Error('no canvas');
+  ctx.drawImage(base, 0, 0, w, h);
+  for (const { zone, variant } of picks) {
+    const [render, mask] = await Promise.all([
+      loadImage(publicUrl(variant.bucket, variant.path)),
+      loadImage(publicUrl(zone.mask.bucket, zone.mask.path)),
+    ]);
+    const layer = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const lctx = layer.getContext('2d');
+    if (!lctx) throw new Error('no canvas');
+    lctx.drawImage(render, 0, 0, w, h);
+    lctx.globalCompositeOperation = 'destination-in';
+    lctx.filter = 'blur(4px)';
+    lctx.drawImage(paintedMask(mask).canvas, 0, 0, w, h);
+    ctx.drawImage(layer, 0, 0);
+  }
+  return out.toDataURL('image/jpeg', 0.92);
+}
+
+/** /showroom/:sceneId: a published scene; each swatch shows its pre-rendered variant, one pick per area. */
 export default function PublicShowroomScenePage() {
   const { sceneId } = useParams<{ sceneId: string }>();
   const [scene, setScene] = useState<ShowroomScene | null | undefined>(undefined);
   const [zoneId, setZoneId] = useState<string | null>(null);
-  const [variantId, setVariantId] = useState<string | null>(null);
+  const [picks, setPicks] = useState<Record<string, string>>({});
   const [front, setFront] = useState<{ a: string; b: string; showA: boolean }>({ a: '', b: '', showA: true });
+  const [enquiring, setEnquiring] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const seq = useRef(0);
 
   useEffect(() => {
     if (!sceneId) return;
@@ -39,13 +106,55 @@ export default function PublicShowroomScenePage() {
 
   const zone = useMemo(() => scene?.zones.find((z) => z.id === zoneId) ?? null, [scene, zoneId]);
 
-  const show = (url: string) =>
-    setFront((f) => (f.showA ? { a: f.a, b: url, showA: false } : { a: url, b: f.b, showA: true }));
+  const chosen = useMemo(() => {
+    if (!scene) return [];
+    return scene.zones.flatMap((z) => {
+      const variant = z.variants.find((v) => v.id === picks[z.id]);
+      return variant ? [{ zone: z, variant }] : [];
+    });
+  }, [scene, picks]);
 
-  const pick = (v: ShowroomVariant | null) => {
+  const show = useCallback((url: string) => {
+    setFront((f) => (f.showA ? { a: f.a, b: url, showA: false } : { a: url, b: f.b, showA: true }));
+  }, []);
+
+  useEffect(() => {
     if (!scene) return;
-    setVariantId(v?.id ?? null);
-    show(v ? publicUrl(v.bucket, v.path) : publicUrl(scene.base.bucket, scene.base.path));
+    const mine = ++seq.current;
+    if (chosen.length === 0) { show(publicUrl(scene.base.bucket, scene.base.path)); return; }
+    const last = chosen[chosen.length - 1].variant;
+    compose(scene, chosen)
+      .catch(() => publicUrl(last.bucket, last.path))
+      .then((url) => { if (mine === seq.current) show(url); });
+  }, [scene, chosen, show]);
+
+  const pick = (z: ShowroomZone, v: ShowroomVariant) =>
+    setPicks((p) => {
+      const next = { ...p };
+      if (next[z.id] === v.id) delete next[z.id]; else next[z.id] = v.id;
+      return next;
+    });
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!scene) return;
+    const f = new FormData(e.currentTarget);
+    if (f.get('website')) { setSent(true); return; }
+    const lines = chosen.map((c) => `${c.zone.label}: ${c.variant.product_name}`).join('\n');
+    const note = String(f.get('message') ?? '').trim();
+    setSending(true);
+    setFormError(null);
+    const { error } = await (supabase.rpc as unknown as RpcCall)('submit_showroom_enquiry', {
+      p_scene_id: scene.id,
+      p_product_id: chosen[0]?.variant.product_id ?? null,
+      p_name: String(f.get('name') ?? ''),
+      p_email: String(f.get('email') ?? ''),
+      p_phone: String(f.get('phone') ?? ''),
+      p_message: [lines, note].filter(Boolean).join('\n\n'),
+    });
+    setSending(false);
+    if (error) setFormError('We could not send your enquiry. Please check your details and try again.');
+    else setSent(true);
   };
 
   if (scene === undefined) {
@@ -65,7 +174,7 @@ export default function PublicShowroomScenePage() {
             key={z.id}
             type="button"
             aria-label={z.label}
-            onClick={() => { setZoneId(z.id); pick(null); }}
+            onClick={() => setZoneId(z.id)}
             style={{ left: `${z.hotspot_x}%`, top: `${z.hotspot_y}%` }}
             className={cn('absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary shadow-overlay', z.id === zoneId && 'ring-2 ring-primary/40')}
           />
@@ -83,7 +192,7 @@ export default function PublicShowroomScenePage() {
               <button
                 key={z.id}
                 type="button"
-                onClick={() => { setZoneId(z.id); pick(null); }}
+                onClick={() => setZoneId(z.id)}
                 className={cn('rounded-sm border px-3 py-1 text-xs', z.id === zoneId ? 'border-primary bg-primary/10' : 'border-hairline')}
               >
                 {z.label}
@@ -102,14 +211,55 @@ export default function PublicShowroomScenePage() {
                   <button
                     key={v.id}
                     type="button"
-                    onClick={() => pick(v)}
-                    className={cn('overflow-hidden rounded-sm border text-left', v.id === variantId ? 'border-primary' : 'border-hairline')}
+                    onClick={() => pick(zone, v)}
+                    className={cn('overflow-hidden rounded-sm border text-left', v.id === picks[zone.id] ? 'border-primary' : 'border-hairline')}
                   >
                     <img src={publicUrl(v.bucket, v.path)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                    <span className="block truncate px-1.5 py-1 text-[11px]">{v.product_name}</span>
+                    <span className="block truncate px-1.5 pt-1 text-[11px]">{v.product_name}</span>
+                    <span className="block truncate px-1.5 pb-1 text-[11px] text-muted-foreground tabular-nums">{formatPrice(v.price)}</span>
                   </button>
                 ))}
               </div>
+            )}
+          </section>
+        )}
+
+        {chosen.length > 0 && (
+          <section className="space-y-2 border-t border-hairline pt-4">
+            <h2 className="font-sans text-sm font-semibold">Your Selection</h2>
+            <ul className="space-y-1 text-sm">
+              {chosen.map((c) => (
+                <li key={c.zone.id} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate">{c.zone.label}: {c.variant.product_name}</span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">{formatPrice(c.variant.price)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={() => { setEnquiring(true); setSent(false); }}>Enquire</Button>
+              <Button size="sm" variant="outline" onClick={() => setPicks({})}>Reset</Button>
+            </div>
+          </section>
+        )}
+
+        {enquiring && (
+          <section className="border-t border-hairline pt-4">
+            {sent ? (
+              <p className="text-sm">Thank you. We have your enquiry and will be in touch.</p>
+            ) : (
+              <form onSubmit={submit} className="space-y-3">
+                <h2 className="font-sans text-sm font-semibold">Send an Enquiry</h2>
+                <div className="space-y-1"><Label htmlFor="sr-name">Name</Label><Input id="sr-name" name="name" required maxLength={120} /></div>
+                <div className="space-y-1"><Label htmlFor="sr-email">Email</Label><Input id="sr-email" name="email" type="email" required maxLength={254} /></div>
+                <div className="space-y-1"><Label htmlFor="sr-phone">Phone (optional)</Label><Input id="sr-phone" name="phone" maxLength={40} /></div>
+                <div className="space-y-1"><Label htmlFor="sr-message">Message (optional)</Label><Textarea id="sr-message" name="message" rows={3} maxLength={1500} /></div>
+                <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+                {formError && <p className="text-xs text-destructive">{formError}</p>}
+                <div className="flex gap-2">
+                  <Button type="submit" size="sm" disabled={sending}>{sending ? 'Sending…' : 'Send enquiry'}</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setEnquiring(false)}>Cancel</Button>
+                </div>
+              </form>
             )}
           </section>
         )}
