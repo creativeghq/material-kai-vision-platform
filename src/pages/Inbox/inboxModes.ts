@@ -1,6 +1,6 @@
 import type { InboxSourceKey } from './inboxSource';
 
-export type InboxMode = 'all' | 'platform' | 'whatsapp' | 'gmail';
+export type InboxMode = 'all' | 'platform' | 'whatsapp' | 'gmail' | 'viber';
 export type InboxFolder = 'starred' | 'sent' | 'drafts';
 
 export const INBOX_MODES: Array<{ key: InboxMode; label: string }> = [
@@ -8,6 +8,7 @@ export const INBOX_MODES: Array<{ key: InboxMode; label: string }> = [
   { key: 'platform', label: 'Platform' },
   { key: 'whatsapp', label: 'WhatsApp' },
   { key: 'gmail', label: 'Gmail' },
+  { key: 'viber', label: 'Viber' },
 ];
 
 const MODE_CHANNELS: Record<InboxMode, string[]> = {
@@ -15,6 +16,7 @@ const MODE_CHANNELS: Record<InboxMode, string[]> = {
   platform: ['email', 'internal', 'social'],
   whatsapp: ['whatsapp'],
   gmail: [],
+  viber: [],
 };
 
 const MODE_SOURCES: Record<InboxMode, InboxSourceKey[] | null> = {
@@ -22,15 +24,21 @@ const MODE_SOURCES: Record<InboxMode, InboxSourceKey[] | null> = {
   platform: ['public_profile', 'lead_form', 'email', 'social_dm', 'social_comments', 'customer', 'dealer', 'team'],
   whatsapp: [],
   gmail: [],
+  viber: [],
 };
 
-/** Gmail is the operator's only, until Google verification lets tenants connect it. */
+/** Operator only: Gmail until Google verification lets tenants connect it, Viber because it is one person's phone. */
+const OPERATOR_MODES: InboxMode[] = ['gmail', 'viber'];
+
+/** Modes with their own panes, which the platform thread list does not serve. */
+export const isExternalMode = (mode: InboxMode) => OPERATOR_MODES.includes(mode);
+
 export function visibleModes(isOperator: boolean) {
-  return INBOX_MODES.filter((m) => m.key !== 'gmail' || isOperator);
+  return INBOX_MODES.filter((m) => isOperator || !OPERATOR_MODES.includes(m.key));
 }
 
 export function parseInboxMode(raw: string | null | undefined, isOperator = false): InboxMode {
-  if (raw === 'gmail') return isOperator ? 'gmail' : 'all';
+  if (raw === 'gmail' || raw === 'viber') return isOperator ? raw : 'all';
   return raw === 'platform' || raw === 'whatsapp' ? raw : 'all';
 }
 

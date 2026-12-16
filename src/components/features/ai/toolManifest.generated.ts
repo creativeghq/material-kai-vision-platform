@@ -1402,9 +1402,9 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'mail_search',
     file: 'supabase/functions/_shared/tools/mail-tools.ts',
     factory: 'createMailSearchTool',
-    description: 'Find email/message threads across the workspace Inbox (email, WhatsApp, social) and, for the platform operator, their Gmail.',
+    description: 'Find email/message threads across the workspace Inbox (email, WhatsApp, social) and, for the platform operator, their Gmail and their Viber (incoming messages only).',
     params: [
-      { name: 'source', type: 'enum', enum: ['all', 'inbox', 'gmail'], optional: true, description: 'Which mailbox. Default all. Gmail is operator-only.' },
+      { name: 'source', type: 'enum', enum: ['all', 'inbox', 'gmail', 'viber'], optional: true, description: 'Which mailbox. Default all. Gmail and Viber are operator-only.' },
       { name: 'query', type: 'string', optional: true, description: 'Words, a sender, a subject or an invoice number.' },
       { name: 'unread_only', type: 'boolean', optional: true, description: 'Only unread threads.' },
       { name: 'with_attachments', type: 'boolean', optional: true, description: 'Only threads that carry a file.' },

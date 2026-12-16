@@ -481,6 +481,21 @@ They chain into tools elsewhere: `pay_bill_via_revolut` (Expenses) prepares a Re
 
 ---
 
+## 10c. Viber
+
+Viber has no API for a personal account, so the operator's Android phone forwards its Viber **notifications** to [`viber-ingest`](../supabase/functions/viber-ingest/index.ts) (MacroDroid: Notification Received → HTTP Request). Inbox → Viber → Phone mints the key and shows the steps.
+
+- **Private and apart.** `viber_devices` / `viber_chats` / `viber_messages` are their own tables, readable only by the owner while they are a platform operator. Nothing is written to `inbox_threads`, so AI replies, order intake, flows and follow-ups never see a Viber message, and no CRM contact is created.
+- **Read only.** Incoming text only: no history, media, muted chats or own replies. The chat is the notification title, stored as it arrives.
+- **Device key.** Stored as SHA-256, shown once; disconnecting deletes the row and refuses the key at once.
+- **Going quiet is visible.** The macro also posts an empty hourly check-in; three missed ones show a warning.
+- **Hiding a chat** drops its new messages on arrival. Deleting a chat erases our copy only.
+- **Agent.** `mail_search` (source `viber`) and `mail_read` (`viber:<chat>`) read it for the operator. The tools that write refuse the ref.
+
+Guarded by [tests/unit/viberInbox.test.ts](../tests/unit/viberInbox.test.ts).
+
+---
+
 ## 11. Order intake (#342)
 
 An order that arrives as a **conversation** — over email or WhatsApp — becomes a real sales order

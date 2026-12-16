@@ -8262,6 +8262,73 @@
         }
       }
     },
+    "/viber-ingest": {
+      "post": {
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "A connected Android phone forwards its owner's Viber notifications",
+        "operationId": "post_viber_ingest",
+        "description": "Operator only. The body is plain text: a `title:` line (the chat) and `text:` (the message). SECURITY: `x-viber-key` is the device key minted once by `viber_connect_device`; only its SHA-256 is stored, and an unknown or disconnected key is refused (401). The owner comes from the device row, never from the body. An empty title or text is the hourly check-in. Messages of a hidden chat are dropped unsaved, and the same text in the same chat within two minutes is a duplicate.\n\n**Response:** `{ ok, status: stored | duplicate | hidden | heartbeat }`\n\n📖 [docs/inbox-system.md](https://github.com/creativeghq/material-kai-vision-platform/blob/main/docs/inbox-system.md)",
+        "security": [
+          {
+            "viberDeviceKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/gmail-api": {
       "get": {
         "tags": [
@@ -39941,6 +40008,12 @@
         "in": "header",
         "name": "x-kai-signature",
         "description": "Hex HMAC-SHA256 of `${x-kai-timestamp}.${rawBody}` with the crawler-log secret of the website."
+      },
+      "viberDeviceKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-viber-key",
+        "description": "Device key `vbr_*` of a connected Viber phone, shown once in Inbox → Viber → Phone."
       },
       "queryToken": {
         "type": "apiKey",

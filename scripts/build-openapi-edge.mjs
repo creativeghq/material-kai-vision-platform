@@ -27,6 +27,7 @@ const securitySchemes = {
   svixSignature: { type: 'apiKey', in: 'header', name: 'svix-signature', description: 'Svix/Resend webhook signature.' },
   snsSignature: { type: 'apiKey', in: 'header', name: 'x-amz-sns-message-type', description: 'AWS SNS message (Amazon SES notifications).' },
   crawlerSignature: { type: 'apiKey', in: 'header', name: 'x-kai-signature', description: 'Hex HMAC-SHA256 of `${x-kai-timestamp}.${rawBody}` with the crawler-log secret of the website.' },
+  viberDeviceKey: { type: 'apiKey', in: 'header', name: 'x-viber-key', description: 'Device key `vbr_*` of a connected Viber phone, shown once in Inbox → Viber → Phone.' },
   queryToken: { type: 'apiKey', in: 'query', name: 'token', description: 'Public share / session token (sent in body or query depending on the function).' },
 };
 const SCHEME_KEYS = new Set(Object.keys(securitySchemes));

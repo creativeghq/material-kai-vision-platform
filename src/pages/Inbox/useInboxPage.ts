@@ -19,7 +19,7 @@ import { applyPlatformPlan, describePlan, type SendFollowUpPlan } from './compon
 import { dayBucket } from './inboxFormat';
 import { ParticipantLabel } from './components/InboxPrimitives';
 import { emailReplyRecipients, splitAddresses } from './emailRecipients';
-import { modeChannels, modeSources, parseInboxMode, type InboxFolder, type InboxMode } from './inboxModes';
+import { isExternalMode, modeChannels, modeSources, parseInboxMode, type InboxFolder, type InboxMode } from './inboxModes';
 import { NONE_VALUE } from '@/components/core/filters';
 import { bulkSummary, runBulk } from './inboxBulk';
 import { formatDate, formatTime } from '@/utils/datetime';
@@ -372,7 +372,7 @@ export function useInboxPage() {
     ...(!showArchived && !folder && !unreadOnly && statusTab === 'snoozed' ? { follow_up: true, limit: 200 } : {}),
   }), [channelFilter, mode, folder, allWorkspaces, isPlatformOperator, showArchived, labelIds, serverSearch, unreadOnly, statusTab]);
 
-  useEffect(() => { if (mode === 'gmail') setShowMailbox(false); }, [mode]);
+  useEffect(() => { if (isExternalMode(mode)) setShowMailbox(false); }, [mode]);
   const setMode = useCallback((next: InboxMode) => {
     setSearchParams((p) => { if (next === 'all') p.delete('src'); else p.set('src', next); return p; }, { replace: true });
     const allowed = modeSources(next);
@@ -477,7 +477,7 @@ export function useInboxPage() {
     } finally { setLoadingMore(false); }
   }, [nextCursor, loadingMore, listRequest, toast]);
 
-  useEffect(() => { if (mode !== 'gmail') void loadThreads(); }, [loadThreads, mode]);
+  useEffect(() => { if (!isExternalMode(mode)) void loadThreads(); }, [loadThreads, mode]);
 
   /** Go and get the profile photos, once, when some thread is missing one. */
   const avatarSyncDone = useRef(false);

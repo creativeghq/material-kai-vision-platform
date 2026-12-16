@@ -3832,6 +3832,20 @@
     "response": "{ configured, connection, can_manage } | { auth_url } | { kind, days, currency_code, rows } | { status, health, coverage, controls } | { ok, launched, issues, google_errors, campaign_id } | { ok }"
   },
   {
+    "name": "viber-ingest",
+    "tag": "Inbox",
+    "summary": "A connected Android phone forwards its owner's Viber notifications",
+    "description": "Operator only. The body is plain text: a `title:` line (the chat) and `text:` (the message). SECURITY: `x-viber-key` is the device key minted once by `viber_connect_device`; only its SHA-256 is stored, and an unknown or disconnected key is refused (401). The owner comes from the device row, never from the body. An empty title or text is the hourly check-in. Messages of a hidden chat are dropped unsaved, and the same text in the same chat within two minutes is a duplicate.",
+    "security": [
+      "viberDeviceKey"
+    ],
+    "docs": "docs/inbox-system.md",
+    "methods": [
+      "POST"
+    ],
+    "response": "{ ok, status: stored | duplicate | hidden | heartbeat }"
+  },
+  {
     "name": "gmail-api",
     "tag": "Inbox",
     "summary": "A person's own Gmail, live: connect with the platform Google client, browse labels and threads, read, reply, label, trash",

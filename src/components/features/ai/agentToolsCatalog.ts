@@ -296,7 +296,7 @@ const KAI_TOOLS: AgentToolEntry[] = [
   // ── Customer Inbox (module + entitlement gated; customer-facing reply confirm-gated) ──
   {
     id: 'mail_search', name: 'Search mail', category: 'Mail', moduleSlug: 'inbox',
-    desc: 'Find threads across the workspace Inbox (email, WhatsApp, social) and, for the platform operator, Gmail.',
+    desc: 'Find threads across the workspace Inbox (email, WhatsApp, social) and, for the platform operator, Gmail and Viber.',
     examples: ['Find the email from Keros about the June invoice', 'Unread emails with attachments this week'],
   },
   {
@@ -2041,7 +2041,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     id: 'mail',
     capability: 'inbox.use',
     name: 'Mail',
-    description: 'Work your mail end to end: find an email, read it and its attachments, then act — book the invoice and prepare its payment, build a quote and turn it into an order, add the sender to the CRM, reply or tidy up. Every write asks to Approve first. Gmail is for the platform operator only.',
+    description: 'Work your mail end to end: find an email, read it and its attachments, then act — book the invoice and prepare its payment, build a quote and turn it into an order, add the sender to the CRM, reply or tidy up. Every write asks to Approve first. Gmail and Viber are for the platform operator only.',
     icon: 'Mail',
     moduleSlug: 'inbox',
     tool_ids: ['mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm'],
@@ -2052,11 +2052,12 @@ export const TOOLKITS: ToolkitDefinition[] = [
         promptTemplate: 'Find the emails about {{query}} in {{source}}.',
         form: [
           { key: 'query', label: 'Sender, subject or words', kind: 'text', required: true },
-          // mail_search.source — Gmail is refused server-side for anyone but the platform operator.
+          // mail_search.source — Gmail and Viber are refused server-side for anyone but the platform operator.
           { key: 'source', label: 'Mailbox', kind: 'select', default: 'all', options: [
             { value: 'all', label: 'All Mailboxes' },
             { value: 'inbox', label: 'Workspace Inbox' },
             { value: 'gmail', label: 'Gmail (Operator)' },
+            { value: 'viber', label: 'Viber (Operator)' },
           ] },
         ],
       },

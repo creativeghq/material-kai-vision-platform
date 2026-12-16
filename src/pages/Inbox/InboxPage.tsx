@@ -14,6 +14,8 @@ import { ThreadListPane } from './components/ThreadListPane';
 import { InboxSidebar } from './components/InboxSidebar';
 import { ConversationActions } from './components/ConversationActions';
 import { GmailInbox } from './gmail/GmailInbox';
+import { ViberInbox } from './viber/ViberInbox';
+import { isExternalMode } from './inboxModes';
 import { ScheduledDialog } from './components/SendLater';
 import { MessageSearchPanel } from './components/MessageSearchPanel';
 
@@ -83,7 +85,7 @@ const InboxPage: React.FC = () => {
       {/* Desktop: 3-pane grid. Mobile: an app — full-bleed list, the conversation as a full
           screen above it, the mailbox in a drawer and the details in a bottom sheet. */}
       <div className="flex flex-col md:grid md:grid-cols-12 md:gap-4 flex-1 min-h-0 md:px-6 md:py-4">
-        {mode === 'gmail' ? <GmailInbox mode={mode} setMode={setMode} /> : (<>
+        {mode === 'gmail' ? <GmailInbox mode={mode} setMode={setMode} /> : mode === 'viber' ? <ViberInbox mode={mode} setMode={setMode} /> : (<>
         {/* ── Column 0 · Mailbox sidebar (Compose · views · sources · labels) ── */}
         <InboxSidebar s={s} />
 
@@ -111,7 +113,7 @@ const InboxPage: React.FC = () => {
         */}
       </div>
 
-      {isMobile && mode !== 'gmail' && (
+      {isMobile && !isExternalMode(mode) && (
         <Sheet open={showMailbox} onOpenChange={setShowMailbox}>
           <SheetContent side="left" className="p-0 w-[85vw] max-w-xs bg-card">
             <SheetTitle className="sr-only">Mailbox</SheetTitle>

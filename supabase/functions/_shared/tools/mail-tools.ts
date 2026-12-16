@@ -1,4 +1,4 @@
-/** Mail Tools — one agent surface over the internal Inbox and, for the platform operator only, Gmail. */
+/** Mail Tools — one agent surface over the internal Inbox and, for the platform operator only, Gmail and Viber. */
 
 // `tool` is typed non-generically on purpose, as in inbox-tools.ts: inferring it blows up agent-chat's typecheck.
 const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
@@ -24,7 +24,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const READABLE_MIME = /^(application\/pdf|image\/(jpeg|png|webp|gif))$/i;
 const TEXT_MIME = /^(text\/|application\/(json|xml|csv))/i;
 const READ_LIMIT_BYTES = 10 * 1024 * 1024;
-const OPERATOR_ONLY = 'Gmail is available to the platform operator only. Use source "inbox" for the workspace Inbox.';
+const OPERATOR_ONLY = 'Gmail and Viber are available to the platform operator only. Use source "inbox" for the workspace Inbox.';
 
 type Call = { ok: boolean; status: number; data?: any; error?: string };
 
@@ -57,6 +57,38 @@ export function parseAttachmentRef(ref: string): AttachmentRef | null {
   return null;
 }
 
+const VIBER_READ_ONLY = 'Viber is read-only here: the user answers in Viber on their phone.';
+
+/** `viber:<chat>` — kept out of MailRef, so no tool that writes can take one. */
+export function parseViberRef(ref: string): string | null {
+  const [src, id, rest] = String(ref ?? '').trim().split(':');
+  return src === 'viber' && UUID.test(id ?? '') && rest === undefined ? id : null;
+}
+
+async function viberSearch(ctx: Ctx, query: string | undefined, unreadOnly: boolean, max: number): Promise<{ rows: Array<Record<string, unknown>>; error?: string }> {
+  const db = svcClient() as any;
+  const { data, error } = await db.from('viber_chat_list')
+    .select('id, title, last_message_at, last_message_preview, unread_count')
+    .eq('user_id', ctx.userId).eq('is_hidden', false).order('last_message_at', { ascending: false, nullsFirst: false }).limit(500);
+  if (error) return { rows: [], error: error.message };
+  let chats = (data ?? []) as Array<Record<string, any>>;
+  const term = (query ?? '').trim();
+  if (term) {
+    const hits = await db.from('viber_messages').select('chat_id').eq('user_id', ctx.userId)
+      .ilike('body', `%${term.replace(/[\\%_]/g, '\\$&')}%`).order('received_at', { ascending: false }).limit(500);
+    if (hits.error) return { rows: [], error: hits.error.message };
+    const ids = new Set((hits.data ?? []).map((m: { chat_id: string }) => m.chat_id));
+    chats = chats.filter((c) => ids.has(c.id) || String(c.title).toLowerCase().includes(term.toLowerCase()));
+  }
+  if (unreadOnly) chats = chats.filter((c) => c.unread_count > 0);
+  return {
+    rows: chats.slice(0, max).map((c) => ({
+      ref: `viber:${c.id}`, source: 'viber', subject: null, from: c.title, date: c.last_message_at,
+      snippet: c.last_message_preview, unread: c.unread_count > 0, has_attachments: false,
+    })),
+  };
+}
+
 async function callFn(fn: 'inbox-api' | 'gmail-api', action: string, payload: Record<string, unknown>, jwt: string | undefined): Promise<Call> {
   if (!jwt) return { ok: false, status: 401, error: 'This needs a signed-in user.' };
   try {
@@ -78,9 +110,9 @@ const ok = (data: Record<string, unknown>) => JSON.stringify({ success: true, ..
 
 interface Ctx { userId: string; workspaceId: string; jwt: string | undefined; isOperator: boolean; onChunk?: (c: any) => void }
 
-async function gate(ctx: Ctx, source: 'inbox' | 'gmail' | 'all'): Promise<string | null> {
-  if (source === 'gmail' && !ctx.isOperator) return fail(OPERATOR_ONLY);
-  if (source !== 'gmail') {
+async function gate(ctx: Ctx, source: 'inbox' | 'gmail' | 'viber' | 'all'): Promise<string | null> {
+  if ((source === 'gmail' || source === 'viber') && !ctx.isOperator) return fail(OPERATOR_ONLY);
+  if (source === 'inbox' || source === 'all') {
     const denied = await moduleGate(ctx.workspaceId, MODULE_SLUG);
     if (denied && source === 'inbox') return denied;
   }
@@ -128,7 +160,7 @@ function ask(ctx: Ctx, tool: string, input: Record<string, unknown>, title: stri
 
 export const createMailSearchTool = (ctx: Ctx) =>
   tool(async ({ source = 'all', query, unread_only, with_attachments, limit }: {
-    source?: 'all' | 'inbox' | 'gmail'; query?: string; unread_only?: boolean; with_attachments?: boolean; limit?: number;
+    source?: 'all' | 'inbox' | 'gmail' | 'viber'; query?: string; unread_only?: boolean; with_attachments?: boolean; limit?: number;
   }) => {
     const refused = await gate(ctx, source);
     if (refused) return refused;
@@ -136,7 +168,7 @@ export const createMailSearchTool = (ctx: Ctx) =>
     const rows: Array<Record<string, unknown>> = [];
     const notes: string[] = [];
 
-    if (source !== 'gmail' && !(await moduleGate(ctx.workspaceId, MODULE_SLUG))) {
+    if ((source === 'inbox' || source === 'all') && !(await moduleGate(ctx.workspaceId, MODULE_SLUG))) {
       const r = await callFn('inbox-api', 'list_threads', { ...(query ? { search: query } : {}), limit: Math.min(max * 2, 100) }, ctx.jwt);
       if (!r.ok) notes.push(`Inbox: ${r.error}`);
       for (const t of (r.data?.threads ?? []) as Array<Record<string, any>>) {
@@ -151,7 +183,13 @@ export const createMailSearchTool = (ctx: Ctx) =>
       }
     }
 
-    if (source !== 'inbox' && ctx.isOperator) {
+    if ((source === 'viber' || source === 'all') && ctx.isOperator && !with_attachments) {
+      const v = await viberSearch(ctx, query, !!unread_only, max);
+      if (v.error) notes.push(`Viber: ${v.error}`);
+      rows.push(...v.rows);
+    }
+
+    if ((source === 'gmail' || source === 'all') && ctx.isOperator) {
       const accounts = await gmailAccounts(ctx);
       if (!accounts.length && source === 'gmail') notes.push('No connected Gmail account. Connect one in Inbox → Gmail.');
       for (const a of accounts) {
@@ -173,9 +211,9 @@ export const createMailSearchTool = (ctx: Ctx) =>
     return ok({ count: Math.min(rows.length, max), threads: rows.slice(0, max), ...(notes.length ? { problems: notes } : {}) });
   }, {
     name: 'mail_search',
-    description: 'Find email/message threads across the workspace Inbox (email, WhatsApp, social) and, for the platform operator, their Gmail. Returns a `ref` per thread for mail_read / mail_reply / mail_update. Gmail accepts its own search syntax in `query` (from:, subject:, newer_than:7d…); the Inbox matches words. Start here for any "find the email from X" request.',
+    description: 'Find email/message threads across the workspace Inbox (email, WhatsApp, social) and, for the platform operator, their Gmail and their Viber (incoming messages only). Returns a `ref` per thread for mail_read / mail_reply / mail_update. Gmail accepts its own search syntax in `query` (from:, subject:, newer_than:7d…); the Inbox matches words. Start here for any "find the email from X" request.',
     schema: z.object({
-      source: z.enum(['all', 'inbox', 'gmail']).optional().describe('Which mailbox. Default all. Gmail is operator-only.'),
+      source: z.enum(['all', 'inbox', 'gmail', 'viber']).optional().describe('Which mailbox. Default all. Gmail and Viber are operator-only.'),
       query: z.string().optional().describe('Words, a sender, a subject or an invoice number.'),
       unread_only: z.boolean().optional().describe('Only unread threads.'),
       with_attachments: z.boolean().optional().describe('Only threads that carry a file.'),
@@ -212,6 +250,25 @@ function omittedNote(total: number, shown: number, bodiesDropped: number) {
 
 export const createMailReadTool = (ctx: Ctx) =>
   tool(async ({ ref }: { ref: string }) => {
+    const viberChat = parseViberRef(ref);
+    if (viberChat) {
+      const refusedViber = await gate(ctx, 'viber');
+      if (refusedViber) return refusedViber;
+      const db = svcClient() as any;
+      const chat = await db.from('viber_chats').select('id, title').eq('id', viberChat).eq('user_id', ctx.userId).maybeSingle();
+      if (chat.error) return fail(chat.error.message);
+      if (!chat.data) return fail('Viber chat not found.');
+      const found = await db.from('viber_messages').select('id, body, received_at', { count: 'exact' })
+        .eq('chat_id', viberChat).eq('user_id', ctx.userId).order('received_at', { ascending: false }).limit(50);
+      if (found.error) return fail(found.error.message);
+      const recent = ((found.data ?? []) as Array<{ id: string; body: string; received_at: string }>).reverse();
+      const texts = budgetBodies(recent.map((m) => m.body), 1500, 'viber message');
+      return ok({
+        ref, source: 'viber', chat: chat.data.title, read_only: `${VIBER_READ_ONLY} Their own replies are not included.`,
+        ...omittedNote(found.count ?? recent.length, recent.length, texts.dropped),
+        messages: recent.map((m, i) => ({ message_id: m.id, date: m.received_at, body: texts.out[i] })),
+      });
+    }
     const r0 = parseMailRef(ref);
     if (!r0) return fail('ref must be a value mail_search returned, e.g. "inbox:<id>" or "gmail:<account>:<thread>".');
     const refused = await gate(ctx, r0.source);
@@ -435,7 +492,7 @@ async function replyToken(threadId: string, body: string): Promise<string> {
 export const createMailReplyTool = (ctx: Ctx) =>
   tool(async ({ ref, body, reply_all, confirm }: { ref: string; body: string; reply_all?: boolean; confirm?: boolean }) => {
     const r0 = parseMailRef(ref);
-    if (!r0) return fail('ref must be a value mail_search returned.');
+    if (!r0) return fail(parseViberRef(ref) ? VIBER_READ_ONLY : 'ref must be a value mail_search returned.');
     const refused = await gate(ctx, r0.source);
     if (refused) return refused;
     if (!body?.trim()) return fail('Write the reply first.');
@@ -492,7 +549,7 @@ export const createMailUpdateTool = (ctx: Ctx) =>
     ref: string; action: 'archive' | 'mark_read' | 'star' | 'add_label' | 'delete' | 'restore' | 'done' | 'reopen'; label?: string; confirm?: boolean;
   }) => {
     const r0 = parseMailRef(ref);
-    if (!r0) return fail('ref must be a value mail_search returned.');
+    if (!r0) return fail(parseViberRef(ref) ? VIBER_READ_ONLY : 'ref must be a value mail_search returned.');
     const refused = await gate(ctx, r0.source);
     if (refused) return refused;
 
@@ -559,7 +616,7 @@ export const createMailUpdateTool = (ctx: Ctx) =>
 export const createMailSenderToCrmTool = (ctx: Ctx) =>
   tool(async ({ ref, confirm }: { ref: string; confirm?: boolean }) => {
     const r0 = parseMailRef(ref);
-    if (!r0) return fail('ref must be a value mail_search returned.');
+    if (!r0) return fail(parseViberRef(ref) ? VIBER_READ_ONLY : 'ref must be a value mail_search returned.');
     const refused = await gate(ctx, r0.source);
     if (refused) return refused;
     if (r0.source === 'gmail') {

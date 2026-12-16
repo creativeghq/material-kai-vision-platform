@@ -31,9 +31,9 @@ describe('Gmail is the platform operator\'s only', () => {
   });
 
   it('every Gmail path in the toolkit is refused for a non-operator', () => {
-    expect(mail).toMatch(/if \(source === 'gmail' && !ctx\.isOperator\) return fail\(OPERATOR_ONLY\)/);
+    expect(mail).toMatch(/if \(\(source === 'gmail' \|\| source === 'viber'\) && !ctx\.isOperator\) return fail\(OPERATOR_ONLY\)/);
     expect(mail).toMatch(/if \(ref\.source === 'gmail'\) \{\s*if \(!ctx\.isOperator\) return \{ ok: false, error: OPERATOR_ONLY \}/);
-    expect(mail).toContain("if (source !== 'inbox' && ctx.isOperator)");
+    expect(mail).toContain("if ((source === 'gmail' || source === 'all') && ctx.isOperator)");
   });
 });
 
