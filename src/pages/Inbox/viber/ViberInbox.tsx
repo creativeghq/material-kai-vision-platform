@@ -16,7 +16,7 @@ import { NavRow } from '../components/InboxPrimitives';
 import { MailAvatar } from '../gmail/mailParts';
 import { timeAgo } from '../inboxFormat';
 import { visibleModes, type InboxMode } from '../inboxModes';
-import { ViberSetupDialog } from './ViberSetupDialog';
+import { ViberSetupDialog, type NewViberDevice } from './ViberSetupDialog';
 
 const REFRESH_MS = 20_000;
 
@@ -34,6 +34,8 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingThread, setLoadingThread] = useState(false);
   const [setup, setSetup] = useState(false);
+  // Held here, not in the dialog: connecting swaps this page's layout, and the key is never shown again.
+  const [created, setCreated] = useState<NewViberDevice | null>(null);
   const [deleting, setDeleting] = useState<ViberChat | null>(null);
   const openRef = useRef<string | null>(null);
   const paneRef = useRef<HTMLDivElement>(null);
@@ -135,7 +137,7 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
       ))}
     </div>
   );
-  const setupDialog = setup && <ViberSetupDialog devices={devices ?? []} onChanged={refresh} onClose={() => setSetup(false)} />;
+  const setupDialog = setup && <ViberSetupDialog devices={devices ?? []} created={created} onCreated={setCreated} onChanged={refresh} onClose={() => setSetup(false)} />;
 
   if (devices !== null && !error && devices.length === 0 && chats.length === 0) {
     return (

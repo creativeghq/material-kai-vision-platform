@@ -14,26 +14,35 @@ const STATE_BADGE = {
   quiet: { variant: 'warning', label: 'Gone Quiet' },
 } as const;
 
-const CopyValue: React.FC<{ label: string; value: string }> = ({ label, value }) => {
+function useCopy() {
   const { toast } = useToast();
+  return (value: string) => {
+    navigator.clipboard.writeText(value).then(
+      () => toast({ title: 'Copied' }),
+      () => toast({ title: 'Could not copy', description: 'Select the text and copy it by hand.', variant: 'destructive' }),
+    );
+  };
+}
+
+const CopyValue: React.FC<{ label: string; value: string }> = ({ label, value }) => {
+  const copy = useCopy();
   return (
     <div className="space-y-1">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken px-2 py-1.5">
         <code className="flex-1 text-xs break-all whitespace-pre-wrap">{value}</code>
         <button type="button" aria-label={`Copy ${label}`} className="shrink-0 text-muted-foreground hover:text-foreground"
-          onClick={() => {
-            navigator.clipboard.writeText(value).then(
-              () => toast({ title: 'Copied' }),
-              () => toast({ title: 'Could not copy', description: 'Select the text and copy it by hand.', variant: 'destructive' }),
-            );
-          }}>
+          onClick={() => copy(value)}>
           <Copy className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>
   );
 };
+
+const allDetails = (key: string) => [
+  `URL: ${VIBER_INGEST_URL}`, 'Method: POST', 'Header name: x-viber-key', `Header value: ${key}`, 'Content type: text/plain', 'Content body:', BODY_TEMPLATE,
+].join('\n');
 
 const Steps: React.FC<{ deviceKey: string }> = ({ deviceKey }) => (
   <ol className="space-y-4 text-sm list-decimal pl-5">
@@ -55,10 +64,16 @@ const Steps: React.FC<{ deviceKey: string }> = ({ deviceKey }) => (
   </ol>
 );
 
-export const ViberSetupDialog: React.FC<{ devices: ViberDevice[]; onChanged: () => Promise<void>; onClose: () => void }> = ({ devices, onChanged, onClose }) => {
+export interface NewViberDevice { device_id: string; key: string }
+
+export const ViberSetupDialog: React.FC<{
+  devices: ViberDevice[]; created: NewViberDevice | null; onCreated: (d: NewViberDevice | null) => void;
+  onChanged: () => Promise<void>; onClose: () => void;
+}> = ({ devices, created, onCreated, onChanged, onClose }) => {
+  const copy = useCopy();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState<{ device_id: string; key: string } | null>(null);
+  const showingKey = !!created && !devices.find((d) => d.id === created.device_id)?.last_seen_at;
   const createdDevice = created ? devices.find((d) => d.id === created.device_id) : undefined;
 
   useEffect(() => {
@@ -76,7 +91,7 @@ export const ViberSetupDialog: React.FC<{ devices: ViberDevice[]; onChanged: () 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => { if (showingKey) e.preventDefault(); }}>
         <DialogHeader>
           <DialogTitle>Viber Phone</DialogTitle>
           <DialogDescription>Your Android phone forwards new Viber notifications here. Only you can see them. Muted chats, photos and your own replies do not arrive.</DialogDescription>
@@ -96,7 +111,7 @@ export const ViberSetupDialog: React.FC<{ devices: ViberDevice[]; onChanged: () 
                   </div>
                   <Badge variant={state.variant}>{state.label}</Badge>
                   <Button variant="ghost" size="icon" className="h-8 w-8" disabled={busy} aria-label={`Disconnect ${d.name}`} title="Disconnect. Messages already here stay."
-                    onClick={() => { void run(async () => { await viberApi.disconnect(d.id); if (created?.device_id === d.id) setCreated(null); }); }}>
+                    onClick={() => { void run(async () => { await viberApi.disconnect(d.id); if (created?.device_id === d.id) onCreated(null); }); }}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
@@ -110,9 +125,13 @@ export const ViberSetupDialog: React.FC<{ devices: ViberDevice[]; onChanged: () 
             {createdDevice.last_message_at ? 'The phone is connected and the first message arrived.' : 'The phone reached us. Waiting for the first message.'}
           </p>
         ) : <Steps deviceKey={created.key} />)}
+        {showingKey && (
+          <p className="text-xs text-muted-foreground">Use Copy All and send the details to your phone, for example in a note to yourself. Delete the note once the phone is connected: anyone with the key can post messages here. The key is gone once you leave or reload this page.</p>
+        )}
         <DialogFooter>
+          {showingKey && <Button onClick={() => copy(allDetails(created.key))}><Copy className="w-4 h-4 mr-1.5" />Copy all</Button>}
           {!created && (
-            <Button disabled={busy} onClick={() => { void run(async () => { setCreated(await viberApi.connect('Android phone')); }); }}>
+            <Button disabled={busy} onClick={() => { void run(async () => { onCreated(await viberApi.connect('Android phone')); }); }}>
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : devices.length ? 'Connect another phone' : 'Connect a phone'}
             </Button>
           )}

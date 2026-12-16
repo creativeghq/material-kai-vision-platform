@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+
+const KEY = `vbr_${'a'.repeat(48)}`;
+const db = vi.hoisted(() => ({ devices: [] as Array<Record<string, unknown>> }));
+
+vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+vi.mock('@/hooks/use-toast', () => { const toast = vi.fn(); return { useToast: () => ({ toast }) }; });
+vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => false }));
+vi.mock('@/services/viberApi', async (original) => ({
+  ...(await original<object>()),
+  viberApi: {
+    devices: async () => [...db.devices],
+    chats: async () => [],
+    connect: async () => {
+      db.devices = [{ id: 'd1', name: 'Android phone', created_at: new Date().toISOString(), last_seen_at: null, last_message_at: null }];
+      return { device_id: 'd1', key: KEY };
+    },
+  },
+}));
+
+import { ViberInbox } from '@/pages/Inbox/viber/ViberInbox';
+
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const button = (text: string, within: ParentNode = document) =>
+  [...within.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
+const click = async (el: HTMLElement) => { await act(async () => { el.click(); }); await flush(); };
+
+let root: Root | null = null;
+afterEach(async () => { await act(async () => { root?.unmount(); }); root = null; });
+
+describe('connecting a Viber phone', () => {
+  it('keeps the key on screen after the first phone is created, and after closing and reopening', async () => {
+    (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.body.appendChild(document.createElement('div'));
+    root = createRoot(host);
+    await act(async () => { root!.render(createElement(ViberInbox, { mode: 'viber', setMode: () => undefined })); });
+    await flush();
+
+    await click(button('Connect a phone'));
+    const dialog = () => document.querySelector('[role="dialog"]')!;
+    await click(button('Connect a phone', dialog()));
+    expect(dialog().textContent).toContain(KEY);
+    expect(button('Copy all', dialog())).toBeTruthy();
+
+    await click(button('Close', dialog()));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await click(button('Phone'));
+    expect(dialog().textContent).toContain(KEY);
+  });
+});
