@@ -36,7 +36,8 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
   const [setup, setSetup] = useState(false);
   const [deleting, setDeleting] = useState<ViberChat | null>(null);
   const openRef = useRef<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
 
   const refresh = useCallback(async () => {
     try {
@@ -98,10 +99,14 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
   }, [term, toast]);
 
   const lastId = messages[messages.length - 1]?.id;
-  useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [lastId]);
+  useEffect(() => {
+    const el = paneRef.current;
+    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
+  }, [lastId]);
 
   const open = (id: string | null) => {
     openRef.current = id;
+    stickToBottom.current = true;
     setOpenId(id);
     if (id) void loadThread(id, false);
     else setMessages([]);
@@ -238,7 +243,11 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-2">
+            <div ref={paneRef} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-2"
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+              }}>
               {hasOlder && <div className="flex justify-center"><Button size="sm" variant="outline" onClick={() => { void loadOlder(); }}>Load older</Button></div>}
               {loadingThread && <div className="flex justify-center py-8 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin" /></div>}
               {messages.map((m) => (
@@ -247,7 +256,6 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
                   <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">{formatDate(m.received_at)} {formatTime(m.received_at)}</p>
                 </div>
               ))}
-              <div ref={bottomRef} />
             </div>
             <div className="px-4 py-2.5 border-t border-hairline bg-surface-sunken text-xs text-muted-foreground shrink-0">Read only. Answer in Viber on your phone.</div>
           </>
