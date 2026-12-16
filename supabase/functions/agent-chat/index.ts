@@ -1185,6 +1185,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'manage_creative',
       // Appointments / meetings (crm module + entitlement gated; per-user via RLS; 0 cr)
       'manage_appointments',
+      'manage_showroom_scenes',
       // Job research (all users; per-tool credit cost gated inside each tool — currently 0 cr)
       'track_job_search', 'list_my_job_searches', 'find_jobs', 'get_job_digest_preview',
       // Admin-gated at the DB level (RLS) — agent tool exposed to all, writes 401 for non-admin
@@ -2373,6 +2374,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   const needsCustomFields = config.tools.includes('manage_custom_fields');
   const needsGoogleAds = config.tools.some((t: string) => t === 'manage_google_ads' || t.startsWith('google_ads_'));
   const needsCreative = config.tools.includes('manage_creative');
+  const needsShowroom = config.tools.includes('manage_showroom_scenes');
   const needsSignals = config.tools.some((t: string) => ['find_hiring_companies', 'find_companies_using_technology', 'find_companies_in_market', 'company_signals', 'manage_signal', 'describe_signal'].includes(t));
   const needsJobResearch = config.tools.some((t: string) => ['track_job_search', 'list_my_job_searches', 'find_jobs', 'get_job_digest_preview', 'manage_job_sites'].includes(t));
   const needsProjects = config.tools.some((t: string) => ['create_project', 'list_my_projects', 'find_project', 'add_task',
@@ -2401,7 +2403,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   ];
   const needsCatalog = isAdmin && config.tools.some((t: string) => CATALOG_TOOL_NAMES.includes(t));
 
-  const [searchMod, generationMod, opsMod, dbMod, subAgentMod, b2bMod, matScrapeMod, webResearchMod, seoMod, seoAgentMod, bgMod, priceMod, presentationMod, mentionMod, catalogMod, jobResearchMod, projectsMod, techRadarMod, sourcingMod, docsMod, flowsMod, hrToolsMod, myHrToolsMod, stockToolsMod, realEstateToolsMod, crmToolsMod, quotesMod, socialMod, priceMonitoringMod, emailMarketingMod, financeMod, messagingMod, contractsMod, inboxMod, reviewsMod, appointmentsMod, recordSearchMod, constructionMod, platformApiMod, platformRpcMod, brandToolsMod, signalsMod, customFieldsMod, googleAdsMod, socialResearchMod, creativeMod]: any[] = await Promise.all([
+  const [searchMod, generationMod, opsMod, dbMod, subAgentMod, b2bMod, matScrapeMod, webResearchMod, seoMod, seoAgentMod, bgMod, priceMod, presentationMod, mentionMod, catalogMod, jobResearchMod, projectsMod, techRadarMod, sourcingMod, docsMod, flowsMod, hrToolsMod, myHrToolsMod, stockToolsMod, realEstateToolsMod, crmToolsMod, quotesMod, socialMod, priceMonitoringMod, emailMarketingMod, financeMod, messagingMod, contractsMod, inboxMod, reviewsMod, appointmentsMod, recordSearchMod, constructionMod, platformApiMod, platformRpcMod, brandToolsMod, signalsMod, customFieldsMod, googleAdsMod, socialResearchMod, creativeMod, showroomMod]: any[] = await Promise.all([
     needsSearch       ? import('../_shared/tools/search-tools.ts') : null,
     needsGen          ? import('../_shared/tools/generation-tools.ts') : null,
     needsOps          ? import('../_shared/tools/ops-tools.ts') : null,
@@ -2448,6 +2450,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     needsGoogleAds ? import('../_shared/tools/google-ads-tools.ts') : null,
     needsSocialResearch ? import('../_shared/tools/social-research-tools.ts') : null,
     needsCreative ? import('../_shared/tools/creative-tools.ts') : null,
+    needsShowroom ? import('../_shared/tools/showroom-tools.ts') : null,
   ]);
 
   const createDocsSearchTool = docsMod?.createDocsSearchTool;
@@ -3098,6 +3101,9 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   }
   if (creativeMod && workspaceId && config.tools.includes('manage_creative')) {
     tools.push(creativeMod.createManageCreativeTool(userId, workspaceId, userJwt, onChunk));
+  }
+  if (showroomMod && workspaceId && config.tools.includes('manage_showroom_scenes')) {
+    tools.push(showroomMod.createManageShowroomScenesTool(userId, workspaceId, userJwt, onChunk));
   }
 
   if (config.tools.includes('manage_custom_fields') && customFieldsMod?.createManageCustomFieldsTool) {

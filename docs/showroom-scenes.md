@@ -23,7 +23,9 @@ One photographed scene, many pre-rendered product variants. An operator builds i
 ## Storage
 The three tables are in `build_storage_reference_set()`, so the orphan cron keeps live scene, mask and render files.
 
+## Agent
+`manage_showroom_scenes` (toolkit `showroom-scenes`, module-gated) lists scenes with their public links and publishes or unpublishes one behind the Approve/Decline card. Painting and rendering stay in the builder because they spend credits and composite in the browser.
+
 ## Not built yet
-- An agent tool to list and render scenes.
 - Add to quote from the viewer (an enquiry becomes a lead; a quote is the operator's step).
 - The enquiry cap is per scene, not per visitor, because SQL has no trusted client IP.

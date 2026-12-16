@@ -33,6 +33,7 @@ export function stepIcon(name?: string): StepIconComponent {
 const CATEGORY_ICON: Record<string, string> = {
   'Admin': 'Settings2',
   'Appointments': 'CalendarClock',
+  'Showroom Scenes': 'ImageIcon',
   'B2B Research': 'Building2',
   'Brand': 'BadgeCheck',
   'CRM': 'Users',

@@ -510,6 +510,7 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   real_estate_links: 'Listing Links',
   real_estate_rent_settlements: 'Rent Received',
   real_estate_commission_splits: 'Commission Splits',
+  showroom_scenes: 'Showroom Scenes',
   // Appointments
   appointments_list: 'Upcoming Appointments',
   appointment_scheduled: 'Appointment Scheduled',

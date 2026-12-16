@@ -80,6 +80,10 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
     capability: ['marketing.seo'],
     tool_ids: ['manage_creative'],
   },
+  'showroom-scenes': {
+    capability: ['moodboards.use'],
+    tool_ids: ['manage_showroom_scenes'],
+  },
   'appointments': {
     capability: ['crm.view'],
     tool_ids: ['manage_appointments'],

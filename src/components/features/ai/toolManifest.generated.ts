@@ -1915,6 +1915,17 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'manage_showroom_scenes',
+    file: 'supabase/functions/_shared/tools/showroom-tools.ts',
+    factory: 'createManageShowroomScenesTool',
+    description: 'Showroom Scenes: one photo shown with many product finishes.',
+    params: [
+      { name: 'action', type: 'enum', enum: ['list', 'publish', 'unpublish'], optional: true },
+      { name: 'scene_id', type: 'string', optional: true, description: 'publish / unpublish: the scene to change (from list).' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'manage_signal',
     file: 'supabase/functions/_shared/tools/signals-tools.ts',
     factory: 'createManageSignalTool',

@@ -391,6 +391,15 @@ const KAI_TOOLS: AgentToolEntry[] = [
 
   // ── Appointments / meetings (crm module + entitlement gated; per-user via RLS) ──
   {
+    id: 'manage_showroom_scenes', name: 'Showroom Scenes', category: 'Showroom Scenes',
+    moduleSlug: 'showroom-scenes',
+    desc: 'List your showroom scenes with their rendered finishes and public links, and publish or unpublish one after you approve.',
+    examples: [
+      'Which showroom scenes do I have?',
+      'Publish my bathroom showroom scene',
+    ],
+  },
+  {
     id: 'manage_appointments', name: 'Appointments', category: 'Appointments',
     moduleSlug: 'crm',
     desc: 'List upcoming appointments and schedule new ones with optional email/WhatsApp reminders to yourself.',
@@ -2144,6 +2153,23 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Show my brand kit.',
         done: 'Here is your brand kit.',
         run: { tool: 'manage_creative', fixedArgs: { action: 'brand_kit' } },
+      },
+    ],
+  },
+  {
+    id: 'showroom-scenes',
+    capability: 'moodboards.use',
+    name: 'Showroom Scenes',
+    description: 'One photo shown with many product finishes. List scenes and publish or unpublish them.',
+    icon: 'ImageIcon',
+    moduleSlug: 'showroom-scenes',
+    tool_ids: ['manage_showroom_scenes'],
+    quick_starts: [
+      {
+        label: 'My Scenes', description: 'Scenes and Public Links', icon: 'Sparkles',
+        prompt: 'Which showroom scenes do I have?',
+        done: 'I\'ve pulled up your showroom scenes.',
+        run: { tool: 'manage_showroom_scenes', fixedArgs: { action: 'list' } },
       },
     ],
   },
@@ -4721,6 +4747,7 @@ export const TOOLKIT_HUB: Record<string, HubId> = {
   // Studio
   catalogs: 'studio', 'catalog-ingestion': 'studio', 'field-registry': 'studio', 'ops-desk': 'operator', 'presentation-sheets': 'studio', projects: 'studio', construction: 'studio', generation: 'studio',
   'project-assessment': 'studio',
+  'showroom-scenes': 'studio',
   'finance-assessment': 'finance',
   'real-estate-assessment': 'sales',
   // People
