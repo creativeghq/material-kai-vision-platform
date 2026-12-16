@@ -27224,22 +27224,43 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
-          kb_doc_id: string
+          file_name: string | null
+          id: string
+          kb_doc_id: string | null
+          mime_type: string | null
+          size_bytes: number | null
           sort_order: number
+          storage_bucket: string | null
+          storage_object_path: string | null
+          title: string | null
           workspace_id: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
-          kb_doc_id: string
+          file_name?: string | null
+          id?: string
+          kb_doc_id?: string | null
+          mime_type?: string | null
+          size_bytes?: number | null
           sort_order?: number
+          storage_bucket?: string | null
+          storage_object_path?: string | null
+          title?: string | null
           workspace_id: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
-          kb_doc_id?: string
+          file_name?: string | null
+          id?: string
+          kb_doc_id?: string | null
+          mime_type?: string | null
+          size_bytes?: number | null
           sort_order?: number
+          storage_bucket?: string | null
+          storage_object_path?: string | null
+          title?: string | null
           workspace_id?: string
         }
         Relationships: [

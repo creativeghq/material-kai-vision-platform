@@ -14,6 +14,7 @@ export interface LinkableKbDoc {
 
 const BUCKET = 'pdf-documents';
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+const MAX_DEFAULT_BYTES = 10 * 1024 * 1024;
 
 function safeFileName(name: string): string {
   return name.normalize('NFKD').replace(/[^\w.\-]+/g, '-').replace(/-+/g, '-').slice(-120) || 'file';
@@ -85,6 +86,25 @@ export const QuoteDocumentsService = {
       ? await supabase.from('quote_default_documents').insert({ workspace_id: workspaceId, kb_doc_id: kbDocId })
       : await supabase.from('quote_default_documents').delete().eq('workspace_id', workspaceId).eq('kb_doc_id', kbDocId);
     if (error && error.code !== '23505') throw new Error(error.message);
+  },
+
+  async uploadWorkspaceDefault(workspaceId: string, file: File): Promise<void> {
+    if (file.size > MAX_DEFAULT_BYTES) throw new Error('A file every quote carries can be up to 10 MB, so it still fits in the email.');
+    const path = `company-documents/${workspaceId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type || undefined });
+    if (upErr) throw new Error(upErr.message);
+    const { error } = await supabase.from('quote_default_documents').insert({
+      workspace_id: workspaceId, title: file.name.replace(/\.[^.]+$/, '') || file.name,
+      storage_bucket: BUCKET, storage_object_path: path, file_name: file.name,
+      mime_type: file.type || null, size_bytes: file.size,
+    });
+    if (error) throw new Error(error.message);
+  },
+
+  async removeWorkspaceDefaultFile(workspaceId: string, storagePath: string): Promise<void> {
+    const { error } = await supabase.from('quote_default_documents').delete()
+      .eq('workspace_id', workspaceId).eq('storage_object_path', storagePath);
+    if (error) throw new Error(error.message);
   },
 
   async openUrl(quoteId: string, doc: QuoteDocument, download = false): Promise<string> {

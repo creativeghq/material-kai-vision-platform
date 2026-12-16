@@ -42,6 +42,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
   const [busy, setBusy] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const defaultInput = useRef<HTMLInputElement>(null);
 
   const fail = useCallback((title: string, e: unknown) => {
     toast({ title, description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
@@ -65,7 +66,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
   };
 
   const open = async (doc: QuoteDocument, download: boolean) => {
-    const key = `${download ? 'dl' : 'open'}-${doc.quote_document_id ?? doc.kb_doc_id}`;
+    const key = `${download ? 'dl' : 'open'}-${doc.quote_document_id ?? doc.kb_doc_id ?? doc.storage_object_path}`;
     setBusy(key);
     try {
       const url = await QuoteDocumentsService.openUrl(quoteId, doc, download);
@@ -83,6 +84,12 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
     if (fileInput.current) fileInput.current.value = '';
   };
 
+  const onDefaultFile = (file: File | undefined) => {
+    if (!file) return;
+    void run('upload-default', 'Upload failed', () => QuoteDocumentsService.uploadWorkspaceDefault(workspaceId, file));
+    if (defaultInput.current) defaultInput.current.value = '';
+  };
+
   const actions = readOnly ? undefined : (
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" className="gap-2" onClick={() => setPickerOpen(true)}>
@@ -92,6 +99,14 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
         {busy === 'upload' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload file
       </Button>
       <input ref={fileInput} type="file" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+      {canSetDefaults && (
+        <>
+          <Button size="sm" variant="outline" className="gap-2" disabled={busy === 'upload-default'} onClick={() => defaultInput.current?.click()}>
+            {busy === 'upload-default' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload for every quote
+          </Button>
+          <input ref={defaultInput} type="file" className="hidden" onChange={(e) => onDefaultFile(e.target.files?.[0])} />
+        </>
+      )}
     </div>
   );
 
@@ -132,7 +147,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
             </TableHeader>
             <TableBody>
               {docs.map((d) => {
-                const id = d.quote_document_id ?? d.kb_doc_id ?? d.title;
+                const id = d.quote_document_id ?? d.kb_doc_id ?? d.storage_object_path ?? d.title;
                 const src = SOURCE_LABEL[d.source];
                 return (
                   <TableRow key={`${d.source}-${id}`}>
@@ -181,6 +196,13 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                               QuoteDocumentsService.setWorkspaceDefault(workspaceId, d.kb_doc_id!, d.source !== 'default'))}
                           >
                             {d.source === 'default' ? 'Stop adding to every quote' : 'Add to every quote'}
+                          </Button>
+                        )}
+                        {d.source === 'default' && !d.kb_doc_id && d.storage_object_path && canSetDefaults && (
+                          <Button size="sm" variant="ghost" disabled={!!busy}
+                            onClick={() => void run(`def-${id}`, 'Could not change the workspace default', () =>
+                              QuoteDocumentsService.removeWorkspaceDefaultFile(workspaceId, d.storage_object_path))}>
+                            Stop adding to every quote
                           </Button>
                         )}
                         {d.source !== 'default' && !readOnly && (
