@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+import { formatMoney } from '@/utils/decimal';
 import { paintedMask } from '@/lib/scene/sceneCompositing';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -46,7 +47,7 @@ const UNIT_LABEL: Record<string, string> = { m2: 'm²', m: 'm', pcs: 'piece', pi
 
 const formatPrice = (p: ShowroomPrice | null) => {
   if (!p) return 'Price on request';
-  const amount = new Intl.NumberFormat('en', { style: 'currency', currency: p.currency || 'EUR' }).format(p.amount);
+  const amount = formatMoney(p.amount, p.currency || 'EUR');
   return p.unit ? `${amount} / ${UNIT_LABEL[p.unit] ?? p.unit}` : amount;
 };
 
