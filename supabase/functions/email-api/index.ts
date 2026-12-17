@@ -95,9 +95,9 @@ interface SendEmailRequest {
   /** When set, the send uses this workspace's BYOK Resend key + sender (workspace_email_config)
    *  and counts against its platform-controlled daily cap. Omit for platform/system sends. */
   workspace_id?: string;
-  /** Marketing sends: require the resolved sender to be the workspace's OWN Resend (BYOK) —
-   *  NO platform-key fallback. Returns 503 (code=workspace_sender_required) when the workspace has
-   *  no verified BYOK config, so the campaign never goes out from the platform domain. */
+  /** Business-document sends. A tenant with no verified BYOK sender is refused for EVERY send;
+   *  the root workspace's own sender IS the platform sender, so it is never refused for lacking
+   *  BYOK (that refusal blocked every invoice, quote and statement the operator's business sent). */
   requireWorkspaceSender?: boolean;
   /** WHOSE email this is, for the log row only — never for sender selection or quota. */
   attribution_workspace_id?: string;
@@ -443,19 +443,6 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           return new Response(
             JSON.stringify({ success: false, error: 'Email send requires operator privileges' }),
             { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-          );
-        }
-        if (body.requireWorkspaceSender && sender.source !== 'workspace') {
-          // Reached only by the operator's root workspace now — everything else is already
-          // refused above. Kept because "this document must go out on the tenant's OWN domain"
-          // is a real, narrower requirement for statements and purchase sheets.
-          return new Response(
-            JSON.stringify({
-              success: false,
-              error: `This send requires the workspace's own verified email sender (${OFFERED_EMAIL_PROVIDER_NAMES}).`,
-              code: 'workspace_sender_required',
-            }),
-            { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
           );
         }
 
