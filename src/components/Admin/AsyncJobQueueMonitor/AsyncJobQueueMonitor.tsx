@@ -146,11 +146,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
           .select('*')
           .eq('job_id', jobId)
           .order('product_index', { ascending: true }),
-        supabase
-          .from('ai_usage_logs')
-          .select('product_id, billed_cost_usd')
-          .eq('job_id', jobId)
-          .not('product_id', 'is', null),
+        supabase.rpc('job_ai_spend_summary' as never, { p_job_id: jobId } as never),
       ]);
 
       if (error) {
@@ -161,10 +157,8 @@ export const AsyncJobQueueMonitor: React.FC = () => {
       }
 
       const costMap: Record<string, number> = {};
-      for (const row of (costRows as Array<{ product_id: string | null; billed_cost_usd: number | null }> | null) || []) {
-        if (!row.product_id) continue;
-        costMap[row.product_id] = (costMap[row.product_id] || 0) + Number(row.billed_cost_usd || 0);
-      }
+      const byProduct = (costRows as { by_product?: Record<string, number> } | null)?.by_product ?? {};
+      for (const [productId, usd] of Object.entries(byProduct)) costMap[productId] = Number(usd) || 0;
       setProductCosts(costMap);
 
       // If we have products in the processing status table, use them
@@ -258,29 +252,22 @@ export const AsyncJobQueueMonitor: React.FC = () => {
 
   const fetchJobAiSpend = async (jobId: string) => {
     setJobAiSpend(null);
-    const { data, error } = await supabase
-      .from('ai_usage_logs')
-      .select('model_name, billed_cost_usd, input_tokens, output_tokens, metadata')
-      .eq('job_id', jobId);
+    setJobAiSpendError(null);
+    const { data, error } = await supabase.rpc('job_ai_spend_summary' as never, { p_job_id: jobId } as never);
     if (error) {
       console.warn('[AsyncJobQueueMonitor] job spend lookup failed:', error);
-      setJobAiSpend([]);
+      setJobAiSpendError(error.message);
       return;
     }
-    const byModel = new Map<string, JobSpendRow>();
-    for (const r of (data ?? []) as Array<Record<string, unknown>>) {
-      const key = String(r.model_name ?? 'unknown');
-      const row = byModel.get(key) ?? {
-        model_name: key, calls: 0, billed_usd: 0, input_tokens: 0, output_tokens: 0, failed: 0,
-      };
-      row.calls += 1;
-      row.billed_usd += Number(r.billed_cost_usd) || 0;
-      row.input_tokens += Number(r.input_tokens) || 0;
-      row.output_tokens += Number(r.output_tokens) || 0;
-      if ((r.metadata as Record<string, unknown> | null)?.success === false) row.failed += 1;
-      byModel.set(key, row);
-    }
-    setJobAiSpend([...byModel.values()].sort((a, b) => b.billed_usd - a.billed_usd));
+    const rows = ((data as { by_model?: JobSpendRow[] } | null)?.by_model ?? []).map((r) => ({
+      model_name: r.model_name,
+      calls: Number(r.calls) || 0,
+      billed_usd: Number(r.billed_usd) || 0,
+      input_tokens: Number(r.input_tokens) || 0,
+      output_tokens: Number(r.output_tokens) || 0,
+      failed: Number(r.failed) || 0,
+    }));
+    setJobAiSpend(rows);
   };
 
   const fetchJobDetails = async (job: BackgroundJob) => {
@@ -443,22 +430,15 @@ export const AsyncJobQueueMonitor: React.FC = () => {
         const cancelled = filteredJobs.filter((j) => j.status === 'cancelled').length;
         const total = filteredJobs.length;
 
-        const completedJobsFiltered = filteredJobs.filter((j) => j.status === 'completed');
-        const successRate = total > 0 ? (completed / total) * 100 : 0;
+        const finished = completed + failed;
+        const successRate = finished > 0 ? (completed / finished) * 100 : null;
 
-        // Calculate average processing time from completed jobs
-        let avgProcessingTime = 0;
-        if (completedJobsFiltered.length > 0) {
-          const totalTime = completedJobsFiltered.reduce((sum, job) => {
-            if (job.started_at && job.completed_at) {
-              const start = new Date(job.started_at).getTime();
-              const end = new Date(job.completed_at).getTime();
-              return sum + (end - start);
-            }
-            return sum;
-          }, 0);
-          avgProcessingTime = totalTime / completedJobsFiltered.length / 1000; // Convert to seconds
-        }
+        const timedDurations = filteredJobs
+          .filter((j) => j.status === 'completed' && j.started_at && j.completed_at)
+          .map((j) => new Date(j.completed_at!).getTime() - new Date(j.started_at!).getTime());
+        const avgProcessingTime = timedDurations.length > 0
+          ? timedDurations.reduce((a, b) => a + b, 0) / timedDurations.length / 1000
+          : null;
 
         return {
           pending,
@@ -743,7 +723,8 @@ export const AsyncJobQueueMonitor: React.FC = () => {
   }, [searchParams, jobs, selectedJob, loading, setSearchParams]);
 
 
-  const formatTime = (seconds: number) => {
+  const formatTime = (seconds: number | null) => {
+    if (seconds == null) return '—';
     if (seconds < 60) return `${seconds.toFixed(1)}s`;
     if (seconds < 3600) return `${(seconds / 60).toFixed(1)}m`;
     return `${(seconds / 3600).toFixed(1)}h`;
@@ -864,6 +845,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
    * cannot be undone (#365 AD-10).
    */
   const [jobAiSpend, setJobAiSpend] = useState<JobSpendRow[] | null>(null);
+  const [jobAiSpendError, setJobAiSpendError] = useState<string | null>(null);
   const cancelInFlight = React.useRef<Set<string>>(new Set());
   const deleteInFlight = React.useRef<Set<string>>(new Set());
 
@@ -1337,10 +1319,10 @@ export const AsyncJobQueueMonitor: React.FC = () => {
           <div className="dashboard-card">
             <div className="flex items-center gap-2 mb-2">
               <Zap className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-              <p className="text-xs text-muted-foreground">Success Rate</p>
+              <p className="text-xs text-muted-foreground" title="Completed ÷ (completed + failed). Pending, running and cancelled jobs are not counted.">Success Rate</p>
             </div>
             <div className="text-2xl font-bold">
-              {metrics.all_jobs.success_rate.toFixed(1)}%
+              {metrics.all_jobs.success_rate != null ? `${metrics.all_jobs.success_rate.toFixed(1)}%` : '—'}
             </div>
           </div>
 
@@ -3406,6 +3388,20 @@ export const AsyncJobQueueMonitor: React.FC = () => {
               {/* AI Model Cost & Usage Analytics — MEASURED, never estimated. (#365 AD-11) */}
               {(() => {
                 const spend = jobAiSpend;
+
+                if (jobAiSpendError) {
+                  return (
+                    <div className="mt-6 pt-6 border-t border-hairline">
+                      <h4 className="text-xs font-bold text-muted-foreground flex items-center gap-2 mb-2">
+                        <Zap className="h-4 w-4 text-[hsl(var(--warning))]" />
+                        AI Model Cost &amp; Usage
+                      </h4>
+                      <p className="text-sm text-destructive">
+                        Recorded spend could not be loaded ({jobAiSpendError}) — this job&apos;s cost is unknown, not zero.
+                      </p>
+                    </div>
+                  );
+                }
 
                 if (spend === null) {
                   return (

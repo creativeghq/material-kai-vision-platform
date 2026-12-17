@@ -89,7 +89,7 @@ function writePref(key: string, value: string): void {
 function hasValue(p: ProjectWithClient, key: SortKey): boolean {
   if (key === 'deadline') return !!p.deadline;
   if (key === 'client') return !!projectClientLabel(p).label;
-  if (key === 'budget') return budgetFigures(p).budget > 0;
+  if (key === 'budget') return budgetFigures(p).pct !== null;
   return true;
 }
 
@@ -98,7 +98,7 @@ function compareProjects(a: ProjectWithClient, b: ProjectWithClient, key: SortKe
     case 'name': return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
     case 'client': return (projectClientLabel(a).label ?? '').localeCompare(projectClientLabel(b).label ?? '');
     case 'status': return PROJECT_STATUS_ORDER.indexOf(a.status) - PROJECT_STATUS_ORDER.indexOf(b.status);
-    case 'budget': return budgetFigures(a).pct - budgetFigures(b).pct;
+    case 'budget': return (budgetFigures(a).pct ?? 0) - (budgetFigures(b).pct ?? 0);
     case 'deadline': return (a.deadline ?? '').localeCompare(b.deadline ?? '');
     case 'moodboards': return a.moodboard_count - b.moodboard_count;
     case 'quotes': return a.accepted_quote_count - b.accepted_quote_count;
@@ -275,10 +275,10 @@ export const ProjectsListPage: React.FC = () => {
         return (
           <div className="ml-auto w-36">
             <div className={cn('flex justify-between gap-2 text-xs tabular-nums', f.overBudget && 'font-semibold text-destructive')}>
-              <span>{formatMoney(f.actual, p.budget_currency)}</span>
-              <span className={f.overBudget ? undefined : 'text-muted-foreground'}>{f.pct}%</span>
+              <span>{f.actual === null ? '—' : formatMoney(f.actual, p.budget_currency)}</span>
+              <span className={f.overBudget ? undefined : 'text-muted-foreground'}>{f.pct === null ? '—' : `${f.pct}%`}</span>
             </div>
-            <Progress value={f.pct} className={cn('mt-1 h-1', f.overBudget && '[&>div]:bg-destructive')} />
+            <Progress value={f.pct ?? 0} className={cn('mt-1 h-1', f.overBudget && '[&>div]:bg-destructive')} />
           </div>
         );
       },

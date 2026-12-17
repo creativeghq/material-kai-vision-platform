@@ -197,8 +197,9 @@ export const PublicProfilePage: React.FC = () => {
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [moodboards, setMoodboards] = useState<PublicMoodboard[]>([]);
   const [ambassadorships, setAmbassadorships] = useState<Ambassadorship[]>([]);
-  const [followerCount, setFollowerCount] = useState(0);
-  const [followingCount, setFollowingCount] = useState(0);
+  const [followerCount, setFollowerCount] = useState<number | null>(null);
+  const [followingCount, setFollowingCount] = useState<number | null>(null);
+  const [publicBoardCount, setPublicBoardCount] = useState<number | null>(null);
   const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -274,18 +275,25 @@ export const PublicProfilePage: React.FC = () => {
       }).then(() => {});
 
       const [
-        { count: fwrCount },
-        { count: fwgCount },
+        { data: statsData, error: statsErr },
         { data: reviewsData },
         { data: summaryData },
       ] = await Promise.all([
-        supabase.from('user_follows').select('*', { count: 'exact', head: true }).eq('following_id', userId),
-        supabase.from('user_follows').select('*', { count: 'exact', head: true }).eq('follower_id', userId),
+        // Counts and public boards via a self-guarded DEFINER read: anon cannot read user_follows or moodboards.
+        supabase.rpc('get_public_profile_stats' as never, { p_user_id: userId! } as never),
         supabase.from('profile_reviews').select('overall_rating, dimension_ratings').eq('to_user_id', userId!),
         supabase.from('review_summaries').select('summary_text').eq('user_id', userId!).maybeSingle(),
       ]);
-      setFollowerCount(fwrCount ?? 0);
-      setFollowingCount(fwgCount ?? 0);
+      if (statsErr) console.error('[PublicProfilePage] profile stats read failed:', statsErr.message);
+      const stats = (statsErr ? null : statsData) as unknown as {
+        followers: number; following: number; public_boards: number; boards: PublicMoodboard[];
+      } | null;
+      if (loadId === loadIdRef.current) {
+        setFollowerCount(stats ? stats.followers : null);
+        setFollowingCount(stats ? stats.following : null);
+        setPublicBoardCount(stats ? stats.public_boards : null);
+        setMoodboards(stats?.boards ?? []);
+      }
 
       if (reviewsData && reviewsData.length > 0) {
         const overall = reviewsData.reduce((s: number, r: { overall_rating: number }) => s + r.overall_rating, 0) / reviewsData.length;
@@ -300,43 +308,6 @@ export const PublicProfilePage: React.FC = () => {
         const dimensions: Record<string, number> = {};
         Object.entries(dimTotals).forEach(([k, v]) => { dimensions[k] = v.sum / v.count; });
         setReviewStats({ overall, count: reviewsData.length, dimensions, summary: summaryData?.summary_text ?? null });
-      }
-
-      // Public moodboards + preview images
-      const { data: mbData } = await supabase
-        .from('moodboards')
-        .select('id, title, description, updated_at')
-        .eq('user_id', userId)
-        .eq('is_public', true)
-        .order('updated_at', { ascending: false })
-        .limit(12);
-
-      if (mbData) {
-        const enriched = await Promise.all(
-          mbData.map(async (mb) => {
-            const { data: items } = await supabase
-              .from('moodboard_items')
-              .select('material_id')
-              .eq('moodboard_id', mb.id)
-              .order('position', { ascending: true })
-              .limit(1);
-
-            let preview_url: string | undefined;
-            if (items?.[0]?.material_id) {
-              const { data: rel } = await supabase
-                .from('image_product_associations')
-                .select('document_images(image_url)')
-                .eq('product_id', items[0].material_id)
-                .order('overall_score', { ascending: false })
-                .limit(1)
-                .maybeSingle();
-              preview_url = (rel as any)?.document_images?.image_url;
-            }
-            return { ...mb, preview_url };
-          }),
-        );
-        // Discard result if a newer load has started (userId changed mid-flight)
-        if (loadId === loadIdRef.current) setMoodboards(enriched);
       }
     } catch (err) {
       console.error('Error loading public profile:', err);
@@ -463,7 +434,7 @@ export const PublicProfilePage: React.FC = () => {
               <FollowButton
                 targetUserId={profile.user_id}
                 currentUserId={user?.id}
-                onToggle={(nowFollowing) => setFollowerCount((c) => c + (nowFollowing ? 1 : -1))}
+                onToggle={(nowFollowing) => setFollowerCount((c) => (c == null ? c : c + (nowFollowing ? 1 : -1)))}
               />
               <Button className="gap-2 px-5" onClick={() => openHireModal()}>
                 <Mail className="h-4 w-4" />
@@ -475,16 +446,16 @@ export const PublicProfilePage: React.FC = () => {
           {/* Stats row */}
           <div className="flex items-center gap-8 pb-4 border-t border-border/30 pt-4">
             <div className="text-center cursor-default">
-              <p className="text-lg font-semibold tabular-nums">{formatNumber(followerCount)}</p>
+              <p className="text-lg font-semibold tabular-nums">{followerCount == null ? '—' : formatNumber(followerCount)}</p>
               <p className="text-xs text-muted-foreground">Followers</p>
             </div>
             <div className="text-center cursor-default">
-              <p className="text-lg font-semibold tabular-nums">{formatNumber(followingCount)}</p>
+              <p className="text-lg font-semibold tabular-nums">{followingCount == null ? '—' : formatNumber(followingCount)}</p>
               <p className="text-xs text-muted-foreground">Following</p>
             </div>
-            {moodboards.length > 0 && (
+            {(publicBoardCount ?? 0) > 0 && (
               <div className="text-center cursor-default">
-                <p className="text-lg font-semibold tabular-nums">{moodboards.length}</p>
+                <p className="text-lg font-semibold tabular-nums">{formatNumber(publicBoardCount ?? 0)}</p>
                 <p className="text-xs text-muted-foreground">Boards</p>
               </div>
             )}
@@ -512,7 +483,7 @@ export const PublicProfilePage: React.FC = () => {
               </TabsTrigger>
               <TabsTrigger value="moodboards" className="flex items-center gap-1.5">
                 <Grid3x3 className="h-4 w-4" /> Moodboards
-                {moodboards.length > 0 && <span className="text-xs opacity-70">{moodboards.length}</span>}
+                {(publicBoardCount ?? 0) > 0 && <span className="text-xs opacity-70">{publicBoardCount}</span>}
               </TabsTrigger>
               <TabsTrigger value="skills" className="flex items-center gap-1.5">
                 <Tag className="h-4 w-4" /> Skills

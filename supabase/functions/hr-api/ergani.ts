@@ -745,6 +745,15 @@ export async function handleErgani(action: string, ctx: ErganiCtx): Promise<Resp
       return json({ submissions: data ?? [] });
     }
 
+    // The filing state per entity, read from the success-path record — never a capped log page.
+    case 'ergani-filing-state': {
+      const entityType = String(body?.entity_type ?? '');
+      if (!['employee', 'absence'].includes(entityType)) return json({ error: 'entity_type must be employee or absence' }, 400);
+      const { data, error } = await supabase.rpc('hr_ergani_filing_state', { p_workspace_id: workspaceId, p_entity_type: entityType });
+      if (error) throw new HttpError(400, error.message);
+      return json({ submissions: data ?? [] });
+    }
+
     default:
       return null;
   }

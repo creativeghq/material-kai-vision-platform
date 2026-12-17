@@ -227,12 +227,18 @@ class MarketingService {
    * gets materialized. Never union or de-dupe audience sources in TypeScript.
    */
   async resolveAudience(workspaceId: string, audience: CampaignAudience): Promise<AudienceRecipient[]> {
-    const { data, error } = await supabase.rpc('resolve_campaign_audience', {
-      p_workspace_id: workspaceId,
-      p_audience: audience as unknown as Json,
-    });
-    if (error) throw error;
-    return (data || []) as AudienceRecipient[];
+    // PostgREST caps a set-returning RPC at 1,000 rows; the RPC orders by email, so ranges are stable.
+    const PAGE = 1000;
+    const all: AudienceRecipient[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase
+        .rpc('resolve_campaign_audience', { p_workspace_id: workspaceId, p_audience: audience as unknown as Json })
+        .range(from, from + PAGE - 1);
+      if (error) throw error;
+      const rows = (data || []) as AudienceRecipient[];
+      all.push(...rows);
+      if (rows.length < PAGE) return all;
+    }
   }
 
   // ── Campaigns ──────────────────────────────────────────────────────────────
@@ -405,31 +411,16 @@ class MarketingService {
   }
 
   async getStats(campaignId: string): Promise<CampaignStats> {
-    const { data, error } = await supabase
-      .from('campaign_recipients')
-      .select('status, delivered_at, opened_at, clicked_at, bounced_at, complained_at')
-      .eq('campaign_id', campaignId);
+    const { data, error } = await supabase.rpc('get_marketing_campaign_stats' as any, { p_campaign_id: campaignId } as any);
     if (error) throw error;
-    const rows = data || [];
-    const is = (r: any, s: string) => r.status === s;
-    return {
-      total: rows.length,
-      pending: rows.filter((r) => is(r, 'pending')).length,
-      sent: rows.filter((r) => ['sent', 'sending', 'bounced', 'complained'].includes(r.status as string)).length,
-      delivered: rows.filter((r) => r.delivered_at).length,
-      opened: rows.filter((r) => r.opened_at).length,
-      clicked: rows.filter((r) => r.clicked_at).length,
-      bounced: rows.filter((r) => is(r, 'bounced') || r.bounced_at).length,
-      complained: rows.filter((r) => is(r, 'complained') || r.complained_at).length,
-      failed: rows.filter((r) => is(r, 'failed')).length,
-      unsubscribed: rows.filter((r) => is(r, 'unsubscribed')).length,
-    };
+    return data as unknown as CampaignStats;
   }
 }
 
 export interface CampaignStats {
   total: number; pending: number; sent: number; delivered: number;
-  opened: number; clicked: number; bounced: number; complained: number; failed: number; unsubscribed: number;
+  opened: number; clicked: number; bounced: number; complained: number; failed: number;
+  held_unsubscribed: number; unsubscribed_after_send: number;
 }
 
 export interface ResendContact {

@@ -552,14 +552,14 @@ export async function handleZernioAnalytics(req: Request, body: any): Promise<Re
               workspace_id,
               synced_at: new Date().toISOString(),
               snapshot_date: new Date().toISOString().slice(0, 10),
-              impressions: a.impressions ?? 0,
-              reach: a.reach ?? 0,
-              likes: a.likes ?? 0,
-              comments: a.comments ?? 0,
-              shares: a.shares ?? 0,
-              saves: a.saves ?? 0,
-              clicks: a.clicks ?? 0,
-              engagement_rate: a.engagementRate ?? 0,
+              impressions: a.impressions ?? null,
+              reach: a.reach ?? null,
+              likes: a.likes ?? null,
+              comments: a.comments ?? null,
+              shares: a.shares ?? null,
+              saves: a.saves ?? null,
+              clicks: a.clicks ?? null,
+              engagement_rate: a.engagementRate ?? null,
               // `views` has no column and is not the same thing as impressions — keep it rather
               // than folding it into a field that means something else.
               metadata: { raw: a, source: 'external_sync' },
@@ -644,24 +644,43 @@ export async function handleZernioAnalytics(req: Request, body: any): Promise<Re
     }
 
     try {
-      let postsQuery = supabase
-        .from('social_posts')
-        .select('id, zernio_post_id, platform, social_account_id, workspace_id')
-        .eq('status', 'published')
-        .not('zernio_post_id', 'is', null);
-
-      if (post_ids?.length) {
-        postsQuery = postsQuery.in('id', post_ids);
-      } else if (workspace_id) {
-        postsQuery = postsQuery.eq('workspace_id', workspace_id);
+      // Every eligible post is read (paged), then the least-recently-synced POST_REFRESH_CAP are refreshed.
+      const POST_REFRESH_CAP = 50;
+      const PAGE = 1000;
+      type PostRef = { id: string; zernio_post_id: string; platform: string; social_account_id: string; workspace_id: string };
+      let eligible: PostRef[] = [];
+      for (let from = 0; ; from += PAGE) {
+        let q = supabase
+          .from('social_posts')
+          .select('id, zernio_post_id, platform, social_account_id, workspace_id')
+          .eq('status', 'published')
+          .not('zernio_post_id', 'is', null);
+        q = post_ids?.length ? q.in('id', post_ids) : q.eq('workspace_id', workspace_id);
+        const { data: page, error: pageErr } = await q.order('id').range(from, from + PAGE - 1);
+        if (pageErr) throw pageErr;
+        eligible.push(...((page ?? []) as PostRef[]));
+        if ((page ?? []).length < PAGE) break;
       }
-
-      let { data: posts } = await postsQuery.limit(50);
       // A by-id post lookup must not expose posts from another tenant.
-      if (posts?.length && !isSecretCaller) {
-        posts = posts.filter((p: { workspace_id: string }) => callerWorkspaceIds.includes(p.workspace_id));
+      if (eligible.length && !isSecretCaller) {
+        eligible = eligible.filter((p) => callerWorkspaceIds.includes(p.workspace_id));
       }
-      if (!posts?.length) return jsonResponse({ success: true, synced: 0, message: 'No published posts with Zernio IDs found' });
+      if (!eligible.length) return jsonResponse({ success: true, synced: 0, eligible: 0, message: 'No published posts with Zernio IDs found' });
+
+      const lastSynced = new Map<string, string>();
+      for (let i = 0; i < eligible.length; i += 200) {
+        const ids = eligible.slice(i, i + 200).map((p) => p.id);
+        const { data: snaps, error: snapErr } = await supabase
+          .from('social_post_analytics').select('post_id, synced_at').in('post_id', ids);
+        if (snapErr) throw snapErr;
+        for (const r of (snaps ?? []) as { post_id: string; synced_at: string | null }[]) {
+          const prev = lastSynced.get(r.post_id);
+          if (r.synced_at && (!prev || r.synced_at > prev)) lastSynced.set(r.post_id, r.synced_at);
+        }
+      }
+      const posts = [...eligible]
+        .sort((a, b) => (lastSynced.get(a.id) ?? '').localeCompare(lastSynced.get(b.id) ?? ''))
+        .slice(0, POST_REFRESH_CAP);
 
       let synced = 0;
       const errors: string[] = [];
@@ -682,14 +701,14 @@ export async function handleZernioAnalytics(req: Request, body: any): Promise<Re
             workspace_id: post.workspace_id,
             synced_at: new Date().toISOString(),
             snapshot_date: new Date().toISOString().slice(0, 10),
-            impressions: a.impressions ?? 0,
-            reach: a.reach ?? 0,
-            likes: a.likes ?? 0,
-            comments: a.comments ?? 0,
-            shares: a.shares ?? 0,
-            saves: a.saves ?? 0,
-            clicks: a.clicks ?? 0,
-            engagement_rate: a.engagementRate ?? 0,
+            impressions: a.impressions ?? null,
+            reach: a.reach ?? null,
+            likes: a.likes ?? null,
+            comments: a.comments ?? null,
+            shares: a.shares ?? null,
+            saves: a.saves ?? null,
+            clicks: a.clicks ?? null,
+            engagement_rate: a.engagementRate ?? null,
             metadata: { raw: a },
           }, { onConflict: 'post_id,snapshot_date' });
           if (metricsErr) throw metricsErr;
@@ -700,7 +719,11 @@ export async function handleZernioAnalytics(req: Request, body: any): Promise<Re
         }
       }
 
-      return jsonResponse({ success: true, synced, errors: errors.length ? errors : undefined });
+      return jsonResponse({
+        success: true, synced, attempted: posts.length, eligible: eligible.length,
+        remaining: Math.max(eligible.length - posts.length, 0),
+        errors: errors.length ? errors : undefined,
+      });
 
     } catch (err) {
       console.error('[zernio-analytics] get_post_analytics error:', err);
@@ -751,25 +774,27 @@ export async function handleZernioAnalytics(req: Request, body: any): Promise<Re
             };
           };
           const stats = a.accountStats ?? {};
-          const postsCount = stats.mediaCount ?? stats.videoCount ?? stats.postsCount ?? stats.tweetCount ?? stats.pinCount ?? 0;
+          const postsCount = stats.mediaCount ?? stats.videoCount ?? stats.postsCount ?? stats.tweetCount ?? stats.pinCount ?? null;
 
-          await supabase.from('social_account_insights').upsert({
+          // follower-stats carries no engagement, reach or impressions: those stay NULL (unknown), never 0.
+          const { error: insightErr } = await supabase.from('social_account_insights').upsert({
             social_account_id: acct.id,
             workspace_id: acct.workspace_id,
             snapshot_date: today,
-            followers_count: a.currentFollowers ?? 0,
-            following_count: stats.followingCount ?? 0,
+            followers_count: a.currentFollowers ?? null,
+            following_count: stats.followingCount ?? null,
             posts_count: postsCount,
-            avg_engagement: 0,
-            reach_7d: 0,
-            impressions_7d: 0,
+            avg_engagement: null,
+            reach_7d: null,
+            impressions_7d: null,
             metadata: { raw: a },
           }, { onConflict: 'social_account_id,snapshot_date' });
+          if (insightErr) throw insightErr;
 
           // Same reason as the posts loop above: `synced++` counts this account as done.
           const { error: acctErr2 } = await supabase.from('social_accounts').update({
-            followers_count: a.currentFollowers ?? 0,
-            following_count: stats.followingCount ?? 0,
+            ...(a.currentFollowers != null ? { followers_count: a.currentFollowers } : {}),
+            ...(stats.followingCount != null ? { following_count: stats.followingCount } : {}),
             last_synced_at: new Date().toISOString(),
           }).eq('id', acct.id);
           if (acctErr2) throw acctErr2;

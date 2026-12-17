@@ -37,6 +37,13 @@ const EMPTY_PIPELINE: PipelineCounts = {
   quotesActive: 0,
 };
 
+const FAILED_PIPELINE: PipelineCounts = {
+  orders: Object.fromEntries(ORDER_BUCKETS.map((b) => [b, null])),
+  quotes: Object.fromEntries(QUOTE_BUCKETS.map((b) => [b, null])),
+  ordersOpen: null,
+  quotesActive: null,
+};
+
 // Pre-resolution state, not a failure state — `loading` distinguishes them.
 const EMPTY_CRM: CrmCounts = { total: 0, customers: 0, suppliers: 0 };
 
@@ -105,7 +112,11 @@ export function usePipelineCounts() {
         quotesActive: sumOrNull([quotes.draft, quotes.submitted, quotes.quoted]),
       });
       setLoading(false);
-    })().catch(() => alive && setLoading(false));
+    })().catch(() => {
+      if (!alive) return;
+      setCounts(FAILED_PIPELINE);
+      setLoading(false);
+    });
     return () => {
       alive = false;
     };
@@ -135,7 +146,11 @@ export function useCrmCounts() {
       if (!alive) return;
       setCounts({ total, customers, suppliers });
       setLoading(false);
-    })().catch(() => alive && setLoading(false));
+    })().catch(() => {
+      if (!alive) return;
+      setCounts({ total: null, customers: null, suppliers: null });
+      setLoading(false);
+    });
     return () => {
       alive = false;
     };

@@ -74,9 +74,6 @@ interface InsightRow {
   snapshot_date: string;
   followers_count: number | null;
   posts_count: number | null;
-  avg_engagement: number | null;
-  reach_7d: number | null;
-  impressions_7d: number | null;
 }
 
 interface AccountRow {
@@ -200,6 +197,8 @@ const failedLegs = (post: { metadata?: { platforms?: Record<string, { status?: s
 /** `—` for an absent value, never 0: "not synced yet" and "nobody saw it" are different facts. */
 const num = (v: number | null | undefined) => (v == null ? '—' : formatNumber(v));
 
+const POST_LIST_LIMIT = 100;
+
 /**
  * LinkedIn's DAILY aggregate arrives as one date/count array PER METRIC; the chart wants one row
  * per date. Reach is deliberately absent — LinkedIn does not compute unique members reached on a
@@ -234,6 +233,7 @@ export const SocialAnalyticsPanel: React.FC = () => {
   const [metrics, setMetrics] = useState<Record<string, MetricRow>>({});
   const [insights, setInsights] = useState<InsightRow[]>([]);
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
+  const [postCounts, setPostCounts] = useState<{ total: number | null; byAccount: Record<string, number | null> }>({ total: null, byAccount: {} });
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [daily, setDaily] = useState<DailyPoint[]>([]);
@@ -293,25 +293,29 @@ export const SocialAnalyticsPanel: React.FC = () => {
   const loadCore = useCallback(async (): Promise<AccountRow[]> => {
     if (!activeWorkspaceId) { setLoading(false); setDerivedLoading(false); return []; }
     setLoading(true);
-    const [p, m, i, a] = await Promise.all([
+    const [p, i, a, total] = await Promise.all([
       supabase.from('social_posts')
         .select('id, platform, caption, status, scheduled_at, published_at, zernio_post_id, social_account_id, metadata')
         .eq('workspace_id', activeWorkspaceId)
         .order('published_at', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false })
-        .limit(100),
-      supabase.from('social_post_analytics')
-        .select('post_id, synced_at, impressions, reach, likes, comments, shares, saves, clicks, engagement_rate')
-        .eq('workspace_id', activeWorkspaceId),
+        .limit(POST_LIST_LIMIT),
       supabase.from('social_account_insights')
-        .select('social_account_id, snapshot_date, followers_count, posts_count, avg_engagement, reach_7d, impressions_7d')
+        .select('social_account_id, snapshot_date, followers_count, posts_count')
         .eq('workspace_id', activeWorkspaceId)
         .order('snapshot_date', { ascending: false }),
       supabase.from('social_accounts')
         .select('id, platform, handle, metadata')
         .eq('workspace_id', activeWorkspaceId).eq('is_active', true),
+      supabase.from('social_posts').select('id', { count: 'exact', head: true }).eq('workspace_id', activeWorkspaceId),
     ]);
-    setPosts((p.data ?? []) as PostRow[]);
+    const postRows = (p.data ?? []) as PostRow[];
+    setPosts(postRows);
+    const m = postRows.length
+      ? await supabase.from('social_post_analytics')
+        .select('post_id, synced_at, impressions, reach, likes, comments, shares, saves, clicks, engagement_rate')
+        .in('post_id', postRows.map(r => r.id))
+      : { data: [] as MetricRow[] };
     // Newest row per post — the sync appends, so a post can carry several snapshots.
     const byPost: Record<string, MetricRow> = {};
     for (const row of (m.data ?? []) as MetricRow[]) {
@@ -328,6 +332,14 @@ export const SocialAnalyticsPanel: React.FC = () => {
     }));
     const accountRows = (a.data ?? []) as AccountRow[];
     setAccounts(accountRows);
+    const perAccount = await Promise.all(accountRows.map(acc =>
+      supabase.from('social_posts').select('id', { count: 'exact', head: true })
+        .eq('workspace_id', activeWorkspaceId).eq('social_account_id', acc.id)));
+    setPostCounts({
+      total: total.error ? null : (total.count ?? null),
+      byAccount: Object.fromEntries(accountRows.map((acc, idx) =>
+        [acc.id, perAccount[idx].error ? null : (perAccount[idx].count ?? null)])),
+    });
     // Everything above is a local read. Release the screen HERE — the third-party calls below
     // are the slow part, and holding four tables hostage to them is what made this tab feel
     // broken on open.
@@ -499,7 +511,7 @@ export const SocialAnalyticsPanel: React.FC = () => {
       // account used to show an empty list and a refresh that appeared to do nothing.
       const importRes = await call('import_external_posts', postUrls?.length ? { post_urls: postUrls } : {});
       // Post metrics for the workspace, then one insights call per connected account.
-      await call('get_post_analytics');
+      const metricsRes = await call('get_post_analytics');
       for (const acct of accounts) {
         await call('get_account_insights', { social_account_id: acct.id });
       }
@@ -511,11 +523,15 @@ export const SocialAnalyticsPanel: React.FC = () => {
       const failures = (importRes?.errors ?? []) as string[];
       setSyncNotes(notes);
 
+      const refreshed = typeof metricsRes?.eligible === 'number'
+        ? ` Engagement refreshed for ${metricsRes.synced ?? 0} of ${metricsRes.eligible} published post${metricsRes.eligible === 1 ? '' : 's'}`
+          + (metricsRes.remaining ? ` (least recently refreshed first; sync again for the other ${metricsRes.remaining}).` : '.')
+        : '';
       if (importRes?.imported) {
         toast({
           title: 'Analytics synced',
           description: `Imported ${importRes.imported} post${importRes.imported === 1 ? '' : 's'}`
-            + (importRes.with_metrics ? `, ${importRes.with_metrics} with engagement figures.` : '.'),
+            + (importRes.with_metrics ? `, ${importRes.with_metrics} with engagement figures.` : '.') + refreshed,
         });
       } else if (failures.length) {
         // A 100%-failed import used to render as "Analytics synced" with an empty body.
@@ -523,7 +539,7 @@ export const SocialAnalyticsPanel: React.FC = () => {
       } else {
         toast({
           title: 'Synced — no new posts',
-          description: notes[0]?.message ?? 'Follower and engagement figures are up to date.',
+          description: (notes[0]?.message ?? 'Follower figures were re-read.') + refreshed,
         });
       }
     } catch (err) {
@@ -577,10 +593,10 @@ export const SocialAnalyticsPanel: React.FC = () => {
       ...accounts.map(a => ({
         id: a.id,
         label: a.handle ?? platformLabel(a.platform),
-        count: posts.filter(p => p.social_account_id === a.id).length,
+        count: postCounts.byAccount[a.id] ?? undefined,
       })),
     ]
-  ), [accounts, posts]);
+  ), [accounts, postCounts]);
 
   /** Posts belonging to the active tab. The cross-account view shows everything. */
   const visiblePosts = useMemo(
@@ -648,8 +664,8 @@ export const SocialAnalyticsPanel: React.FC = () => {
               <Users className="h-4 w-4" /> Audience
             </CardTitle>
             <CardDescription>
-              Latest follower and reach snapshot per connected account. Refreshed daily by the
-              Social Insights Sync agent.
+              Latest follower snapshot per connected account. Refreshed daily by the Social Insights
+              Sync agent. Reach and impressions are not collected per account yet.
             </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={() => void sync()} disabled={syncing || accounts.length === 0}>
@@ -676,9 +692,6 @@ export const SocialAnalyticsPanel: React.FC = () => {
                     <TableHead>Account</TableHead>
                     <TableHead className="text-right">Followers</TableHead>
                     <TableHead className="text-right">Posts</TableHead>
-                    <TableHead className="text-right">Avg Engagement</TableHead>
-                    <TableHead className="text-right">Reach 7d</TableHead>
-                    <TableHead className="text-right">Impressions 7d</TableHead>
                     <TableHead className="text-right">As Of</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -695,11 +708,6 @@ export const SocialAnalyticsPanel: React.FC = () => {
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{num(row.followers_count)}</TableCell>
                       <TableCell className="text-right tabular-nums">{num(row.posts_count)}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {row.avg_engagement == null ? '—' : `${row.avg_engagement.toFixed(2)}%`}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{num(row.reach_7d)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{num(row.impressions_7d)}</TableCell>
                       <TableCell className="text-right">{formatDate(row.snapshot_date)}</TableCell>
                     </TableRow>
                   ))}
@@ -910,6 +918,16 @@ export const SocialAnalyticsPanel: React.FC = () => {
             </div>
           )}
 
+          {!tabAccount && postCounts.total != null && postCounts.total > posts.length && (
+            <p className="text-xs text-muted-foreground">
+              Showing the newest {posts.length} of {formatNumber(postCounts.total)} posts.
+            </p>
+          )}
+          {tabAccount && (postCounts.byAccount[tabAccount.id] ?? 0) > visiblePosts.length && (
+            <p className="text-xs text-muted-foreground">
+              Showing {visiblePosts.length} of {formatNumber(postCounts.byAccount[tabAccount.id] ?? 0)} posts from this account — the list holds the workspace&apos;s newest {POST_LIST_LIMIT}.
+            </p>
+          )}
           {visiblePosts.length === 0 ? (
             <HubEmptyState
               variant="empty"

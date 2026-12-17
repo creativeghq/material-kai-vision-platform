@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Download, FileText, FileCheck, Receipt, Package, Wallet, ChevronDown, ChevronRight, Repeat, FileSignature, Undo2, Truck, ExternalLink, CreditCard, Store } from 'lucide-react';
+import { Loader2, AlertTriangle, Download, FileText, FileCheck, Receipt, Package, Wallet, ChevronDown, ChevronRight, Repeat, FileSignature, Undo2, Truck, ExternalLink, CreditCard, Store } from 'lucide-react';
 import { Card } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { TablePagination, TABLE_PAGE_SIZE } from '@/components/core/ui/table-pagination';
@@ -48,6 +48,8 @@ const ALL = 'all';
 export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = ({ initialWorkspaceId = null }) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [accounts, setAccounts] = useState<CustomerSupplierAccount[]>([]);
   const [workspaceId, setWorkspaceId] = useState<string | null>(initialWorkspaceId);
   const [quotes, setQuotes] = useState<CustomerQuote[]>([]);
@@ -84,6 +86,7 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
           workspaceId,
         });
         if (cancelled) return;
+        setLoadError(null);
         setAccounts(data.accounts);
         setQuotes(data.quotes); setCreditNotes(data.creditNotes); setDeliveryNotes(data.deliveryNotes);
         setSummary(data.summary);
@@ -97,13 +100,13 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
           deliveryNotes: data.paging?.delivery_notes?.total ?? data.deliveryNotes.length,
         });
       } catch (err) {
-        if (!cancelled) toast({ title: 'Could not load your account', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Unknown error');
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, [toast, orderPage, invoicePage, receiptPage, quotePage, creditPage, deliveryPage, workspaceId]);
+  }, [orderPage, invoicePage, receiptPage, quotePage, creditPage, deliveryPage, workspaceId, reloadKey]);
 
   const chooseSupplier = (v: string) => {
     setWorkspaceId(v === ALL ? null : v);
@@ -124,6 +127,17 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
     return (
       <Card className="dashboard-card p-12 flex items-center justify-center">
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </Card>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Card className="dashboard-card p-12 text-center space-y-3">
+        <AlertTriangle className="h-10 w-10 text-destructive mx-auto" />
+        <p className="text-sm font-medium">Your account could not be loaded</p>
+        <p className="text-xs text-muted-foreground">{loadError} — this is not a statement that you have no documents.</p>
+        <Button size="sm" variant="outline" onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }}>Retry</Button>
       </Card>
     );
   }
@@ -172,7 +186,7 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
         <div key={`${s.workspace_id ?? ''}-${s.currency}`} className="space-y-1.5">
         {showSupplier && <div className="text-xs font-medium text-muted-foreground">{supplierName(s.workspace_id)}</div>}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <SummaryCard label="Total Spent" help="What you have paid against the issued invoices and receipts this business has addressed to you, all time, in this currency." value={money(s.paid, s.currency)} icon={Wallet} />
+          <SummaryCard label="Total Spent" help="What you have paid against the issued invoices and receipts this business has addressed to you, all time, in this currency. Credit notes reduce what you owe; they are not counted as spent." value={money(s.paid, s.currency)} icon={Wallet} />
           <SummaryCard label="Outstanding" help="What is still owed on the issued invoices and receipts this business has addressed to you, in this currency." value={money(s.outstanding, s.currency)} icon={Wallet} danger={s.outstanding > 0} />
           <SummaryCard label="Orders" help="Sales orders this business has recorded for you, all time, in this currency." value={String(s.order_count)} icon={Package} />
           <SummaryCard label="Documents" help="Issued invoices and retail receipts addressed to you, all time, in this currency. Drafts and voided documents are not counted." value={String(s.doc_count)} icon={FileText} />

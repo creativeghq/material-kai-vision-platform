@@ -341,6 +341,7 @@ export interface SeoGscSummary {
   status: string;
   connected: boolean;
   window_days: number;
+  basis?: 'total' | 'query_rows';
   note: string | null;
   metrics: Record<string, SeoMetricPayload>;
 }

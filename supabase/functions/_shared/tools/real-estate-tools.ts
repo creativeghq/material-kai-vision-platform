@@ -215,7 +215,7 @@ export const createManageRealEstateTool = (
           const res = await callApi(jwt, workspaceId, 'list-investments');
           if (!res.ok) return JSON.stringify({ success: false, error: res.error });
           const r = res.data;
-          const invPayload = { portfolio: r?.portfolio, investments: (r?.investments ?? []).slice(0, 25).map((iv: any) => ({ property_id: iv.property_id, property: iv.property?.title, net_yield_pct: iv.metrics?.net_yield_pct, cap_rate_pct: iv.metrics?.cap_rate_pct, monthly_cash_flow: iv.metrics?.monthly_cash_flow })) };
+          const invPayload = { portfolios: r?.portfolios ?? [], investments: (r?.investments ?? []).slice(0, 25).map((iv: any) => ({ property_id: iv.property_id, property: iv.property?.title, net_yield_pct: iv.metrics?.net_yield_pct, cap_rate_pct: iv.metrics?.cap_rate_pct, monthly_cash_flow: iv.metrics?.monthly_cash_flow })) };
           onChunk?.({ type: 'real_estate_investments', ...invPayload, timestamp: Date.now() });
           return JSON.stringify({ success: true, ...invPayload });
         }

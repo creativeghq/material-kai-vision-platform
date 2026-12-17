@@ -27,7 +27,8 @@ const CELLS: Array<{ key: keyof CampaignStats; label: string }> = [
   { key: 'bounced', label: 'Bounced' },
   { key: 'complained', label: 'Complaints' },
   { key: 'failed', label: 'Failed' },
-  { key: 'unsubscribed', label: 'Unsubscribed' },
+  { key: 'unsubscribed_after_send', label: 'Unsubscribed After Send' },
+  { key: 'held_unsubscribed', label: 'Held Back (Opted Out)' },
   { key: 'pending', label: 'Pending' },
 ];
 

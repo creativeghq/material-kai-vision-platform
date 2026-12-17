@@ -54,6 +54,9 @@ function summarise(provider: string, rows: ModelRow[]): ProviderSummary {
   const never  = byStatus.never ?? 0;
   const unset  = byStatus.not_configured ?? 0;
   const noProbe = byStatus.no_probe_implemented ?? 0;
+  const rejected = byStatus.schema_rejected ?? 0;
+  const errored = (byStatus.error ?? 0) + (byStatus.timeout ?? 0);
+  const ok = byStatus.ok ?? 0;
 
   let verdict: ProviderSummary['verdict'];
   // FIRST, ahead of every other verdict: if the token is not deployed we never reached the
@@ -86,6 +89,16 @@ function summarise(provider: string, rows: ModelRow[]): ProviderSummary {
       headline: `${gone} model${gone === 1 ? '' : 's'} deleted upstream`,
       action: 'Remove them from the registry and from any picker still offering them. Funding changes nothing here.',
     };
+  } else if (rejected > 0 || errored > 0) {
+    const failing = rejected + errored;
+    verdict = {
+      tone: 'warning',
+      headline: `Failing — ${failing} of ${rows.length} models did not accept the last probe`,
+      action: rejected > 0
+        ? 'The provider rejected our input shape (schema change upstream?) or errored/timed out. '
+          + 'These models are not generating; read the sample error below.'
+        : 'The last probe errored or timed out. Re-run the probe; if it persists the provider is degraded.',
+    };
   } else if (noProbe > 0) {
     // Ahead of the `else` below, which would otherwise read this as "Reachable": the row carries a
     // last_probe_at because we stamped the ABSENCE of a probe, not a successful one. Nothing has
@@ -104,8 +117,20 @@ function summarise(provider: string, rows: ModelRow[]): ProviderSummary {
       headline: 'Never probed',
       action: 'No probe has ever run for this provider, so "healthy" here means "unasked". Only Replicate is probed today.',
     };
+  } else if (never > 0) {
+    verdict = {
+      tone: 'unknown',
+      headline: `Partly unprobed — ${never} of ${rows.length} models never asked`,
+      action: `${ok} model${ok === 1 ? '' : 's'} answered the last probe; the rest have no verdict at all, so this provider is not known to be healthy.`,
+    };
+  } else if (ok === rows.length) {
+    verdict = { tone: 'ok', headline: 'Reachable', action: 'The last probe was accepted by the provider for every model.' };
   } else {
-    verdict = { tone: 'ok', headline: 'Reachable', action: 'The last probe was accepted by the provider.' };
+    verdict = {
+      tone: 'unknown',
+      headline: `Unrecognised probe status on ${rows.length - ok} of ${rows.length} models`,
+      action: 'A probe status this page does not know was recorded; treat the provider as unknown until it is read.',
+    };
   }
   return { provider, total: rows.length, byStatus, lastProbeAt, sampleError: rows.find((r) => r.last_probe_error)?.last_probe_error ?? null, verdict };
 }

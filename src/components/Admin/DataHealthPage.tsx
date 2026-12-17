@@ -107,6 +107,8 @@ export default function DataHealthPage() {
   const [findingsPage, setFindingsPage] = useState(1);
   const [runsPage, setRunsPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [findingsLoaded, setFindingsLoaded] = useState(false);
   const [running, setRunning] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
@@ -116,10 +118,12 @@ export default function DataHealthPage() {
       // Runs are paged, so pull a real window rather than the 8 that used to fit the card.
       const [c, f, r] = await Promise.all([svc.listChecks(), svc.listFindings({ status: 'open' }), svc.listRuns(200)]);
       setChecks(c); setFindings(f); setRuns(r);
+      setFindingsLoaded(true); setLoadError(null);
       // Healing / ignoring shrinks the finding set — clamp so the reader isn't left on a blank page.
       setFindingsPage((p) => clampPage(p, f.length));
       setRunsPage((p) => clampPage(p, r.length));
     } catch (err: any) {
+      setLoadError(err?.message ?? 'Unknown error');
       toast({ title: 'Failed to load', description: err?.message, variant: 'destructive' });
     } finally { setLoading(false); }
   }, [toast]);
@@ -207,10 +211,10 @@ export default function DataHealthPage() {
 
   return (
     <>
-      <PageHeader icon={ShieldCheck} title="Data Health" subtitle="Continuous integrity checks across the platform — drift the database can't prevent on its own." actions={openCritical > 0 ? <Badge variant="error">{openCritical} critical</Badge> : undefined}>
+      <PageHeader icon={ShieldCheck} title="Data Health" subtitle="Continuous integrity checks across the platform — drift the database can't prevent on its own." actions={loadError ? <Badge variant="warning">Status Unknown</Badge> : openCritical > 0 ? <Badge variant="error">{openCritical} critical</Badge> : undefined}>
         <HubTabNav
           items={[
-            { id: 'findings', label: 'Findings', count: findings.length },
+            { id: 'findings', label: 'Findings', count: findingsLoaded && !loadError ? findings.length : undefined },
             { id: 'checks', label: 'Checks', count: checks.length },
             { id: 'runs', label: 'Runs' },
             { id: 'taric', label: 'TARIC Reference' },
@@ -226,12 +230,16 @@ export default function DataHealthPage() {
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
               <CardTitle className="flex items-center gap-2">
-                {findings.length === 0
+                {loadError
+                  ? <><AlertTriangle className="h-4 w-4 text-destructive" /> Findings could not be loaded</>
+                  : !findingsLoaded
+                  ? <><Loader2 className="h-4 w-4 animate-spin" /> Loading findings</>
+                  : findings.length === 0
                   ? <><ShieldCheck className="h-4 w-4 text-emerald-500" /> All clear</>
                   : <><AlertTriangle className="h-4 w-4 text-amber-500" /> {findings.length} open finding{findings.length === 1 ? '' : 's'}</>}
               </CardTitle>
               <CardDescription>
-                {lastRun
+                {loadError ? `Status unknown: ${loadError}` : lastRun
                   ? `Last run ${formatDate(lastRun.started_at, { withTime: true })} · ${lastRun.checks_run} checks · ${lastRun.findings_healed} healed`
                   : 'No runs yet.'}
               </CardDescription>
@@ -263,6 +271,8 @@ export default function DataHealthPage() {
               <CardContent className="p-0">
                 {loading ? (
                   <div className="p-8 text-center text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></div>
+                ) : loadError ? (
+                  <div className="p-8 text-center text-sm text-destructive">Findings could not be loaded — open findings are unknown. {loadError}</div>
                 ) : findings.length === 0 ? (
                   <HubEmptyState title="No open findings" description="Every enabled check passed on its last run." />
                 ) : (

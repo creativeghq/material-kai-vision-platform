@@ -84,6 +84,7 @@ export const QuotesPage: React.FC = () => {
   const [quotes, setQuotes] = useState<QuoteWithItems[]>([]);
   const quoteCf = useCustomFieldColumns('quote', quotes);
   const [loading, setLoading] = useState(true);
+  const [counts, setCounts] = useState<Awaited<ReturnType<typeof quotesService.getStatusCounts>> | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [page, setPage] = useState(1);
   const [pipelineQuote, setPipelineQuote] = useState<QuoteWithItems | null>(null);
@@ -104,9 +105,14 @@ export const QuotesPage: React.FC = () => {
   const loadQuotes = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await quotesService.getUserQuotes();
+      const [data, c] = await Promise.all([
+        quotesService.getUserQuotes(),
+        activeWorkspaceId ? quotesService.getStatusCounts(activeWorkspaceId).catch(() => null) : Promise.resolve(null),
+      ]);
       setQuotes(data);
+      setCounts(c);
     } catch (error) {
+      setCounts(null);
       console.error('Error loading quotes:', error);
       toast({
         title: 'Error',
@@ -116,7 +122,7 @@ export const QuotesPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, activeWorkspaceId]);
 
   useEffect(() => {
     loadQuotes();
@@ -261,7 +267,7 @@ export const QuotesPage: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Total Quotes</p>
-                <p className="text-lg font-semibold">{quotes.length}</p>
+                <p className="text-lg font-semibold">{counts ? counts.total : '—'}</p>
               </div>
             </div>
           </div>
@@ -272,7 +278,7 @@ export const QuotesPage: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Pending</p>
-                <p className="text-lg font-semibold">{quotes.filter(q => q.status === 'submitted').length}</p>
+                <p className="text-lg font-semibold">{counts ? counts.open : '—'}</p>
               </div>
             </div>
           </div>
@@ -283,7 +289,7 @@ export const QuotesPage: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Accepted</p>
-                <p className="text-lg font-semibold">{quotes.filter(q => q.status === 'accepted').length}</p>
+                <p className="text-lg font-semibold">{counts ? counts.accepted : '—'}</p>
               </div>
             </div>
           </div>
@@ -294,7 +300,7 @@ export const QuotesPage: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Drafts</p>
-                <p className="text-lg font-semibold">{quotes.filter(q => q.status === 'draft').length}</p>
+                <p className="text-lg font-semibold">{counts ? counts.draft : '—'}</p>
               </div>
             </div>
           </div>

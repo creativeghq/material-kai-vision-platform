@@ -335,47 +335,23 @@ export async function handleUsers(req: Request): Promise<Response> {
         );
       }
 
-      // Calculate totals
-      const totals = (usageData || []).reduce(
-        (acc, log) => ({
-          total_calls: acc.total_calls + 1,
-          total_input_tokens: acc.total_input_tokens + (log.input_tokens || 0),
-          total_output_tokens: acc.total_output_tokens + (log.output_tokens || 0),
-          total_raw_cost_usd: acc.total_raw_cost_usd + (parseFloat(log.raw_cost_usd) || 0),
-          total_billed_cost_usd: acc.total_billed_cost_usd + (parseFloat(log.billed_cost_usd) || 0),
-          total_credits_debited: acc.total_credits_debited + (parseFloat(log.credits_debited) || 0),
-        }),
-        {
-          total_calls: 0,
-          total_input_tokens: 0,
-          total_output_tokens: 0,
-          total_raw_cost_usd: 0,
-          total_billed_cost_usd: 0,
-          total_credits_debited: 0,
-        }
-      );
-
-      // Aggregate by model
-      const byModel: Record<string, { calls: number; cost: number; credits: number }> = {};
-      (usageData || []).forEach((log) => {
-        const model = log.model_name || 'unknown';
-        if (!byModel[model]) {
-          byModel[model] = { calls: 0, cost: 0, credits: 0 };
-        }
-        byModel[model].calls += 1;
-        byModel[model].cost += parseFloat(log.billed_cost_usd) || 0;
-        byModel[model].credits += parseFloat(log.credits_debited) || 0;
-      });
+      // Totals over EVERY row, aggregated in SQL; `usage` above is only the latest `limit` rows.
+      const { data: agg, error: aggError } = await supabase.rpc('admin_user_ai_usage_totals', { p_user_id: userId });
+      if (aggError) {
+        return new Response(
+          JSON.stringify({ error: aggError.message }),
+          { status: 400, headers: corsHeaders },
+        );
+      }
+      const totals = (agg as any)?.totals ?? null;
+      const byModel = ((agg as any)?.by_model ?? []) as Array<{ model: string; calls: number; cost: number; credits: number }>;
 
       return new Response(
         JSON.stringify({
           data: {
             usage: usageData || [],
             totals,
-            byModel: Object.entries(byModel).map(([model, stats]) => ({
-              model,
-              ...stats,
-            })),
+            byModel,
           },
         }),
         { status: 200, headers: corsHeaders },

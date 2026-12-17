@@ -17,6 +17,7 @@ import {
   cartKey, parseCartKey,
   type StorefrontMeta, type StorefrontProduct, type StorefrontProductSafety, type StorefrontVariant,
 } from '@/modules/finance/services/storefrontService';
+import { priceStorefrontLine, storefrontCartTotals } from '@/modules/finance/storefrontCart';
 
 const money = (n: number, ccy: string) => formatMoney(n, ccy || 'EUR');
 
@@ -84,10 +85,14 @@ const PublicStorefrontPage: React.FC = () => {
     if (variant_key && !v) return null;
     return { p, v };
   };
-  const total = cartLines.reduce((s, [key, q]) => {
+  const total = storefrontCartTotals(cartLines.flatMap(([key, q]) => {
     const line = lineOf(key);
-    return s + (line ? (line.v?.price ?? line.p.price) * q : 0);
-  }, 0);
+    if (!line) return [];
+    const vatPct = Number(line.p.vat_percent ?? 0);
+    const unitNet = line.v?.net_price ?? line.p.net_price
+      ?? (line.v?.price ?? line.p.price) / (1 + vatPct / 100);
+    return [priceStorefrontLine({ unitNet, vatPct, qty: q })];
+  })).gross;
 
   const setQty = (id: string, delta: number) => setCart((c) => {
     const next = Math.max(0, (c[id] ?? 0) + delta);

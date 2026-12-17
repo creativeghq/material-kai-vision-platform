@@ -595,7 +595,7 @@ export const createSEOMyRankingsTool = (
 
       onChunk?.({
         type: 'seo_my_rankings_card',
-        website: site.domain, days: windowDays,
+        website: site.domain, days: windowDays, requested_keywords: wanted,
         tracker: {
           status: rank.status, note: rank.note ?? null, tracked: rank.tracked ?? 0, summary,
           // Series and SERP-feature arrays stay out of the card: 129 keywords × 28 points is

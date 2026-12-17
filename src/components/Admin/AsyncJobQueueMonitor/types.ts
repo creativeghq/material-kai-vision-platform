@@ -129,8 +129,8 @@ export interface JobTypeMetrics {
   interrupted: number;
   cancelled: number;
   total: number;
-  success_rate: number;
-  avg_processing_time: number;
+  success_rate: number | null;
+  avg_processing_time: number | null;
 }
 
 export interface QueueMetrics {

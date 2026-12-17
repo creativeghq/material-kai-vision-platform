@@ -527,26 +527,41 @@ export class QuotesService {
   async getUserQuotes(): Promise<QuoteWithItems[]> {
     const { data: userData } = await supabase.auth.getUser();
     const workspaceId = getActiveWorkspaceId(userData.user?.id);
-    let q = supabase
-      .from('quotes')
-      .select('*')
-      .order('created_at', { ascending: false });
-    // No active workspace resolved (first load, storage blocked) → fall back to RLS alone rather
-    // than showing an empty list, which would read as "you have no quotes".
-    if (workspaceId) q = q.eq('workspace_id', workspaceId);
-    const { data: quotes, error: quotesError } = await q;
+    const PAGE = 1000;
+    const quotes: Quote[] = [];
+    for (let offset = 0; ; offset += PAGE) {
+      let q = supabase
+        .from('quotes')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(offset, offset + PAGE - 1);
+      // No active workspace resolved (first load, storage blocked) → fall back to RLS alone rather
+      // than showing an empty list, which would read as "you have no quotes".
+      if (workspaceId) q = q.eq('workspace_id', workspaceId);
+      const { data, error: quotesError } = await q;
+      if (quotesError) throw quotesError;
+      quotes.push(...((data ?? []) as Quote[]));
+      if ((data ?? []).length < PAGE) break;
+    }
+    if (quotes.length === 0) return [];
 
-    if (quotesError) throw quotesError;
-    if (!quotes || quotes.length === 0) return [];
-
-    // Fetch items for all quotes
     const quoteIds = quotes.map((q: Quote) => q.id);
-    const { data: allItems, error: itemsError } = await supabase
-      .from('quote_items')
-      .select('*')
-      .in('quote_id', quoteIds);
-
-    if (itemsError) throw itemsError;
+    const allItems: QuoteItem[] = [];
+    for (let i = 0; i < quoteIds.length; i += 100) {
+      const chunk = quoteIds.slice(i, i + 100);
+      for (let offset = 0; ; offset += PAGE) {
+        const { data, error: itemsError } = await supabase
+          .from('quote_items')
+          .select('*')
+          .in('quote_id', chunk)
+          .order('id', { ascending: true })
+          .range(offset, offset + PAGE - 1);
+        if (itemsError) throw itemsError;
+        allItems.push(...((data ?? []) as QuoteItem[]));
+        if ((data ?? []).length < PAGE) break;
+      }
+    }
 
     // Map items to their quotes
     const itemsByQuoteId = (allItems || []).reduce((acc: Record<string, QuoteItem[]>, item: QuoteItem) => {
@@ -568,6 +583,16 @@ export class QuotesService {
       items: itemsByQuoteId[quote.id] || [],
       customer_name: customerNames.get(quote.customer_company_id ?? quote.customer_contact_id ?? quote.lead_id ?? '') ?? null,
     }));
+  }
+
+  async getStatusCounts(workspaceId: string): Promise<{ total: number; draft: number; open: number; accepted: number; superseded: number }> {
+    const { data, error } = await supabase.rpc('quote_status_counts' as never, { p_workspace_id: workspaceId } as never);
+    if (error) throw error;
+    const d = (data ?? {}) as Record<string, number>;
+    return {
+      total: Number(d.total ?? 0), draft: Number(d.draft ?? 0), open: Number(d.open ?? 0),
+      accepted: Number(d.accepted ?? 0), superseded: Number(d.superseded ?? 0),
+    };
   }
 
   /** Get a specific quote with its items */

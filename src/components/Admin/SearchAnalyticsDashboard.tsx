@@ -193,18 +193,15 @@ export const SearchAnalyticsDashboard = ({ tab, timeRange }: { tab: SearchAnalyt
     try {
       setLoading(true);
 
-      // Popular searches: a security_invoker view over search_query_tracking (30-day window),
-      // the one live search producer. The materialized view it replaced read a table nothing wrote.
-      const { data: searches, error: searchError } = await supabase
-        .from('popular_searches')
-        .select('*')
-        .limit(20);
+      const interval = timeRange === '7d' ? '7 days' : timeRange === '30d' ? '30 days' : '90 days';
+      const { data: searches, error: searchError } = await supabase.rpc('get_popular_searches' as never, {
+        time_interval: interval,
+        max_results: 20,
+      } as never);
 
       if (searchError) throw searchError;
-      setPopularSearches(searches || []);
+      setPopularSearches((searches as PopularSearch[] | null) || []);
 
-      // Calculate overall stats
-      const interval = timeRange === '7d' ? '7 days' : timeRange === '30d' ? '30 days' : '90 days';
       const { data: statsData, error: statsError } = await supabase.rpc('get_search_stats', {
         time_interval: interval,
       });
@@ -396,7 +393,7 @@ export const SearchAnalyticsDashboard = ({ tab, timeRange }: { tab: SearchAnalyt
                 <TrendingUp className="h-4 w-4" />
                 Popular Search Queries
               </CardTitle>
-              <CardDescription>Most frequently searched terms by users</CardDescription>
+              <CardDescription>Most frequently searched terms by users in the selected period</CardDescription>
             </div>
             <Button
               variant="outline"

@@ -275,7 +275,7 @@ export const CronJobsPanel: React.FC = () => {
               )}
             </CardTitle>
             <CardDescription>
-              Scheduled tasks (pg_cron). Click a row to see run history.
+              Scheduled tasks (pg_cron). A 24h failure is a run pg_cron could not queue or whose function answered 400 or above. Click a row to see run history.
             </CardDescription>
           </div>
           <Button

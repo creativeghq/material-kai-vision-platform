@@ -92,11 +92,18 @@ const fmtDec = (n: any, digits = 1): string => {
   return Number.isFinite(v) ? v.toFixed(digits) : '—';
 };
 
-const fmtPct = (n: any): string => {
+/** A 0–1 share (DataForSEO competition). The scale is the caller's contract, never guessed from the value. */
+const fmtFraction = (n: any): string => {
+  if (n == null || n === '') return '—';
   const v = Number(n);
-  if (!Number.isFinite(v)) return '—';
-  if (v <= 1 && v >= 0) return `${Math.round(v * 100)}%`;
-  return `${Math.round(v)}%`;
+  return Number.isFinite(v) ? `${Math.round(v * 100)}%` : '—';
+};
+
+/** A value already in percent (RPC CTRs are clicks/impressions × 100). */
+const fmtPercent = (n: any, digits = 1): string => {
+  if (n == null || n === '') return '—';
+  const v = Number(n);
+  return Number.isFinite(v) ? `${Number(v.toFixed(digits))}%` : '—';
 };
 
 /** Signed percentage for a volume trend (DataForSEO gives whole percents: 56 means +56%). */
@@ -344,7 +351,7 @@ function RankedKeywordsTable({ items, crawlDate, max = 100 }: { items: any[]; cr
                   {trend.yearly == null ? '—' : <span className={Number(trend.yearly) > 0 ? GOOD : Number(trend.yearly) < 0 ? WARN : ''}>{fmtSignedPct(trend.yearly)}</span>}
                 </TableCell>
                 <TableCell className="hidden md:table-cell text-right tabular-nums">{info.cpc != null ? `$${fmtDec(info.cpc, 2)}` : '—'}</TableCell>
-                <TableCell className="hidden md:table-cell text-right tabular-nums" title={compTitle}>{info.competition != null ? fmtPct(info.competition) : '—'}</TableCell>
+                <TableCell className="hidden md:table-cell text-right tabular-nums" title={compTitle}>{info.competition != null ? fmtFraction(info.competition) : '—'}</TableCell>
                 <TableCell className={`text-right tabular-nums ${difficulty != null ? kdTone(Number(difficulty)) : ''}`}>{difficulty ?? '—'}</TableCell>
                 <TableCell className="text-right tabular-nums">{serp.etv != null ? fmtDec(serp.etv, 1) : '—'}</TableCell>
                 <TableCell className="hidden md:table-cell max-w-[220px]"><SerpBlockTags blocks={serpBlocks(kd.serp_info?.serp_item_types)} /></TableCell>
@@ -488,7 +495,7 @@ const kwSubline = (kwData: any): string | undefined => {
   const kd = kwData?.keyword_properties?.keyword_difficulty;
   const parts: string[] = [];
   if (info.cpc != null && Number(info.cpc) > 0) parts.push(`$${Number(info.cpc).toFixed(2)} CPC`);
-  if (info.competition != null && Number.isFinite(Number(info.competition))) parts.push(`${fmtPct(info.competition)} comp`);
+  if (info.competition != null && Number.isFinite(Number(info.competition))) parts.push(`${fmtFraction(info.competition)} comp`);
   if (kd != null) parts.push(`KD ${kd}`);
   return parts.length ? parts.join(' · ') : undefined;
 };
@@ -1129,17 +1136,20 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
   // ── Content / domain analytics ────────────────────────
   if (t === 'seo_sentiment_card') {
     const d = data.distribution || {};
-    const neg = Number(d.negative);
+    const parts = [Number(d.positive), Number(d.neutral), Number(d.negative)];
+    const whole = parts.every(Number.isFinite) ? parts[0] + parts[1] + parts[2] : NaN;
+    const shareOf = (v: any): number | null => (whole > 0 && Number.isFinite(Number(v)) ? Number(v) / whole : null);
+    const neg = shareOf(d.negative);
     return (
       <Card>
         <Header icon="❤️" title={`Sentiment — "${data.keyword}"`} />
         <Primer>How positive or negative the conversation around this term is. A high negative share is a reputation signal worth acting on.</Primer>
         <div className="grid grid-cols-3 gap-2">
-          <Stat label={<span className={GOOD}>Positive</span>} value={fmtPct(d.positive)} />
-          <Stat label="Neutral" value={fmtPct(d.neutral)} />
-          <Stat label={<span className={BAD}>Negative</span>} value={fmtPct(d.negative)} />
+          <Stat label={<span className={GOOD}>Positive</span>} value={fmtFraction(shareOf(d.positive))} />
+          <Stat label="Neutral" value={fmtFraction(shareOf(d.neutral))} />
+          <Stat label={<span className={BAD}>Negative</span>} value={fmtFraction(shareOf(d.negative))} />
         </div>
-        {Number.isFinite(neg) && (neg > 0.4 || neg > 40) && (
+        {neg != null && neg > 0.4 && (
           <Primer>Negative sentiment is elevated — consider addressing the complaints driving it before investing in more visibility.</Primer>
         )}
       </Card>
@@ -1533,7 +1543,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
             rows={items.map((i: any) => ({
               left: i.query,
               right: i.position != null ? `#${Math.round(i.position)}` : undefined,
-              sub: `${fmtNum(i.impressions)} impressions · ${fmtPct(i.ctr)} CTR${i.clicks != null ? ` · ${fmtNum(i.clicks)} clicks` : ''}`,
+              sub: `${fmtNum(i.impressions)} impressions · ${fmtPercent(i.ctr)} CTR${i.clicks != null ? ` · ${fmtNum(i.clicks)} clicks` : ''}`,
             }))}
           />
         )}
@@ -1585,6 +1595,8 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
     const kws: any[] = tr.keywords || [];
     const ranking = kws.filter((k: any) => k.found && !k.error && k.position != null);
     const queries: any[] = gsc.top_queries || [];
+    const requested: string[] = Array.isArray(data.requested_keywords) ? data.requested_keywords : [];
+    const scoped = requested.length > 0;
     // The RPC hands back a calendar day already; this only trims a timestamp to it.
     const dayOf = (d: any): string => (d ? String(d).slice(0, 10) : '—');
     const trackerHasData = tr.status === 'ok' || tr.status === 'collector_failed';
@@ -1602,6 +1614,11 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
             : noVerdict ? `${fmtNum(tr.tracked)} tracked · no verdict · last tried ${dayOf(s.captured_at)}`
             : `${fmtNum(tr.tracked)} tracked · ${fmtNum(s.ranking)} ranking · checked ${dayOf(s.captured_at)}`}
         />
+        {scoped && (
+          <p className="text-[11px] text-muted-foreground">
+            The tables are limited to {requested.join(', ')}. The counts and totals are site-wide, for all tracked keywords and every query.
+          </p>
+        )}
         <Primer>
           First-party data: the rank tracker is a live Google check of the keywords this workspace chose to follow,
           and Search Console is what Google itself reports showing. Neither is an estimate.
@@ -1624,6 +1641,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
           </>
         ) : (
           <>
+            {scoped && <div className="text-xs font-medium text-foreground">All tracked keywords</div>}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <Stat label="Ranking" value={`${fmtNum(s.ranking)} / ${fmtNum(answered)}`} />
               <Stat label="Top 10" value={fmtNum((s.distribution?.top_3 ?? 0) + (s.distribution?.top_10 ?? 0))} />
@@ -1632,7 +1650,11 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
             </div>
             {tr.note && <p className={`text-[11px] ${WARN}`}>{tr.note}</p>}
             {ranking.length === 0 ? (
-              <Empty>None of the tracked keywords is in Google's top 100 right now.</Empty>
+              <Empty>
+                {scoped
+                  ? `None of ${requested.join(', ')} is in Google's top 100 right now (or none is tracked).`
+                  : "None of the tracked keywords is in Google's top 100 right now."}
+              </Empty>
             ) : (
               <TrackedKeywordsTable rows={ranking} />
             )}
@@ -1654,12 +1676,12 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2">
-                <Stat label="Clicks" value={fmtNum(gsc.totals?.clicks)} />
-                <Stat label="Impressions" value={fmtNum(gsc.totals?.impressions)} />
-                <Stat label="Avg Position" value={gsc.totals?.position ? `#${gsc.totals.position}` : '—'} />
+                <Stat label={scoped ? 'Site-Wide Clicks' : 'Clicks'} value={fmtNum(gsc.totals?.clicks)} />
+                <Stat label={scoped ? 'Site-Wide Impressions' : 'Impressions'} value={fmtNum(gsc.totals?.impressions)} />
+                <Stat label={scoped ? 'Site-Wide Avg Position' : 'Avg Position'} value={gsc.totals?.position ? `#${gsc.totals.position}` : '—'} />
               </div>
               {queries.length === 0 ? (
-                <Empty>No queries with impressions in this window.</Empty>
+                <Empty>{scoped ? 'No query matching these keywords had impressions in this window.' : 'No queries with impressions in this window.'}</Empty>
               ) : (
                 <ItemList
                   max={12}

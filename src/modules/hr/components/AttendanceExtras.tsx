@@ -116,6 +116,7 @@ export function TimesheetDialog({ workspaceId }: { workspaceId: string }) {
   const [to, setTo] = useState(todayLocalISO());
   const [rows, setRows] = useState<TimesheetRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const t = useHubTable(rows, TIMESHEET_FIELDS);
   const sortHead = (id: string, label: string, align?: 'right') => (
@@ -126,8 +127,11 @@ export function TimesheetDialog({ workspaceId }: { workspaceId: string }) {
   const run = useCallback(async () => {
     setLoading(true);
     // A new date range is a fresh result set.
-    try { const r = await hrService.timesheet(workspaceId, from, to); setRows(r.timesheet); setPage(1); }
-    catch (e) { toast({ title: 'Failed to build timesheet', description: (e as Error).message, variant: 'destructive' }); }
+    try { const r = await hrService.timesheet(workspaceId, from, to); setRows(r.timesheet); setLoadError(null); setPage(1); }
+    catch (e) {
+      setRows([]); setLoadError((e as Error).message);
+      toast({ title: 'Failed to build timesheet', description: (e as Error).message, variant: 'destructive' });
+    }
     finally { setLoading(false); }
   }, [workspaceId, from, to, toast]);
   useEffect(() => { if (open) void run(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -151,9 +155,11 @@ export function TimesheetDialog({ workspaceId }: { workspaceId: string }) {
           <div className="space-y-1"><Label className="text-xs">From</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="space-y-1"><Label className="text-xs">To</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           <Button onClick={run} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Run'}</Button>
-          <Button variant="outline" className="ml-auto" onClick={exportCsv} disabled={!rows.length}><Download className="h-4 w-4 mr-1" />CSV</Button>
+          <Button variant="outline" className="ml-auto" onClick={exportCsv} disabled={!rows.length || !!loadError}><Download className="h-4 w-4 mr-1" />CSV</Button>
         </div>
-        {loading ? <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div> : rows.length === 0 ? (
+        {loading ? <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div> : loadError ? (
+          <p className="py-6 text-center text-sm text-amber-800 dark:text-amber-400">Could not load the timesheet: {loadError}. Hours are unknown, not zero.</p>
+        ) : rows.length === 0 ? (
           <EmptyState icon={CalendarRange} title="No data for this range" />
         ) : (
           <div className="overflow-hidden rounded-md border border-hairline">

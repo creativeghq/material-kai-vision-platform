@@ -124,29 +124,45 @@ const HorizontalBars: React.FC<{ data: { label: string; value: number }[]; name:
   </ResponsiveContainer>
 );
 
+const PAGE = 1000;
+async function fetchAllRows<T>(
+  label: string,
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) throw new Error(`${label}: ${error.message}`);
+    const batch = (data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < PAGE) return rows;
+  }
+}
+
 async function loadOverview(): Promise<Overview> {
   const since = new Date(); since.setDate(since.getDate() - WINDOW_DAYS);
   const sinceIso = since.toISOString();
 
   const [ws, quotes, signups, qItems, newProducts, ai, balances, gen3d] = await Promise.all([
     untypedRpc('admin_workspace_overview'),
-    supabase.from('quote_requests').select('status,created_at').gte('created_at', sinceIso),
-    supabase.from('user_profiles').select('professional_type,created_at').gte('created_at', sinceIso),
+    fetchAllRows<Overview['quotes'][number]>('Quote requests', (a, b) => supabase.from('quote_requests').select('id,status,created_at').gte('created_at', sinceIso).order('id').range(a, b)),
+    fetchAllRows<Overview['signups'][number]>('User profiles', (a, b) => supabase.from('user_profiles').select('id,professional_type,created_at').gte('created_at', sinceIso).order('id').range(a, b)),
     // quote_items carries no timestamp, so inclusions are counted over all time.
-    supabase.from('quote_items').select('product_id').not('product_id', 'is', null).limit(5000),
-    supabase.from('products').select('created_at').gte('created_at', sinceIso).limit(5000),
+    fetchAllRows<{ product_id: string }>('Quote lines', (a, b) => supabase.from('quote_items').select('id,product_id').not('product_id', 'is', null).order('id').range(a, b)),
+    fetchAllRows<Overview['newProducts'][number]>('Products', (a, b) => supabase.from('products').select('id,created_at').gte('created_at', sinceIso).order('id').range(a, b)),
     supabase.rpc('admin_ai_usage_summary', { p_since: sinceIso }),
-    supabase.from('user_credits').select('balance'),
-    supabase.from('generation_3d').select('created_at,room_type').gte('created_at', sinceIso).limit(5000),
+    fetchAllRows<{ balance: number | null }>('Credit balances', (a, b) => supabase.from('user_credits').select('id,balance').order('id').range(a, b)),
+    fetchAllRows<Overview['gen3d'][number]>('3D jobs', (a, b) => supabase.from('generation_3d').select('id,created_at,room_type').gte('created_at', sinceIso).order('id').range(a, b)),
   ]);
 
   const counts = new Map<string, number>();
-  ((qItems.data ?? []) as { product_id: string }[]).forEach((i) => counts.set(i.product_id, (counts.get(i.product_id) ?? 0) + 1));
+  qItems.forEach((i) => counts.set(i.product_id, (counts.get(i.product_id) ?? 0) + 1));
   const ranked = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
   let topQuoted: Overview['topQuoted'] = [];
   let topBrands: Overview['topBrands'] = [];
   if (ranked.length > 0) {
-    const { data: prods } = await supabase.from('products').select('id,name,metadata').in('id', ranked.slice(0, 500).map(([id]) => id));
+    const { data: prods, error: prodsError } = await supabase.from('products').select('id,name,metadata').in('id', ranked.slice(0, 500).map(([id]) => id));
+    if (prodsError) throw new Error(`Quoted products: ${prodsError.message}`);
     const byId = new Map(((prods ?? []) as { id: string; name: string; metadata: { factory_name?: string } | null }[]).map((p) => [p.id, p]));
     topQuoted = ranked.slice(0, 10).map(([id, count]) => ({ name: byId.get(id)?.name ?? '—', count }));
     const brands = new Map<string, number>();
@@ -160,14 +176,14 @@ async function loadOverview(): Promise<Overview> {
   return {
     workspaces: ws.error ? null : ((ws.data ?? []) as WorkspaceRow[]),
     workspacesError: ws.error?.message ?? null,
-    quotes: (quotes.data ?? []) as Overview['quotes'],
-    signups: (signups.data ?? []) as Overview['signups'],
+    quotes,
+    signups,
     topQuoted,
     topBrands,
-    newProducts: (newProducts.data ?? []) as Overview['newProducts'],
+    newProducts,
     ai: (ai.data ?? {}) as AiUsageSummary,
-    balances: ((balances.data ?? []) as { balance: number | null }[]).map((b) => Number(b.balance ?? 0)),
-    gen3d: (gen3d.data ?? []) as Overview['gen3d'],
+    balances: balances.map((b) => Number(b.balance ?? 0)),
+    gen3d,
   };
 }
 

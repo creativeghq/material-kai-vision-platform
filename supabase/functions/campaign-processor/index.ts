@@ -268,7 +268,7 @@ serve(withApiLogging('campaign-processor', async (req) => {
               sent_count: sentCount ?? 0,
               failed_count: failedCount ?? 0,
               title: `Campaign sent: ${campaign.name}`,
-              body: `"${campaign.name}" finished sending — ${sentCount ?? 0} delivered${failedCount ? `, ${failedCount} failed` : ''}.`,
+              body: `"${campaign.name}" finished sending — ${sentCount ?? 0} accepted by the email provider${failedCount ? `, ${failedCount} failed` : ''}.`,
               action_url: '/marketing/email?tab=campaigns',
             });
           }

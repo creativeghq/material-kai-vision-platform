@@ -115,7 +115,7 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
           icon={Coins}
           label={`Stock Value${ov.items_missing_cost > 0 ? ` · ${ov.items_missing_cost} missing cost` : ''}${mixedCurrencies ? ' · mixed currencies, not converted' : ''}`}
           value={failed.valuation ? '—' : fmtMoney(ov.total_value, val?.currencies?.[0])}
-          tone={mixedCurrencies || failed.valuation ? 'amber' : 'default'}
+          tone={mixedCurrencies || failed.valuation || ov.valuation_status === 'partial' ? 'amber' : 'default'}
         />
         <KPI icon={Package} label="Stock Items" value={ov.items} />
         <KPI icon={WarehouseIcon} label="Warehouses" value={ov.warehouses} />
@@ -151,7 +151,7 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
             </div>
             {val.items_missing_cost > 0 && (
               <div className="px-4 py-2 text-xs text-amber-500 border-t border-border/60 flex items-center gap-1">
-                <AlertTriangle className="h-3.5 w-3.5" /> {val.items_missing_cost} item{val.items_missing_cost === 1 ? '' : 's'} with stock have no product cost — set a cost on the product to value them.
+                <AlertTriangle className="h-3.5 w-3.5" /> {val.items_missing_cost} item{val.items_missing_cost === 1 ? '' : 's'} with stock have no cost on their stock movements — receive them with a cost to value them.
               </div>
             )}
             {val.currencies.length > 1 && (

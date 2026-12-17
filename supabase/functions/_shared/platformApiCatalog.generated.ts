@@ -1972,6 +1972,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
           "ergani-download-pdf",
           "ergani-retry",
           "ergani-submissions-log",
+          "ergani-filing-state",
           "list-departments",
           "create-department",
           "update-department",
@@ -2137,6 +2138,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "limit": {
         "type": "number",
         "description": "Max rows (<=500)"
+      },
+      "entity_type": {
+        "type": "string",
+        "description": "employee | absence"
       },
       "description": {
         "type": "string",

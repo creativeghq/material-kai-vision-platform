@@ -41,7 +41,8 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
   const [page, setPage] = useState(1);
   // Ergani Ε3 (hire announcement) state — whether the workspace can file, and who already has been.
   const [erganiOn, setErganiOn] = useState(false);
-  const [hireFilings, setHireFilings] = useState<Map<string, ErganiSubmission>>(new Map());
+  // null = the filing state could not be read: unknown, so no File button (a duplicate legal filing).
+  const [hireFilings, setHireFilings] = useState<Map<string, ErganiSubmission> | null>(new Map());
 
   const load = useCallback(async () => {
     if (!workspaceId) { setLoading(false); return; }
@@ -56,16 +57,12 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
     // Secondary enrichment (edge round-trip) — loaded AFTER the roster is on screen so the
     // direct-DB list never waits on it.
     if (canManage) {
-      const [status, log] = await Promise.all([
+      const [status, state] = await Promise.all([
         hrService.getErganiStatus(workspaceId).catch(() => null),
-        hrService.erganiSubmissionsLog(workspaceId, { limit: 500 }).catch(() => ({ submissions: [] as ErganiSubmission[] })),
+        hrService.erganiFilingState(workspaceId, 'employee').catch(() => null),
       ]);
       setErganiOn(!!status?.has_password && !!status?.enabled);
-      const m = new Map<string, ErganiSubmission>();
-      for (const s of log.submissions) {
-        if (s.entity_type === 'employee' && s.entity_id && !m.has(s.entity_id)) m.set(s.entity_id, s); // newest first
-      }
-      setHireFilings(m);
+      setHireFilings(state ? new Map(state.submissions.filter((s) => s.entity_id).map((s) => [s.entity_id as string, s])) : null);
     }
   }, [workspaceId, canManage, toast]);
   useEffect(() => { void load(); }, [load]);
@@ -172,7 +169,9 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
                     <TableCell className="hidden sm:table-cell text-right tabular-nums">{e.remaining_leave_days}</TableCell>
                     {erganiOn && (
                       <TableCell className="hidden md:table-cell">
-                        {hireFilings.get(e.id)?.status === 'submitted'
+                        {hireFilings === null
+                          ? <span className="text-xs text-amber-800 dark:text-amber-400" title="The Ergani filing log could not be read, so filing is disabled until it loads.">Unknown</span>
+                          : hireFilings.get(e.id)?.status === 'submitted'
                           ? <Badge variant="success" title={`Protocol ${hireFilings.get(e.id)?.protocol}`}>Filed · {hireFilings.get(e.id)?.protocol}</Badge>
                           : canManage && workspaceId
                             ? <ErganiFilingDialog

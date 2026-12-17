@@ -34,7 +34,7 @@ export const MessagingManagement: React.FC = () => {
     deliveryRate: null,
     readRate: null,
   });
-  const [channelCounts, setChannelCounts] = useState({ whatsapp: 0 });
+  const [channelCounts, setChannelCounts] = useState<{ whatsapp: number } | null>({ whatsapp: 0 });
   const { toast } = useToast();
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export const MessagingManagement: React.FC = () => {
       // Load analytics and channels in parallel
       const [analyticsData, channels] = await Promise.all([
         messagingService.getAnalytics().catch(() => null),
-        messagingService.getChannels().catch(() => []),
+        messagingService.getChannels().catch(() => null),
       ]);
 
       setAnalytics({
@@ -60,7 +60,7 @@ export const MessagingManagement: React.FC = () => {
         readRate: analyticsData?.readRate ?? null,
       });
 
-      // Count channels by type
+      if (channels === null) { setChannelCounts(null); return; }
       const counts = { whatsapp: 0 };
       channels.forEach((ch: any) => {
         if (ch.channel_type in counts) {
@@ -196,13 +196,13 @@ export const MessagingManagement: React.FC = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-muted-foreground">Active Channels</p>
-                <p className="text-lg font-bold">{channelCounts.whatsapp}</p>
+                <p className="text-lg font-bold">{channelCounts ? channelCounts.whatsapp : '—'}</p>
               </div>
             </div>
             <div className="flex gap-2">
               <Badge variant="outline" className="text-xs flex items-center gap-1 text-green-600">
                 <MessageCircle className="h-3 w-3" />
-                {channelCounts.whatsapp} WhatsApp
+                {channelCounts ? channelCounts.whatsapp : '—'} WhatsApp
               </Badge>
             </div>
           </div>

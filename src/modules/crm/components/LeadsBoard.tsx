@@ -47,9 +47,12 @@ export const LeadsBoard: React.FC<Props> = ({ leads, quoteCounts, today, onOpen,
       <div className="flex gap-3 overflow-x-auto pb-2">
         {BOARD_ORDER.map((status) => {
           const column = leads.filter((l) => l.status === status);
-          const total = column.reduce((sum, l) => sum + (l.estimated_value ?? 0), 0);
+          const totals = new Map<string, number>();
+          for (const l of column) {
+            if (l.estimated_value) totals.set(l.currency || 'EUR', (totals.get(l.currency || 'EUR') ?? 0) + l.estimated_value);
+          }
           return (
-            <StatusColumn key={status} status={status} count={column.length} total={total} isDragging={draggingId !== null}>
+            <StatusColumn key={status} status={status} count={column.length} totals={totals} isDragging={draggingId !== null}>
               {column.map((l) => (
                 <LeadCard
                   key={l.id} lead={l} quotes={quoteCounts.get(l.id) ?? 0}
@@ -74,15 +77,15 @@ export const LeadsBoard: React.FC<Props> = ({ leads, quoteCounts, today, onOpen,
 };
 
 const StatusColumn: React.FC<{
-  status: LeadStatus; count: number; total: number; isDragging: boolean; children: React.ReactNode;
-}> = ({ status, count, total, isDragging, children }) => {
+  status: LeadStatus; count: number; totals: Map<string, number>; isDragging: boolean; children: React.ReactNode;
+}> = ({ status, count, totals, isDragging, children }) => {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
     <div className="w-[248px] shrink-0">
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
         <span className="text-xs font-semibold">{LEAD_STATUS_LABEL[status]}</span>
         <span className="text-right text-[10px] text-muted-foreground tabular-nums">
-          {count}{total > 0 ? ` · ${formatMoney(total, 'EUR', { decimals: 0, maxDecimals: 0 })}` : ''}
+          {count}{[...totals.entries()].filter(([, v]) => v > 0).map(([ccy, v]) => ` · ${formatMoney(v, ccy, { decimals: 0, maxDecimals: 0 })}`).join('')}
         </span>
       </div>
       <div

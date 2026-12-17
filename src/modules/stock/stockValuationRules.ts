@@ -12,6 +12,8 @@ export interface InventoryValue {
   status: 'complete' | 'partial' | 'no_stock';
   as_of?: string;
   method?: ValuationMethod;
+  valued_with?: ValuationMethod;
+  method_applied?: boolean;
   value: number;
   valued_items: number;
   unvalued_items: number;
@@ -25,6 +27,8 @@ export interface CogsResult {
   from?: string;
   to?: string | null;
   method?: ValuationMethod;
+  valued_with?: ValuationMethod;
+  method_applied?: boolean;
   cogs: number;
   valued_movements: number;
   unvalued_movements: number;

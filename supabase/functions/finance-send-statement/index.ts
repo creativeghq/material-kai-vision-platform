@@ -384,9 +384,12 @@ async function buildPayLinks(supabase: DbClient, workspaceId: string, partyType:
   const q = supabase.from('invoices')
     .select('id, internal_number, amount_due, currency, status, pay_token, pay_token_expires_at')
     .eq('workspace_id', workspaceId)
-    .eq(partyType === 'company' ? 'customer_company_id' : 'customer_contact_id', partyId);
-  const { data } = await q;
-  const open = (data ?? []).filter((i: any) => Number(i.amount_due || 0) > 0 && i.status !== 'void' && i.status !== 'credit_noted');
+    .eq(partyType === 'company' ? 'customer_company_id' : 'customer_contact_id', partyId)
+    .not('status', 'in', '(draft,void,credit_noted)')
+    .is('self_billed_supplier_company_id', null);
+  const { data, error } = await q;
+  if (error) throw new Error(`Could not read open invoices: ${error.message}`);
+  const open = (data ?? []).filter((i: any) => Number(i.amount_due || 0) > 0);
   const links = new Map<string, string>();
   for (const inv of open) {
     if (inv.pay_token && (!inv.pay_token_expires_at || new Date(inv.pay_token_expires_at) > new Date())) {

@@ -15,7 +15,7 @@ import { GOOGLE_ADS_MATCH_TYPES, type GoogleAdsMatchType } from '../campaignSpec
 import { errorSentence, googleAdsService, isOutcomeUnknown, type GoogleAdsSearchTermRow } from '../services/googleAdsService';
 import {
   LoadError, LoadingBlock, NotConnected, NUM_CELL, NUM_HEAD, WindowSelect, count, enumLabel, isUsable, money,
-  useGoogleAdsReport, type GoogleAdsTabContext, type WindowValue,
+  reportCapNote, useGoogleAdsReport, type GoogleAdsTabContext, type WindowValue,
 } from './shared';
 
 const keyOf = (r: GoogleAdsSearchTermRow) => `${r.campaign_id}|${r.ad_group}|${r.search_term}`;
@@ -89,7 +89,7 @@ export const SearchTermsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) 
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
             <CardTitle>Search Terms</CardTitle>
-            <CardDescription>What people actually typed before an ad showed, by cost in the window.</CardDescription>
+            <CardDescription>What people actually typed before an ad showed, by cost over the complete days of the window (ending yesterday).{reportCapNote(rows.length)}</CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <WindowSelect value={windowDays} onChange={(v) => { setWindowDays(v); setSelected(new Set()); }} />

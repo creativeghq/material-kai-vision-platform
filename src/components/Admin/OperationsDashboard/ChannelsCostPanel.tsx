@@ -99,6 +99,7 @@ export const ChannelsCostPanel: React.FC = () => {
   const [charges, setCharges] = useState<ChargeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [denied, setDenied] = useState(false);
+  const [costError, setCostError] = useState<string | null>(null);
   /**
    * Whether the two nightly jobs have EVER written a row.
    *
@@ -111,6 +112,7 @@ export const ChannelsCostPanel: React.FC = () => {
   const load = useCallback(async () => {
     setLoading(true);
     setDenied(false);
+    setCostError(null);
     // Cast: the RPC postdates the last types.ts generation, which cannot be regenerated locally.
     const { data, error } = await (supabase as unknown as {
       rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: Row[] | null; error: { message: string } | null }>;
@@ -120,7 +122,10 @@ export const ChannelsCostPanel: React.FC = () => {
       // The function self-guards on platform-operator, so a refusal is expected for anyone else
       // and is not worth a red toast.
       if (/platform-operator only/i.test(error.message)) setDenied(true);
-      else toast({ title: 'Could not read channel costs', description: error.message, variant: 'destructive' });
+      else {
+        toast({ title: 'Could not read channel costs', description: error.message, variant: 'destructive' });
+        setCostError(error.message);
+      }
       setRows([]);
     } else {
       setRows((data ?? []).map(r => ({
@@ -202,10 +207,10 @@ export const ChannelsCostPanel: React.FC = () => {
       <CardContent className="space-y-4">
         <div className="grid gap-2 sm:grid-cols-4">
           {[
-            { label: 'Connected Accounts', value: String(totalAccounts), note: 'across all workspaces' },
-            { label: 'Account Ladder Cost', value: money(accountLadder), note: '2 free · $6 · $3 · $1' },
-            { label: 'Channels Revenue', value: money(revenue), note: 'add-on + seats + numbers + credits' },
-            { label: 'Net', value: money(net), note: 'after the unattributed ladder' },
+            { label: 'Connected Accounts', value: costError ? '—' : String(totalAccounts), note: 'across all workspaces' },
+            { label: 'Account Ladder Cost', value: costError ? '—' : money(accountLadder), note: '2 free · $6 · $3 · $1' },
+            { label: 'Channels Revenue', value: costError ? '—' : money(revenue), note: 'add-on + seats + numbers + credits' },
+            { label: 'Net', value: costError ? '—' : money(net), note: 'after the unattributed ladder' },
           ].map(s => (
             <div key={s.label} className="rounded-sm border border-hairline bg-surface-sunken p-3">
               <p className="text-[11px] font-semibold text-muted-foreground">{s.label}</p>
@@ -229,6 +234,10 @@ export const ChannelsCostPanel: React.FC = () => {
         {loading ? (
           <div className="space-y-2">
             {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-10 animate-pulse rounded-sm bg-muted/40" />)}
+          </div>
+        ) : costError ? (
+          <div role="alert" className="rounded-sm border border-hairline bg-surface-sunken p-3 text-sm text-[hsl(var(--error))]">
+            Channel costs could not be read — accounts, revenue and margin are unknown. {costError}
           </div>
         ) : rows.length === 0 ? (
           <HubEmptyState

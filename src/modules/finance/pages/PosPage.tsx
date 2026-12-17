@@ -1096,7 +1096,7 @@ const PosPage: React.FC = () => {
               <Row label="Total Sales" value={formatMoney(zReport.total_sales, currency)} />
               {Object.entries(zReport.by_payment || {}).map(([k, v]) => <Row key={k} label={`· ${k}`} value={formatMoney(v as number, currency)} muted />)}
               <div className="border-t border-border/60 my-1" />
-              {(zReport.by_vat || []).map((r, i) => <Row key={i} label={`VAT ${r.rate}%`} value={`net ${formatMoney(r.net, currency)} · vat ${formatMoney(r.vat, currency)}`} muted />)}
+              {(zReport.by_vat || []).map((r, i) => <Row key={i} label={r.rate == null ? 'VAT rate unknown' : `VAT ${r.rate}%`} value={`net ${formatMoney(r.net, currency)} · vat ${formatMoney(r.vat, currency)}`} muted />)}
               <div className="border-t border-border/60 my-1" />
               <Row label="Opening Float" value={formatMoney(zReport.opening_float, currency)} />
               <Row label="Cash in / Out" value={`${formatMoney(zReport.cash_in, currency)} / ${formatMoney(zReport.cash_out, currency)}`} />

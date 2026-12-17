@@ -12,8 +12,9 @@ import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 
 
 const publicAppUrl = () => Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr';
-import { grossFromNet, round2 } from '../_shared/money.ts';
+import { grossFromNet } from '../_shared/money.ts';
 import { verifyTurnstile, clientIp } from '../_shared/turnstile.ts';
+import { priceStorefrontLine, storefrontCartTotals } from '../_shared/finance/storefrontCart.generated.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
 import { MYDATA_PAYMENT_CODE } from '../_shared/paymentVocabulary.generated.ts';
 
@@ -66,13 +67,20 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
     if (!enabled) return json({ error: 'store is not open' }, 403);
 
     if (action === 'products') {
-      const { data: rows, error: rowsErr } = await supabase
-        .from('product_prices')
-        .select('product_id, variant_key, list_price, currency, unit, '
-          + 'product:products!inner(id, name, description, metadata, item_type, status, mydata_vat_category)')
-        .eq('workspace_id', ws.id).eq('storefront_published', true).not('list_price', 'is', null)
-        .eq('product.status', PUBLIC_PRODUCT_STATUS);
-      if (rowsErr) return json({ error: 'could not load products' }, 500);
+      const PAGE = 1000;
+      const rows: any[] = [];
+      for (let offset = 0; ; offset += PAGE) {
+        const { data, error: rowsErr } = await supabase
+          .from('product_prices')
+          .select('id, product_id, variant_key, list_price, currency, unit, '
+            + 'product:products!inner(id, name, description, metadata, item_type, status, mydata_vat_category)')
+          .eq('workspace_id', ws.id).eq('storefront_published', true).not('list_price', 'is', null)
+          .eq('product.status', PUBLIC_PRODUCT_STATUS)
+          .order('id').range(offset, offset + PAGE - 1);
+        if (rowsErr) return json({ error: 'could not load products' }, 500);
+        rows.push(...(data ?? []));
+        if ((data ?? []).length < PAGE) break;
+      }
       // list_price is NET (ex-VAT); the consumer storefront shows the VAT-inclusive price.
       const defaultVat = await loadDefaultVatRate(supabase, ws.id);
       // A listing is the product's BASE price row; its published variant rows ride along under it.
@@ -117,6 +125,7 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
           unit: r.unit ?? null,
           item_type: r.product.item_type ?? 'good',
           price: grossFromNet(r.list_price, vat),
+          net_price: Number(r.list_price),
           vat_percent: vat,
           currency: r.currency ?? 'EUR',
           image_url: productImages(images.get(r.product_id), r.product.metadata)[0] ?? null,
@@ -126,6 +135,7 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
             label: variantLabels.get(listingKey(v.product_id, v.variant_key)) ?? null,
             unit: v.unit ?? null,
             price: grossFromNet(v.list_price, vat),
+            net_price: Number(v.list_price),
             currency: v.currency ?? 'EUR',
             image_url: productImages(images.get(v.product_id), r.product.metadata, v.variant_key)[0] ?? null,
           })),
@@ -182,12 +192,13 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
         const qty = Math.min(it.qty, 9999);
         // list_price is NET (ex-VAT); keep net per line for myDATA.
         const unitNet = Number(pr.list_price);
-        const netValue = round2(unitNet * qty);
         const vatPct = productVatPct(pr.product?.mydata_vat_category, defaultVat);
+        const priced = priceStorefrontLine({ unitNet, vatPct, qty });
+        const netValue = priced.net;
         lines.push({
           description: pr.product?.name ?? 'Item', quantity: qty,
           unit_price: unitNet, net_value: netValue, line_total: netValue,
-          vat_amount: round2(netValue * vatPct / 100),
+          vat_amount: priced.vat,
           vat_category: pr.product?.mydata_vat_category ?? null,
           income_classification_type: pr.product?.mydata_income_classification_type ?? null,
           income_classification_category: pr.product?.mydata_income_classification_category ?? null,
@@ -197,9 +208,10 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
         });
       }
       // Header derived FROM THE LINES, in one direction only.
-      const totalNet = round2(lines.reduce((s, l) => s + l.net_value, 0));
-      const totalVat = round2(lines.reduce((s, l) => s + l.vat_amount, 0));
-      const totalGross = round2(totalNet + totalVat);
+      const totals = storefrontCartTotals(lines.map((l) => ({ net: l.net_value, vat: l.vat_amount })));
+      const totalNet = totals.net;
+      const totalVat = totals.vat;
+      const totalGross = totals.gross;
       const rates = new Set(lines.map((l) => l.vat_pct));
       const vatRate = rates.size === 1 ? [...rates][0] : defaultVat;
 

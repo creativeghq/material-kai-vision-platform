@@ -245,7 +245,7 @@ export const createListMyProjectsTool = (
         category: p.category?.label ?? null,
         deadline: p.deadline,
         budget: p.budget_amount,
-        actual: Number(p.actual_amount) || 0,
+        quoted_incl_vat: Number(p.actual_amount) || 0,
         currency: p.budget_currency,
         accepted_quotes: p.accepted_quote_count,
         moodboards: p.moodboard_count,
@@ -261,7 +261,7 @@ export const createListMyProjectsTool = (
     {
       name: 'list_my_projects',
       description:
-        "List the current user's projects with budget vs actual, deadlines, and moodboard/quote counts. " +
+        "List the current user's projects with budget, accepted-quote value incl. VAT (quoted_incl_vat — not spend), deadlines, and moodboard/quote counts. " +
         'Use when the user asks "what projects do I have", "show my projects", "list my engagements", ' +
         'or needs to look up project context before another action.',
       schema: z.object({
@@ -308,7 +308,7 @@ export const createFindProjectTool = (
           status: p.status,
           deadline: p.deadline,
           budget: p.budget_amount,
-          actual: Number(p.actual_amount) || 0,
+          quoted_incl_vat: Number(p.actual_amount) || 0,
           currency: p.budget_currency,
           accepted_quotes: p.accepted_quote_count,
           moodboards: p.moodboard_count,

@@ -13,9 +13,9 @@ import { ZERNIO_BASE_URL, zernioKey, ensureZernioSecrets } from '../../../zernio
 
 
 interface AccountInsights {
-  followers_count: number;
-  following_count: number;
-  posts_count: number;
+  followers_count: number | null;
+  following_count: number | null;
+  posts_count: number | null;
 }
 
 /** Fetch account-level follower stats from Zernio. */
@@ -30,10 +30,10 @@ async function fetchAccountInsights(zernioAccountId: string): Promise<AccountIns
     const a = (data.accounts || [])[0];
     if (!a) return null;
     const stats = a.accountStats ?? {};
-    const postsCount = stats.mediaCount ?? stats.videoCount ?? stats.postsCount ?? stats.tweetCount ?? stats.pinCount ?? 0;
+    const postsCount = stats.mediaCount ?? stats.videoCount ?? stats.postsCount ?? stats.tweetCount ?? stats.pinCount ?? null;
     return {
-      followers_count: a.currentFollowers ?? 0,
-      following_count: stats.followingCount ?? 0,
+      followers_count: a.currentFollowers ?? null,
+      following_count: stats.followingCount ?? null,
       posts_count: postsCount,
     };
   } catch {
@@ -105,9 +105,9 @@ export class SocialInsightsSyncAgent implements AgentRunner {
           followers_count:   insights.followers_count,
           following_count:   insights.following_count,
           posts_count:       insights.posts_count,
-          avg_engagement:    0,
-          reach_7d:          0,
-          impressions_7d:    0,
+          avg_engagement:    null,
+          reach_7d:          null,
+          impressions_7d:    null,
           metadata:          { raw: insights },
         }, { onConflict: 'social_account_id,snapshot_date' });
 
@@ -121,8 +121,8 @@ export class SocialInsightsSyncAgent implements AgentRunner {
       await supabase
         .from('social_accounts')
         .update({
-          followers_count:  insights.followers_count,
-          following_count:  insights.following_count,
+          ...(insights.followers_count != null ? { followers_count: insights.followers_count } : {}),
+          ...(insights.following_count != null ? { following_count: insights.following_count } : {}),
           last_synced_at:   new Date().toISOString(),
         })
         .eq('id', account.id);

@@ -227,6 +227,7 @@ const FinancePage: React.FC = () => {
   // Σ payments in − out, one row per currency (largest first) — never summed across currencies.
   const [cashTotals, setCashTotals] = useState<Array<{ currency: string; money_in: number; money_out: number; net: number }>>([]);
   const [bankBalances, setBankBalances] = useState<BankAccountBalance[]>([]);
+  const [bankBalancesError, setBankBalancesError] = useState<string | null>(null);
   // Money received but not yet invoiced (deposits / on-account) — cash held, not yet revenue.
   const [deposits, setDeposits] = useState<Awaited<ReturnType<typeof financeService.getDepositsOnAccount>>>({ total: 0, currency: 'EUR', totals: [], rows: [] });
   // True when the uninvoiced-orders overlay failed to load, which makes every AR/AP figure on
@@ -484,7 +485,13 @@ const FinancePage: React.FC = () => {
       setRecentInvoices(invoices);
       setCashTotals(await financeService.getCashTotals(wsId));
       // Per-account balances (where the money actually sits).
-      setBankBalances(await financeService.getBankAccountBalances(wsId).catch(() => [] as BankAccountBalance[]));
+      try {
+        setBankBalances(await financeService.getBankAccountBalances(wsId));
+        setBankBalancesError(null);
+      } catch (balErr) {
+        setBankBalances([]);
+        setBankBalancesError(balErr instanceof Error ? balErr.message : String(balErr));
+      }
     } catch (err: any) {
       setError(err?.message ?? 'Failed to load finance data');
       toast({ title: 'Load failed', description: err?.message, variant: 'destructive' });
@@ -804,7 +811,7 @@ const FinancePage: React.FC = () => {
 
             {dashView === 'flow' && (<>
             {/* Where the money sits — live balance per bank/cash account. */}
-            <BankBalancesCard rows={bankBalances} onManage={() => onTabChange('settings')} />
+            <BankBalancesCard rows={bankBalances} error={bankBalancesError} onManage={() => onTabChange('settings')} />
             </>)}
 
             {dashView === 'position' && (<>
@@ -1879,7 +1886,7 @@ const PnlCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => (
 );
 
 /** Live balance per bank/cash account — "where do we have what money". */
-const BankBalancesCard: React.FC<{ rows: BankAccountBalance[]; onManage?: () => void }> = ({ rows, onManage }) => {
+const BankBalancesCard: React.FC<{ rows: BankAccountBalance[]; error?: string | null; onManage?: () => void }> = ({ rows, error, onManage }) => {
   const active = useMemo(() => rows.filter((r) => r.is_active), [rows]);
   const totalsByCurrency = useMemo(() => active.reduce((acc, r) => {
     acc[r.currency] = (acc[r.currency] ?? 0) + Number(r.current_balance || 0);
@@ -1890,13 +1897,20 @@ const BankBalancesCard: React.FC<{ rows: BankAccountBalance[]; onManage?: () => 
     <Card>
       <CardHeader className="border-b border-border/60 px-5 py-3 flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2"><BanknoteIcon className="h-4 w-4" /> Cash by account</CardTitle>
-        <Button size="sm" variant="ghost" onClick={onManage}>{active.length === 0 ? 'Add accounts' : 'Manage'}</Button>
+        <Button size="sm" variant="ghost" onClick={onManage}>{active.length === 0 && !error ? 'Add accounts' : 'Manage'}</Button>
       </CardHeader>
       <CardContent className="p-0">
-        {active.length === 0 ? (
-          <div className="p-6 text-center text-sm text-muted-foreground">
-            No accounts yet. Add them in Settings → Accounts to track where your money sits, then pick an account whenever you record a payment.
+        {error ? (
+          <div className="p-6 text-center text-sm text-destructive">
+            — Account balances could not be read ({error}). This is not a statement that you have no accounts or no money in them.
           </div>
+        ) : active.length === 0 ? (
+          <HubEmptyState
+            icon={BanknoteIcon}
+            title="No accounts yet"
+            description="Add your bank and cash accounts to track where your money sits, then pick one whenever you record a payment."
+            action={<Button onClick={onManage}>Add accounts</Button>}
+          />
         ) : (
           <>
             <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -11,7 +11,7 @@ import type { GoogleAdsEntityStatus } from '../campaignSpec';
 import { googleAdsService, type GoogleAdsAdRow } from '../services/googleAdsService';
 import {
   ConfirmDialog, EntityStatusBadge, LoadError, LoadingBlock, NotConnected, NUM_CELL, NUM_HEAD, RowActions,
-  WindowSelect, count, enumLabel, isUsable, money, statusActions, useAdsMutation, useGoogleAdsReport,
+  WindowSelect, count, enumLabel, isUsable, money, reportCapNote, statusActions, useAdsMutation, useGoogleAdsReport,
   type GoogleAdsTabContext, type WindowValue,
 } from './shared';
 
@@ -50,7 +50,7 @@ export const AdsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
           <CardTitle>Ads</CardTitle>
-          <CardDescription>Every ad that is not removed, by cost in the window.</CardDescription>
+          <CardDescription>Ads that are not removed, by cost over the complete days of the window (ending yesterday).{reportCapNote(rows.length)}</CardDescription>
         </div>
         <WindowSelect value={windowDays} onChange={setWindowDays} />
       </CardHeader>

@@ -46,6 +46,7 @@ export interface StorefrontVariant {
   label: string;
   unit: string | null;
   price: number;
+  net_price?: number;
   currency: string;
   image_url: string | null;
 }
@@ -68,6 +69,7 @@ export interface StorefrontProduct {
   unit: string | null;
   item_type: string;
   price: number;
+  net_price?: number;
   currency: string;
   image_url: string | null;
   vat_percent?: number | null;

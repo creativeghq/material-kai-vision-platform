@@ -13,7 +13,7 @@ import type { GoogleAdsEntityStatus } from '../campaignSpec';
 import { googleAdsService, type GoogleAdsCampaignRow } from '../services/googleAdsService';
 import {
   ConfirmDialog, EntityStatusBadge, LoadError, LoadingBlock, NotConnected, NUM_CELL, NUM_HEAD, RowActions,
-  WindowSelect, count, enumLabel, isUsable, money, share, useAdsMutation, useGoogleAdsReport,
+  WindowSelect, count, enumLabel, isUsable, money, reportCapNote, share, useAdsMutation, useGoogleAdsReport,
   type GoogleAdsTabContext, type WindowValue,
 } from './shared';
 
@@ -60,7 +60,7 @@ export const GoogleAdsOverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ c
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {ctx.connection?.account_name ?? 'Google Ads account'} · last {days} days
+          {ctx.connection?.account_name ?? 'Google Ads account'} · last {days} complete days, ending yesterday
         </p>
         <WindowSelect value={windowDays} onChange={setWindowDays} />
       </div>
@@ -71,13 +71,13 @@ export const GoogleAdsOverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ c
         <Card><LoadError what="the account totals" message={account.error} onRetry={account.reload} /></Card>
       ) : (
         <HubStatGrid>
-          <HubStatTile label="Cost" help={`Total ad spend across the whole Google Ads account in the last ${days} days, in the account currency.`} value={money(cost, currency)} />
-          <HubStatTile label="Clicks" help={`Ad clicks across the whole Google Ads account in the last ${days} days.`} value={count(total('clicks'))} />
-          <HubStatTile label="Impressions" help={`Times the account's ads were shown in the last ${days} days, as Google Ads reports it.`} value={count(total('impressions'))} />
-          <HubStatTile label="Conversions" help={`Conversions Google Ads attributed to the account's ads in the last ${days} days, using the conversion actions set up in the account.`} value={count(conversions)} />
+          <HubStatTile label="Cost" help={`Total ad spend across the whole Google Ads account in the last ${days} complete days, ending yesterday, in the account currency.`} value={money(cost, currency)} />
+          <HubStatTile label="Clicks" help={`Ad clicks across the whole Google Ads account in the last ${days} complete days, ending yesterday.`} value={count(total('clicks'))} />
+          <HubStatTile label="Impressions" help={`Times the account's ads were shown in the last ${days} complete days, ending yesterday, as Google Ads reports it.`} value={count(total('impressions'))} />
+          <HubStatTile label="Conversions" help={`Conversions Google Ads attributed to the account's ads in the last ${days} complete days, ending yesterday, using the conversion actions set up in the account.`} value={count(conversions)} />
           <HubStatTile
             label="Cost per Conversion"
-            help={`Cost divided by conversions for the last ${days} days.`}
+            help={`Cost divided by conversions for the last ${days} complete days, ending yesterday.`}
             value={conversions > 0 ? money(cost / conversions, currency) : '—'}
             note={conversions > 0 ? undefined : 'No conversions were recorded in this window.'}
           />
@@ -87,7 +87,7 @@ export const GoogleAdsOverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ c
       <Card>
         <CardHeader>
           <CardTitle>Campaigns</CardTitle>
-          <CardDescription>Every campaign in the account that is not removed, by cost in the window.</CardDescription>
+          <CardDescription>Campaigns in the account that are not removed, by cost in the window.{reportCapNote(campaigns.data?.rows.length ?? 0)}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {campaigns.loading ? (

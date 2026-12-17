@@ -64,12 +64,18 @@ export const dataIntegrityService = {
   },
 
   async listFindings(opts: { status?: FindingStatus; domain?: string } = {}): Promise<IntegrityFinding[]> {
-    let q = supabase.from('data_integrity_findings').select('*').order('last_seen_at', { ascending: false });
-    if (opts.status) q = q.eq('status', opts.status);
-    if (opts.domain) q = q.eq('domain', opts.domain);
-    const { data, error } = await q;
-    if (error) throw error;
-    return (data ?? []) as IntegrityFinding[];
+    const PAGE = 1000;
+    const rows: IntegrityFinding[] = [];
+    for (let from = 0; ; from += PAGE) {
+      let q = supabase.from('data_integrity_findings').select('*')
+        .order('last_seen_at', { ascending: false }).order('id', { ascending: true });
+      if (opts.status) q = q.eq('status', opts.status);
+      if (opts.domain) q = q.eq('domain', opts.domain);
+      const { data, error } = await q.range(from, from + PAGE - 1);
+      if (error) throw error;
+      rows.push(...((data ?? []) as IntegrityFinding[]));
+      if (!data || data.length < PAGE) return rows;
+    }
   },
 
   async listRuns(limit = 10): Promise<IntegrityRun[]> {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Eye, Printer, Download, Loader2, Link2, Copy, ExternalLink, Users, Globe, Building2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -49,6 +49,8 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [events, setEvents] = useState<QuoteAnalyticsEventRow[]>([]);
+  const [stats, setStats] = useState<QuoteAnalyticsSummary | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [togglingShare, setTogglingShare] = useState(false);
 
   const shareUrl =
@@ -59,16 +61,24 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
   const loadEvents = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('quote_analytics_events')
-        .select('id, event_type, view_context, user_id, session_id, metadata, created_at')
-        .eq('quote_id', quoteId)
-        .order('created_at', { ascending: false })
-        .limit(500);
-      if (error) throw error;
-      setEvents((data as QuoteAnalyticsEventRow[]) ?? []);
+      const [list, summary] = await Promise.all([
+        supabase
+          .from('quote_analytics_events')
+          .select('id, event_type, view_context, user_id, session_id, metadata, created_at')
+          .eq('quote_id', quoteId)
+          .order('created_at', { ascending: false })
+          .limit(60),
+        supabase.rpc('quote_analytics_summary' as never, { p_quote_id: quoteId } as never),
+      ]);
+      if (list.error) throw list.error;
+      if (summary.error) throw summary.error;
+      setEvents((list.data as QuoteAnalyticsEventRow[]) ?? []);
+      setStats(summary.data as unknown as QuoteAnalyticsSummary);
+      setLoadError(null);
     } catch (err) {
-      console.error('Failed to load quote analytics:', err);
+      setEvents([]);
+      setStats(null);
+      setLoadError(err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err));
     } finally {
       setLoading(false);
     }
@@ -79,30 +89,6 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quoteId]);
 
-  const stats = useMemo(() => {
-    const s = {
-      viewsCustomer: 0,
-      viewsPublic: 0,
-      viewsAdmin: 0,
-      previews: 0,
-      downloads: 0,
-      uniqueSessions: new Set<string>(),
-      uniqueViewers: new Set<string>(),
-      lastActivity: events[0]?.created_at ?? null,
-    };
-    for (const e of events) {
-      s.uniqueSessions.add(e.session_id);
-      if (e.user_id) s.uniqueViewers.add(e.user_id);
-      if (e.event_type === 'previewed') s.previews += 1;
-      else if (e.event_type === 'downloaded') s.downloads += 1;
-      else if (e.event_type === 'viewed') {
-        if (e.view_context === 'public') s.viewsPublic += 1;
-        else if (e.view_context === 'admin') s.viewsAdmin += 1;
-        else s.viewsCustomer += 1;
-      }
-    }
-    return s;
-  }, [events]);
 
   const handleToggleShare = async (next: boolean) => {
     try {
@@ -170,12 +156,12 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatCard icon={Eye} label="Customer Views" value={stats.viewsCustomer} help="Times the customer opened this quote from their own link or account. Counted over the latest 500 tracked events." />
-        <StatCard icon={Globe} label="Public Views" value={stats.viewsPublic} help="Times anyone opened this quote through the public share link. Counted over the latest 500 tracked events." />
-        <StatCard icon={Printer} label="Previews" value={stats.previews} help="Times the print preview of this quote was opened, by anyone. Counted over the latest 500 tracked events." />
-        <StatCard icon={Download} label="Downloads" value={stats.downloads} help="Times the quote PDF was downloaded, by anyone. Counted over the latest 500 tracked events." />
-        <StatCard icon={Users} label="Unique Visitors" value={stats.uniqueSessions.size} help="Distinct browser sessions behind the views, previews and downloads. One person on two devices counts twice. Counted over the latest 500 tracked events." />
-        <StatCard icon={Building2} label="Admin Views" value={stats.viewsAdmin} help="Times your own team opened this quote inside the app. Counted over the latest 500 tracked events." />
+        <StatCard icon={Eye} label="Customer Views" value={stats?.views_customer} help="Times the customer opened this quote from their own link or account, over every tracked event." />
+        <StatCard icon={Globe} label="Public Views" value={stats?.views_public} help="Times anyone opened this quote through the public share link, over every tracked event." />
+        <StatCard icon={Printer} label="Previews" value={stats?.previews} help="Times the print preview of this quote was opened, by anyone, over every tracked event." />
+        <StatCard icon={Download} label="Downloads" value={stats?.downloads} help="Times the quote PDF was downloaded, by anyone, over every tracked event." />
+        <StatCard icon={Users} label="Unique Visitors" value={stats?.unique_sessions} help="Distinct browser sessions behind the views, previews and downloads, over every tracked event. One person on two devices counts twice." />
+        <StatCard icon={Building2} label="Admin Views" value={stats?.views_admin} help="Times your own team opened this quote inside the app, over every tracked event." />
       </div>
 
       {/* Activity timeline */}
@@ -185,13 +171,17 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
             <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
               <Eye className="h-4 w-4" /> Recent activity
             </h3>
-            <Badge variant="secondary">{events.length} event{events.length === 1 ? '' : 's'}</Badge>
+            <Badge variant="secondary">{stats ? `${stats.events} event${stats.events === 1 ? '' : 's'}` : '— events'}</Badge>
           </div>
 
           {loading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
+          ) : loadError ? (
+            <p className="text-sm text-destructive text-center py-8">
+              Activity could not be loaded ({loadError}). This is not a statement that nobody opened the quote.
+            </p>
           ) : events.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">
               No views or downloads recorded yet.
@@ -227,7 +217,12 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
   );
 };
 
-const StatCard: React.FC<{ icon: React.ComponentType<{ className?: string }>; label: string; value: number; help: string }> = ({
+interface QuoteAnalyticsSummary {
+  events: number; views_customer: number; views_public: number; views_admin: number;
+  previews: number; downloads: number; unique_sessions: number; last_activity: string | null;
+}
+
+const StatCard: React.FC<{ icon: React.ComponentType<{ className?: string }>; label: string; value: number | undefined; help: string }> = ({
   icon: Icon,
   label,
   value,
@@ -243,7 +238,7 @@ const StatCard: React.FC<{ icon: React.ComponentType<{ className?: string }>; la
       </div>
       <div className="min-w-0">
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">{label}<InfoHint text={help} label={label} /></p>
-        <p className="text-lg font-semibold">{value}</p>
+        <p className="text-lg font-semibold">{value ?? '—'}</p>
       </div>
     </div>
   </div>

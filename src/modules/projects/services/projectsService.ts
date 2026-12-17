@@ -83,6 +83,19 @@ export interface ProjectWithClient extends Project {
    * else does. Embedded by listProjects/getProject as `rooms:project_rooms(room_type)`.
    */
   rooms?: Array<{ room_type: RoomType | null }> | null;
+  spend?: ProjectBudgetSpend | null;
+}
+
+export interface ProjectBudgetSpend {
+  project_id: string;
+  spent: number | null;
+  actual_cost: number | null;
+  committed_cost: number | null;
+  budget_amount: number | null;
+  budget_currency: string | null;
+  comparable: boolean;
+  used_pct: number | null;
+  over_budget: boolean | null;
 }
 
 /** One row of `project_cover_candidates()` — an image a project could wear as its cover. */
@@ -705,8 +718,10 @@ class ProjectsService {
         for (const p of people) if (p.kind === 'member' && !nameById.has(p.id)) nameById.set(p.id, p.name);
       }
     }
+    const spendById = await this.budgetSpend(rows.map((r) => r.id));
     return rows.map((r) => ({
       ...r,
+      spend: spendById ? (spendById.get(r.id) ?? null) : null,
       is_mine: r.user_id === user.id,
       owner_name: r.user_id === user.id ? 'You' : (nameById.get(r.user_id) ?? 'Shared with Me'),
     }));
@@ -754,7 +769,24 @@ class ProjectsService {
 
     const { data, error } = await query;
     if (error) throw error;
-    return (data || []) as ProjectWithClient[];
+    const rows = (data || []) as ProjectWithClient[];
+    const spendById = await this.budgetSpend(rows.map((r) => r.id));
+    return rows.map((r) => ({ ...r, spend: spendById ? (spendById.get(r.id) ?? null) : null }));
+  }
+
+  async budgetSpend(projectIds: string[]): Promise<Map<string, ProjectBudgetSpend> | null> {
+    if (projectIds.length === 0) return new Map();
+    const { data, error } = await (supabase as any).rpc('get_projects_budget_spend', { p_project_ids: projectIds });
+    if (error) return null;
+    const toNum = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+    return new Map(((data ?? []) as ProjectBudgetSpend[]).map((s) => [s.project_id, {
+      ...s,
+      spent: toNum(s.spent),
+      actual_cost: toNum(s.actual_cost),
+      committed_cost: toNum(s.committed_cost),
+      budget_amount: toNum(s.budget_amount),
+      used_pct: toNum(s.used_pct),
+    }]));
   }
 
   /** Counts behind Get Started, and the parts holding records (`get_project_setup`). */
@@ -777,7 +809,9 @@ class ProjectsService {
       .eq('id', id)
       .maybeSingle();
     if (error) throw error;
-    return data as ProjectWithClient | null;
+    if (!data) return null;
+    const spendById = await this.budgetSpend([id]);
+    return { ...(data as ProjectWithClient), spend: spendById ? (spendById.get(id) ?? null) : null };
   }
 
   async createProject(input: CreateProjectInput): Promise<Project> {

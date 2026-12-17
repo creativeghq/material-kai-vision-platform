@@ -92,13 +92,15 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
   const [usage, setUsage] = useState<AIUsageLog[]>([]);
   const [totals, setTotals] = useState<AIUsageTotals | null>(null);
   const [byModel, setByModel] = useState<ModelUsage[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchAIUsage = async () => {
       try {
         setLoading(true);
+        setLoadError(null);
         const { data: { session } } = await supabase.auth.getSession();
-        if (!session) return;
+        if (!session) { setLoadError('Not signed in'); return; }
 
         const response = await fetch(
           `${process.env.SUPABASE_URL}/functions/v1/crm-api/users/${userId}/ai-usage`,
@@ -109,17 +111,18 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
           },
         );
 
-        if (response.ok) {
-          const contentType = response.headers.get('content-type') || '';
-          if (contentType.includes('application/json')) {
-            const result = await response.json();
-            setUsage(result.data?.usage || []);
-            setTotals(result.data?.totals || null);
-            setByModel(result.data?.byModel || []);
-          }
+        const contentType = response.headers.get('content-type') || '';
+        const result = contentType.includes('application/json') ? await response.json() : null;
+        if (!response.ok || !result?.data?.totals) {
+          setLoadError(result?.error || `HTTP ${response.status}`);
+          return;
         }
+        setUsage(result.data.usage || []);
+        setTotals(result.data.totals);
+        setByModel(result.data.byModel || []);
       } catch (error) {
         console.error('Error fetching AI usage:', error);
+        setLoadError((error as Error).message);
       } finally {
         setLoading(false);
       }
@@ -138,6 +141,16 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
     );
   }
 
+  if (loadError) {
+    return (
+      <Card>
+        <CardContent className="py-8 text-center text-sm text-amber-800 dark:text-amber-400">
+          Could not load AI usage: {loadError}. Cost and call counts are unknown, not zero.
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Summary Cards */}
@@ -145,7 +158,7 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
         <Card>
           <CardContent className="pt-6">
             <div className="text-2xl font-bold text-emerald-600">
-              ${(totals?.total_billed_cost_usd || 0).toFixed(4)}
+              {totals ? `$${Number(totals.total_billed_cost_usd).toFixed(4)}` : '—'}
             </div>
             <p className="text-xs text-muted-foreground">Total AI Cost (Billed)</p>
           </CardContent>
@@ -153,21 +166,21 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
         <Card>
           <CardContent className="pt-6">
             <div className="text-2xl font-bold text-blue-600">
-              {(totals?.total_credits_debited || 0).toFixed(2)}
+              {totals ? Number(totals.total_credits_debited).toFixed(2) : '—'}
             </div>
             <p className="text-xs text-muted-foreground">Credits Used</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold">{totals?.total_calls || 0}</div>
+            <div className="text-2xl font-bold">{totals ? totals.total_calls : '—'}</div>
             <p className="text-xs text-muted-foreground">Total API Calls</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">
-              {formatNumber(((totals?.total_input_tokens || 0) + (totals?.total_output_tokens || 0)))}
+              {totals ? formatNumber(Number(totals.total_input_tokens) + Number(totals.total_output_tokens)) : '—'}
             </div>
             <p className="text-xs text-muted-foreground">Total Tokens</p>
           </CardContent>
@@ -203,6 +216,7 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
       <Card>
         <CardHeader>
           <CardTitle>Recent AI Operations</CardTitle>
+          <p className="text-xs text-muted-foreground">The latest operations only. The totals above cover every operation ever logged for this user.</p>
         </CardHeader>
         <CardContent>
           {usage.length === 0 ? (

@@ -407,6 +407,10 @@ export const VOCABULARIES = [
     'src/modules/stock/carrierVocabulary.ts',
     'supabase/functions/_shared/carrierVocabulary.generated.ts',
   ],
+  [
+    'src/modules/finance/storefrontCart.ts',
+    'supabase/functions/_shared/finance/storefrontCart.generated.ts',
+  ],
 ];
 
 const banner = (source) => [

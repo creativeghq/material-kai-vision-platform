@@ -87,7 +87,8 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
   // The caller's parties: contacts linked to them or carrying their CONFIRMED login email, those
   // contacts' companies, companies under that email, and (for a business on the platform) companies
   // matching its AADE-proven ΑΦΜ. Derived in SQL by my_customer_scope, never from the body.
-  const { data: scopeRows } = await asUser.rpc('my_customer_scope');
+  const { data: scopeRows, error: scopeErr } = await asUser.rpc('my_customer_scope');
+  if (scopeErr) throw new Error(`Could not resolve your account: ${scopeErr.message}`);
   const scope = ((Array.isArray(scopeRows) ? scopeRows[0] : scopeRows) ?? {}) as any;
   const contactIds: string[] = scope.contact_ids ?? [];
   const companyIds: string[] = scope.company_ids ?? [];
@@ -241,7 +242,8 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
 
   const { error: claimErr } = await asUser.rpc('claim_my_trade_access');
   if (claimErr) console.warn('[finance-customer-documents] trade access not claimed:', claimErr.message);
-  const { data: accountRows } = await asUser.rpc('my_customer_accounts');
+  const { data: accountRows, error: accountsErr } = await asUser.rpc('my_customer_accounts');
+  if (accountsErr) throw new Error(`Could not read your accounts: ${accountsErr.message}`);
   const accounts = ((accountRows ?? []) as any[]).map((a: any) => ({
     workspace_id: a.workspace_id,
     supplier_name: a.supplier_name ?? 'Supplier',
@@ -261,11 +263,12 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
   // 2. Issued documents (invoices + retail receipts) addressed to the caller's contact
   //    OR their linked business. The RPC unions both in SQL and takes no identity argument,
   //    so there is nothing a caller could forge — and the page is exact.
-  const { data: invRows } = await asUser.rpc('my_customer_invoices', {
+  const { data: invRows, error: invErr } = await asUser.rpc('my_customer_invoices', {
     p_limit: pageSize,
     p_offset: offsets.invoices,
     p_workspace_id: workspaceFilter,
   });
+  if (invErr) throw new Error(`Could not read your invoices: ${invErr.message}`);
 
   const invoices = await Promise.all(((invRows ?? []) as any[]).map(async (r: any) => ({
     id: r.id,
@@ -284,11 +287,12 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
   })));
 
   // 3. Payment receipts (απόδειξη είσπραξης) for money the caller (or their business) paid.
-  const { data: payRows } = await asUser.rpc('my_customer_payments', {
+  const { data: payRows, error: payErr } = await asUser.rpc('my_customer_payments', {
     p_limit: pageSize,
     p_offset: offsets.receipts,
     p_workspace_id: workspaceFilter,
   });
+  if (payErr) throw new Error(`Could not read your payments: ${payErr.message}`);
 
   const receipts = await Promise.all(((payRows ?? []) as any[]).map(async (r: any) => ({
     id: r.id,
@@ -302,11 +306,12 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
   })));
 
   // 4. Sales orders placed by the caller (or their business) — status + payment state.
-  const { data: orderRows } = await asUser.rpc('my_customer_orders', {
+  const { data: orderRows, error: orderErr } = await asUser.rpc('my_customer_orders', {
     p_limit: pageSize,
     p_offset: offsets.orders,
     p_workspace_id: workspaceFilter,
   });
+  if (orderErr) throw new Error(`Could not read your orders: ${orderErr.message}`);
   const orders = ((orderRows ?? []) as any[]).map((o: any) => ({
     id: o.id,
     order_number: o.order_number,
@@ -320,8 +325,9 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
 
   // 5. Account summary — billed / paid / outstanding per currency. Aggregated in SQL over the
   //    WHOLE account (all pages), so "total spent" doesn't change when the customer turns a page.
-  //    `paid = billed − outstanding`, so a payment receipt is never double-counted against its invoice.
-  const { data: summaryRows } = await asUser.rpc('my_customer_account_summary', { p_workspace_id: workspaceFilter });
+  //    `paid` is the money allocated to invoices, so a credit note never reads as spent.
+  const { data: summaryRows, error: summaryErr } = await asUser.rpc('my_customer_account_summary', { p_workspace_id: workspaceFilter });
+  if (summaryErr) throw new Error(`Could not read your account summary: ${summaryErr.message}`);
   const summary = ((summaryRows ?? []) as any[]).map((c: any) => ({
     workspace_id: c.workspace_id,
     currency: c.currency ?? 'EUR',
@@ -333,11 +339,15 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
   }));
 
   const listArgs = (offset: number) => ({ p_limit: pageSize, p_offset: offset, p_workspace_id: workspaceFilter });
-  const [{ data: quoteRows }, { data: cnRows }, { data: dnRows }] = await Promise.all([
+  const [
+    { data: quoteRows, error: quoteErr }, { data: cnRows, error: cnErr }, { data: dnRows, error: dnErr },
+  ] = await Promise.all([
     asUser.rpc('my_customer_quotes', listArgs(offsets.quotes)),
     asUser.rpc('my_customer_credit_notes', listArgs(offsets.credit_notes)),
     asUser.rpc('my_customer_delivery_notes', listArgs(offsets.delivery_notes)),
   ]);
+  const listErr = quoteErr ?? cnErr ?? dnErr;
+  if (listErr) throw new Error(`Could not read your quotes, credit notes or delivery notes: ${listErr.message}`);
   const quotes = await Promise.all(((quoteRows ?? []) as any[]).map(async (q: any) => ({
     id: q.id,
     workspace_id: q.workspace_id,

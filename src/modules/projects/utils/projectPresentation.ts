@@ -77,19 +77,19 @@ export const DEADLINE_TONE_CLASS: Record<DeadlineTone, string> = {
 
 export interface BudgetFigures {
   budget: number;
-  actual: number;
-  /** 0–100, clamped. */
-  pct: number;
+  /** Job cost (actual + committed, net); null = unknown (read failed, hidden or mixed currency). */
+  actual: number | null;
+  pct: number | null;
   overBudget: boolean;
 }
 
 /**
- * The cached `actual_amount` is the accepted-quote spend the DB maintains on the row; this only
- * formats it against the budget. No re-derivation of a money quantity here (CLAUDE.md, rule 1).
+ * Formats `get_projects_budget_spend` (the Money card's cost) against the budget. It never reads
+ * `actual_amount`, which is accepted quotes incl. VAT, not spend.
  */
-export function budgetFigures(p: Pick<ProjectWithClient, 'budget_amount' | 'actual_amount'>): BudgetFigures {
+export function budgetFigures(p: Pick<ProjectWithClient, 'budget_amount' | 'spend'>): BudgetFigures {
   const budget = Number(p.budget_amount) || 0;
-  const actual = Number(p.actual_amount) || 0;
-  const pct = budget > 0 ? Math.min(100, Math.round((actual / budget) * 100)) : 0;
-  return { budget, actual, pct, overBudget: budget > 0 && actual > budget };
+  const actual = p.spend?.spent ?? null;
+  const pct = budget > 0 && p.spend?.used_pct != null ? Math.min(100, Math.round(p.spend.used_pct)) : null;
+  return { budget, actual, pct, overBudget: p.spend?.over_budget === true };
 }

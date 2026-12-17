@@ -29,7 +29,7 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
   // Ergani: whether this workspace has configured credentials + the leave-code catalog + filed rows.
   const [erganiOn, setErganiOn] = useState(false);
   const [leaveTypes, setLeaveTypes] = useState<ErganiLeaveType[]>([]);
-  const [erganiByAbsence, setErganiByAbsence] = useState<Map<string, ErganiSubmission>>(new Map());
+  const [erganiByAbsence, setErganiByAbsence] = useState<Map<string, ErganiSubmission> | null>(new Map());
   const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
@@ -49,15 +49,11 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
       const [status, types, log] = await Promise.all([
         hrService.getErganiStatus(workspaceId).catch(() => null),
         hrService.listErganiLeaveTypes().catch(() => []),
-        hrService.erganiSubmissionsLog(workspaceId, { limit: 500 }).catch(() => ({ submissions: [] as ErganiSubmission[] })),
+        hrService.erganiFilingState(workspaceId, 'absence').catch(() => null),
       ]);
       setErganiOn(!!status?.has_password && !!status?.enabled);
       setLeaveTypes(types);
-      const m = new Map<string, ErganiSubmission>();
-      for (const s of log.submissions) {
-        if (s.entity_type === 'absence' && s.entity_id && !m.has(s.entity_id)) m.set(s.entity_id, s); // newest first
-      }
-      setErganiByAbsence(m);
+      setErganiByAbsence(log ? new Map(log.submissions.filter((s) => s.entity_id).map((s) => [s.entity_id as string, s])) : null);
     }
   }, [workspaceId, canManage, toast]);
   useEffect(() => { void load(); }, [load]);
@@ -94,7 +90,7 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
               <TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Type</TableHead><TableHead>From</TableHead><TableHead>To</TableHead><TableHead className="text-right">Days</TableHead><TableHead>Status</TableHead>{erganiOn && <TableHead>Ergani</TableHead>}<TableHead /></TableRow></TableHeader>
               <TableBody>
                 {paginate(absences, page).map((a) => {
-                  const filing = erganiByAbsence.get(a.id);
+                  const filing = erganiByAbsence?.get(a.id);
                   return (
                   <TableRow key={a.id}>
                     <TableCell className="font-medium">{a.employee?.contact?.name || nameById.get(a.employee_id) || '—'}</TableCell>
@@ -104,7 +100,9 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
                     <TableCell><span className={`text-sm capitalize ${statusTone(a.status)}`}>{a.status}</span></TableCell>
                     {erganiOn && (
                       <TableCell>
-                        {filing?.status === 'submitted'
+                        {erganiByAbsence === null
+                          ? <span className="text-xs text-amber-800 dark:text-amber-400" title="The Ergani filing log could not be read, so filing is disabled until it loads.">Unknown</span>
+                          : filing?.status === 'submitted'
                           ? <span className="text-sm text-emerald-600 dark:text-emerald-400" title={`Protocol ${filing.protocol}`}>Filed · {filing.protocol}</span>
                           : filing?.status === 'failed'
                             ? <span className="text-sm text-red-500 dark:text-red-400" title={filing.error ?? ''}>Failed</span>

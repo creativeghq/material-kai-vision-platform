@@ -51,15 +51,18 @@ interface StatState {
   /** Receivables / payables, summarized from the SAME ledger the Finance page reads. */
   ar: AgingSummary;
   ap: AgingSummary;
-  /** The uninvoiced-orders overlay failed → both figures UNDER-report. Never shown as settled. */
+  /** The uninvoiced purchase-orders overlay failed → payables UNDER-report, so they show "—". */
   overlayFailed: boolean;
-  projects: number;
+  /** The ledger itself could not be read: every finance figure is unknown. */
+  ledgerFailed: boolean;
+  projects: number | null;
 }
 
 const EMPTY_STATS: StatState = {
   ar: EMPTY_SUMMARY,
   ap: EMPTY_SUMMARY,
   overlayFailed: false,
+  ledgerFailed: false,
   projects: 0,
 };
 
@@ -153,7 +156,10 @@ const MyOfficeImpl: React.FC = () => {
     setStatsLoading(true);
     (async () => {
       const [ledger, projRes] = await Promise.all([
-        loadAgingLedger(activeWorkspaceId),
+        loadAgingLedger(activeWorkspaceId).catch((err) => {
+          console.error('[MyOffice] aging ledger failed:', err);
+          return null;
+        }),
         supabase
           .from('projects')
           .select('id', { count: 'exact', head: true })
@@ -164,15 +170,20 @@ const MyOfficeImpl: React.FC = () => {
       if (!alive) return;
 
       setStats({
-        ar: summarizeAging(ledger.ar),
-        ap: summarizeAging(ledger.ap),
-        overlayFailed: ledger.overlayFailed,
+        ar: ledger ? summarizeAging(ledger.ar) : EMPTY_SUMMARY,
+        ap: ledger ? summarizeAging(ledger.ap) : EMPTY_SUMMARY,
+        overlayFailed: ledger ? ledger.overlayFailed : true,
+        ledgerFailed: ledger === null,
         // `projRes.error` was never read, so a failed query read as "no projects"
         // (#385 FN-1, second site). null means unknown and renders as `—`.
         projects: projRes.error ? null : (projRes.count ?? 0),
       });
       setStatsLoading(false);
-    })().catch(() => alive && setStatsLoading(false));
+    })().catch(() => {
+      if (!alive) return;
+      setStats({ ...EMPTY_STATS, overlayFailed: true, ledgerFailed: true, projects: null });
+      setStatsLoading(false);
+    });
     return () => {
       alive = false;
     };
@@ -205,7 +216,7 @@ const MyOfficeImpl: React.FC = () => {
   }, [activeWorkspaceId, workspaceLoading]);
 
   // The Finance headline, and the one thing it must never say by accident.
-  const financeIncomplete = stats.overlayFailed;
+  const financeIncomplete = stats.ledgerFailed;
   const financeHeadline = financeIncomplete
     ? '—'
     : stats.ar.openCount === 0
@@ -282,19 +293,19 @@ const MyOfficeImpl: React.FC = () => {
         <StatBlock
           icon={Wallet}
           title="Finance"
-          help="Money customers still owe on issued invoices, un-invoiced orders and opening balances, after payments. Credit we hold is not subtracted. Payables is what we still owe suppliers."
+          help="Money customers still owe on issued invoices, un-invoiced orders and opening balances, after payments. Credit we hold is not subtracted. Payables is what we still owe suppliers, including un-billed purchase orders. A dash means that figure could not be loaded, never zero."
           loading={statsLoading}
           value={financeHeadline}
           caption={financeCaption}
           rows={[
-            { label: 'Open receivables', value: stats.ar.openCount, to: receivablesLink() },
+            { label: 'Open receivables', value: stats.ledgerFailed ? '—' : stats.ar.openCount, to: receivablesLink() },
             {
               label: 'Overdue',
-              value: stats.ar.overdueCount,
-              alert: stats.ar.overdueCount > 0,
+              value: stats.ledgerFailed ? '—' : stats.ar.overdueCount,
+              alert: !stats.ledgerFailed && stats.ar.overdueCount > 0,
               to: receivablesLink({ pastDue: true }),
             },
-            { label: 'Payables', value: money(stats.ap.outstanding, stats.ap.currency), to: payablesLink() },
+            { label: 'Payables', value: stats.overlayFailed ? '—' : money(stats.ap.outstanding, stats.ap.currency), to: payablesLink() },
           ]}
           linkTo={receivablesLink()}
           linkLabel="Receivables"
@@ -304,12 +315,12 @@ const MyOfficeImpl: React.FC = () => {
           title="Customers"
           help="All companies in your CRM. A company can be both a customer and a supplier, so the rows can add up to more. Active projects are those planning, in progress or on hold."
           loading={crmLoading}
-          value={crm.total}
-          caption={crm.total === 1 ? 'Company' : 'Companies'}
+          value={countOrDash(crm.total)}
+          caption={crm.total == null ? 'Could Not Load' : crm.total === 1 ? 'Company' : 'Companies'}
           rows={[
-            { label: 'Customers', value: crm.customers, to: companiesLink(CRM_KIND.customer) },
-            { label: 'Suppliers', value: crm.suppliers, to: companiesLink(CRM_KIND.supplier) },
-            { label: 'Active Projects', value: stats.projects, to: PROJECTS_LINK },
+            { label: 'Customers', value: countOrDash(crm.customers), to: companiesLink(CRM_KIND.customer) },
+            { label: 'Suppliers', value: countOrDash(crm.suppliers), to: companiesLink(CRM_KIND.supplier) },
+            { label: 'Active Projects', value: countOrDash(stats.projects), to: PROJECTS_LINK },
           ]}
           linkTo={companiesLink()}
           linkLabel="All companies"

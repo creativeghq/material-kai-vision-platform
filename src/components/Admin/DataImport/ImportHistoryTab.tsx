@@ -24,7 +24,7 @@ interface ImportJob {
   status: string;
   total_products: number;
   processed_products: number;
-  failed_products: number;
+  failed_products: number | null;
   created_at: string;
   completed_at: string | null;
   error_message: string | null;
@@ -123,6 +123,22 @@ const ImportHistoryTab: React.FC = () => {
       if (xmlJobsResult.error) throw xmlJobsResult.error;
       if (pdfJobsResult.error) throw pdfJobsResult.error;
       const xmlJobs = (xmlJobsResult.data || []) as unknown as ImportJob[];
+      const pdfJobIds = (pdfJobsResult.data || []).map((job: any) => job.id as string);
+      let failedByJob: Map<string, number> | null = new Map();
+      if (pdfJobIds.length > 0) {
+        for (let from = 0; ; from += 1000) {
+          const { data: failedRows, error: failedError } = await supabase
+            .from('product_processing_status')
+            .select('id, job_id')
+            .in('job_id', pdfJobIds)
+            .eq('status', 'failed')
+            .order('id')
+            .range(from, from + 999);
+          if (failedError) { failedByJob = null; break; }
+          for (const r of failedRows ?? []) failedByJob.set(r.job_id, (failedByJob.get(r.job_id) ?? 0) + 1);
+          if (!failedRows || failedRows.length < 1000) break;
+        }
+      }
       const pdfJobs = (pdfJobsResult.data || []).map((job: any) => ({
         id: job.id,
         import_type: 'pdf',
@@ -130,7 +146,7 @@ const ImportHistoryTab: React.FC = () => {
         status: job.status,
         total_products: job.metadata?.products_discovered || 0,
         processed_products: job.metadata?.products_created || 0,
-        failed_products: 0,
+        failed_products: failedByJob ? (failedByJob.get(job.id) ?? 0) : null,
         created_at: job.created_at,
         completed_at: job.completed_at,
         error_message: job.error_message,

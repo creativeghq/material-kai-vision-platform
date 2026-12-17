@@ -305,7 +305,9 @@ export interface MaintenanceWorkOrder {
 }
 export interface LandlordStatement {
   tenancy: Tenancy; currency: string;
-  summary: { rent_charged: number; rent_received: number; rent_outstanding: number; maintenance_spend: number; net_to_landlord: number };
+  /** Tenancy-currency figures only. Maintenance spend = completed work orders; committed = open/in progress. */
+  summary: { rent_charged: number; rent_received: number; rent_outstanding: number; maintenance_spend: number; maintenance_committed: number; net_to_landlord: number };
+  other_currencies: { currency: string; rent_charged: number; rent_received: number; rent_outstanding: number }[];
 }
 
 // ── Sale completion + commission ──
@@ -343,7 +345,7 @@ export function feedUrl(token: string, format: string): string {
 
 export interface RealEstateDashboard {
   totals: { listings: number; public: number; active: number; draft: number; under_offer: number; sold: number };
-  commission: { sold_count: number; gross_sales: number; commission_net: number; invoiced_count: number; currency: string };
+  commission: { sold_count: number; gross_sales: number; commission_net: number; invoiced_count: number; currency: string }[];
   new_leads: number;
   recent_leads: (PropertyInquiry & { property?: { title: string | null } | null })[];
   upcoming_viewings: (PropertyViewing & { property?: { title: string | null } | null })[];
@@ -369,7 +371,7 @@ export interface PropertyInvestment extends InvestmentInputs {
 }
 export interface InvestmentPortfolio {
   count: number; total_invested: number; cash_invested: number; annual_noi: number;
-  annual_cash_flow: number; monthly_cash_flow: number; blended_net_yield_pct: number; currency: string;
+  annual_cash_flow: number; monthly_cash_flow: number; blended_net_yield_pct: number | null; currency: string;
 }
 
 // ── CMA report ──
@@ -455,7 +457,7 @@ export const realEstateService = {
   upsertInvestment: (ws: string, propertyId: string, fields: Partial<InvestmentInputs>) =>
     call<{ investment: PropertyInvestment; metrics: InvestmentMetrics }>(ws, 'upsert-investment', { property_id: propertyId, ...fields }),
   listInvestments: (ws: string) =>
-    call<{ investments: PropertyInvestment[]; portfolio: InvestmentPortfolio }>(ws, 'list-investments'),
+    call<{ investments: PropertyInvestment[]; portfolios: InvestmentPortfolio[] }>(ws, 'list-investments'),
 
   // CMA report
   cmaReport: (ws: string, params: { property_id?: string; property_type?: string; town?: string; area?: number }) =>

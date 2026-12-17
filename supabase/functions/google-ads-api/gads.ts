@@ -123,7 +123,8 @@ export function accountDate(timeZone: string | null, daysAgo: number): string {
   }
 }
 
+/** The last `days` COMPLETE days, ending yesterday in the account's time zone (today is still partial). */
 export const dateClause = (tz: string | null, days: number) =>
-  `segments.date BETWEEN '${accountDate(tz, days)}' AND '${accountDate(tz, 0)}'`;
+  `segments.date BETWEEN '${accountDate(tz, days)}' AND '${accountDate(tz, 1)}'`;
 
 export const gaqlString = (v: string) => `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;

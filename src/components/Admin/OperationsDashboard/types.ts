@@ -61,11 +61,13 @@ export interface ExternalServiceUsageData {
 
 export interface ResendEmailStats {
   total: number;
+  pending: number;
   delivered: number;
   bounced: number;
   complained: number;
+  failed: number;
   opened: number;
-  deliveryRate: number;
-  bounceRate: number;
-  openRate: number;
+  deliveryRate: number | null;
+  bounceRate: number | null;
+  openRate: number | null;
 }

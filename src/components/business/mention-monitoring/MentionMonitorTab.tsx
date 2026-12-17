@@ -30,7 +30,7 @@ import {
   TrackedMention, MentionRow, LlmVisibilitySnapshot, LlmVisibilityTrend, MentionExclusion,
   MentionSubjectRef, ShareOfVoice,
   trackProduct, untrackProduct, updateTrackedMention,
-  getSubjectMonitoring, getSubjectFeed, getSubjectLlmVisibility,
+  getSubjectMonitoring, getSubjectFeed, getSubjectLlmVisibility, getLiveMentionCounts, type LiveMentionCounts,
   getSubjectLlmVisibilityTrend, probeSubjectLlm, refreshSubject,
   getSubjectOpportunities, Opportunity, OpportunitiesResponse,
   getSubjectAiOverviewHistory, AiOverviewHistory, MentionProbeTier, PROBE_TIERS, PROBE_TIER_LABEL,
@@ -107,6 +107,8 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
   const [sovRead, setSovRead] = useState<ReadResult<ShareOfVoice | null> | null>(null);
   const sov = valueOf(sovRead);
   const [aioRead, setAioRead] = useState<ReadResult<AiOverviewHistory | null> | null>(null);
+  const [countsRead, setCountsRead] = useState<ReadResult<LiveMentionCounts | null> | null>(null);
+  const counts = valueOf(countsRead);
   const aio = valueOf(aioRead);
   const [opps, setOpps] = useState<OpportunitiesResponse | null>(null);
   const [oppsLoading, setOppsLoading] = useState(false);
@@ -173,7 +175,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
          * are real answers this feature exists to deliver, so an outage that produces them is the
          * silent-zero shape aimed squarely at the thing meant to detect it.
          */
-        const [f, v, tr, sv, ao] = await Promise.all([
+        const [f, v, tr, sv, ao, mc] = await Promise.all([
           getSubjectFeed(subject, { limit: 100 }),
           getSubjectLlmVisibility(subject),
           getSubjectLlmVisibilityTrend(subject, 90),
@@ -182,18 +184,21 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
           readOrReason('share of voice', () => shareOfVoice(t.id, 90)),
           // A read of already-recorded checks — no SERP call, no credits.
           readOrReason('AI Overview history', () => getSubjectAiOverviewHistory(subject, 90)),
+          readOrReason('mention counts', async () => (await getLiveMentionCounts([t.id]))[t.id] ?? null),
         ]);
         setFeed(f);
         setLlm(v);
         setLlmTrend(tr);
         setSovRead(sv);
         setAioRead(ao);
+        setCountsRead(mc);
       } else {
         setFeed([]);
         setLlm(null);
         setLlmTrend(null);
         setSovRead(null);
         setAioRead(null);
+        setCountsRead(null);
       }
     } catch (e: any) {
       toast({ title: 'Load failed', description: String(e?.message || e), variant: 'destructive' });
@@ -504,12 +509,22 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
           {/* KPI strip */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Card className="dashboard-card"><CardContent className="p-4">
-              <div className="text-xs text-muted-foreground">Last 7 days</div>
-              <div className="text-2xl font-medium">{tracked.current_mention_count_7d ?? 0}</div>
+              <div className="text-xs text-muted-foreground">Published, Last 7 Days</div>
+              <div className="text-2xl font-medium" title={reasonOf(countsRead) ? `Could not count: ${reasonOf(countsRead)}` : undefined}>
+                {counts ? counts.mentions_7d : '—'}
+              </div>
             </CardContent></Card>
             <Card className="dashboard-card"><CardContent className="p-4">
-              <div className="text-xs text-muted-foreground">Last 30 days</div>
-              <div className="text-2xl font-medium">{tracked.current_mention_count_30d ?? 0}</div>
+              <div className="text-xs text-muted-foreground">Published, Last 30 Days</div>
+              <div className="text-2xl font-medium" title={reasonOf(countsRead) ? `Could not count: ${reasonOf(countsRead)}` : undefined}>
+                {counts ? counts.mentions_30d : '—'}
+              </div>
+              {failed(countsRead) && <div className="mt-1 text-[11px] text-muted-foreground">Count unavailable — not zero.</div>}
+              {counts && counts.undated_30d > 0 && (
+                <div className="mt-1 text-[11px] text-muted-foreground">
+                  +{counts.undated_30d} found with no publish date
+                </div>
+              )}
             </CardContent></Card>
             <Card className="dashboard-card"><CardContent className="p-4">
               <div className="text-xs text-muted-foreground">Sentiment avg</div>

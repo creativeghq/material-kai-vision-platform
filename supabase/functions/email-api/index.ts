@@ -260,11 +260,36 @@ async function ensureAudience(supabase: AnyClient, workspaceId: string, creds: P
   return audienceId;
 }
 
+/** Cursor-paged (`limit` + `after`, `has_more`); a provider that ignores the cursor returns everything in one page. */
 async function listAudienceContacts(audienceId: string, creds: ProviderCreds): Promise<any[]> {
-  const res = await fetch(`${creds.apiBase}/audiences/${audienceId}/contacts`, { headers: { 'Authorization': `Bearer ${creds.apiKey}` } });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new HttpError(502, `${creds.label} contacts list failed: ${data?.message || res.status}`);
-  return (data?.data ?? []) as any[];
+  const all: any[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < 1000; page++) {
+    const qs = new URLSearchParams({ limit: '100' });
+    if (after) qs.set('after', after);
+    const res = await fetch(`${creds.apiBase}/audiences/${audienceId}/contacts?${qs}`, { headers: { 'Authorization': `Bearer ${creds.apiKey}` } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new HttpError(502, `${creds.label} contacts list failed: ${data?.message || res.status}`);
+    const rows = (data?.data ?? []) as any[];
+    all.push(...rows);
+    const next = rows.length ? rows[rows.length - 1]?.id : null;
+    if (data?.has_more !== true || !next || next === after) return all;
+    after = String(next);
+  }
+  throw new HttpError(502, `${creds.label} contacts list did not finish paging`);
+}
+
+/** `resend_audience_sync_set` is set-returning, so PostgREST caps it at 1,000 rows; it orders by email. */
+async function readAudienceSyncSet(supabase: AnyClient, workspaceId: string): Promise<{ email: string; display_name: string | null; mailable: boolean }[]> {
+  const PAGE = 1000;
+  const all: { email: string; display_name: string | null; mailable: boolean }[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase.rpc('resend_audience_sync_set', { p_workspace_id: workspaceId }).range(from, from + PAGE - 1);
+    if (error) throw new HttpError(500, `Could not read the CRM address book: ${error.message}`);
+    const rows = (data ?? []) as { email: string; display_name: string | null; mailable: boolean }[];
+    all.push(...rows);
+    if (rows.length < PAGE) return all;
+  }
 }
 
 function splitName(name: string | null): { first?: string; last?: string } {
@@ -306,13 +331,12 @@ async function syncCrmContactsToResend(supabase: AnyClient, workspaceId: string)
     if (c?.email) existing.set(String(c.email).trim().toLowerCase(), { id: c.id, unsubscribed: !!c.unsubscribed });
   }
 
-  const { data: book, error: bookErr } = await supabase.rpc('resend_audience_sync_set', { p_workspace_id: workspaceId });
-  if (bookErr) throw new HttpError(500, `Could not read the CRM address book: ${bookErr.message}`);
+  const book = await readAudienceSyncSet(supabase, workspaceId);
   const suppressed = await loadSuppressedEmails(supabase, workspaceId);
 
   let added = 0, already = 0, unsubscribed = 0, removed = 0, withheld = 0, failed = 0, writes = 0, capped = false;
   let firstError: string | null = null;
-  for (const row of (book ?? []) as { email: string; display_name: string | null; mailable: boolean }[]) {
+  for (const row of book) {
     const have = existing.get(row.email);
     const noConsentOnly = !row.mailable && !suppressed.has(row.email);
     if (noConsentOnly && !have) { withheld++; continue; }
@@ -341,7 +365,7 @@ async function syncCrmContactsToResend(supabase: AnyClient, workspaceId: string)
     contacts_last_sync_error: failed ? `${failed} address(es) not written to ${creds.label} — first: ${firstError}`.slice(0, 500) : null,
   }).eq('workspace_id', workspaceId);
 
-  return { audience_id: audienceId, added, already, unsubscribed, removed, withheld, failed, total_crm: (book ?? []).length, capped };
+  return { audience_id: audienceId, added, already, unsubscribed, removed, withheld, failed, total_crm: book.length, capped };
 }
 
 Deno.serve(withApiLogging('email-api', async (req) => {
@@ -920,16 +944,21 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           .select('id', { count: 'exact', head: true })
           .eq('campaign_id', campaignId)
           .not('email_log_id', 'is', null);
-        // Prioritize recipients whose outcome isn't terminal yet (no delivery/bounce/complaint), so
-        // repeated syncs sweep forward through a large list instead of re-polling the same recent 300.
-        const { data: recips } = await supabaseClient
+        // A delivered mail can still be opened or clicked, so only a click, bounce or complaint ends
+        // polling — within STATS_POLL_WINDOW_DAYS of the send. Least-recently-polled first.
+        const STATS_POLL_WINDOW_DAYS = 30;
+        const pollSince = new Date(Date.now() - STATS_POLL_WINDOW_DAYS * 86_400_000).toISOString();
+        const { data: recips, error: recipsErr } = await supabaseClient
           .from('campaign_recipients')
-          .select('id, email_log_id, delivered_at, opened_at, clicked_at, bounced_at, complained_at')
+          .select('id, email_log_id, status, delivered_at, opened_at, clicked_at, bounced_at, complained_at')
           .eq('campaign_id', campaignId)
           .not('email_log_id', 'is', null)
-          .is('delivered_at', null).is('bounced_at', null).is('complained_at', null)
-          .order('sent_at', { ascending: false, nullsFirst: false })
+          .is('clicked_at', null).is('bounced_at', null).is('complained_at', null)
+          .not('status', 'in', '(failed,bounced,complained)')
+          .gte('sent_at', pollSince)
+          .order('updated_at', { ascending: true, nullsFirst: true })
           .limit(STATS_POLL_CAP);
+        if (recipsErr) throw new HttpError(500, `Could not read campaign recipients: ${recipsErr.message}`);
         const logIds = [...new Set((recips ?? []).map((r: any) => r.email_log_id).filter(Boolean))];
         const { data: logs } = logIds.length
           ? await supabaseClient.from('email_logs').select('id, message_id, provider').in('id', logIds)
@@ -957,25 +986,35 @@ Deno.serve(withApiLogging('email-api', async (req) => {
             ev = String(data?.last_event ?? '');
           } catch (_) { continue; }
           const patch = mapResendEventToPatch(ev, nowISO);
-          if (!patch) continue;
+          if (!patch) {
+            await supabaseClient.from('campaign_recipients').update({ updated_at: nowISO }).eq('id', r.id);
+            continue;
+          }
           // Preserve existing timestamps (first-seen wins) so repeated syncs don't shift them.
           const recipPatch: Record<string, unknown> = { ...patch };
           for (const k of ['delivered_at', 'opened_at', 'clicked_at', 'bounced_at', 'complained_at'] as const) {
             if ((recipPatch as any)[k] && (r as any)[k]) (recipPatch as any)[k] = (r as any)[k];
+          }
+          const changed = Object.entries(recipPatch).some(([k, v]) => (r as any)[k] !== v);
+          recipPatch.updated_at = nowISO;
+          if (!changed) {
+            await supabaseClient.from('campaign_recipients').update({ updated_at: nowISO }).eq('id', r.id);
+            continue;
           }
           // `updated++` and the per-status tally below report these as applied, so a discarded
           // result meant the sync claimed work it never did (#347 audit).
           const { error: recipErr } = await supabaseClient.from('campaign_recipients').update(recipPatch).eq('id', r.id);
           if (recipErr) { console.error('[email-api] recipient status update failed', r.id, recipErr); continue; }
           // Mirror to email_logs so the admin analytics surface reflects it too.
-          const { error: logErr } = await supabaseClient.from('email_logs').update(patch).eq('id', r.email_log_id);
+          const logPatch: Record<string, unknown> = { ...recipPatch };
+          delete logPatch.updated_at;
+          const { error: logErr } = await supabaseClient.from('email_logs').update(logPatch).eq('id', r.email_log_id);
           if (logErr) console.error('[email-api] email_logs mirror failed', r.email_log_id, logErr);
           updated++;
           byStatus[ev] = (byStatus[ev] ?? 0) + 1;
         }
 
-        // `capped` = there were more unresolved recipients than one call polls; the UI should offer
-        // "Sync again" to continue. `synced === STATS_POLL_CAP` is the signal we hit the ceiling.
+        // `capped` = more open recipients than one call polls; the UI offers "Sync again".
         const capped = (recips ?? []).length >= STATS_POLL_CAP;
         return new Response(
           JSON.stringify({

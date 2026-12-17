@@ -72,6 +72,26 @@ import {
   type HubTableField,
 } from '@/components/core/hub';
 
+type ApiUsageSummary = {
+  since: string;
+  oldest_row_at: string | null;
+  total: number;
+  successful: number;
+  rate_limited: number;
+  server_errors: number;
+  timed: number;
+  avg_response_ms: number | null;
+  top_endpoints: Array<{ path: string; count: number }>;
+};
+
+const RECENT_LOG_LIMIT = 500;
+
+const ANALYTICS_PERIODS = [
+  { hours: 24, label: 'Last 24 Hours' },
+  { hours: 24 * 7, label: 'Last 7 Days' },
+  { hours: 24 * 15, label: 'Last 15 Days' },
+];
+
 interface ApiGatewayAdminProps {
   /** When embedded as a tab (e.g. in AI Configurations), hide the page header. */
   embedded?: boolean;
@@ -141,20 +161,14 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
   const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null);
 
   // Analytics
-  const [analyticsData, setAnalyticsData] = useState<{
-    totalRequests: number;
-    successfulRequests: number;
-    rateLimitedRequests: number;
-    avgResponseTime: number;
-    topEndpoints: Array<{ path: string; count: number }>;
-    recentLogs: ApiLogRow[];
-  }>({
-    totalRequests: 0, successfulRequests: 0, rateLimitedRequests: 0, avgResponseTime: 0,
-    topEndpoints: [], recentLogs: [],
-  });
+  const [analyticsHours, setAnalyticsHours] = useState(24);
+  const [usageSummary, setUsageSummary] = useState<ApiUsageSummary | null>(null);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [recentLogs, setRecentLogs] = useState<ApiLogRow[]>([]);
+  const [logsError, setLogsError] = useState<string | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [recentLogsPage, setRecentLogsPage] = useState(1);
-  const logTable = useHubTable(analyticsData.recentLogs, LOG_FIELDS);
+  const logTable = useHubTable(recentLogs, LOG_FIELDS);
   const { search: logSearch, filters: logFilters } = logTable;
   useEffect(() => {
     setRecentLogsPage(1);
@@ -165,9 +179,12 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
 
   useEffect(() => {
     loadData();
-    loadAnalytics();
     loadUsers();
   }, []);
+
+  useEffect(() => {
+    void loadAnalytics(analyticsHours);
+  }, [analyticsHours]);
 
   const loadData = async () => {
     try {
@@ -182,36 +199,30 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
     }
   };
 
-  const loadAnalytics = async () => {
+  const loadAnalytics = async (hours: number = analyticsHours) => {
     setAnalyticsLoading(true);
-    try {
-      const logs = await apiGatewayService.getApiUsageLogs({ limit: 500 });
-      const totalRequests = logs.length;
-      const successfulRequests = logs.filter((l) => (l.response_status ?? 0) >= 200 && (l.response_status ?? 0) < 400).length;
-      const rateLimitedRequests = logs.filter((l) => l.response_status === 429).length;
-      const times = logs.map((l) => l.response_time_ms).filter((t): t is number => t != null);
-      const avgResponseTime = times.length > 0 ? times.reduce((a, b) => a + b, 0) / times.length : 0;
-
-      const endpointCounts: Record<string, number> = {};
-      logs.forEach((l) => { endpointCounts[l.request_path] = (endpointCounts[l.request_path] || 0) + 1; });
-      const topEndpoints = Object.entries(endpointCounts)
-        .map(([path, count]) => ({ path, count }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 10);
-
-      setAnalyticsData({
-        totalRequests, successfulRequests, rateLimitedRequests, avgResponseTime,
-        topEndpoints,
-        // Keep every fetched log — the table pages through them rather than
-        // dropping all but the newest 20 before they ever reach the render.
-        recentLogs: logs,
-      });
-      setRecentLogsPage(1);
-    } catch (err) {
-      console.error('Failed to load analytics:', err);
-    } finally {
-      setAnalyticsLoading(false);
+    const [summaryRes, logsRes] = await Promise.allSettled([
+      supabase.rpc('admin_api_usage_summary' as never, { p_hours: hours } as never),
+      apiGatewayService.getApiUsageLogs({ limit: RECENT_LOG_LIMIT }),
+    ]);
+    if (summaryRes.status === 'fulfilled' && !summaryRes.value.error && summaryRes.value.data) {
+      setUsageSummary(summaryRes.value.data as unknown as ApiUsageSummary);
+      setSummaryError(null);
+    } else {
+      setUsageSummary(null);
+      setSummaryError(summaryRes.status === 'rejected'
+        ? getErrorMessage(summaryRes.reason)
+        : summaryRes.value.error?.message ?? 'No data returned');
     }
+    if (logsRes.status === 'fulfilled') {
+      setRecentLogs(logsRes.value);
+      setLogsError(null);
+    } else {
+      setRecentLogs([]);
+      setLogsError(getErrorMessage(logsRes.reason));
+    }
+    setRecentLogsPage(1);
+    setAnalyticsLoading(false);
   };
 
   const loadUsers = async () => {
@@ -459,21 +470,43 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
 
           {/* Analytics Tab */}
           <TabsContent value="analytics" className="space-y-4">
-            <div className="flex justify-end">
-              <Button variant="outline" size="sm" onClick={loadAnalytics} disabled={analyticsLoading}>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Select value={String(analyticsHours)} onValueChange={(v) => setAnalyticsHours(Number(v))}>
+                <SelectTrigger className="w-40" aria-label="Period">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ANALYTICS_PERIODS.map((p) => (
+                    <SelectItem key={p.hours} value={String(p.hours)}>{p.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="sm" onClick={() => void loadAnalytics()} disabled={analyticsLoading}>
                 <RefreshCw className={`h-4 w-4 mr-1.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
                 Refresh
               </Button>
             </div>
 
+            {summaryError && (
+              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+                Usage totals could not be loaded — the figures below are unknown, not zero. {summaryError}
+              </div>
+            )}
+            {usageSummary && usageSummary.oldest_row_at && new Date(usageSummary.oldest_row_at) > new Date(usageSummary.since) && (
+              <p className="text-xs text-muted-foreground">
+                Request logs are kept 15 days; the oldest retained row is from {formatDate(usageSummary.oldest_row_at, { withTime: true })}, so this period is partial.
+              </p>
+            )}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="font-medium">Total API Calls</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{formatNumber(analyticsData.totalRequests)}</div>
-                  <p className="text-xs text-muted-foreground">{analyticsData.successfulRequests} successful</p>
+                  <div className="text-2xl font-bold">{usageSummary ? formatNumber(usageSummary.total) : '—'}</div>
+                  <p className="text-xs text-muted-foreground">
+                    {usageSummary ? `${formatNumber(usageSummary.successful)} successful · ${formatNumber(usageSummary.server_errors)} 5xx` : 'Unknown'}
+                  </p>
                 </CardContent>
               </Card>
               <Card>
@@ -490,7 +523,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                   <CardTitle className="font-medium">Rate Limit Hits</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{analyticsData.rateLimitedRequests}</div>
+                  <div className="text-2xl font-bold">{usageSummary ? formatNumber(usageSummary.rate_limited) : '—'}</div>
                   <p className="text-xs text-muted-foreground">429 responses</p>
                 </CardContent>
               </Card>
@@ -499,17 +532,19 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                   <CardTitle className="font-medium">Avg Response Time</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{analyticsData.avgResponseTime > 0 ? `${Math.round(analyticsData.avgResponseTime)}ms` : '—'}</div>
-                  <p className="text-xs text-muted-foreground">Across all endpoints</p>
+                  <div className="text-2xl font-bold">{usageSummary?.avg_response_ms != null ? `${Math.round(usageSummary.avg_response_ms)}ms` : '—'}</div>
+                  <p className="text-xs text-muted-foreground">
+                    {usageSummary ? `Across ${formatNumber(usageSummary.timed)} timed requests` : 'Unknown'}
+                  </p>
                 </CardContent>
               </Card>
             </div>
 
-            {analyticsData.topEndpoints.length > 0 && (
+            {usageSummary && usageSummary.top_endpoints.length > 0 && (
               <Card>
                 <CardHeader>
                   <CardTitle>Top Endpoints</CardTitle>
-                  <CardDescription>Most called API endpoints</CardDescription>
+                  <CardDescription>Most called API endpoints in the selected period</CardDescription>
                 </CardHeader>
                 <CardContent className="p-0">
                   <Table>
@@ -520,7 +555,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {analyticsData.topEndpoints.map((ep) => (
+                      {usageSummary.top_endpoints.map((ep) => (
                         <TableRow key={ep.path}>
                           <TableCell className="font-mono text-sm break-all">{ep.path}</TableCell>
                           <TableCell className="text-right tabular-nums">{formatNumber(ep.count)}</TableCell>
@@ -535,10 +570,12 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
             <Card>
               <CardHeader>
                 <CardTitle>Recent API Activity</CardTitle>
-                <CardDescription>Latest API requests (internal + external)</CardDescription>
+                <CardDescription>The latest {RECENT_LOG_LIMIT} API requests (internal + external), whatever the period</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
-                {analyticsData.recentLogs.length > 0 ? (
+                {logsError ? (
+                  <div className="px-6 py-8 text-center text-sm text-destructive">Recent requests could not be loaded. {logsError}</div>
+                ) : recentLogs.length > 0 ? (
                   <>
                   <HubToolbar
                     search={logTable.search}

@@ -805,36 +805,39 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       requireManage();
       const period = String(body?.period ?? '').trim();
       if (!/^\d{4}-\d{2}$/.test(period)) return json({ error: 'period must be YYYY-MM' }, 400);
-      const { data: run, error } = await supabase.from('hr_payroll_runs')
-        .insert({ workspace_id: workspaceId, period, status: 'draft', currency: body?.currency ?? 'EUR', created_by: userId }).select('*').single();
-      if (error) { if ((error as any).code === '23505') return json({ error: `A payroll run for ${period} already exists.` }, 409); throw new HttpError(400, error.message); }
-      // Auto-populate items from active employees. `derivePayrollBasis` is the ONE place a gross is
-      // derived from a contract — prorated by the employment window, hours never rounded before
-      // they are multiplied (#354 HR-4).
+      const runCurrency = String(body?.currency ?? 'EUR');
+      // Everyone whose employment window touches the period, whatever their status today: a leaver
+      // is paid to their end_date and someone on (paid) leave is still employed. A terminated row
+      // with no end_date has no window to prorate, so it is left out rather than paid a full month.
+      const [py, pm] = period.split('-').map(Number);
+      const periodStart = `${period}-01`;
+      const periodEnd = `${period}-${String(new Date(Date.UTC(py, pm, 0)).getUTCDate()).padStart(2, '0')}`;
       const settings = await getPayrollSettings(supabase, workspaceId);
-      const { data: emps } = await supabase.from('hr_employees')
-        .select('id, monthly_salary, salary_currency, pay_basis, hourly_rate, weekly_hours, dependent_children, start_date, end_date, contact:crm_contacts!hr_employees_crm_contact_id_fkey ( date_of_birth )')
-        .eq('workspace_id', workspaceId).eq('status', 'active');
+      const { data: emps, error: empErr } = await supabase.from('hr_employees')
+        .select('id, status, monthly_salary, salary_currency, pay_basis, hourly_rate, weekly_hours, dependent_children, start_date, end_date, contact:crm_contacts!hr_employees_crm_contact_id_fkey ( date_of_birth )')
+        .eq('workspace_id', workspaceId)
+        .or(`start_date.is.null,start_date.lte.${periodEnd}`)
+        .or(`end_date.is.null,end_date.gte.${periodStart}`);
+      if (empErr) throw new HttpError(400, empErr.message);
       const items = (emps ?? [])
-        // Someone who had not started yet, or had already left, works no day of this period — and a
-        // zero-day line on a payroll run is not a line, it is noise on a filing.
+        .filter((e: any) => e.status !== 'terminated' || e.end_date)
         .map((e: any) => ({ e, d: derivePayrollBasis(e, period) }))
         .filter((x: { e: any; d: PayrollBasis }) => x.d.daysWorked > 0)
         .map(({ e, d }: { e: any; d: PayrollBasis }) => {
         const b = computePayroll(d.gross, Number(e.dependent_children ?? 0), settings, ageFromDob(e.contact?.date_of_birth));
         return {
-          workspace_id: workspaceId, run_id: run.id, employee_id: e.id, gross: d.gross,
+          employee_id: e.id, gross: d.gross,
           deductions: b.deductions, net: b.net, employee_contributions: b.employee_contributions,
           income_tax: b.income_tax, employer_contributions: b.employer_contributions, employer_cost: b.employer_cost,
-          currency: e.salary_currency ?? run.currency, basis: d.basis, days_worked: d.daysWorked,
+          currency: e.salary_currency ?? runCurrency, basis: d.basis, days_worked: d.daysWorked,
           hours_per_day: d.hoursPerDay, rate: d.rate,
         };
       });
-      if (items.length) await supabase.from('hr_payroll_items').insert(items);
-      const totalGross = round2(items.reduce((s: number, i: any) => s + i.gross, 0));
-      const totalNet = round2(items.reduce((s: number, i: any) => s + i.net, 0));
-      await supabase.from('hr_payroll_runs').update({ total_gross: totalGross, total_net: totalNet }).eq('id', run.id);
-      return json({ run: { ...run, total_gross: totalGross, total_net: totalNet }, items: items.length }, 201);
+      const { data: created, error } = await supabase.rpc('hr_create_payroll_run', {
+        p_workspace_id: workspaceId, p_period: period, p_currency: runCurrency, p_created_by: userId, p_items: items,
+      });
+      if (error) { if ((error as any).code === '23505') return json({ error: `A payroll run for ${period} already exists.` }, 409); throw new HttpError(400, error.message); }
+      return json({ run: (created as any).run, items: (created as any).items }, 201);
     }
     case 'get-payroll-run': {
       const id = String(body?.run_id ?? '');
@@ -1245,15 +1248,25 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       const from = String(body?.from ?? '');
       const to = String(body?.to ?? '');
       if (!from || !to) return json({ error: 'from and to (YYYY-MM-DD) are required' }, 400);
-      const { data: emps } = await supabase.from('hr_employees')
+      const { data: emps, error: empErr } = await supabase.from('hr_employees')
         .select('id, contact:crm_contacts!hr_employees_crm_contact_id_fkey ( name )')
         .eq('workspace_id', workspaceId);
-      const { data: punches } = await supabase.from('hr_time_punches')
-        .select('employee_id, punch_type, reference_date, punched_at')
-        .eq('workspace_id', workspaceId).gte('reference_date', from).lte('reference_date', to)
-        .order('punched_at', { ascending: true });
+      if (empErr) throw new HttpError(400, empErr.message);
+      // Paged: PostgREST caps a read at 1,000 rows, and a capped oldest-first read drops the LATEST days.
+      const punches: any[] = [];
+      const PAGE = 1000;
+      for (let offset = 0; ; offset += PAGE) {
+        const { data: page, error: pErr } = await supabase.from('hr_time_punches')
+          .select('id, employee_id, punch_type, reference_date, punched_at')
+          .eq('workspace_id', workspaceId).gte('reference_date', from).lte('reference_date', to)
+          .order('punched_at', { ascending: true }).order('id', { ascending: true })
+          .range(offset, offset + PAGE - 1);
+        if (pErr) throw new HttpError(400, pErr.message);
+        punches.push(...(page ?? []));
+        if ((page ?? []).length < PAGE) break;
+      }
       const byEmp = new Map<string, any[]>();
-      for (const p of (punches ?? [])) { if (!byEmp.has(p.employee_id)) byEmp.set(p.employee_id, []); byEmp.get(p.employee_id)!.push(p); }
+      for (const p of punches) { if (!byEmp.has(p.employee_id)) byEmp.set(p.employee_id, []); byEmp.get(p.employee_id)!.push(p); }
       const rows = (emps ?? []).map((e: any) => {
         const list = byEmp.get(e.id) ?? [];
         const days = new Map<string, { hours: number; first_in: string | null; last_out: string | null }>();

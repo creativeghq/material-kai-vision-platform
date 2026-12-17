@@ -586,6 +586,18 @@ export const ordersService = {
     };
   },
 
+  async listAll(opts: OrderListOptions): Promise<OrderListRow[]> {
+    const PAGE = 500;
+    const list: OrderListRow[] = [];
+    for (let offset = 0; ; offset += PAGE) {
+      const res = await this.listPage({ ...opts, limit: PAGE, offset });
+      list.push(...res.rows);
+      if (res.rows.length < PAGE || list.length >= res.count) break;
+      if (offset > res.count + PAGE) throw new Error('Order list did not converge on its count');
+    }
+    return list;
+  },
+
   /** Rows only — the historical shape, kept so existing callers don't change. */
   async list(opts: OrderListOptions): Promise<OrderListRow[]> {
     return (await this.listPage(opts)).rows;
@@ -642,18 +654,7 @@ export const ordersService = {
     // discards `count`, so past 500 orders un-invoiced receivables/payables simply stopped
     // appearing in AR/AP — real overdue money vanished from both tabs with no truncation signal
     // anywhere. The page size is a transport detail; the caller needs the whole set.
-    const PAGE = 500;
-    const list: OrderListRow[] = [];
-    for (let offset = 0; ; offset += PAGE) {
-      const res = await this.listPage({
-        workspaceId: opts.workspaceId, companyId: opts.companyId, contactId: opts.contactId,
-        limit: PAGE, offset,
-      });
-      list.push(...res.rows);
-      if (res.rows.length < PAGE || list.length >= res.count) break;
-      // Defensive stop: a count that never converges must not spin forever.
-      if (offset > 20_000) break;
-    }
+    const list = await this.listAll({ workspaceId: opts.workspaceId, companyId: opts.companyId, contactId: opts.contactId });
     // Candidates = every non-cancelled order. We include a draft/pre-order only once it has moved
     // real cash (a deposit received / paid) — empty drafts stay hidden, but a pre-order with a
     // deposit is real money and must surface in Receivables/Payables.
@@ -759,14 +760,21 @@ export const ordersService = {
    */
   async invoicedOrderIds(orderIds: string[]): Promise<Set<string>> {
     const out = new Set<string>();
-    if (orderIds.length === 0) return out;
-    const [inv, bills, shared] = await Promise.all([
-      supabase.from('invoices').select('order_id').in('order_id', orderIds),
-      supabase.from('supplier_bills').select('order_id').in('order_id', orderIds),
-      supabase.from('supplier_bill_orders').select('order_id').in('order_id', orderIds),
-    ]);
-    for (const r of [...(inv.data ?? []), ...(bills.data ?? []), ...(shared.data ?? [])] as Array<{ order_id: string | null }>) {
-      if (r.order_id) out.add(r.order_id);
+    const ids = [...new Set(orderIds.filter(Boolean))];
+    const CHUNK = 100;
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const chunk = ids.slice(i, i + CHUNK);
+      const reads = await Promise.all([
+        supabase.from('invoices').select('order_id').in('order_id', chunk),
+        supabase.from('supplier_bills').select('order_id').in('order_id', chunk),
+        supabase.from('supplier_bill_orders').select('order_id').in('order_id', chunk),
+      ]);
+      for (const r of reads) {
+        if (r.error) throw new Error(`Could not tell which orders are invoiced: ${r.error.message}`);
+        for (const row of (r.data ?? []) as Array<{ order_id: string | null }>) {
+          if (row.order_id) out.add(row.order_id);
+        }
+      }
     }
     return out;
   },
@@ -784,7 +792,7 @@ export const ordersService = {
     if (!opts.companyId && !opts.contactId) return empty;
     const party = { companyId: opts.companyId ?? undefined, contactId: opts.contactId ?? undefined };
 
-    const list = await this.list({ workspaceId: opts.workspaceId, ...party });
+    const list = await this.listAll({ workspaceId: opts.workspaceId, ...party });
     // Cancelled orders are not a position — they are a record that there isn't one.
     const active = list.filter((o) => o.status !== 'cancelled');
     if (active.length === 0) return empty;

@@ -274,7 +274,13 @@ export const MoodBoardPage = () => {
                 {board.description && (
                   <p className="text-xs text-muted-foreground line-clamp-1 mb-1">{board.description}</p>
                 )}
-                <p className="text-xs text-muted-foreground">{board.items?.length || 0} materials</p>
+                <p className="text-xs text-muted-foreground">
+                  {(() => {
+                    const materials = (board.items || []).filter((i) => i.material_id).length;
+                    const media = (board.items?.length || 0) - materials;
+                    return `${materials} material${materials === 1 ? '' : 's'}${media > 0 ? ` · ${media} media` : ''}`;
+                  })()}
+                </p>
               </div>
 
               {/* Action Bar */}

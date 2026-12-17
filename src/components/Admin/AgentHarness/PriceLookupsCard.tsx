@@ -2,7 +2,7 @@
  * Price Lookups analytics card.
  *
  * Reads from agent_tool_call_logs filtered by tool_name = 'price_lookup'.
- * Shows: total lookups, success rate, no-match rate, recent calls.
+ * Shows: total lookups, success rate, no-match rate (all time, counted), recent calls.
  *
  * Commit rate (how often admin clicked "Use this price" vs abandoned) is
  * inferred from quote_items.price_lookup_call_id and product_prices.price_lookup_call_id —
@@ -29,24 +29,42 @@ interface PriceLookupRow {
   success: boolean | null;
 }
 
+const RECENT_LIMIT = 200;
+
 export const PriceLookupsCard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<PriceLookupRow[]>([]);
   const [committedIds, setCommittedIds] = useState<Set<string>>(new Set());
+  const [counts, setCounts] = useState<{ total: number; failed: number; noMatch: number } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
       setLoading(true);
       try {
-        const { data: callRows } = await supabase
-          .from('agent_tool_call_logs')
-          .select('id, created_at, user_id, workspace_id, tool_args, result_summary, result_count, zero_result, duration_ms, success')
-          .eq('tool_name', 'price_lookup')
-          .order('created_at', { ascending: false })
-          .limit(200);
+        const countOf = (apply?: (q: any) => any) => {
+          let q: any = supabase.from('agent_tool_call_logs').select('id', { count: 'exact', head: true }).eq('tool_name', 'price_lookup');
+          if (apply) q = apply(q);
+          return q as Promise<{ count: number | null; error: { message: string } | null }>;
+        };
+        const [callRes, totalRes, failedRes, noMatchRes] = await Promise.all([
+          supabase
+            .from('agent_tool_call_logs')
+            .select('id, created_at, user_id, workspace_id, tool_args, result_summary, result_count, zero_result, duration_ms, success')
+            .eq('tool_name', 'price_lookup')
+            .order('created_at', { ascending: false })
+            .limit(RECENT_LIMIT),
+          countOf(),
+          countOf((q) => q.eq('success', false)),
+          countOf((q) => q.eq('zero_result', true)),
+        ]);
+        const firstError = callRes.error ?? totalRes.error ?? failedRes.error ?? noMatchRes.error;
+        if (firstError) throw new Error(firstError.message);
 
-        const calls = (callRows || []) as PriceLookupRow[];
+        const calls = (callRes.data || []) as PriceLookupRow[];
         setRows(calls);
+        setCounts({ total: totalRes.count ?? 0, failed: failedRes.count ?? 0, noMatch: noMatchRes.count ?? 0 });
+        setLoadError(null);
 
         if (calls.length > 0) {
           const ids = calls.map((r) => r.id);
@@ -54,6 +72,7 @@ export const PriceLookupsCard: React.FC = () => {
             supabase.from('quote_items').select('price_lookup_call_id').in('price_lookup_call_id', ids),
             supabase.from('product_prices').select('price_lookup_call_id').in('price_lookup_call_id', ids),
           ]);
+          if (qi.error || pp.error) throw new Error((qi.error ?? pp.error)!.message);
           const committed = new Set<string>();
           (qi.data || []).forEach((r: any) => r.price_lookup_call_id && committed.add(r.price_lookup_call_id));
           (pp.data || []).forEach((r: any) => r.price_lookup_call_id && committed.add(r.price_lookup_call_id));
@@ -61,6 +80,8 @@ export const PriceLookupsCard: React.FC = () => {
         }
       } catch (err) {
         console.error('Failed to load price lookups analytics', err);
+        setCounts(null);
+        setLoadError(err instanceof Error ? err.message : 'Unknown error');
       } finally {
         setLoading(false);
       }
@@ -69,17 +90,19 @@ export const PriceLookupsCard: React.FC = () => {
   }, []);
 
   const stats = useMemo(() => {
-    const total = rows.length;
-    const successful = rows.filter((r) => r.success !== false).length;
-    const noMatch = rows.filter((r) => r.zero_result === true).length;
+    const total = counts?.total ?? 0;
+    const successful = total - (counts?.failed ?? 0);
+    const noMatch = counts?.noMatch ?? 0;
+    const recentSuccessful = rows.filter((r) => r.success !== false).length;
     const committed = rows.filter((r) => committedIds.has(r.id)).length;
-    const avgLatency = total > 0
-      ? Math.round(rows.reduce((s, r) => s + (r.duration_ms || 0), 0) / total)
-      : 0;
-    const commitRate = successful > 0 ? Math.round((committed / successful) * 100) : 0;
-    const noMatchRate = total > 0 ? Math.round((noMatch / total) * 100) : 0;
+    const timed = rows.filter((r) => r.duration_ms != null);
+    const avgLatency = timed.length > 0
+      ? Math.round(timed.reduce((s, r) => s + (r.duration_ms as number), 0) / timed.length)
+      : null;
+    const commitRate = recentSuccessful > 0 ? Math.round((committed / recentSuccessful) * 100) : null;
+    const noMatchRate = total > 0 ? Math.round((noMatch / total) * 100) : null;
     return { total, successful, noMatch, committed, avgLatency, commitRate, noMatchRate };
-  }, [rows, committedIds]);
+  }, [rows, committedIds, counts]);
 
   return (
     <Card>
@@ -98,6 +121,10 @@ export const PriceLookupsCard: React.FC = () => {
             <Loader2 className="h-5 w-5 animate-spin mr-2" />
             Loading analytics…
           </div>
+        ) : loadError ? (
+          <div className="text-sm text-destructive text-center py-8">
+            Price lookups could not be loaded — the figures are unknown. {loadError}
+          </div>
         ) : rows.length === 0 ? (
           <div className="text-sm text-muted-foreground text-center py-8">
             No price lookups yet. The metrics populate once admins start using the "Get price" button.
@@ -106,9 +133,9 @@ export const PriceLookupsCard: React.FC = () => {
           <>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
               <Stat label="Total Lookups" value={stats.total} />
-              <Stat label="Committed" value={stats.committed} hint={`${stats.commitRate}% rate`} />
-              <Stat label="No match" value={stats.noMatch} hint={`${stats.noMatchRate}% rate`} tone={stats.noMatchRate > 30 ? 'warning' : 'default'} />
-              <Stat label="Avg Latency" value={`${stats.avgLatency}ms`} />
+              <Stat label="Committed" value={stats.committed} hint={stats.commitRate != null ? `${stats.commitRate}% of latest ${rows.length}` : `of latest ${rows.length}`} />
+              <Stat label="No match" value={stats.noMatch} hint={stats.noMatchRate != null ? `${stats.noMatchRate}% rate` : undefined} tone={(stats.noMatchRate ?? 0) > 30 ? 'warning' : 'default'} />
+              <Stat label="Avg Latency" value={stats.avgLatency != null ? `${stats.avgLatency}ms` : '—'} hint={`latest ${rows.length}`} />
               <Stat label="Successful" value={stats.successful} />
             </div>
 

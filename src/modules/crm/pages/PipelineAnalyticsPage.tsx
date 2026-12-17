@@ -69,6 +69,8 @@ const tooltipStyle = {
   color: 'hsl(var(--popover-foreground))',
 } as const;
 
+type PipelineQuery = 'funnel' | 'velocity' | 'outcomes' | 'owners' | 'forecast';
+
 const OWNER_FIELDS: HubTableField<DealOwnerStatRow>[] = [
   { id: 'owner', sortValue: (r) => r.owner_name },
   { id: 'open', sortValue: (r) => r.open_count },
@@ -94,6 +96,7 @@ export default function PipelineAnalyticsPage() {
   const [outcomes, setOutcomes] = useState<DealOutcomeRow[]>([]);
   const [owners, setOwners] = useState<DealOwnerStatRow[]>([]);
   const [forecast, setForecast] = useState<DealForecastRow[]>([]);
+  const [failed, setFailed] = useState<Set<PipelineQuery>>(new Set());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -110,18 +113,25 @@ export default function PipelineAnalyticsPage() {
   const load = useCallback(async () => {
     if (!ws || !typeId) return;
     setLoading(true);
+    const bad = new Set<PipelineQuery>();
+    const guard = <T,>(key: PipelineQuery, p: Promise<T[]>) => p.catch((err) => {
+      console.error(`[PipelineAnalytics] ${key} failed:`, err);
+      bad.add(key);
+      return [] as T[];
+    });
     const [fn, ve, ou, ow, fc] = await Promise.all([
-      getDealStageFunnel(ws, typeId).catch(() => [] as DealFunnelRow[]),
-      getDealVelocity(ws, typeId).catch(() => [] as DealVelocityRow[]),
-      getDealOutcomesByMonth(ws, typeId, months).catch(() => [] as DealOutcomeRow[]),
-      getDealOwnerStats(ws, typeId).catch(() => [] as DealOwnerStatRow[]),
-      getDealForecast(ws, typeId).catch(() => [] as DealForecastRow[]),
+      guard('funnel', getDealStageFunnel(ws, typeId)),
+      guard('velocity', getDealVelocity(ws, typeId)),
+      guard('outcomes', getDealOutcomesByMonth(ws, typeId, months)),
+      guard('owners', getDealOwnerStats(ws, typeId)),
+      guard('forecast', getDealForecast(ws, typeId)),
     ]);
     setFunnel(fn);
     setVelocity(ve);
     setOutcomes(ou);
     setOwners(ow);
     setForecast(fc);
+    setFailed(bad);
     setLoading(false);
   }, [ws, typeId, months]);
 
@@ -134,11 +144,9 @@ export default function PipelineAnalyticsPage() {
     setSearchParams(p, { replace: true });
   };
 
-  // The primary currency = the one carrying the most open pipeline. Charts render ONE currency at
-  // a time; mixing them into a single bar is the exact mistake the SQL is grouped to prevent.
   const currencies = useMemo(
-    () => [...new Set(outcomes.map((o) => o.currency))].sort(),
-    [outcomes],
+    () => [...new Set([...forecast.map((f) => f.currency), ...outcomes.map((o) => o.currency)])].sort(),
+    [forecast, outcomes],
   );
   const [currency, setCurrency] = useState<string | null>(null);
   const activeCurrency = currency ?? forecast[0]?.currency ?? currencies[0] ?? 'EUR';
@@ -172,7 +180,9 @@ export default function PipelineAnalyticsPage() {
 
   const thinVelocity = velocity.filter((v) => Number(v.sample_size) > 0 && Number(v.sample_size) < MIN_VELOCITY_SAMPLE);
 
-  const fc = forecast.find((f) => f.currency === activeCurrency) ?? forecast[0] ?? null;
+  const fc = forecast.find((f) => f.currency === activeCurrency) ?? null;
+  const forecastFailed = failed.has('forecast');
+  const outcomesFailed = failed.has('outcomes');
   const totalWon = monthly.reduce((t, m) => t + m.won, 0);
   const totalLost = monthly.reduce((t, m) => t + m.lost, 0);
   const winRate = totalWon + totalLost > 0 ? Math.round((100 * totalWon) / (totalWon + totalLost)) : null;
@@ -259,7 +269,16 @@ export default function PipelineAnalyticsPage() {
           <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         )}
 
-        {!loading && funnel.length === 0 && (
+        {!loading && failed.size > 0 && (
+          <Card>
+            <CardContent className="py-4 text-sm text-amber-800 dark:text-amber-400">
+              Some figures could not be loaded ({[...failed].join(', ')}). They show as — and are unknown, not zero.{' '}
+              <Button size="sm" variant="outline" className="ml-2" onClick={() => void load()}>Retry</Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {!loading && funnel.length === 0 && !failed.has('funnel') && (
           <Card>
             <HubEmptyState
               icon={Filter}
@@ -270,32 +289,33 @@ export default function PipelineAnalyticsPage() {
           </Card>
         )}
 
-        {!loading && funnel.length > 0 && (
+        {!loading && (funnel.length > 0 || failed.has('funnel')) && (
           <>
             {/* ── Headline numbers ─────────────────────────────────────────────────── */}
             <HubStatGrid>
               <HubStatTile
                 label="Weighted Pipeline"
-                value={formatMoney(Number(fc?.weighted_value ?? 0), activeCurrency, { decimals: 0 })}
-                help="Open value × each deal's probability. A deal with no probability set falls back to how far along its stage is."
+                value={fc ? formatMoney(Number(fc.weighted_value), activeCurrency, { decimals: 0 }) : '—'}
+                category={forecastFailed ? 'COULD NOT LOAD' : fc ? undefined : `NO OPEN DEALS IN ${activeCurrency}`}
+                help="Open value × each deal's probability, in the selected currency only. A deal with no probability set falls back to how far along its stage is. A dash means no open deal in this currency, or the figure could not be loaded."
               />
               <HubStatTile
                 label="Open pipeline"
-                value={formatMoney(Number(fc?.open_value ?? 0), activeCurrency, { decimals: 0 })}
-                category={`${fc?.open_count ?? 0} OPEN DEALS`}
-                help="Total value of the deals in this pipeline that are still open, in the selected currency, before any probability weighting."
+                value={fc ? formatMoney(Number(fc.open_value), activeCurrency, { decimals: 0 }) : '—'}
+                category={forecastFailed ? 'COULD NOT LOAD' : `${fc?.open_count ?? 0} OPEN DEALS`}
+                help="Total value of the deals in this pipeline that are still open, in the selected currency, before any probability weighting. Deals in other currencies are never added in."
               />
               <HubStatTile
                 label={`Won · last ${months} months`}
-                value={formatMoney(monthly.reduce((t, m) => t + m.wonValue, 0), activeCurrency, { decimals: 0 })}
-                category={`${totalWon} DEALS`}
+                value={outcomesFailed ? '—' : formatMoney(monthly.reduce((t, m) => t + m.wonValue, 0), activeCurrency, { decimals: 0 })}
+                category={outcomesFailed ? 'COULD NOT LOAD' : `${totalWon} DEALS`}
                 help={`Value of the deals in this pipeline marked won over the last ${months} months, in the selected currency.`}
               />
               <HubStatTile
-                label="Win Rate"
-                value={winRate == null ? '—' : `${winRate}%`}
-                help="Won ÷ closed. Open deals are excluded — counting them as losses makes a healthy pipeline look like a failing one."
-                category={winRate == null ? 'NOTHING CLOSED YET' : `${totalWon} WON / ${totalLost} LOST`}
+                label={`Win Rate · last ${months} months`}
+                value={outcomesFailed || winRate == null ? '—' : `${winRate}%`}
+                help={`Won ÷ closed, for deals closed in the last ${months} months in the selected currency. Open deals are excluded — counting them as losses makes a healthy pipeline look like a failing one. The By Owner table below is all-time.`}
+                category={outcomesFailed ? 'COULD NOT LOAD' : winRate == null ? 'NOTHING CLOSED YET' : `${totalWon} WON / ${totalLost} LOST`}
               />
             </HubStatGrid>
 
@@ -364,7 +384,9 @@ export default function PipelineAnalyticsPage() {
               />
               <Card>
                 <CardContent>
-                  {monthly.length === 0 ? (
+                  {outcomesFailed ? (
+                    <p className="py-6 text-center text-sm text-amber-800 dark:text-amber-400">Outcomes could not be loaded.</p>
+                  ) : monthly.length === 0 ? (
                     <HubEmptyState
                       icon={TrendingUp}
                       variant="filtered"
@@ -406,7 +428,9 @@ export default function PipelineAnalyticsPage() {
               />
               <Card>
                 <CardContent>
-                  {velocityChart.length === 0 ? (
+                  {failed.has('velocity') ? (
+                    <p className="py-6 text-center text-sm text-amber-800 dark:text-amber-400">Stage timing could not be loaded.</p>
+                  ) : velocityChart.length === 0 ? (
                     <HubEmptyState
                       icon={Info}
                       title="Not enough movement recorded yet"
@@ -444,7 +468,10 @@ export default function PipelineAnalyticsPage() {
 
             {/* ── Owners ───────────────────────────────────────────────────────────── */}
             <section>
-              <SectionHeader title="By Owner" subtitle="Who is carrying what, and how much of it closes." />
+              <SectionHeader title="By Owner" subtitle="All-time, every currency on its own row: who is carrying what, and how much of it closes." />
+              {failed.has('owners') ? (
+                <Card><CardContent className="py-6 text-center text-sm text-amber-800 dark:text-amber-400">Owner figures could not be loaded.</CardContent></Card>
+              ) : (
               <HubDataTable
                 rows={ownerTable.rows}
                 columns={ownerColumns}
@@ -459,6 +486,7 @@ export default function PipelineAnalyticsPage() {
                   />
                 }
               />
+              )}
             </section>
           </>
         )}

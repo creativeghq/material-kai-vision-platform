@@ -114,6 +114,7 @@ export const WebsiteSeoOverviewPanel: React.FC<{
   const [health, setHealth] = useState<SeoHealthSummary | null>(null);
   const [gsc, setGsc] = useState<SeoGscSummary | null>(null);
   const [ai, setAi] = useState<AiVisibility | null>(null);
+  const [loadErrors, setLoadErrors] = useState<Partial<Record<'overview' | 'health' | 'gsc' | 'ai', string>>>({});
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
 
@@ -132,6 +133,9 @@ export const WebsiteSeoOverviewPanel: React.FC<{
       setHealth(h.status === 'fulfilled' ? h.value : null);
       setGsc(g.status === 'fulfilled' ? g.value : null);
       setAi(a.status === 'fulfilled' ? a.value : null);
+      const reason = (r: PromiseSettledResult<unknown>) =>
+        r.status === 'rejected' ? (r.reason instanceof Error ? r.reason.message : String(r.reason)) : undefined;
+      setLoadErrors({ overview: reason(o), health: reason(h), gsc: reason(g), ai: reason(a) });
     } finally {
       setLoading(false);
     }
@@ -164,11 +168,16 @@ export const WebsiteSeoOverviewPanel: React.FC<{
     );
   }
 
+  const failedMetric = (error: string | undefined): SeoMetric | null =>
+    error
+      ? { value: null, previous: null, delta: null, delta_pct: null, status: 'collector_failed', note: `Could not load: ${error}`, series: [] }
+      : null;
+
   const metric = (key: string): SeoMetric | null =>
-    (overview?.metrics?.[key] as SeoMetric | undefined) ?? null;
+    (overview?.metrics?.[key] as SeoMetric | undefined) ?? failedMetric(loadErrors.overview);
 
   const capturedAt = overview?.website.captured_at ?? null;
-  const neverCaptured = !overview || overview.website.snapshot_count === 0;
+  const neverCaptured = !loadErrors.overview && (!overview || overview.website.snapshot_count === 0);
   const stale = isStale(capturedAt);
 
   return (
@@ -282,8 +291,8 @@ export const WebsiteSeoOverviewPanel: React.FC<{
           )}
         </CardHeader>
         <CardContent className="space-y-4">
-          {gsc && gsc.status !== 'ok' && (
-            <SectionNote tone={statusPresentation(gsc.status).tone === 'warning' ? 'warning' : 'info'}>
+          {gsc && (gsc.status !== 'ok' || gsc.note) && (
+            <SectionNote tone={statusPresentation(gsc.status).tone === 'warning' || gsc.basis === 'query_rows' ? 'warning' : 'info'}>
               {gsc.note || statusPresentation(gsc.status).explain}
             </SectionNote>
           )}
@@ -292,7 +301,7 @@ export const WebsiteSeoOverviewPanel: React.FC<{
               <SeoMetricTile
                 key={d.key}
                 descriptor={d}
-                metric={(gsc?.metrics?.[d.key] as SeoMetric | undefined) ?? null}
+                metric={(gsc?.metrics?.[d.key] as SeoMetric | undefined) ?? failedMetric(loadErrors.gsc)}
                 deltaCaption="vs previous period"
               />
             ))}
@@ -320,6 +329,11 @@ export const WebsiteSeoOverviewPanel: React.FC<{
           )}
         </CardHeader>
         <CardContent className="space-y-4">
+          {!ai && loadErrors.ai && (
+            <SectionNote tone="warning">
+              The AI visibility report could not be loaded, so these figures are unknown: {loadErrors.ai}
+            </SectionNote>
+          )}
           {ai && ai.status !== 'ok' && (
             <SectionNote tone={statusPresentation(ai.status).tone === 'warning' ? 'warning' : 'info'}>
               {ai.note || statusPresentation(ai.status).explain}
@@ -441,7 +455,7 @@ export const WebsiteSeoOverviewPanel: React.FC<{
               <SeoMetricTile
                 key={d.key}
                 descriptor={d}
-                metric={(health?.scores?.[d.key] as SeoMetric | undefined) ?? null}
+                metric={(health?.scores?.[d.key] as SeoMetric | undefined) ?? failedMetric(loadErrors.health)}
                 deltaCaption="vs last audit"
               />
             ))}

@@ -680,11 +680,10 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
         <Card>
           <CardHeader className="space-y-3">
             <CardTitle>
-              Search Results ({filteredResults.length} of {results.length}{' '}
-              found)
+              Top {results.length} matches
               {filteredResults.length !== results.length && (
                 <span className="text-sm font-normal text-muted-foreground ml-2">
-                  (post-filtered)
+                  {filteredResults.length} shown after filters (filters narrow these {results.length}, not the whole catalog)
                 </span>
               )}
             </CardTitle>

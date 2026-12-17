@@ -11788,6 +11788,19 @@
         "response": "{ submissions: [...] }"
       },
       {
+        "action": "ergani-filing-state",
+        "description": "Filing state per employee or absence: its submitted Ergani filing if any, else its latest attempt.",
+        "params": [
+          {
+            "name": "entity_type",
+            "type": "string",
+            "required": true,
+            "desc": "employee | absence"
+          }
+        ],
+        "response": "{ submissions: [...] }"
+      },
+      {
         "action": "list-departments",
         "description": "List departments with head contact and employee counts.",
         "params": [],

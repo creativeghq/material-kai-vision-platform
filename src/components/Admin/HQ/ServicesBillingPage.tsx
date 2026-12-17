@@ -60,12 +60,14 @@ const ServicesBillingPage: React.FC = () => {
   const [extServicePeriod, setExtServicePeriod] = useState<Period>('7d');
   const [emailPeriod, setEmailPeriod] = useState<Period>('7d');
   const [extServiceLoading, setExtServiceLoading] = useState(false);
+  const [extServiceError, setExtServiceError] = useState<string | null>(null);
   const [svcAllTimeTotals, setSvcAllTimeTotals] = useState<Record<string, { operations: number; cost_usd: number }>>({});
   const [svcUsageCapped, setSvcUsageCapped] = useState(false);
   const [servicePrices, setServicePrices] = useState<ServicePrice[] | null>(null);
   const [servicePricesError, setServicePricesError] = useState<string | null>(null);
   const [resendEmailStats, setResendEmailStats] = useState<ResendEmailStats | null>(null);
   const [resendEmailLoading, setResendEmailLoading] = useState(false);
+  const [resendEmailError, setResendEmailError] = useState<string | null>(null);
 
   const fetchExtServiceUsage = useCallback(async (period: string) => {
     try {
@@ -77,8 +79,11 @@ const ServicesBillingPage: React.FC = () => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data: ExternalServiceUsageData = await response.json();
       setExtServiceData(data);
+      setExtServiceError(null);
     } catch (err) {
       console.error('Failed to fetch external service usage:', err);
+      setExtServiceData(null);
+      setExtServiceError(err instanceof Error ? err.message : 'Unknown error');
     } finally {
       setExtServiceLoading(false);
     }
@@ -92,38 +97,31 @@ const ServicesBillingPage: React.FC = () => {
   const fetchResendEmailStats = useCallback(async (period: string) => {
     try {
       setResendEmailLoading(true);
-      const now = new Date();
-      const fromDate = new Date();
-      if (period === '1h') fromDate.setHours(now.getHours() - 1);
-      else if (period === '24h') fromDate.setDate(now.getDate() - 1);
-      else if (period === '7d') fromDate.setDate(now.getDate() - 7);
-      else fromDate.setDate(now.getDate() - 30);
-
-      const { data } = await supabase
-        .from('email_logs')
-        .select('status')
-        .gte('created_at', fromDate.toISOString());
-
-      if (!data) return;
-
-      const total = data.length;
-      const delivered = data.filter((r: any) => r.status === 'delivered').length;
-      const bounced = data.filter((r: any) => r.status === 'bounced').length;
-      const complained = data.filter((r: any) => r.status === 'complained').length;
-      const opened = data.filter((r: any) => r.status === 'opened').length;
-
+      const hours = period === '1h' ? 1 : period === '24h' ? 24 : period === '7d' ? 24 * 7 : 24 * 30;
+      const { data, error } = await supabase.rpc('admin_email_delivery_summary' as never, { p_hours: hours } as never);
+      if (error) throw error;
+      if (!data) throw new Error('No data returned');
+      const d = data as unknown as {
+        total: number; pending: number; delivered: number; bounced: number; complained: number;
+        failed: number; opened: number; delivery_rate: number | null; bounce_rate: number | null; open_rate: number | null;
+      };
       setResendEmailStats({
-        total,
-        delivered,
-        bounced,
-        complained,
-        opened,
-        deliveryRate: total > 0 ? (delivered / total) * 100 : 0,
-        bounceRate: total > 0 ? (bounced / total) * 100 : 0,
-        openRate: delivered > 0 ? (opened / delivered) * 100 : 0,
+        total: d.total,
+        pending: d.pending,
+        delivered: d.delivered,
+        bounced: d.bounced,
+        complained: d.complained,
+        failed: d.failed,
+        opened: d.opened,
+        deliveryRate: d.delivery_rate,
+        bounceRate: d.bounce_rate,
+        openRate: d.open_rate,
       });
+      setResendEmailError(null);
     } catch (err) {
       console.error('Failed to fetch Resend email stats:', err);
+      setResendEmailStats(null);
+      setResendEmailError(err instanceof Error ? err.message : (err as { message?: string })?.message ?? 'Unknown error');
     } finally {
       setResendEmailLoading(false);
     }
@@ -280,6 +278,10 @@ const ServicesBillingPage: React.FC = () => {
               <RefreshCw className="h-4 w-4 animate-spin mr-2" />
               Loading email stats...
             </div>
+          ) : resendEmailError ? (
+            <div className="flex flex-col items-center justify-center h-24 text-destructive">
+              <p className="text-sm">Email stats could not be loaded — delivery figures are unknown. {resendEmailError}</p>
+            </div>
           ) : resendEmailStats && resendEmailStats.total > 0 ? (
             <div className="grid gap-4 md:grid-cols-4">
               <div className="space-y-1">
@@ -291,20 +293,22 @@ const ServicesBillingPage: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground font-medium">Delivery Rate</p>
-                <p className="text-2xl font-bold text-[hsl(var(--success))]">{resendEmailStats.deliveryRate.toFixed(1)}%</p>
-                <p className="text-xs text-muted-foreground">{formatNumber(resendEmailStats.delivered)} delivered</p>
+                <p className="text-2xl font-bold text-[hsl(var(--success))]">{resendEmailStats.deliveryRate != null ? `${resendEmailStats.deliveryRate.toFixed(1)}%` : '—'}</p>
+                <p className="text-xs text-muted-foreground">
+                  {formatNumber(resendEmailStats.delivered)} delivered · {formatNumber(resendEmailStats.pending)} awaiting · {formatNumber(resendEmailStats.failed)} failed
+                </p>
               </div>
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground font-medium">Bounce Rate</p>
-                <p className={`text-2xl font-bold ${resendEmailStats.bounceRate > 5 ? 'text-[hsl(var(--error))]' : 'text-foreground'}`}>
-                  {resendEmailStats.bounceRate.toFixed(1)}%
+                <p className={`text-2xl font-bold ${(resendEmailStats.bounceRate ?? 0) > 5 ? 'text-[hsl(var(--error))]' : 'text-foreground'}`}>
+                  {resendEmailStats.bounceRate != null ? `${resendEmailStats.bounceRate.toFixed(1)}%` : '—'}
                 </p>
                 <p className="text-xs text-muted-foreground">{formatNumber(resendEmailStats.bounced)} bounced</p>
               </div>
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground font-medium">Open Rate</p>
-                <p className="text-2xl font-bold">{resendEmailStats.openRate.toFixed(1)}%</p>
-                <p className="text-xs text-muted-foreground">{formatNumber(resendEmailStats.opened)} opens</p>
+                <p className="text-2xl font-bold">{resendEmailStats.openRate != null ? `${resendEmailStats.openRate.toFixed(1)}%` : '—'}</p>
+                <p className="text-xs text-muted-foreground">{formatNumber(resendEmailStats.opened)} of {formatNumber(resendEmailStats.delivered)} delivered opened (only where open tracking reported back)</p>
               </div>
             </div>
           ) : (
@@ -330,6 +334,13 @@ const ServicesBillingPage: React.FC = () => {
           <RefreshCw className="h-5 w-5 animate-spin mr-2" />
           Loading usage data...
         </div>
+      ) : extServiceError ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center h-40 text-destructive">
+            <p className="font-medium">Usage could not be loaded</p>
+            <p className="text-sm mt-1">The MIVAA usage endpoint failed ({extServiceError}) — usage in this period is unknown, not zero.</p>
+          </CardContent>
+        </Card>
       ) : !extServiceData?.summary || extServiceData.summary.total_operations === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center h-40 text-muted-foreground">

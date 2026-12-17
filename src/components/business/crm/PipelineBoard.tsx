@@ -147,6 +147,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
 
   const open = useMemo(() => (deals ?? []).filter((d) => d.status !== 'lost'), [deals]);
   const lost = useMemo(() => (deals ?? []).filter((d) => d.status === 'lost'), [deals]);
+  const openCount = useMemo(() => (deals ?? []).filter((d) => d.status === 'open').length, [deals]);
 
   const byStage = useMemo(() => {
     const m: Record<string, Deal[]> = {};
@@ -234,7 +235,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
             </Select>
           )}
           <div className="text-xs text-muted-foreground">
-            {open.length} open deal{open.length === 1 ? '' : 's'}
+            {loadFailed.includes('deals') ? '—' : openCount} open deal{openCount === 1 ? '' : 's'}
             {lost.length > 0 && <> · <button className="hover:underline" onClick={() => setShowLost((v) => !v)}>{lost.length} lost</button></>}
           </div>
           {/* Weighted pipeline, DERIVED in SQL by get_deal_forecast and only formatted here.

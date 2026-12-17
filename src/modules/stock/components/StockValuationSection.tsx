@@ -110,6 +110,7 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
             partial={valuationIsPartial(value)}
             reason={value.reason}
             method={value.method}
+            valuedWith={value.valued_with}
           />
         )}
 
@@ -137,6 +138,7 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
             partial={valuationIsPartial(cogs)}
             reason={cogs.reason}
             method={cogs.method}
+            valuedWith={cogs.valued_with}
           />
         )}
 
@@ -189,7 +191,8 @@ const Figure: React.FC<{
   partial: boolean;
   reason: string;
   method?: ValuationMethod;
-}> = ({ title, amount, partial, reason, method }) => (
+  valuedWith?: ValuationMethod;
+}> = ({ title, amount, partial, reason, method, valuedWith }) => (
   <div
     className={`rounded-md border p-2 text-xs ${
       partial
@@ -203,6 +206,11 @@ const Figure: React.FC<{
       {partial && <span>(part of the warehouse)</span>}
     </div>
     <p className="mt-1">{reason}</p>
-    {method && <p className="mt-0.5">{METHOD_LABEL[method]}</p>}
+    {valuedWith && <p className="mt-0.5">Valued at {METHOD_LABEL[valuedWith]}</p>}
+    {method && valuedWith && method !== valuedWith && (
+      <p className="mt-0.5 text-amber-800 dark:text-amber-300">
+        Your recorded method is {METHOD_LABEL[method]}, which is not applied yet — this figure uses {METHOD_LABEL[valuedWith]}.
+      </p>
+    )}
   </div>
 );

@@ -740,42 +740,18 @@ class CatalogsService {
   }
 
   async listSendBatches(catalogId: string, limit = 50): Promise<CatalogSendBatchSummary[]> {
-    const { data, error } = await supabase
-      .from('catalog_email_sends')
-      .select('send_batch_id, catalog_id, status, subject, sent_at, created_at, source_category_slugs')
-      .eq('catalog_id', catalogId)
-      .order('created_at', { ascending: false })
-      .limit(limit * 50);
+    const { data, error } = await supabase.rpc('catalog_send_batch_summaries' as never, {
+      p_catalog_id: catalogId,
+      p_limit: limit,
+    } as never);
     if (error) throw error;
-
-    const map = new Map<string, CatalogSendBatchSummary>();
-    for (const row of (data || []) as any[]) {
-      let bucket = map.get(row.send_batch_id);
-      if (!bucket) {
-        bucket = {
-          send_batch_id: row.send_batch_id,
-          catalog_id: row.catalog_id,
-          sent_count: 0,
-          failed_count: 0,
-          total_count: 0,
-          first_sent_at: null,
-          last_sent_at: null,
-          subject: row.subject ?? null,
-          source_category_slugs: row.source_category_slugs ?? [],
-        };
-        map.set(row.send_batch_id, bucket);
-      }
-      bucket.total_count++;
-      if (row.status === 'sent') bucket.sent_count++;
-      if (row.status === 'failed') bucket.failed_count++;
-      if (row.sent_at) {
-        if (!bucket.first_sent_at || row.sent_at < bucket.first_sent_at) bucket.first_sent_at = row.sent_at;
-        if (!bucket.last_sent_at || row.sent_at > bucket.last_sent_at) bucket.last_sent_at = row.sent_at;
-      }
-    }
-    return [...map.values()].sort((a, b) =>
-      (b.last_sent_at || b.first_sent_at || '').localeCompare(a.last_sent_at || a.first_sent_at || ''),
-    ).slice(0, limit);
+    return ((data ?? []) as CatalogSendBatchSummary[]).map((b) => ({
+      ...b,
+      sent_count: Number(b.sent_count),
+      failed_count: Number(b.failed_count),
+      total_count: Number(b.total_count),
+      source_category_slugs: b.source_category_slugs ?? [],
+    }));
   }
 
   async listSendRecipients(catalogId: string, sendBatchId: string): Promise<CatalogEmailSendRow[]> {

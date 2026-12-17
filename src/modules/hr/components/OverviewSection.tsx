@@ -32,7 +32,7 @@ export function OverviewSection({ workspaceId }: { workspaceId: string | null; c
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <HrStat icon={Users} label="Headcount" value={data.headcount} help="Everyone on the HR roster, whatever their status, including people on leave or who have left." />
+        <HrStat icon={Users} label="Headcount" value={data.headcount} help="Everyone currently employed: active staff plus people on leave. People who have left (terminated) are not counted." />
         <HrStat icon={UserCheck} label="Active" value={data.active} help="Employees on the roster whose status is active." />
         <HrStat icon={CalendarOff} label="On Leave Today" value={data.on_leave_today} help="Employees with an approved absence of any type covering today's date." />
         <HrStat icon={Briefcase} label="Open positions" value={data.open_positions} help="Job postings whose status is open." />
@@ -42,7 +42,7 @@ export function OverviewSection({ workspaceId }: { workspaceId: string | null; c
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="h-4 w-4 text-primary" /> Headcount by department</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="h-4 w-4 text-primary" /> Headcount by Department</CardTitle><p className="text-xs text-muted-foreground">Current staff (active and on leave); people who have left are excluded.</p></CardHeader>
           <CardContent>
             {byDept.length === 0 ? (
               // Distinguish "no staff at all" from "staff exist but none are assigned to a department"

@@ -13,6 +13,7 @@ import { MIVAA_API_URL } from '@/config/mivaa';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
 import { statusTone } from '@/utils/statusTone';
+import { formatNumber } from '@/utils/decimal';
 import {
   FilterBar,
   applyFiltersToQuery,
@@ -163,6 +164,8 @@ export function DuplicateDetectionPage() {
   const [mergeTarget, setMergeTarget] = useState<DuplicatePair | null>(null);
   const [merging, setMerging] = useState(false);
   const [page, setPage] = useState(1);
+  const [counts, setCounts] = useState<{ total: number; pending: number; highConf: number } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // `filtered` only applies the client-side `q` field; status / confidence / the similarity
   // ranges carry `column` and are pushed into the query below.
@@ -187,6 +190,14 @@ export function DuplicateDetectionPage() {
     if (!workspaceId) return;
     setLoading(true);
 
+    const [totalRes, pendingRes, highRes] = await Promise.all([
+      buildQuery(values, true),
+      buildQuery(values, true).eq('status', 'pending'),
+      buildQuery(values, true).eq('confidence_level', 'high'),
+    ]);
+    const countError = totalRes.error ?? pendingRes.error ?? highRes.error;
+    setCounts(countError ? null : { total: totalRes.count ?? 0, pending: pendingRes.count ?? 0, highConf: highRes.count ?? 0 });
+
     const query = buildQuery(values, false)
       .order('overall_similarity_score', { ascending: false })
       // Raised from 200 alongside pagination — a client-side pager over a truncated
@@ -197,9 +208,13 @@ export function DuplicateDetectionPage() {
 
     if (error) {
       toast({ title: 'Error loading duplicates', description: error.message, variant: 'destructive' });
+      setLoadError(error.message);
+      setPairs([]);
+      setCounts(null);
       setLoading(false);
       return;
     }
+    setLoadError(null);
 
     if (!data || data.length === 0) {
       setPairs([]);
@@ -331,9 +346,9 @@ export function DuplicateDetectionPage() {
   };
 
   const stats = {
-    total: pairs.length,
-    pending: pairs.filter((p) => p.status === 'pending').length,
-    highConf: pairs.filter((p) => p.confidence_level === 'high').length,
+    total: counts ? formatNumber(counts.total) : '—',
+    pending: counts ? formatNumber(counts.pending) : '—',
+    highConf: counts ? formatNumber(counts.highConf) : '—',
   };
 
   return (
@@ -384,6 +399,10 @@ export function DuplicateDetectionPage() {
             <div className="p-12 text-center text-muted-foreground">
               <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-3" />
               Loading…
+            </div>
+          ) : loadError ? (
+            <div className="p-12 text-center text-sm text-destructive">
+              Duplicate pairs could not be loaded. {loadError}
             </div>
           ) : filtered.length === 0 ? (
             <div className="p-12 text-center space-y-2">

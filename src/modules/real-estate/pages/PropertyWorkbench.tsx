@@ -1018,7 +1018,8 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
   const [tenancy, setTenancy] = useState<Tenancy | null | undefined>(undefined); // undefined = loading
   const [charges, setCharges] = useState<RentCharge[]>([]);
   const [wos, setWos] = useState<MaintenanceWorkOrder[]>([]);
-  const [stmt, setStmt] = useState<LandlordStatement['summary'] | null>(null);
+  const [stmt, setStmt] = useState<LandlordStatement | null>(null);
+  const [loadFailed, setLoadFailed] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
   const [f, setF] = useState<Record<string, any>>({ currency: 'EUR', rent_frequency: 'monthly', status: 'active' });
   const [busy, setBusy] = useState(false);
@@ -1030,21 +1031,30 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
 
   const load = useCallback(async () => {
     if (!ws) return;
-    const list = await realEstateService.listTenancies(ws, propertyId).catch(() => []);
+    const failed: string[] = [];
+    const list = await realEstateService.listTenancies(ws, propertyId).catch(() => null);
+    if (list === null) {
+      // Unknown, not "no tenancy": showing the create form here invites a duplicate tenancy.
+      setLoadFailed(['tenancy']);
+      setTenancy(null);
+      setStmt(null);
+      return;
+    }
     const t = list[0] ?? null;
     setTenancy(t);
     if (t) {
       setF({ tenant_contact_id: t.tenant_contact_id, tenant_company_id: t.tenant_company_id, landlord_contact_id: t.landlord_contact_id, landlord_company_id: t.landlord_company_id, rent_amount: t.rent_amount, currency: t.currency, rent_frequency: t.rent_frequency, deposit: t.deposit, start_date: t.start_date, end_date: t.end_date, status: t.status, notes: t.notes });
       const [c, s, insp] = await Promise.all([
         realEstateService.listRentCharges(ws, t.id).catch(() => []),
-        realEstateService.landlordStatement(ws, t.id).catch(() => null),
+        realEstateService.landlordStatement(ws, t.id).catch(() => { failed.push('landlord statement'); return null; }),
         realEstateService.listInspections(ws, t.id).catch(() => []),
       ]);
-      setCharges(c); setStmt(s?.summary ?? null); setInspections(insp);
+      setCharges(c); setStmt(s); setInspections(insp);
     } else {
       setInspections([]);
     }
     setWos(await realEstateService.listMaintenance(ws, { property_id: propertyId }).catch(() => []));
+    setLoadFailed(failed);
   }, [ws, propertyId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -1153,6 +1163,14 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
   };
 
   if (tenancy === undefined) return <div className="dashboard-card p-8 text-center text-sm text-muted-foreground">Loading…</div>;
+  if (loadFailed.includes('tenancy')) {
+    return (
+      <div className="dashboard-card p-8 text-center text-sm text-amber-800 dark:text-amber-400">
+        The tenancy could not be loaded, so whether this property is let is unknown.{' '}
+        <Button size="sm" variant="outline" className="ml-2" onClick={() => void load()}>Retry</Button>
+      </div>
+    );
+  }
   const ccy = tenancy?.currency || f.currency || 'EUR';
 
   return (
@@ -1260,14 +1278,33 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
       )}
 
       {tenancy && (<>
-        {stmt && (
+        {loadFailed.includes('landlord statement') && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat label="Rent Received" value={offerMoney(stmt.rent_received, ccy)} help="Rent paid against this tenancy's rent charges, including rent the tenant paid through an invoice in Finance." />
-            <Stat label="Outstanding" value={offerMoney(stmt.rent_outstanding, ccy)} help="Rent charged on this tenancy and not yet paid. Waived charges are not counted." />
-            <Stat label="Maintenance" value={offerMoney(stmt.maintenance_spend, ccy)} help="Cost recorded on this tenancy's maintenance jobs, whatever their status." />
-            <Stat label="Net to Landlord" value={offerMoney(stmt.net_to_landlord, ccy)} accent help="Rent received minus maintenance cost on this tenancy. No management fee is deducted." />
+            {['Rent Received', 'Outstanding', 'Maintenance', 'Net to Landlord'].map((l) => (
+              <Stat key={l} label={l} value="—" help="The landlord statement could not be loaded, so this figure is unknown." />
+            ))}
           </div>
         )}
+        {stmt && (() => {
+          const sc = stmt.currency || ccy;
+          const s = stmt.summary;
+          return (
+          <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat label="Rent Received" value={offerMoney(s.rent_received, sc)} help={`Rent paid against this tenancy's rent charges in ${sc}, including rent the tenant paid through an invoice in Finance. Charges in another currency are listed separately below.`} />
+            <Stat label="Outstanding" value={offerMoney(s.rent_outstanding, sc)} help={`Rent charged on this tenancy in ${sc} and not yet paid. Waived charges are not counted.`} />
+            <Stat label="Maintenance" value={offerMoney(s.maintenance_spend, sc)} help={`Cost of this tenancy's COMPLETED maintenance jobs. Open and in-progress jobs (${offerMoney(s.maintenance_committed ?? 0, sc)}) are committed but not yet spent; cancelled jobs are not counted.`} />
+            <Stat label="Net to Landlord" value={offerMoney(s.net_to_landlord, sc)} accent help={`Rent received in ${sc} minus completed maintenance cost on this tenancy. No management fee is deducted.`} />
+          </div>
+          {(stmt.other_currencies ?? []).length > 0 && (
+            <p className="text-xs text-amber-800 dark:text-amber-400">
+              Also charged in another currency, not included above:{' '}
+              {stmt.other_currencies.map((o) => `${o.currency}: ${offerMoney(o.rent_received, o.currency)} received, ${offerMoney(o.rent_outstanding, o.currency)} outstanding`).join(' · ')}
+            </p>
+          )}
+          </>
+          );
+        })()}
         <div>
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-sm font-semibold"><Receipt className="h-4 w-4" /> Rent ledger</div>

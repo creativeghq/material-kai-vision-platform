@@ -39,6 +39,7 @@ import type { ProjectSetup } from '../../services/projectsService';
 import type { ProjectTab } from '../../projectSections';
 import { ProjectVisitsPanel } from '../ProjectVisitsPanel';
 import { ProjectTeamPanel } from '../ProjectTeamPanel';
+import { budgetFigures } from '../../utils/projectPresentation';
 
 interface OverviewTabProps {
   project: ProjectWithClient;
@@ -110,10 +111,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
   const hasMeaningfulRoomBudget = roomBudget.rooms.some(r => r.room.budget_amount || r.actual_amount > 0)
     || roomBudget.unassigned.actual_amount > 0;
 
-  const budget = project.budget_amount || 0;
-  const actual = Number(project.actual_amount) || 0;
-  const pct = budget > 0 ? Math.min(100, Math.round((actual / budget) * 100)) : 0;
-  const overBudget = budget > 0 && actual > budget;
+  const { budget, actual, pct, overBudget } = budgetFigures(project);
   const days = daysUntil(project.deadline);
 
   const taskStats = useMemo(() => {
@@ -176,8 +174,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
     ...(isOwner ? [{
       icon: Wallet,
       label: 'Budget',
-      value: budget > 0 ? formatMoney(actual, project.budget_currency) : '—',
-      hint: budget > 0 ? `${pct}% of ${formatMoney(budget, project.budget_currency)}${overBudget ? ' · over' : ''}` : 'No budget set',
+      value: budget > 0 && actual !== null ? formatMoney(actual, project.budget_currency) : '—',
+      hint: budget <= 0 ? 'No budget set'
+        : pct === null ? `Spend unknown · budget ${formatMoney(budget, project.budget_currency)}`
+        : `${pct}% of ${formatMoney(budget, project.budget_currency)} spent or committed${overBudget ? ' · over' : ''}`,
       alert: overBudget,
     }] : []),
     ...(taskStats.total > 0 ? [{
@@ -295,8 +295,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                   </div>
                 )}
                 <p className="mt-3 text-[11px] text-muted-foreground">
-                  Accepted-quote line totals. VAT, upsells and any cash discount sit outside these
-                  figures, so they will not add up to the project total above.
+                  Quoted per room: accepted-quote line totals, excluding VAT, upsells and any cash
+                  discount. This is not job cost, which is what the project budget is measured against.
                 </p>
               </CardContent>
             </Card>

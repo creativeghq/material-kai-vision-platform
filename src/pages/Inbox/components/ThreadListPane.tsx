@@ -560,10 +560,10 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                   <div className="flex items-center gap-2">
                     <span className={`flex-1 truncate text-sm ${fresh ? 'font-semibold text-foreground' : 'text-foreground/90'}`}>{f.name}</span>
                     {fresh && (
-                      <span className="text-[11px] rounded-xs bg-success text-success-foreground px-1.5 tabular-nums">{f.unread} new</span>
+                      <span className="text-[11px] rounded-xs bg-success text-success-foreground px-1.5 tabular-nums" title={nextCursor ? 'Counted from the conversations loaded so far; older ones may add more.' : undefined}>{f.unread}{nextCursor ? '+' : ''} new</span>
                     )}
                     <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
-                      {f.threads.length} · {f.latest ? timeAgo(f.latest.last_message_at) : ''}
+                      {f.threads.length}{nextCursor ? '+' : ''} · {f.latest ? timeAgo(f.latest.last_message_at) : ''}
                     </span>
                   </div>
                   {f.latest?.last_message_preview && (

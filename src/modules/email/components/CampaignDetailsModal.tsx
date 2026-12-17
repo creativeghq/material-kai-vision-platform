@@ -99,21 +99,17 @@ export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
     try {
       setLoading(true);
 
-      const { data, error } = await supabase
-        .from('campaign_recipients')
-        .select('status, opened_at, clicked_at, bounced_at, complained_at')
-        .eq('campaign_id', campaign.id);
-
+      const { data, error } = await supabase.rpc('get_marketing_campaign_stats' as any, { p_campaign_id: campaign.id } as any);
       if (error) throw error;
 
-      const recipients = data || [];
-      const totalRecipients = recipients.length;
-      const sent = recipients.filter(r => r.status === 'sent').length;
-      const delivered = recipients.filter(r => r.status === 'sent' && !r.bounced_at).length;
-      const opened = recipients.filter(r => r.opened_at).length;
-      const clicked = recipients.filter(r => r.clicked_at).length;
-      const bounced = recipients.filter(r => r.bounced_at).length;
-      const complained = recipients.filter(r => r.complained_at).length;
+      const r = data as unknown as Record<string, number>;
+      const totalRecipients = r.total ?? 0;
+      const sent = r.sent ?? 0;
+      const delivered = r.delivered ?? 0;
+      const opened = r.opened ?? 0;
+      const clicked = r.clicked ?? 0;
+      const bounced = r.bounced ?? 0;
+      const complained = r.complained ?? 0;
 
       const deliveryRate = sent > 0 ? (delivered / sent) * 100 : 0;
       const openRate = delivered > 0 ? (opened / delivered) * 100 : 0;

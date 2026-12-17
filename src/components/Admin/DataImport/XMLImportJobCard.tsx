@@ -15,7 +15,7 @@ export interface XMLImportJob {
   status: 'pending' | 'processing' | 'completed' | 'failed';
   total_products: number;
   processed_products: number;
-  failed_products: number;
+  failed_products: number | null;
   created_at: string;
   completed_at?: string;
   error_message?: string;
@@ -48,7 +48,7 @@ export const XMLImportJobCard: React.FC<XMLImportJobCardProps> = ({
   onSchedule,
 }) => {
   const getStatusBadge = (status: string) => {
-    if (status === 'completed' && (job.failed_products > 0 || job.metadata?.outcome === 'partial')) {
+    if (status === 'completed' && ((job.failed_products ?? 0) > 0 || job.metadata?.outcome === 'partial')) {
       return (
         <Badge variant="warning">
           <AlertTriangle className="h-3 w-3 mr-1" />
@@ -123,7 +123,7 @@ export const XMLImportJobCard: React.FC<XMLImportJobCardProps> = ({
           </div>
           <div>
             <p className="text-xs text-muted-foreground mb-1">Failed</p>
-            <p className="text-sm text-red-400 font-medium">{job.failed_products}</p>
+            <p className="text-sm text-red-400 font-medium">{job.failed_products ?? '—'}</p>
           </div>
         </div>
 

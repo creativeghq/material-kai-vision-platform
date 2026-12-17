@@ -180,18 +180,19 @@ export const signalsService = {
     return (data ?? []) as unknown as SavedSignal[];
   },
 
-  async matches(workspaceId: string, opts: { signalId?: string | null; includeDismissed?: boolean } = {}): Promise<SignalMatch[]> {
+  async matches(workspaceId: string, opts: { signalId?: string | null; includeDismissed?: boolean } = {}): Promise<{ rows: SignalMatch[]; total: number | null; limit: number }> {
+    const limit = 200;
     let q = supabase
       .from('signal_matches' as never)
-      .select('id, signal_id, company_domain, payload, matched_at, dismissed_at')
+      .select('id, signal_id, company_domain, payload, matched_at, dismissed_at', { count: 'exact' })
       .eq('workspace_id', workspaceId)
       .order('matched_at', { ascending: false })
-      .limit(200);
+      .limit(limit);
     if (opts.signalId) q = q.eq('signal_id', opts.signalId);
     if (!opts.includeDismissed) q = q.is('dismissed_at', null);
-    const { data, error } = await q;
+    const { data, error, count } = await q;
     fail(error);
-    return (data ?? []) as unknown as SignalMatch[];
+    return { rows: (data ?? []) as unknown as SignalMatch[], total: count ?? null, limit };
   },
 
   async save(workspaceId: string, input: {

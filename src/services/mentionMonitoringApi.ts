@@ -411,6 +411,29 @@ export async function getSubjectFeed(
   return res.data || [];
 }
 
+export interface LiveMentionCounts {
+  mentions_7d: number;
+  mentions_30d: number;
+  /** Items with no publish date seen in the last 30 days — in neither count. */
+  undated_30d: number;
+}
+
+/** Mention counts by PUBLISHED date, derived live in SQL (`get_tracked_mention_counts`). Throws on failure. */
+export async function getLiveMentionCounts(trackedMentionIds: string[]): Promise<Record<string, LiveMentionCounts>> {
+  if (!trackedMentionIds.length) return {};
+  const { data, error } = await supabase.rpc('get_tracked_mention_counts' as never, {
+    p_tracked_mention_ids: trackedMentionIds,
+  } as never);
+  if (error) throw new Error(error.message);
+  const out: Record<string, LiveMentionCounts> = {};
+  for (const r of (data ?? []) as unknown as Array<LiveMentionCounts & { tracked_mention_id: string }>) {
+    out[r.tracked_mention_id] = {
+      mentions_7d: Number(r.mentions_7d), mentions_30d: Number(r.mentions_30d), undated_30d: Number(r.undated_30d),
+    };
+  }
+  return out;
+}
+
 export async function getSubjectLlmVisibility(
   ref: MentionSubjectRef,
 ): Promise<LlmVisibilitySnapshot> {

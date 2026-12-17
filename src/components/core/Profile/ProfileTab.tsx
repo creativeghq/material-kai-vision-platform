@@ -557,7 +557,12 @@ export const ProfileTab: React.FC = () => {
 
   // Analytics
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
-  const [analytics, setAnalytics] = useState({
+  const [analytics, setAnalytics] = useState<Record<
+    | 'followers' | 'totalMoodboardViews' | 'featuredMoodboardViews' | 'hireRequestsTotal' | 'hireRequestsUnread'
+    | 'appointmentsTotal' | 'appointmentsPending' | 'appointmentsConfirmed' | 'appointmentsCompleted'
+    | 'moodboardQuoteRequests' | 'reviewsCount' | 'reviewsAvg' | 'quotesCreated' | 'projectsCreated' | 'moodboardComments',
+    number | null
+  >>({
     followers: 0,
     totalMoodboardViews: 0,
     featuredMoodboardViews: 0,
@@ -682,16 +687,17 @@ export const ProfileTab: React.FC = () => {
     if (!user) return;
     setAnalyticsLoading(true);
     try {
+      // A failed read is null (rendered "—"), never 0.
       const [
-        { count: fwrCount },
-        { data: profileData },
-        { data: mbData },
-        { data: hireData },
-        { data: apptData },
-        { data: reviewData },
-        { count: mqrCount },
-        { count: quotesCount },
-        { count: dpCount },
+        { count: fwrCount, error: fwrErr },
+        { data: profileData, error: profileErr },
+        { data: mbData, error: mbErr },
+        { data: hireData, error: hireErr },
+        { data: apptData, error: apptErr },
+        { data: reviewData, error: reviewErr },
+        { count: mqrCount, error: mqrErr },
+        { count: quotesCount, error: quotesErr },
+        { count: dpCount, error: dpErr },
       ] = await Promise.all([
         supabase.from('user_follows').select('*', { count: 'exact', head: true }).eq('following_id', user.id),
         supabase.from('user_profiles').select('featured_moodboard_id').eq('user_id', user.id).maybeSingle(),
@@ -719,17 +725,18 @@ export const ProfileTab: React.FC = () => {
 
       // Moodboard views
       const mbRows = (mbData ?? []) as { id: string; view_count: number }[];
-      const totalMbViews = mbRows.reduce((s, m) => s + (m.view_count ?? 0), 0);
+      const totalMbViews = mbErr ? null : mbRows.reduce((s, m) => s + (m.view_count ?? 0), 0);
       const featuredId = profileData?.featured_moodboard_id;
-      const featuredViews = featuredId ? (mbRows.find((m) => m.id === featuredId)?.view_count ?? 0) : 0;
+      const featuredViews = mbErr || profileErr ? null
+        : featuredId ? (mbRows.find((m) => m.id === featuredId)?.view_count ?? 0) : 0;
 
       // Moodboard comments (depends on moodboard IDs)
-      let mbComments = 0;
-      if (mbRows.length > 0) {
+      let mbComments: number | null = mbErr ? null : 0;
+      if (!mbErr && mbRows.length > 0) {
         const mbIds = mbRows.map((m) => m.id);
-        const { count: cmtCount } = await supabase
+        const { count: cmtCount, error: cmtErr } = await supabase
           .from('moodboard_comments').select('*', { count: 'exact', head: true }).in('moodboard_id', mbIds);
-        mbComments = cmtCount ?? 0;
+        mbComments = cmtErr ? null : (cmtCount ?? 0);
       }
 
       // Hire requests. PostgREST types every embed as an array even where the FK makes it
@@ -756,20 +763,20 @@ export const ProfileTab: React.FC = () => {
       const revAvg = revCount > 0 ? revRows.reduce((s, r) => s + r.overall_rating, 0) / revCount : 0;
 
       setAnalytics({
-        followers: fwrCount ?? 0,
+        followers: fwrErr ? null : (fwrCount ?? 0),
         totalMoodboardViews: totalMbViews,
         featuredMoodboardViews: featuredViews,
-        hireRequestsTotal: hireTotal,
-        hireRequestsUnread: hireUnread,
-        appointmentsTotal: apptTotal,
-        appointmentsPending: apptPending,
-        appointmentsConfirmed: apptConfirmed,
-        appointmentsCompleted: apptCompleted,
-        moodboardQuoteRequests: mqrCount ?? 0,
-        reviewsCount: revCount,
-        reviewsAvg: revAvg,
-        quotesCreated: quotesCount ?? 0,
-        projectsCreated: dpCount ?? 0,
+        hireRequestsTotal: hireErr ? null : hireTotal,
+        hireRequestsUnread: hireErr ? null : hireUnread,
+        appointmentsTotal: apptErr ? null : apptTotal,
+        appointmentsPending: apptErr ? null : apptPending,
+        appointmentsConfirmed: apptErr ? null : apptConfirmed,
+        appointmentsCompleted: apptErr ? null : apptCompleted,
+        moodboardQuoteRequests: mqrErr ? null : (mqrCount ?? 0),
+        reviewsCount: reviewErr ? null : revCount,
+        reviewsAvg: reviewErr ? null : revAvg,
+        quotesCreated: quotesErr ? null : (quotesCount ?? 0),
+        projectsCreated: dpErr ? null : (dpCount ?? 0),
         moodboardComments: mbComments,
       });
     } finally {
@@ -1009,9 +1016,9 @@ export const ProfileTab: React.FC = () => {
 
   const heroStats: ProfileHeroStat[] = isPublic ? [
     { label: 'Profile Visits', value: profileViews },
-    { label: 'Followers', value: analytics.followers },
-    { label: 'Hire Requests', value: analytics.hireRequestsTotal, hint: analytics.hireRequestsUnread ? `${analytics.hireRequestsUnread} unread` : undefined },
-    { label: 'Reviews', value: analytics.reviewsCount, hint: analytics.reviewsCount ? `${analytics.reviewsAvg.toFixed(1)} ★ average` : undefined },
+    { label: 'Followers', value: analytics.followers ?? '—' },
+    { label: 'Hire Requests', value: analytics.hireRequestsTotal ?? '—', hint: analytics.hireRequestsUnread ? `${analytics.hireRequestsUnread} unread` : undefined },
+    { label: 'Reviews', value: analytics.reviewsCount ?? '—', hint: analytics.reviewsCount && analytics.reviewsAvg != null ? `${analytics.reviewsAvg.toFixed(1)} ★ average` : undefined },
   ] : [];
 
   return (
@@ -1388,7 +1395,7 @@ export const ProfileTab: React.FC = () => {
             {featuredMoodboardId && isPublic && (
               <div className="flex items-center gap-1.5 pt-2 border-t border-border/40">
                 <Eye className="h-3 w-3 text-muted-foreground/50" />
-                <span className="text-xs font-semibold tabular-nums text-primary">{formatNumber(analytics.featuredMoodboardViews)}</span>
+                <span className="text-xs font-semibold tabular-nums text-primary">{analytics.featuredMoodboardViews == null ? '—' : formatNumber(analytics.featuredMoodboardViews)}</span>
                 <span className="text-xs text-muted-foreground">visits</span>
               </div>
             )}
@@ -1416,7 +1423,7 @@ export const ProfileTab: React.FC = () => {
                     <div key={label} className="rounded-sm border border-hairline bg-surface-sunken p-2">
                       <div className="flex items-center gap-1.5 leading-none">
                         <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                        <span className="text-base font-semibold tabular-nums">{formatNumber(value)}</span>
+                        <span className="text-base font-semibold tabular-nums">{value == null ? '—' : formatNumber(value)}</span>
                       </div>
                       <p className="text-[11px] text-muted-foreground mt-1 truncate">{label}</p>
                     </div>
@@ -1426,13 +1433,13 @@ export const ProfileTab: React.FC = () => {
                 <p className="text-[11px] font-semibold text-muted-foreground">Inbound</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2">
                   {[
-                    { icon: Calendar, label: 'Appts',      value: analytics.appointmentsTotal,      badge: analytics.appointmentsPending > 0 ? analytics.appointmentsPending : null, badgeClass: 'bg-amber-100 text-amber-700' },
+                    { icon: Calendar, label: 'Appts',      value: analytics.appointmentsTotal,      badge: (analytics.appointmentsPending ?? 0) > 0 ? analytics.appointmentsPending : null, badgeClass: 'bg-amber-100 text-amber-700' },
                     { icon: FileText, label: 'Quote Reqs', value: analytics.moodboardQuoteRequests, badge: null, badgeClass: '' },
                   ].map(({ icon: Icon, label, value, badge, badgeClass }) => (
                     <div key={label} className="rounded-sm border border-hairline bg-surface-sunken p-2">
                       <div className="flex items-center gap-1.5 leading-none">
                         <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                        <span className="text-base font-semibold tabular-nums">{formatNumber(value)}</span>
+                        <span className="text-base font-semibold tabular-nums">{value == null ? '—' : formatNumber(value)}</span>
                         {badge !== null && (
                           <span className={`text-[8px] font-medium rounded-full px-1 leading-[14px] ${badgeClass}`}>{badge}</span>
                         )}
@@ -1452,7 +1459,7 @@ export const ProfileTab: React.FC = () => {
                     <div key={label} className="rounded-sm border border-hairline bg-surface-sunken p-2">
                       <div className="flex items-center gap-1.5 leading-none">
                         <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                        <span className="text-base font-semibold tabular-nums">{formatNumber(value)}</span>
+                        <span className="text-base font-semibold tabular-nums">{value == null ? '—' : formatNumber(value)}</span>
                       </div>
                       <p className="text-[11px] text-muted-foreground mt-1 truncate">{label}</p>
                     </div>

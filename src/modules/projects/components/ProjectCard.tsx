@@ -99,14 +99,14 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project: p, cover }) =
             {budget > 0 ? (
               <>
                 <div className="flex items-baseline justify-between gap-2 text-[11px] tabular-nums">
-                  <span className="font-medium text-foreground">{formatMoney(actual, p.budget_currency)}</span>
+                  <span className="font-medium text-foreground">{actual === null ? '—' : formatMoney(actual, p.budget_currency)}</span>
                   <span className={cn('text-muted-foreground', overBudget && 'font-semibold text-destructive')}>
-                    {pct}% of {formatMoney(budget, p.budget_currency)}
+                    {pct === null ? '—' : `${pct}%`} of {formatMoney(budget, p.budget_currency)}
                   </span>
                 </div>
                 <Progress
-                  value={pct}
-                  aria-label={`${pct}% of budget used`}
+                  value={pct ?? 0}
+                  aria-label={pct === null ? 'Budget used unknown' : `${pct}% of budget used`}
                   className={cn('mt-1.5 h-1', overBudget && '[&>div]:bg-destructive')}
                 />
               </>

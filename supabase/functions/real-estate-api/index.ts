@@ -294,39 +294,59 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const now = new Date();
         const weekAhead = new Date(now.getTime() + 7 * 864e5).toISOString();
         const yearStart = new Date(now.getUTCFullYear(), 0, 1).toISOString().slice(0, 10);
-        const [{ data: statusRows }, { data: recentLeads }, { data: upcoming }, { data: sales }] = await Promise.all([
-          supabase.from('properties').select('listing_status, is_public').eq('workspace_id', workspaceId),
-          supabase.from('property_inquiries')
-            .select('id, name, email, status, created_at, property_id, property:properties!property_inquiries_property_id_fkey ( title, listing_agent_id )')
-            .eq('workspace_id', workspaceId).order('created_at', { ascending: false }).limit(40),
-          supabase.from('property_viewings')
-            .select('id, scheduled_at, type, status, agent_id, property_id, property:properties!property_viewings_property_id_fkey ( title )')
-            .eq('workspace_id', workspaceId).gte('scheduled_at', now.toISOString()).lte('scheduled_at', weekAhead).order('scheduled_at').limit(50),
+        // Exact head counts, not a capped page: a count read off the latest N rows is a floor.
+        const countListings = (apply?: (q: any) => any) => {
+          let q = supabase.from('properties').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId);
+          if (apply) q = apply(q);
+          return q;
+        };
+        const leadsQuery = (sel: string, opts?: { count: 'exact'; head: true }) => {
+          let q = supabase.from('property_inquiries').select(sel, opts).eq('workspace_id', workspaceId);
+          if (!access.isBroker) q = q.eq('property.listing_agent_id', userId);
+          return q;
+        };
+        const leadSel = 'id, name, email, status, created_at, property_id, property:properties!property_inquiries_property_id_fkey!inner ( title, listing_agent_id )';
+        const results = await Promise.all([
+          countListings(),
+          countListings((q) => q.eq('is_public', true)),
+          countListings((q) => q.eq('listing_status', 'active')),
+          countListings((q) => q.eq('listing_status', 'draft')),
+          countListings((q) => q.eq('listing_status', 'under_offer')),
+          countListings((q) => q.eq('listing_status', 'sold')),
+          leadsQuery(access.isBroker ? 'id' : 'id, property:properties!property_inquiries_property_id_fkey!inner ( listing_agent_id )', { count: 'exact', head: true }).eq('status', 'new'),
+          leadsQuery(access.isBroker ? leadSel.replace('!inner', '') : leadSel).order('created_at', { ascending: false }).limit(6),
+          (() => {
+            let q = supabase.from('property_viewings')
+              .select('id, scheduled_at, type, status, agent_id, property_id, property:properties!property_viewings_property_id_fkey ( title )')
+              .eq('workspace_id', workspaceId).gte('scheduled_at', now.toISOString()).lte('scheduled_at', weekAhead);
+            if (!access.isBroker) q = q.eq('agent_id', userId);
+            return q.order('scheduled_at').limit(8);
+          })(),
           supabase.from('property_sales')
             .select('sale_price, commission_base, currency, invoice_id, completed_at, agent_id, property:properties!property_sales_property_id_fkey ( listing_agent_id, created_by, open_for_all )')
             .eq('workspace_id', workspaceId).gte('completed_at', yearStart),
         ]);
-        const byStatus: Record<string, number> = {};
-        let publicCount = 0;
-        for (const r of statusRows ?? []) { byStatus[r.listing_status] = (byStatus[r.listing_status] ?? 0) + 1; if (r.is_public) publicCount++; }
-        const leads = (recentLeads ?? []).filter((r: any) => access.isBroker || r.property?.listing_agent_id === userId);
-        const viewings = (upcoming ?? []).filter((r: any) => access.isBroker || r.agent_id === userId);
-        // Commission rollup (year-to-date), agent-scoped like everything else.
+        const firstError = results.find((r: any) => r.error)?.error;
+        if (firstError) throw new HttpError(400, firstError.message);
+        const [total, pub, active, draft, underOffer, sold, newLeads, recentLeads, upcoming, sales] = results as any[];
+        // Commission rollup (year-to-date), agent-scoped, ONE row per currency — never summed across.
         const myOwn = (s: any) => access.isBroker || s.property?.listing_agent_id === userId || s.property?.created_by === userId || s.agent_id === userId;
-        const mySales = (sales ?? []).filter(myOwn);
-        const commission = {
-          sold_count: mySales.length,
-          gross_sales: mySales.reduce((t: number, s: any) => t + Number(s.sale_price ?? 0), 0),
-          commission_net: mySales.reduce((t: number, s: any) => t + Number(s.commission_base ?? 0), 0),
-          invoiced_count: mySales.filter((s: any) => s.invoice_id).length,
-          currency: (mySales[0]?.currency) ?? 'EUR',
-        };
+        const byCcy = new Map<string, { currency: string; sold_count: number; gross_sales: number; commission_net: number; invoiced_count: number }>();
+        for (const s of (sales.data ?? []).filter(myOwn)) {
+          const ccy = s.currency || 'EUR';
+          const c = byCcy.get(ccy) ?? { currency: ccy, sold_count: 0, gross_sales: 0, commission_net: 0, invoiced_count: 0 };
+          c.sold_count += 1;
+          c.gross_sales += Number(s.sale_price ?? 0);
+          c.commission_net += Number(s.commission_base ?? 0);
+          if (s.invoice_id) c.invoiced_count += 1;
+          byCcy.set(ccy, c);
+        }
         return json({
-          totals: { listings: (statusRows ?? []).length, public: publicCount, active: byStatus['active'] ?? 0, draft: byStatus['draft'] ?? 0, under_offer: byStatus['under_offer'] ?? 0, sold: byStatus['sold'] ?? 0 },
-          commission,
-          new_leads: leads.filter((l: any) => l.status === 'new').length,
-          recent_leads: leads.slice(0, 6),
-          upcoming_viewings: viewings.slice(0, 8),
+          totals: { listings: total.count ?? 0, public: pub.count ?? 0, active: active.count ?? 0, draft: draft.count ?? 0, under_offer: underOffer.count ?? 0, sold: sold.count ?? 0 },
+          commission: [...byCcy.values()].sort((a, b) => b.commission_net - a.commission_net),
+          new_leads: newLeads.count ?? 0,
+          recent_leads: recentLeads.data ?? [],
+          upcoming_viewings: upcoming.data ?? [],
         });
       }
 
@@ -2234,22 +2254,39 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const { data: t } = await supabase.from('property_tenancies').select('*, property:properties!property_tenancies_property_id_fkey ( id, title, listing_agent_id, created_by, open_for_all )').eq('id', tenancyId).eq('workspace_id', workspaceId).maybeSingle();
         if (!t) return json({ error: 'not found' }, 404);
         if (!access.isBroker && !canViewProperty(t.property ?? {})) return json({ error: 'not found' }, 404);
-        const [{ data: charges }, { data: wos }] = await Promise.all([
+        const [{ data: charges, error: chErr }, { data: wos, error: woErr }] = await Promise.all([
           supabase.from('property_rent_charges').select('id, amount, paid_amount, status, invoice_id, due_date, currency').eq('tenancy_id', tenancyId).eq('workspace_id', workspaceId),
           supabase.from('property_maintenance').select('cost, status').eq('tenancy_id', tenancyId).eq('workspace_id', workspaceId),
         ]);
+        if (chErr || woErr) throw new HttpError(400, (chErr ?? woErr)!.message);
         const num = (x: any) => Number(x ?? 0);
         // Rent received and outstanding come from the DERIVATION, not the stored flag. Summing
         // `status = 'paid'` here is what made a landlord statement under-report every invoiced rent
         // the tenant had actually paid through Finance, while showing it as still owed.
         const settled = await withRentSettlements(supabase, charges ?? []);
-        const rentCharged = settled.filter((c: any) => c.payment_status !== 'waived').reduce((s: number, c: any) => s + num(c.amount), 0);
-        const rentReceived = settled.reduce((s: number, c: any) => s + num(c.settled), 0);
-        const outstanding = settled.reduce((s: number, c: any) => s + num(c.outstanding), 0);
-        const maintenanceSpend = (wos ?? []).reduce((s: number, w: any) => s + num(w.cost), 0);
+        const ccy = t.currency || 'EUR';
+        const byCcy = new Map<string, { currency: string; rent_charged: number; rent_received: number; rent_outstanding: number }>();
+        for (const c of settled as any[]) {
+          const k = c.currency || ccy;
+          const r = byCcy.get(k) ?? { currency: k, rent_charged: 0, rent_received: 0, rent_outstanding: 0 };
+          if (c.payment_status !== 'waived') r.rent_charged += num(c.amount);
+          r.rent_received += num(c.settled);
+          r.rent_outstanding += num(c.outstanding);
+          byCcy.set(k, r);
+        }
+        const own = byCcy.get(ccy) ?? { currency: ccy, rent_charged: 0, rent_received: 0, rent_outstanding: 0 };
+        // Maintenance has no currency of its own, so it is in the tenancy currency. Spend = COMPLETED
+        // work orders; open/in-progress work is reported as committed, cancelled work counts nowhere.
+        const maintenanceSpend = (wos ?? []).filter((w: any) => w.status === 'completed').reduce((s: number, w: any) => s + num(w.cost), 0);
+        const maintenanceCommitted = (wos ?? []).filter((w: any) => w.status === 'open' || w.status === 'in_progress').reduce((s: number, w: any) => s + num(w.cost), 0);
         return json({
-          tenancy: t, currency: t.currency,
-          summary: { rent_charged: rentCharged, rent_received: rentReceived, rent_outstanding: outstanding, maintenance_spend: maintenanceSpend, net_to_landlord: rentReceived - maintenanceSpend },
+          tenancy: t, currency: ccy,
+          summary: {
+            rent_charged: own.rent_charged, rent_received: own.rent_received, rent_outstanding: own.rent_outstanding,
+            maintenance_spend: maintenanceSpend, maintenance_committed: maintenanceCommitted,
+            net_to_landlord: own.rent_received - maintenanceSpend,
+          },
+          other_currencies: [...byCcy.values()].filter((r) => r.currency !== ccy),
         });
       }
 
@@ -2282,21 +2319,25 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         if (error) throw new HttpError(400, error.message);
         const rows = (data ?? []).filter((r: any) => access.isBroker || canViewProperty(r.property ?? {}))
           .map((r: any) => ({ ...r, metrics: computeInvestmentMetrics(r) }));
-        const currency = rows[0]?.currency ?? 'EUR';
-        const sum = (f: (m: any) => number) => rows.reduce((t: number, r: any) => t + f(r.metrics), 0);
-        const totalInvested = sum((m) => m.total_investment);
-        const annualNoi = sum((m) => m.noi);
-        const portfolio = {
-          count: rows.length,
-          total_invested: Math.round(totalInvested * 100) / 100,
-          cash_invested: Math.round(sum((m) => m.cash_invested) * 100) / 100,
-          annual_noi: Math.round(annualNoi * 100) / 100,
-          annual_cash_flow: Math.round(sum((m) => m.annual_cash_flow) * 100) / 100,
-          monthly_cash_flow: Math.round(sum((m) => m.monthly_cash_flow) * 100) / 100,
-          blended_net_yield_pct: totalInvested > 0 ? Math.round(annualNoi / totalInvested * 10000) / 100 : 0,
-          currency,
-        };
-        return json({ investments: rows, portfolio });
+        const r2 = (n: number) => Math.round(n * 100) / 100;
+        const groups = new Map<string, any[]>();
+        for (const r of rows) { const k = r.currency || 'EUR'; groups.set(k, [...(groups.get(k) ?? []), r]); }
+        const portfolios = [...groups.entries()].map(([currency, list]) => {
+          const sum = (f: (m: any) => number) => list.reduce((t: number, r: any) => t + f(r.metrics), 0);
+          const totalInvested = sum((m) => m.total_investment);
+          const annualNoi = sum((m) => m.noi);
+          return {
+            count: list.length,
+            total_invested: r2(totalInvested),
+            cash_invested: r2(sum((m) => m.cash_invested)),
+            annual_noi: r2(annualNoi),
+            annual_cash_flow: r2(sum((m) => m.annual_cash_flow)),
+            monthly_cash_flow: r2(sum((m) => m.monthly_cash_flow)),
+            blended_net_yield_pct: totalInvested > 0 ? Math.round(annualNoi / totalInvested * 10000) / 100 : null,
+            currency,
+          };
+        }).sort((a, b) => b.total_invested - a.total_invested);
+        return json({ investments: rows, portfolios });
       }
 
       // ── Rent → Finance — draft invoice per rent charge, to the tenant ──

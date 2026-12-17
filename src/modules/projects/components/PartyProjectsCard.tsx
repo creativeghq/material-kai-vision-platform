@@ -103,7 +103,7 @@ export const PartyProjectsCard: React.FC<{
                     <td className={`px-4 py-2 capitalize ${statusTone(p.status)}`}>{p.status.replace(/_/g, ' ')}</td>
                     <td className="px-4 py-2 text-muted-foreground">{p.deadline ? formatDate(p.deadline) : '—'}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{money(p.budget_amount, p.budget_currency)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{money(p.actual_amount, p.budget_currency)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums" title="Job cost: actual plus committed, net of VAT">{p.spend?.spent == null ? '—' : money(p.spend.spent, p.budget_currency)}</td>
                     <td className="px-4 py-2 text-right text-muted-foreground">{formatDate(p.last_activity_at)}</td>
                     <td className="px-4 py-2 text-right">
                       <Link to={`/projects/${p.id}`} title="Open project">

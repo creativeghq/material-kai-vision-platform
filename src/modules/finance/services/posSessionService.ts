@@ -26,7 +26,7 @@ export interface PosReport {
   receipt_count: number;
   total_sales: number;
   by_payment: Record<string, number>;
-  by_vat: { rate: number; net: number; vat: number }[];
+  by_vat: { rate: number | null; net: number; vat: number }[];
   cash_in: number;
   cash_out: number;
   expected_cash: number;

@@ -27,6 +27,8 @@ interface BrandData {
   overview: { title: string; slug: string | null; summary: string | null; content: string | null } | null;
   docs: BrandDoc[];
   products: BrandProduct[];
+  product_count?: number;
+  doc_count?: number;
 }
 
 /** Collapse exact-duplicate titles (pre-dedupe data quality) for display. */
@@ -146,9 +148,9 @@ export const BrandKnowledgePage: React.FC = () => {
             <p className="mt-2 text-muted-foreground max-w-2xl">{data.overview.summary}</p>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Stat icon={<Package className="h-4 w-4" />} value={data.products?.length || 0} label="products" />
+            <Stat icon={<Package className="h-4 w-4" />} value={data.product_count ?? data.products?.length ?? 0} label="products" />
             {collectionCount > 0 && <Stat icon={<Layers className="h-4 w-4" />} value={collectionCount} label="collections" />}
-            <Stat icon={<BookOpen className="h-4 w-4" />} value={docs.length} label="articles" />
+            <Stat icon={<BookOpen className="h-4 w-4" />} value={data.doc_count != null && data.doc_count > (data.docs?.length ?? 0) ? data.doc_count : docs.length} label="articles" />
           </div>
         </div>
       </header>
@@ -185,6 +187,11 @@ export const BrandKnowledgePage: React.FC = () => {
             <div className="flex items-end justify-between mb-4">
               <h2 className="text-xl font-medium flex items-center gap-2">
                 <Package className="h-5 w-5 text-primary" /> Products
+                {data.product_count != null && data.product_count > data.products.length && (
+                  <span className="text-sm font-normal text-muted-foreground">
+                    Latest {data.products.length} of {data.product_count}
+                  </span>
+                )}
               </h2>
               {!user && (
                 <Button size="sm" onClick={() => navigate(signupHref)}>

@@ -24,7 +24,8 @@ export const CreditsTab: React.FC = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [balance, setBalance] = useState(0);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [balanceError, setBalanceError] = useState<string | null>(null);
   const [amount, setAmount] = useState(25);
 
   const quote = useMemo(() => calculateCreditsForAmount(amount), [amount]);
@@ -38,9 +39,12 @@ export const CreditsTab: React.FC = () => {
 
     try {
       const result = await creditsService.getBalance();
-      setBalance(result.balance || 0);
+      setBalance(Number(result.balance ?? 0));
+      setBalanceError(null);
     } catch (error) {
       console.error('Error loading balance:', error);
+      setBalance(null);
+      setBalanceError(error instanceof Error ? error.message : 'Unknown error');
     }
   };
 
@@ -83,9 +87,12 @@ export const CreditsTab: React.FC = () => {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-baseline gap-2">
-            <span className="text-5xl font-bold text-primary">{balance.toFixed(2)}</span>
+            <span className="text-5xl font-bold text-primary">{balance === null ? '—' : balance.toFixed(2)}</span>
             <span className="text-xl text-muted-foreground">credits</span>
           </div>
+          {balanceError && (
+            <p className="text-sm text-destructive">Your balance could not be loaded ({balanceError}). It is not zero — try again shortly.</p>
+          )}
           {/* The real spend breakdown lives in the Usage & spend history card below — no fabricated
               "monthly allowance" meter (there is no per-plan monthly grant to measure against). */}
         </CardContent>

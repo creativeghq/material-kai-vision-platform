@@ -72,6 +72,7 @@ export default function SignalsPage() {
   const [dictionary, setDictionary] = useState<SignalsDictionary | null>(null);
   const [signals, setSignals] = useState<SavedSignal[]>([]);
   const [matches, setMatches] = useState<SignalMatch[]>([]);
+  const [matchTotal, setMatchTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editor, setEditor] = useState<{ open: boolean; initial: SignalDraft | SavedSignal | null }>({ open: false, initial: null });
@@ -122,7 +123,8 @@ export default function SignalsPage() {
         signalsService.dictionary(),
       ]);
       setSignals(sig);
-      setMatches(mat);
+      setMatches(mat.rows);
+      setMatchTotal(mat.total);
       setCoverage((cov.data ?? null) as unknown as CorpusCoverage | null);
       setDictionary(dict);
     } catch (e) {
@@ -145,6 +147,7 @@ export default function SignalsPage() {
     try {
       await signalsService.dismissMatch(activeWorkspaceId, m.id);
       setMatches((prev) => prev.filter((x) => x.id !== m.id));
+      setMatchTotal((t) => (t == null ? t : Math.max(t - 1, 0)));
     } catch (e) {
       toast({ title: 'Could not dismiss', description: (e as Error).message, variant: 'destructive' });
     }
@@ -290,7 +293,7 @@ export default function SignalsPage() {
 
         <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList aria-label="Signals sections">
-          <TabsTrigger value="matches">Matches{matches.length ? ` (${matches.length})` : ''}</TabsTrigger>
+          <TabsTrigger value="matches">Matches{matchTotal ? ` (${matchTotal.toLocaleString()})` : ''}</TabsTrigger>
           <TabsTrigger value="saved">Saved signals{signals.length ? ` (${signals.length})` : ''}</TabsTrigger>
           <TabsTrigger value="explore">Explore</TabsTrigger>
         </TabsList>
@@ -309,6 +312,11 @@ export default function SignalsPage() {
               <HubFilterSelect label="Signal" value={signalFilter} onChange={setSignalFilter}
                 options={[{ value: 'all', label: 'All Signals' }, ...signals.map((s) => ({ value: s.id, label: s.name }))]} />
             ) : undefined} />
+            {matchTotal != null && matchTotal > matches.length && (
+              <p className="border-b border-hairline px-3 py-2 text-xs text-muted-foreground">
+                Showing the newest {matches.length.toLocaleString()} of {matchTotal.toLocaleString()} open matches.
+              </p>
+            )}
             <HubDataTable rows={visibleMatches} columns={matchColumns} rowId={(m) => m.id} loading={loading}
               className="rounded-none border-0"
               empty={signals.length === 0 ? (

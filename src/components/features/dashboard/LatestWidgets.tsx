@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, BookOpen, Users, Factory, ArrowRight, FileText, Building2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -432,53 +432,47 @@ function FactoryDetailModal({
 
 // ── Widget: Latest Factories ──────────────────────────────────────────────────
 function FactoriesWidget() {
-  const [allProducts, setAllProducts] = useState<RawFactoryProduct[]>([]);
+  const [factories, setFactories] = useState<DerivedFactory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [selectedFactory, setSelectedFactory] = useState<DerivedFactory | null>(null);
+  const [factoryProducts, setFactoryProducts] = useState<RawFactoryProduct[]>([]);
 
+  // Counted in SQL over every readable product (`get_brand_product_counts`), not over a capped sample.
   useEffect(() => {
-    supabase
-      .from('products')
-      .select(`id, name, metadata, ${PRODUCT_IMAGE_SELECT}`)
-      .limit(500)
-      .then(({ data }) => {
-        const products = (data ?? []).map((p: any) => ({
-          id: p.id,
-          name: p.name,
-          metadata: p.metadata ?? {},
-          image_url: getProductImageUrl(p),
-        }));
-        setAllProducts(products);
+    supabase.rpc('get_brand_product_counts' as never, { p_limit: 6 } as never)
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('[LatestWidgets] brand counts failed:', error);
+          setFailed(true);
+        } else {
+          setFactories(((data ?? []) as unknown as Array<{ brand: string; product_count: number; material_categories: string[] }>).map((r) => ({
+            name: r.brand,
+            productCount: Number(r.product_count),
+            categories: [...new Set((r.material_categories ?? []).map((c) => detectCat({ material_category: c })).filter((c) => c !== 'other'))],
+          })));
+        }
         setLoading(false);
       });
   }, []);
 
-  // Derive factories from product metadata via shared accessor — picks up
-  // VALENOVA-style records where the manufacturer lives in metadata.manufacturer
-  // rather than metadata.factory_group_name.
-  const factories = useMemo<DerivedFactory[]>(() => {
-    const map = new Map<string, { count: number; cats: Set<string> }>();
-    allProducts.forEach((p) => {
-      const name = getManufacturer(p.metadata);
-      if (!name || name === 'Unknown') return;
-      if (!map.has(name)) map.set(name, { count: 0, cats: new Set() });
-      const e = map.get(name)!;
-      e.count++;
-      const cat = detectCat(p.metadata);
-      if (cat !== 'other') e.cats.add(cat);
-    });
-    return Array.from(map.entries())
-      .map(([name, { count, cats }]) => ({ name, productCount: count, categories: Array.from(cats) }))
-      .sort((a, b) => b.productCount - a.productCount)
-      .slice(0, 6);
-  }, [allProducts]);
-
-  const factoryProducts = useMemo(() =>
-    selectedFactory
-      ? allProducts.filter((p) => getManufacturer(p.metadata) === selectedFactory.name)
-      : [],
-    [allProducts, selectedFactory],
-  );
+  useEffect(() => {
+    if (!selectedFactory) { setFactoryProducts([]); return; }
+    let alive = true;
+    const v = `"${selectedFactory.name.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+    supabase
+      .from('products')
+      .select(`id, name, metadata, ${PRODUCT_IMAGE_SELECT}`)
+      .or(['factory_name', 'manufacturer', 'brand', 'supplier', 'factory'].map((k) => `metadata->>${k}.eq.${v}`).join(','))
+      .limit(200)
+      .then(({ data }) => {
+        if (!alive) return;
+        setFactoryProducts((data ?? [])
+          .map((p: any) => ({ id: p.id, name: p.name, metadata: p.metadata ?? {}, image_url: getProductImageUrl(p) }))
+          .filter((p) => getManufacturer(p.metadata) === selectedFactory.name));
+      });
+    return () => { alive = false; };
+  }, [selectedFactory]);
 
   return (
     <>
@@ -487,8 +481,9 @@ function FactoriesWidget() {
         title="Latest Brands"
         viewAllLink="/discover"
         loading={loading}
-        empty={factories.length === 0}
+        empty={!failed && factories.length === 0}
       >
+        {failed && <p className="text-xs text-amber-800 dark:text-amber-400">Brands could not be loaded.</p>}
         {factories.map((f) => (
           <button
             key={f.name}

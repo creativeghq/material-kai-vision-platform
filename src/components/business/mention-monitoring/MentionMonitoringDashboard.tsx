@@ -9,7 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
 import {
-  TrackedMention, LlmVisibilitySnapshot, getSubjectLlmVisibility,
+  TrackedMention, LlmVisibilitySnapshot, getSubjectLlmVisibility, getLiveMentionCounts, type LiveMentionCounts,
 } from '@/services/mentionMonitoringApi';
 import MentionMonitorTab from './MentionMonitorTab';
 import { TrackSubjectDialog } from './TrackSubjectDialog';
@@ -34,6 +34,8 @@ const MentionMonitoringDashboard: React.FC = () => {
    * no model call) and the list is capped at 500.
    */
   const [visibility, setVisibility] = useState<Record<string, LlmVisibilitySnapshot>>({});
+  const [counts, setCounts] = useState<Record<string, LiveMentionCounts> | null>(null);
+  const [countsError, setCountsError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,6 +49,13 @@ const MentionMonitoringDashboard: React.FC = () => {
       if (error) throw error;
       const all = (data || []) as TrackedMention[];
       setRows(all);
+      try {
+        setCounts(await getLiveMentionCounts(all.map((r) => r.id)));
+        setCountsError(null);
+      } catch (e) {
+        setCounts(null);
+        setCountsError(e instanceof Error ? e.message : String(e));
+      }
       const productIds = Array.from(new Set(all.map((r) => r.product_id).filter(Boolean))) as string[];
       if (productIds.length) {
       // A discarded error made every row silently fall back to rendering the raw
@@ -90,7 +99,7 @@ const MentionMonitoringDashboard: React.FC = () => {
     useFilters<TrackedMention>(rows, filterGroups);
 
   const totalActive = rows.filter((r) => r.is_active).length;
-  const totalMentions7d = rows.reduce((sum, r) => sum + (r.current_mention_count_7d || 0), 0);
+  const totalMentions7d = counts ? rows.reduce((sum, r) => sum + (counts[r.id]?.mentions_7d ?? 0), 0) : null;
   const negativeAlerts = rows.filter((r) => (r.current_sentiment_avg ?? 0) < -0.3).length;
 
   return (
@@ -117,8 +126,11 @@ const MentionMonitoringDashboard: React.FC = () => {
           <div className="text-3xl font-medium">{totalActive}</div>
         </CardContent></Card>
         <Card className="dashboard-card"><CardContent className="p-4">
-          <div className="text-xs text-muted-foreground">Mentions (7d)</div>
-          <div className="text-3xl font-medium">{totalMentions7d}</div>
+          <div className="text-xs text-muted-foreground">Mentions Published (7d)</div>
+          <div className="text-3xl font-medium" title={countsError ? `Could not count: ${countsError}` : undefined}>
+            {totalMentions7d ?? '—'}
+          </div>
+          {countsError && <div className="mt-1 text-[11px] text-muted-foreground">Count unavailable — not zero.</div>}
         </CardContent></Card>
         <Card className="dashboard-card"><CardContent className="p-4">
           <div className="text-xs text-muted-foreground">Subjects with negative sentiment trend</div>
@@ -187,8 +199,8 @@ const MentionMonitoringDashboard: React.FC = () => {
                         </button>
                       </div>
                       <div className="text-xs text-muted-foreground space-x-4">
-                        <span>7d: <strong>{r.current_mention_count_7d ?? 0}</strong></span>
-                        <span>30d: <strong>{r.current_mention_count_30d ?? 0}</strong></span>
+                        <span>7d: <strong>{counts?.[r.id]?.mentions_7d ?? '—'}</strong></span>
+                        <span>30d: <strong>{counts?.[r.id]?.mentions_30d ?? '—'}</strong></span>
                         <span>sentiment: <strong>{r.current_sentiment_avg !== null && r.current_sentiment_avg !== undefined ? r.current_sentiment_avg.toFixed(2) : '—'}</strong></span>
                         <span>cadence: every {r.refresh_interval_hours || 24}h</span>
                         <span>credits: {r.total_credits_used || 0}</span>

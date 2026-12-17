@@ -355,6 +355,8 @@ export const AppointmentsPage: React.FC = () => {
   const [, setSearchParams] = useSearchParams();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [selected, setSelected] = useState<Appointment | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -364,13 +366,36 @@ export const AppointmentsPage: React.FC = () => {
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase
+    setLoadError(null);
+    // Paged: a single read caps at 1,000 rows, and oldest-first that cap drops the UPCOMING ones.
+    const PAGE = 1000;
+    const all: Appointment[] = [];
+    for (let offset = 0; ; offset += PAGE) {
+      const { data, error } = await supabase
+        .from('appointments')
+        .select('*')
+        .eq('professional_user_id', user!.id)
+        .order('appointment_date', { ascending: true })
+        .order('appointment_time', { ascending: true })
+        .order('id', { ascending: true })
+        .range(offset, offset + PAGE - 1);
+      if (error) {
+        setLoadError(error.message);
+        setAppointments([]);
+        setPendingCount(null);
+        setLoading(false);
+        return;
+      }
+      all.push(...((data ?? []) as Appointment[]));
+      if ((data ?? []).length < PAGE) break;
+    }
+    const { count, error: countError } = await supabase
       .from('appointments')
-      .select('*')
+      .select('id', { count: 'exact', head: true })
       .eq('professional_user_id', user!.id)
-      .order('appointment_date', { ascending: true })
-      .order('appointment_time', { ascending: true });
-    setAppointments((data ?? []) as Appointment[]);
+      .eq('status', 'pending');
+    setAppointments(all);
+    setPendingCount(countError ? null : (count ?? 0));
     setLoading(false);
   };
 
@@ -378,7 +403,6 @@ export const AppointmentsPage: React.FC = () => {
   const { values: filterValues, setValues: setFilterValues, filtered, previewCount, activeCount } =
     useFilters<Appointment>(appointments, filterGroups);
 
-  const pendingCount = appointments.filter((a) => a.status === 'pending').length;
 
   return (
     <div className="space-y-6">
@@ -390,7 +414,7 @@ export const AppointmentsPage: React.FC = () => {
         title="Filter appointments"
         searchPlaceholder="Search client / service…"
       >
-        {pendingCount > 0 && (
+        {pendingCount !== null && pendingCount > 0 && (
           <Badge className="bg-amber-100 text-amber-700 border-amber-200 border text-xs">
             {pendingCount} pending
           </Badge>
@@ -400,6 +424,11 @@ export const AppointmentsPage: React.FC = () => {
       {loading ? (
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : loadError ? (
+        <div className="py-12 text-center text-sm text-amber-800 dark:text-amber-400">
+          Appointments could not be loaded: {loadError}.{' '}
+          <Button size="sm" variant="outline" className="ml-2" onClick={() => void load()}>Retry</Button>
         </div>
       ) : filtered.length === 0 ? (
         activeCount > 0 ? (

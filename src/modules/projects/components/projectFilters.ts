@@ -145,7 +145,7 @@ export function buildProjectFilters(rows: ProjectWithClient[]): FilterGroupDef[]
         {
           key: 'over_budget', type: 'bool', label: 'Budget Health',
           trueLabel: 'Over Budget', falseLabel: 'Within budget',
-          accessor: (p: ProjectWithClient) => Number(p.budget_amount ?? 0) > 0 && Number(p.actual_amount ?? 0) > Number(p.budget_amount),
+          accessor: (p: ProjectWithClient) => p.spend?.over_budget === true,
         },
       ],
     },

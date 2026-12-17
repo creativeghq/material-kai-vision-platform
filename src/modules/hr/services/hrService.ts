@@ -622,6 +622,7 @@ class HrService {
   erganiSubmit(ws: string, input: { code: string; document: unknown; entity_type?: string; entity_id?: string; employee_id?: string; schedule_id?: string }): Promise<{ ok: boolean; result: ErganiSubmitResult }> { return call(ws, 'ergani-submit', input); }
   erganiDownloadPdf(ws: string, input: { code: string; protocol: string; submitted_date: string }): Promise<{ pdf_base64: string }> { return call(ws, 'ergani-download-pdf', input); }
   erganiSubmissionsLog(ws: string, filters: { employee_id?: string; submission_type?: string; limit?: number } = {}): Promise<{ submissions: ErganiSubmission[] }> { return call(ws, 'ergani-submissions-log', filters); }
+  erganiFilingState(ws: string, entity_type: 'employee' | 'absence'): Promise<{ submissions: ErganiSubmission[] }> { return call(ws, 'ergani-filing-state', { entity_type }); }
   erganiRetry(ws: string, submission_id: string): Promise<{ ok: boolean; result: ErganiSubmitResult }> { return call(ws, 'ergani-retry', { submission_id }); }
   /**
    * Cancel a filed document AT ERGANI and release the record it belongs to back to `draft`.

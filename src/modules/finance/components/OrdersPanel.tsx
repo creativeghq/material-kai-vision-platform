@@ -1837,6 +1837,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
   const [productNames, setProductNames] = useState<Map<string, string>>(new Map());
   // What we owe each supplier on this order (line cost grouped by supplier − money already paid out).
   const [supExposure, setSupExposure] = useState<Awaited<ReturnType<typeof ordersService.getOrderSupplierExposure>>>([]);
+  const [supExposureFailed, setSupExposureFailed] = useState(false);
   // Audit trail of payment edits/deletes on this order (finance-manager-readable only).
   const [payAudit, setPayAudit] = useState<Awaited<ReturnType<typeof ordersService.listOrderPaymentAudit>>>([]);
   /** True when the audit read FAILED. Distinct from "there is no history" — see #297 finding 23. */
@@ -1870,7 +1871,10 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
         ordersService.getOrderFinance(id),
         ordersService.getListPrices(productIds).catch(() => new Map<string, number>()),
         ordersService.getCompanyNames(supplierIds).catch(() => new Map<string, string>()),
-        ordersService.getOrderSupplierExposure(id).catch(() => []),
+        ordersService.getOrderSupplierExposure(id).then(
+          (rows) => ({ ok: true as const, rows }),
+          () => ({ ok: false as const, rows: [] as Awaited<ReturnType<typeof ordersService.getOrderSupplierExposure>> }),
+        ),
         financeService.listBankAccounts(res.order.workspace_id).catch(() => []),
         // A failed audit read is recorded, not flattened to "no history" — see the note on
         // listOrderPaymentAudit.
@@ -1910,7 +1914,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
         assetRows.rows.filter((a) => a.source_order_item_id).map((a) => [a.source_order_item_id as string, a]),
       ));
       setLineAssetsFailed(!assetRows.ok);
-      setOrder(res.order); setItems(res.items); setFin(finance); setListPrices(lp); setSupplierNames(names); setSupExposure(exposure);
+      setOrder(res.order); setItems(res.items); setFin(finance); setListPrices(lp); setSupplierNames(names); setSupExposure(exposure.rows); setSupExposureFailed(!exposure.ok);
       setBankAccounts(accounts);
       setPayAudit(audit.rows);
       setPayAuditFailed(!audit.ok);
@@ -1953,7 +1957,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
   };
 
   useEffect(() => {
-    if (!orderId) { setOrder(null); setItems([]); setFin(null); setExpenseOpen(false); setPayInOpen(null); setListPrices(new Map()); setSupplierNames(new Map()); setSupplierPick(null); setSupExposure([]); setMatch(null); setHandoff(null); setPartyName(null); setLineAssets(new Map()); setWarrantyPick(null); setProfitPos(null); setProfitAllocs([]); setAllocateOpen(false); return; }
+    if (!orderId) { setOrder(null); setItems([]); setFin(null); setExpenseOpen(false); setPayInOpen(null); setListPrices(new Map()); setSupplierNames(new Map()); setSupplierPick(null); setSupExposure([]); setSupExposureFailed(false); setMatch(null); setHandoff(null); setPartyName(null); setLineAssets(new Map()); setWarrantyPick(null); setProfitPos(null); setProfitAllocs([]); setAllocateOpen(false); return; }
     void load(orderId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId]);
@@ -3926,7 +3930,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 already have the "Suppliers on this order" block below. */}
             {fin && order.order_type === 'sales' && orderMargin != null && (() => {
               const supplierOwed = supExposure.reduce((a, s) => a + supplierOwedAfterCover(s).owed, 0);
-              const hasGap = outstanding > 0.005 || supplierOwed > 0.005;
+              const hasGap = outstanding > 0.005 || supplierOwed > 0.005 || supExposureFailed;
               if (!hasGap) return null;
               return (
                 <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs space-y-1">
@@ -3935,7 +3939,10 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   {outstanding > 0.005 && (
                     <div className="flex justify-between"><span className="text-muted-foreground">— customer still to pay</span><span className="tabular-nums text-amber-600 dark:text-amber-400">{formatMoney(outstanding, order.currency)}</span></div>
                   )}
-                  {supplierOwed > 0.005 && (
+                  {supExposureFailed && (
+                    <div className="flex justify-between"><span className="text-muted-foreground">— you still owe suppliers</span><span className="tabular-nums text-muted-foreground">—</span></div>
+                  )}
+                  {!supExposureFailed && supplierOwed > 0.005 && (
                     <div className="flex justify-between"><span className="text-muted-foreground">— you still owe suppliers</span><span className="tabular-nums text-red-400">{formatMoney(supplierOwed, order.currency)}</span></div>
                   )}
                   {/* THE SAME NETTING AS THE TILE ABOVE (#351 A4). The tile beside it nets
@@ -3995,7 +4002,12 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     <ArrowUpRight className="h-3 w-3 mr-1 text-red-400" /> Add supplier cost
                   </Button>
                 </div>
-                {supExposure.length === 0 && (
+                {supExposureFailed && (
+                  <p className="px-3 py-2 text-[11px] text-destructive">
+                    What we owe suppliers on this order could not be read. This is not a statement that nothing is owed.
+                  </p>
+                )}
+                {!supExposureFailed && supExposure.length === 0 && (
                   <p className="px-3 py-2 text-[11px] text-muted-foreground">
                     {items.some((it) => it.unit_cost != null && Number(it.unit_cost) > 0 && !it.supplier_company_id)
                       ? 'No supplier is set on the lines that carry a cost, so what we owe cannot be attributed. Set one from the line above.'

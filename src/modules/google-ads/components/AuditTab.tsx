@@ -118,7 +118,7 @@ export const AuditTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
           <Badge variant={AUDIT_VARIANT[audit.status] ?? 'neutral'}>{GOOGLE_ADS_AUDIT_STATUS_LABELS[audit.status] ?? enumLabel(audit.status)}</Badge>
           <span>
             Ran {formatDate(audit.created_at, { withTime: true })}
-            {audit.window_days ? ` over the last ${audit.window_days} days` : ''}
+            {audit.window_days ? ` over the last ${audit.window_days} complete days` : ''}
           </span>
         </div>
         {runControls}

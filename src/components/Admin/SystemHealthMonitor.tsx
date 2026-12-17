@@ -548,15 +548,15 @@ export const SystemHealthMonitor: React.FC = () => {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Connection Test</span>
-              <span className="text-sm font-medium">{health.database.connection_test_ms?.toFixed(1)}ms</span>
+              <span className="text-sm font-medium">{health.detailed_available && health.database.connection_test_ms != null ? `${health.database.connection_test_ms.toFixed(1)}ms` : 'Not measured'}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Query Test</span>
-              <span className="text-sm font-medium">{health.database.query_test_ms?.toFixed(1)}ms</span>
+              <span className="text-sm font-medium">{health.detailed_available && health.database.query_test_ms != null ? `${health.database.query_test_ms.toFixed(1)}ms` : 'Not measured'}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Uptime</span>
-              <span className="text-sm font-medium">{formatUptime(health.database.uptime_seconds)}</span>
+              <span className="text-sm font-medium">{health.detailed_available ? formatUptime(health.database.uptime_seconds) : 'Not measured'}</span>
             </div>
             {health.database.error_count > 0 && (
               <div className="flex items-center justify-between text-destructive">
@@ -1065,6 +1065,9 @@ export const SystemHealthMonitor: React.FC = () => {
           <CardTitle>Database Performance Metrics</CardTitle>
         </CardHeader>
         <CardContent>
+          {!health.detailed_available ? (
+            <p className="text-sm text-muted-foreground">Not measured — the detailed health endpoint is unreachable, so query timings are unknown.</p>
+          ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <p className="text-xs text-muted-foreground">Avg Query Time</p>
@@ -1083,6 +1086,7 @@ export const SystemHealthMonitor: React.FC = () => {
               <p className="text-lg font-semibold">{health.database.performance.slow_query_threshold_ms}ms</p>
             </div>
           </div>
+          )}
         </CardContent>
       </Card>
 

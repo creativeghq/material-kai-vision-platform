@@ -129,7 +129,7 @@ function getFaq(doc: KBDocument | null): KBFaqItem[] {
 /** Compact brand card for the article sidebar — pulls the brand's image + counts
  *  and links back to the brand's main page. */
 function BrandSidebar({ slug, name }: { slug: string; name: string }) {
-  const [info, setInfo] = useState<{ hero_image: string | null; products?: any[]; docs?: any[] } | null>(null);
+  const [info, setInfo] = useState<{ hero_image: string | null; products?: any[]; docs?: any[]; product_count?: number; doc_count?: number } | null>(null);
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -151,7 +151,7 @@ function BrandSidebar({ slug, name }: { slug: string; name: string }) {
           <p className="text-sm font-medium group-hover:text-primary transition-colors">{name}</p>
           {info && (
             <p className="text-[11px] text-muted-foreground mt-0.5">
-              {info.products?.length || 0} products · {info.docs?.length || 0} articles
+              {info.product_count ?? info.products?.length ?? 0} products · {info.doc_count ?? info.docs?.length ?? 0} articles
             </p>
           )}
           <span className="mt-2 inline-flex items-center gap-1 text-xs text-primary">

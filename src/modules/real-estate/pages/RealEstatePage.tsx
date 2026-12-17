@@ -162,11 +162,17 @@ const DashboardPanel: React.FC<{ ws: string | null }> = ({ ws }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [d, setD] = useState<RealEstateDashboard | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   useEffect(() => {
     if (!ws) return;
-    realEstateService.dashboard(ws).then(setD).catch((e) => { toast({ title: 'Failed to load overview', description: (e as Error).message, variant: 'destructive' }); });
+    setLoadError(null);
+    realEstateService.dashboard(ws).then(setD).catch((e) => {
+      setLoadError((e as Error).message);
+      toast({ title: 'Failed to load overview', description: (e as Error).message, variant: 'destructive' });
+    });
   }, [ws, toast]);
 
+  if (loadError) return <div className="p-6 text-center text-sm text-amber-800 dark:text-amber-400">Could not load the overview: {loadError}</div>;
   if (!d) return <InlineLoader />;
 
   const kpi = (label: string, value: number, tint = 'text-foreground') => (
@@ -182,18 +188,18 @@ const DashboardPanel: React.FC<{ ws: string | null }> = ({ ws }) => {
         {kpi('Under Offer', d.totals.under_offer, 'text-amber-800 dark:text-amber-500')}
         {kpi('New leads', d.new_leads, 'text-primary')}
       </div>
-      {d.commission && d.commission.sold_count > 0 && (() => {
-        const money = (n: number) => formatMoney(n, d.commission.currency || 'EUR', { decimals: 0, maxDecimals: 0 });
+      {(d.commission ?? []).filter((c) => c.sold_count > 0).map((c) => {
+        const money = (n: number) => formatMoney(n, c.currency || 'EUR', { decimals: 0, maxDecimals: 0 });
         return (
-          <Card><CardContent className="flex flex-wrap items-center gap-x-8 gap-y-2 p-4">
-            <div className="text-sm font-semibold">Commissions <span className="text-xs font-normal text-muted-foreground">(year to date)</span></div>
-            <div><div className="text-[11px] text-muted-foreground">Sold</div><div className="text-base font-semibold">{d.commission.sold_count}</div></div>
-            <div><div className="text-[11px] text-muted-foreground">Gross sales</div><div className="text-base font-semibold">{money(d.commission.gross_sales)}</div></div>
-            <div><div className="text-[11px] text-muted-foreground">Commission (net)</div><div className="text-base font-semibold text-emerald-700 dark:text-emerald-500">{money(d.commission.commission_net)}</div></div>
-            <div><div className="text-[11px] text-muted-foreground">Invoiced</div><div className="text-base font-semibold">{d.commission.invoiced_count}/{d.commission.sold_count}</div></div>
+          <Card key={c.currency}><CardContent className="flex flex-wrap items-center gap-x-8 gap-y-2 p-4">
+            <div className="text-sm font-semibold">Commissions <span className="text-xs font-normal text-muted-foreground">(year to date{d.commission.length > 1 ? `, ${c.currency}` : ''})</span></div>
+            <div><div className="text-[11px] text-muted-foreground">Sold</div><div className="text-base font-semibold">{c.sold_count}</div></div>
+            <div><div className="text-[11px] text-muted-foreground">Gross sales</div><div className="text-base font-semibold">{money(c.gross_sales)}</div></div>
+            <div><div className="text-[11px] text-muted-foreground">Commission (net)</div><div className="text-base font-semibold text-emerald-700 dark:text-emerald-500">{money(c.commission_net)}</div></div>
+            <div><div className="text-[11px] text-muted-foreground">Invoiced</div><div className="text-base font-semibold">{c.invoiced_count}/{c.sold_count}</div></div>
           </CardContent></Card>
         );
-      })()}
+      })}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card><CardContent className="p-0">
           <div className="border-b border-border px-4 py-2.5 text-sm font-semibold">Upcoming viewings (7 days)</div>
@@ -989,11 +995,19 @@ const SalesPanel: React.FC<{ ws: string | null; canManage: boolean }> = ({ ws, c
   const [openSplits, setOpenSplits] = useState<string | null>(null);
   const { toast } = useToast();
   const [rows, setRows] = useState<PropertySale[] | null>(null);
+  const [salesError, setSalesError] = useState<string | null>(null);
   const load = useCallback(() => {
     if (!ws) return;
-    realEstateService.listSales(ws).then(setRows).catch((e) => { toast({ title: 'Failed to load sales', description: (e as Error).message, variant: 'destructive' }); setRows([]); });
+    setSalesError(null);
+    realEstateService.listSales(ws).then(setRows).catch((e) => { toast({ title: 'Failed to load sales', description: (e as Error).message, variant: 'destructive' }); setSalesError((e as Error).message); });
   }, [ws, toast]);
   useEffect(() => { load(); }, [load]);
+  if (salesError) return (
+    <Card><CardContent className="p-6 text-center text-sm text-amber-800 dark:text-amber-400">
+      Sales could not be loaded: {salesError}. Completed sales and commission are unknown, not zero.{' '}
+      <Button size="sm" variant="outline" className="ml-2" onClick={load}>Retry</Button>
+    </CardContent></Card>
+  );
   if (rows === null) return <InlineLoader />;
   // A sale is not created here — it is the OUTCOME of completing an accepted offer, so the way
   // out of this empty screen is the listings tab, not a create button that would invent a sale
@@ -1068,17 +1082,24 @@ const Stat: React.FC<{ label: string; value: string; accent?: boolean }> = ({ la
 const InvestmentsPanel: React.FC<{ ws: string | null }> = ({ ws }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [data, setData] = useState<{ investments: PropertyInvestment[]; portfolio: InvestmentPortfolio } | null>(null);
+  const [data, setData] = useState<{ investments: PropertyInvestment[]; portfolios: InvestmentPortfolio[] } | null>(null);
+  const [invError, setInvError] = useState<string | null>(null);
   const load = useCallback(() => {
     if (!ws) return;
+    setInvError(null);
     realEstateService.listInvestments(ws)
       .then(setData)
-      .catch((e) => { toast({ title: 'Failed to load investments', description: (e as Error).message, variant: 'destructive' }); setData({ investments: [], portfolio: { count: 0, total_invested: 0, cash_invested: 0, annual_noi: 0, annual_cash_flow: 0, monthly_cash_flow: 0, blended_net_yield_pct: 0, currency: 'EUR' } }); });
+      .catch((e) => { toast({ title: 'Failed to load investments', description: (e as Error).message, variant: 'destructive' }); setInvError((e as Error).message); });
   }, [ws, toast]);
   useEffect(() => { load(); }, [load]);
+  if (invError) return (
+    <Card><CardContent className="p-6 text-center text-sm text-amber-800 dark:text-amber-400">
+      Investments could not be loaded: {invError}. The portfolio figures are unknown, not zero.{' '}
+      <Button size="sm" variant="outline" className="ml-2" onClick={load}>Retry</Button>
+    </CardContent></Card>
+  );
   if (data === null) return <InlineLoader />;
-  const { investments, portfolio } = data;
-  const ccy = portfolio.currency;
+  const { investments, portfolios } = data;
   const header = ws ? <div className="mb-3 flex justify-end"><AddViaPropertyButton ws={ws} label="Add investment" tab="investment" /></div> : null;
   if (investments.length === 0) return (
     <>{header}
@@ -1095,14 +1116,19 @@ const InvestmentsPanel: React.FC<{ ws: string | null }> = ({ ws }) => {
   return (
     <>{header}
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Properties" value={String(portfolio.count)} />
-        <Stat label="Invested" value={money(portfolio.total_invested, ccy)} />
-        <Stat label="Cash In" value={money(portfolio.cash_invested, ccy)} />
-        <Stat label="Annual NOI" value={money(portfolio.annual_noi, ccy)} />
-        <Stat label="Cash Flow / Mo" value={money(portfolio.monthly_cash_flow, ccy)} accent />
-        <Stat label="Blended Yield" value={`${portfolio.blended_net_yield_pct}%`} accent />
-      </div>
+      {(portfolios ?? []).map((portfolio) => (
+        <div key={portfolio.currency} className="space-y-1">
+          {portfolios.length > 1 && <div className="text-xs font-semibold text-muted-foreground">{portfolio.currency} Investments</div>}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <Stat label="Properties" value={String(portfolio.count)} />
+            <Stat label="Invested" value={money(portfolio.total_invested, portfolio.currency)} />
+            <Stat label="Cash In" value={money(portfolio.cash_invested, portfolio.currency)} />
+            <Stat label="Annual NOI" value={money(portfolio.annual_noi, portfolio.currency)} />
+            <Stat label="Cash Flow / Mo" value={money(portfolio.monthly_cash_flow, portfolio.currency)} accent />
+            <Stat label="Blended Yield" value={portfolio.blended_net_yield_pct == null ? '—' : `${portfolio.blended_net_yield_pct}%`} accent />
+          </div>
+        </div>
+      ))}
       <Card><CardContent className="p-0"><div className="divide-y divide-border">
         {investments.map((iv) => (
           <div key={iv.id} className="flex items-center hover:bg-muted/40">

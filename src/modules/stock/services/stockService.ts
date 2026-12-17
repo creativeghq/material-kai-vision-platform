@@ -13,6 +13,8 @@ export interface StockOverview {
   total_reserved: number;
   total_value: number;
   items_missing_cost: number;
+  valuation_status?: 'complete' | 'partial' | 'no_stock';
+  valuation_reason?: string;
   low_stock: number;
   out_of_stock: number;
   pending_intake: number;

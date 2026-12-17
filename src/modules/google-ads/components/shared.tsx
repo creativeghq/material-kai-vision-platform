@@ -52,6 +52,11 @@ export const formatCustomerId = (id: string | null | undefined): string => {
 export const NUM_HEAD = 'text-right';
 export const NUM_CELL = 'text-right tabular-nums whitespace-nowrap';
 
+export const REPORT_ROW_LIMIT = 500;
+
+export const reportCapNote = (shown: number, limit = REPORT_ROW_LIMIT): string =>
+  shown >= limit ? ` Showing the top ${limit} by cost — more exist.` : '';
+
 export const WINDOW_OPTIONS = [
   { value: '7', label: '7 days' },
   { value: '30', label: '30 days' },
@@ -181,7 +186,7 @@ export interface ReportState<K extends keyof GoogleAdsReportRows> {
 }
 
 export function useGoogleAdsReport<K extends keyof GoogleAdsReportRows>(
-  workspaceId: string, kind: K, days: number, enabled: boolean, limit = 500,
+  workspaceId: string, kind: K, days: number, enabled: boolean, limit = REPORT_ROW_LIMIT,
 ): ReportState<K> {
   const [data, setData] = useState<GoogleAdsReport<K> | null>(null);
   const [loading, setLoading] = useState(enabled);

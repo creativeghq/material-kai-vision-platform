@@ -1264,7 +1264,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'list_my_projects',
     file: 'supabase/functions/_shared/tools/project-tools.ts',
     factory: 'createListMyProjectsTool',
-    description: 'List the current user\'s projects with budget vs actual, deadlines, and moodboard/quote counts.',
+    description: 'List the current user\'s projects with budget, accepted-quote value incl.',
     params: [
       { name: 'include_archived', type: 'boolean', optional: true, description: 'Include archived + completed projects (default false — active only)' },
     ],

@@ -258,10 +258,17 @@ Deno.serve(withApiLogging('stock-api', async (req) => {
         return json({ items });
       }
       case 'list-low-stock': {
-        const { data, error } = await usr.from('warehouse_items').select('*')
-          .eq('workspace_id', workspaceId).gt('reorder_point', 0).order('name');
-        if (error) throw new HttpError(400, error.message);
-        const items = (data ?? []).filter((i: any) => i.qty_on_hand <= i.reorder_point);
+        const PAGE = 1000;
+        const rows: any[] = [];
+        for (let offset = 0; ; offset += PAGE) {
+          const { data, error } = await usr.from('warehouse_items').select('*')
+            .eq('workspace_id', workspaceId).gt('reorder_point', 0)
+            .order('name').order('id').range(offset, offset + PAGE - 1);
+          if (error) throw new HttpError(400, error.message);
+          rows.push(...(data ?? []));
+          if ((data ?? []).length < PAGE) break;
+        }
+        const items = rows.filter((i: any) => i.qty_on_hand <= i.reorder_point);
         return json({ items, count: items.length });
       }
       case 'create-item': {
