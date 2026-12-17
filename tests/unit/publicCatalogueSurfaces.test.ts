@@ -7,6 +7,7 @@ import {
   listingKey, normaliseVariantKey, productVatPct, variantAttrsFromKey, PUBLIC_PRODUCT_STATUS,
 } from '../../supabase/functions/_shared/commerce/public-catalogue';
 import { productImages } from '../../supabase/functions/_shared/product-media';
+import { priceStorefrontLine, storefrontCartTotals } from '@/modules/finance/storefrontCart';
 
 const read = (p: string) =>
   blankComments(readFileSync(join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n'));
@@ -51,8 +52,12 @@ describe('one VAT derivation for every public price', () => {
   }
 
   it('storefront VAT is per line and the header is summed from the lines', () => {
-    expect(STOREFRONT).toMatch(/vat_amount: round2\(netValue \* vatPct \/ 100\)/);
-    expect(STOREFRONT).toMatch(/totalVat = round2\(lines\.reduce\(\(s, l\) => s \+ l\.vat_amount, 0\)\)/);
+    expect(STOREFRONT).toMatch(/priceStorefrontLine\(\{ unitNet, vatPct, qty \}\)/);
+    expect(STOREFRONT).toMatch(/storefrontCartTotals\(lines\.map\(/);
+    const a = priceStorefrontLine({ unitNet: 0.99, vatPct: 24, qty: 10 });
+    const b = priceStorefrontLine({ unitNet: 10, vatPct: 13, qty: 1 });
+    expect(a).toEqual({ net: 9.9, vat: 2.38 });
+    expect(storefrontCartTotals([a, b])).toEqual({ net: 19.9, vat: 3.68, gross: 23.58 });
   });
 });
 
