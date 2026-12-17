@@ -323,11 +323,11 @@ export default function DesignSystemPage() {
                 subtitle="Auto-fitting grid. Deltas are coloured by meaning, not by direction."
               />
               <HubStatGrid>
-                <HubStatTile label="Contacts Created" value="444" category="OFFLINE SOURCE" delta={{ value: '12.4%', direction: 'up', caption: 'vs last month' }} />
+                <HubStatTile label="Contacts Created" help="New CRM contacts created in the period from offline sources, such as imports and events." value="444" category="OFFLINE SOURCE" delta={{ value: '12.4%', direction: 'up', caption: 'vs last month' }} />
                 <HubStatTile label="Qualified Leads" value="69" delta={{ value: '43.75%', direction: 'up' }} help="Contacts whose lifecycle stage reached MQL in the period." />
-                <HubStatTile label="Cost per Lead" value="€38.20" delta={{ value: '9.1%', direction: 'up', upIsGood: false, caption: 'vs last month' }} />
-                <HubStatTile label="Landing Page Views" value="428,376" delta={{ value: '2.78%', direction: 'down', caption: 'vs last month' }} />
-                <HubStatTile label="Open deals" value="1,124" delta={{ value: '0.0%', direction: 'flat' }} />
+                <HubStatTile label="Cost per Lead" help="Ad spend in the period divided by the leads it produced. Lower is better." value="€38.20" delta={{ value: '9.1%', direction: 'up', upIsGood: false, caption: 'vs last month' }} />
+                <HubStatTile label="Landing Page Views" help="Page views on landing pages in the period, from Google Analytics 4." value="428,376" delta={{ value: '2.78%', direction: 'down', caption: 'vs last month' }} />
+                <HubStatTile label="Open deals" help="Deals not yet won or lost, across every pipeline." value="1,124" delta={{ value: '0.0%', direction: 'flat' }} />
               </HubStatGrid>
             </section>
 

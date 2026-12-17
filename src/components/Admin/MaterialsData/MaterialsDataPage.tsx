@@ -145,10 +145,10 @@ export const MaterialsDataPage: React.FC = () => {
 
       <div className="p-3 sm:p-6 space-y-6">
         <HubStatGrid>
-          <HubStatTile label="Products" value={formatNumber(stats.products)} />
-          <HubStatTile label="Chunks" value={formatNumber(stats.chunks)} />
-          <HubStatTile label="Images" value={formatNumber(stats.images)} />
-          <HubStatTile label="Embeddings" value={formatNumber(stats.embeddings)} />
+          <HubStatTile label="Products" value={formatNumber(stats.products)} help="Products in the active workspace, in any status." />
+          <HubStatTile label="Chunks" value={formatNumber(stats.chunks)} help="Text chunks cut from this workspace's ingested documents (document_chunks)." />
+          <HubStatTile label="Images" value={formatNumber(stats.images)} help="Images extracted from this workspace's ingested documents (document_images)." />
+          <HubStatTile label="Embeddings" value={formatNumber(stats.embeddings)} help="Chunks with a text embedding plus image vectors stored in VECS for this workspace. If the stats service cannot be reached, only images with a visual embedding are counted." />
         </HubStatGrid>
 
         {appliedJobId && (

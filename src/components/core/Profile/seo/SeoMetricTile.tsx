@@ -1,8 +1,8 @@
 import React from 'react';
-import { AlertTriangle, Info } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 
 import { HubStatTile } from '@/components/core/hub/HubStatTile';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/core/ui/tooltip';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { cn } from '@/lib/utils';
 import { Sparkline } from './Sparkline';
 import {
@@ -40,18 +40,7 @@ export const SeoMetricTile: React.FC<{
       <div className={cn('rounded-md border border-hairline bg-card p-3.5', className)}>
         <div className="flex items-start justify-between gap-2">
           <p className="text-xs font-semibold text-muted-foreground">{descriptor.label}</p>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={`About ${descriptor.label}`}
-                className="shrink-0 rounded-xs text-muted-foreground hover:text-foreground"
-              >
-                <Info className="h-3.5 w-3.5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs">{descriptor.help}</TooltipContent>
-          </Tooltip>
+          <InfoHint text={descriptor.help} label={descriptor.label} />
         </div>
 
         <p

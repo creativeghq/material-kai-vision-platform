@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
+import { InfoHint } from '@/components/core/ui/info-hint';
+
 export interface StatBreakdownRow {
   label: string;
   value: number | string;
@@ -20,6 +22,7 @@ interface StatBlockProps {
   icon: React.ComponentType<{ className?: string }>;
   /** Block heading — Title Case, it reads as a section heading. */
   title: string;
+  help: string;
   /** Headline figure, already formatted. Money is formatted upstream. */
   value: React.ReactNode;
   /** One-line caption under the figure — Title Case: it labels the number, it is
@@ -41,6 +44,7 @@ const ROW_SLOTS = 3;
 export const StatBlock: React.FC<StatBlockProps> = ({
   icon: Icon,
   title,
+  help,
   value,
   caption,
   rows = [],
@@ -63,6 +67,7 @@ export const StatBlock: React.FC<StatBlockProps> = ({
         <span className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground truncate">
           {title}
         </span>
+        <InfoHint text={help} label={title} className="ml-auto" />
       </div>
 
       {loading ? (

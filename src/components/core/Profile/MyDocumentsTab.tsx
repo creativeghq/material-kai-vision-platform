@@ -23,6 +23,7 @@ import {
 
 import { formatMoney as money } from '@/utils/decimal';
 import { formatDate as fmtDate } from '@/utils/datetime';
+import { InfoHint } from '@/components/core/ui/info-hint';
 
 const ORDER_STATUS_LABEL: Record<CustomerOrder['status'], string> = {
   draft: 'Pre-order', confirmed: 'Confirmed', partially_fulfilled: 'Partially Delivered',
@@ -171,10 +172,10 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
         <div key={`${s.workspace_id ?? ''}-${s.currency}`} className="space-y-1.5">
         {showSupplier && <div className="text-xs font-medium text-muted-foreground">{supplierName(s.workspace_id)}</div>}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <SummaryCard label="Total Spent" value={money(s.paid, s.currency)} icon={Wallet} />
-          <SummaryCard label="Outstanding" value={money(s.outstanding, s.currency)} icon={Wallet} danger={s.outstanding > 0} />
-          <SummaryCard label="Orders" value={String(s.order_count)} icon={Package} />
-          <SummaryCard label="Documents" value={String(s.doc_count)} icon={FileText} />
+          <SummaryCard label="Total Spent" help="What you have paid against the issued invoices and receipts this business has addressed to you, all time, in this currency." value={money(s.paid, s.currency)} icon={Wallet} />
+          <SummaryCard label="Outstanding" help="What is still owed on the issued invoices and receipts this business has addressed to you, in this currency." value={money(s.outstanding, s.currency)} icon={Wallet} danger={s.outstanding > 0} />
+          <SummaryCard label="Orders" help="Sales orders this business has recorded for you, all time, in this currency." value={String(s.order_count)} icon={Package} />
+          <SummaryCard label="Documents" help="Issued invoices and retail receipts addressed to you, all time, in this currency. Drafts and voided documents are not counted." value={String(s.doc_count)} icon={FileText} />
         </div>
         </div>
       ))}
@@ -350,9 +351,9 @@ const DocActions: React.FC<{ viewUrl: string | null; pdfUrl: string | null; onPd
   </>
 );
 
-const SummaryCard: React.FC<{ label: string; value: string; icon: React.ComponentType<{ className?: string }>; danger?: boolean }> = ({ label, value, icon: Icon, danger }) => (
+const SummaryCard: React.FC<{ label: string; help: string; value: string; icon: React.ComponentType<{ className?: string }>; danger?: boolean }> = ({ label, help, value, icon: Icon, danger }) => (
   <Card className={`dashboard-card p-3 ${danger ? 'ring-1 ring-destructive/40' : ''}`}>
-    <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground"><Icon className="h-3.5 w-3.5" /> {label}</div>
+    <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground"><Icon className="h-3.5 w-3.5" /> {label}<InfoHint text={help} label={label} /></div>
     <div className={`mt-1 text-xl font-semibold ${danger ? 'text-destructive' : ''}`}>{value}</div>
   </Card>
 );

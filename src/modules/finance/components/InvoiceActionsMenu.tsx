@@ -11,7 +11,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { saveTextFile } from '@/utils/saveTextFile';
-import { MoreVertical, MoreHorizontal, Eye, CreditCard, Send, Copy, ExternalLink, MessageCircle, Hash, Loader2, RefreshCw, Files, Mail, Pencil, Tag, History, Info, Download, Layers, Briefcase, EyeOff, Trash2 } from 'lucide-react';
+import { MoreVertical, MoreHorizontal, Eye, CreditCard, Send, Copy, ExternalLink, MessageCircle, Hash, Loader2, RefreshCw, Files, Mail, Pencil, Tag, History, Info, Download, Layers, Briefcase, EyeOff, Trash2, BellRing } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -94,10 +94,11 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
   const [saving, setSaving] = useState(false);
 
   // Lazy-load the fiscal fields the caller didn't pass (e.g. aging rows lack them).
+  const [loadedStatus, setLoadedStatus] = useState<string | null>(null);
   const hydrate = async () => {
-    if (fiscalMark !== undefined && fiscalStatus !== undefined) return;
-    const { data } = await supabase.from('invoices').select('fiscal_mark, fiscal_status').eq('id', invoiceId).maybeSingle();
-    if (data) { setMark((data as any).fiscal_mark ?? null); setFStatus((data as any).fiscal_status ?? null); }
+    if (fiscalMark !== undefined && fiscalStatus !== undefined && status !== undefined) return;
+    const { data } = await supabase.from('invoices').select('fiscal_mark, fiscal_status, status').eq('id', invoiceId).maybeSingle();
+    if (data) { setMark((data as any).fiscal_mark ?? null); setFStatus((data as any).fiscal_status ?? null); setLoadedStatus((data as any).status ?? null); }
   };
 
   const loadDetail = async (): Promise<InvoiceWithItems | null> => {
@@ -176,6 +177,20 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
       if (await handleEmailSendError(err, { workspaceId: activeWorkspaceId, feature: 'invoice' })) return;
       toast({ title: 'Failed', description: err?.message, variant: 'destructive' });
     }
+  };
+
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const [reminding, setReminding] = useState(false);
+  const sendReminder = async () => {
+    setReminding(true);
+    try {
+      const { sent_to } = await financeService.sendInvoiceReminder(invoiceId);
+      toast({ title: 'Reminder sent', description: `To ${sent_to}` });
+      setReminderOpen(false);
+    } catch (err: any) {
+      if (await handleEmailSendError(err, { workspaceId: activeWorkspaceId, feature: 'invoice' })) { setReminderOpen(false); return; }
+      toast({ title: 'Reminder not sent', description: err?.message, variant: 'destructive' });
+    } finally { setReminding(false); }
   };
 
   // ---- Tools: change description (notes) ----
@@ -314,6 +329,8 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
   const settleable = status !== 'draft' && status !== 'void' && status !== 'credit_noted';
   const showPayment = canOperateFinance && (record ? !!record.onRecordPayment : settleable);
   const canDeleteDraft = canOperateFinance && !isAccountant && status === 'draft' && !mark;
+  const docStatus = status ?? loadedStatus;
+  const canRemind = canOperateFinance && !isAccountant && (docStatus === 'issued' || docStatus === 'overdue' || docStatus === 'partially_paid');
   const showCreditNote = !isAccountant && (record ? !!record.onIssueCreditNote : settleable);
 
   return (
@@ -372,6 +389,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
         {!isAccountant && <DropdownMenuItem onClick={duplicateAsDraft}><Files className="h-4 w-4 mr-2" /> Duplicate as draft</DropdownMenuItem>}
         {!isAccountant && <DropdownMenuItem onClick={() => setSaveTemplateOpen(true)}><Layers className="h-4 w-4 mr-2" /> Save as template</DropdownMenuItem>}
         {!isAccountant && <DropdownMenuItem onClick={sendEmail}><Mail className="h-4 w-4 mr-2" /> Send email</DropdownMenuItem>}
+        {canRemind && <DropdownMenuItem onSelect={() => setReminderOpen(true)}><BellRing className="h-4 w-4 mr-2" /> Email reminder</DropdownMenuItem>}
         {canDeleteDraft && (
           <>
             <DropdownMenuSeparator />
@@ -399,6 +417,24 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
             onClick={(e) => { e.preventDefault(); void deleteDraft(); }}
           >
             {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Delete draft'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
+    <AlertDialog open={reminderOpen} onOpenChange={(o) => { if (!reminding) setReminderOpen(o); }}>
+      <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Send a payment reminder?</AlertDialogTitle>
+          <AlertDialogDescription>
+            The customer gets an email with the amount still owed, the due date, the invoice PDF and
+            every way they can pay: card online, RF code and bank transfer, as set up in Finance → Settings.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={reminding}>Cancel</AlertDialogCancel>
+          <AlertDialogAction disabled={reminding} onClick={(e) => { e.preventDefault(); void sendReminder(); }}>
+            {reminding ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send reminder'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

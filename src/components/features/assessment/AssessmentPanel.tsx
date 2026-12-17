@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/c
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { HubEmptyState } from '@/components/core/hub';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { useToast } from '@/hooks/use-toast';
 import { CreditTopUpDialog, type CreditTopUpRequest } from '@/components/core/CreditTopUpDialog';
 import { formatDate } from '@/utils/datetime';
@@ -96,17 +97,21 @@ const STATUS_ICON = {
   not_applicable: CircleSlash,
 } as const;
 
+const SCORE_HELP = 'Scored 0 to 100 from the measured signals of this dimension; only a signal that needs attention lowers it. Signals with no data or that do not apply are left out, and a dimension with none left is not judged.';
+
 const ScoreTile: React.FC<{
   subject: AssessmentSubject;
   dimension: AssessmentDimension;
   score: number | null;
   attention: number;
   reason: string | null;
-}> = ({ subject, dimension, score, attention, reason }) => (
+  help: string;
+}> = ({ subject, dimension, score, attention, reason, help }) => (
   <div className="rounded-sm border border-hairline bg-card p-3">
     <div className="flex items-baseline justify-between gap-2">
-      <span className="text-xs font-semibold text-foreground">
+      <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
         {ASSESSMENT_DIMENSION_LABELS[subject][dimension]}
+        <InfoHint text={help} label={ASSESSMENT_DIMENSION_LABELS[subject][dimension]} />
       </span>
       {/* A dimension nothing could judge shows a WORD, never a 0 — a 0 is a score, and this is
           the absence of one. */}
@@ -342,6 +347,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
                 score={dimensions?.[d]?.score ?? null}
                 attention={dimensions?.[d]?.attention_signals ?? 0}
                 reason={dimensions?.[d]?.reason ?? null}
+                help={`${ASSESSMENT_DIMENSION_BLURBS[subject][d]} ${SCORE_HELP}`}
               />
             ))}
           </div>

@@ -32,12 +32,12 @@ export function OverviewSection({ workspaceId }: { workspaceId: string | null; c
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <HrStat icon={Users} label="Headcount" value={data.headcount} />
-        <HrStat icon={UserCheck} label="Active" value={data.active} />
-        <HrStat icon={CalendarOff} label="On Leave Today" value={data.on_leave_today} />
-        <HrStat icon={Briefcase} label="Open positions" value={data.open_positions} />
-        <HrStat icon={ClipboardList} label="Onboarding Tasks" value={data.onboarding_pending} hint="pending" />
-        <HrStat icon={Plane} label="Absence Days" value={data.total_absence_days} hint="approved, all types" />
+        <HrStat icon={Users} label="Headcount" value={data.headcount} help="Everyone on the HR roster, whatever their status, including people on leave or who have left." />
+        <HrStat icon={UserCheck} label="Active" value={data.active} help="Employees on the roster whose status is active." />
+        <HrStat icon={CalendarOff} label="On Leave Today" value={data.on_leave_today} help="Employees with an approved absence of any type covering today's date." />
+        <HrStat icon={Briefcase} label="Open positions" value={data.open_positions} help="Job postings whose status is open." />
+        <HrStat icon={ClipboardList} label="Onboarding Tasks" value={data.onboarding_pending} hint="pending" help="Onboarding tasks across all new starters that are still pending." />
+        <HrStat icon={Plane} label="Absence Days" value={data.total_absence_days} hint="approved, all types" help="Working days of approved absence of every type, for all employees, across all time. Pending and rejected requests are not counted." />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

@@ -81,10 +81,10 @@ export const FlowsManagement: React.FC = () => {
           render: () => (
             <>
               <HubStatGrid>
-                <HubStatTile label="Flows" value={formatNumber(flows.length)} category={`${formatNumber(totals.active)} active`} />
-                <HubStatTile label="Runs (30 Days)" value={unknown ?? formatNumber(totals.runs)} category={statsError ? 'Run history could not be read' : 'Real runs, tests excluded'} />
-                <HubStatTile label="Failed Runs (7 Days)" value={unknown ?? formatNumber(totals.failed)} category="Runs that ended failed" />
-                <HubStatTile label="Flows Failing" value={unknown ?? formatNumber(totals.failing)} category="At least one failure in 7 days" />
+                <HubStatTile label="Flows" value={formatNumber(flows.length)} category={`${formatNumber(totals.active)} active`} help="Every flow you can see, in any status: platform defaults and workspace flows. Active is the subset currently switched on." />
+                <HubStatTile label="Runs (30 Days)" value={unknown ?? formatNumber(totals.runs)} category={statsError ? 'Run history could not be read' : 'Real runs, tests excluded'} help="Flow runs started in the last 30 days, across all flows. Test runs from the builder are excluded." />
+                <HubStatTile label="Failed Runs (7 Days)" value={unknown ?? formatNumber(totals.failed)} category="Runs that ended failed" help="Flow runs started in the last 7 days that ended with status failed. Test runs are excluded." />
+                <HubStatTile label="Flows Failing" value={unknown ?? formatNumber(totals.failing)} category="At least one failure in 7 days" help="Flows with at least one failed real run in the last 7 days." />
               </HubStatGrid>
               <MyFlowsTab flows={flows} loading={loading} stats={stats} onRefresh={() => void loadData()} onOpenBuilder={openBuilder} />
             </>

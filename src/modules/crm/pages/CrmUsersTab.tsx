@@ -225,9 +225,9 @@ export const PlatformAccountsPanel: React.FC = () => {
       <div className="space-y-4">
         {!unreadable && (
           <HubStatGrid>
-            <HubStatTile label="Total Users" value={loading ? '—' : stats.total} category="Registered accounts" />
-            <HubStatTile label="Active" value={loading ? '—' : stats.active} category="Status active" />
-            <HubStatTile label="Inactive" value={loading ? '—' : stats.inactive} category="Status inactive" />
+            <HubStatTile label="Total Users" value={loading ? '—' : stats.total} category="Registered accounts" help="Sign-in accounts on the platform, counted over the first 50 loaded into the list below." />
+            <HubStatTile label="Active" value={loading ? '—' : stats.active} category="Status active" help="Of the loaded accounts, those whose status is active. An account with no profile row counts as active." />
+            <HubStatTile label="Inactive" value={loading ? '—' : stats.inactive} category="Status inactive" help="Of the loaded accounts, those whose status is set to inactive. Suspended or other statuses are not counted here." />
           </HubStatGrid>
         )}
 

@@ -177,10 +177,10 @@ const WorkspacesSection: React.FC<{ rows: WorkspaceRow[] | null; error: string |
   return (
     <Section title="Workspaces" description="Every business on the platform, who owns it, and whether it is being used.">
       <HubStatGrid>
-        <HubStatTile label="Workspaces" value={rows ? formatNumber(live.length) : '—'} category="Excluding fixtures and disabled" />
-        <HubStatTile label="Members" value={rows ? formatNumber(live.reduce((s, w) => s + w.active_members, 0)) : '—'} category="Active memberships" />
-        <HubStatTile label="Used AI in 30 Days" value={rows ? formatNumber(activeAi) : '—'} category="Workspaces with a model call" />
-        <HubStatTile label="Without Members" value={rows ? formatNumber(live.filter((w) => w.active_members === 0).length) : '—'} category="No active member" />
+        <HubStatTile label="Workspaces" value={rows ? formatNumber(live.length) : '—'} category="Excluding fixtures and disabled" help="Workspaces on the platform, not counting test fixtures or disabled workspaces." />
+        <HubStatTile label="Members" value={rows ? formatNumber(live.reduce((s, w) => s + w.active_members, 0)) : '—'} category="Active memberships" help="Active memberships summed across those workspaces. A person in two workspaces counts twice; pending invites are left out." />
+        <HubStatTile label="Used AI in 30 Days" value={rows ? formatNumber(activeAi) : '—'} category="Workspaces with a model call" help="Workspaces whose latest AI call in ai_usage_logs was in the last 30 days." />
+        <HubStatTile label="Without Members" value={rows ? formatNumber(live.filter((w) => w.active_members === 0).length) : '—'} category="No active member" help="Workspaces with no active member. Pending invites do not count as members." />
       </HubStatGrid>
       <Card>
         <CardHeader>
@@ -295,10 +295,10 @@ export function PlatformOverviewTab() {
 
       <Section title="Quotes & Users" description="Quote requests and new sign-ups over the last 12 weeks.">
         <HubStatGrid>
-          <HubStatTile label="Quote Requests (12w)" value={formatNumber(data.quotes.length)} />
-          <HubStatTile label="This Month" value={formatNumber(data.quotes.filter((q) => new Date(q.created_at) >= monthAgo).length)} />
-          <HubStatTile label="Accept Rate" value={data.quotes.length > 0 ? `${Math.round((won / data.quotes.length) * 100)}%` : '—'} category="Accepted or completed" />
-          <HubStatTile label="New Users (12w)" value={formatNumber(data.signups.length)} />
+          <HubStatTile label="Quote Requests (12w)" value={formatNumber(data.quotes.length)} help="Quote requests created in the last 12 weeks, in any status." />
+          <HubStatTile label="This Month" value={formatNumber(data.quotes.filter((q) => new Date(q.created_at) >= monthAgo).length)} help="Quote requests created since this day last month." />
+          <HubStatTile label="Accept Rate" value={data.quotes.length > 0 ? `${Math.round((won / data.quotes.length) * 100)}%` : '—'} category="Accepted or completed" help="Quote requests from the last 12 weeks now accepted or completed, as a share of all quote requests in that window." />
+          <HubStatTile label="New Users (12w)" value={formatNumber(data.signups.length)} help="User profiles created in the last 12 weeks." />
         </HubStatGrid>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ChartCard title="Quote Requests per Week" empty={!hasAny(weeklyQuotes)} emptyText="No quote requests in 12 weeks">
@@ -356,9 +356,9 @@ export function PlatformOverviewTab() {
 
       <Section title="Credit Economy & AI Costs" description="Where AI spend goes and how much credit users hold. Per-agent detail lives on Agent Harness.">
         <HubStatGrid>
-          <HubStatTile label="AI Cost (12w)" value={`$${Number(ai.totals?.total_cost_usd ?? 0).toFixed(2)}`} category="Provider cost" />
-          <HubStatTile label="Users Spending Credits" value={formatNumber(Number(ai.totals?.unique_users ?? 0))} category="12 weeks" />
-          <HubStatTile label="Users With a Balance" value={formatNumber(data.balances.filter((b) => b > 0).length)} category={`${formatNumber(data.balances.length)} credit accounts`} />
+          <HubStatTile label="AI Cost (12w)" value={`$${Number(ai.totals?.total_cost_usd ?? 0).toFixed(2)}`} category="Provider cost" help="Sum of billed cost on every ai_usage_logs row in the last 12 weeks. Agent-chat turns are logged separately and are not included." />
+          <HubStatTile label="Users Spending Credits" value={formatNumber(Number(ai.totals?.unique_users ?? 0))} category="12 weeks" help="Distinct users with at least one ai_usage_logs row in the last 12 weeks." />
+          <HubStatTile label="Users With a Balance" value={formatNumber(data.balances.filter((b) => b > 0).length)} category={`${formatNumber(data.balances.length)} credit accounts`} help="Credit accounts with a balance above zero, out of all credit accounts." />
         </HubStatGrid>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ChartCard title="AI Cost per Week (USD)" empty={!costTrend.some((c) => c.cost > 0)} emptyText="No AI cost in 12 weeks">

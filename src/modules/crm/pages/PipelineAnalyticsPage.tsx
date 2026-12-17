@@ -283,11 +283,13 @@ export default function PipelineAnalyticsPage() {
                 label="Open pipeline"
                 value={formatMoney(Number(fc?.open_value ?? 0), activeCurrency, { decimals: 0 })}
                 category={`${fc?.open_count ?? 0} OPEN DEALS`}
+                help="Total value of the deals in this pipeline that are still open, in the selected currency, before any probability weighting."
               />
               <HubStatTile
                 label={`Won · last ${months} months`}
                 value={formatMoney(monthly.reduce((t, m) => t + m.wonValue, 0), activeCurrency, { decimals: 0 })}
                 category={`${totalWon} DEALS`}
+                help={`Value of the deals in this pipeline marked won over the last ${months} months, in the selected currency.`}
               />
               <HubStatTile
                 label="Win Rate"

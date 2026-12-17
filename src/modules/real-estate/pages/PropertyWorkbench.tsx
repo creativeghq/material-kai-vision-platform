@@ -25,6 +25,7 @@ import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { AddressMapLink } from '@/components/business/crm/AddressMapLink';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -1005,9 +1006,9 @@ export default function PropertyWorkbench() {
 const offerMoney = (n: number, ccy: string) => formatMoney(n, ccy || 'EUR', { decimals: 0, maxDecimals: 0 });
 
 // ── Lettings / property management ──
-const Stat: React.FC<{ label: string; value: string; accent?: boolean }> = ({ label, value, accent }) => (
+const Stat: React.FC<{ label: string; value: string; help: string; accent?: boolean }> = ({ label, value, help, accent }) => (
   <div className={`dashboard-card p-3 ${accent ? 'ring-1 ring-primary/30' : ''}`}>
-    <div className="text-[11px] text-muted-foreground">{label}</div>
+    <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground">{label}<InfoHint text={help} label={label} /></div>
     <div className={`mt-0.5 text-base font-semibold ${accent ? 'text-primary' : ''}`}>{value}</div>
   </div>
 );
@@ -1261,10 +1262,10 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
       {tenancy && (<>
         {stmt && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat label="Rent Received" value={offerMoney(stmt.rent_received, ccy)} />
-            <Stat label="Outstanding" value={offerMoney(stmt.rent_outstanding, ccy)} />
-            <Stat label="Maintenance" value={offerMoney(stmt.maintenance_spend, ccy)} />
-            <Stat label="Net to Landlord" value={offerMoney(stmt.net_to_landlord, ccy)} accent />
+            <Stat label="Rent Received" value={offerMoney(stmt.rent_received, ccy)} help="Rent paid against this tenancy's rent charges, including rent the tenant paid through an invoice in Finance." />
+            <Stat label="Outstanding" value={offerMoney(stmt.rent_outstanding, ccy)} help="Rent charged on this tenancy and not yet paid. Waived charges are not counted." />
+            <Stat label="Maintenance" value={offerMoney(stmt.maintenance_spend, ccy)} help="Cost recorded on this tenancy's maintenance jobs, whatever their status." />
+            <Stat label="Net to Landlord" value={offerMoney(stmt.net_to_landlord, ccy)} accent help="Rent received minus maintenance cost on this tenancy. No management fee is deducted." />
           </div>
         )}
         <div>
@@ -1464,12 +1465,12 @@ const InvestmentTab: React.FC<{ ws: string | null; propertyId: string; canManage
     <div className="space-y-5">
       {metrics && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <InvStat label="Total In" value={offerMoney(metrics.total_investment, ccy)} />
-          <InvStat label="Gross Yield" value={`${metrics.gross_yield_pct}%`} />
-          <InvStat label="Net Yield" value={`${metrics.net_yield_pct}%`} accent />
-          <InvStat label="Cap Rate" value={`${metrics.cap_rate_pct}%`} />
-          <InvStat label="Cash-on-cash" value={`${metrics.cash_on_cash_pct}%`} accent />
-          <InvStat label="Cash Flow /Mo" value={offerMoney(cf, ccy)} tone={cf >= 0 ? 'pos' : 'neg'} />
+          <InvStat label="Total In" value={offerMoney(metrics.total_investment, ccy)} help="Purchase price plus acquisition and renovation costs, from the deal inputs below. The loan is not subtracted." />
+          <InvStat label="Gross Yield" value={`${metrics.gross_yield_pct}%`} help="A year of rent and other income, before vacancy and costs, divided by the purchase price." />
+          <InvStat label="Net Yield" value={`${metrics.net_yield_pct}%`} accent help="A year of income after vacancy and operating costs, divided by the total put in (purchase, acquisition and renovation). Loan payments are not deducted." />
+          <InvStat label="Cap Rate" value={`${metrics.cap_rate_pct}%`} help="A year of income after vacancy and operating costs, divided by the purchase price alone. Loan payments are not deducted." />
+          <InvStat label="Cash-on-cash" value={`${metrics.cash_on_cash_pct}%`} accent help="A year of cash flow after operating costs and loan payments, divided by your own cash in (total put in minus the loan)." />
+          <InvStat label="Cash Flow /Mo" value={offerMoney(cf, ccy)} tone={cf >= 0 ? 'pos' : 'neg'} help="Monthly income after vacancy, minus operating costs and the loan repayment (a fixed-rate annuity over the loan term)." />
         </div>
       )}
       <Card><CardContent className="space-y-3 p-4">
@@ -1496,9 +1497,9 @@ const InvestmentTab: React.FC<{ ws: string | null; propertyId: string; canManage
     </div>
   );
 };
-const InvStat: React.FC<{ label: string; value: string; accent?: boolean; tone?: 'pos' | 'neg' }> = ({ label, value, accent, tone }) => (
+const InvStat: React.FC<{ label: string; value: string; help: string; accent?: boolean; tone?: 'pos' | 'neg' }> = ({ label, value, help, accent, tone }) => (
   <div className={`dashboard-card p-3 ${accent ? 'ring-1 ring-primary/30' : ''}`}>
-    <div className="text-[11px] text-muted-foreground">{label}</div>
+    <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground">{label}<InfoHint text={help} label={label} /></div>
     <div className={`mt-0.5 text-base font-semibold ${tone === 'pos' ? 'text-emerald-700 dark:text-emerald-500' : tone === 'neg' ? 'text-red-700 dark:text-red-400' : accent ? 'text-primary' : ''}`}>{value}</div>
   </div>
 );

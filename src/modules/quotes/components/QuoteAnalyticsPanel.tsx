@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Eye, Printer, Download, Loader2, Link2, Copy, ExternalLink, Users, Globe, Building2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { Badge } from '@/components/core/ui/badge';
 import { Switch } from '@/components/core/ui/switch';
 import { useToast } from '@/hooks/use-toast';
@@ -169,12 +170,12 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatCard icon={Eye} label="Customer Views" value={stats.viewsCustomer} />
-        <StatCard icon={Globe} label="Public Views" value={stats.viewsPublic} />
-        <StatCard icon={Printer} label="Previews" value={stats.previews} />
-        <StatCard icon={Download} label="Downloads" value={stats.downloads} />
-        <StatCard icon={Users} label="Unique Visitors" value={stats.uniqueSessions.size} />
-        <StatCard icon={Building2} label="Admin Views" value={stats.viewsAdmin} />
+        <StatCard icon={Eye} label="Customer Views" value={stats.viewsCustomer} help="Times the customer opened this quote from their own link or account. Counted over the latest 500 tracked events." />
+        <StatCard icon={Globe} label="Public Views" value={stats.viewsPublic} help="Times anyone opened this quote through the public share link. Counted over the latest 500 tracked events." />
+        <StatCard icon={Printer} label="Previews" value={stats.previews} help="Times the print preview of this quote was opened, by anyone. Counted over the latest 500 tracked events." />
+        <StatCard icon={Download} label="Downloads" value={stats.downloads} help="Times the quote PDF was downloaded, by anyone. Counted over the latest 500 tracked events." />
+        <StatCard icon={Users} label="Unique Visitors" value={stats.uniqueSessions.size} help="Distinct browser sessions behind the views, previews and downloads. One person on two devices counts twice. Counted over the latest 500 tracked events." />
+        <StatCard icon={Building2} label="Admin Views" value={stats.viewsAdmin} help="Times your own team opened this quote inside the app. Counted over the latest 500 tracked events." />
       </div>
 
       {/* Activity timeline */}
@@ -226,10 +227,11 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
   );
 };
 
-const StatCard: React.FC<{ icon: React.ComponentType<{ className?: string }>; label: string; value: number }> = ({
+const StatCard: React.FC<{ icon: React.ComponentType<{ className?: string }>; label: string; value: number; help: string }> = ({
   icon: Icon,
   label,
   value,
+  help,
 }) => (
   <div className="dashboard-card p-4" style={{ border: '1px solid hsl(var(--muted-foreground) / 0.2)' }}>
     <div className="flex items-center gap-3">
@@ -240,7 +242,7 @@ const StatCard: React.FC<{ icon: React.ComponentType<{ className?: string }>; la
         <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">{label}<InfoHint text={help} label={label} /></p>
         <p className="text-lg font-semibold">{value}</p>
       </div>
     </div>

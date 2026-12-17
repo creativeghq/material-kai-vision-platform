@@ -21,6 +21,7 @@ import {
   userWebsitesService, type UserWebsite, type GscStatus, type GscSummary, type GscQueryPageRows,
 } from '@/services/userWebsitesService';
 import { safeHref } from '@/utils/safeUrl';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { KeywordActions } from './seo/KeywordActions';
 import { GscQueryLens, GSC_LENS_LABELS, type GscLens } from './seo/GscQueryLens';
 
@@ -44,12 +45,13 @@ const WINDOWS: { value: string; label: string; title: string }[] = [
 ];
 
 /** Search Console figures are a VALUE or a stated REASON (CLAUDE.md rule 3). */
-function GscMetric({ label, value, status }: { label: string; value: string; status: string | undefined }) {
+function GscMetric({ label, help, value, status }: { label: string; help: string; value: string; status: string | undefined }) {
   const p = status === 'ok' ? null : sourceStatusPresentation(status);
-  if (!p) return <Metric label={label} value={value} />;
+  if (!p) return <Metric label={label} help={help} value={value} />;
   return (
     <Metric
       label={label}
+      help={help}
       value={
         <span
           className={`text-base font-medium ${p.tone === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}
@@ -338,10 +340,10 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
             <div className="mb-3 text-xs text-[hsl(var(--error))] flex items-start gap-1"><AlertTriangle className="w-3 h-3 mt-0.5" /><span className="break-all">{status.last_sync_error}</span></div>
           )}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <GscMetric label="Clicks" value={t?.clicks != null ? fmt(t.clicks) : '—'} status={summary?.status} />
-            <GscMetric label="Impressions" value={t?.impressions != null ? fmt(t.impressions) : '—'} status={summary?.status} />
-            <GscMetric label="Avg CTR" value={t?.ctr != null ? `${t.ctr.toFixed(1)}%` : '—'} status={summary?.status} />
-            <GscMetric label="Avg Position" value={t?.position != null ? t.position.toFixed(1) : '—'} status={summary?.status} />
+            <GscMetric label="Clicks" help="Clicks from Google search results to this property over the chosen window, which ends on the latest day Search Console has reported." value={t?.clicks != null ? fmt(t.clicks) : '—'} status={summary?.status} />
+            <GscMetric label="Impressions" help="Times a link to this property appeared in Google search results over the chosen window, from Search Console." value={t?.impressions != null ? fmt(t.impressions) : '—'} status={summary?.status} />
+            <GscMetric label="Avg CTR" help="Clicks divided by impressions over the chosen window, from Search Console." value={t?.ctr != null ? `${t.ctr.toFixed(1)}%` : '—'} status={summary?.status} />
+            <GscMetric label="Avg Position" help="Average Google ranking position over the chosen window, as Search Console reports it. Lower is better." value={t?.position != null ? t.position.toFixed(1) : '—'} status={summary?.status} />
           </div>
           {summary?.note && (
             // Which day this actually ends on, and whether the stored history is
@@ -670,10 +672,13 @@ function Sparkline({ points }: { points: number[] }) {
   );
 }
 
-function Metric({ label, value }: { label: string; value: React.ReactNode }) {
+function Metric({ label, help, value }: { label: string; help: string; value: React.ReactNode }) {
   return (
     <div className="border rounded-lg p-3 bg-muted/20">
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <div className="flex items-center gap-1.5">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <InfoHint text={help} label={label} />
+      </div>
       <p className="text-2xl font-semibold tabular-nums">{value}</p>
     </div>
   );

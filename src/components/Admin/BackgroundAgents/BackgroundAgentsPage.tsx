@@ -353,10 +353,10 @@ export function BackgroundAgentsPage() {
       </Card>
 
       <HubStatGrid>
-        <HubStatTile label="Total Runs" value={formatNumber(stats.total)} onClick={() => showStatus('all')} />
-        <HubStatTile label="Running" value={formatNumber(stats.running)} onClick={() => showStatus('processing')} />
-        <HubStatTile label="Failed" value={formatNumber(stats.failed)} category="Includes open alerts" onClick={() => showStatus('failed')} />
-        <HubStatTile label="Stuck" value={formatNumber(stats.stuck)} onClick={() => showStatus('stuck')} />
+        <HubStatTile label="Total Runs" value={formatNumber(stats.total)} help="The 150 most recent background agent runs, narrowed by the active filters, plus agent alerts (a scheduled agent that is disabled or has never fired)." onClick={() => showStatus('all')} />
+        <HubStatTile label="Running" value={formatNumber(stats.running)} help="Runs among those loaded that are pending or processing right now." onClick={() => showStatus('processing')} />
+        <HubStatTile label="Failed" value={formatNumber(stats.failed)} category="Includes open alerts" help="Runs among those loaded that ended failed, plus agent alerts: a scheduled agent that is disabled or has never fired." onClick={() => showStatus('failed')} />
+        <HubStatTile label="Stuck" value={formatNumber(stats.stuck)} help="Processing runs with no heartbeat for more than 8 minutes, plus agent alerts: a scheduled agent that is disabled or has never fired." onClick={() => showStatus('stuck')} />
       </HubStatGrid>
 
       {/* Filters */}

@@ -56,10 +56,10 @@ const Detail: React.FC<{ propertyId: string; onBack: () => void }> = ({ property
         </CardHeader>
         <CardContent>
           <HubStatGrid>
-            <HubStatTile label="Viewings" value={String(d.viewings.length)} />
-            <HubStatTile label="Enquiries" value={String(d.enquiries)} />
-            <HubStatTile label="Days on Market" value={d.performance?.days_on_market != null ? String(d.performance.days_on_market) : '—'} />
-            <HubStatTile label="Asking" value={formatMoney(p.price, p.currency ?? 'EUR', { decimals: 0 })} />
+            <HubStatTile label="Viewings" value={String(d.viewings.length)} help="Viewings your agent has booked and shared with you, up to the latest 20, whatever their outcome." />
+            <HubStatTile label="Enquiries" value={String(d.enquiries)} help="Every enquiry received about this property since it was listed." />
+            <HubStatTile label="Days on Market" value={d.performance?.days_on_market != null ? String(d.performance.days_on_market) : '—'} help="Days since the listing went public, or since it was created if it has not been published yet." />
+            <HubStatTile label="Asking" value={formatMoney(p.price, p.currency ?? 'EUR', { decimals: 0 })} help="The price the property is currently listed at." />
           </HubStatGrid>
         </CardContent>
       </Card>
@@ -115,10 +115,10 @@ const Detail: React.FC<{ propertyId: string; onBack: () => void }> = ({ property
             <CardHeader><CardTitle>Let &amp; rent</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <HubStatGrid>
-                <HubStatTile label="Rent Received" value={formatMoney(m.rent.received, m.rent.currency, { decimals: 0 })} />
-                <HubStatTile label="Outstanding" value={formatMoney(m.rent.outstanding, m.rent.currency, { decimals: 0 })} />
-                <HubStatTile label="Rent" value={`${formatMoney(m.tenancy.rent_amount, m.rent.currency, { decimals: 0 })} ${m.tenancy.rent_frequency ?? ''}`} />
-                <HubStatTile label="Tenancy Ends" value={m.tenancy.end_date ? formatDate(m.tenancy.end_date) : '—'} />
+                <HubStatTile label="Rent Received" value={formatMoney(m.rent.received, m.rent.currency, { decimals: 0 })} help="Rent paid against the current tenancy's last 24 rent charges." />
+                <HubStatTile label="Outstanding" value={formatMoney(m.rent.outstanding, m.rent.currency, { decimals: 0 })} help="Rent charged but not yet paid on the current tenancy's last 24 rent charges." />
+                <HubStatTile label="Rent" value={`${formatMoney(m.tenancy.rent_amount, m.rent.currency, { decimals: 0 })} ${m.tenancy.rent_frequency ?? ''}`} help="The rent agreed in the current tenancy and how often it is due." />
+                <HubStatTile label="Tenancy Ends" value={m.tenancy.end_date ? formatDate(m.tenancy.end_date) : '—'} help="The end date written in the current tenancy agreement. A dash means no end date is set." />
               </HubStatGrid>
               {m.charges.length > 0 && (
                 <div className="table-scroll">

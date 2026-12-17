@@ -669,11 +669,11 @@ export const MarketTrendsTab: React.FC = () => {
 
       {/* ── KPIs ── */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <KpiCard label="Active Demand Signals" value={kpis.activeDemandSignals} icon={TrendingUp} />
-        <KpiCard label="Top Demanded Material" value={kpis.topDemandedMaterial} icon={Package} color="text-violet-600" />
-        <KpiCard label="Most Saved Category" value={kpis.topCategory} icon={Star} color="text-amber-800 dark:text-amber-400" />
-        <KpiCard label="Total Category Saves" value={kpis.totalCategorySaves} icon={Eye} color="text-cyan-600" />
-        <KpiCard label="Top Buyer Type" value={kpis.topBuyerType} icon={Users} color="text-green-800 dark:text-green-400" />
+        <KpiCard label="Active Demand Signals" help="Materials showing rising demand across mentions, saves and 3D use. There is no live source for this yet, so it shows a dash outside the sample data." value={kpis.activeDemandSignals} icon={TrendingUp} />
+        <KpiCard label="Top Demanded Material" help="The material with the most demand across mentions, saves and 3D use. There is no live source for this yet, so it shows a dash outside the sample data." value={kpis.topDemandedMaterial} icon={Package} color="text-violet-600" />
+        <KpiCard label="Most Saved Category" help="The material category saved to moodboards most often. Not computed from live data yet, so it shows a dash outside the sample data." value={kpis.topCategory} icon={Star} color="text-amber-800 dark:text-amber-400" />
+        <KpiCard label="Total Category Saves" help="Products added to moodboards platform-wide in the selected time range, limited to the chosen category. Reads at most the latest 1,000 saves." value={kpis.totalCategorySaves} icon={Eye} color="text-cyan-600" />
+        <KpiCard label="Top Buyer Type" help="The professional type (from user profiles) whose members saved the most products to moodboards in the selected time range." value={kpis.topBuyerType} icon={Users} color="text-green-800 dark:text-green-400" />
       </div>
 
 
@@ -1215,6 +1215,7 @@ export const MarketTrendsTab: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <KpiCard
               label="Avg Days: Save → Quote Request"
+              help="Typical days from a first moodboard save to a quote request for the same material. Sample figure: this is not computed from live data yet."
               value={`${lifecycleKpi.avgDaysToQuote}d`}
               sub="Median time from first moodboard save to quote submission"
               icon={TrendingUp}
@@ -1222,6 +1223,7 @@ export const MarketTrendsTab: React.FC = () => {
             />
             <KpiCard
               label="Save-To-Quote Conversion"
+              help="Share of saved materials that later appear in a quote request. Sample figure: this is not computed from live data yet."
               value={`${lifecycleKpi.saveToQuoteRate}%`}
               sub="Share of saved materials that eventually become quote requests"
               icon={Award}
@@ -1413,9 +1415,9 @@ export const MarketTrendsTab: React.FC = () => {
             icon={Layers}
           />
           <div className="grid grid-cols-3 gap-3 mb-4">
-            <KpiCard label="3D Generations with These Materials" value={vrKpis.totalGenerations} icon={Activity} color="text-violet-600" />
-            <KpiCard label="Unique Materials Used in 3D" value={vrKpis.uniqueMaterials} icon={Package} color="text-cyan-600" />
-            <KpiCard label="Top Room Type" value={vrKpis.topRoomType} icon={Globe} color="text-amber-800 dark:text-amber-400" />
+            <KpiCard label="3D Generations with These Materials" help="Completed 3D generations created in the selected time range, platform-wide. Reads at most 500." value={vrKpis.totalGenerations} icon={Activity} color="text-violet-600" />
+            <KpiCard label="Unique Materials Used in 3D" help="Distinct materials used across the completed 3D generations in the selected time range." value={vrKpis.uniqueMaterials} icon={Package} color="text-cyan-600" />
+            <KpiCard label="Top Room Type" help="The room type that appears most often among completed 3D generations in the selected time range." value={vrKpis.topRoomType} icon={Globe} color="text-amber-800 dark:text-amber-400" />
           </div>
           <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
             <div className="mb-4">

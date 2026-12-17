@@ -201,10 +201,10 @@ const CasesTab: React.FC<{
   return (
     <>
       <HubStatGrid>
-        <HubStatTile label="Needs You" value={fmtInt(counts.escalated)} category="Verified, and only a person can finish it" onClick={() => onFilter('escalated')} />
-        <HubStatTile label="Open" value={fmtInt(counts.open)} category="Waiting for a review" onClick={() => onFilter('active')} />
-        <HubStatTile label="With Stark or Veritas" value={fmtInt(counts.inReview)} category="Being worked now" onClick={() => onFilter('active')} />
-        <HubStatTile label="Resolved in Window" value={fmtInt(counts.resolved)} category="Fixed and verified, or the problem cleared" onClick={() => onFilter('all')} />
+        <HubStatTile label="Needs You" value={fmtInt(counts.escalated)} category="Verified, and only a person can finish it" help="Ops cases in escalated status: the sub-agents confirmed the problem but cannot fix it themselves. Counted at any age." onClick={() => onFilter('escalated')} />
+        <HubStatTile label="Open" value={fmtInt(counts.open)} category="Waiting for a review" help="Ops cases in open status that no review has picked up yet. Counted at any age." onClick={() => onFilter('active')} />
+        <HubStatTile label="With Stark or Veritas" value={fmtInt(counts.inReview)} category="Being worked now" help="Ops cases currently investigating or awaiting review, held by Stark or Veritas." onClick={() => onFilter('active')} />
+        <HubStatTile label="Resolved in Window" value={fmtInt(counts.resolved)} category="Fixed and verified, or the problem cleared" help="Ops cases in resolved status that were last updated within the selected window. Dismissed cases are not counted." onClick={() => onFilter('all')} />
       </HubStatGrid>
 
       <Card>

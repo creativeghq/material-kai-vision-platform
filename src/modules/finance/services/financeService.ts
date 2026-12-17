@@ -867,6 +867,13 @@ const _financeServiceCore = {
     return { data, error };
   },
 
+  async sendInvoiceReminder(invoiceId: string): Promise<{ sent_to: string }> {
+    const { data, error } = await supabase.functions.invoke('finance-send-invoice-email', { body: { invoice_id: invoiceId, mode: 'reminder' } });
+    if (error) { const { code, message } = await unwrapEmailSendError(error); throw new EmailSendError(message, (code as any) ?? 'unknown'); }
+    if (data?.ok === false) throw new Error(data.error ?? 'Reminder not sent');
+    return { sent_to: data?.sent_to };
+  },
+
   async sendDocumentEmail(kind: 'credit_note' | 'delivery_note', id: string, to?: string): Promise<{ sent_to: string }> {
     const { data, error } = await supabase.functions.invoke('finance-send-document-email', { body: { [`${kind}_id`]: id, to } });
     if (error) { const { code, message } = await unwrapEmailSendError(error); throw new EmailSendError(message, (code as any) ?? 'unknown'); }

@@ -3,6 +3,7 @@ import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { SectionHeader as SharedSectionHeader } from '@/components/shared/SectionHeader';
 import { HubEmptyState } from '@/components/core/hub';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { formatMoney } from '@/utils/decimal';
 import { statusTone } from '@/utils/statusTone';
 
@@ -25,11 +26,11 @@ export function hrMoney(
 }
 
 /** Stat tile — a glass dashboard-card div (NOT a shadcn Card, which kills the glass effect). */
-export function HrStat({ icon: Icon, label, value, hint }: { icon?: LucideIcon; label: string; value: React.ReactNode; hint?: string }) {
+export function HrStat({ icon: Icon, label, value, hint, help }: { icon?: LucideIcon; label: string; value: React.ReactNode; hint?: string; help: string }) {
   return (
     <div className="dashboard-card rounded-2xl border-0 shadow-sm p-5">
       <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground">{label}</span>
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">{label}<InfoHint text={help} label={label} /></span>
         {Icon && <Icon className="h-4 w-4 text-primary" />}
       </div>
       <div className="mt-2 text-2xl font-semibold tracking-tight">{value}</div>

@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
 import { Skeleton } from '@/components/core/ui/skeleton';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { supabase } from '@/integrations/supabase/client';
@@ -38,6 +39,17 @@ import type { HarnessOverview } from '../AgentHarness/harnessTypes';
 import { ResetPlatformDialog } from '../ResetPlatformDialog';
 import { approvalsTotal, useAdminAttention, type AdminAttention, type ApprovalQueue } from './adminAttention';
 import { ADMIN_NAV } from './adminNav';
+
+const GLANCE_HELP = {
+  approvals: 'Pending items across six queues: brand registrations, factory access requests, reseller applications, marketplace participation, supplier claims and freight quotes.',
+  integrity: 'Findings from the data integrity checks that are still open, at any severity. Resolved and dismissed findings are not counted.',
+  ingestion: 'Share of audited catalogues whose latest audit passed or was acknowledged. A failed audit nobody has acknowledged needs review.',
+  providers: 'Enabled generation models whose last health probe answered ok, out of all enabled models. An unprobed model is unknown, not healthy.',
+  turns: 'Main agent model turns in the last 7 days, from agent_usage_logs. Memory and next-step calls are not counted.',
+  cost: 'Raw provider cost of agent turns plus tool costs in the last 7 days. Billed is the amount after markup.',
+  toolFailures: 'Share of agent tool calls in the last 7 days that were logged as unsuccessful.',
+  evals: 'Share of active eval cases whose most recent run passed, whenever that run was. Cases never run are left out.',
+} as const;
 
 type Severity = 'critical' | 'warning' | 'info';
 
@@ -318,28 +330,29 @@ const AdminOverview: React.FC = () => {
         <section aria-labelledby="hq-glance-title" className="space-y-3">
           <h2 id="hq-glance-title" className="font-sans text-sm font-semibold">At a Glance</h2>
           <HubStatGrid>
-            <GlanceTile loading={!attention.data && !attention.error} error={attention.error}>
+            <GlanceTile label="Pending Approvals" help={GLANCE_HELP.approvals} loading={!attention.data && !attention.error} error={attention.error}>
               {attention.data && (
                 <HubStatTile
                   label="Pending Approvals"
                   value={fmtInt(approvalsTotal(attention.data))}
                   category="Across six queues"
-                  help="Brand registrations, access requests, resellers, marketplace, supplier claims and freight quotes awaiting a decision."
+                  help={GLANCE_HELP.approvals}
                   onClick={() => navigate('/admin/approvals')}
                 />
               )}
             </GlanceTile>
-            <GlanceTile loading={!attention.data && !attention.error} error={attention.error}>
+            <GlanceTile label="Open Integrity Findings" help={GLANCE_HELP.integrity} loading={!attention.data && !attention.error} error={attention.error}>
               {attention.data && (
                 <HubStatTile
                   label="Open Integrity Findings"
                   value={fmtInt(attention.data.integrity.critical + attention.data.integrity.warning + attention.data.integrity.info)}
                   category={`${fmtInt(attention.data.integrity.critical)} critical · ${fmtInt(attention.data.integrity.warning)} warning`}
+                  help={GLANCE_HELP.integrity}
                   onClick={() => navigate('/admin/data-health')}
                 />
               )}
             </GlanceTile>
-            <GlanceTile loading={!attention.data && !attention.error} error={attention.error}>
+            <GlanceTile label="Ingestion Quality" help={GLANCE_HELP.ingestion} loading={!attention.data && !attention.error} error={attention.error}>
               {attention.data && (
                 <HubStatTile
                   label="Ingestion Quality"
@@ -349,56 +362,59 @@ const AdminOverview: React.FC = () => {
                   category={attention.data.ingestion.audited
                     ? `${fmtInt(attention.data.ingestion.needs_review)} of ${fmtInt(attention.data.ingestion.audited)} catalogues need review`
                     : 'No catalogue has been audited yet'}
-                  help="Share of audited catalogues whose latest audit passed or was marked clean."
+                  help={GLANCE_HELP.ingestion}
                   onClick={() => navigate('/admin/ingestion-quality')}
                 />
               )}
             </GlanceTile>
-            <GlanceTile loading={!attention.data && !attention.error} error={attention.error}>
+            <GlanceTile label="Generation Providers" help={GLANCE_HELP.providers} loading={!attention.data && !attention.error} error={attention.error}>
               {attention.data && (
                 <HubStatTile
                   label="Generation Providers"
                   value={`${fmtInt(attention.data.providers.enabled - attention.data.providers.failing - attention.data.providers.unprobed)} / ${fmtInt(attention.data.providers.enabled)}`}
                   category={`${fmtInt(attention.data.providers.failing)} failing · ${fmtInt(attention.data.providers.unprobed)} unprobed`}
-                  help="Enabled models whose last health probe answered ok. An unprobed model is unknown, not healthy."
+                  help={GLANCE_HELP.providers}
                   onClick={() => navigate('/admin/system-health')}
                 />
               )}
             </GlanceTile>
-            <GlanceTile loading={harnessLoading && !harness} error={harnessError}>
+            <GlanceTile label="Agent Turns · 7d" help={GLANCE_HELP.turns} loading={harnessLoading && !harness} error={harnessError}>
               {harness && (
                 <HubStatTile
                   label="Agent Turns · 7d"
                   value={fmtInt(harness.kpis.turns)}
                   category={`${fmtInt(harness.kpis.conversations)} conversations · ${fmtInt(harness.kpis.users)} users`}
                   delta={delta(harness.kpis.turns, harness.kpis.turns_prev, true, 'vs previous 7d')}
+                  help={GLANCE_HELP.turns}
                   onClick={() => navigate('/admin/agents')}
                 />
               )}
             </GlanceTile>
-            <GlanceTile loading={harnessLoading && !harness} error={harnessError}>
+            <GlanceTile label="Model + Tool Cost · 7d" help={GLANCE_HELP.cost} loading={harnessLoading && !harness} error={harnessError}>
               {harness && (
                 <HubStatTile
                   label="Model + Tool Cost · 7d"
                   value={fmtUsd(harness.kpis.cost_usd)}
                   category={`${fmtUsd(harness.kpis.billed_usd)} billed`}
                   delta={delta(harness.kpis.cost_usd, harness.kpis.cost_usd_prev, false, 'vs previous 7d')}
+                  help={GLANCE_HELP.cost}
                   onClick={() => navigate('/admin/agents')}
                 />
               )}
             </GlanceTile>
-            <GlanceTile loading={harnessLoading && !harness} error={harnessError}>
+            <GlanceTile label="Tool Failure Rate · 7d" help={GLANCE_HELP.toolFailures} loading={harnessLoading && !harness} error={harnessError}>
               {harness && (
                 <HubStatTile
                   label="Tool Failure Rate · 7d"
                   value={fmtPct(ratio(harness.kpis.tool_failed, harness.kpis.tool_calls))}
                   category={harness.kpis.tool_calls ? `${fmtInt(harness.kpis.tool_failed)} of ${fmtInt(harness.kpis.tool_calls)} calls` : 'No tool calls in window'}
                   delta={delta(ratio(harness.kpis.tool_failed, harness.kpis.tool_calls), ratio(harness.kpis.tool_failed_prev, harness.kpis.tool_calls_prev), false, 'vs previous 7d')}
+                  help={GLANCE_HELP.toolFailures}
                   onClick={() => navigate('/admin/agents')}
                 />
               )}
             </GlanceTile>
-            <GlanceTile loading={harnessLoading && !harness} error={harnessError}>
+            <GlanceTile label="Eval Pass Rate" help={GLANCE_HELP.evals} loading={harnessLoading && !harness} error={harnessError}>
               {harness && (() => {
                 const ran = harness.evals.latest.filter((c) => c.passed != null);
                 const passed = ran.filter((c) => c.passed).length;
@@ -407,6 +423,7 @@ const AdminOverview: React.FC = () => {
                     label="Eval Pass Rate"
                     value={fmtPct(ratio(passed, ran.length))}
                     category={ran.length ? `${passed}/${ran.length} cases on their latest run` : 'No case has run yet'}
+                    help={GLANCE_HELP.evals}
                     onClick={() => navigate('/admin/agents')}
                   />
                 );
@@ -456,12 +473,16 @@ const AdminOverview: React.FC = () => {
   );
 };
 
-const GlanceTile: React.FC<{ loading: boolean; error: string | null; children: React.ReactNode }> = ({ loading, error, children }) => {
-  if (loading) return <Skeleton className="h-[104px] rounded-md" aria-label="Loading" />;
+const GlanceTile: React.FC<{ label: string; help: string; loading: boolean; error: string | null; children: React.ReactNode }> = ({ label, help, loading, error, children }) => {
+  if (loading) return <Skeleton className="h-[104px] rounded-md" aria-label={`Loading ${label}`} />;
   if (error && !children) {
     return (
-      <div className="rounded-md border border-hairline bg-card p-4 text-xs text-muted-foreground">
-        Unknown — the source could not be read.
+      <div className="rounded-md border border-hairline bg-card p-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+          <InfoHint text={help} label={label} className="mt-0.5" />
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">Unknown — the source could not be read.</p>
       </div>
     );
   }

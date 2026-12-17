@@ -76,17 +76,19 @@ export function FamilyHeadline({ report }: { report: FamilyReport }) {
   const leadsOk = report.sources.leads.status === 'ok' || report.sources.leads.status === 'no_data';
   const vs = `vs previous ${report.period.days} days`;
   const searchNote = searchOk ? undefined : sourceStatusNote(report.sources.search.status);
+  const span = `the last ${report.period.days} days of Google Search Console data`;
+  const th = report.thresholds;
   return (
     <HubStatGrid>
-      <HubStatTile label="Pages Shown in Google" value={searchOk ? compact(t.pages_shown) : DASH}
+      <HubStatTile label="Pages Shown in Google" help={`Distinct pages that got at least one Google web search impression in ${span}.`} value={searchOk ? compact(t.pages_shown) : DASH}
         note={searchOk ? (t.pages ? `${Math.round((Math.min(t.pages_shown, t.pages) / t.pages) * 100)}% of ${compact(t.pages)} live pages` : undefined) : searchNote} />
-      <HubStatTile label="Clicks" value={searchOk ? compact(t.clicks) : DASH} delta={searchOk ? deltaOf(t.clicks, t.clicks_prev, vs) : undefined} note={searchNote} />
-      <HubStatTile label="Impressions" value={searchOk ? compact(t.impressions) : DASH} delta={searchOk ? deltaOf(t.impressions, t.impressions_prev, vs) : undefined} note={searchNote} />
-      <HubStatTile label="Leads" value={leadsOk ? compact(t.leads) : DASH}
+      <HubStatTile label="Clicks" help={`Clicks from Google web search to the site in ${span}, compared with the ${report.period.days} days before.`} value={searchOk ? compact(t.clicks) : DASH} delta={searchOk ? deltaOf(t.clicks, t.clicks_prev, vs) : undefined} note={searchNote} />
+      <HubStatTile label="Impressions" help={`Times the site's pages appeared in Google web search results in ${span}, compared with the ${report.period.days} days before.`} value={searchOk ? compact(t.impressions) : DASH} delta={searchOk ? deltaOf(t.impressions, t.impressions_prev, vs) : undefined} note={searchNote} />
+      <HubStatTile label="Leads" help="Lead events recorded by Google Analytics 4, attributed to pages by landing page. Counts only the event names chosen as leads for this site." value={leadsOk ? compact(t.leads) : DASH}
         note={leadsOk ? (report.sources.leads.confirmed === false ? 'Suggested lead events, by landing page' : 'Lead events, by landing page') : sourceStatusNote(report.sources.leads.status)} />
-      <HubStatTile label="Pages to Retitle" value={searchOk ? compact(t.title_candidates) : DASH}
+      <HubStatTile label="Pages to Retitle" help={`Pages averaging a top-10 Google position with at least ${th.title_min_impressions} impressions but a click-through rate under ${Math.round(th.title_max_ctr * 100)}% in ${span}.`} value={searchOk ? compact(t.title_candidates) : DASH}
         note={searchOk ? 'Top 10 in Google, rarely clicked' : searchNote} />
-      <HubStatTile label="Image Impressions" value={report.sources.images.status === 'ok' ? compact(t.image_impressions) : DASH}
+      <HubStatTile label="Image Impressions" help={`Times the site's pages appeared in Google Images results in ${span}.`} value={report.sources.images.status === 'ok' ? compact(t.image_impressions) : DASH}
         note={report.sources.images.status === 'ok' ? 'Google Images' : sourceStatusNote(report.sources.images.status)} />
     </HubStatGrid>
   );

@@ -252,6 +252,7 @@ const MyOfficeImpl: React.FC = () => {
         <StatBlock
           icon={ShoppingCart}
           title="Orders"
+          help="Sales and purchase orders that are confirmed or partly fulfilled. Drafts, fulfilled and cancelled orders are not in the headline."
           loading={pipelineLoading}
           value={countOrDash(pipeline.ordersOpen)}
           caption={pipeline.ordersOpen === 1 ? 'Open Order' : 'Open Orders'}
@@ -266,6 +267,7 @@ const MyOfficeImpl: React.FC = () => {
         <StatBlock
           icon={FileText}
           title="Quotes"
+          help="Quotes still in play: draft, submitted or quoted. Accepted, rejected and expired quotes are not counted."
           loading={pipelineLoading}
           value={countOrDash(pipeline.quotesActive)}
           caption="In Play"
@@ -280,6 +282,7 @@ const MyOfficeImpl: React.FC = () => {
         <StatBlock
           icon={Wallet}
           title="Finance"
+          help="Money customers still owe on issued invoices, un-invoiced orders and opening balances, after payments. Credit we hold is not subtracted. Payables is what we still owe suppliers."
           loading={statsLoading}
           value={financeHeadline}
           caption={financeCaption}
@@ -299,6 +302,7 @@ const MyOfficeImpl: React.FC = () => {
         <StatBlock
           icon={Building2}
           title="Customers"
+          help="All companies in your CRM. A company can be both a customer and a supplier, so the rows can add up to more. Active projects are those planning, in progress or on hold."
           loading={crmLoading}
           value={crm.total}
           caption={crm.total === 1 ? 'Company' : 'Companies'}

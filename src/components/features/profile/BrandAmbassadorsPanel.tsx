@@ -111,7 +111,7 @@ export const BrandAmbassadorsPanel: React.FC<Props> = ({ workspaceId, mode, comp
         ) : (
           <>
             <HubStatGrid>
-              <HubStatTile label="Ambassadors" category="PROFILES" value={rows.length} />
+              <HubStatTile label="Ambassadors" category="PROFILES" value={rows.length} help="Professional profiles that picked this company off the supplier list and list it as a brand they promote." />
               <HubStatTile
                 label="Categories" category="THEY PROMOTE YOU IN" value={byCategory.length}
                 help="Distinct material categories across every profile listing you."

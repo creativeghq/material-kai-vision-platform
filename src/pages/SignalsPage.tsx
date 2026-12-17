@@ -285,7 +285,7 @@ export default function SignalsPage() {
           <HubStatTile label="With a readable job board" value={coverage ? coverage.companies_with_board.toLocaleString() : '—'}
             help="Greenhouse, Lever, Ashby, Workable or Teamtailor boards, read daily." />
           <HubStatTile label="Open postings" value={coverage ? coverage.open_postings.toLocaleString() : '—'}
-            help={coverage?.last_enumerated_at ? `Last board read ${timeAgo(coverage.last_enumerated_at)}.` : 'Boards are read daily; the first read is still queued.'} />
+            help={`Job postings currently open on the tracked companies' job boards. ${coverage?.last_enumerated_at ? `Last board read ${timeAgo(coverage.last_enumerated_at)}.` : 'Boards are read daily; the first read is still queued.'}`} />
         </HubStatGrid>
 
         <Tabs value={tab} onValueChange={setTab} className="space-y-4">

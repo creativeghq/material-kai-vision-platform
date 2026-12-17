@@ -166,10 +166,10 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
           `HubStatTile` puts the figures on a `tabular-nums` grid so the column can be compared
           down the page instead of read one at a time. */}
       <HubStatGrid>
-        <HubStatTile label="Articles" value={loading || !overview ? '—' : overview.articles.total} onClick={() => setTab('articles')} />
-        <HubStatTile label="Keyword Research" value={loading || !overview ? '—' : overview.keyword_research.total} onClick={() => setTab('keywords/research')} />
-        <HubStatTile label="Toolkit Runs" value={loading || !overview ? '—' : overview.toolkit_runs.total} onClick={() => setTab('reports/runs')} />
-        <HubStatTile label="Domain Audits" value={loading || !overview ? '—' : overview.tracked_domains.total} onClick={() => setTab('authority/history')} />
+        <HubStatTile label="Articles" help="SEO articles created for this website, in any status from draft to published." value={loading || !overview ? '—' : overview.articles.total} onClick={() => setTab('articles')} />
+        <HubStatTile label="Keyword Research" help="Keyword research runs saved for this website, all time." value={loading || !overview ? '—' : overview.keyword_research.total} onClick={() => setTab('keywords/research')} />
+        <HubStatTile label="Toolkit Runs" help="SEO toolkit research runs saved for this website, starred or not, all time." value={loading || !overview ? '—' : overview.toolkit_runs.total} onClick={() => setTab('reports/runs')} />
+        <HubStatTile label="Domain Audits" help="Domains tracked for authority audits on this website, active or paused." value={loading || !overview ? '—' : overview.tracked_domains.total} onClick={() => setTab('authority/history')} />
       </HubStatGrid>
 
       {/* Rendered from `SEO_SECTIONS` — seo/sections.ts. `HubRailSectionLabel` is how a group

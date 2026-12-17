@@ -515,8 +515,8 @@ export const CRMManagement: React.FC = () => {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {/* Totals come from the API's exact count — the arrays hold one page now. */}
-          <AdminStatCard title="Total Contacts" value={contactsTotal} icon={Building2} description="CRM contacts" variant="glass" />
-          <AdminStatCard title="Total Companies" value={companiesTotal} icon={Building2} description="CRM companies" variant="glass" />
+          <AdminStatCard title="Total Contacts" value={contactsTotal} icon={Building2} description="CRM contacts" help="Contacts matching the current search and filters, counted across every page of the table." variant="glass" />
+          <AdminStatCard title="Total Companies" value={companiesTotal} icon={Building2} description="CRM companies" help="Companies matching the current search and filters, counted across every page of the table." variant="glass" />
         </div>
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">

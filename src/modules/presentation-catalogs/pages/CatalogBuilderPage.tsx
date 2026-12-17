@@ -24,6 +24,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { getErrorMessage } from '@/core/errors/utils';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { statusTone } from '@/utils/statusTone';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
@@ -659,10 +660,10 @@ export const CatalogBuilderPage: React.FC = () => {
 
         <TabsContent value="log" className="mt-4 space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <MiniStat icon={Eye} label="Page Views" value={viewEvents.filter((e) => e.event_type === 'page_view').length} />
-            <MiniStat icon={FileDown} label="PDF downloads" value={viewEvents.filter((e) => e.event_type === 'pdf_download').length} />
-            <MiniStat icon={Activity} label="Gate Granted" value={accessLog.filter((r) => r.granted_access).length} />
-            <MiniStat icon={Activity} label="Gate Denied" value={accessLog.filter((r) => !r.granted_access).length} variant={accessLog.some((r) => !r.granted_access) ? 'destructive' : 'default'} />
+            <MiniStat icon={Eye} label="Page Views" help="Page views of this catalog among its 100 most recent view and download events. Older events are not counted here." value={viewEvents.filter((e) => e.event_type === 'page_view').length} />
+            <MiniStat icon={FileDown} label="PDF downloads" help="PDF downloads of this catalog among its 100 most recent view and download events. Older events are not counted here." value={viewEvents.filter((e) => e.event_type === 'pdf_download').length} />
+            <MiniStat icon={Activity} label="Gate Granted" help="Email gate attempts that were let in, among the 50 most recent attempts on this catalog." value={accessLog.filter((r) => r.granted_access).length} />
+            <MiniStat icon={Activity} label="Gate Denied" help="Email gate attempts that were refused, among the 50 most recent attempts on this catalog." value={accessLog.filter((r) => !r.granted_access).length} variant={accessLog.some((r) => !r.granted_access) ? 'destructive' : 'default'} />
           </div>
 
           <Card>
@@ -871,12 +872,13 @@ export const CatalogBuilderPage: React.FC = () => {
 const MiniStat: React.FC<{
   icon: React.ComponentType<{ className?: string }>;
   label: string;
+  help: string;
   value: number;
   variant?: 'default' | 'destructive';
-}> = ({ icon: Icon, label, value, variant }) => (
+}> = ({ icon: Icon, label, help, value, variant }) => (
   <Card className="dashboard-card">
     <CardContent className="p-3 flex flex-col gap-1">
-      <div className="text-xs text-muted-foreground flex items-center gap-1"><Icon className="h-3 w-3" /> {label}</div>
+      <div className="text-xs text-muted-foreground flex items-center gap-1"><Icon className="h-3 w-3" /> {label}<InfoHint text={help} label={label} className="ml-auto" /></div>
       <div className={`text-2xl font-light ${variant === 'destructive' ? 'text-destructive' : 'text-foreground'}`}>{formatNumber(value)}</div>
     </CardContent>
   </Card>

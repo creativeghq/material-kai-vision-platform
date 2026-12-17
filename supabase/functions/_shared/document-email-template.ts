@@ -3,7 +3,7 @@
 import type { DbClient } from './supabase-client.ts';
 
 /** Document kinds a template may be assigned to. Mirrors the CHECK on the mapping table. */
-export type DocumentEmailKind = 'invoice' | 'quote';
+export type DocumentEmailKind = 'invoice' | 'quote' | 'invoice_reminder';
 
 /**
  * Every variable each kind promises a template author. The assignment guard
@@ -18,6 +18,11 @@ export const DOCUMENT_EMAIL_VARIABLES: Record<DocumentEmailKind, readonly string
   quote: [
     'quote_title', 'quote_number', 'customer_name', 'sender_name', 'total',
     'currency', 'expires_at', 'view_url', 'message', 'account_url',
+  ],
+  invoice_reminder: [
+    'invoice_number', 'customer_name', 'sender_name', 'total', 'amount_due', 'currency',
+    'due_date', 'due_sentence', 'days_overdue', 'pay_url', 'rf_code', 'bank_details', 'revtag',
+    'account_url', 'fiscal_mark',
   ],
 } as const;
 

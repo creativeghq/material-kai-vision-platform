@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Plus, Loader2, Wallet, ChevronLeft, CheckCircle2, Banknote, ArrowUpRight, Settings2, FileText } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
@@ -258,12 +259,12 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
       {/* Summary — the distinct money streams */}
       {summary && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-          <SummaryTile label="Total Gross" value={money(summary.total_gross, cur)} />
-          <SummaryTile label="Net → Employees" value={money(summary.total_net, cur)} strong />
-          <SummaryTile label="Income Tax → AADE" value={money(summary.total_income_tax, cur)} />
-          <SummaryTile label="Employee EFKA (Withheld)" value={money(summary.total_employee_contributions, cur)} />
-          <SummaryTile label="Employer EFKA → EFKA" value={money(summary.total_employer_contributions, cur)} strong />
-          <SummaryTile label="Total Employer Cost" value={money(summary.total_employer_cost, cur)} />
+          <SummaryTile label="Total Gross" value={money(summary.total_gross, cur)} help="Gross pay of every employee in this payroll run, before any deduction." />
+          <SummaryTile label="Net → Employees" value={money(summary.total_net, cur)} strong help="What is paid into employees' accounts for this run: gross minus their EFKA contribution and income tax withheld." />
+          <SummaryTile label="Income Tax → AADE" value={money(summary.total_income_tax, cur)} help="Income tax withheld from employees' pay in this run, which you pay to AADE." />
+          <SummaryTile label="Employee EFKA (Withheld)" value={money(summary.total_employee_contributions, cur)} help="The employees' own social security share, taken out of their gross pay in this run and paid to EFKA." />
+          <SummaryTile label="Employer EFKA → EFKA" value={money(summary.total_employer_contributions, cur)} strong help="Social security the business pays on top of gross pay for this run. It is not deducted from employees." />
+          <SummaryTile label="Total Employer Cost" value={money(summary.total_employer_cost, cur)} help="What this run costs the business in all: gross pay plus employer EFKA." />
         </div>
       )}
 
@@ -298,10 +299,10 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
   );
 }
 
-function SummaryTile({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+function SummaryTile({ label, value, strong, help }: { label: string; value: string; strong?: boolean; help: string }) {
   return (
     <div className="dashboard-card rounded-2xl border-0 shadow-sm p-4">
-      <div className="text-[11px] text-muted-foreground leading-tight">{label}</div>
+      <div className="flex items-start justify-between gap-1.5 text-[11px] text-muted-foreground leading-tight">{label}<InfoHint text={help} label={label} /></div>
       <div className={`mt-1 text-sm tabular-nums ${strong ? 'font-semibold' : ''}`}>{value}</div>
     </div>
   );

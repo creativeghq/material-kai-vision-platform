@@ -1,12 +1,14 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { InfoHint } from '@/components/core/ui/info-hint';
 
 interface AdminStatCardProps {
   title: string;
   value: string | number;
   icon: LucideIcon;
   description?: string;
+  help: string;
   trend?: {
     value: number;
     isPositive: boolean;
@@ -20,6 +22,7 @@ export const AdminStatCard: React.FC<AdminStatCardProps> = ({
   value,
   icon: Icon,
   description,
+  help,
   trend,
   className,
 }) => {
@@ -28,6 +31,7 @@ export const AdminStatCard: React.FC<AdminStatCardProps> = ({
       <div className="flex items-center gap-2 mb-2">
         <Icon className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
         <p className="text-xs text-muted-foreground">{title}</p>
+        <InfoHint text={help} label={title} className="ml-auto" />
       </div>
       <div className="text-[28px] font-display leading-none tracking-tight tabular-nums" style={{ fontWeight: 700 }}>{value}</div>
       {description && <p className="text-xs text-muted-foreground mt-1.5">{description}</p>}

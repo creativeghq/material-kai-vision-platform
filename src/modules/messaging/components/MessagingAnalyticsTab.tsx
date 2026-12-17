@@ -13,6 +13,7 @@ import { RefreshCw, Send, CheckCircle, Eye, XCircle, DollarSign, MessageSquare, 
 import { Button } from '@/components/core/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { SectionHeader } from '@/components/shared/SectionHeader';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { useToast } from '@/hooks/use-toast';
 import { messagingService, MessagingAnalyticsResponse } from '../services';
 import type { InboxAnalyticsResponse } from '../services/types';
@@ -23,15 +24,16 @@ interface StatCardProps {
   title: string;
   value: string | number;
   subtitle?: string;
+  help: string;
   icon: React.ReactNode;
   trend?: { value: number; isPositive: boolean };
 }
 
-const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, icon, trend }) => (
+const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, help, icon, trend }) => (
   <div className="dashboard-card">
     <div className="flex items-start justify-between">
       <div>
-        <p className="text-sm text-muted-foreground">{title}</p>
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">{title}<InfoHint text={help} label={title} /></p>
         <p className="text-2xl font-bold mt-1">{value}</p>
         {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
         {trend && (
@@ -161,23 +163,27 @@ export const MessagingAnalyticsTab: React.FC = () => {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <StatCard
               title="Total Sent"
+              help="WhatsApp messages sent from the platform, whatever happened to them afterwards. Counted over the last 30 days."
               value={formatNumber((analytics.totalSent ?? 0))}
               icon={<Send className="h-5 w-5 text-primary" />}
             />
             <StatCard
               title="Delivered"
+              help="Sent WhatsApp messages that reached the recipient's phone, including those already read. Counted over the last 30 days."
               value={formatNumber((analytics.totalDelivered ?? 0))}
               subtitle={`${analytics.deliveryRate ?? 0}% delivery rate`}
               icon={<CheckCircle className="h-5 w-5 text-green-500" />}
             />
             <StatCard
               title="Read"
+              help="Sent WhatsApp messages the recipient opened. Only counted when they have read receipts on. Counted over the last 30 days."
               value={formatNumber((analytics.totalRead ?? 0))}
               subtitle={`${analytics.readRate ?? 0}% read rate`}
               icon={<Eye className="h-5 w-5 text-blue-500" />}
             />
             <StatCard
               title="Failed"
+              help="Sent WhatsApp messages the provider could not deliver. Counted over the last 30 days."
               value={formatNumber((analytics.totalFailed ?? 0))}
               subtitle={`${analytics.failureRate ?? 0}% failure rate`}
               icon={<XCircle className="h-5 w-5 text-red-500" />}
@@ -188,6 +194,7 @@ export const MessagingAnalyticsTab: React.FC = () => {
           <div className="grid gap-4 md:grid-cols-2">
             <StatCard
               title="Total Cost"
+              help="Provider charges for the messages sent. Per-message cost is not recorded yet, so this reads zero."
               value={`${(analytics.totalCost ?? 0).toFixed(2)} USD`}
               subtitle={`Average: ${((analytics.totalSent ?? 0) > 0 ? (analytics.totalCost ?? 0) / (analytics.totalSent ?? 1) : 0).toFixed(4)} USD/msg`}
               icon={<DollarSign className="h-5 w-5 text-yellow-500" />}
@@ -203,12 +210,14 @@ export const MessagingAnalyticsTab: React.FC = () => {
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <StatCard
                   title="Received"
+                  help="Messages customers sent you on connected channels in the selected period, and how many conversations they came from."
                   value={formatNumber(inbox.volume.summary.received ?? 0)}
                   subtitle={`${formatNumber(inbox.volume.summary.uniqueConversations ?? 0)} conversations`}
                   icon={<MessageSquare className="h-5 w-5 text-primary" />}
                 />
                 <StatCard
                   title="Reply rate"
+                  help="Share of received messages that got a reply from your team in the selected period."
                   value={
                     inbox.volume.summary.received > 0 && inbox.responseTime?.summary
                       ? `${Math.round((inbox.responseTime.summary.sampleSize / inbox.volume.summary.received) * 100)}%`
@@ -223,6 +232,7 @@ export const MessagingAnalyticsTab: React.FC = () => {
                 />
                 <StatCard
                   title="Median reply time"
+                  help="Half of your replies went out faster than this, measured from the customer's message. p90 is the time 90% of replies beat."
                   value={formatDuration(inbox.responseTime?.summary?.medianSeconds)}
                   subtitle={
                     inbox.responseTime?.summary
@@ -233,6 +243,7 @@ export const MessagingAnalyticsTab: React.FC = () => {
                 />
                 <StatCard
                   title="Slowest reply"
+                  help="The longest your team took to answer a message in the selected period, with the fastest for comparison."
                   value={formatDuration(inbox.responseTime?.summary?.slowestSeconds)}
                   subtitle={
                     inbox.responseTime?.summary

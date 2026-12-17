@@ -1,5 +1,5 @@
-// Email an invoice to its customer (the "Send Email" document action, #204/#6).
-// Sends a summary + the myDATA MARK / QR link via the platform email-api. Auth: finance.
+// Email an invoice to its customer ("Send email"), or a payment reminder for it (mode 'reminder').
+// The reminder lists every payment method the pay page offers. Auth: finance.
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { formatMoney } from '../_shared/money.ts';
@@ -11,6 +11,9 @@ import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
 import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
+import { bankTransferDetails, buyerPaymentProviders } from '../_shared/payments/buyer-options.ts';
+import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
+import { getStripe } from '../_shared/stripe-clients.ts';
 
 
 const money = (v: number, c: string) => formatMoney(v, c);
@@ -25,8 +28,10 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
   const internal = auth.level === 'secret';
   if (!internal && !auth.userId) return json({ error: 'Unauthorized' }, 401);
 
-  const { invoice_id, to } = await req.json().catch(() => ({}));
+  const { invoice_id, to, mode } = await req.json().catch(() => ({}));
   if (!invoice_id) return json({ error: 'invoice_id is required' }, 400);
+  const reminder = mode === 'reminder';
+  if (reminder && internal) return json({ error: 'A reminder is sent by a person' }, 400);
 
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
@@ -36,6 +41,10 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
   // (with full PII + myDATA MARK) to an arbitrary address by iterating invoice ids.
   if (!internal && !(await userHasWorkspaceCapability(supabase, auth.userId, inv.workspace_id, inv.pos_session_id ? ['finance.operate', 'invoice.issue'] : 'finance.operate'))) {
     return json({ error: 'Not authorized for this document' }, 403);
+  }
+  const outstanding = Number(inv.amount_due ?? 0);
+  if (reminder && (!['issued', 'overdue', 'partially_paid'].includes(inv.status) || !(outstanding > 0.005))) {
+    return json({ ok: false, error: 'Nothing is outstanding on this invoice, so there is nothing to remind about.' }, 422);
   }
 
   // Resolve the recipient.
@@ -144,8 +153,89 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
     console.warn('invoice RF skipped', e);
   }
 
-  const subject = `Invoice ${number} from ${sender}`;
   const accountUrl = customerAccountUrl(email, inv.workspace_id);
+
+  if (reminder) {
+    await bootstrapForFunction();
+    const [providers, bank] = await Promise.all([
+      buyerPaymentProviders(supabase, inv.workspace_id, !!(await getStripe())),
+      bankTransferDetails(supabase, inv.workspace_id, inv.currency || 'EUR'),
+    ]);
+    const amountDue = money(outstanding, inv.currency);
+    const todayAthens = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens' }).format(new Date());
+    const daysOverdue = inv.due_at ? Math.round((Date.parse(todayAthens) - Date.parse(inv.due_at)) / 86_400_000) : 0;
+    const dueLabel = inv.due_at
+      ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${inv.due_at}T00:00:00Z`))
+      : '';
+    const dueSentence = !inv.due_at ? `${amountDue} is still outstanding.`
+      : daysOverdue > 0 ? `It was due on ${dueLabel} (${daysOverdue} day${daysOverdue === 1 ? '' : 's'} ago) and ${amountDue} is still outstanding.`
+      : daysOverdue === 0 ? `It is due today, ${dueLabel}, and ${amountDue} is outstanding.`
+      : `It is due on ${dueLabel}, and ${amountDue} is outstanding.`;
+
+    const card = providers.some((p) => p.methods.includes('card'));
+    const box = (title: string, body: string) =>
+      `<div style="margin:12px 0;padding:12px 14px;border:1px solid #e6e3ea;border-radius:6px"><div style="font-weight:600;margin-bottom:6px">${title}</div>${body}</div>`;
+    const options: string[] = [];
+    if (payUrl) {
+      options.push(box(card ? 'Pay by card online' : 'Pay online',
+        `<a href="${payUrl}" style="display:inline-block;background:#7a1f5c;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:600">${card ? `Pay ${esc(amountDue)} by card` : 'View invoice and payment options'} »</a>`
+        + (card ? '' : '<div style="color:#888;font-size:12px;margin-top:6px">You can also upload a proof of transfer there.</div>')));
+    }
+    if (rfCode) {
+      options.push(box('Bank transfer with RF code (no IBAN needed)',
+        `<div style="font-family:monospace;font-size:16px;font-weight:700;letter-spacing:1px">${esc(rfCode)}</div><div style="color:#888;font-size:12px;margin-top:4px">Use this code as the payment reference in your banking app and transfer exactly ${esc(amountDue)}.</div>`));
+    }
+    if (bank && bank.accounts.length) {
+      const rows = bank.accounts.map((a) =>
+        `<tr><td style="padding:3px 12px 3px 0;color:#666">${esc(a.bank_name ?? 'Bank')}</td><td style="padding:3px 0;font-family:monospace">${esc(a.iban)}${a.bic ? ` · BIC ${esc(a.bic)}` : ''}</td></tr>`).join('');
+      options.push(box('Bank transfer',
+        `${bank.beneficiary ? `<div style="margin-bottom:4px">Beneficiary: <strong>${esc(bank.beneficiary)}</strong></div>` : ''}<table role="presentation" style="border-collapse:collapse">${rows}</table><div style="color:#888;font-size:12px;margin-top:4px">Please write <strong>${esc(number)}</strong> as the payment reference.</div>`));
+    }
+    if (bank?.revtag) {
+      options.push(box('Revolut', `Send to <strong>@${esc(bank.revtag)}</strong> with reference <strong>${esc(number)}</strong>.`));
+    }
+    if (options.length === 0) {
+      options.push('<p>Please contact us to arrange payment.</p>');
+    }
+    const bankText = (bank?.accounts ?? []).map((a) => `${a.bank_name ?? 'Bank'}: ${a.iban}${a.bic ? ` (BIC ${a.bic})` : ''}`).join('; ');
+
+    const slug = (await resolveDocumentEmailTemplate(supabase, inv.workspace_id, 'invoice_reminder')) ?? 'finance.invoice_reminder';
+    const variables = {
+      ...withAllVars('invoice_reminder', {
+        invoice_number: number,
+        customer_name: name || 'customer',
+        sender_name: sender,
+        total,
+        amount_due: amountDue,
+        currency: inv.currency,
+        due_date: dueLabel,
+        due_sentence: dueSentence,
+        days_overdue: String(Math.max(daysOverdue, 0)),
+        pay_url: payUrl,
+        rf_code: rfCode,
+        bank_details: bankText,
+        revtag: bank?.revtag ? `@${bank.revtag}` : '',
+        account_url: accountUrl,
+        fiscal_mark: inv.fiscal_mark,
+      }),
+      payment_options_html: options.join(''),
+      account_link_html: customerAccountLinkHtml(accountUrl),
+    };
+    const { data: sent, error: sendErr } = await supabase.functions.invoke('email-api', {
+      body: {
+        action: 'send', to: email, subject: `Payment reminder: invoice ${number} from ${sender}`,
+        templateSlug: slug, variables,
+        emailType: 'transactional', tags: { feature: 'invoice_reminder', invoice_id },
+        attachments, workspace_id: inv.workspace_id, requireWorkspaceSender: true,
+      },
+    });
+    if (sendErr || !(sent as any)?.success) {
+      return json({ ok: false, error: sendErr?.message ?? 'reminder send failed' }, 502);
+    }
+    return json({ ok: true, sent_to: email });
+  }
+
+  const subject = `Invoice ${number} from ${sender}`;
   const html = `
     <div style="font-family:'Open Sans',Arial,sans-serif;max-width:560px;margin:auto;color:#222">
       <h2 style="font-weight:600">Invoice ${esc(number)}</h2>

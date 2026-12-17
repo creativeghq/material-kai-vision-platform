@@ -37,6 +37,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Skeleton } from '@/components/core/ui/skeleton';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { formatMoney, formatNumber } from '@/utils/decimal';
 import {
   fetchQuota,
@@ -268,9 +269,9 @@ export function PriceResultsCard({ data }: { data: PublicPriceScanResponse }) {
         </div>
         {data.stats.count > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-            <StatTile label="Lowest" value={formatPrice(data.stats.min, data.stats.currency)} accent="text-emerald-500 dark:text-emerald-400" />
-            <StatTile label="Median" value={formatPrice(data.stats.median, data.stats.currency)} />
-            <StatTile label="Highest" value={formatPrice(data.stats.max, data.stats.currency)} accent="text-muted-foreground" />
+            <StatTile label="Lowest" help="The lowest price among the retailer results that showed one in this scan." value={formatPrice(data.stats.min, data.stats.currency)} accent="text-emerald-500 dark:text-emerald-400" />
+            <StatTile label="Median" help="The middle price of the retailer results that showed one, so a single outlier does not move it. Prices are not converted between currencies." value={formatPrice(data.stats.median, data.stats.currency)} />
+            <StatTile label="Highest" help="The highest price among the retailer results that showed one in this scan." value={formatPrice(data.stats.max, data.stats.currency)} accent="text-muted-foreground" />
           </div>
         )}
       </CardHeader>
@@ -285,10 +286,13 @@ export function PriceResultsCard({ data }: { data: PublicPriceScanResponse }) {
   );
 }
 
-function StatTile({ label, value, accent }: { label: string; value: string; accent?: string }) {
+function StatTile({ label, help, value, accent }: { label: string; help: string; value: string; accent?: string }) {
   return (
     <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5">
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{label}</div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{label}</div>
+        <InfoHint text={help} label={label} />
+      </div>
       <div className={`text-base font-semibold mt-0.5 ${accent ?? ''}`}>{value}</div>
     </div>
   );

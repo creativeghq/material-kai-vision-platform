@@ -241,6 +241,7 @@ const AgentHarnessDashboard: React.FC = () => {
                   value={fmtMs(k.latency_p95_ms)}
                   category={`p50 ${fmtMs(k.latency_p50_ms)}`}
                   delta={delta(k.latency_p95_ms, k.latency_p95_prev_ms, false, windowCaption)}
+                  help="95th percentile of the full duration of main agent turns in this window, from agent_usage_logs. Aux calls and turns with no recorded latency are left out."
                   onClick={() => jumpTo('agents')}
                 />
                 <HubStatTile
@@ -276,6 +277,7 @@ const AgentHarnessDashboard: React.FC = () => {
                   value={fmtPct(ratio(k.tool_failed, k.tool_calls))}
                   category={k.tool_calls ? `${fmtInt(k.tool_failed)} of ${fmtInt(k.tool_calls)} calls` : 'No tool calls in window'}
                   delta={delta(ratio(k.tool_failed, k.tool_calls), ratio(k.tool_failed_prev, k.tool_calls_prev), false, windowCaption)}
+                  help="Share of agent tool calls in this window that were logged as unsuccessful (agent_tool_call_logs)."
                   onClick={() => jumpTo('tools')}
                 />
                 <HubStatTile
@@ -310,24 +312,28 @@ const AgentHarnessDashboard: React.FC = () => {
                   category={evalSummary.ran
                     ? `${evalSummary.passed}/${evalSummary.ran} cases on their latest run${evalSummary.ran < evalSummary.total ? ` · ${evalSummary.total - evalSummary.ran} never run` : ''}`
                     : 'No case has run yet'}
+                  help="Share of active eval cases whose most recent run passed, whenever that run was. Cases that have never run are left out of the rate."
                   onClick={() => jumpTo('quality')}
                 />
                 <HubStatTile
                   label="User Ratings"
                   value={`${fmtInt(k.rating_up)} / ${fmtInt(k.rating_down)}`}
                   category="Up / down"
+                  help="Assistant replies in this window that a user rated thumbs up or thumbs down. Unrated replies are not counted."
                   onClick={() => jumpTo('conversations')}
                 />
                 <HubStatTile
                   label="Background Run Failures"
                   value={fmtPct(ratio(bg.failed, bg.runs))}
                   category={`${fmtInt(bg.failed)} of ${fmtInt(bg.runs)} runs${data.background.stuck.length ? ` · ${data.background.stuck.length} stuck` : ''}`}
+                  help="Share of background agent runs started in this window that ended failed. Stuck means a run still pending or running with no heartbeat for 15 minutes, at any age."
                   onClick={() => jumpTo('automation')}
                 />
                 <HubStatTile
                   label="Flow Run Failures"
                   value={fmtPct(ratio(flowTotals.failed, flowTotals.total))}
                   category={`${fmtInt(flowTotals.failed)} of ${fmtInt(flowTotals.total)} runs`}
+                  help="Share of flow runs started in this window that ended failed, across all flows. Test runs are excluded."
                   onClick={() => jumpTo('automation')}
                 />
               </StatGroup>

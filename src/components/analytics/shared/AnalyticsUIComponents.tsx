@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatLabel } from '@/lib/labelUtils';
+import { InfoHint } from '@/components/core/ui/info-hint';
 
 // ── Color palette ──────────────────────────────────────────────
 export const COLORS = ['#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#84cc16'];
@@ -93,8 +94,8 @@ export function AnalyticsTable<T>({
 }
 
 // ── KPI Card ──────────────────────────────────────────────────
-export function KpiCard({ label, value, sub, icon: Icon, color = 'text-primary' }: {
-  label: string; value: React.ReactNode; sub?: string;
+export function KpiCard({ label, help, value, sub, icon: Icon, color = 'text-primary' }: {
+  label: string; help: string; value: React.ReactNode; sub?: string;
   icon: React.ComponentType<{ className?: string }>; color?: string;
 }) {
   return (
@@ -103,6 +104,7 @@ export function KpiCard({ label, value, sub, icon: Icon, color = 'text-primary' 
       <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
         <Icon className="h-3.5 w-3.5 shrink-0" />
         {label}
+        <InfoHint text={help} label={label} />
       </p>
       <p className={`text-2xl font-bold tracking-tight leading-none ${color}`}>{value}</p>
       {sub && <p className="text-xs text-muted-foreground mt-1.5">{sub}</p>}

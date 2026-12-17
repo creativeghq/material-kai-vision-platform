@@ -10,6 +10,7 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 // re-checked server-side at charge time; the client only expresses an intent.
 import { dispatchToProvider, resolveWorkspacePaymentProviders } from '../_shared/payments/registry.ts';
 import { ensureInvoiceRf } from '../_shared/payments/invoice-rf.ts';
+import { bankTransferDetails, buyerPaymentProviders } from '../_shared/payments/buyer-options.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
 import { recordInvoicePayment } from '../_shared/payments/record-payment.ts';
 import { runInBackground } from '../_shared/background.ts';
@@ -94,24 +95,6 @@ function sniffProof(b: Uint8Array): { mime: string; ext: string } | null {
     if (/^(heic|heix|mif1|msf1)$/.test(brand)) return { mime: 'image/heic', ext: 'heic' };
   }
   return null;
-}
-
-/** Where a customer may send money by hand: the seller's invoice-visible accounts in this currency, and their Revolut username. */
-async function bankTransferDetails(supabase: any, workspaceId: string, currency: string) {
-  const [{ data: accts }, { data: fs }, { data: rev }] = await Promise.all([
-    supabase.from('finance_bank_accounts')
-      .select('name, iban, bic, currency, is_default, sort_order')
-      .eq('workspace_id', workspaceId).eq('is_active', true).eq('show_on_invoice', true).eq('kind', 'bank')
-      .order('is_default', { ascending: false }).order('sort_order', { ascending: true }),
-    supabase.from('finance_settings').select('business_name').eq('workspace_id', workspaceId).maybeSingle(),
-    supabase.from('workspace_revolut_config').select('revtag, enabled').eq('workspace_id', workspaceId).maybeSingle(),
-  ]);
-  const revtag = (rev as any)?.enabled ? String((rev as any)?.revtag ?? '').trim().replace(/^@/, '') || null : null;
-  const accounts = ((accts ?? []) as any[])
-    .filter((a) => String(a.iban ?? '').trim() && (!a.currency || a.currency === currency))
-    .map((a) => ({ bank_name: a.name ?? null, iban: String(a.iban).replace(/\s+/g, ''), bic: a.bic ?? null }));
-  if (accounts.length === 0 && !revtag) return null;
-  return { beneficiary: (fs as any)?.business_name ?? null, accounts, revtag };
 }
 
 /**
@@ -533,11 +516,7 @@ Deno.serve(withApiLogging('finance-pay-invoice', async (req) => {
       // Which providers can this seller actually charge with right now?
       // `configuredOnly` matters on a customer-facing surface: a buyer must never be
       // offered a method that cannot take their money.
-      const available = await resolveWorkspacePaymentProviders(supabase, row.workspace_id, {
-        configuredOnly: true,
-      });
-      // Stripe is only genuinely available if the platform key exists too.
-      const providers = available.filter((p) => p.slug !== 'stripe' || !!stripe);
+      const providers = await buyerPaymentProviders(supabase, row.workspace_id, !!stripe);
       const [bankTransfer, { data: lines }, { data: head }, proofs] = await Promise.all([
         bankTransferDetails(supabase, row.workspace_id, row.currency),
         supabase.from('invoice_items').select('description, sku, quantity, unit, unit_price, discounted_price, line_total')

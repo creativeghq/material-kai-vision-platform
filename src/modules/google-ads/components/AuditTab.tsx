@@ -138,10 +138,10 @@ export const AuditTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
           value={`${formatNumber(audit.coverage, { maxDecimals: 1 })}%`}
           help="How much of the audit reached a verdict. An unknown control lowers coverage, never health."
         />
-        <HubStatTile label="Pass" value={tally(controls, 'pass')} />
-        <HubStatTile label="Fail" value={tally(controls, 'fail')} />
-        <HubStatTile label="Unknown" value={tally(controls, 'unknown')} note="Could not be read; neither a pass nor a fail." />
-        <HubStatTile label="Not Applicable" value={tally(controls, 'not_applicable')} />
+        <HubStatTile label="Pass" help="Audit controls the account met in this run." value={tally(controls, 'pass')} />
+        <HubStatTile label="Fail" help="Audit controls the account did not meet in this run. Each is listed below with its finding." value={tally(controls, 'fail')} />
+        <HubStatTile label="Unknown" help="Audit controls whose data could not be read from Google Ads in this run. They lower coverage, not health." value={tally(controls, 'unknown')} note="Could not be read; neither a pass nor a fail." />
+        <HubStatTile label="Not Applicable" help="Audit controls that do not apply to this account, for example a Search check on an account with no enabled Search campaign, or no spend in the window." value={tally(controls, 'not_applicable')} />
       </HubStatGrid>
 
       {groups.map((group) => (

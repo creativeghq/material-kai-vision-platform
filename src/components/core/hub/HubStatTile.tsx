@@ -1,8 +1,8 @@
 import React from 'react';
-import { ArrowDown, ArrowUp, Info, Minus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/core/ui/tooltip';
+import { InfoHint } from '@/components/core/ui/info-hint';
 
 export interface HubStatDelta {
   /** Already-formatted, e.g. "43.75%" or "+1.2k". This does not format numbers. */
@@ -25,8 +25,8 @@ interface HubStatTileProps {
   /** Small qualifier under the label — "OFFLINE SOURCE", "LEAD", "VIEWS". */
   category?: string;
   delta?: HubStatDelta;
-  /** Explains how the metric is derived. Rendered as an info tooltip. */
-  help?: string;
+  /** What the figure is and how it is derived. Required: every figure carries its (i). */
+  help: string;
   /** Sparkline / mini chart slot, rendered below the number. */
   chart?: React.ReactNode;
   /** One line under the number saying why it has no delta or what to read it against. */
@@ -54,20 +54,7 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
     <>
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-        {help && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={`About ${label}`}
-                className="shrink-0 rounded-xs text-muted-foreground hover:text-foreground"
-              >
-                <Info className="h-3.5 w-3.5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs">{help}</TooltipContent>
-          </Tooltip>
-        )}
+        <InfoHint text={help} label={label} className="mt-0.5" />
       </div>
 
       {category && (

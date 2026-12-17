@@ -20,6 +20,7 @@ import {
   Send as SendIcon,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { InfoHint } from '@/components/core/ui/info-hint';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { BankFeedTab } from '@/modules/finance/tabs/BankFeedTab';
 import { FINANCE_BASE, FINANCE_TAB, AR_FILTER_KEY, AP_FILTER_KEY } from '@/modules/finance/routes';
@@ -694,6 +695,7 @@ const FinancePage: React.FC = () => {
               <KpiCard
                 icon={BanknoteIcon}
                 label="Cash in Bank"
+                help="Every payment recorded as received minus every payment recorded as made, all time, per currency. It counts only payments entered here, so it is not your bank statement balance."
                 value={formatMoney(cashTotals[0]?.net ?? 0, cashTotals[0]?.currency)}
                 accent={(cashTotals[0]?.net ?? 0) < 0 ? 'destructive' : 'default'}
                 subtext={cashTotals.length > 1
@@ -703,6 +705,7 @@ const FinancePage: React.FC = () => {
               <KpiCard
                 icon={ArrowDownCircle}
                 label="AR outstanding"
+                help="Money customers still owe on issued invoices, un-invoiced orders and opening balances, after payments and credit notes. Customer credit we hold is shown separately, never subtracted."
                 value={formatMoney(kpis.arOutstanding, arMoney.currency)}
                 accent={kpis.overdueTotal > 0 ? 'destructive' : 'default'}
                 // GROSS owed. Credit we hold is a separate positive fact, never netted into this
@@ -714,18 +717,21 @@ const FinancePage: React.FC = () => {
               <KpiCard
                 icon={ArrowUpCircle}
                 label="AP outstanding"
+                help="Money we still owe suppliers on open bills and confirmed purchase orders not yet billed, after payments made."
                 value={formatMoney(kpis.apOutstanding, apMoney.currency)}
                 subtext={`${ap.length} open bills`}
               />
               <KpiCard
                 icon={TrendingUp}
                 label="This month revenue (net)"
+                help="Net revenue (before VAT) of the latest month that has sales: issued invoices plus confirmed orders not yet invoiced. Void and credited invoices are excluded; margin is revenue minus recorded line cost."
                 value={formatMoney(kpis.monthRevenue)}
                 subtext={kpis.monthMarginPct != null ? `${formatMoney(kpis.monthMargin)} margin · ${formatPct(kpis.monthMarginPct)}` : '—'}
               />
               <KpiCard
                 icon={Clock}
                 label="DSO"
+                help="Days sales outstanding: what is still owed on issued invoices divided by the last 12 months of net revenue, times 365. Roughly how many days customers take to pay."
                 value={kpis.dso != null ? `${kpis.dso}d` : '—'}
                 subtext={kpis.dso != null ? `${followUps.length} quote(s) need follow-up` : 'No revenue yet'}
               />
@@ -965,6 +971,7 @@ const FinancePage: React.FC = () => {
           <TabsContent value="ar" className="space-y-4">
             <MoneySummaryCard
               label="Still Owed to Us — Right Now"
+              help="Money customers still owe on issued invoices, un-invoiced orders and opening balances, after payments and credit notes. Credit we hold for a customer is shown separately, never subtracted."
               value={formatMoney(kpis.arOutstanding, arMoney.currency)}
               sub={kpis.creditHeld > 0
                 ? `we hold ${formatMoney(kpis.creditHeld, arMoney.currency)} of customer credit for their next orders`
@@ -1615,11 +1622,11 @@ const FinancePage: React.FC = () => {
 /** Flat money figure for the Receivables header strip — same visual weight as a bucket card so
  *  the two rows read as one block. */
 const MoneySummaryCard: React.FC<{
-  label: string; value: string; sub: string; accent?: 'default' | 'destructive';
-}> = ({ label, value, sub, accent }) => (
+  label: string; value: string; sub: string; help: string; accent?: 'default' | 'destructive';
+}> = ({ label, value, sub, help, accent }) => (
   <Card className="dashboard-card border-0">
     <CardContent className="p-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">{label}<InfoHint text={help} label={label} /></div>
       <div className={`text-lg font-semibold ${accent === 'destructive' ? 'text-destructive' : ''}`}>{value}</div>
       <div className="text-[10px] text-muted-foreground">{sub}</div>
     </CardContent>
@@ -1631,12 +1638,14 @@ const KpiCard: React.FC<{
   label: string;
   value: string;
   subtext: string;
+  help: string;
   accent?: 'default' | 'destructive';
-}> = ({ icon: Icon, label, value, subtext, accent }) => (
+}> = ({ icon: Icon, label, value, subtext, help, accent }) => (
   <Card className="dashboard-card border-0">
     <CardContent className="p-4">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Icon className="h-4 w-4" /> {label}
+        <InfoHint text={help} label={label} className="ml-auto" />
       </div>
       <div className={`mt-2 text-2xl font-semibold ${accent === 'destructive' ? 'text-destructive' : ''}`}>{value}</div>
       <div className="mt-1 text-xs text-muted-foreground">{subtext}</div>

@@ -110,6 +110,12 @@ export const DOCUMENT_EMAIL_KINDS = [
     required: ['view_url'],
     variables: ['quote_title', 'quote_number', 'customer_name', 'sender_name', 'total', 'currency', 'expires_at', 'view_url', 'message', 'account_url'],
   },
+  {
+    kind: 'invoice_reminder' as const,
+    label: 'Payment Reminder Emails',
+    required: ['invoice_number', 'amount_due', 'pay_url'],
+    variables: ['invoice_number', 'customer_name', 'sender_name', 'total', 'amount_due', 'currency', 'due_date', 'due_sentence', 'days_overdue', 'pay_url', 'rf_code', 'bank_details', 'revtag', 'account_url', 'fiscal_mark'],
+  },
 ] as const;
 
 export type DocumentEmailKind = typeof DOCUMENT_EMAIL_KINDS[number]['kind'];

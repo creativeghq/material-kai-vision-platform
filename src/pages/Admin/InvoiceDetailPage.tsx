@@ -430,13 +430,14 @@ const InvoiceDetailPage: React.FC = () => {
       <WholesaleCardNotice invoiceId={invoiceId ?? null} />
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <HubStatTile label="Total" value={formatMoney(invoice.total, cur)} />
-        <HubStatTile label="Paid" value={formatMoney(invoice.amount_paid, cur)} />
-        <HubStatTile label="Due" value={formatMoney(invoice.amount_due, cur)} />
+        <HubStatTile label="Total" value={formatMoney(invoice.total, cur)} help="The invoice total including VAT and any other taxes." />
+        <HubStatTile label="Paid" value={formatMoney(invoice.amount_paid, cur)} help="Payments allocated to this invoice so far." />
+        <HubStatTile label="Due" value={formatMoney(invoice.amount_due, cur)} help="What the customer still owes on this invoice: the total less the payments allocated to it." />
         <HubStatTile
           label="Margin"
           value={costKnown ? formatMoney(totalMargin, cur) : '—'}
-          help={costKnown ? `COGS ${formatMoney(totalCogs, cur)}${marginPct != null ? ` · ${marginPct.toFixed(1)}% of net` : ''}` : 'No cost recorded on any line'}
+          help="Net line amounts minus the cost recorded on each line. Lines with no recorded cost add nothing to either side."
+          note={costKnown ? `COGS ${formatMoney(totalCogs, cur)}${marginPct != null ? ` · ${marginPct.toFixed(1)}% of net` : ''}` : 'No cost recorded on any line'}
         />
       </div>
 

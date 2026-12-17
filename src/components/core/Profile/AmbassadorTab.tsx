@@ -402,7 +402,7 @@ export const AmbassadorTab: React.FC = () => {
     <div className="space-y-6">
       {/* ── What the profile currently says ─────────────────────────────────── */}
       <HubStatGrid>
-        <HubStatTile label="Brands" category="YOU REPRESENT" value={rows.length} />
+        <HubStatTile label="Brands" category="YOU REPRESENT" value={rows.length} help="Brands you have added to your profile as ones you promote, featured or not." />
         <HubStatTile
           label="Categories" category="COVERED" value={covered.length}
           help="Distinct material categories you promote at least one brand in."

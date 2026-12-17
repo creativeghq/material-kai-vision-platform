@@ -1998,6 +1998,15 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
               <FormField label="Payment Terms (Days)" htmlFor="ni-terms">
                 <Input id="ni-terms" type="number" min="0" className="h-9" value={paymentTermsDays} onChange={(e) => setPaymentTermsDays(e.target.value)} />
               </FormField>
+              <FormField label="Due Date" htmlFor="ni-due-date" hint="Sets the payment terms to match.">
+                <Input
+                  id="ni-due-date" type="date" className="h-9" min={issueDate} value={dueDatePreview}
+                  onChange={(e) => {
+                    const days = calendarDaysBetween(issueDate, e.target.value);
+                    if (days !== null && days >= 0) setPaymentTermsDays(String(days));
+                  }}
+                />
+              </FormField>
               <FormField label="Currency" htmlFor="ni-currency">
                 <Select value={currency} onValueChange={setCurrency}>
                   <SelectTrigger id="ni-currency" className="h-9"><SelectValue /></SelectTrigger>
@@ -2757,3 +2766,11 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     </>
   );
 };
+
+function calendarDaysBetween(from: string, to: string): number | null {
+  const parts = (iso: string) => iso.split('-').map(Number);
+  const [fy, fm, fd] = parts(from);
+  const [ty, tm, td] = parts(to);
+  if (!fy || !fm || !fd || !ty || !tm || !td) return null;
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000);
+}
