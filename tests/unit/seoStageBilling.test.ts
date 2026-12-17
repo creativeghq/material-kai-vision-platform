@@ -7,7 +7,7 @@ const HANDLERS = join(process.cwd(), 'supabase/functions/seo-api/handlers');
 const src = (f: string) => blankComments(readFileSync(join(HANDLERS, f), 'utf-8'));
 
 describe('SEO stages bill what they cost', () => {
-  it.each(['research.ts', 'plan.ts', 'write.ts', 'apply-fix.ts', 'faq.ts'])(
+  it.each(['research.ts', 'apply-fix.ts', 'faq.ts'])(
     '%s reserves, settles and refunds through stage-billing, with no flat price left',
     (file) => {
       const code = src(file);
@@ -16,6 +16,18 @@ describe('SEO stages bill what they cost', () => {
       expect(code).toContain('refundStage(');
       expect(code, 'a flat per-stage price is back').not.toMatch(/const \w*CREDIT_COST = \d+/);
       expect(code.indexOf('reserveStage('), 'settled before reserving').toBeLessThan(code.indexOf('settleStage('));
+    },
+  );
+
+  it.each(['plan.ts', 'write.ts'])(
+    '%s holds the reserve under a per-keyword key, so a retried run reuses it and an abandoned one expires',
+    (file) => {
+      const code = src(file);
+      expect(code).toMatch(/reserveStageHold\(\s*supabase,[\s\S]{0,200}keywordHoldKey\(/);
+      expect(code).toContain('settleStageHold(');
+      expect(code).toContain('releaseStageHold(');
+      expect(code, 'a flat per-stage price is back').not.toMatch(/const \w*CREDIT_COST = \d+/);
+      expect(code.indexOf('reserveStageHold('), 'settled before reserving').toBeLessThan(code.indexOf('settleStageHold('));
     },
   );
 

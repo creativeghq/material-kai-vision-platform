@@ -7,7 +7,6 @@
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home, Bug } from 'lucide-react';
-import * as Sentry from '@sentry/react';
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -89,28 +88,22 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   private reportError = (error: Error, errorInfo: ErrorInfo) => {
-    // Report to Sentry
-    Sentry.captureException(error, {
-      level: 'error',
-      tags: {
-        component: this.props.name || 'Unknown Component',
-        errorBoundary: 'true',
-        errorBoundaryLevel: this.props.level || 'component',
-        source: 'frontend',
-      },
-      extra: {
-        componentStack: errorInfo.componentStack,
-        errorId: this.state.errorId,
-        retryCount: this.retryCount,
-      },
-    });
-
-    // Add breadcrumb for debugging
-    Sentry.addBreadcrumb({
-      message: `Error boundary caught error: ${error.message}`,
-      category: 'error_boundary',
-      level: 'error',
-    });
+    const component = this.props.name || 'Unknown Component';
+    const errorBoundaryLevel = this.props.level || 'component';
+    const { errorId } = this.state;
+    const { retryCount } = this;
+    void import('@sentry/react').then((Sentry) => {
+      Sentry.captureException(error, {
+        level: 'error',
+        tags: { component, errorBoundary: 'true', errorBoundaryLevel, source: 'frontend' },
+        extra: { componentStack: errorInfo.componentStack, errorId, retryCount },
+      });
+      Sentry.addBreadcrumb({
+        message: `Error boundary caught error: ${error.message}`,
+        category: 'error_boundary',
+        level: 'error',
+      });
+    }).catch(() => {});
 
     // Also log to backend database using existing logger
     logger.error(error.message, error, {

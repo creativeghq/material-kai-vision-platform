@@ -154,7 +154,7 @@ Deno.serve(withApiLogging('real-estate-public', async (req) => {
       supabase.from('properties').select('title, address, town, region').eq('id', t.property_id).maybeSingle(),
       supabase.from('property_rent_charges')
         .select('id, due_date, amount, currency, status, paid_amount, invoice_id')
-        .eq('tenancy_id', t.id).order('due_date', { ascending: false }).limit(24),
+        .eq('tenancy_id', t.id).order('due_date', { ascending: false }),
       supabase.from('property_maintenance')
         .select('id, title, status, priority, reported_at, resolved_at')
         .eq('tenancy_id', t.id).order('reported_at', { ascending: false }).limit(20),
@@ -162,7 +162,12 @@ Deno.serve(withApiLogging('real-estate-public', async (req) => {
     // Settlement is DERIVED, exactly as it is for the agent — the tenant must not be shown a
     // different "still owed" figure from the one in the workbench.
     const settled = await withRentSettlements(supabase, charges ?? []);
-    const outstanding = settled.reduce((s: number, c: any) => s + Number(c.outstanding ?? 0), 0);
+    const byCurrency = new Map<string, number>();
+    for (const c of settled) {
+      const ccy = String(c.currency ?? t.currency ?? 'EUR');
+      byCurrency.set(ccy, (byCurrency.get(ccy) ?? 0) + Number(c.outstanding ?? 0));
+    }
+    const tenancyCcy = String(t.currency ?? 'EUR');
     return json({
       tenancy: {
         rent_amount: t.rent_amount, rent_frequency: t.rent_frequency, currency: t.currency,
@@ -170,11 +175,12 @@ Deno.serve(withApiLogging('real-estate-public', async (req) => {
       },
       // The tenant lives there — the address is not a disclosure. Internal fields never are.
       property: property ? { title: property.title, address: property.address, town: property.town, region: property.region } : null,
-      charges: settled.map((c: any) => ({
+      charges: settled.slice(0, 24).map((c: any) => ({
         id: c.id, due_date: c.due_date, amount: c.amount, currency: c.currency,
         payment_status: c.payment_status, settled: c.settled, outstanding: c.outstanding,
       })),
-      outstanding: Math.round(outstanding * 100) / 100,
+      outstanding: Math.round((byCurrency.get(tenancyCcy) ?? 0) * 100) / 100,
+      outstanding_by_currency: [...byCurrency].map(([currency, amount]) => ({ currency, amount: Math.round(amount * 100) / 100 })),
       maintenance: jobs ?? [],
     });
   }

@@ -355,6 +355,18 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
     const readScopeWorkspaceIds = async (): Promise<string[] | null> =>
       isAdminAccess(auth) ? null : await callerWorkspaceIds();
 
+    /** A send's channel scope. A service-role caller MUST name the workspace it sends for — never "any tenant's default channel". */
+    const sendScopeWorkspaceIds = async (): Promise<string[]> => {
+      const raw = requestBody.workspaceId ?? requestBody.workspace_id;
+      const named = typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+      if (isAdminAccess(auth)) {
+        if (!named) throw new HttpError(400, 'workspaceId is required for a server-side send');
+        return [named];
+      }
+      const ids = await callerWorkspaceIds();
+      return named ? ids.filter((id) => id === named) : ids;
+    };
+
     switch (action) {
       // Send single message (1+ recipients)
       // open-whatsapp-thread — from a CRM contact's phone number to a conversation.
@@ -423,8 +435,8 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
 
       case 'send': {
         const body: SendMessageRequest = requestBody;
-        const channel = await resolveChannel(supabaseClient, await readScopeWorkspaceIds(), body.from);
-        if (!channel) throw new Error('No WhatsApp channel configured. Connect a WhatsApp number first.');
+        const channel = await resolveChannel(supabaseClient, await sendScopeWorkspaceIds(), body.from);
+        if (!channel) throw new HttpError(409, 'No WhatsApp channel configured for this workspace. Connect a WhatsApp number first.');
         if (!channel.zernio_account_id) throw new Error('Channel is not linked to a Zernio account.');
         const tenantWsId = channel.workspace_id ?? (await resolveTargetWorkspaceId());
         { const gate = await requireMessaging(tenantWsId); if (gate) return gate; }
@@ -561,8 +573,8 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
         const body: SendBulkRequest = requestBody;
         if (!body.recipients?.length) throw new Error('Recipients are required');
 
-        const channel = await resolveChannel(supabaseClient, await readScopeWorkspaceIds(), body.from);
-        if (!channel) throw new Error('No WhatsApp channel configured');
+        const channel = await resolveChannel(supabaseClient, await sendScopeWorkspaceIds(), body.from);
+        if (!channel) throw new HttpError(409, 'No WhatsApp channel configured for this workspace');
         if (!channel.zernio_account_id) throw new Error('Channel is not linked to a Zernio account.');
         const tenantWsId = channel.workspace_id ?? (await resolveTargetWorkspaceId());
         { const gate = await requireMessaging(tenantWsId); if (gate) return gate; }

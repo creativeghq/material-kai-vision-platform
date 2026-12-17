@@ -318,8 +318,9 @@ class MarketingService {
     let q = supabase.from('campaigns').update({ status: next }).eq('id', campaignId);
     if (fromStatuses.length === 1) q = q.eq('status', fromStatuses[0]);
     else q = q.in('status', fromStatuses);
-    const { error } = await q;
+    const { data, error } = await q.select('id');
     if (error) throw error;
+    if (!data?.length) throw new Error(`The campaign is no longer ${fromStatuses.join(' or ')}, or you cannot change it — refresh and try again.`);
   }
 
   /** Ensure a campaign has recipient rows before it sends, from its OWN stored audience_filter.
@@ -333,15 +334,18 @@ class MarketingService {
   }
 
   async startCampaign(id: string) {
-    const n = await this.ensureRecipients(id);
-    if (n === 0) {
+    const { data: row, error: readErr } = await supabase.from('campaigns').select('status').eq('id', id).maybeSingle();
+    if (readErr) throw readErr;
+    if ((row as { status?: string } | null)?.status === 'paused') return this.resumeCampaign(id);
+    const { error } = await supabase.rpc('start_campaign', { p_campaign_id: id });
+    if (error && /no recipients/i.test(error.message)) {
       throw new Error(
         'This campaign resolves to 0 mailable recipients. Either the audience is empty, or every ' +
         'address in it is held back for want of a lawful basis — a contact with marketing consent ' +
         'unticked, or a typed address that matches nobody in your contacts.',
       );
     }
-    return this.setStatus(id, 'sending', ['draft', 'paused']);
+    if (error) throw new Error(error.message);
   }
   pauseCampaign(id: string) { return this.setStatus(id, 'paused', ['sending']); }
   /** Resume a paused campaign — also clears the stale amber "blocked" banner (the processor only
@@ -351,8 +355,9 @@ class MarketingService {
     const md = { ...(((data as any)?.metadata) || {}) };
     delete (md as Record<string, unknown>).blocked_reason;
     delete (md as Record<string, unknown>).blocked_message;
-    const { error } = await supabase.from('campaigns').update({ status: 'sending', metadata: md }).eq('id', id).eq('status', 'paused');
+    const { data: resumed, error } = await supabase.from('campaigns').update({ status: 'sending', metadata: md }).eq('id', id).eq('status', 'paused').select('id');
     if (error) throw error;
+    if (!resumed?.length) throw new Error('The campaign is no longer paused, or you cannot change it — refresh and try again.');
   }
   cancelCampaign(id: string) { return this.setStatus(id, 'cancelled', ['draft', 'scheduled', 'sending', 'paused']); }
 

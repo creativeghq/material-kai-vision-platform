@@ -16,7 +16,7 @@ export async function chargeCronWorkspace(
   supabase: SupabaseLike,
   workspaceId: string,
   cronKey: string,
-  opts: { units?: number; description?: string } = {},
+  opts: { units?: number; description?: string; failClosed?: boolean } = {},
 ): Promise<CronChargeResult> {
   if (!workspaceId) {
     // No workspace to bill → treat as free pass (caller decides what to do with orphan work).
@@ -30,19 +30,7 @@ export async function chargeCronWorkspace(
       p_description: opts.description ?? null,
     });
     if (error) {
-      console.error(`[cron-billing] ${cronKey}/${workspaceId} charge RPC error (failing open):`, error.message);
-      // Fail-open is the deliberate policy here — a DB blip must not stop every metered cron
-      // platform-wide. What was NOT deliberate is that it was invisible: a console line in an
-      // edge worker nobody reads. If `cron_charge_workspace` breaks permanently this runs every
-      // cron free for ever and the only symptom is revenue that silently stops, which is the
-      // `stamp_job_refresh_cost` shape exactly. Reported so it can be seen; the fingerprint is
-      // stable so a persistent break is ONE issue rather than a flood.
-      void captureMessage('cron billing failed open — work ran unmetered', 'warning', {
-        tags: { subsystem: 'cron-billing', cron_key: cronKey },
-        extra: { workspaceId, error: error.message },
-        fingerprint: ['cron-billing', 'fail-open'],
-      });
-      return { allowed: true, charged: 0, status: 'active', justPaused: false, justResumed: false };
+      return billingFailed(cronKey, workspaceId, error.message, opts.failClosed);
     }
     const row = Array.isArray(data) ? data[0] : data;
     return {
@@ -53,14 +41,27 @@ export async function chargeCronWorkspace(
       justResumed: !!row?.just_resumed,
     };
   } catch (e) {
-    console.error(`[cron-billing] ${cronKey}/${workspaceId} charge threw (failing open):`, e);
-    void captureMessage('cron billing failed open — work ran unmetered', 'warning', {
-      tags: { subsystem: 'cron-billing', cron_key: cronKey },
-      extra: { workspaceId, error: e instanceof Error ? e.message : String(e) },
-      fingerprint: ['cron-billing', 'fail-open'],
-    });
-    return { allowed: true, charged: 0, status: 'active', justPaused: false, justResumed: false };
+    return billingFailed(cronKey, workspaceId, e instanceof Error ? e.message : String(e), opts.failClosed);
   }
+}
+
+/** A charge that could not be recorded. Paid work (an upstream the platform pays for) passes
+ *  `failClosed` and is refused with status `billing_unavailable`; free work runs unmetered and
+ *  is reported, with a stable fingerprint so a persistent break is one issue, not a flood. */
+function billingFailed(cronKey: string, subject: string, message: string, failClosed?: boolean): CronChargeResult {
+  console.error(`[cron-billing] ${cronKey}/${subject} charge failed (${failClosed ? 'failing closed' : 'failing open'}):`, message);
+  void captureMessage(
+    failClosed ? 'cron billing unavailable — paid work refused' : 'cron billing failed open — work ran unmetered',
+    'warning',
+    {
+      tags: { subsystem: 'cron-billing', cron_key: cronKey },
+      extra: { subject, error: message },
+      fingerprint: ['cron-billing', failClosed ? 'fail-closed' : 'fail-open'],
+    },
+  );
+  return failClosed
+    ? { allowed: false, charged: 0, status: 'billing_unavailable', justPaused: false, justResumed: false }
+    : { allowed: true, charged: 0, status: 'active', justPaused: false, justResumed: false };
 }
 
 /** Refund a workspace cron charge when the work turned out to be impossible.
@@ -96,27 +97,23 @@ export async function refundCronWorkspace(
 }
 
 /** Charge a USER's personal balance for a cron whose subject has no workspace (e.g. a personal
- *  saved search). Fails open on any error. */
+ *  saved search). Fails open on error unless `failClosed`. */
 export async function chargeCronUser(
   supabase: SupabaseLike,
   userId: string,
   cronKey: string,
-  opts: { units?: number; description?: string } = {},
-): Promise<{ allowed: boolean; charged: number }> {
+  opts: { units?: number; description?: string; failClosed?: boolean } = {},
+): Promise<{ allowed: boolean; charged: number; status?: string }> {
   if (!userId) return { allowed: true, charged: 0 };
   try {
     const { data, error } = await supabase.rpc('cron_charge_user', {
       p_user_id: userId, p_cron_key: cronKey, p_units: opts.units ?? 1, p_description: opts.description ?? null,
     });
-    if (error) {
-      console.error(`[cron-billing] user ${cronKey}/${userId} charge error (failing open):`, error.message);
-      return { allowed: true, charged: 0 };
-    }
+    if (error) return billingFailed(cronKey, `user:${userId}`, error.message, opts.failClosed);
     const row = Array.isArray(data) ? data[0] : data;
     return { allowed: row?.allowed !== false, charged: Number(row?.charged ?? 0) };
   } catch (e) {
-    console.error(`[cron-billing] user ${cronKey}/${userId} charge threw (failing open):`, e);
-    return { allowed: true, charged: 0 };
+    return billingFailed(cronKey, `user:${userId}`, e instanceof Error ? e.message : String(e), opts.failClosed);
   }
 }
 

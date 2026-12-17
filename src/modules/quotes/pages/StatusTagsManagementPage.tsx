@@ -145,7 +145,7 @@ export const StatusTagsManagement: React.FC = () => {
           }
         />
 
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div className="bg-card rounded-md border border-hairline">
           <Table>
             <TableHeader>
               <TableRow>

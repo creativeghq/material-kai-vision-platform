@@ -197,7 +197,7 @@ export async function handlePipeline(req: Request, body: any): Promise<Response>
       .order('created_at', { ascending: false })
       .limit(1);
     if (inFlightErr) {
-      console.error('[seo-pipeline] in-flight duplicate check failed:', inFlightErr.message);
+      return jsonResponse({ success: false, error: `Could not check for a run already in progress: ${inFlightErr.message}` }, 500);
     }
     const inFlight = running?.[0];
     if (inFlight) {
@@ -303,6 +303,33 @@ export async function handlePipeline(req: Request, body: any): Promise<Response>
     }
 
     articleId = articleRow.id;
+
+    // Two requests can both pass the in-flight check; after both insert, the earlier row wins and the later withdraws.
+    const { data: rivals, error: rivalErr } = await supabase
+      .from('seo_articles')
+      .select('id, status, progress_percentage, current_stage, created_at')
+      .eq('user_id', userId)
+      .eq('target_keyword', body.target_keyword)
+      .neq('status', 'completed')
+      .neq('status', 'failed')
+      .neq('id', articleRow.id)
+      .gte('created_at', new Date(Date.now() - IN_FLIGHT_WINDOW_MS).toISOString())
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(1);
+    if (rivalErr) throw new Error(`Could not check for a run already in progress: ${rivalErr.message}`);
+    const { data: mine } = await supabase.from('seo_articles').select('created_at').eq('id', articleRow.id).single();
+    const rival = rivals?.[0];
+    if (rival && mine && (rival.created_at < mine.created_at || (rival.created_at === mine.created_at && rival.id < articleRow.id))) {
+      const { error: withdrawErr } = await supabase.from('seo_articles').delete().eq('id', articleRow.id);
+      if (withdrawErr) throw new Error(`Could not withdraw the duplicate run: ${withdrawErr.message}`);
+      articleId = null;
+      return jsonResponse({
+        success: true,
+        deduplicated: true,
+        data: { article_id: rival.id, status: rival.status, progress_percentage: rival.progress_percentage, current_stage: rival.current_stage },
+      });
+    }
     console.log(`[seo-pipeline] Article ${articleId} created. Starting pipeline for "${body.target_keyword}"`);
 
     // ── Return the article id NOW; the stages run past the response ──────────────────────
@@ -475,6 +502,7 @@ async function runPipelineStages(ctx: {
       additional_instructions: body.additional_instructions,
       language_code: body.language_code || undefined,
       user_id: userId,
+      article_id: articleId,
     }, 180_000);
 
     const plan: ArticlePlan = planResult.data.plan;
@@ -522,6 +550,7 @@ async function runPipelineStages(ctx: {
         secondaries: secondaries.map((k, i) => ({ ...k, term: accented[i] ?? k.term })),
       }),
       user_id: userId,
+      article_id: articleId,
     }, 300_000);
 
     const written = await enforceSiteAssets(supabase, websiteId, website?.url ?? null, writeResult.data.content_markdown, sitePages, citableUrlSet(ledger));
@@ -773,6 +802,7 @@ async function runLateStages(ctx: {
       site_url: website?.url ?? null,
       protected_terms: [...protectedTerms],
       user_id: userId,
+      article_id: articleId,
       serp_signals: research.serpSignals,
       serp_guidelines: research.rankingContent?.guidelines ?? null,
       citable_source_count: resume.citable_sources?.length ?? 0,
@@ -830,10 +860,10 @@ async function runLateStages(ctx: {
       contentScore: analysis.overallScore,
       avgCompetitorScore: competitorScores.length
         ? Math.round(competitorScores.reduce((s, v) => s + v, 0) / competitorScores.length)
-        : 0,
+        : null,
       topCompetitorScore: competitorScores.length
         ? Math.max(...competitorScores)
-        : 0,
+        : null,
       geoScore: analysis.geoScore,
       sectionScores: analysis.sectionScores,
     };
@@ -966,6 +996,13 @@ async function runLateStages(ctx: {
       siteArticles,
     };
 
+    const incompleteChecks = [
+      reviewed.report.failed ? `review: ${reviewed.report.failed}` : null,
+      lexicon.report.failed ? `dictionary: ${lexicon.report.failed}` : null,
+      grammar.report.failed ? `grammar: ${grammar.report.failed}` : null,
+      coverage.failed ? `coverage: ${coverage.failed}` : null,
+    ].filter((x): x is string => x !== null);
+
     // Calculate processing time and credits
     const processingTimeMs = Date.now() - startTime;
 
@@ -996,7 +1033,9 @@ async function runLateStages(ctx: {
       progress_percentage: 100,
       current_stage: 'done',
       completed_at: new Date().toISOString(),
-    }, `Pipeline complete: score ${analysis.overallScore}/100, ${finalWordCount} words`
+      incomplete_checks: incompleteChecks,
+      error_message: incompleteChecks.length ? `Written, but these checks did not run: ${incompleteChecks.join('; ')}`.slice(0, 2000) : null,
+    }, `Pipeline complete${incompleteChecks.length ? ` WITHOUT ${incompleteChecks.length} check(s): ${incompleteChecks.join('; ')} —` : ':'} score ${analysis.overallScore}/100, ${finalWordCount} words`
       + (brandCheck.avoid_hits.length ? `; uses words on the avoid list: ${brandCheck.avoid_hits.join(', ')}` : ''));
 
     const articleRules = await loadCopyRules(supabase, 'article');

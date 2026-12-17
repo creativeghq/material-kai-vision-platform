@@ -79,7 +79,11 @@ serve(withApiLogging('campaign-processor', async (req) => {
     if (scheduledError) throw scheduledError;
 
     for (const campaign of scheduledCampaigns || []) {
-      await supabase.from('campaigns').update({ status: 'sending' }).eq('id', campaign.id);
+      const { error: startErr } = await supabase.rpc('start_campaign', { p_campaign_id: campaign.id });
+      if (startErr) {
+        await blockCampaign(supabase, campaign, 'not_startable', startErr.message);
+        continue;
+      }
       console.log(`Started campaign: ${campaign.id}`);
     }
 

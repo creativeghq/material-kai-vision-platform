@@ -3064,6 +3064,15 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
           <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
         ) : (
           <div className="space-y-4">
+            {order.pre_invoice_error && (
+              <div role="alert" className="flex items-start gap-2 rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  <span className="font-medium">The draft pre-invoice was not created.</span>{' '}
+                  {order.pre_invoice_error}
+                </span>
+              </div>
+            )}
             {/* The controls that ACT on the order. What the order IS — its number, party, worth
                 and settlement — is the header above; this row is verbs only, so the two stopped
                 competing for one line. */}

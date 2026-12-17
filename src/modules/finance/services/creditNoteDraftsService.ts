@@ -141,4 +141,12 @@ export const creditNoteDraftsService = {
     const names = await companyNames([r.invoices?.customer_company_id]);
     return { ...r, invoice: r.invoices, party_name: names.get(r.invoices?.customer_company_id ?? '') ?? null, items: r.credit_note_items ?? [] };
   },
+
+  /** Of a credit note's value, how much settled its invoice and how much is still owed to the customer. */
+  async balance(id: string): Promise<{ applied: number; unapplied: number } | null> {
+    const { data, error } = await supabase.rpc('credit_note_balances', { p_ids: [id] });
+    if (error) throw error;
+    const row = (data ?? [])[0];
+    return row ? { applied: Number(row.applied), unapplied: Number(row.unapplied) } : null;
+  },
 };

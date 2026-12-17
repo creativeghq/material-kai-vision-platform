@@ -128,6 +128,7 @@ export interface Tenancy {
   // Lifecycle. `notice_given_at` is stamped server-side — it is the field in a termination someone
   // would be tempted to backdate, and a notice date is what a dispute turns on.
   deposit_scheme: string | null; deposit_reference: string | null; deposit_protected_at: string | null;
+  vat_exemption_category: number | null;
   next_rent_review_date: string | null;
   notice_given_at: string | null; notice_given_by: 'landlord' | 'tenant' | null;
   notice_period_days: number | null; termination_date: string | null;
@@ -199,6 +200,7 @@ export interface TenantPortal {
   property: { title: string | null; address: string | null; town: string | null; region: string | null } | null;
   charges: { id: string; due_date: string; amount: number; currency: string; payment_status: string; settled: number; outstanding: number }[];
   outstanding: number;
+  outstanding_by_currency?: { currency: string; amount: number }[];
   maintenance: { id: string; title: string; status: string; priority: string; reported_at: string; resolved_at: string | null }[];
 }
 

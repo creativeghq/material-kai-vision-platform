@@ -113,9 +113,7 @@ const PublicAccountStatementPage: React.FC = () => {
                   <p className="text-xs text-muted-foreground">{data.from} → {data.to} · {data.currency}</p>
                 </div>
                 {httpUrlOrNull(data.pdf_url) && (
-                  <a href={httpUrlOrNull(data.pdf_url)!} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline" size="sm"><Download className="h-4 w-4 mr-2" /> Download PDF</Button>
-                  </a>
+                  <Button asChild variant="outline" size="sm"><a href={httpUrlOrNull(data.pdf_url)!} target="_blank" rel="noopener noreferrer"><Download className="h-4 w-4 mr-2" /> Download PDF</a></Button>
                 )}
               </div>
 
@@ -151,9 +149,7 @@ const PublicAccountStatementPage: React.FC = () => {
                   <div className={`text-2xl font-semibold ${data.owes ? 'text-destructive' : ''}`}>{m(Math.abs(Number(data.closing ?? 0)))}</div>
                 </div>
                 {httpUrlOrNull(data.payment_link_url) && Number(data.outstanding ?? 0) > 0 && (
-                  <a href={httpUrlOrNull(data.payment_link_url)!}>
-                    <Button size="lg"><CreditCard className="h-4 w-4 mr-2" /> Pay balance {formatMoney(Number(data.outstanding), data.currency)}</Button>
-                  </a>
+                  <Button asChild size="lg"><a href={httpUrlOrNull(data.payment_link_url)!}><CreditCard className="h-4 w-4 mr-2" /> Pay balance {formatMoney(Number(data.outstanding), data.currency)}</a></Button>
                 )}
               </div>
 
@@ -190,7 +186,7 @@ const PublicAccountStatementPage: React.FC = () => {
                           <td className="px-4 py-2 text-right tabular-nums">{formatMoney(i.amount_due, i.currency)}</td>
                           <td className="px-4 py-2 text-right">
                             {httpUrlOrNull(i.pay_url)
-                              ? <a href={httpUrlOrNull(i.pay_url)!}><Button size="sm" variant="outline"><CreditCard className="h-3.5 w-3.5 mr-1" /> Pay</Button></a>
+                              ? <Button asChild size="sm" variant="outline"><a href={httpUrlOrNull(i.pay_url)!}><CreditCard className="h-3.5 w-3.5 mr-1" /> Pay</a></Button>
                               : <span className="text-xs text-muted-foreground">—</span>}
                           </td>
                         </tr>

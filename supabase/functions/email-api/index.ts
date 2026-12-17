@@ -52,6 +52,8 @@ function resolveEntityLink(body: SendEmailRequest): { entityType: DocumentEntity
 }
 
 interface SendEmailRequest {
+  /** Client-minted per send and kept across a failure: a retry with the same key replays the stored send. */
+  idempotencyKey?: string;
   to: string | string[];
   from?: string;
   fromName?: string;
@@ -447,6 +449,25 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           }
         }
 
+        const idempotencyKey = typeof body.idempotencyKey === 'string' && /^[A-Za-z0-9:_-]{16,200}$/.test(body.idempotencyKey)
+          ? body.idempotencyKey : null;
+        const replayPriorSend = async (): Promise<Response | null> => {
+          if (!idempotencyKey) return null;
+          const { data: prior, error: priorErr } = await supabaseClient.from('email_logs')
+            .select('id, status, message_id, created_by, workspace_id').eq('idempotency_key', idempotencyKey).maybeSingle();
+          if (priorErr) throw new HttpError(500, `Could not check for an earlier send: ${priorErr.message}`);
+          if (!prior) return null;
+          const p = prior as { id: string; status: string; message_id: string | null; created_by: string | null; workspace_id: string | null };
+          const sameCaller = (p.created_by ?? null) === (user?.id ?? null) && (p.workspace_id ?? null) === (attributionWorkspaceId ?? null);
+          if (!sameCaller) throw new HttpError(409, 'This send key is already in use.');
+          if (p.status === 'queued') throw new HttpError(409, 'This email is already being sent.');
+          return new Response(
+            JSON.stringify({ success: true, replayed: true, messageId: p.message_id, logId: p.id }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+          );
+        };
+        { const replay = await replayPriorSend(); if (replay) return replay; }
+
         // Resolve the Resend key + sender: the workspace's own BYOK config wins when set,
         // otherwise the platform key + global email_settings sender.
         const sender = await resolveWorkspaceEmailSender(supabaseClient, body.workspace_id);
@@ -803,9 +824,15 @@ Deno.serve(withApiLogging('email-api', async (req) => {
             // so auth.user is null. created_by is nullable for exactly these system
             // sends — guard it so the whole send doesn't 500 on `null.id`.
             created_by: user?.id ?? null,
+            idempotency_key: idempotencyKey,
           })
           .select()
           .single();
+
+        if (logError?.code === '23505' && idempotencyKey) {
+          const replay = await replayPriorSend();
+          if (replay) return replay;
+        }
 
         // Guard BOTH the error and a null row: a successful insert whose RETURNING
         // row is hidden by RLS yields logData=null with no error. Without this guard
@@ -847,7 +874,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           // Best-effort: a failure to record the failure must not mask the send failure.
           const { error: markErr } = await supabaseClient
             .from('email_logs')
-            .update({ status: 'failed', error_message: reason })
+            .update({ status: 'failed', error_message: reason, idempotency_key: null })
             .eq('id', logData.id);
           if (markErr) {
             console.error(

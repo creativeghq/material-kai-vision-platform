@@ -14,6 +14,7 @@ import { Input } from '@/components/core/ui/input';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 import { useToast } from '@/hooks/use-toast';
 import { companiesAPI, contactsAPI } from '@/services/crm.service';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 
 export type QuickPartyKind = 'contact' | 'company';
 
@@ -29,23 +30,30 @@ interface Props {
 /** QUICK CREATE — the smallest party a deal can be attached to, made without leaving the deal. */
 export const QuickCreatePartyDialog: React.FC<Props> = ({ kind, initialName = '', onClose, onCreated }) => {
   const { toast } = useToast();
+  const { activeWorkspaceId } = useWorkspace();
   const [name, setName] = React.useState(initialName);
   const [email, setEmail] = React.useState('');
   const [phone, setPhone] = React.useState('');
   const [busy, setBusy] = React.useState(false);
-  const [duplicate, setDuplicate] = React.useState<{ id: string; name: string } | null>(null);
+  const [duplicate, setDuplicate] = React.useState<{ id: string; name: string; allowOverride: boolean } | null>(null);
 
-  const submit = async () => {
+  const submit = async (allowDuplicate = false) => {
     const trimmed = name.trim();
     if (!trimmed) return;
+    if (!activeWorkspaceId) {
+      toast({ title: 'Pick a workspace first', variant: 'destructive' });
+      return;
+    }
     setBusy(true);
     setDuplicate(null);
     try {
       if (kind === 'contact') {
         const res = await contactsAPI.createContact({
+          workspace_id: activeWorkspaceId,
           name: trimmed,
           email: email.trim() || undefined,
           phone: phone.trim() || undefined,
+          ...(allowDuplicate ? { allow_duplicate: true } : {}),
         });
         const row = (res as { data?: { id?: string; name?: string } }).data;
         if (!row?.id) throw new Error('The contact was created but came back without an id.');
@@ -53,9 +61,11 @@ export const QuickCreatePartyDialog: React.FC<Props> = ({ kind, initialName = ''
         onCreated(row.id, row.name ?? trimmed);
       } else {
         const res = await companiesAPI.createCompany({
+          workspace_id: activeWorkspaceId,
           name: trimmed,
           email: email.trim() || undefined,
           phone: phone.trim() || undefined,
+          ...(allowDuplicate ? { allow_duplicate: true } : {}),
         });
         const row = (res as { data?: { id?: string; name?: string } }).data;
         if (!row?.id) throw new Error('The company was created but came back without an id.');
@@ -66,13 +76,13 @@ export const QuickCreatePartyDialog: React.FC<Props> = ({ kind, initialName = ''
       // crm-api returns the row it matched rather than a bare failure, so the answer to "this
       // already exists" is a button that uses it — not a dead end the user solves by adding a
       // digit to the name.
-      const e = err as { code?: string; existing?: { id: string; name: string }; message?: string };
+      const e = err as { code?: string; existing?: { id: string; name: string }; allowOverride?: boolean; message?: string };
       // Both kinds, since the contact endpoint gained the same guarantee (#378 F2). Keyed on the
       // kind being created rather than on "either code", so a company create that somehow answered
       // `duplicate_contact` is reported rather than quietly offering the wrong row.
       const expected = kind === 'contact' ? 'duplicate_contact' : 'duplicate_company';
       if (e.code === expected && e.existing) {
-        setDuplicate(e.existing);
+        setDuplicate({ ...e.existing, allowOverride: e.allowOverride === true });
       } else {
         toast({ title: 'Could not create', description: e.message, variant: 'destructive' });
       }
@@ -136,20 +146,23 @@ export const QuickCreatePartyDialog: React.FC<Props> = ({ kind, initialName = ''
               <p className="mt-0.5 text-muted-foreground">
                 Link the deal to that one instead of making a second copy.
               </p>
-              <Button
-                size="sm"
-                className="mt-2"
-                onClick={() => onCreated(duplicate.id, duplicate.name)}
-              >
-                Use the existing {label}
-              </Button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => onCreated(duplicate.id, duplicate.name)}>
+                  Use the existing {label}
+                </Button>
+                {duplicate.allowOverride && (
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void submit(true)}>
+                    Create anyway
+                  </Button>
+                )}
+              </div>
             </div>
           )}
         </div>
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={busy || !name.trim()}>
+          <Button onClick={() => void submit()} disabled={busy || !name.trim()}>
             {busy && <Loader2 className="animate-spin" />}
             Create {label}
           </Button>

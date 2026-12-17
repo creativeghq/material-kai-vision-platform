@@ -42,6 +42,66 @@ export async function reserveStage(
   return { ok: true };
 }
 
+/** One open reservation per workspace + keyword, so a retry after a dead run reuses its hold instead of debiting again. */
+export function keywordHoldKey(workspaceId: string | null, userId: string, keyword: unknown): string | null {
+  const k = typeof keyword === 'string' ? keyword.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ') : '';
+  return k ? `${workspaceId ?? userId}:${k}`.slice(0, 300) : null;
+}
+
+export interface StageHold {
+  holdId: string;
+  credits: number;
+}
+
+/** Reserve as a `credit_holds` row: it expires, and an expired hold is refunded by the five-minute sweep. A retry under the same key reuses it. */
+export async function reserveStageHold(
+  supabase: DbClient,
+  wallet: StageWallet,
+  credits: number,
+  description: string,
+  idempotencyKey: string | null,
+  metadata: Record<string, unknown> = {},
+  ttlSeconds = 900,
+): Promise<{ ok: true; hold: StageHold; reused: boolean } | { ok: false; error: string }> {
+  const { data, error } = await supabase.rpc('reserve_credit_hold', {
+    p_user_id: wallet.userId,
+    p_workspace_id: wallet.workspaceId,
+    p_amount: credits,
+    p_operation_type: wallet.opType,
+    p_description: description,
+    p_metadata: metadata,
+    p_idempotency_key: idempotencyKey,
+    p_ttl_seconds: ttlSeconds,
+  });
+  const row = Array.isArray(data) ? data[0] : data;
+  if (error || !row?.success || !row.hold_id) {
+    return { ok: false, error: row?.error_message || error?.message || 'Insufficient credits' };
+  }
+  return { ok: true, hold: { holdId: row.hold_id, credits }, reused: !!row.reused };
+}
+
+/** Settle a hold to `actual` (null = unpriced → the ceiling stands). Returns credits charged. */
+export async function settleStageHold(
+  supabase: DbClient,
+  hold: StageHold,
+  actual: number | null,
+  meta: Record<string, unknown> = {},
+): Promise<number> {
+  const charged = actual === null ? hold.credits : round2(actual);
+  const { error } = await supabase.rpc('settle_credit_hold', {
+    p_hold_id: hold.holdId,
+    p_actual: charged,
+    p_metadata: { ...meta, unpriced: actual === null },
+  });
+  if (error) console.error(`[stage-billing] settle failed for hold ${hold.holdId}:`, error.message);
+  return charged;
+}
+
+export async function releaseStageHold(supabase: DbClient, hold: StageHold, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('release_credit_hold', { p_hold_id: hold.holdId, p_reason: reason.slice(0, 300) });
+  if (error) console.error(`[stage-billing] release failed for hold ${hold.holdId}:`, error.message);
+}
+
 /** Hand back a whole reservation — the stage failed, so nothing was sold. */
 export async function refundStage(
   supabase: DbClient,

@@ -7,6 +7,8 @@ export type { CrmCategoryKind, CrmCategoryMemberKind } from './crmCategoryKinds'
 
 import type { CrmCategoryKind, CrmCategoryMemberKind } from './crmCategoryKinds';
 
+const MEMBER_PAGE = 1000;
+
 export interface CrmCategory {
   id: string;
   slug: string;
@@ -165,14 +167,19 @@ class CrmCategoriesService {
     // user_profiles), so `user_profiles!crm_category_members_user_id_fkey(...)`
     // raises PGRST200 ("no relationship found") and fails the whole query. The
     // crm_contacts / crm_companies embeds are valid and stay inline.
-    const { data, error } = await supabase
-      .from('crm_category_members')
-      .select('id, category_id, member_kind, user_id, crm_contact_id, crm_company_id, source, added_at, crm_contacts!crm_category_members_crm_contact_id_fkey(name, email), crm_companies!crm_category_members_crm_company_id_fkey(name, email)')
-      .eq('category_id', categoryId)
-      .order('added_at', { ascending: false })
-      .limit(500);
-    if (error) throw error;
-    const rows = data || [];
+    const rows: any[] = [];
+    for (let from = 0; ; from += MEMBER_PAGE) {
+      const { data, error } = await supabase
+        .from('crm_category_members')
+        .select('id, category_id, member_kind, user_id, crm_contact_id, crm_company_id, source, added_at, crm_contacts!crm_category_members_crm_contact_id_fkey(name, email), crm_companies!crm_category_members_crm_company_id_fkey(name, email)')
+        .eq('category_id', categoryId)
+        .order('added_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(from, from + MEMBER_PAGE - 1);
+      if (error) throw error;
+      rows.push(...(data ?? []));
+      if ((data ?? []).length < MEMBER_PAGE) break;
+    }
 
     // Batch-resolve platform_user display info via user_profiles.user_id.
     const userIds = [...new Set(rows.map((r: any) => r.user_id).filter(Boolean))] as string[];
@@ -202,6 +209,27 @@ class CrmCategoriesService {
         display_name: profile?.full_name ?? row.crm_contacts?.name ?? row.crm_companies?.name ?? null,
       };
     });
+  }
+
+  /** Every contact and company id in a category, all pages — what a list filter needs, without the display join. */
+  async listMemberPartyIds(categoryId: string): Promise<{ contactIds: Set<string>; companyIds: Set<string> }> {
+    const contactIds = new Set<string>();
+    const companyIds = new Set<string>();
+    for (let from = 0; ; from += MEMBER_PAGE) {
+      const { data, error } = await supabase
+        .from('crm_category_members')
+        .select('id, crm_contact_id, crm_company_id')
+        .eq('category_id', categoryId)
+        .order('id', { ascending: true })
+        .range(from, from + MEMBER_PAGE - 1);
+      if (error) throw error;
+      for (const r of (data ?? []) as Array<{ crm_contact_id: string | null; crm_company_id: string | null }>) {
+        if (r.crm_contact_id) contactIds.add(r.crm_contact_id);
+        if (r.crm_company_id) companyIds.add(r.crm_company_id);
+      }
+      if ((data ?? []).length < MEMBER_PAGE) break;
+    }
+    return { contactIds, companyIds };
   }
 
   async listMembershipsForUser(userId: string): Promise<string[]> {

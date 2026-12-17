@@ -15,7 +15,9 @@ import { HttpError, withApiLogging } from '../_shared/api-logger.ts';
 import { assertSafeUrl } from '../_shared/ssrf-guard.ts';
 import { scrapeMarkdown, excerptFromMarkdown } from '../_shared/scrape-markdown.ts';
 import { chargeCronUser, refundCronUser } from '../_shared/cron-billing.ts';
+import { secretMatches } from '../_shared/timing-safe.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { isWorkspaceEntitled, notEntitledResponse } from '../_shared/entitlement.ts';
 import { generateStandardEmbedding } from '../_shared/embedding-utils.ts';
 import { extractContentImages, type PageImage } from '../_shared/page-images.ts';
 import { extractContentLinks, extractSchemaTypes, extractSpecs, textFromHtml, type PageSpecs } from './spec-extract.ts';
@@ -150,7 +152,7 @@ async function fetchGuarded(
   let current: string | null = null;
   const out = (text: string | null, status: number | null): GuardedFetch => ({ text, status, firstStatus, finalUrl: current });
   try {
-    current = await assertSafeUrl(url);
+    current = await assertSafeUrl(url, { allowSchemes: ['https:'] });
     for (let hop = 0; hop < 5; hop++) {
       const res = await fetch(current, {
         signal: ctl.signal,
@@ -162,7 +164,7 @@ async function fetchGuarded(
         await res.body?.cancel();
         const loc = res.headers.get('location');
         if (!loc) return out(null, res.status);
-        current = await assertSafeUrl(new URL(loc, current).toString());
+        current = await assertSafeUrl(new URL(loc, current).toString(), { allowSchemes: ['https:'] });
         continue;
       }
       if (!res.ok || opts.bodyless) {
@@ -1124,7 +1126,7 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
   const cronHeader = req.headers.get('x-cron-secret') || '';
   const cronSecret = CRON_SECRET();
-  const isCron = !!cronSecret && cronHeader === cronSecret;
+  const isCron = secretMatches(cronHeader, cronSecret);
 
   let userId: string | null = null;
   let keyWorkspaceId: string | null | undefined;
@@ -1195,6 +1197,17 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
     return jsonResponse({ success: false, error: 'Website not found' }, 404);
   }
   if (!website.is_active) return jsonResponse({ success: false, error: 'Website is inactive' }, 400);
+  const platformOwnSchedule = isCron && Object.prototype.hasOwnProperty.call(body, 'payer_user_id') && !body.payer_user_id;
+  if (!platformOwnSchedule) {
+    const entitled = website.workspace_id && (
+      await isWorkspaceEntitled(supabase, website.workspace_id, 'seo-toolkit')
+      || await isWorkspaceEntitled(supabase, website.workspace_id, 'seo-interlinking')
+    );
+    if (!entitled) {
+      if (isCron) return jsonResponse({ success: false, error: 'not_entitled', skipped: true }, 200);
+      return notEntitledResponse('seo-toolkit');
+    }
+  }
 
   // Website -> Check pages: one batch now; the page asks again until nothing is left.
   if (body.action === 'page_check') {
@@ -1261,71 +1274,84 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
     return jsonResponse({ success: false, mode: 'full', error: plan.error }, 200);
   }
 
-  const queued = plan.queue.length;
-  if (queued === 0) {
-    // Still run it: with nothing to read this only refreshes the liveness stamps and recounts,
-    // and it reports the REAL page total rather than a zero that reads as an empty site.
-    const result = await executeCrawl(supabase, website, plan);
-    if (scheduled && result.ok) await markCrawlRun(supabase, website.id);
-    return jsonResponse({ success: result.ok, mode: 'full', data: result });
+  const { data: claimed, error: claimErr } = await supabase.rpc('claim_website_crawl', { p_website_id: website.id, p_seconds: 180 });
+  if (claimErr) return jsonResponse({ success: false, error: claimErr.message }, 500);
+  if (claimed !== true) {
+    return jsonResponse({ success: false, error: 'crawl_in_progress', skipped: true }, isCron ? 200 : 409);
   }
-
-  // Invariant 10: debit before the upstream read, never after.
-  let billedUserId: string | null = null;
-  let billedAmount = 0;
-  if (isCron && scheduled && !body.payer_user_id) {
-    // The platform's own site on its default schedule: platform overhead, not billed to anyone.
-  } else if (isCron) {
-    const payer = typeof body.payer_user_id === 'string' && body.payer_user_id ? body.payer_user_id : website.user_id as string;
-    const r = await chargeCronUser(supabase, payer, 'seo-website-crawl', {
-      units: queued, description: `crawl ${website.url} (${queued} pages)`,
-    });
-    if (!r.allowed) {
-      return jsonResponse({ success: false, error: 'insufficient_credits', skipped: true }, 200);
-    }
-    if (r.charged > 0) { billedUserId = payer; billedAmount = r.charged; }
-  } else {
-    const amount = queued * PER_PAGE_CREDIT_COST;
-    const { data: dd, error: de } = await supabase.rpc('debit_credits', {
-      p_user_id: userId,
-      p_amount: amount,
-      p_operation_type: 'website_crawl',
-      p_description: `Website crawl (${website.url}, ${queued} pages)`,
-      p_metadata: { website_id: website.id, mode, pages_queued: queued },
-      p_workspace_id: null,
-    });
-    const drow = Array.isArray(dd) ? dd[0] : dd;
-    if (de || !drow?.success) {
-      return jsonResponse({ success: false, error: drow?.error_message || de?.message || 'Insufficient credits' }, 402);
-    }
-    billedUserId = userId;
-    billedAmount = amount;
-  }
-
   try {
-    const result = await executeCrawl(supabase, website, plan);
-    if (scheduled && result.ok) await markCrawlRun(supabase, website.id);
-    // Paying for a queued page the budget never reached is the flat-fee defect one layer down.
-    const unread = queued - result.pages_fetched;
-    if (unread > 0 && billedUserId && billedAmount > 0) {
-      const refund = Math.round((billedAmount * unread / queued) * 100) / 100;
-      if (refund > 0) {
-        await refundCronUser(
-          supabase, billedUserId, 'seo-website-crawl', refund,
-          `Website crawl refund (${unread} of ${queued} pages unread)`,
-        );
+    const queued = plan.queue.length;
+    if (queued === 0) {
+      // Still run it: with nothing to read this only refreshes the liveness stamps and recounts,
+      // and it reports the REAL page total rather than a zero that reads as an empty site.
+      const result = await executeCrawl(supabase, website, plan);
+      if (scheduled && result.ok) await markCrawlRun(supabase, website.id);
+      return jsonResponse({ success: result.ok, mode: 'full', data: result });
+    }
+
+    // Invariant 10: debit before the upstream read, never after.
+    let billedUserId: string | null = null;
+    let billedAmount = 0;
+    if (isCron && scheduled && !body.payer_user_id) {
+      // The platform's own site on its default schedule: platform overhead, not billed to anyone.
+    } else if (isCron) {
+      const payer = typeof body.payer_user_id === 'string' && body.payer_user_id ? body.payer_user_id : website.user_id as string;
+      const r = await chargeCronUser(supabase, payer, 'seo-website-crawl', {
+        units: queued, description: `crawl ${website.url} (${queued} pages)`, failClosed: true,
+      });
+      if (r.status === 'billing_unavailable') {
+        return jsonResponse({ success: false, error: 'billing_unavailable', skipped: true }, 200);
       }
+      if (!r.allowed) {
+        return jsonResponse({ success: false, error: 'insufficient_credits', skipped: true }, 200);
+      }
+      if (r.charged > 0) { billedUserId = payer; billedAmount = r.charged; }
+    } else {
+      const amount = queued * PER_PAGE_CREDIT_COST;
+      const { data: dd, error: de } = await supabase.rpc('debit_credits', {
+        p_user_id: userId,
+        p_amount: amount,
+        p_operation_type: 'website_crawl',
+        p_description: `Website crawl (${website.url}, ${queued} pages)`,
+        p_metadata: { website_id: website.id, mode, pages_queued: queued },
+        p_workspace_id: null,
+      });
+      const drow = Array.isArray(dd) ? dd[0] : dd;
+      if (de || !drow?.success) {
+        return jsonResponse({ success: false, error: drow?.error_message || de?.message || 'Insufficient credits' }, 402);
+      }
+      billedUserId = userId;
+      billedAmount = amount;
     }
-    return jsonResponse({ success: result.ok, mode: 'full', data: result });
-  } catch (e: any) {
-    console.error('[crawl-user-website] error:', e);
-    if (billedUserId && billedAmount > 0) {
-      await refundCronUser(supabase, billedUserId, 'seo-website-crawl', billedAmount, 'Website crawl refund (exception)');
+
+    try {
+      const result = await executeCrawl(supabase, website, plan);
+      if (scheduled && result.ok) await markCrawlRun(supabase, website.id);
+      // Paying for a queued page the budget never reached is the flat-fee defect one layer down.
+      const unread = queued - result.pages_fetched;
+      if (unread > 0 && billedUserId && billedAmount > 0) {
+        const refund = Math.round((billedAmount * unread / queued) * 100) / 100;
+        if (refund > 0) {
+          await refundCronUser(
+            supabase, billedUserId, 'seo-website-crawl', refund,
+            `Website crawl refund (${unread} of ${queued} pages unread)`,
+          );
+        }
+      }
+      return jsonResponse({ success: result.ok, mode: 'full', data: result });
+    } catch (e: any) {
+      console.error('[crawl-user-website] error:', e);
+      if (billedUserId && billedAmount > 0) {
+        await refundCronUser(supabase, billedUserId, 'seo-website-crawl', billedAmount, 'Website crawl refund (exception)');
+      }
+      await supabase.from('user_websites').update({
+        last_crawled_at: new Date().toISOString(),
+        last_crawl_error: e?.message?.slice(0, 500) || 'Crawl Failed',
+      }).eq('id', website.id);
+      return jsonResponse({ success: false, error: e?.message || 'Crawl Failed' }, 500);
     }
-    await supabase.from('user_websites').update({
-      last_crawled_at: new Date().toISOString(),
-      last_crawl_error: e?.message?.slice(0, 500) || 'Crawl Failed',
-    }).eq('id', website.id);
-    return jsonResponse({ success: false, error: e?.message || 'Crawl Failed' }, 500);
+  } finally {
+    const { error: releaseErr } = await supabase.rpc('release_website_crawl', { p_website_id: website.id });
+    if (releaseErr) console.error('[crawl-user-website] release claim failed:', releaseErr.message);
   }
 }));

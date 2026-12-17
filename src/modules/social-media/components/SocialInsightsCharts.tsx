@@ -87,8 +87,8 @@ export const DailyReachChart: React.FC<{ daily: DailyPoint[]; platforms: Platfor
   // table rather than on a second y-axis, which would be the dual-axis mistake.
   const data = daily.map(d => ({
     date: d.date,
-    impressions: d.metrics.impressions ?? 0,
-    reach: d.metrics.reach ?? 0,
+    impressions: d.metrics.impressions ?? null,
+    reach: d.metrics.reach ?? null,
   }));
 
   return (
@@ -123,7 +123,7 @@ export const DailyReachChart: React.FC<{ daily: DailyPoint[]; platforms: Platfor
                     <Tooltip
                       contentStyle={tooltipStyle}
                       labelFormatter={(d: string) => formatDate(d)}
-                      formatter={(v: number, name: string) => [formatNumber(v), name]}
+                      formatter={(v: number | null, name: string) => [num(v), name]}
                     />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
                     <Line type="monotone" dataKey="impressions" name="Impressions" stroke={SERIES_1} strokeWidth={2} dot={false} />

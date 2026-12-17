@@ -23,7 +23,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-import { reserveCredits, refundCredits } from '../credit-reserve.ts';
+import { reserveCredits, refundCredits, settleCredits } from '../credit-reserve.ts';
 import { rerankResults, type RerankCandidate } from '../rerank.ts';
 import { resolveTokenPrice, tokenCostParts } from '../ai-logger.ts';
 // One wording for every untrusted block (security invariant 9).
@@ -1079,6 +1079,8 @@ export const createReadDocumentSectionTool = (workspaceId: string, isAdmin = fal
  * Scrapes a design inspiration URL, extracts design tokens (colors, materials, textures, styles),
  * and searches the catalog for matching products.
  */
+const INSPIRATION_HAIKU_HOLD = 2;
+
 export const createInspirationUrlTool = (
   userId: string,
   workspaceId: string,
@@ -1086,27 +1088,33 @@ export const createInspirationUrlTool = (
 ) => {
   return tool(
     async ({ url, focus = 'all' }) => {
-      // Gate BEFORE any upstream spend (Firecrawl scrape + Haiku): block a 0-credit
-      // caller; the per-step debits below charge the actual cost.
-      const _gate = await reserveCredits(supabase, userId, workspaceId, 3, 'inspiration_url_analysis');
-      if (!_gate.ok) return JSON.stringify({ success: false, error: _gate.message });
-      await refundCredits(supabase, userId, workspaceId, 3, 'inspiration_url_analysis');
+      if (!userId || !workspaceId) return JSON.stringify({ success: false, error: 'No user and workspace to bill this analysis to.' });
+      const debitExternalServiceCredits = await getDebitCredits();
+      const scrapeDebit = await debitExternalServiceCredits(
+        supabase, userId, 'firecrawl-scrape', 'inspiration_url_analysis', 1, { url }, workspaceId,
+      );
+      if (!scrapeDebit.success) {
+        return JSON.stringify({ success: false, error: scrapeDebit.error || 'Insufficient credits', insufficient_credits: true });
+      }
+      const haikuHold = await reserveCredits(supabase, userId, workspaceId, INSPIRATION_HAIKU_HOLD, 'analyze_inspiration_url_haiku');
+      if (!haikuHold.ok) {
+        await refundCredits(supabase, userId, workspaceId, scrapeDebit.credits_debited, 'inspiration_url_analysis', { reason: 'haiku_hold_refused' });
+        return JSON.stringify({ success: false, error: haikuHold.message || 'Insufficient credits', insufficient_credits: true });
+      }
+      let haikuSettled = false;
       try {
         onChunk?.({ type: 'tool_progress', status: `Scraping design inspiration from ${url}...`, timestamp: Date.now() });
 
-        // Step 1: Scrape the URL
         const scrapeUrl = await getScrapeUrl();
         const scrapeResult = await scrapeUrl(url);
         if (!scrapeResult.success) {
+          await refundCredits(supabase, userId, workspaceId, scrapeDebit.credits_debited + INSPIRATION_HAIKU_HOLD, 'inspiration_url_analysis', { reason: 'scrape_failed' });
+          haikuSettled = true;
           return JSON.stringify({
             success: false,
             error: `Could not scrape URL: ${scrapeResult.error}. Ask the user to upload a screenshot instead.`,
           });
         }
-
-        // Debit 1 credit for the scrape
-        const debitExternalServiceCredits = await getDebitCredits();
-        await debitExternalServiceCredits(supabase, userId, 'firecrawl-scrape', 'inspiration_url_analysis', 1, { url });
 
         onChunk?.({ type: 'tool_progress', status: 'Analyzing design language...', timestamp: Date.now() });
 
@@ -1142,49 +1150,40 @@ export const createInspirationUrlTool = (
               .map((b: any) => b.text)
               .join('\n');
 
-        // Cost log for the Haiku pass; the rate comes from ai_model_pricing, never a literal.
-        // The firecrawl scrape is debited 1 credit, and the Haiku call must not be absorbed silently.
         try {
           const usage = (analysisResponse as any).usage_metadata
             ?? (analysisResponse as any).response_metadata?.usage
             ?? {};
           const inputTokens = usage.input_tokens ?? usage.inputTokens ?? 0;
           const outputTokens = usage.output_tokens ?? usage.outputTokens ?? 0;
-          if (inputTokens > 0 || outputTokens > 0) {
-            const price = await resolveTokenPrice(supabase, 'claude-haiku-5-5');
-            if (!price) throw new Error('no ai_model_pricing row for claude-haiku-5-5');
-            const { input: inputCost, output: outputCost } = tokenCostParts(price, inputTokens, outputTokens);
-            const rawCost = inputCost + outputCost;
-            const billedCost = rawCost * price.markup;
-            const creditsToDebit = Math.round(billedCost * 100 * 100) / 100;
-
-            await supabase.rpc('debit_credits', {
-              p_user_id: userId,
-              p_amount: creditsToDebit,
-              p_operation_type: 'analyze_inspiration_url_haiku',
-              p_description: 'Claude Haiku design-token extraction',
-              p_metadata: { url, focus },
-              p_workspace_id: null,
-            });
-            await supabase.from('ai_usage_logs').insert({
-              user_id: userId,
-              operation_type: 'analyze_inspiration_url_haiku',
-              model_name: 'claude-haiku-5-5',
-              api_provider: 'anthropic',
-              input_tokens: inputTokens,
-              output_tokens: outputTokens,
-              input_cost_usd: inputCost,
-              output_cost_usd: outputCost,
-              raw_cost_usd: rawCost,
-              markup_multiplier: 1.5,
-              billed_cost_usd: billedCost,
-              credits_debited: creditsToDebit,
-              metadata: { feature: 'inspiration_url_analysis', url, focus, workspace_id: workspaceId },
-              created_at: new Date().toISOString(),
-            });
-          }
+          const price = await resolveTokenPrice(supabase, 'claude-haiku-5-5');
+          if (!price) throw new Error('no ai_model_pricing row for claude-haiku-5-5');
+          const { input: inputCost, output: outputCost } = tokenCostParts(price, inputTokens, outputTokens);
+          const rawCost = inputCost + outputCost;
+          const billedCost = rawCost * price.markup;
+          const creditsToDebit = Math.round(billedCost * 100 * 100) / 100;
+          await settleCredits(supabase, userId, workspaceId, INSPIRATION_HAIKU_HOLD, creditsToDebit, 'analyze_inspiration_url_haiku', { url, focus });
+          haikuSettled = true;
+          await supabase.from('ai_usage_logs').insert({
+            user_id: userId,
+            workspace_id: workspaceId,
+            operation_type: 'analyze_inspiration_url_haiku',
+            model_name: 'claude-haiku-5-5',
+            api_provider: 'anthropic',
+            input_tokens: inputTokens,
+            output_tokens: outputTokens,
+            input_cost_usd: inputCost,
+            output_cost_usd: outputCost,
+            raw_cost_usd: rawCost,
+            markup_multiplier: price.markup,
+            billed_cost_usd: billedCost,
+            credits_debited: creditsToDebit,
+            metadata: { feature: 'inspiration_url_analysis', url, focus },
+            created_at: new Date().toISOString(),
+          });
         } catch (logErr) {
-          console.warn('[analyze_inspiration_url] cost log failed:', logErr);
+          haikuSettled = true;
+          console.warn('[analyze_inspiration_url] Haiku cost could not be priced; the hold stands as the charge:', logErr);
         }
 
         let designTokens: any;
@@ -1283,7 +1282,7 @@ export const createInspirationUrlTool = (
           return JSON.stringify({
             success: false,
             partial_success: true,
-            design_tokens: designTokens,
+            design_tokens: wrapUntrusted('design tokens read from a scraped page', JSON.stringify(designTokens)),
             search_query_used: searchQuery,
             products: [],
             error: searchErrMsg,
@@ -1292,7 +1291,7 @@ export const createInspirationUrlTool = (
 
         return JSON.stringify({
           success: true,
-          design_tokens: designTokens,
+          design_tokens: wrapUntrusted('design tokens read from a scraped page', JSON.stringify(designTokens)),
           search_query_used: searchQuery,
           products: cardProducts,
           total_results: totalResults,
@@ -1307,6 +1306,9 @@ export const createInspirationUrlTool = (
         });
       } catch (error) {
         console.error('Inspiration URL analysis error:', error);
+        if (!haikuSettled) {
+          await refundCredits(supabase, userId, workspaceId, INSPIRATION_HAIKU_HOLD, 'analyze_inspiration_url_haiku', { reason: 'analysis_failed' });
+        }
         return JSON.stringify({
           success: false,
           error: error instanceof Error ? error.message : 'Analysis failed',

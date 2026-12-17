@@ -35,3 +35,21 @@ export function stripModelAuthoredApproval(rawArgs: unknown): StrippedArgs {
   }
   return { args, removed };
 }
+
+export interface ApprovalCard {
+  tool: string;
+  input: Record<string, unknown>;
+  title: string;
+  summary: string;
+  danger?: boolean;
+  toolkit_id?: string;
+}
+
+/** Stage the Approve/Decline card; with no channel to show it on, refuse rather than claim to be waiting. */
+export function stageApproval(onChunk: ((c: any) => void) | undefined, card: ApprovalCard): string {
+  if (!onChunk) {
+    return JSON.stringify({ success: false, error: 'This action needs the user\'s approval, and this session has no way to ask for it. Do it from the app instead.' });
+  }
+  onChunk({ type: 'action_confirmation', ...card, danger: card.danger ?? true, timestamp: Date.now() });
+  return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
+}

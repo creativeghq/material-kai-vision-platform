@@ -14,6 +14,7 @@ import { readRecentApps, pushRecentApp } from '@/services/launcherRecent';
 import { SIDEBAR_NAV_ITEMS, HUBS } from '@/config/nav-items';
 import { LAUNCHER_ACTIONS, LAUNCHER_HUB_SHORTCUTS, LAUNCHER_SHORTCUTS } from '@/config/launcher-sections';
 import type { LauncherApp } from '@/hooks/useLauncherApps';
+import { TOOLKITS } from '@/components/features/ai/agentToolsCatalog';
 
 const ROOT = process.cwd();
 const rel = (p: string) => relative(ROOT, p).split(sep).join('/');
@@ -95,7 +96,7 @@ describe('appLinkSet', () => {
   });
 
   it('an agent app with no sections falls back to its toolkit quick-starts, each resolved to a URL', () => {
-    const s = appLinkSet(app('interior'), OPEN);
+    const s = appLinkSet(app('interior'), OPEN, TOOLKITS);
     expect(s.sections).toEqual([]);
     expect(s.quickStarts.length).toBeGreaterThan(0);
     for (const qs of s.quickStarts) {

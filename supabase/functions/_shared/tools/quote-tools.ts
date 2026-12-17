@@ -105,13 +105,16 @@ async function resolveLine(
   let variant: LineVariant | null = null;
   let note: string | null = null;
   if (item.product_id) {
+    const { data: prod, error: prodErr } = await sb.from('products').select('name')
+      .eq('id', item.product_id).eq('workspace_id', workspaceId).maybeSingle();
+    if (prodErr) return { error: `Could not read product ${item.product_id}: ${prodErr.message}` };
+    if (!prod) return { error: `Product ${item.product_id} is not in this workspace's catalogue.` };
     // The variant is checked against what the product offers (the quote picker's options), in SQL.
     const { data: v, error: vErr } = await sb.rpc('resolve_line_variant', {
       p_product_id: item.product_id, p_attrs: item.variant ?? {}, p_text: item.name ?? null,
     });
     if (vErr) return { error: `Could not read the variants of product ${item.product_id}: ${vErr.message}` };
     variant = v as LineVariant;
-    const { data: prod } = await sb.from('products').select('name').eq('id', item.product_id).maybeSingle();
     const name = (prod as { name?: string } | null)?.name ?? label;
     if (!variant.ok) {
       const bad = variant.errors.map((e) => `${e.label} "${e.value}" is not offered (options: ${e.options.join(', ')})`).join('; ');

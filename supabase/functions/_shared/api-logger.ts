@@ -10,6 +10,7 @@ import {
 import { callerRoleFromAuthHeader } from './caller-role.ts';
 import { getTrustedClientIp } from './client-ip.ts';
 import { requestContext } from './request-context.ts';
+import { isCronAuthorized } from './auth.ts';
 
 type Handler = (req: Request) => Promise<Response> | Response;
 
@@ -114,11 +115,7 @@ export function withApiLogging(
     const userAgent = req.headers.get('user-agent') || null;
     const method = req.method;
 
-    // A service-role / internal Bearer call (cron, function-to-function) vs a
-    // real external caller. Used for the is_internal_request flag.
     const authHeader = req.headers.get('authorization') || '';
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-    const isInternal = !!serviceRoleKey && authHeader === `Bearer ${serviceRoleKey}`;
 
     let response: Response;
     let errorMessage: string | null = null;
@@ -225,14 +222,32 @@ export function withApiLogging(
       }
     }
 
+    const isInternal = isCronAuthorized(req);
+    const userId = requestContext.getStore()?.userId
+      ?? (statusCode < 400 ? unverifiedAuthenticatedSub(authHeader) : null);
+
     // Fire-and-forget — never block the response
-    logToDb(functionName, method, statusCode, durationMs, ip, userAgent, isInternal).catch(
+    logToDb(functionName, method, statusCode, durationMs, ip, userAgent, isInternal, userId).catch(
       (err) => console.error('[api-logger] Failed to log:', err.message),
     );
 
     return response;
   };
   return (req: Request) => requestContext.run({}, () => inner(req));
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Log attribution only — never an authorization input. */
+function unverifiedAuthenticatedSub(header: string): string | null {
+  if (callerRoleFromAuthHeader(header) !== 'authenticated') return null;
+  try {
+    const b64 = header.replace(/^Bearer\s+/i, '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const sub = (JSON.parse(atob(b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), '='))) as { sub?: unknown }).sub;
+    return typeof sub === 'string' && UUID_RE.test(sub) ? sub : null;
+  } catch {
+    return null;
+  }
 }
 
 async function logToDb(
@@ -243,6 +258,7 @@ async function logToDb(
   ipAddress: string,
   userAgent: string | null,
   isInternal: boolean,
+  userId: string | null,
 ): Promise<void> {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -250,7 +266,7 @@ async function logToDb(
 
   const supabase = createClient(supabaseUrl, supabaseKey);
 
-  const { error } = await supabase.from('api_usage_logs').insert({
+  const row = {
     request_path: requestPath,
     request_method: requestMethod,
     response_status: responseStatus,
@@ -258,7 +274,10 @@ async function logToDb(
     ip_address: ipAddress,
     user_agent: userAgent,
     is_internal_request: isInternal,
+    user_id: userId,
     created_at: new Date().toISOString(),
-  });
+  };
+  let { error } = await supabase.from('api_usage_logs').insert(row);
+  if (error?.code === '23503' && userId) ({ error } = await supabase.from('api_usage_logs').insert({ ...row, user_id: null }));
   if (error) console.error('[api-logger] insert failed:', summariseUpstreamFailure(error.message));
 }

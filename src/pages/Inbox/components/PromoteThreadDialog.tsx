@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, FolderKanban } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { dealsService } from '@/services/dealsService';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -31,6 +31,8 @@ export const PromoteThreadDialog: React.FC<{
   const [value, setValue] = useState('');
   const [contactName, setContactName] = useState('');
   const [saving, setSaving] = useState(false);
+  const [typesError, setTypesError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -38,19 +40,17 @@ export const PromoteThreadDialog: React.FC<{
     setContactName(suggestedContactName);
     setValue('');
     let cancelled = false;
-    void (async () => {
-      const { data } = await supabase
-        .from('crm_deal_types')
-        .select('key, label, sort')
-        .eq('is_active', true)
-        .order('sort');
+    setTypes(null);
+    setTypesError(null);
+    dealsService.listTypes(thread.workspace_id).then((rows) => {
       if (cancelled) return;
-      const rows = (data ?? []) as { key: string; label: string }[];
       setTypes(rows);
       if (rows.length && !rows.some((t) => t.key === 'general')) setDealType(rows[0].key);
-    })();
+    }).catch((e: Error) => {
+      if (!cancelled) setTypesError(e.message || 'unknown error');
+    });
     return () => { cancelled = true; };
-  }, [open, thread.subject, suggestedContactName]);
+  }, [open, thread.subject, thread.workspace_id, suggestedContactName, reload]);
 
   const submit = async () => {
     setSaving(true);
@@ -114,6 +114,12 @@ export const PromoteThreadDialog: React.FC<{
                 ))}
               </SelectContent>
             </Select>
+            {typesError && (
+              <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
+                <span className="flex-1">Deal types could not be loaded: {typesError}</span>
+                <Button size="sm" variant="outline" className="h-7" onClick={() => setReload((n) => n + 1)}>Retry</Button>
+              </div>
+            )}
             {types !== null && types.length === 0 && (
               <>
                 <p className="text-xs text-muted-foreground">

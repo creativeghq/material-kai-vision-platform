@@ -201,7 +201,10 @@ export async function researchSolution(
   if (!r2.ok) throw new Error(`structuring pass failed: ${r2.status} ${(await r2.text()).slice(0, 200)}`);
   const d2 = await r2.json();
   const toolBlock = (d2.content as any[])?.find((b) => b.type === 'tool_use' && b.name === 'submit_findings');
-  const parsed = toolBlock?.input ?? { summary: '', findings: [] };
+  if (d2?.stop_reason === 'refusal' || !toolBlock?.input || !Array.isArray(toolBlock.input.findings)) {
+    throw new Error(`structuring pass returned no findings (stop_reason: ${d2?.stop_reason ?? 'unknown'})`);
+  }
+  const parsed = toolBlock.input;
   const in2 = d2?.usage?.input_tokens ?? 0;
   const out2 = d2?.usage?.output_tokens ?? 0;
 
@@ -213,7 +216,7 @@ export async function researchSolution(
     (outputTokens / 1_000_000) * 15.0 +
     maxWebUses * 0.01;
 
-  const findings: TechRadarFinding[] = Array.isArray(parsed.findings) ? parsed.findings : [];
+  const findings: TechRadarFinding[] = parsed.findings;
   return { summary: String(parsed.summary || ''), findings, inputTokens, outputTokens, rawCostUsd };
 }
 
@@ -238,12 +241,13 @@ export async function persistFindings(
     const dedupe_hash = await sha1Hex(`${subjectId}|${title.toLowerCase()}`);
 
     // Was it seen before? (existing row → not new)
-    const { data: existing } = await sb
+    const { data: existing, error: readErr } = await sb
       .from('tech_radar_findings')
       .select('id')
       .eq('subject_id', subjectId)
       .eq('dedupe_hash', dedupe_hash)
       .maybeSingle();
+    if (readErr) throw new Error(`could not read existing findings: ${readErr.message}`);
 
     const isNew = !existing;
     if (isNew) newCount++;
@@ -266,12 +270,13 @@ export async function persistFindings(
 
     // Upsert on (subject_id, dedupe_hash). On conflict refresh ring/rationale
     // (the landscape may have moved) but DO NOT reset a human-set status.
-    const { data: up } = await sb
+    const { data: up, error: upErr } = await sb
       .from('tech_radar_findings')
       .upsert(payload, { onConflict: 'subject_id,dedupe_hash' })
       .select('*')
       .maybeSingle();
-    if (up) rows.push(up);
+    if (upErr || !up) throw new Error(`could not save finding "${title}": ${upErr?.message ?? 'no row returned'}`);
+    rows.push(up);
   }
   return { newCount, total: rows.length, rows };
 }
@@ -284,7 +289,7 @@ export async function runRadarForSubject(
   sb: ReturnType<typeof svcClient>,
   subject: any,
   opts: { runId?: string | null } = {},
-): Promise<{ summary: string; newCount: number; total: number; rows: any[]; rawCostUsd: number }> {
+): Promise<{ summary: string; newCount: number; total: number; rows: any[]; rawCostUsd: number; inputTokens: number; outputTokens: number }> {
   const research = await researchSolution({
     id: subject.id,
     workspace_id: subject.workspace_id,
@@ -306,14 +311,18 @@ export async function runRadarForSubject(
   const stretchH = quiet ? Math.min(intervalH * (1 + consecutiveQuiet), 720) : intervalH;
   const nextReview = new Date(Date.now() + stretchH * 3600_000).toISOString();
 
-  await sb.from('tech_radar_subjects').update({
+  const { error: cadenceErr } = await sb.from('tech_radar_subjects').update({
     last_reviewed_at: new Date().toISOString(),
     next_review_at: nextReview,
     consecutive_quiet_runs: consecutiveQuiet,
     last_review_cost_usd: research.rawCostUsd,
   }).eq('id', subject.id);
+  if (cadenceErr) console.error('[tech-radar] cadence update failed:', cadenceErr.message);
 
-  return { summary: research.summary, ...persisted, rawCostUsd: research.rawCostUsd };
+  return {
+    summary: research.summary, ...persisted, rawCostUsd: research.rawCostUsd,
+    inputTokens: research.inputTokens, outputTokens: research.outputTokens,
+  };
 }
 
 async function logUsage(sb: ReturnType<typeof svcClient>, userId: string | null, workspaceId: string | null, cost: number, meta: Record<string, unknown>, creditsDebited = 0) {
@@ -334,6 +343,30 @@ async function logUsage(sb: ReturnType<typeof svcClient>, userId: string | null,
       created_at: new Date().toISOString(),
     });
   } catch (e) { console.warn('[tech-radar] usage log failed:', e); }
+}
+
+/** Reserve the ceiling, run the review, settle to actual and log usage; a failure refunds in full. */
+export async function meteredRadarReview<T extends { rawCostUsd: number; total: number }>(
+  sb: ReturnType<typeof svcClient>,
+  userId: string | null | undefined,
+  workspaceId: string | null | undefined,
+  meta: Record<string, unknown>,
+  run: () => Promise<T>,
+): Promise<{ ok: true; result: T; credits: number } | { ok: false; error: string }> {
+  if (!userId || !workspaceId) return { ok: false, error: 'No user and workspace to bill this review to.' };
+  const reserve = await reserveCredits(sb, userId, workspaceId, REVIEW_CREDIT_CEILING, 'tech_radar_review');
+  if (!reserve.ok) return { ok: false, error: reserve.message || 'Not enough credits to run this review.' };
+  let result: T;
+  try {
+    result = await run();
+  } catch (e) {
+    await refundCredits(sb, userId, workspaceId, REVIEW_CREDIT_CEILING, 'tech_radar_review', { reason: 'research_failed', ...meta });
+    return { ok: false, error: e instanceof Error ? e.message : 'review failed' };
+  }
+  const credits = Math.max(1, Math.ceil(result.rawCostUsd * 1.5 * 100));
+  await settleCredits(sb, userId, workspaceId, REVIEW_CREDIT_CEILING, credits, 'tech_radar_review', meta);
+  await logUsage(sb, userId, workspaceId, result.rawCostUsd, { ...meta, finding_count: result.total }, credits);
+  return { ok: true, result, credits };
 }
 
 // cron-schedule helper: pick a daily/weekly cron from an interval-in-hours
@@ -383,32 +416,14 @@ export const createReviewSolutionTool = (
       }
 
       try {
-        // Meter the review (invariant #10): reserve a ceiling BEFORE the paid Sonnet + web_search
-        // passes, settle to the actual token-based cost after, refund on failure.
-        const reserve = await reserveCredits(sb, userId, workspaceId, REVIEW_CREDIT_CEILING, 'tech_radar_review');
-        if (!reserve.ok) {
-          return JSON.stringify({ success: false, error: reserve.message || 'Not enough credits to run this review.' });
-        }
-
-        let result;
-        try {
-          if (subject.id) {
-            result = await runRadarForSubject(sb, subject, { runId: null });
-          } else {
-            // ephemeral (not saved) — research only, no persistence
-            const research = await researchSolution(subject);
-            result = { summary: research.summary, newCount: research.findings.length, total: research.findings.length, rows: research.findings, rawCostUsd: research.rawCostUsd };
-          }
-        } catch (researchErr) {
-          // Refund the full reserved ceiling — the review produced nothing billable.
-          await refundCredits(sb, userId, workspaceId, REVIEW_CREDIT_CEILING, 'tech_radar_review', { reason: 'research_failed' });
-          throw researchErr;
-        }
-
-        // Settle: actual = raw cost × 1.5 markup, 1 credit = $0.01. Refund the unused surplus.
-        const actualCredits = Math.max(1, Math.ceil(result.rawCostUsd * 1.5 * 100));
-        await settleCredits(sb, userId, workspaceId, REVIEW_CREDIT_CEILING, actualCredits, 'tech_radar_review', { subject_id: subject.id });
-        await logUsage(sb, userId, workspaceId, result.rawCostUsd, { subject_id: subject.id, title: subject.title, finding_count: result.total }, actualCredits);
+        const metered = await meteredRadarReview(sb, userId, workspaceId, { subject_id: subject.id, title: subject.title }, async () => {
+          if (subject.id) return await runRadarForSubject(sb, subject, { runId: null });
+          const research = await researchSolution(subject);
+          return { summary: research.summary, newCount: research.findings.length, total: research.findings.length, rows: research.findings, rawCostUsd: research.rawCostUsd };
+        });
+        if (!metered.ok) return JSON.stringify({ success: false, error: metered.error });
+        const result = metered.result;
+        const actualCredits = metered.credits;
 
         onChunk?.({
           type: 'tech_radar_findings',
@@ -424,8 +439,8 @@ export const createReviewSolutionTool = (
           success: true,
           subject_id: subject.id,
           saved: !!subject.id,
-          summary: result.summary,
-          findings: result.rows,
+          summary: wrapUntrusted('tech radar summary', result.summary),
+          findings: wrapUntrusted('tech radar findings', JSON.stringify(result.rows)),
           new_findings: result.newCount,
           credits_used: actualCredits,
           hint: subject.id
@@ -466,7 +481,7 @@ export const createTrackTechRadarTool = (
   onChunk?: (chunk: any) => void,
 ) => {
   return tool(
-    async ({ action, subject_id, title, component, repo, current_approach, constraints, review_interval_hours }) => {
+    async ({ action, subject_id, title, component, repo, current_approach, constraints, review_interval_hours, confirm }) => {
       const sb = svcClient();
 
       // Vague request → mount the setup modal instead of guessing fields.
@@ -492,11 +507,32 @@ export const createTrackTechRadarTool = (
         subject = data;
       }
 
+      const stageCard = (kind: 'create' | 'delete') => {
+        const name = subject?.title ?? title;
+        const hours = Number(subject?.review_interval_hours ?? review_interval_hours ?? 168);
+        const cadence = hours <= 24 ? 'daily' : hours <= 168 ? 'weekly' : 'monthly';
+        const creating = kind === 'create';
+        onChunk?.({
+          type: 'action_confirmation',
+          tool: 'track_tech_radar',
+          input: { action: kind, subject_id: subject?.id, title, component, repo, current_approach, constraints, review_interval_hours },
+          title: creating ? 'Start a Tech Radar monitor?' : 'Delete this Tech Radar subject?',
+          summary: creating
+            ? `Watch "${name}" on a ${cadence} schedule. Each run is a paid web-research review billed to this workspace (up to ${REVIEW_CREDIT_CEILING} credits a run, settled to actual).`
+            : `Delete "${name}", its monitor and every finding recorded for it. This cannot be undone.`,
+          danger: !creating,
+          toolkit_id: 'tech-radar',
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
+      };
+
       if (action === 'create') {
+        if (!subject && (!title || !current_approach)) {
+          return JSON.stringify({ success: false, error: 'Need title + current_approach to create a subject.' });
+        }
+        if (confirm !== true) return stageCard('create');
         if (!subject) {
-          if (!title || !current_approach) {
-            return JSON.stringify({ success: false, error: 'Need title + current_approach to create a subject.' });
-          }
           const { data, error } = await sb.from('tech_radar_subjects').insert({
             workspace_id: workspaceId, created_by: userId,
             title, component: component ?? null, repo: repo ?? null, current_approach,
@@ -554,6 +590,7 @@ export const createTrackTechRadarTool = (
       }
 
       if (action === 'delete') {
+        if (confirm !== true) return stageCard('delete');
         // Delete the agent first, then the subject. Both checked: reporting "deleted" on a
         // rejected delete leaves a monitor that keeps running and spending against a subject
         // the user believes is gone.
@@ -574,7 +611,7 @@ export const createTrackTechRadarTool = (
       description:
         'Set up or manage a background Tech Radar monitor for a solution. action=create starts ' +
         'watching (creates the subject if needed + a cron monitor that re-runs the review and ' +
-        'surfaces only NEW ideas). action=pause/resume/delete manage it. Use when the user says ' +
+        'surfaces only NEW ideas). action=pause/resume/delete manage it; create and delete show the user a confirmation card first. Use when the user says ' +
         '"keep watching this", "monitor X", "stop watching", etc. When the user is vague and you ' +
         'lack title + current_approach, call action="open_form" to mount the setup modal instead of guessing.',
       schema: z.object({
@@ -586,6 +623,7 @@ export const createTrackTechRadarTool = (
         current_approach:      z.string().optional(),
         constraints:           z.string().optional(),
         review_interval_hours: z.number().optional().describe('Cadence: <=24 daily, <=168 weekly, else monthly. Default 168.'),
+        confirm:               z.boolean().optional().describe('Set only by the user\'s Approve on the confirmation card.'),
       }),
     },
   );
@@ -614,14 +652,16 @@ export const createListTechRadarTool = (
           .order('created_at', { ascending: false });
         if (ring) q = q.eq('ring', ring);
         if (only_new) q = q.eq('is_new', true);
-        const { data: findings } = await q.limit(50);
+        const { data: findings, error: findErr } = await q.limit(50);
+        if (findErr) return JSON.stringify({ success: false, error: `could not read findings: ${findErr.message}` });
         onChunk?.({ type: 'tech_radar_list', subject, findings: findings ?? [], timestamp: Date.now() });
-        return JSON.stringify({ success: true, subject, findings: findings ?? [] });
+        return JSON.stringify({ success: true, subject, findings: wrapUntrusted('tech radar findings', JSON.stringify(findings ?? [])) });
       }
 
-      const { data: subjects } = await sb.from('tech_radar_subjects')
+      const { data: subjects, error: subjErr } = await sb.from('tech_radar_subjects')
         .select('id, title, component, is_active, monitor_agent_id, last_reviewed_at, next_review_at')
         .eq('workspace_id', workspaceId).order('updated_at', { ascending: false }).limit(50);
+      if (subjErr) return JSON.stringify({ success: false, error: `could not read subjects: ${subjErr.message}` });
 
       onChunk?.({ type: 'tech_radar_list', subjects: subjects ?? [], timestamp: Date.now() });
       return JSON.stringify({ success: true, subjects: subjects ?? [] });

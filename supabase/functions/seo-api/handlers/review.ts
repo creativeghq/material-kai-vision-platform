@@ -3,6 +3,7 @@
 import type { DbClient } from '../../_shared/supabase-client.ts';
 import { callClaudeMessages } from '../../_shared/ai-client.ts';
 import { getToolPrompt } from '../../_shared/prompt-utils.ts';
+import { promptBlock } from './prompt-blocks.ts';
 import type { NormalizedBrief } from './content-brief.ts';
 import { sitePagesBlock, sitePagesDataLines, type SitePage } from './site-pages.ts';
 import { applyReviewEdits, pagesNamedIn, type ReviewEdit } from './site-assets.ts';
@@ -53,13 +54,13 @@ export interface ReviewReport {
   failed?: string;
 }
 
-function businessContext(brief: NormalizedBrief | null): string {
+async function businessContext(supabase: DbClient, brief: NormalizedBrief | null): Promise<string> {
   const lines = [
     ...(brief?.extraContext ?? []),
     brief?.firsthandExperience?.credentials ? `Credentials: ${brief.firsthandExperience.credentials}` : '',
     ...(brief?.firsthandExperience?.ownedExamples ?? []).map((e) => `Owned example: ${e}`),
   ].filter(Boolean);
-  return lines.length ? `\n\nBUSINESS CONTEXT (what we may say about ourselves):\n${lines.join('\n')}` : '';
+  return lines.length ? await promptBlock(supabase, 'seo_reviewer_business_context', { lines: lines.join('\n') }) : '';
 }
 
 function sections(markdown: string): string[] {
@@ -89,9 +90,9 @@ function applyMetaEdits(meta: ArticleMeta, edits: ReviewEdit[]): { meta: Article
 }
 
 /** The sources a part links, so the reviewer can hold each cited statement to what its page says. */
-function sourcesFor(part: string, sources: CitableSource[]): string {
+async function sourcesFor(supabase: DbClient, part: string, sources: CitableSource[]): Promise<string> {
   const cited = sources.filter((s) => part.includes(`](${s.url})`));
-  return cited.length ? `\nSOURCES THIS PART CITES:${sourcesDataBlock(cited)}` : '';
+  return cited.length ? await promptBlock(supabase, 'seo_reviewer_sources_header', { sources: sourcesDataBlock(cited) }) : '';
 }
 
 /** Never throws: a review that cannot run leaves the article as written and says why. */
@@ -110,7 +111,7 @@ export async function reviewArticle(
   const ceiling = perPart * parts.length;
   let system: string;
   try {
-    system = await getToolPrompt(supabase, 'seo_reviewer') + businessContext(opts.brief);
+    system = await getToolPrompt(supabase, 'seo_reviewer') + await businessContext(supabase, opts.brief);
   } catch (e) {
     return { markdown: opts.markdown, meta: opts.meta, report: { applied: [], skipped: [], credits: 0, failed: `not reviewed: ${(e as Error).message.slice(0, 200)}` } };
   }
@@ -129,17 +130,15 @@ export async function reviewArticle(
       const isMeta = part.startsWith(META_PART);
       try {
         const facts = sitePagesBlock(sitePagesDataLines(isMeta ? pagesFor('', opts.sitePages) : pagesFor(part, opts.sitePages)));
+        const cites = isMeta ? '' : await sourcesFor(supabase, part, sources);
+        const instruction = await promptBlock(supabase, isMeta ? 'seo_reviewer_meta_instruction' : 'seo_reviewer_section_instruction');
         const res = await callClaudeMessages({
           model: REVIEW_MODEL,
           max_tokens: REVIEW_MAX_OUTPUT_TOKENS,
           system,
           messages: [{
             role: 'user',
-            content: `Article language: ${opts.languageCode ?? 'en'}\n${facts}\n${isMeta ? '' : sourcesFor(part, sources)}`
-              + (isMeta
-                ? 'Review the article\'s TITLE, META TITLE and META DESCRIPTION below (the search snippet).\n'
-                : 'Review this ONE section of the article; the rest is reviewed separately.\n')
-              + `<article>\n${part}\n</article>`,
+            content: `Article language: ${opts.languageCode ?? 'en'}\n${facts}\n${cites}${instruction}<article>\n${part}\n</article>`,
           }],
           output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
         }, { task: 'seo_review', userId: opts.userId, workspaceId: opts.workspaceId, timeoutMs: 180_000 });

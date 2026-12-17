@@ -37,7 +37,8 @@ async function searchKind(kind: SubjectKind, workspaceId: string, q: string): Pr
   if (kind === 'project') {
     let b = supabase.from('projects').select('id, name, status').eq('workspace_id', workspaceId).limit(8);
     if (term) b = b.ilike('name', like);
-    const { data } = await b;
+    const { data, error } = await b;
+    if (error) throw error;
     return (data ?? [])
       // An archived project is not where new work is scheduled — the same exclusion
       // `search_order_link_targets` makes, so the two controls offer the same jobs.
@@ -56,7 +57,8 @@ async function searchKind(kind: SubjectKind, workspaceId: string, q: string): Pr
     let b = supabase.from('properties').select('id, title, address, reference_code')
       .eq('workspace_id', workspaceId).limit(8);
     if (term) b = b.or(`title.ilike.${like},address.ilike.${like},reference_code.ilike.${like}`);
-    const { data } = await b;
+    const { data, error } = await b;
+    if (error) throw error;
     // `propertyLabel` is the ONE fallback chain for naming a building — re-rolling
     // title -> address -> reference_code here is how two controls start naming the same property
     // differently.
@@ -68,7 +70,8 @@ async function searchKind(kind: SubjectKind, workspaceId: string, q: string): Pr
 
   let b = supabase.from('orders').select('id, order_number').eq('workspace_id', workspaceId).limit(8);
   if (term) b = b.ilike('order_number', like);
-  const { data } = await b;
+  const { data, error } = await b;
+  if (error) throw error;
   return (data ?? []).map((r) => ({
     kind: 'order' as const, id: (r as { id: string }).id, label: (r as { order_number?: string }).order_number || 'Order',
   }));
@@ -92,6 +95,7 @@ export const SubjectLinkField: React.FC<{
   const [q, setQ] = useState('');
   const [results, setResults] = useState<SubjectValue[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failedKinds, setFailedKinds] = useState<SubjectKind[]>([]);
 
   const kindList = useMemo(() => [...kinds], [kinds]);
 
@@ -99,8 +103,10 @@ export const SubjectLinkField: React.FC<{
     if (!workspaceId) { setResults([]); return; }
     setLoading(true);
     try {
-      const all = await Promise.all(kindList.map((k) => searchKind(k, workspaceId, q).catch(() => [])));
+      const failed: SubjectKind[] = [];
+      const all = await Promise.all(kindList.map((k) => searchKind(k, workspaceId, q).catch(() => { failed.push(k); return []; })));
       setResults(all.flat());
+      setFailedKinds(failed);
     } finally {
       setLoading(false);
     }
@@ -136,7 +142,13 @@ export const SubjectLinkField: React.FC<{
             <CommandInput placeholder="Search projects, deals, properties, orders…" value={q} onValueChange={setQ} />
             <CommandList>
               {loading && <div className="p-3 text-xs text-muted-foreground">Searching…</div>}
-              {!loading && results.length === 0 && <CommandEmpty>Nothing matches.</CommandEmpty>}
+              {!loading && failedKinds.length > 0 && (
+                <div role="alert" className="p-3 text-xs text-destructive">
+                  Could not search {failedKinds.map((k) => KIND_META[k].heading.toLowerCase()).join(', ')}.{' '}
+                  <button type="button" className="underline" onClick={() => { void run(); }}>Retry</button>
+                </div>
+              )}
+              {!loading && results.length === 0 && failedKinds.length === 0 && <CommandEmpty>Nothing matches.</CommandEmpty>}
               {/* Clearing has to be possible: a meeting filed against the wrong job is worse than
                   one filed against none, because the wrong job's timeline is then confidently
                   wrong. */}

@@ -19,7 +19,6 @@ import { callerDbClient } from '../caller-client.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
 const BOARD_ROWS = 15;
 
@@ -131,7 +130,37 @@ export const createCreatePurchaseOrderTool = (
   onChunk?: (chunk: any) => void,
 ) => {
   return tool(
-    async ({ demand_type, demand_id, selections, customer_company_id, customer_contact_id, deliver_to_address_unit_id, currency }) => {
+    async ({ demand_type, demand_id, selections, customer_company_id, customer_contact_id, deliver_to_address_unit_id, currency, confirm }) => {
+      if (confirm !== true) {
+        const cur = currency ?? 'EUR';
+        const bySupplier = new Map<string, number>();
+        let reserved = 0, onOrder = 0;
+        for (const s of selections) {
+          if (s.source_type === 'warehouse') reserved += s.quantity;
+          else if (s.source_type === 'inbound_po') onOrder += s.quantity;
+          else if (s.supplier_company_id) {
+            bySupplier.set(s.supplier_company_id, (bySupplier.get(s.supplier_company_id) ?? 0) + s.quantity * (s.unit_cost ?? 0));
+          }
+        }
+        const parts = [
+          reserved ? `reserve ${reserved} from warehouse stock` : '',
+          onOrder ? `allocate ${onOrder} against inbound purchase orders` : '',
+          bySupplier.size
+            ? `open ${bySupplier.size} draft purchase order(s) totalling ${[...bySupplier.values()].reduce((a, b) => a + b, 0).toFixed(2)} ${cur}`
+            : '',
+        ].filter(Boolean);
+        onChunk?.({
+          type: 'action_confirmation',
+          tool: 'create_purchase_order',
+          input: { demand_type, demand_id, selections, customer_company_id, customer_contact_id, deliver_to_address_unit_id, currency },
+          title: 'Commit this sourcing plan?',
+          summary: `For this ${demand_type === 'order_item' ? 'order' : 'quote'} line: ${parts.join('; ')}. Nothing is sent to a supplier yet.`,
+          danger: false,
+          toolkit_id: 'sourcing',
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
+      }
       onChunk?.({ type: 'tool_progress', status: 'Committing sourcing plan…', timestamp: Date.now() });
       try {
         const sb = callerDbClient(jwt, userId, workspaceId);
@@ -160,7 +189,7 @@ export const createCreatePurchaseOrderTool = (
     {
       name: 'create_purchase_order',
       description:
-        'Commit a sourcing decision for one demand line: reserves warehouse stock, allocates against inbound POs, and groups supplier picks into draft purchase orders. Requires the finance-manager role. 0 credits.',
+        'Commit a sourcing decision for one demand line: reserves warehouse stock, allocates against inbound POs, and groups supplier picks into draft purchase orders. Shows the user a confirmation card first; a demand line that is already sourced is refused. Requires the finance-manager role. 0 credits.',
       schema: z.object({
         demand_type: z.enum(['order_item', 'quote_item']).describe('What the demand line is.'),
         demand_id: z.string().describe('The order_items.id or quote_items.id being sourced.'),
@@ -179,6 +208,7 @@ export const createCreatePurchaseOrderTool = (
         customer_contact_id: z.string().optional(),
         deliver_to_address_unit_id: z.string().optional().describe('Deliver-to address (carried on the draft PO).'),
         currency: z.string().optional().describe('Defaults to EUR.'),
+        confirm: z.boolean().optional().describe('Set only by the user\'s Approve on the confirmation card.'),
       }),
     },
   );
@@ -194,15 +224,55 @@ export const createSendPurchaseOrderTool = (
   onChunk?: (chunk: any) => void,
 ) => {
   return tool(
-    async ({ order_id, to, message }) => {
-      onChunk?.({ type: 'tool_progress', status: 'Sending purchase order to supplier…', timestamp: Date.now() });
+    async ({ order_id, to, message, confirm }) => {
+      if (!jwt) return JSON.stringify({ success: false, error: 'Sending a purchase order needs a signed-in user.' });
       try {
+        if (confirm !== true) {
+          const sb = callerDbClient(jwt, userId, workspaceId);
+          const { data: order } = await sb.from('orders')
+            .select('id, order_number, total, currency, supplier_company_id, supplier_contact_id')
+            .eq('id', order_id).eq('workspace_id', workspaceId).eq('order_type', 'purchase').maybeSingle();
+          if (!order) return JSON.stringify({ success: false, error: 'purchase order not found' });
+          const onFile = new Set<string>();
+          let supplierName = 'the supplier';
+          let defaultTo: string | null = null;
+          if (order.supplier_contact_id) {
+            const { data: c } = await sb.from('crm_contacts').select('name, email')
+              .eq('id', order.supplier_contact_id).eq('workspace_id', workspaceId).maybeSingle();
+            if (c?.email) { onFile.add(c.email.trim().toLowerCase()); defaultTo = c.email.trim(); }
+            if (c?.name) supplierName = c.name;
+          }
+          if (order.supplier_company_id) {
+            const { data: co } = await sb.from('crm_companies').select('name, email')
+              .eq('id', order.supplier_company_id).eq('workspace_id', workspaceId).maybeSingle();
+            if (co?.email) { onFile.add(co.email.trim().toLowerCase()); defaultTo ??= co.email.trim(); }
+            if (co?.name) supplierName = co.name;
+          }
+          const recipient = (to ?? defaultTo ?? '').trim();
+          if (!recipient) return JSON.stringify({ success: false, error: 'No supplier email on file — add one to the supplier contact or company first.' });
+          const override = !onFile.has(recipient.toLowerCase());
+          const total = `${Number(order.total ?? 0).toFixed(2)} ${order.currency ?? 'EUR'}`;
+          onChunk?.({
+            type: 'action_confirmation',
+            tool: 'send_purchase_order',
+            input: { order_id, to: recipient, ...(message ? { message } : {}) },
+            title: override ? 'Send this purchase order to an address NOT on file?' : 'Send this purchase order?',
+            summary: `Email purchase order ${order.order_number ?? order_id.slice(0, 8)} (${total}) to ${recipient}`
+              + (override ? ` — this address is NOT on file for ${supplierName}.` : ` (${supplierName}).`)
+              + ' The order is marked placed and the supplier receives it immediately.',
+            danger: true,
+            toolkit_id: 'sourcing',
+            timestamp: Date.now(),
+          });
+          return JSON.stringify({ success: true, awaiting_confirmation: true, recipient, not_on_file: override, message: 'Awaiting the user\'s approval. Do not retry.' });
+        }
+        onChunk?.({ type: 'tool_progress', status: 'Sending purchase order to supplier…', timestamp: Date.now() });
         const resp = await fetch(`${SUPABASE_URL}/functions/v1/generate-purchase-sheet-pdf`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${jwt ?? SUPABASE_SERVICE_ROLE_KEY}`,
+            Authorization: `Bearer ${jwt}`,
           },
           body: JSON.stringify({ order_id, send: true, to, message }),
         });
@@ -228,11 +298,12 @@ export const createSendPurchaseOrderTool = (
     {
       name: 'send_purchase_order',
       description:
-        'Render a purchase order as a PDF and email it to the supplier, then mark the order placed. The supplier email is resolved from the order\'s own supplier contact/company. 0 credits.',
+        'Render a purchase order as a PDF and email it to the supplier, then mark the order placed. The supplier email is resolved from the order\'s own supplier contact/company; the user approves a card naming the recipient and total before anything is sent. 0 credits.',
       schema: z.object({
         order_id: z.string().describe('The purchase order (orders.id with order_type=purchase) to send.'),
-        to: z.string().optional().describe('Override recipient email.'),
+        to: z.string().optional().describe('Override recipient email — the card warns when it is not on file for the supplier.'),
         message: z.string().optional().describe('Optional note to include in the email.'),
+        confirm: z.boolean().optional().describe('Set only by the user\'s Approve on the confirmation card.'),
       }),
     },
   );

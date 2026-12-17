@@ -124,6 +124,10 @@ export const createManageStockTool = (
       const gate = await moduleReady();
       if (!gate.ok) return JSON.stringify({ success: false, error: gate.error });
       const ws = workspaceId!;
+      const askFirst = (input: Record<string, unknown>, title: string, summary: string, danger: boolean) => {
+        onChunk?.({ type: 'action_confirmation', tool: 'manage_stock', input, title, summary, danger, toolkit_id: 'stock', timestamp: Date.now() });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user approval. Do not retry.' });
+      };
 
       if (action === 'overview') {
         const res = await callStockApi(jwt!, ws, 'overview');
@@ -192,6 +196,9 @@ export const createManageStockTool = (
       }
 
       if (action === 'forecast') {
+        if (confirm !== true) {
+          return askFirst({ action }, 'Run the AI resupply forecast?', 'Rank every stock item by stock-out risk and suggest order quantities. Costs 5 credits.', false);
+        }
         const res = await callStockApi(jwt!, ws, 'ai-forecast');
         if (!res.ok) return JSON.stringify({ success: false, error: res.error });
         const fc = res.data?.forecast ?? {};
@@ -210,6 +217,14 @@ export const createManageStockTool = (
       if (action === 'reorder') {
         const resolved = await resolveItem(ws, item_id, item_query);
         if (!resolved.ok) return JSON.stringify({ success: false, error: resolved.error, candidates: (resolved as any).candidates });
+        if (confirm !== true) {
+          return askFirst(
+            { action, item_id: resolved.item.id, ...(quantity != null ? { quantity: Number(quantity) } : {}) },
+            'Draft a purchase order?',
+            `Draft a purchase order for ${quantity != null ? `${Number(quantity)} ${resolved.item.unit}` : 'the suggested quantity'} of ${resolved.item.name} from its preferred supplier. Costs 2 credits; nothing is sent until you send it from Finance → Orders.`,
+            false,
+          );
+        }
         const res = await callStockApi(jwt!, ws, 'reorder', {
           item_id: resolved.item.id,
           ...(quantity != null ? { quantity: Number(quantity) } : {}),
@@ -231,6 +246,15 @@ export const createManageStockTool = (
         if (!Number.isFinite(qty) || qty < 0) return JSON.stringify({ success: false, error: 'quantity must be a non-negative number.' });
         const resolved = await resolveItem(ws, item_id, item_query);
         if (!resolved.ok) return JSON.stringify({ success: false, error: resolved.error, candidates: (resolved as any).candidates });
+        if (confirm !== true) {
+          const what = direction === 'in' ? `Receive ${qty}` : direction === 'out' ? `Issue ${qty}` : `Set on-hand to ${qty}`;
+          return askFirst(
+            { action, item_id: resolved.item.id, direction, quantity: qty, ...(reason ? { reason: String(reason) } : {}) },
+            'Change stock on hand?',
+            `${what} ${resolved.item.unit} of ${resolved.item.name} (on hand now: ${resolved.item.qty_on_hand ?? '—'})${reason ? ` — ${String(reason)}` : ''}.`,
+            direction === 'adjust',
+          );
+        }
         const res = await callStockApi(jwt!, ws, 'adjust-stock', { item_id: resolved.item.id, direction, quantity: qty, reason: reason ? String(reason) : undefined });
         if (!res.ok) return JSON.stringify({ success: false, error: res.error });
         const verb = direction === 'in' ? 'Received' : direction === 'out' ? 'Issued' : 'Set';
@@ -265,6 +289,14 @@ export const createManageStockTool = (
         if (!from.ok) return JSON.stringify({ success: false, error: from.error, candidates: (from as any).candidates });
         const to = await resolveWarehouse(ws, to_warehouse_id, warehouse_query);
         if (!to.ok) return JSON.stringify({ success: false, error: to.error, candidates: (to as any).candidates });
+        if (confirm !== true) {
+          return askFirst(
+            { action, item_id: from.item.id, to_warehouse_id: to.warehouse.id, quantity: qty },
+            'Transfer stock?',
+            `Move ${qty} ${from.item.unit} of ${from.item.name} to ${to.warehouse.name}.`,
+            false,
+          );
+        }
         const res = await callStockApi(jwt!, ws, 'transfer', { from_item_id: from.item.id, to_warehouse_id: to.warehouse.id, quantity: qty });
         if (!res.ok) return JSON.stringify({ success: false, error: res.error });
         onChunk?.({ type: 'stock_transferred', item: from.item.name, to_warehouse: to.warehouse.name, quantity: qty, timestamp: Date.now() });
@@ -322,6 +354,7 @@ export const createManageStockTool = (
         'Answer inventory questions and take stock actions for the current user\'s workspace.',
         'Requires the Stock module active for the workspace; write actions (adjust_stock) require',
         'finance-manager permission (owner/admin) — enforced server-side.',
+        'adjust_stock, transfer, reorder and forecast show the user an Approve/Decline card first — never set confirm yourself.',
         '',
         'Actions:',
         '  overview        → warehouse count, items, units on hand/reserved, low-stock, out-of-stock, pending intake.',

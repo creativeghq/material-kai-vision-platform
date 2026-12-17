@@ -229,8 +229,8 @@ interface SerpFeatures {
 // Matches ArticleOutput.optimize from seo-pipeline
 interface OptimizeData {
   contentScore: number;
-  avgCompetitorScore: number;
-  topCompetitorScore: number;
+  avgCompetitorScore: number | null;
+  topCompetitorScore: number | null;
   geoScore?: GEOScore;
   sectionScores: Record<string, SectionScore>;
 }
@@ -737,11 +737,11 @@ function OptimizeTab({ data, overallScore }: { data: OptimizeData; overallScore:
         {data.geoScore && (
           <ScoreGauge score={data.geoScore.overall} label="GEO Score" size="lg" />
         )}
-        {data.avgCompetitorScore > 0 && (
-          <ScoreGauge score={data.avgCompetitorScore} label="Avg Score" size="sm" />
+        {(data.avgCompetitorScore ?? 0) > 0 && (
+          <ScoreGauge score={data.avgCompetitorScore ?? 0} label="Avg Score" size="sm" />
         )}
-        {data.topCompetitorScore > 0 && (
-          <ScoreGauge score={data.topCompetitorScore} label="Top Score" size="sm" />
+        {(data.topCompetitorScore ?? 0) > 0 && (
+          <ScoreGauge score={data.topCompetitorScore ?? 0} label="Top Score" size="sm" />
         )}
       </div>
 

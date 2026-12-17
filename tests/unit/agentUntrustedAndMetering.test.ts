@@ -208,3 +208,20 @@ describe('model calls outside the graph are billed', () => {
     expect(fn).toContain('logAgentUsage(');
   });
 });
+
+describe('third-party text reaches the model wrapped, per tool', () => {
+  const WRAPPED: Array<[string, string]> = [
+    ['platform-api-tools.ts', "wrapUntrusted('platform api response'"],
+    ['platform-rpc-tools.ts', "wrapUntrusted('platform data'"],
+    ['price-tools.ts', "wrapUntrusted('resolved price rows'"],
+    ['price-monitoring-tools.ts', 'wrapUntrusted('],
+    ['web-research-tools.ts', 'wrapUntrusted('],
+    ['job-research-tools.ts', "wrapUntrusted('job listings', JSON.stringify(forModel))"],
+    ['reviews-tools.ts', "wrapUntrusted('profile reviews'"],
+    ['scene-studio-tools.ts', "wrapUntrusted('client feedback'"],
+    ['search-tools.ts', 'design_tokens: wrapUntrusted('],
+  ];
+  it.each(WRAPPED)('%s wraps what it returns', (file, marker) => {
+    expect(code(join(TOOLS, file))).toContain(marker);
+  });
+});

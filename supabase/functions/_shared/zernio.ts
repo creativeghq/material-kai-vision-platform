@@ -2,6 +2,7 @@
 
 import { resolveSecret } from './secrets.ts';
 import { fetchBinaryGuarded, SSRFError } from './fetch-image.ts';
+import { HttpError } from './api-logger.ts';
 
 type SupabaseLike = { from: (t: string) => any };
 
@@ -82,7 +83,7 @@ export async function zernioApi(
   method: string,
   path: string,
   body?: unknown,
-  opts: { headers?: Record<string, string>; retries?: number } = {},
+  opts: { headers?: Record<string, string>; retries?: number; timeoutMs?: number } = {},
 ): Promise<any> {
   const maxRetries = opts.retries ?? 2;
 
@@ -95,6 +96,7 @@ export async function zernioApi(
         ...(opts.headers ?? {}),
       },
       body: body ? JSON.stringify(body) : undefined,
+      ...(opts.timeoutMs ? { signal: AbortSignal.timeout(opts.timeoutMs) } : {}),
     });
 
     if (res.status === 429 && attempt < maxRetries) {
@@ -469,14 +471,13 @@ export async function ensureZernioWebhook(
  * a profile is just a container that holds many connected accounts, so this
  * preserves "multiple accounts per workspace" with clean per-workspace separation.
  *
- * If profile creation hits Zernio's plan ceiling (402/403), we fall back to the
- * account's default profile so connecting still succeeds.
+ * If profile creation fails (plan ceiling 402/403 or otherwise) this FAILS CLOSED with a 402:
+ * sharing the account's default profile would put two tenants' accounts in one container.
  */
 export async function resolveWorkspaceProfile(
   supabase: any,
   workspaceId: string,
 ): Promise<string> {
-  // 1. Cached mapping
   const { data: existing } = await supabase
     .from('social_zernio_profiles')
     .select('zernio_profile_id')
@@ -487,15 +488,12 @@ export async function resolveWorkspaceProfile(
   const desiredName = `ws:${workspaceId}`;
   let profileId: string | undefined;
 
-  // 2. Reuse a previously-created profile with the same name (idempotent across retries)
   try {
     const list = await zernioApi('GET', '/profiles?includeOverLimit=true');
     const match = (list.profiles || []).find((p: any) => p.name === desiredName);
     if (match?._id) profileId = match._id;
   } catch (_) { /* listing is best-effort */ }
 
-  // 3. Create a fresh profile for this workspace
-  let sharedFallback = false;
   if (!profileId) {
     try {
       const created = await zernioApi('POST', '/profiles', {
@@ -504,28 +502,17 @@ export async function resolveWorkspaceProfile(
       });
       profileId = created.profile?._id;
     } catch (err) {
-      // Plan ceiling / payment gate → fall back to the default profile.
-      //
-      // This is a TENANCY COLLAPSE, not a graceful degradation: every workspace past the plan
-      // ceiling lands on the SAME shared Zernio profile, so their connected accounts and
-      // conversations sit together. It used to happen in silence — the connect succeeded, the
-      // UI showed a connected account, and nothing anywhere said the separation was gone.
-      // Loud now, and reportable via getZernioPlan() below so it can be seen coming.
-      try {
-        const list = await zernioApi('GET', '/profiles?includeOverLimit=true');
-        const profiles = (list.profiles || []) as any[];
-        profileId = (profiles.find((p) => p.isDefault) || profiles[0])?._id;
-        sharedFallback = Boolean(profileId);
-      } catch (_) { /* ignore */ }
-      if (!profileId) throw err;
       console.error(
-        `[zernio] PROFILE CEILING: workspace ${workspaceId} could not get its own Zernio profile ` +
-        `and is sharing the default one (${profileId}). Tenant separation on Zernio is GONE for ` +
-        `this workspace until the plan is raised. Cause: ${err instanceof Error ? err.message : String(err)}`,
+        `[zernio] PROFILE UNAVAILABLE: workspace ${workspaceId} could not get its own Zernio profile; ` +
+        `refusing rather than sharing another tenant's. Cause: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      throw new HttpError(
+        402,
+        'Social accounts are at the platform plan limit; a dedicated profile for this workspace could not be created. Contact support.',
+        err,
       );
     }
   }
-  void sharedFallback;
 
   if (!profileId) {
     throw new Error('Could not resolve a Zernio profile for this workspace');

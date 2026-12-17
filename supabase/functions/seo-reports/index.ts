@@ -101,13 +101,13 @@ async function generate(
     period_end: payload?.period_end ?? null,
     payload, status: error ? 'failed' : 'ok', error,
   }).select('id').single();
-  if (insErr) return { ok: false, error: insErr.message };
-
-  await supabase.from('seo_reports').update({
-    last_sent_at: new Date().toISOString(),
+  const { error: dueErr } = await supabase.from('seo_reports').update({
+    ...(insErr ? {} : { last_sent_at: new Date().toISOString() }),
     next_due_at: nextDue(report.cadence),
     updated_at: new Date().toISOString(),
   }).eq('id', report.id);
+  if (insErr) return { ok: false, error: insErr.message };
+  if (dueErr) console.error('[seo-reports] could not advance next_due_at:', dueErr.message);
 
   if (error) return { ok: false, run_id: run.id, error };
 
@@ -146,20 +146,22 @@ Deno.serve(withApiLogging('seo-reports', async (req: Request) => {
   // ── Cron: every report that has come due ──
   if (action === 'cron-run') {
     if (!isCronAuthorized(req)) return json({ error: 'Unauthorized' }, 401);
-    const { data: due } = await supabase.from('seo_reports')
+    const { data: due, error: dueErr } = await supabase.from('seo_reports')
       .select('id, website_id, workspace_id, name, sections, cadence')
       .eq('is_active', true).neq('cadence', 'none')
       .or(`next_due_at.is.null,next_due_at.lte.${new Date().toISOString()}`)
       .limit(50);
+    if (dueErr) return json({ ok: false, error: `Could not read the due reports: ${dueErr.message}` }, 500);
     let sent = 0, failed = 0;
     for (const r of due || []) {
       const out = await generate(supabase, r);
       if (out.not_found) {
-        await supabase.from('seo_reports').update({ next_due_at: nextDue(r.cadence) }).eq('id', r.id);
+        const { error: skipErr } = await supabase.from('seo_reports').update({ next_due_at: nextDue(r.cadence) }).eq('id', r.id);
+        if (skipErr) console.error('[seo-reports] could not advance next_due_at:', skipErr.message);
       }
       if (out.ok) sent++; else failed++;
     }
-    return json({ ok: true, sent, failed });
+    return json({ ok: failed === 0, sent, failed });
   }
 
   // ── User: generate one now ──

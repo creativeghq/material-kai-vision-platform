@@ -13,7 +13,7 @@ export const ProductTeaser: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="text-left rounded-2xl border bg-white p-3 hover:border-primary hover:shadow-sm transition group"
+    className="text-left rounded-md border border-hairline bg-card p-3 hover:border-primary transition-colors group"
   >
     {imageUrl ? (
       <img

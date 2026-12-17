@@ -67,9 +67,9 @@ Deno.serve(withApiLogging('generate-social-video', async (req) => {
     model,
     aspect_ratio = '9:16',
     duration_seconds = 10,
-    workspace_id,
     post_id,
   } = body;
+  let workspace_id: string | null | undefined = body.workspace_id;
 
   // SECURITY: `workspace_id` and `post_id` arrive in the request
   // BODY and everything below runs on the service-role client. Unguarded, a user in
@@ -97,6 +97,14 @@ Deno.serve(withApiLogging('generate-social-video', async (req) => {
       || !(await userHasWorkspaceCapability(supabase, userId, (existingPost as { workspace_id: string }).workspace_id, 'marketing.seo'))) {
       return jsonResponse({ success: false, error: 'Not found' }, 404);
     }
+    const postWorkspace = (existingPost as { workspace_id: string }).workspace_id;
+    if (workspace_id && workspace_id !== postWorkspace) {
+      return jsonResponse({
+        success: false,
+        error: 'workspace_id does not match the post’s workspace — refusing to bill one workspace for another’s video',
+      }, 400);
+    }
+    workspace_id = postWorkspace;
   }
 
 

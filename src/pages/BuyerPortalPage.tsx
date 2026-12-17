@@ -106,9 +106,7 @@ export default function BuyerPortalPage() {
                     {l.town && <div className="text-xs text-muted-foreground">{l.town}</div>}
                     <div className="mt-2 flex items-center gap-1.5">
                       {l.public_listing_token && (
-                        <Link to={`/p/${l.public_listing_token}`} target="_blank" className="flex-1">
-                          <Button size="sm" variant="outline" className="w-full"><ExternalLink className="mr-1 h-3.5 w-3.5" /> View</Button>
-                        </Link>
+                        <Button asChild size="sm" variant="outline" className="w-full"><Link to={`/p/${l.public_listing_token}`} target="_blank" className="flex-1"><ExternalLink className="mr-1 h-3.5 w-3.5" /> View</Link></Button>
                       )}
                       <Button size="sm" className="flex-1" disabled={requested.has(l.id)} onClick={() => requestViewing(l.id)}>
                         <CalendarPlus className="mr-1 h-3.5 w-3.5" /> {requested.has(l.id) ? 'Requested' : 'Viewing'}

@@ -26,53 +26,52 @@ class MessagingCampaignService {
   /**
    * Start sending a campaign immediately
    */
-  async startCampaign(campaignId: string): Promise<void> {
-    const { error } = await supabase
-      .from('campaigns')
-      .update({ status: 'sending' })
-      .eq('id', campaignId)
-      .eq('status', 'draft');
-
-    if (error) throw error;
+  async startCampaign(campaignId: string): Promise<{ recipients: number }> {
+    const { data, error } = await supabase.rpc('start_campaign', { p_campaign_id: campaignId });
+    if (error) throw new Error(error.message);
+    return { recipients: Number((data as { recipients?: number } | null)?.recipients ?? 0) };
   }
 
   /**
    * Pause a sending campaign
    */
   async pauseCampaign(campaignId: string): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('campaigns')
       .update({ status: 'paused' })
       .eq('id', campaignId)
-      .eq('status', 'sending');
-
+      .eq('status', 'sending')
+      .select('id');
     if (error) throw error;
+    if (!data?.length) throw new Error('The campaign is not sending, or you cannot change it — refresh and try again.');
   }
 
   /**
    * Resume a paused campaign
    */
   async resumeCampaign(campaignId: string): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('campaigns')
       .update({ status: 'sending' })
       .eq('id', campaignId)
-      .eq('status', 'paused');
-
+      .eq('status', 'paused')
+      .select('id');
     if (error) throw error;
+    if (!data?.length) throw new Error('The campaign is not paused, or you cannot change it — refresh and try again.');
   }
 
   /**
    * Cancel a campaign
    */
   async cancelCampaign(campaignId: string): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('campaigns')
       .update({ status: 'cancelled' })
       .eq('id', campaignId)
-      .in('status', ['draft', 'scheduled', 'sending', 'paused']);
-
+      .in('status', ['draft', 'scheduled', 'sending', 'paused'])
+      .select('id');
     if (error) throw error;
+    if (!data?.length) throw new Error('The campaign can no longer be cancelled, or you cannot change it — refresh and try again.');
   }
 
   /**

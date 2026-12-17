@@ -41,7 +41,7 @@ export async function handleReanalyze(req: Request, body: any): Promise<Response
     if ('response' in loaded) return loaded.response;
     const article = loaded.article;
 
-    const { response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId);
+    const { response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId, article.workspace_id);
     if (entResponse) return entResponse;
 
     // A hand edit, when the caller sent one. The stored body is scored otherwise.

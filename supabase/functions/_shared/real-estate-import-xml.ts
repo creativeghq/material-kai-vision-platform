@@ -5,11 +5,11 @@
  * can import it directly. This half pulls in fast-xml-parser from esm.sh, which a Node test runner
  * cannot resolve — keeping them together would mean the validation rules had no unit test at all.
  */
-import { XMLParser } from 'https://esm.sh/fast-xml-parser@4.5.0';
+import { createSafeXmlParser } from './safe-xml.ts';
 
 /** Kyero <property> → our field names. Kyero is what we already emit, so this closes the loop. */
 export function parseKyeroXml(xml: string): Record<string, unknown>[] {
-  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', trimValues: true });
+  const parser = createSafeXmlParser({ ignoreAttributes: false, attributeNamePrefix: '@_', trimValues: true });
   const doc = parser.parse(xml);
   const root = doc?.root ?? doc?.kyero ?? doc;
   const raw = root?.property;

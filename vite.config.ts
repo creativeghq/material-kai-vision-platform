@@ -99,8 +99,7 @@ export default defineConfig(({ mode }) => {
               'react-dom': 'vendor-react',
               'react-router-dom': 'vendor-react',
               'react-is': 'vendor-react',
-              // UI primitives (individual @radix-ui/* caught by prefix match below)
-              'lucide-react': 'vendor-ui',
+              // lucide-react, @radix-ui/*, date-fns and zod are left to Rollup so each route pulls only what it uses.
               'embla-carousel-react': 'vendor-ui',
               'cmdk': 'vendor-ui',
               'vaul': 'vendor-ui',
@@ -125,16 +124,11 @@ export default defineConfig(({ mode }) => {
               // chunk STATICALLY, so that one poisoned cache entry killed the whole app on the
               // affected devices. The cache key is the filename, so renaming the chunk retires
               // the poisoned key instead of waiting for it to expire.
-              'date-fns': 'vendor-lib',
               'clsx': 'vendor-lib',
               'tailwind-merge': 'vendor-lib',
-              'zod': 'vendor-lib',
               'zustand': 'vendor-lib',
               'immer': 'vendor-lib',
             };
-
-            // Prefix-match all @radix-ui/* packages into vendor-ui
-            if (pkg.startsWith('@radix-ui/')) return 'vendor-ui';
 
             return CHUNK[pkg] ?? undefined;
           },

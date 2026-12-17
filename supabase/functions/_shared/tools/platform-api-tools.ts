@@ -14,6 +14,7 @@
  */
 import { platformApiAccess, PLATFORM_API_CONFIRM_ACTIONS } from '../platformApiAccess.generated.ts';
 import { PLATFORM_API_CATALOG, type PlatformApiEndpoint } from '../platformApiCatalog.generated.ts';
+import { wrapUntrusted } from '../untrusted.ts';
 
 const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
   tool: <S extends { _output: unknown }>(
@@ -327,7 +328,8 @@ export const createCallPlatformApiTool = (
           // missing field or the failed check, which is how the model corrects itself — and a
           // 403 means the USER lacks the right, which is an answer, not a bug to work around.
           return JSON.stringify({
-            success: false, endpoint: name, status: resp.status, error: data,
+            success: false, endpoint: name, status: resp.status,
+            error: wrapUntrusted('platform api error', typeof data === 'string' ? data : JSON.stringify(data)),
             note: resp.status === 401 || resp.status === 403
               ? 'The signed-in user is not allowed to do this. Say so; do not try another endpoint.'
               : 'Read the error and correct the body, or tell the user what it needs.',
@@ -341,9 +343,10 @@ export const createCallPlatformApiTool = (
           timestamp: Date.now(),
         });
         const capped = capResult(data);
+        const cappedText = typeof capped.result === 'string' ? capped.result : JSON.stringify(capped.result ?? null);
         return JSON.stringify({
           success: true, endpoint: name, status: resp.status,
-          result: capped.result, truncated: capped.truncated,
+          result: wrapUntrusted('platform api response', cappedText), truncated: capped.truncated,
         });
       } catch (e) {
         const aborted = e instanceof Error && e.name === 'AbortError';

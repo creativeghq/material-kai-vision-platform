@@ -48,6 +48,11 @@ export function meteredAttribution(
   return { ...attribution, metered_upstream: true };
 }
 
+/** A method name or route segment: lowercase words, `_`/`-`/`/` only, never a `..` traversal. */
+export function isSafeRouteSegment(v: unknown): v is string {
+  return typeof v === 'string' && /^[a-z0-9_/-]+$/.test(v) && !v.includes('..') && !v.startsWith('/') && !v.includes('//');
+}
+
 /**
  * Call `POST /api/v1/seo-agent/dataforseo/{kind}` on MIVAA. `kind` is a method name on
  * `DataForSEOUnifiedClient` (whitelisted there); `params` is forwarded as **kwargs.
@@ -57,6 +62,7 @@ export async function callDataForSEO(
   params: Record<string, unknown>,
   attribution?: DataForSeoAttribution,
 ): Promise<DataForSeoCall> {
+  if (!isSafeRouteSegment(kind) || kind.includes('/')) return { ok: false, error: `invalid DataForSEO kind: ${String(kind).slice(0, 60)}` };
   const secret = cronSecret();
   if (!secret) return { ok: false, error: 'CRON_SECRET not configured' };
 
@@ -156,6 +162,7 @@ export async function callSEOAgentRoute(
   path: string,
   body: Record<string, any>,
 ): Promise<{ ok: boolean; data?: any; error?: string }> {
+  if (!isSafeRouteSegment(path)) return { ok: false, error: `invalid SEO route: ${String(path).slice(0, 60)}` };
   const secret = await agentRouteSecret();
   if (!secret) return { ok: false, error: 'CRON_SECRET not configured' };
   const attribution = body?.attribution as DataForSeoAttribution | undefined;

@@ -20,28 +20,28 @@ serve(withApiLogging('real-estate-rent-invoicing', async (req) => {
   if (!isCronAuthorized(req)) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
 
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  // UTC horizon: a 7-day look-ahead is not a date of record, so a few hours either way is harmless.
   const horizon = new Date(Date.now() + WINDOW_DAYS * 864e5).toISOString().slice(0, 10);
 
   const { data: charges, error } = await supabase.from('property_rent_charges')
-    .select('id, workspace_id, amount, currency, due_date, tenancy:property_tenancies!property_rent_charges_tenancy_id_fkey ( property_id, tenant_contact_id, status, property:properties!property_tenancies_property_id_fkey ( title ) )')
+    .select('id, workspace_id, amount, currency, due_date, tenancy:property_tenancies!property_rent_charges_tenancy_id_fkey ( property_id, tenant_contact_id, tenant_company_id, status, property:properties!property_tenancies_property_id_fkey ( title ) )')
     .in('status', ['due', 'overdue']).is('invoice_id', null).lte('due_date', horizon)
     .limit(500);
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });
 
-  let created = 0, skipped = 0, failed = 0;
+  let created = 0, skipped = 0;
+  const failures: Array<{ charge_id: string; workspace_id: string; error: string }> = [];
   for (const c of charges ?? []) {
     const t = (c as any).tenancy;
-    if (!t || t.status !== 'active' || !t.tenant_contact_id) { skipped++; continue; }
+    if (!t || t.status !== 'active' || (!t.tenant_contact_id && !t.tenant_company_id)) { skipped++; continue; }
     try {
-      // Shared with the invoice-rent-charge API action (single source — no VAT/doc-type/numbering drift).
-      await createRentInvoiceForCharge(supabase, {
-        workspaceId: c.workspace_id, chargeId: c.id, tenantContactId: t.tenant_contact_id,
-        amount: Number(c.amount), currency: c.currency ?? 'EUR', dueDate: c.due_date,
-        propertyTitle: t.property?.title ?? 'property',
-      });
+      await createRentInvoiceForCharge(supabase, c.workspace_id, c.id);
       created++;
-    } catch { failed++; }
+    } catch (e) {
+      failures.push({ charge_id: c.id, workspace_id: c.workspace_id, error: e instanceof Error ? e.message : String(e) });
+    }
   }
+  if (failures.length) console.error('[real-estate-rent-invoicing] charges not invoiced:', JSON.stringify(failures));
 
-  return new Response(JSON.stringify({ ok: true, candidates: (charges ?? []).length, created, skipped, failed }), { headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify({ ok: failures.length === 0, candidates: (charges ?? []).length, created, skipped, failed: failures.length, failures }), { headers: { 'Content-Type': 'application/json' } });
 }));

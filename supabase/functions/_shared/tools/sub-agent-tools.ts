@@ -20,6 +20,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 const { z } = await import('npm:zod@3.25.76');
 const { ChatAnthropic } = await import('npm:@langchain/anthropic@1.5.6');
 const { createClient } = await import('npm:@supabase/supabase-js@2');
+const { ToolMessage } = await import('npm:@langchain/core@1.2.9/messages');
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -127,6 +128,60 @@ async function getAgentSystemPrompt(agentType: string): Promise<string> {
   }
 }
 
+const SUB_AGENT_MAX_TOOL_ROUNDS = 3;
+
+const textOf = (response: any): string => typeof response?.content === 'string'
+  ? response.content
+  : (response?.content ?? []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n');
+
+/**
+ * Reserve, run the model (executing any tool calls it makes, up to a bounded number of rounds),
+ * then settle. An empty final reply is a FAILED analysis: the reservation is refunded in full.
+ */
+async function runSubAgent(
+  opName: string,
+  model: any,
+  tools: any[],
+  messages: any[],
+  userId: string | undefined,
+  workspaceId: string | undefined,
+  extra: Record<string, unknown>,
+): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  const reserve = await reserveCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, opName);
+  if (!reserve.ok) return { ok: false, error: reserve.message || 'Not enough credits to run this analysis.' };
+  const bound = tools.length ? model.bindTools(tools) : model;
+  const convo = [...messages];
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let response: any;
+  try {
+    for (let round = 0; ; round++) {
+      response = await bound.invoke(convo);
+      const usage = response?.usage_metadata ?? response?.response_metadata?.usage ?? {};
+      inputTokens += usage.input_tokens ?? usage.inputTokens ?? 0;
+      outputTokens += usage.output_tokens ?? usage.outputTokens ?? 0;
+      const calls = (response?.tool_calls ?? []) as Array<{ id?: string; name: string; args: unknown }>;
+      if (!calls.length || round >= SUB_AGENT_MAX_TOOL_ROUNDS) break;
+      convo.push(response);
+      for (const call of calls) {
+        const t = tools.find((x) => x.name === call.name);
+        const out = t ? await t.invoke(call.args) : JSON.stringify({ error: `unknown tool ${call.name}` });
+        convo.push(new ToolMessage({ tool_call_id: call.id ?? '', content: typeof out === 'string' ? out : JSON.stringify(out) }));
+      }
+    }
+  } catch (e) {
+    await refundCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, opName, { reason: 'ai_call_failed' });
+    return { ok: false, error: e instanceof Error ? e.message : 'analysis failed' };
+  }
+  const text = textOf(response).trim();
+  if (!text) {
+    await refundCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, opName, { reason: 'empty_reply' });
+    return { ok: false, error: 'The analysis returned no answer. Nothing was charged.' };
+  }
+  await logSubAgentUsage(opName, { usage_metadata: { input_tokens: inputTokens, output_tokens: outputTokens } }, userId, workspaceId, SUB_AGENT_CEILING, extra);
+  return { ok: true, text };
+}
+
 // SUB-AGENT TOOLS FOR INSIGHTS AGENT
 // These tools allow the Insights Agent to delegate to specialized analysis
 
@@ -149,37 +204,15 @@ export const createResearchAnalysisTool = (workspaceId: string, userId?: string)
           maxTokens: 2048,
         });
 
-        // Research agent has access to material_search
-        const searchTool = createSearchTool(workspaceId);
-        const modelWithTools = researchModel.bindTools([searchTool]);
-
-        // Gate BEFORE the Opus call: reserve a ceiling, block a 0-credit user, settle actual after.
-        const reserve = await reserveCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, 'research_analysis');
-        if (!reserve.ok) return reserve.message;
-        let response;
-        try {
-          response = await modelWithTools.invoke([
-            // The persona is a MESSAGE. Passed as a call option it is silently dropped —
-            // these sub-agents ran with no system prompt at all until 2026-08-11.
-            ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
-            { role: 'user', content: `${context ? `Context: ${context}\n\n` : ''}Research query: ${query}` }
-          ]);
-        } catch (e) {
-          await refundCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, 'research_analysis', { reason: 'ai_call_failed' });
-          throw e;
-        }
-
-        await logSubAgentUsage('research_analysis', response, userId, workspaceId, SUB_AGENT_CEILING, { query: query.slice(0, 200) });
-
+        const run = await runSubAgent('research_analysis', researchModel, [createSearchTool(workspaceId)], [
+          // The persona is a MESSAGE. Passed as a call option it is silently dropped —
+          // these sub-agents ran with no system prompt at all until 2026-08-11.
+          ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
+          { role: 'user', content: `${context ? `Context: ${context}\n\n` : ''}Research query: ${query}` }
+        ], userId, workspaceId, { query: query.slice(0, 200) });
+        if (!run.ok) return JSON.stringify({ success: false, analysis_type: 'research', error: run.error });
+        const textContent = run.text;
         const elapsed = Date.now() - startTime;
-
-        // Extract text content from response
-        const textContent = typeof response.content === 'string'
-          ? response.content
-          : response.content
-              .filter((b: any) => b.type === 'text')
-              .map((b: any) => b.text)
-              .join('\n');
 
         return JSON.stringify({
           success: true,
@@ -225,33 +258,15 @@ export const createAnalyticsAnalysisTool = (userId?: string, workspaceId?: strin
           maxTokens: 2048,
         });
 
-        // Gate BEFORE the Opus call: reserve a ceiling, block a 0-credit user, settle actual after.
-        const reserve = await reserveCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, 'analytics_analysis');
-        if (!reserve.ok) return reserve.message;
-        // Analytics agent doesn't have tools - pure reasoning
-        let response;
-        try {
-          response = await analyticsModel.invoke([
-            // The persona is a MESSAGE. Passed as a call option it is silently dropped —
-            // these sub-agents ran with no system prompt at all until 2026-08-11.
-            ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
-            { role: 'user', content: `Data type: ${dataType || 'general'}\nTime range: ${timeRange || 'all'}\nAnalysis request: ${query}` }
-          ]);
-        } catch (e) {
-          await refundCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, 'analytics_analysis', { reason: 'ai_call_failed' });
-          throw e;
-        }
-
-        await logSubAgentUsage('analytics_analysis', response, userId, workspaceId, SUB_AGENT_CEILING, { data_type: dataType, time_range: timeRange });
-
+        const run = await runSubAgent('analytics_analysis', analyticsModel, [], [
+          // The persona is a MESSAGE. Passed as a call option it is silently dropped —
+          // these sub-agents ran with no system prompt at all until 2026-08-11.
+          ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
+          { role: 'user', content: `Data type: ${dataType || 'general'}\nTime range: ${timeRange || 'all'}\nAnalysis request: ${query}` }
+        ], userId, workspaceId, { data_type: dataType, time_range: timeRange });
+        if (!run.ok) return JSON.stringify({ success: false, analysis_type: 'analytics', error: run.error });
+        const textContent = run.text;
         const elapsed = Date.now() - startTime;
-
-        const textContent = typeof response.content === 'string'
-          ? response.content
-          : response.content
-              .filter((b: any) => b.type === 'text')
-              .map((b: any) => b.text)
-              .join('\n');
 
         return JSON.stringify({
           success: true,
@@ -298,36 +313,15 @@ export const createBusinessAnalysisTool = (workspaceId: string, userId?: string)
           maxTokens: 2048,
         });
 
-        // Business agent has access to material_search for market data
-        const searchTool = createSearchTool(workspaceId);
-        const modelWithTools = businessModel.bindTools([searchTool]);
-
-        // Gate BEFORE the Opus call: reserve a ceiling, block a 0-credit user, settle actual after.
-        const reserve = await reserveCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, 'business_analysis');
-        if (!reserve.ok) return reserve.message;
-        let response;
-        try {
-          response = await modelWithTools.invoke([
-            // The persona is a MESSAGE. Passed as a call option it is silently dropped —
-            // these sub-agents ran with no system prompt at all until 2026-08-11.
-            ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
-            { role: 'user', content: `Focus area: ${focus || 'general'}\nBusiness question: ${query}` }
-          ]);
-        } catch (e) {
-          await refundCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, 'business_analysis', { reason: 'ai_call_failed' });
-          throw e;
-        }
-
-        await logSubAgentUsage('business_analysis', response, userId, workspaceId, SUB_AGENT_CEILING, { focus });
-
+        const run = await runSubAgent('business_analysis', businessModel, [createSearchTool(workspaceId)], [
+          // The persona is a MESSAGE. Passed as a call option it is silently dropped —
+          // these sub-agents ran with no system prompt at all until 2026-08-11.
+          ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
+          { role: 'user', content: `Focus area: ${focus || 'general'}\nBusiness question: ${query}` }
+        ], userId, workspaceId, { focus });
+        if (!run.ok) return JSON.stringify({ success: false, analysis_type: 'business', error: run.error });
+        const textContent = run.text;
         const elapsed = Date.now() - startTime;
-
-        const textContent = typeof response.content === 'string'
-          ? response.content
-          : response.content
-              .filter((b: any) => b.type === 'text')
-              .map((b: any) => b.text)
-              .join('\n');
 
         return JSON.stringify({
           success: true,
@@ -373,36 +367,15 @@ export const createProductAnalysisTool = (workspaceId: string, userId?: string) 
           maxTokens: 2048,
         });
 
-        // Product agent has access to material_search for catalog queries
-        const searchTool = createSearchTool(workspaceId);
-        const modelWithTools = productModel.bindTools([searchTool]);
-
-        // Gate BEFORE the Opus call: reserve a ceiling, block a 0-credit user, settle actual after.
-        const reserve = await reserveCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, 'product_analysis');
-        if (!reserve.ok) return reserve.message;
-        let response;
-        try {
-          response = await modelWithTools.invoke([
-            // The persona is a MESSAGE. Passed as a call option it is silently dropped —
-            // these sub-agents ran with no system prompt at all until 2026-08-11.
-            ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
-            { role: 'user', content: `Product category: ${productCategory || 'all'}\nProduct question: ${query}` }
-          ]);
-        } catch (e) {
-          await refundCredits(supabase, userId, workspaceId, SUB_AGENT_CEILING, 'product_analysis', { reason: 'ai_call_failed' });
-          throw e;
-        }
-
-        await logSubAgentUsage('product_analysis', response, userId, workspaceId, SUB_AGENT_CEILING, { product_category: productCategory });
-
+        const run = await runSubAgent('product_analysis', productModel, [createSearchTool(workspaceId)], [
+          // The persona is a MESSAGE. Passed as a call option it is silently dropped —
+          // these sub-agents ran with no system prompt at all until 2026-08-11.
+          ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
+          { role: 'user', content: `Product category: ${productCategory || 'all'}\nProduct question: ${query}` }
+        ], userId, workspaceId, { product_category: productCategory });
+        if (!run.ok) return JSON.stringify({ success: false, analysis_type: 'product', error: run.error });
+        const textContent = run.text;
         const elapsed = Date.now() - startTime;
-
-        const textContent = typeof response.content === 'string'
-          ? response.content
-          : response.content
-              .filter((b: any) => b.type === 'text')
-              .map((b: any) => b.text)
-              .join('\n');
 
         return JSON.stringify({
           success: true,

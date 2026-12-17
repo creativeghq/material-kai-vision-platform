@@ -111,7 +111,7 @@ export async function handleZernioReviews(req: Request, body: any): Promise<Resp
           if (rows.length) {
             const { error } = await supabase
               .from('external_reviews')
-              .upsert(rows, { onConflict: 'platform,external_id' });
+              .upsert(rows, { onConflict: 'workspace_id,platform,external_id' });
             if (error) errors.push(`${acct.platform}: ${error.message}`);
             else synced += rows.length;
           }

@@ -73,11 +73,14 @@ function planFromPage(primaryKeyword: string, title: string | null, description:
 async function topQueryForPage(
   // deno-lint-ignore no-explicit-any
   supabase: any,
+  workspaceId: string | null,
   url: string,
 ): Promise<{ keyword: string | null; source: string }> {
+  if (!workspaceId) return { keyword: null, source: 'gsc_no_workspace' };
   const { data, error } = await supabase
     .from('gsc_performance')
     .select('query, impressions')
+    .eq('workspace_id', workspaceId)
     .eq('page', url)
     .order('impressions', { ascending: false })
     .limit(1);
@@ -108,11 +111,29 @@ export async function handleScoreUrl(req: Request, body: any): Promise<Response>
   const { workspaceId, response: notEntitled } = await resolveAndAssertSeoEntitled(supabase, userId);
   if (notEntitled) return notEntitled;
 
+  // Resolved before the charge: a page with no keyword is refused for free, never after a paid scrape.
+  const supplied = typeof body.keyword === 'string' && body.keyword.trim() ? body.keyword.trim() : null;
+  const fromGsc = supplied ? { keyword: null, source: 'caller_supplied' } : await topQueryForPage(supabase, workspaceId, url);
+  const keyword = supplied ?? fromGsc.keyword;
+  if (!keyword) {
+    return jsonResponse({
+      success: false,
+      status: 'no_keyword',
+      url,
+      error: 'No keyword to score against. Search Console has no recorded query for this page '
+        + '(it withholds low-volume queries), so pass `keyword` explicitly.',
+      keyword_source: fromGsc.source,
+    }, 400);
+  }
+
   // Invariant 10: debit BEFORE the upstream call. The Firecrawl scrape is money whether or not
   // the page turns out to be scoreable.
   const gate = workspaceId
-    ? await chargeCronWorkspace(supabase, workspaceId, CRON_KEY, { description: `Score ${url}` })
-    : await chargeCronUser(supabase, userId, CRON_KEY, { description: `Score ${url}` });
+    ? await chargeCronWorkspace(supabase, workspaceId, CRON_KEY, { description: `Score ${url}`, failClosed: true })
+    : await chargeCronUser(supabase, userId, CRON_KEY, { description: `Score ${url}`, failClosed: true });
+  if (gate.status === 'billing_unavailable') {
+    return jsonResponse({ success: false, code: 'billing_unavailable', error: 'Credits could not be checked right now. Try again shortly.' }, 503);
+  }
   if (!gate.allowed) {
     return jsonResponse({ success: false, code: 'insufficient_credits', error: 'Not enough credits to score a page.' }, 402);
   }
@@ -136,23 +157,6 @@ export async function handleScoreUrl(req: Request, body: any): Promise<Response>
         error: page.error || 'The page returned no readable content.',
         retry_after_ms: page.retry_after_ms ?? null,
       }, 502);
-    }
-
-    const supplied = typeof body.keyword === 'string' && body.keyword.trim() ? body.keyword.trim() : null;
-    const fromGsc = supplied ? { keyword: null, source: 'caller_supplied' } : await topQueryForPage(supabase, url);
-    const keyword = supplied ?? fromGsc.keyword;
-    if (!keyword) {
-      // Every keyword-dependent check would be scoring against the empty string, which produces a
-      // confident number about nothing. Refuse and name what is missing.
-      await refund('No keyword to score against');
-      return jsonResponse({
-        success: false,
-        status: 'no_keyword',
-        url,
-        error: 'No keyword to score against. Search Console has no recorded query for this page '
-          + '(it withholds low-volume queries), so pass `keyword` explicitly.',
-        keyword_source: fromGsc.source,
-      }, 400);
     }
 
     const plan = planFromPage(keyword, page.title, page.description, url);

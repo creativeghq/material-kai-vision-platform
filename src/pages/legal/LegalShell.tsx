@@ -25,23 +25,17 @@ export function LegalShell({
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border/40 sticky top-0 z-30 bg-background/80 backdrop-blur">
         <div className="container mx-auto flex h-14 items-center justify-between px-4">
-          <Link to="/" className="flex items-center">
-            <img src="/mh-logo.png" alt="materialshub" className="h-7 w-auto block dark:hidden" />
+          <Link to="/" className="flex items-center" aria-label="materialshub home">
+            <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-7 w-auto block dark:hidden" />
             <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-7 w-auto hidden dark:block" />
           </Link>
           <div className="flex items-center gap-2 text-sm">
-            <Link to="/privacy">
-              <Button variant="ghost" size="sm">Privacy</Button>
-            </Link>
-            <Link to="/terms">
-              <Button variant="ghost" size="sm">Terms</Button>
-            </Link>
-            <Link to="/">
-              <Button variant="ghost" size="sm" className="gap-2">
+            <Button asChild variant="ghost" size="sm"><Link to="/privacy">Privacy</Link></Button>
+            <Button asChild variant="ghost" size="sm"><Link to="/terms">Terms</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="gap-2"><Link to="/">
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">Home</span>
-              </Button>
-            </Link>
+              </Link></Button>
           </div>
         </div>
       </header>

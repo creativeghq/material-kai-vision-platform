@@ -1,7 +1,7 @@
 /** Background Agent: Tech Radar */
 
 import type { AgentRunner, AgentRunContext, AgentRunResult } from './types.ts';
-import { svcClient, runRadarForSubject } from '../tools/tech-radar-tools.ts';
+import { svcClient, runRadarForSubject, meteredRadarReview } from '../tools/tech-radar-tools.ts';
 
 export class TechRadarAgent implements AgentRunner {
   readonly agentType    = 'tech-radar';
@@ -44,8 +44,22 @@ export class TechRadarAgent implements AgentRunner {
     await log('info', `Tech-radar review starting for "${subject.title}"`, { subject_id: subjectId });
     await heartbeat();
 
+    if (agentConfig.workspace_id && subject.workspace_id !== agentConfig.workspace_id) {
+      await log('error', 'subject belongs to a different workspace than this agent', { subject_id: subjectId });
+      return { success: false, output: { error: 'subject not found' }, inputTokens: 0, outputTokens: 0, creditsDebited: 0 };
+    }
+
     try {
-      const result = await runRadarForSubject(sb, subject, { runId: run.id });
+      const metered = await meteredRadarReview(
+        sb, agentConfig.created_by, subject.workspace_id,
+        { subject_id: subjectId, title: subject.title, run_id: run.id, scheduled: true },
+        () => runRadarForSubject(sb, subject, { runId: run.id }),
+      );
+      if (!metered.ok) {
+        await log('error', 'tech-radar review not run or failed', { subject_id: subjectId, error: metered.error });
+        return { success: false, output: { error: metered.error }, inputTokens: 0, outputTokens: 0, creditsDebited: 0 };
+      }
+      const result = metered.result;
       await heartbeat();
 
       await log('info', `Tech-radar review complete: ${result.newCount} new of ${result.total} findings`, {
@@ -72,9 +86,9 @@ export class TechRadarAgent implements AgentRunner {
           total: result.total,
           new_findings: result.rows.filter((r: any) => r.is_new).map((r: any) => ({ title: r.title, ring: r.ring, category: r.category })),
         },
-        inputTokens: 0,   // token accounting handled inside the research core's ai_usage_logs write
-        outputTokens: 0,
-        creditsDebited: 0,
+        inputTokens: result.inputTokens,
+        outputTokens: result.outputTokens,
+        creditsDebited: metered.credits,
         triggerChain: hasModelCandidate,
       };
     } catch (e) {

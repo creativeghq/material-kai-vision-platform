@@ -42,6 +42,7 @@ export interface Order {
    */
   source_thread_id: string | null;
   store_order_id: string | null;
+  pre_invoice_error?: string | null;
   order_number: string | null;
   status: OrderStatus;
   payment_status: OrderPaymentStatus;
@@ -1532,15 +1533,7 @@ export const ordersService = {
     if ((allocs?.length ?? 0) > 1) {
       throw new Error('This payment settles more than one document — delete it and re-record instead of editing the amount.');
     }
-    const { error } = await supabase.from('payments').update({
-      direction: input.direction, amount: input.amount, reference: input.reference, method: input.method || null,
-      bank_account_id: input.bankAccountId, counterparty_company_id: input.counterpartyCompanyId, counterparty_contact_id: input.counterpartyContactId,
-      counterparty_bank_account_id: input.counterpartyBankAccountId ?? null,
-      counterparty_name: input.counterpartyCompanyId ? null : (input.counterpartyName ?? null),
-      ...(input.paidAt ? { paid_at: input.paidAt } : {}),
-    }).eq('id', input.paymentId).eq('order_id', input.orderId);
-    if (error) throw error;
-    // Re-sync the single allocation amount so the settled invoice/bill matches the new cash amount.
+    // The allocation moves first: the payment may not drop below what it has allocated.
     const a = allocs?.[0];
     if (a) {
       const targetTable = a.invoice_id ? 'invoices' : 'supplier_bills';
@@ -1556,6 +1549,14 @@ export const ordersService = {
         .update({ amount: newAlloc, amount_doc_currency: newAlloc }).eq('id', a.id);
       if (uErr) throw uErr;
     }
+    const { error } = await supabase.from('payments').update({
+      direction: input.direction, amount: input.amount, reference: input.reference, method: input.method || null,
+      bank_account_id: input.bankAccountId, counterparty_company_id: input.counterpartyCompanyId, counterparty_contact_id: input.counterpartyContactId,
+      counterparty_bank_account_id: input.counterpartyBankAccountId ?? null,
+      counterparty_name: input.counterpartyCompanyId ? null : (input.counterpartyName ?? null),
+      ...(input.paidAt ? { paid_at: input.paidAt } : {}),
+    }).eq('id', input.paymentId).eq('order_id', input.orderId);
+    if (error) throw error;
   },
 
   /** Delete an order payment. payment_allocations cascade, so the settled invoice/bill and the

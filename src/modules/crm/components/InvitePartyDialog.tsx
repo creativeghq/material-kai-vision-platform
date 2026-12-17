@@ -105,6 +105,8 @@ export const InvitePartyDialog: React.FC<Props> = ({
   const [picked, setPicked] = useState<Record<string, RecordGrant>>({});
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
+  const [recordsError, setRecordsError] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   const reset = useCallback(() => {
     setDest(initial);
@@ -119,16 +121,18 @@ export const InvitePartyDialog: React.FC<Props> = ({
 
   useEffect(() => {
     if (!open) return;
+    setRecordsError(null);
     workspaceManagementService.invitableRecords(workspaceId)
       .then(setRecords)
-      .catch(() => setRecords([]));
+      .catch((e: Error) => { setRecords([]); setRecordsError(e.message || 'unknown error'); });
   }, [open, workspaceId]);
 
   useEffect(() => {
-    if (!open || !party.companyId) { setStatus(null); return; }
+    if (!open || !party.companyId) { setStatus(null); setStatusError(null); return; }
+    setStatusError(null);
     workspaceManagementService.companyWorkspaceStatus(party.companyId)
       .then(setStatus)
-      .catch(() => setStatus(null));
+      .catch((e: Error) => { setStatus(null); setStatusError(e.message || 'unknown error'); });
   }, [open, party.companyId]);
 
   const alreadyRunning = status?.state === 'active';
@@ -237,6 +241,12 @@ export const InvitePartyDialog: React.FC<Props> = ({
             })}
           </div>
 
+          {statusError && dest === 'own_workspace' && (
+            <p role="alert" className="rounded-sm border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+              Could not check whether {party.companyName || 'this business'} already has its own workspace ({statusError}), so a new one cannot be offered. Close and try again.
+            </p>
+          )}
+
           {teamWarning && (
             <p className="flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-xs text-amber-800 dark:text-amber-300">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
@@ -279,7 +289,11 @@ export const InvitePartyDialog: React.FC<Props> = ({
           {dest === 'records' && (
             <div className="space-y-2">
               <Label>What may they see?</Label>
-              {records.length === 0 ? (
+              {recordsError ? (
+                <p role="alert" className="text-xs text-destructive">
+                  Your projects and properties could not be loaded ({recordsError}). Close and try again.
+                </p>
+              ) : records.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
                   Nothing to share yet — create a project or add a property first.
                 </p>
@@ -359,7 +373,7 @@ export const InvitePartyDialog: React.FC<Props> = ({
           <Button
             onClick={send}
             disabled={busy || !email.trim()
-              || (dest === 'own_workspace' && alreadyRunning)
+              || (dest === 'own_workspace' && (alreadyRunning || !!statusError))
               || (dest === 'records' && Object.keys(picked).length === 0)}
           >
             {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}

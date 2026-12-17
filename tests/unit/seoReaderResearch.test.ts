@@ -44,8 +44,8 @@ describe('research reads what readers ask, and the article is checked against it
 
   it('the planner is told to cover each of them', () => {
     const code = src('plan.ts');
-    for (const section of ['aiModeSection', 'questionsSection', 'guideSection']) {
-      expect(code, section).toContain('${' + section + '}');
+    for (const [key, section] of [['ai_mode_section', 'aiModeSection'], ['questions_section', 'questionsSection'], ['guide_section', 'guideSection']]) {
+      expect(code, section).toContain(`${key}: ${section}`);
     }
   });
 

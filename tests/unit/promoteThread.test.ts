@@ -73,7 +73,11 @@ describe('tenancy and attribution', () => {
 
 describe('the deal vocabulary comes from the database', () => {
   it('the dialog fetches the types instead of listing them', () => {
-    expect(DIALOG).toMatch(/from\('crm_deal_types'\)/);
+    expect(DIALOG).toMatch(/dealsService\.listTypes\(thread\.workspace_id\)/);
+    const service = readFileSync(join(process.cwd(), 'src/services/dealsService.ts'), 'utf8');
+    const listTypes = service.slice(service.indexOf('async listTypes('), service.indexOf('\n  },', service.indexOf('async listTypes(')));
+    expect(listTypes).toMatch(/from\('crm_deal_types'\)/);
+    expect(listTypes).toMatch(/workspace_id\.is\.null,workspace_id\.eq\.\$\{workspaceId\}/);
     // A hardcoded list here would be a second copy of a DB vocabulary, and it would drift the
     // first time somebody adds a deal type.
     for (const hardcoded of ["'real_estate'", "'construction'"]) {

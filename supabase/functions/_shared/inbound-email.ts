@@ -11,6 +11,7 @@ import { enrichInboundAttachments } from './inbox-attachment-intelligence.ts';
 import { runInBackground } from './background.ts';
 import { isAutoReply } from './mail-auto-reply.ts';
 import { escapeLike } from './searchFold.ts';
+import { findExistingParty, findOrCreateParty } from './crm-party.ts';
 import { resolveSecret } from './secrets.ts';
 
 /** Private bucket for the raw `.eml`. Registered in `build_storage_reference_set()`. */
@@ -273,37 +274,28 @@ export async function resolveCustomer(
   const platform = await isPlatformAddress(db, addr);
   if (platform) return { ...empty, platformUserId: platform.user_id };
 
-  // Escaped: a `_` or `%` in a sender address must not match somebody else's contact.
-  const { data: existing, error: existingErr } = await db
-    .from('crm_contacts')
-    .select('id')
-    .eq('workspace_id', workspaceId)
-    .ilike('email', escapeLike(addr))
-    .limit(1)
-    .maybeSingle();
-  if (existingErr) throw new Error(`crm_contacts lookup failed: ${existingErr.message}`);
+  const existing = await findExistingParty(db, 'crm_contacts', workspaceId, { email: addr }, { nameFallback: 'never' });
+  if (existing.status === 'unavailable') throw new Error(`crm_contacts lookup failed: ${existing.message}`);
 
-  let contactId = (existing as { id?: string } | null)?.id ?? null;
+  let contactId = existing.status === 'duplicate' ? existing.existing.id : null;
   let created = false;
 
   if (!contactId) {
     if (!createdBy) return empty; // crm_contacts.created_by is NOT NULL
-    const { data: row } = await db
-      .from('crm_contacts')
-      .insert({
-        workspace_id: workspaceId,
-        name: fromName || addr,
-        email: addr,
-        created_by: createdBy,
-        lead_source: 'email',
-        lead_status: 'new',
-      })
-      .select('id')
-      .single();
-    contactId = (row as { id?: string } | null)?.id ?? null;
-    created = Boolean(contactId);
+    const made = await findOrCreateParty(db, 'crm_contacts', workspaceId, { email: addr }, {
+      name: fromName || addr,
+      email: addr,
+      created_by: createdBy,
+      lead_source: 'email',
+    });
+    if (made.status === 'unavailable' || made.status === 'failed') {
+      console.error('[inbound-email] sender contact not created', workspaceId, made.message);
+      return empty;
+    }
+    contactId = made.id;
+    created = made.status === 'created';
 
-    if (contactId) {
+    if (created) {
       try {
         await emitFlowEventToWorkspaceRoles(workspaceId, ['owner', 'admin'], 'crm_contact_created', (uid: string) => ({
           type: 'crm_contact_created',

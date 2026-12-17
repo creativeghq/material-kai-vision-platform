@@ -382,7 +382,15 @@ export const CompanyDetailPage: React.FC = () => {
         discountPercent: next.discount_percent ?? null,
       });
       if (res.status === 'pending') {
-        const approvers = await financeService.listWorkspaceApproverIds(activeWorkspaceId!).catch(() => []);
+        const approvers = await financeService.listWorkspaceApproverIds(activeWorkspaceId!).catch(() => null);
+        if (!approvers?.length) {
+          toast({
+            title: approvers ? 'Nobody here can approve this change' : 'Could not reach the approvers',
+            description: 'The change is recorded as pending, but no approver was notified. Ask a workspace owner to review it in Finance → Settings.',
+            variant: 'destructive',
+          });
+          return;
+        }
         for (const uid of approvers) {
           flowEventService.emit('pricing_change_requested', {
             workspace_id: activeWorkspaceId, request_id: res.request_id, user_id: uid,

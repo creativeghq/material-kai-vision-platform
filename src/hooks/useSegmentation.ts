@@ -284,7 +284,9 @@ async function uploadCrop(
       : `direct-${hashUrlKey(fallbackUrl)}`;
     const base64 = dataUrl.split(',')[1];
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const path = `product-crops/segments/${safeKey}/${index}.jpg`;
+    const uid = (await supabase.auth.getSession()).data.session?.user.id;
+    if (!uid) return undefined;
+    const path = `u/${uid}/product-crops/segments/${safeKey}/${index}.jpg`;
 
     const { error } = await supabase.storage
       .from('generation-images')

@@ -103,6 +103,12 @@ export const createIngestCatalogTool = (
         if (args.source_url && !/^https:\/\//i.test(args.source_url)) {
           return JSON.stringify({ success: false, error: 'source_url must be https.' });
         }
+        if (args.supersedes_document_id) {
+          const { data: prior, error: priorErr } = await svcClient().from('documents').select('id')
+            .eq('id', args.supersedes_document_id).eq('workspace_id', workspaceId).maybeSingle();
+          if (priorErr) return JSON.stringify({ success: false, error: `Could not check the older edition: ${priorErr.message}` });
+          if (!prior) return JSON.stringify({ success: false, error: 'supersedes_document_id is not a catalogue in this workspace.' });
+        }
         const review = args.review_discovery ?? true;
         const defer = args.defer_embedding ?? true;
         if (confirm !== true) {

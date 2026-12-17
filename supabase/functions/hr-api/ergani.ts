@@ -51,73 +51,84 @@ interface AuditRow {
   request?: unknown; response?: unknown; error?: string | null;
 }
 
-/** Write one row to the submission audit log. Never throws (audit must not mask the real result). */
-async function recordAudit(supabase: any, workspaceId: string, userId: string, row: AuditRow): Promise<string | null> {
+/** Tell the owners a statutory filing was rejected. Best-effort; the audit row is the record. */
+async function notifyFailedFiling(supabase: any, workspaceId: string, row: AuditRow): Promise<void> {
   try {
-    const { data } = await supabase.from('hr_ergani_submissions').insert({
-      workspace_id: workspaceId,
-      submission_type: row.submission_type,
-      entity_type: row.entity_type ?? null,
-      entity_id: row.entity_id ?? null,
-      employee_id: row.employee_id ?? null,
-      environment: row.environment,
-      status: row.status,
-      protocol: row.protocol ?? null,
-      ergani_id: row.ergani_id ?? null,
-      submit_date: row.submit_date ?? null,
-      request: row.request ?? null,
-      response: row.response ?? null,
-      error: row.error ?? null,
-      created_by: userId,
-    }).select('id').single();
-
-    // Flows — a REJECTED statutory filing. Until this existed the failure only ever landed in
-    // this table, so nobody was told an Ε3/Ε4/Ε8 never reached the ministry. Scoped to the
-    // documents an operator files deliberately: work-card punches audit through workcard.ts and
-    // fail transiently by the dozen, so notifying on those would be noise, not signal.
-    if (row.status === 'failed') {
-      try {
-        let name = '';
-        if (row.employee_id) {
-          const { data: emp } = await supabase
-            .from('hr_employees')
-            .select('contact:crm_contacts!hr_employees_crm_contact_id_fkey ( name )')
-            .eq('id', row.employee_id).eq('workspace_id', workspaceId).maybeSingle();
-          name = (emp as any)?.contact?.name ?? '';
-        }
-        const who = name ? ` for ${name}` : '';
-        await emitFlowEventToWorkspaceRoles(workspaceId, ['owner', 'admin'], 'hr.ergani_filing_failed',
-          (recipientUserId) => ({
-            user_id: recipientUserId, workspace_id: workspaceId, type: 'hr.ergani_filing_failed',
-            submission_type: row.submission_type, entity_type: row.entity_type ?? '',
-            entity_id: row.entity_id ?? '', employee_id: row.employee_id ?? '', employee_name: name,
-            environment: row.environment, error: row.error ?? '',
-            title: `Ergani rejected ${row.submission_type}${who}`,
-            body: `${row.error ?? 'The submission was rejected.'} Nothing was filed — fix it and re-submit from the Ergani tab.`,
-            action_url: '/hr?tab=ergani',
-          }));
-      } catch { /* best-effort — the audit row is the record of truth, not the notification */ }
+    let name = '';
+    if (row.employee_id) {
+      const { data: emp } = await supabase
+        .from('hr_employees')
+        .select('contact:crm_contacts!hr_employees_crm_contact_id_fkey ( name )')
+        .eq('id', row.employee_id).eq('workspace_id', workspaceId).maybeSingle();
+      name = (emp as any)?.contact?.name ?? '';
     }
-    return data?.id ?? null;
-  } catch (_e) { return null; }
+    const who = name ? ` for ${name}` : '';
+    await emitFlowEventToWorkspaceRoles(workspaceId, ['owner', 'admin'], 'hr.ergani_filing_failed',
+      (recipientUserId) => ({
+        user_id: recipientUserId, workspace_id: workspaceId, type: 'hr.ergani_filing_failed',
+        submission_type: row.submission_type, entity_type: row.entity_type ?? '',
+        entity_id: row.entity_id ?? '', employee_id: row.employee_id ?? '', employee_name: name,
+        environment: row.environment, error: row.error ?? '',
+        title: `Ergani rejected ${row.submission_type}${who}`,
+        body: `${row.error ?? 'The submission was rejected.'} Nothing was filed — fix it and re-submit from the Ergani tab.`,
+        action_url: '/hr?tab=ergani',
+      }));
+  } catch { /* best-effort */ }
 }
-const audit = (ctx: ErganiCtx, row: AuditRow) => recordAudit(ctx.supabase, ctx.workspaceId, ctx.userId, row);
+
+/**
+ * CLAIM a filing before it is sent: one `pending` audit row per record. The partial unique index
+ * `hr_ergani_submissions_one_live_filing` makes a second concurrent claim fail, so a double click
+ * files once. A claim that cannot be written refuses the filing (503) rather than file unrecorded.
+ */
+async function claimFiling(ctx: ErganiCtx, rows: AuditRow[]): Promise<string[]> {
+  const { data, error } = await ctx.supabase.from('hr_ergani_submissions').insert(rows.map((r) => ({
+    workspace_id: ctx.workspaceId, submission_type: r.submission_type, entity_type: r.entity_type ?? null,
+    entity_id: r.entity_id ?? null, employee_id: r.employee_id ?? null, environment: r.environment,
+    status: 'pending', request: r.request ?? null, created_by: ctx.userId,
+  }))).select('id');
+  if (error) {
+    if ((error as any).code === '23505') {
+      throw new HttpError(409, 'already_filed: this record already has a filing at Ergani or one in progress. Cancel that submission before filing it again.');
+    }
+    throw new HttpError(503, `Could not record the filing before sending it, so nothing was sent: ${error.message}`);
+  }
+  return (data ?? []).map((r: { id: string }) => r.id);
+}
+
+/** Settle claimed rows with the ministry's answer. Returns a problem note when the write failed. */
+async function settleFiling(
+  ctx: ErganiCtx, ids: string[], patch: Record<string, unknown>,
+): Promise<string | null> {
+  const { error } = await ctx.supabase.from('hr_ergani_submissions').update(patch)
+    .eq('workspace_id', ctx.workspaceId).in('id', ids);
+  if (!error) return null;
+  const note = `filed_but_not_recorded: hr_ergani_submissions.status: ${error.message}`;
+  console.error('[ergani]', note, { workspace: ctx.workspaceId, ids });
+  return note;
+}
 
 /** Refuse a second filing of the same document for the same record (#354 HR-2 / HR-3). */
 async function assertNotAlreadyFiled(
   ctx: ErganiCtx, code: string, entityType: string, entityId: string | null,
 ): Promise<void> {
   if (!entityId) return;
-  const { data } = await ctx.supabase
+  const { data, error } = await ctx.supabase
     .from('hr_ergani_submissions')
-    .select('protocol, submit_date')
+    .select('protocol, submit_date, status')
     .eq('workspace_id', ctx.workspaceId)
     .eq('submission_type', code)
     .eq('entity_type', entityType)
     .eq('entity_id', entityId)
-    .eq('status', 'submitted')
+    .in('status', ['submitted', 'pending'])
     .limit(1)
     .maybeSingle();
+  if (error) {
+    throw new HttpError(503, 'Could not check whether this was already filed with Ergani; nothing was sent.');
+  }
+  if (data?.status === 'pending') {
+    throw new HttpError(409, `already_filed: a ${code} filing for this ${entityType} is in progress or did not finish. Check the Ergani log before filing again.`);
+  }
   if (data) {
     throw new HttpError(
       409,
@@ -262,6 +273,8 @@ interface FilingSpec {
   rows: ErganiValues[];
   entityType: string;
   entityId: string | null;
+  /** Several records filed in one document (an Ε8 batch): one audit row each. */
+  entities?: Array<{ id: string; employeeId: string | null }>;
   employeeId: string | null;
 }
 type FilingOutcome =
@@ -306,37 +319,39 @@ async function fileDocument(ctx: ErganiCtx, creds: ErganiCredentials, spec: Fili
     return { kind: 'preview', response: json({ preview: true, code: spec.code, document, filled, unfilled, applied, ignored }) };
   }
 
+  const entities = spec.entities?.length ? spec.entities : [{ id: spec.entityId, employeeId: spec.employeeId }];
+  const claimIds = await claimFiling(ctx, entities.map((e) => ({
+    submission_type: spec.code, entity_type: spec.entityType, entity_id: e.id,
+    employee_id: e.employeeId, environment: creds.environment, status: 'submitted', request: document,
+  })));
+  let result: { id: string; protocol: string; submitDate: string };
   try {
-    const result = await submitDocument(creds, ctx.workspaceId, spec.code, document);
-    // The audit row IS the record that this was filed — including for the duplicate guard, which
-    // reads it rather than the local status column precisely because that column's write can fail
-    // after a successful filing (#354 HR-2/HR-3). A null id means we filed and did not record it.
-    const auditId = await audit(ctx, {
-      submission_type: spec.code, entity_type: spec.entityType, entity_id: spec.entityId,
-      employee_id: spec.employeeId, environment: creds.environment, status: 'submitted',
-      protocol: result.protocol, ergani_id: result.id, submit_date: result.submitDate,
-      request: document, response: result,
-    });
-    if (!auditId) {
-      console.error('[ergani] FILED BUT NOT AUDITED', {
-        workspace: ctx.workspaceId, code: spec.code, protocol: result.protocol,
-        entity: `${spec.entityType}:${spec.entityId ?? ''}`,
-      });
-    }
-    return { kind: 'submitted', result, document, auditId };
+    result = await submitDocument(creds, ctx.workspaceId, spec.code, document);
   } catch (e) {
     const he = toHttp(e);
-    await audit(ctx, {
+    await settleFiling(ctx, claimIds, { status: 'failed', error: he.message });
+    await notifyFailedFiling(ctx.supabase, ctx.workspaceId, {
       submission_type: spec.code, entity_type: spec.entityType, entity_id: spec.entityId,
-      employee_id: spec.employeeId, environment: creds.environment, status: 'failed',
-      request: document, error: he.message,
+      employee_id: spec.employeeId, environment: creds.environment, status: 'failed', error: he.message,
     });
     throw he;
   }
+  const settleProblem = await settleFiling(ctx, claimIds, {
+    status: 'submitted', protocol: result.protocol, ergani_id: result.id, submit_date: result.submitDate, response: result,
+  });
+  return { kind: 'submitted', result, document, auditId: settleProblem ? null : claimIds[0] ?? null };
 }
 
 /** Ε5 / Ε6 / Ε7 are one document each — the separation kind IS the document code. */
 const SEPARATION_CODES: Record<string, string> = { voluntary: 'E5', termination: 'E6', expiry: 'E7' };
+
+/** Codes a typed route files (with its duplicate guard); the generic route refuses them. */
+const TYPED_CODES = new Set(['WRKCardSE', 'E3', 'E5', 'E6', 'E7', 'E8', 'WTOWeek', 'WTODaily', 'WKChgWK']);
+function typedFilingCode(code: string, types: Array<{ code: string; description: string }>): boolean {
+  if (TYPED_CODES.has(code)) return true;
+  const t = types.find((x) => x.code === code);
+  return !!t && (/άδει/i.test(t.description) || /leave/i.test(t.description));
+}
 
 /**
  * The concrete calendar date a weekly shift falls on: the first `day` (0=Sun … 6=Sat) on or after
@@ -363,7 +378,10 @@ export async function handleErgani(action: string, ctx: ErganiCtx): Promise<Resp
     // ── Live: active submission types for this employer (§6.1.4) ───────────────
     case 'ergani-submission-types': {
       const creds = await client(ctx);
-      try { return json({ submission_types: await listSubmissions(creds, workspaceId) }); }
+      try {
+        const types = await listSubmissions(creds, workspaceId);
+        return json({ submission_types: types.map((t) => ({ ...t, generic_allowed: !typedFilingCode(t.code, types) })) });
+      }
       catch (e) { throw toHttp(e); }
     }
 
@@ -391,6 +409,7 @@ export async function handleErgani(action: string, ctx: ErganiCtx): Promise<Resp
       const { data: abs } = await supabase
         .from('hr_absences').select('*').eq('id', absenceId).eq('workspace_id', workspaceId).maybeSingle();
       if (!abs) return json({ error: 'absence not found in this workspace' }, 404);
+      if (abs.status !== 'approved') return json({ error: `This absence is ${abs.status}. Only an approved absence is declared to Ergani.` }, 409);
 
       const leaveCode = String(body?.ergani_leave_code ?? abs.ergani_leave_code ?? '').trim();
       if (!leaveCode) return json({ error: 'ergani_leave_code is required (pick the Ergani leave type).' }, 400);
@@ -536,6 +555,7 @@ export async function handleErgani(action: string, ctx: ErganiCtx): Promise<Resp
       const out = await fileDocument(ctx, creds, {
         code: 'E8', entityType: 'overtime',
         entityId: entries.length === 1 ? String(entries[0].id) : null,
+        entities: entries.map((e: any) => ({ id: String(e.id), employeeId: String(e.employee_id) })),
         employeeId: employees.size === 1 ? String(entries[0].employee_id) : null,
         header: { employerAfm: creds.employerAfm, branchAa: creds.branchAa, comments: String(body?.comments ?? '') },
         rows,
@@ -611,39 +631,32 @@ export async function handleErgani(action: string, ctx: ErganiCtx): Promise<Resp
       if (!code) return json({ error: 'code is required' }, 400);
       if (document === undefined || document === null) return json({ error: 'document (payload) is required' }, 400);
       const creds = await client(ctx);
-      // #356 `RE-4` generalised: `employee_id` is a body-supplied FK into hr_employees and is
-      // stored on the ΕΡΓΑΝΗ submission audit row, which is later joined for display. The sibling
-      // module (labour.ts) already proves the employee with `assertEmployee`; this path did not.
-      // Moved BEFORE the filing (#354 HR-3): it validates the request, and validating it after the
-      // ministry has the document means rejecting something already filed.
-      await assertSameWorkspace(supabase, 'hr_employees', body?.employee_id, workspaceId, 'employee');
-      // This route accepts an arbitrary code + document, so it is the one path where the caller
-      // states what is being filed. When they name the record it belongs to, that naming is what
-      // the duplicate guard reads.
-      if (body?.entity_type && body?.entity_id) {
-        await assertNotAlreadyFiled(ctx, code, String(body.entity_type), String(body.entity_id));
+      const types = await listSubmissions(creds, workspaceId).catch((e) => { throw toHttp(e); });
+      if (typedFilingCode(code, types)) {
+        return json({ error: `${code} has its own filing form (hire, leave, separation, overtime, schedule or work card), which checks for an earlier filing. File it from there.` }, 400);
       }
+      await assertSameWorkspace(supabase, 'hr_employees', body?.employee_id, workspaceId, 'employee');
+      const entityType = body?.entity_type ? String(body.entity_type) : null;
+      const entityId = body?.entity_id ? String(body.entity_id) : null;
+      if (entityType && entityId) await assertNotAlreadyFiled(ctx, code, entityType, entityId);
+      const auditRow: AuditRow = {
+        submission_type: code, entity_type: entityType, entity_id: entityId,
+        employee_id: body?.employee_id ?? null, environment: creds.environment, status: 'submitted', request: document,
+      };
+      const claimIds = await claimFiling(ctx, [auditRow]);
+      let res: { id: string; protocol: string; submitDate: string };
       try {
-        const res = await submitDocument(creds, workspaceId, code, document);
-        const auditId = await audit(ctx, {
-          submission_type: code, entity_type: body?.entity_type ?? null, entity_id: body?.entity_id ?? null,
-          employee_id: body?.employee_id ?? null, environment: creds.environment, status: 'submitted',
-          protocol: res.protocol, ergani_id: res.id, submit_date: res.submitDate, request: document, response: res,
-        });
-        // If tied to a persisted schedule row, flip it to submitted — checked, like every other
-        // post-filing write (#354 HR-2).
-        const stamp = body?.schedule_id
-          ? await stampAfterFiling(ctx, auditId, 'hr_work_schedules.status', () =>
-              supabase.from('hr_work_schedules')
-                .update({ status: 'submitted', ergani_protocol: res.protocol })
-                .eq('id', String(body.schedule_id)).eq('workspace_id', workspaceId))
-          : null;
-        return filedResponse({ result: res, auditId }, [stamp]);
+        res = await submitDocument(creds, workspaceId, code, document);
       } catch (e) {
         const he = toHttp(e);
-        await audit(ctx, { submission_type: code, entity_type: body?.entity_type ?? null, entity_id: body?.entity_id ?? null, employee_id: body?.employee_id ?? null, environment: creds.environment, status: 'failed', request: document, error: he.message });
+        await settleFiling(ctx, claimIds, { status: 'failed', error: he.message });
+        await notifyFailedFiling(supabase, workspaceId, { ...auditRow, status: 'failed', error: he.message });
         throw he;
       }
+      const settle = await settleFiling(ctx, claimIds, {
+        status: 'submitted', protocol: res.protocol, ergani_id: res.id, submit_date: res.submitDate, response: res,
+      });
+      return filedResponse({ result: res, auditId: settle ? null : claimIds[0] }, [settle]);
     }
 
     // ── Download the submitted PDF (Base64) (§6.1.8) ──────────────────────────
@@ -712,22 +725,32 @@ export async function handleErgani(action: string, ctx: ErganiCtx): Promise<Resp
       if (row.status !== 'failed') return json({ error: 'only failed submissions can be retried' }, 400);
       if (!row.request) return json({ error: 'this submission has no stored payload to retry' }, 400);
       const creds = await client(ctx);
+      if (row.entity_type && row.entity_id) {
+        await assertNotAlreadyFiled(ctx, row.submission_type, String(row.entity_type), String(row.entity_id));
+      }
+      // Claim the failed row: a second retry (or a double click) finds it pending and stops.
+      const { data: claimed, error: claimErr } = await supabase.from('hr_ergani_submissions')
+        .update({ status: 'pending', error: null }).eq('id', id).eq('workspace_id', workspaceId).eq('status', 'failed')
+        .select('id');
+      if (claimErr) {
+        if ((claimErr as any).code === '23505') return json({ error: 'already_filed: this record already has a filing at Ergani or one in progress.' }, 409);
+        throw new HttpError(503, `Could not claim the submission for retry, so nothing was sent: ${claimErr.message}`);
+      }
+      if (!claimed?.length) return json({ error: 'This submission is already being retried.' }, 409);
+      let res: { id: string; protocol: string; submitDate: string };
       try {
-        const res = await submitDocument(creds, workspaceId, row.submission_type, row.request);
-        // Unchecked, this was the worst instance of #354 HR-2: the row that says "failed" is the
-        // ONLY record, and a retry that files successfully then leaves it saying failed — so the
-        // next operator retries again, and the ministry gets a third copy.
-        const retryStamp = await stampAfterFiling(ctx, id, 'hr_ergani_submissions.status', () =>
-          supabase.from('hr_ergani_submissions').update({
-            status: 'submitted', protocol: res.protocol, ergani_id: res.id, submit_date: res.submitDate,
-            response: res, error: null, environment: creds.environment,
-          }).eq('id', id).eq('workspace_id', workspaceId));
-        return filedResponse({ result: res, auditId: id }, [retryStamp]);
+        res = await submitDocument(creds, workspaceId, row.submission_type, row.request);
       } catch (e) {
         const he = toHttp(e);
-        await supabase.from('hr_ergani_submissions').update({ error: he.message }).eq('id', id).eq('workspace_id', workspaceId);
+        await settleFiling(ctx, [id], { status: 'failed', error: he.message });
         throw he;
       }
+      const retryStamp = await stampAfterFiling(ctx, id, 'hr_ergani_submissions.status', () =>
+        supabase.from('hr_ergani_submissions').update({
+          status: 'submitted', protocol: res.protocol, ergani_id: res.id, submit_date: res.submitDate,
+          response: res, error: null, environment: creds.environment,
+        }).eq('id', id).eq('workspace_id', workspaceId));
+      return filedResponse({ result: res, auditId: id }, [retryStamp]);
     }
 
     // ── Audit log of our submissions ──────────────────────────────────────────

@@ -4,6 +4,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
+import { emailService } from './emailService';
 
 export interface Campaign {
   id: string;
@@ -33,53 +34,52 @@ class CampaignService {
   /**
    * Start sending a campaign immediately
    */
-  async startCampaign(campaignId: string): Promise<void> {
-    const { error } = await supabase
-      .from('campaigns')
-      .update({ status: 'sending' })
-      .eq('id', campaignId)
-      .eq('status', 'draft'); // Only start if it's a draft
-
-    if (error) throw error;
+  async startCampaign(campaignId: string): Promise<{ recipients: number }> {
+    const { data, error } = await supabase.rpc('start_campaign', { p_campaign_id: campaignId });
+    if (error) throw new Error(error.message);
+    return { recipients: Number((data as { recipients?: number } | null)?.recipients ?? 0) };
   }
 
   /**
    * Pause a sending campaign
    */
   async pauseCampaign(campaignId: string): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('campaigns')
       .update({ status: 'paused' })
       .eq('id', campaignId)
-      .eq('status', 'sending'); // Only pause if it's sending
-
+      .eq('status', 'sending')
+      .select('id');
     if (error) throw error;
+    if (!data?.length) throw new Error('The campaign is not sending, or you cannot change it — refresh and try again.');
   }
 
   /**
    * Resume a paused campaign
    */
   async resumeCampaign(campaignId: string): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('campaigns')
       .update({ status: 'sending' })
       .eq('id', campaignId)
-      .eq('status', 'paused'); // Only resume if it's paused
-
+      .eq('status', 'paused')
+      .select('id');
     if (error) throw error;
+    if (!data?.length) throw new Error('The campaign is not paused, or you cannot change it — refresh and try again.');
   }
 
   /**
    * Cancel a campaign
    */
   async cancelCampaign(campaignId: string): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('campaigns')
       .update({ status: 'cancelled' })
       .eq('id', campaignId)
-      .in('status', ['draft', 'scheduled', 'sending', 'paused']);
-
+      .in('status', ['draft', 'scheduled', 'sending', 'paused'])
+      .select('id');
     if (error) throw error;
+    if (!data?.length) throw new Error('The campaign can no longer be cancelled, or you cannot change it — refresh and try again.');
   }
 
   /**
@@ -119,39 +119,25 @@ class CampaignService {
    * Send a test email for a campaign
    */
   async sendTestEmail(campaignId: string, testEmail: string): Promise<void> {
-    // Get campaign details
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
-      .select('*, template:email_templates(*)')
+      .select('id, workspace_id, subject_line, template:email_templates(slug, subject_template, name)')
       .eq('id', campaignId)
       .single();
-
     if (campaignError) throw campaignError;
-
-    // Call email-api to send test
-    const response = await fetch('/api/email/send', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        to: testEmail,
-        template_id: campaign.template_id,
-        subject: `[TEST] ${campaign.subject_line || 'Test Email'}`,
-        variables: {
-          userName: 'Test User',
-        },
-        metadata: {
-          campaign_id: campaignId,
-          is_test: true,
-        },
-      }),
+    const template = (campaign as any).template as { slug?: string; subject_template?: string | null; name?: string } | null;
+    if (!template?.slug) throw new Error('Pick an email template for this campaign before sending a test.');
+    await emailService.sendEmail({
+      to: testEmail,
+      subject: `[TEST] ${campaign.subject_line || template.subject_template || template.name || 'Test Email'}`,
+      subjectOverride: `[TEST] ${campaign.subject_line || template.subject_template || template.name || 'Test Email'}`,
+      templateSlug: template.slug,
+      variables: { userName: 'Test User' },
+      emailType: 'transactional',
+      workspaceId: campaign.workspace_id ?? undefined,
+      requireWorkspaceSender: true,
+      tags: { feature: 'email_marketing_test', campaign_id: campaignId },
     });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to send test email');
-    }
   }
 
   /**

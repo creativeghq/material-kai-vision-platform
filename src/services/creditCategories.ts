@@ -82,7 +82,7 @@ export function creditOperationCategory(op: string | null | undefined): CreditSp
   if (is('email_contacts_sync', 'email_copy_generation') || startsWith('inbox_') || startsWith('mail_')) return 'Inbox & Email';
   if (startsWith('phone_number_', 'messaging_')) return 'Messaging';
   if (startsWith('flow_')) return 'Automations';
-  if (startsWith('crm_')) return 'CRM';
+  if (startsWith('crm_', 'describe_signal')) return 'CRM';
   if (startsWith('hr_')) return 'HR';
   if (startsWith('real_estate_')) return 'Real Estate';
   if (startsWith('social_')) return 'Social Content';
@@ -90,7 +90,7 @@ export function creditOperationCategory(op: string | null | undefined): CreditSp
   if (is('scan', 'payment_proof_check', 'invoice_extract', 'quote_buy_price_match') || startsWith('einvoice_', 'mydata_', 'aade_', 'expense_',
     'order_intake_')) return 'Finance & Documents';
   if (is('visual_aspect_search') || startsWith('catalog_', 'xml_field_mapping',
-    'ontology_propose', 'taric_')) return 'Catalog & Products';
+    'ontology_propose', 'taric_', 'pinterest_catalog_match')) return 'Catalog & Products';
   if (startsWith('stock_')) return 'Stock';
 
   if (startsWith('interior_video', 'veo_')) return 'Video Generation';

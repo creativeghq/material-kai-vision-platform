@@ -45,10 +45,10 @@ const CATEGORY_ICON: Record<ChangelogCategory, React.ComponentType<{ className?:
 
 function BrandMark() {
   return (
-    <Link to="/home" className="flex items-center gap-2.5">
-      <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-7 w-auto block dark:hidden" />
-      <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-7 w-auto hidden dark:block" />
-      <span className="font-display text-lg font-semibold tracking-tight">MaterialsHub</span>
+    <Link to="/home" className="flex min-w-0 shrink items-center gap-2.5" aria-label="MaterialsHub home">
+      <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-5 w-auto block dark:hidden sm:h-7" />
+      <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-5 w-auto hidden dark:block sm:h-7" />
+      <span aria-hidden="true" className="hidden font-display text-lg font-semibold tracking-tight md:inline">MaterialsHub</span>
     </Link>
   );
 }
@@ -133,27 +133,19 @@ export default function ChangelogPage() {
 
       {/* Header */}
       <header className="border-b border-border/40 sticky top-0 z-30 bg-background/80 backdrop-blur">
-        <div className="container mx-auto flex h-14 items-center justify-between px-4">
+        <div className="container mx-auto flex h-14 items-center justify-between gap-2 px-4">
           <BrandMark />
-          <div className="flex items-center gap-2 sm:gap-3 text-sm">
-            <Link to="/tools">
-              <Button variant="ghost" size="sm" className="hidden sm:inline-flex">Free tools</Button>
-            </Link>
-            <a href="/documentation/">
-              <Button variant="ghost" size="sm" className="hidden sm:inline-flex">Docs</Button>
-            </a>
-            <Link to="/auth">
-              <Button variant="ghost" size="sm" className="gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3 text-sm">
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/tools">Free tools</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><a href="/documentation/">Docs</a></Button>
+            <Button asChild variant="ghost" size="sm" className="gap-2 px-2 sm:px-3"><Link to="/auth" aria-label="Sign in">
                 <LogIn className="h-4 w-4" />
-                <span>Sign in</span>
-              </Button>
-            </Link>
-            <Link to="/auth?mode=signup">
-              <Button size="sm" className="gap-2">
+                <span className="hidden sm:inline">Sign in</span>
+              </Link></Button>
+            <Button asChild size="sm" className="gap-2"><Link to="/auth?mode=signup">
                 Get started
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+                <ArrowRight className="hidden h-4 w-4 sm:block" />
+              </Link></Button>
           </div>
         </div>
       </header>
@@ -268,12 +260,10 @@ export default function ChangelogPage() {
           Signed-in users see the same log in their account, and get a notification when something
           affects them.
         </p>
-        <Link to="/auth?mode=signup">
-          <Button size="lg" className="gap-2">
+        <Button asChild size="lg" className="gap-2"><Link to="/auth?mode=signup">
             Create free account
             <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
+          </Link></Button>
       </section>
 
       {/* Footer */}

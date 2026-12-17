@@ -74,7 +74,7 @@ export async function handleApplyFix(req: Request, body: any): Promise<Response>
       }, 409);
     }
 
-    const { workspaceId: resolvedWs, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId);
+    const { workspaceId: resolvedWs, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId, article.workspace_id);
     workspaceId = resolvedWs ?? null;
     if (entResponse) return entResponse;
 

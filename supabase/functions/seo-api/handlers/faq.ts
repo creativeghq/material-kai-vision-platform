@@ -67,7 +67,7 @@ export async function handleAddFaq(req: Request, body: any): Promise<Response> {
       return jsonResponse({ success: false, error: 'That question is already in the FAQ.' }, 409);
     }
 
-    const { workspaceId: resolvedWs, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId);
+    const { workspaceId: resolvedWs, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId, article.workspace_id);
     workspaceId = resolvedWs ?? null;
     if (entResponse) return entResponse;
 

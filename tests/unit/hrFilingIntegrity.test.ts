@@ -100,8 +100,19 @@ describe('#354 HR-2/HR-3 — filed once, and recorded', () => {
     // exactly the case the guard has to survive.
     const fn = ergani.slice(ergani.indexOf('async function assertNotAlreadyFiled'), ergani.indexOf('async function stampAfterFiling'));
     expect(fn).toMatch(/from\('hr_ergani_submissions'\)/);
-    expect(fn).toMatch(/\.eq\('status', 'submitted'\)/);
+    expect(fn).toMatch(/\.in\('status', \['submitted', 'pending'\]\)/);
     expect(fn).toMatch(/HttpError\(\s*409,/);
+    expect(fn, 'a failed read is treated as "never filed" again').toMatch(/HttpError\(\s*503,/);
+  });
+
+  it('a filing is CLAIMED before the ministry is called', () => {
+    // A pending row under a partial unique index is the claim; two taps cannot both pass it.
+    const fileDoc = ergani.slice(ergani.indexOf('async function fileDocument'));
+    const claimAt = fileDoc.indexOf('claimFiling(');
+    const submitAt = fileDoc.indexOf('submitDocument(');
+    expect(claimAt, 'fileDocument no longer claims').toBeGreaterThan(-1);
+    expect(claimAt, 'the claim runs after the submission').toBeLessThan(submitAt);
+    expect(ergani).toMatch(/status: 'pending'/);
   });
 
   it('no post-filing local write is left unchecked', () => {
@@ -136,13 +147,14 @@ describe('#354 HR-2/HR-3 — filed once, and recorded', () => {
 
 describe('#354 HR-4 — a payroll gross is prorated, and rounded last', () => {
   it('there is one derivation and both call sites use it', () => {
-    expect(expansion).toMatch(/function derivePayrollBasis\(e: any, period: string\): PayrollBasis/);
-    expect(expansion).toMatch(/derivePayrollBasis\(e, period\)/);
+    expect(expansion).toMatch(/function derivePayrollBasis\(e: any, period: string, unpaidDays = 0\): PayrollBasis/);
+    expect(expansion).toMatch(/derivePayrollBasis\(e, period, unpaidDays\.get\(e\.id\) \?\? 0\)/);
   });
 
   it('the employment window is read', () => {
     expect(expansion).toMatch(/function businessDaysInWindow\(period: string, from: string \| null, to: string \| null\)/);
     expect(expansion).toMatch(/businessDaysInWindow\(period, e\.start_date \?\? null, e\.end_date \?\? null\)/);
+    expect(expansion, 'approved unpaid leave no longer reduces the days paid').toMatch(/\.eq\('absence_type', 'unpaid'\)\.eq\('status', 'approved'\)/);
     expect(expansion).toMatch(/start_date, end_date/);
   });
 
@@ -186,8 +198,10 @@ describe('#354 HR-6/HR-7/HR-9 — the clock', () => {
     expect(kiosk).toMatch(/const requirePin = true;/);
     expect(kiosk, 'the setting can switch the only authenticator off again')
       .not.toMatch(/const requirePin = !!settings\?\.kiosk_require_pin;/);
-    // An employee with no PIN cannot fall through to ΑΦΜ-only.
-    expect(kiosk).toMatch(/pin_not_set/);
+    // An employee with no PIN cannot fall through to ΑΦΜ-only, and answers like an unknown VAT.
+    expect(kiosk).toMatch(/verifyPin\(pin, emp\?\.clock_pin_hash \?\? null, ws\.id\)/);
+    expect(kiosk).toMatch(/if \(!emp \|\| !verdict\.ok\)/);
+    expect(kiosk).not.toMatch(/pin_not_set/);
   });
 
   it('the punch sequence is enforced before anything is written', () => {
@@ -286,54 +300,17 @@ describe('posting payroll to Finance cannot pay everyone twice', () => {
     return nextCase < 0 ? expansion.slice(i) : expansion.slice(i, i + 10 + nextCase);
   })();
 
-  it('is pointed at the real handler', () => {
+  it('delegates to ONE SQL transaction that claims the run', () => {
+    // The edge used to check, insert three kinds of payment and stamp the run in separate writes;
+    // a failure between them left half a posting that a retry doubled.
     expect(handler, 'the posting handler is gone').not.toBe('');
-    expect(handler, 'the net-wage payments are what this guards').toContain('planned_payments');
-    // The bound must actually contain the whole handler — all three inserts.
-    expect((handler.match(/planned_payments'\)/g) ?? []).length,
-      'the handler slice does not cover all four planned_payments references (1 check + 3 inserts)')
-      .toBeGreaterThanOrEqual(4);
+    expect(handler).toMatch(/rpc\('hr_post_payroll_to_finance'/);
+    expect(handler, 'the edge writes planned_payments directly again').not.toMatch(/from\('planned_payments'\)/);
+    expect(handler, 'the edge stamps the run itself again').not.toMatch(/from\('hr_payroll_runs'\)\.update/);
   });
 
-  it('asks the PAYMENTS whether this run was already posted, not the stamp written after them', () => {
-    expect(handler, 'the success-path check is gone — a retry after a partial posting doubles every salary')
-      .toMatch(/\.eq\('payroll_run_id', id\)/);
-    // And it must happen BEFORE the first insert. A check after the side effect is not a check.
-    const guardAt = handler.indexOf("payroll_run_id', id)");
-    const firstInsert = handler.search(/planned_payments'\)[\s\S]{0,40}\.insert\(/);
-    expect(firstInsert, 'no payment insert found — the slice is wrong').toBeGreaterThan(-1);
-    expect(guardAt, 'the duplicate check runs after the payments are already created')
-      .toBeLessThan(firstInsert);
-    // And the refusal must be conditioned on the count itself — a guard that is present but
-    // short-circuited reads identically to one that works.
-    expect(handler, 'the 409 is no longer conditioned on payments actually existing')
-      .toMatch(/if \(\(alreadyPosted \?\? 0\) > 0\)\s*\{/);
-    expect(handler, 'the partial-posting refusal is gone').toMatch(/partially_posted/);
-  });
-
-  it('fails CLOSED when it cannot tell', () => {
-    // An unanswerable count is not zero — that reading is what would schedule the salaries twice.
-    //
-    // Asserted as the CONDITION, not the presence of the identifier: `if (false) { throw ... }`
-    // keeps every token this used to look for while the branch can never fire, and that is the
-    // shape a disabled guard actually takes.
-    expect(handler, 'the refusal is no longer conditioned on the lookup having failed')
-      .toMatch(/if \(postedErr\)\s*\{/);
-    expect(handler, 'a failed check no longer refuses the posting').toMatch(/HttpError\(503/);
-  });
-
-  it('every payment it creates says which run created it', () => {
-    // Three inserts: net wages (per employee), income tax, EFKA. All three must be linked, or the
-    // guard above sees only part of a posting and lets the rest be repeated.
-    const stamped = handler.match(/payroll_run_id: id/g) ?? [];
-    expect(stamped.length, 'not every planned_payments insert carries payroll_run_id').toBe(3);
-  });
-
-  it('records the total it actually posted, not the cached run column', () => {
-    expect(handler, 'totals.net is back to reading the cached run.total_net — a second derivation of '
-      + 'a money quantity, which also counts the lines this loop skips')
-      .not.toMatch(/totals:\s*\{\s*net:\s*round2\(run\.total_net\)/);
-    expect(handler, 'the posted net is no longer accumulated from the rows that produced the payments')
-      .toMatch(/netPosted/);
+  it('a refusal from the transaction reaches the operator as a refusal', () => {
+    expect(handler).toMatch(/error\.code === 'P0001'/);
+    expect(handler).toMatch(/409\)/);
   });
 });

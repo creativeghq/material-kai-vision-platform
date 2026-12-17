@@ -10,7 +10,7 @@ import { clipText, describeUpstreamError } from '../tool-result-shape.ts';
 import { assertSafeUrl } from '../ssrf-guard.ts';
 import { findWorkspacePage, recordPageAudit } from '../seo/page-audit-store.ts';
 // Invariant 9 — third-party text inside a structured result (#352 A17).
-import { UNTRUSTED_FIELDS_NOTE } from '../untrusted.ts';
+import { UNTRUSTED_FIELDS_NOTE, wrapUntrusted } from '../untrusted.ts';
 import { createClient } from '@supabase/supabase-js';
 import { resolveSecret } from '../secrets.ts';
 
@@ -970,7 +970,7 @@ export const createSEOSiteReportTool = (
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const createSEOKeywordDifficultyTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keywords, country_code, language_code }) => {
@@ -978,7 +978,7 @@ export const createSEOKeywordDifficultyTool = (
       const r = await callDataForSEO('labs_bulk_keyword_difficulty', {
         keywords, country_code: (country_code || 'US').toUpperCase(),
         language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       const top10 = items.slice(0, 10).map((it: any) => ({
@@ -1005,7 +1005,7 @@ export const createSEOKeywordDifficultyTool = (
 };
 
 export const createSEOKeywordSuggestionsTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keyword, country_code, language_code, limit }) => {
@@ -1014,7 +1014,7 @@ export const createSEOKeywordSuggestionsTool = (
         keyword, country_code: (country_code || 'US').toUpperCase(),
         language_code: (language_code || 'en').toLowerCase(),
         limit: limit ?? 50,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       const cardItems = items.map((i: any) => {
@@ -1060,14 +1060,14 @@ export const createSEOKeywordSuggestionsTool = (
 };
 
 export const createSEOSearchIntentTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keywords, language_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Classifying intent for ${keywords.length} keywords...`, timestamp: Date.now() });
       const r = await callDataForSEO('labs_search_intent', {
         keywords, language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_intent_card', items, timestamp: Date.now() });
@@ -1091,7 +1091,7 @@ export const createSEOSearchIntentTool = (
 };
 
 export const createSEOSerpAuditTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keyword, country_code, language_code, depth }) => {
@@ -1100,7 +1100,7 @@ export const createSEOSerpAuditTool = (
         keyword, country_code: (country_code || 'US').toUpperCase(),
         language_code: (language_code || 'en').toLowerCase(),
         depth: depth ?? 30,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       // Group items by SERP block type
@@ -1205,7 +1205,7 @@ export const createSEOAuditUrlTool = (
       }
       onChunk?.({ type: 'tool_progress', status: `Auditing ${url}...`, timestamp: Date.now() });
       const r = await callSEOAgentRoute('onpage/quick-page', {
-        url, for_mobile: !!for_mobile, attribution: { user_id: _userId },
+        url, for_mobile: !!for_mobile, attribution: { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined },
       });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const page = ctx?.supabase ? await findWorkspacePage(ctx.supabase, ctx.workspaceId, url) : null;
@@ -1256,7 +1256,7 @@ export const createSEOAuditUrlTool = (
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const createSEODomainSnapshotTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ domain, country_code, language_code }) => {
@@ -1264,7 +1264,7 @@ export const createSEODomainSnapshotTool = (
       const r = await callDataForSEO('labs_domain_rank_overview', {
         target: domain, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({
@@ -1293,7 +1293,7 @@ export const createSEODomainSnapshotTool = (
 };
 
 export const createSEORankedKeywordsTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ domain, country_code, language_code, limit }) => {
@@ -1302,7 +1302,7 @@ export const createSEORankedKeywordsTool = (
         target: domain, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
         limit: limit ?? 50,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({
@@ -1343,7 +1343,7 @@ export const createSEORankedKeywordsTool = (
 };
 
 export const createSEODomainCompetitorsTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ domain, country_code, language_code, limit }) => {
@@ -1352,7 +1352,7 @@ export const createSEODomainCompetitorsTool = (
         target: domain, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
         limit: limit ?? 20,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({
@@ -1381,14 +1381,14 @@ export const createSEODomainCompetitorsTool = (
 };
 
 export const createSEOKeywordGapTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ your_domain, competitor_domain, country_code, language_code, limit }) => {
       onChunk?.({ type: 'tool_progress', status: `Computing keyword gap: ${your_domain} vs ${competitor_domain}...`, timestamp: Date.now() });
       const r = await callSEOAgentRoute('keyword-gap', {
         your_domain, competitor_domain, country_code, language_code,
-        limit: limit ?? 100, attribution: { user_id: _userId },
+        limit: limit ?? 100, attribution: { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined },
       });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
@@ -1420,7 +1420,7 @@ export const createSEOKeywordGapTool = (
 };
 
 export const createSEOTrafficEstimationTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ domains, country_code, language_code }) => {
@@ -1428,7 +1428,7 @@ export const createSEOTrafficEstimationTool = (
       const r = await callDataForSEO('labs_bulk_traffic_estimation', {
         targets: domains, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({
@@ -1461,12 +1461,12 @@ export const createSEOTrafficEstimationTool = (
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const createSEOBacklinksSummaryTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ target }) => {
       onChunk?.({ type: 'tool_progress', status: `Loading backlinks summary for ${target}...`, timestamp: Date.now() });
-      const r = await callDataForSEO('backlinks_summary', { target }, { user_id: _userId });
+      const r = await callDataForSEO('backlinks_summary', { target }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const rows = r.data?.items || [];
       const item = rows[0] || {};
@@ -1500,20 +1500,20 @@ export const createSEOBacklinksSummaryTool = (
 };
 
 export const createSEOBacklinksAnchorsTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ target, limit }) => {
       onChunk?.({ type: 'tool_progress', status: `Loading top anchor texts for ${target}...`, timestamp: Date.now() });
       const r = await callDataForSEO('backlinks_anchors', {
         target, limit: limit ?? 30,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_backlinks_anchors_card', target, items, timestamp: Date.now() });
       return JSON.stringify({
         success: true, target, count: items.length,
-        top10: items.slice(0, 10).map((a: any) => ({ anchor: a.anchor, count: a.backlinks })),
+        top10: wrapUntrusted('backlink anchor texts', JSON.stringify(items.slice(0, 10).map((a: any) => ({ anchor: a.anchor, count: a.backlinks })))),
       });
     },
     {
@@ -1528,14 +1528,14 @@ export const createSEOBacklinksAnchorsTool = (
 };
 
 export const createSEOReferringDomainsTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ target, limit }) => {
       onChunk?.({ type: 'tool_progress', status: `Listing referring domains for ${target}...`, timestamp: Date.now() });
       const r = await callDataForSEO('backlinks_referring_domains', {
         target, limit: limit ?? 50,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_referring_domains_card', target, items, timestamp: Date.now() });
@@ -1562,14 +1562,14 @@ export const createSEOReferringDomainsTool = (
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const createSEOSiteCrawlStartTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ target, max_pages }) => {
       onChunk?.({ type: 'tool_progress', status: `Starting site crawl of ${target}...`, timestamp: Date.now() });
       const r = await callSEOAgentRoute('onpage/start', {
         target, max_crawl_pages: max_pages ?? 50,
-        attribution: { user_id: _userId },
+        attribution: { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined },
       });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       onChunk?.({
@@ -1595,12 +1595,12 @@ export const createSEOSiteCrawlStartTool = (
 };
 
 export const createSEOSiteCrawlStatusTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ task_id }) => {
       onChunk?.({ type: 'tool_progress', status: `Checking crawl ${task_id}...`, timestamp: Date.now() });
-      const r = await callDataForSEO('onpage_summary', { task_id }, { user_id: _userId });
+      const r = await callDataForSEO('onpage_summary', { task_id }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const item = (r.data?.items || [])[0] || {};
       const crawl_progress = item.crawl_progress || 'unknown';
@@ -1630,12 +1630,12 @@ export const createSEOSiteCrawlStatusTool = (
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const createSEOContentSentimentTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keyword }) => {
       onChunk?.({ type: 'tool_progress', status: `Analysing sentiment around "${keyword}"...`, timestamp: Date.now() });
-      const r = await callDataForSEO('content_sentiment_analysis', { keyword }, { user_id: _userId });
+      const r = await callDataForSEO('content_sentiment_analysis', { keyword }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const item = (r.data?.items || [])[0] || {};
       onChunk?.({
@@ -1655,12 +1655,12 @@ export const createSEOContentSentimentTool = (
 };
 
 export const createSEODomainTechnologiesTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ domain }) => {
       onChunk?.({ type: 'tool_progress', status: `Identifying tech stack for ${domain}...`, timestamp: Date.now() });
-      const r = await callDataForSEO('domain_technologies', { target: domain }, { user_id: _userId });
+      const r = await callDataForSEO('domain_technologies', { target: domain }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const item = (r.data?.items || [])[0] || {};
       onChunk?.({
@@ -1687,14 +1687,14 @@ export const createSEODomainTechnologiesTool = (
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const createSEOLlmMentionsSearchTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keyword, language_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Searching LLM mentions for "${keyword}"...`, timestamp: Date.now() });
       const r = await callDataForSEO('ai_llm_mentions_search', {
         keyword, language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({
@@ -1728,7 +1728,7 @@ export const createSEOLlmMentionsSearchTool = (
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const createSEOYouTubeSearchTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keyword, country_code, language_code }) => {
@@ -1736,7 +1736,7 @@ export const createSEOYouTubeSearchTool = (
       const r = await callDataForSEO('serp_youtube_organic', {
         keyword, country_code: (country_code || 'US').toUpperCase(),
         language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({
@@ -1764,7 +1764,7 @@ export const createSEOYouTubeSearchTool = (
 };
 
 export const createSEOLocalPackTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keyword, country_code, language_code }) => {
@@ -1772,15 +1772,15 @@ export const createSEOLocalPackTool = (
       const r = await callDataForSEO('serp_google_local_finder', {
         keyword, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_local_pack_card', keyword, items, timestamp: Date.now() });
       return JSON.stringify({
         success: true, keyword, count: items.length,
-        top3: items.slice(0, 3).map((p: any) => ({
+        top3: wrapUntrusted('local pack listings', JSON.stringify(items.slice(0, 3).map((p: any) => ({
           title: p.title, address: p.address, rating: p.rating?.value, reviews: p.rating?.votes_count,
-        })),
+        })))),
       });
     },
     {
@@ -1800,7 +1800,7 @@ export const createSEOLocalPackTool = (
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const createSEOGoogleTrendsTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keywords, country_code, time_range }) => {
@@ -1808,7 +1808,7 @@ export const createSEOGoogleTrendsTool = (
       const r = await callDataForSEO('kw_google_trends_explore', {
         keywords, country_code: country_code || null,
         time_range: time_range || 'past_12_months',
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_trends_card', keywords, items, timestamp: Date.now() });
@@ -1846,7 +1846,7 @@ export const createSEOGoogleTrendsTool = (
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const createSEOSiteReviewTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ domain, country_code, language_code, include_backlinks, include_competitors }) => {
@@ -1855,7 +1855,7 @@ export const createSEOSiteReviewTool = (
         domain, country_code, language_code: language_code || 'en',
         include_backlinks: include_backlinks !== false,
         include_competitors: include_competitors !== false,
-        attribution: { user_id: _userId },
+        attribution: { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined },
       });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       onChunk?.({
@@ -1887,14 +1887,14 @@ export const createSEOSiteReviewTool = (
 };
 
 export const createSEOBrandSearchAuditTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ brand_name, country_code, language_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Brand-search audit for "${brand_name}"...`, timestamp: Date.now() });
       const r = await callSEOAgentRoute('brand-search-audit', {
         brand_name, country_code, language_code: language_code || 'en',
-        attribution: { user_id: _userId },
+        attribution: { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined },
       });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
@@ -1939,7 +1939,7 @@ export const createSEOBrandSearchAuditTool = (
 
 /** Amazon ASIN ranked keywords — what keywords does this ASIN rank for. */
 export const createSEOAmazonAsinTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ asin, country_code, language_code, limit }) => {
@@ -1948,7 +1948,7 @@ export const createSEOAmazonAsinTool = (
         asin, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
         limit: limit ?? 50,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_amazon_asin_card', asin, items, timestamp: Date.now() });
@@ -1976,7 +1976,7 @@ export const createSEOAmazonAsinTool = (
 
 /** App Store / Google Play keywords — Apple App Store or Google Play. */
 export const createSEOAppKeywordsTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ store, app_id, country_code, language_code, limit }) => {
@@ -1985,7 +1985,7 @@ export const createSEOAppKeywordsTool = (
         store, app_id, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
         limit: limit ?? 50,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_app_keywords_card', store, app_id, items, timestamp: Date.now() });
@@ -2014,14 +2014,14 @@ export const createSEOAppKeywordsTool = (
 
 /** Trustpilot search — find Trustpilot pages for a search query. */
 export const createSEOTrustpilotSearchTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keyword, country_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Trustpilot search for "${keyword}"...`, timestamp: Date.now() });
       const r = await callDataForSEO('business_trustpilot_search', {
         keyword, country_code: country_code || null,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_trustpilot_search_card', keyword, items, timestamp: Date.now() });
@@ -2045,14 +2045,14 @@ export const createSEOTrustpilotSearchTool = (
 
 /** Pinterest search — pins/boards for a keyword. */
 export const createSEOPinterestSearchTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keyword, country_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Pinterest search for "${keyword}"...`, timestamp: Date.now() });
       const r = await callDataForSEO('business_pinterest', {
         keyword, country_code: country_code || null,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_pinterest_card', keyword, items, timestamp: Date.now() });
@@ -2077,14 +2077,14 @@ export const createSEOPinterestSearchTool = (
 
 /** Reddit search — threads for a keyword. */
 export const createSEORedditSearchTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keyword, country_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Reddit search for "${keyword}"...`, timestamp: Date.now() });
       const r = await callDataForSEO('business_reddit', {
         keyword, country_code: country_code || null,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_reddit_card', keyword, items, timestamp: Date.now() });
@@ -2109,12 +2109,12 @@ export const createSEORedditSearchTool = (
 
 /** Domain WHOIS — registration metadata + tech stack. */
 export const createSEODomainWhoisTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ domain }) => {
       onChunk?.({ type: 'tool_progress', status: `WHOIS for ${domain}...`, timestamp: Date.now() });
-      const r = await callDataForSEO('domain_whois', { target: domain }, { user_id: _userId });
+      const r = await callDataForSEO('domain_whois', { target: domain }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const item = (r.data?.items || [])[0] || {};
       onChunk?.({ type: 'seo_whois_card', domain, item, timestamp: Date.now() });
@@ -2134,7 +2134,7 @@ export const createSEODomainWhoisTool = (
 
 /** Subdomains — list every indexed subdomain of a target. */
 export const createSEOSubdomainsTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ domain, country_code, language_code, limit }) => {
@@ -2143,7 +2143,7 @@ export const createSEOSubdomainsTool = (
         target: domain, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
         limit: limit ?? 50,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_subdomains_card', domain, items, timestamp: Date.now() });
@@ -2169,7 +2169,7 @@ export const createSEOSubdomainsTool = (
 
 /** Relevant pages — top-ranking pages of a domain. */
 export const createSEORelevantPagesTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ domain, country_code, language_code, limit }) => {
@@ -2178,7 +2178,7 @@ export const createSEORelevantPagesTool = (
         target: domain, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
         limit: limit ?? 50,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_relevant_pages_card', domain, items, timestamp: Date.now() });
@@ -2204,7 +2204,7 @@ export const createSEORelevantPagesTool = (
 
 /** Historical SERPs — see how SERP for a keyword has changed over time. */
 export const createSEOHistoricalSerpsTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keyword, country_code, language_code, date_from, date_to }) => {
@@ -2213,7 +2213,7 @@ export const createSEOHistoricalSerpsTool = (
         keyword, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
         date_from: date_from || null, date_to: date_to || null,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       const snapshots = items.map((s: any) => ({
@@ -2242,7 +2242,7 @@ export const createSEOHistoricalSerpsTool = (
 
 /** Keyword overview — single keyword detail (volume, intent, difficulty, CPC). */
 export const createSEOKeywordOverviewTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keywords, country_code, language_code }) => {
@@ -2250,7 +2250,7 @@ export const createSEOKeywordOverviewTool = (
       const r = await callDataForSEO('labs_keyword_overview', {
         keywords, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_keyword_overview_card', items, timestamp: Date.now() });
@@ -2278,14 +2278,14 @@ export const createSEOKeywordOverviewTool = (
 
 /** Google AI Overview keyword volume — search volume for queries actually run on AI engines. */
 export const createSEOAIKeywordVolumeTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ keywords, language_code }) => {
       onChunk?.({ type: 'tool_progress', status: `AI keyword volume for ${keywords.length} keywords...`, timestamp: Date.now() });
       const r = await callDataForSEO('ai_keyword_search_volume', {
         keywords, language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_ai_keyword_volume_card', items, timestamp: Date.now() });
@@ -2307,7 +2307,7 @@ export const createSEOAIKeywordVolumeTool = (
 
 /** Categories for a domain — DataForSEO Labs auto-categorization. */
 export const createSEOCategoriesForDomainTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ domain, country_code, language_code }) => {
@@ -2315,7 +2315,7 @@ export const createSEOCategoriesForDomainTool = (
       const r = await callDataForSEO('labs_categories_for_domain', {
         target: domain, country_code: country_code || null,
         language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_categories_card', domain, items, timestamp: Date.now() });
@@ -2339,12 +2339,12 @@ export const createSEOCategoriesForDomainTool = (
 };
 
 export const createSEODataForSEOCallTool = (
-  _userId: string, onChunk?: (chunk: any) => void,
+  _userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx,
 ) => {
   return tool(
     async ({ kind, params }) => {
       onChunk?.({ type: 'tool_progress', status: `DataForSEO call: ${kind}...`, timestamp: Date.now() });
-      const r = await callDataForSEO(kind, params || {}, { user_id: _userId });
+      const r = await callDataForSEO(kind, params || {}, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error, kind });
       const items = r.data?.items || [];
       onChunk?.({
@@ -2355,7 +2355,7 @@ export const createSEODataForSEOCallTool = (
       });
       return JSON.stringify({
         success: true, kind, item_count: items.length,
-        cost_usd: r.data?.cost_usd, sample: compactJson(items.slice(0, 3)),
+        cost_usd: r.data?.cost_usd, sample: wrapUntrusted('dataforseo response sample', JSON.stringify(compactJson(items.slice(0, 3)))),
       });
     },
     {
@@ -2432,17 +2432,17 @@ const ONPAGE_ISSUE_KIND: Record<string, string> = {
 };
 
 /** OnPage granular issues for a finished site crawl (needs a task_id from seo_site_crawl_start). */
-export const createSEOOnpageIssuesTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOOnpageIssuesTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ task_id, issue_type, limit }) => {
       const kind = ONPAGE_ISSUE_KIND[issue_type];
       if (!kind) return JSON.stringify({ success: false, error: `unknown issue_type: ${issue_type}` });
       onChunk?.({ type: 'tool_progress', status: `Fetching ${issue_type} for crawl ${task_id}...`, timestamp: Date.now() });
-      const r = await callDataForSEO(kind, { id: task_id, task_id, limit: limit ?? 100 }, { user_id: _userId });
+      const r = await callDataForSEO(kind, { id: task_id, task_id, limit: limit ?? 100 }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_onpage_issues_card', task_id, issue_type, items, timestamp: Date.now() });
-      return JSON.stringify({ success: true, issue_type, count: items.length, sample: items.slice(0, 8).map(onpageIssueRow) });
+      return JSON.stringify({ success: true, issue_type, count: items.length, sample: wrapUntrusted('crawled page issues', JSON.stringify(items.slice(0, 8).map(onpageIssueRow))) });
     },
     {
       name: 'seo_onpage_issues',
@@ -2457,11 +2457,11 @@ export const createSEOOnpageIssuesTool = (_userId: string, onChunk?: (chunk: any
 };
 
 /** Backlinks over time — referring-domains / backlinks history. */
-export const createSEOBacklinksTimeseriesTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOBacklinksTimeseriesTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ target }) => {
       onChunk?.({ type: 'tool_progress', status: `Loading backlink history for ${target}...`, timestamp: Date.now() });
-      const r = await callDataForSEO('backlinks_timeseries_summary', { target }, { user_id: _userId });
+      const r = await callDataForSEO('backlinks_timeseries_summary', { target }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_backlinks_timeseries_card', target, items, timestamp: Date.now() });
@@ -2483,15 +2483,15 @@ export const createSEOBacklinksTimeseriesTool = (_userId: string, onChunk?: (chu
 };
 
 /** Backlink competitors — domains with the most-similar backlink profiles. */
-export const createSEOBacklinksCompetitorsTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOBacklinksCompetitorsTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ target, limit }) => {
       onChunk?.({ type: 'tool_progress', status: `Finding backlink competitors for ${target}...`, timestamp: Date.now() });
-      const r = await callDataForSEO('backlinks_competitors', { target, limit: limit ?? 20 }, { user_id: _userId });
+      const r = await callDataForSEO('backlinks_competitors', { target, limit: limit ?? 20 }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_backlinks_competitors_card', target, items, timestamp: Date.now() });
-      return JSON.stringify({ success: true, target, count: items.length, top: items.slice(0, 10) });
+      return JSON.stringify({ success: true, target, count: items.length, top: wrapUntrusted('backlink competitors', JSON.stringify(items.slice(0, 10))) });
     },
     {
       name: 'seo_backlinks_competitors',
@@ -2502,13 +2502,13 @@ export const createSEOBacklinksCompetitorsTool = (_userId: string, onChunk?: (ch
 };
 
 /** Historical rank overview — domain organic rank/traffic month by month. */
-export const createSEOHistoricalRankOverviewTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOHistoricalRankOverviewTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ domain, country_code, language_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Historical rank overview for ${domain}...`, timestamp: Date.now() });
       const r = await callDataForSEO('labs_historical_rank_overview', {
         target: domain, country_code: country_code || null, language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_historical_rank_card', domain, items, timestamp: Date.now() });
@@ -2536,13 +2536,13 @@ export const createSEOHistoricalRankOverviewTool = (_userId: string, onChunk?: (
 };
 
 /** Keywords for site — every keyword a domain ranks for (fuller than ranked_keywords). */
-export const createSEOKeywordsForSiteTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOKeywordsForSiteTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ domain, country_code, language_code, limit }) => {
       onChunk?.({ type: 'tool_progress', status: `Keyword universe for ${domain}...`, timestamp: Date.now() });
       const r = await callDataForSEO('labs_keywords_for_site', {
         target: domain, country_code: country_code || null, language_code: (language_code || 'en').toLowerCase(), limit: limit ?? 100,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_keywords_for_site_card', domain, items, timestamp: Date.now() });
@@ -2568,13 +2568,13 @@ export const createSEOKeywordsForSiteTool = (_userId: string, onChunk?: (chunk: 
 };
 
 /** Keyword ideas — expansion around seed keywords. */
-export const createSEOKeywordIdeasTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOKeywordIdeasTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ keywords, country_code, language_code, limit }) => {
       onChunk?.({ type: 'tool_progress', status: `Keyword ideas for ${keywords.join(', ')}...`, timestamp: Date.now() });
       const r = await callDataForSEO('labs_keyword_ideas', {
         keywords, country_code: (country_code || 'US').toUpperCase(), language_code: (language_code || 'en').toLowerCase(), limit: limit ?? 100,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_keyword_ideas_card', seeds: keywords, items, timestamp: Date.now() });
@@ -2594,13 +2594,13 @@ export const createSEOKeywordIdeasTool = (_userId: string, onChunk?: (chunk: any
 };
 
 /** Related keywords — the "searches related to" expansion tree. */
-export const createSEORelatedKeywordsTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEORelatedKeywordsTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ keyword, country_code, language_code, limit }) => {
       onChunk?.({ type: 'tool_progress', status: `Related keywords for "${keyword}"...`, timestamp: Date.now() });
       const r = await callDataForSEO('labs_related_keywords', {
         keyword, country_code: (country_code || 'US').toUpperCase(), language_code: (language_code || 'en').toLowerCase(), limit: limit ?? 100,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_related_keywords_card', keyword, items, timestamp: Date.now() });
@@ -2620,13 +2620,13 @@ export const createSEORelatedKeywordsTool = (_userId: string, onChunk?: (chunk: 
 };
 
 /** Real search volume + CPC + competition (Google Ads). */
-export const createSEOSearchVolumeTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOSearchVolumeTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ keywords, country_code, language_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Search volume + CPC for ${keywords.length} keywords...`, timestamp: Date.now() });
       const r = await callDataForSEO('kw_google_ads_search_volume', {
         keywords, country_code: (country_code || 'US').toUpperCase(), language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_search_volume_card', items, timestamp: Date.now() });
@@ -2648,13 +2648,13 @@ export const createSEOSearchVolumeTool = (_userId: string, onChunk?: (chunk: any
 };
 
 /** Domain intersection — keyword gap between two domains. */
-export const createSEODomainIntersectionTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEODomainIntersectionTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ target1, target2, country_code, language_code, limit }) => {
       onChunk?.({ type: 'tool_progress', status: `Keyword intersection: ${target1} vs ${target2}...`, timestamp: Date.now() });
       const r = await callDataForSEO('labs_domain_intersection', {
         target1, target2, country_code: country_code || null, language_code: (language_code || 'en').toLowerCase(), limit: limit ?? 100,
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_domain_intersection_card', target1, target2, items, timestamp: Date.now() });
@@ -2684,13 +2684,13 @@ export const createSEODomainIntersectionTool = (_userId: string, onChunk?: (chun
 };
 
 /** Google AI Overview / AI mode summary for a keyword. */
-export const createSEOAiOverviewTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOAiOverviewTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ keyword, country_code, language_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Fetching Google AI Overview for "${keyword}"...`, timestamp: Date.now() });
       const r = await callDataForSEO('serp_google_ai_summary', {
         keyword, country_code: (country_code || 'US').toUpperCase(), language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_ai_overview_card', keyword, items, timestamp: Date.now() });
@@ -2721,13 +2721,13 @@ export const createSEOAiOverviewTool = (_userId: string, onChunk?: (chunk: any) 
 };
 
 /** Google Maps / local pack results for a keyword. */
-export const createSEOGoogleMapsTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOGoogleMapsTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ keyword, country_code, language_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Google Maps results for "${keyword}"...`, timestamp: Date.now() });
       const r = await callDataForSEO('serp_google_maps', {
         keyword, country_code: country_code || null, language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const items = r.data?.items || [];
       onChunk?.({ type: 'seo_google_maps_card', keyword, items, timestamp: Date.now() });
@@ -2750,20 +2750,22 @@ export const createSEOGoogleMapsTool = (_userId: string, onChunk?: (chunk: any) 
 };
 
 /** Google Business Profile info for a business. */
-export const createSEOGbpInfoTool = (_userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOGbpInfoTool = (_userId: string, onChunk?: (chunk: any) => void, ctx?: SeoWebsiteCtx) => {
   return tool(
     async ({ keyword, country_code, language_code }) => {
       onChunk?.({ type: 'tool_progress', status: `Google Business Profile for "${keyword}"...`, timestamp: Date.now() });
       const r = await callDataForSEO('business_google_my_business_info', {
         keyword, country_code: country_code || null, language_code: (language_code || 'en').toLowerCase(),
-      }, { user_id: _userId });
+      }, { user_id: _userId, workspace_id: ctx?.workspaceId ?? undefined });
       if (!r.ok) return JSON.stringify({ success: false, error: r.error });
       const item = (r.data?.items || [])[0] || {};
       onChunk?.({ type: 'seo_gbp_info_card', keyword, item, timestamp: Date.now() });
       return JSON.stringify({
         success: true, keyword,
-        title: item.title, rating: item.rating?.value, reviews: item.rating?.votes_count,
-        category: item.category, address: item.address,
+        profile: wrapUntrusted('google business profile', JSON.stringify({
+          title: item.title, rating: item.rating?.value, reviews: item.rating?.votes_count,
+          category: item.category, address: item.address,
+        })),
       });
     },
     {

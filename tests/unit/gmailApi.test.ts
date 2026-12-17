@@ -71,7 +71,8 @@ describe('a shared mailbox is opened deliberately, and only its owner changes wh
 
   it('a CRM contact is reused by email before one is created', () => {
     const create = action('create_contact');
-    expect(create.indexOf(".ilike('email'")).toBeLessThan(create.indexOf(".insert({"));
+    expect(create).toMatch(/findOrCreateParty\(db, 'crm_contacts', account\.workspace_id, \{ email \}/);
+    expect(create).not.toMatch(/\.from\('crm_contacts'\)[\s\S]{0,80}\.insert\(/);
   });
 });
 

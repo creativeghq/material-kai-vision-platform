@@ -29,16 +29,16 @@ import { serviceClient as svcClient } from '../supabase-client.ts';
 import { mivaaAuthHeaders, type MivaaActor } from '../mivaa-caller.ts';
 import { moduleGate } from './module-gate.ts';
 import { describeUpstreamError } from '../tool-result-shape.ts';
+import { wrapUntrusted } from '../untrusted.ts';
 
-async function getProductRow(productId: string) {
+async function getProductRow(productId: string, workspaceId: string | null | undefined) {
+  if (!workspaceId) return null;
   const sb = svcClient();
   const { data } = await sb
     .from('products')
-    // `products.manufacturer` does not exist (brand is the `brand_company_id` FK) and was
-    // never read from this result — but it made PostgREST reject the whole select, so the
-    // tool reported every product as missing.
     .select('id, name')
     .eq('id', productId)
+    .eq('workspace_id', workspaceId)
     .maybeSingle();
   return data;
 }
@@ -72,11 +72,25 @@ export const createTrackProductPricesTool = (
   onChunk?: (chunk: any) => void,
 ) => {
   return tool(
-    async ({ product_id, action }) => {
+    async ({ product_id, action, confirm }) => {
       const denied = await moduleGate(workspaceId, MODULE_SLUG);
       if (denied) return denied;
-      const product = await getProductRow(product_id);
+      const product = await getProductRow(product_id, workspaceId);
       if (!product) return JSON.stringify({ success: false, error: `product ${product_id} not found` });
+
+      if (action === 'stop' && confirm !== true) {
+        onChunk?.({
+          type: 'action_confirmation',
+          tool: 'track_product_prices',
+          input: { product_id, action },
+          title: 'Stop price monitoring?',
+          summary: `Stop tracking competitor prices for "${product.name}". No further refreshes run and the retailer list stops updating.`,
+          danger: false,
+          toolkit_id: 'price-monitoring',
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
+      }
 
       onChunk?.({ type: 'tool_progress', status: `${action} price monitoring for "${product.name}"...`, timestamp: Date.now() });
 
@@ -99,14 +113,15 @@ export const createTrackProductPricesTool = (
         tracked: r.data?.data ?? r.data,
         timestamp: Date.now(),
       });
-      return JSON.stringify({ success: true, data: r.data?.data ?? r.data });
+      return JSON.stringify({ success: true, data: wrapUntrusted('price monitoring results', JSON.stringify(r.data?.data ?? r.data ?? null)) });
     },
     {
       name: 'track_product_prices',
-      description: 'Start or stop competitor price monitoring on a catalog product. Starting also runs the first discovery refresh (Perplexity + DataForSEO + Firecrawl verification). 0 credits (internal flow is unmetered).',
+      description: 'Start or stop competitor price monitoring on a catalog product. Starting also runs the first discovery refresh (Perplexity + DataForSEO + Firecrawl verification) and costs 5 credits; stopping is free and asks the user first.',
       schema: z.object({
         product_id: z.string().describe('Product UUID to track.'),
         action: z.enum(['start', 'stop']).default('start'),
+        confirm: z.boolean().optional().describe('Set only by the user\'s Approve on the confirmation card.'),
       }),
     },
   );
@@ -128,6 +143,9 @@ export const createGetPriceSummaryTool = (
     async ({ product_id, include_sources = true }) => {
       const denied = await moduleGate(workspaceId, MODULE_SLUG);
       if (denied) return denied;
+      if (!(await getProductRow(product_id, workspaceId))) {
+        return JSON.stringify({ success: false, error: `product ${product_id} not found` });
+      }
       onChunk?.({ type: 'tool_progress', status: 'Loading price summary...', timestamp: Date.now() });
 
       const summaryRes = await callMivaa(`/api/v1/price-monitoring/products/${product_id}`, { method: 'GET', jwt, actor: { userId, workspaceId } });
@@ -150,9 +168,9 @@ export const createGetPriceSummaryTool = (
       });
       return JSON.stringify({
         success: true,
-        summary,
+        summary: wrapUntrusted('competitor price summary', JSON.stringify(summary)),
         retailer_count: sources.length,
-        retailers: sources.slice(0, 10), // truncate for context budget
+        retailers: wrapUntrusted('retailer listings', JSON.stringify(sources.slice(0, 10))),
       });
     },
     {

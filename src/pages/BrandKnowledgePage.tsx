@@ -56,7 +56,7 @@ function stripLeadingH1(md: string): string {
 const DocCard: React.FC<{ doc: BrandDoc; compact?: boolean }> = ({ doc, compact }) => (
   <Link
     to={`/knowledge-base/${doc.slug || doc.id}`}
-    className={`block rounded-2xl border bg-white hover:border-primary hover:shadow-sm transition group ${compact ? 'p-3' : 'p-4'}`}
+    className={`block rounded-md border border-hairline bg-card hover:border-primary transition-colors group ${compact ? 'p-3' : 'p-4'}`}
   >
     <p className="text-sm font-medium group-hover:text-primary transition-colors line-clamp-2">{doc.title}</p>
     {!compact && doc.summary && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{doc.summary}</p>}
@@ -184,8 +184,8 @@ export const BrandKnowledgePage: React.FC = () => {
         {/* Products — image cards that open the internal product page */}
         {data.products?.length > 0 && (
           <section>
-            <div className="flex items-end justify-between mb-4">
-              <h2 className="text-xl font-medium flex items-center gap-2">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <h2 className="flex flex-wrap items-center gap-2 text-xl font-medium">
                 <Package className="h-5 w-5 text-primary" /> Products
                 {data.product_count != null && data.product_count > data.products.length && (
                   <span className="text-sm font-normal text-muted-foreground">
@@ -233,8 +233,8 @@ export const BrandKnowledgePage: React.FC = () => {
         )}
 
         {/* Synthesized lead-gen / catalog funnel */}
-        <section className="rounded-2xl border bg-primary/5 p-6 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="flex-1">
+        <section className="rounded-md border border-hairline bg-primary/5 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="min-w-0 flex-1">
             <p className="font-medium">Interested in {data.brand}?</p>
             <p className="text-sm text-muted-foreground mt-0.5">
               {user
@@ -242,7 +242,7 @@ export const BrandKnowledgePage: React.FC = () => {
                 : 'Create a free account to view the full catalog — specs, pricing and availability.'}
             </p>
           </div>
-          <Button className="shrink-0" onClick={() => navigate(user ? '/discover' : signupHref)}>
+          <Button className="w-full shrink-0 sm:w-auto" onClick={() => navigate(user ? '/discover' : signupHref)}>
             {user ? 'Open catalog' : 'Create a free account'}
           </Button>
         </section>

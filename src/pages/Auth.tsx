@@ -242,6 +242,8 @@ export const Auth: React.FC = () => {
                     size="icon"
                     className="absolute right-1 top-1 h-10 w-10 hover:bg-transparent"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4 text-muted-foreground" />
@@ -356,11 +358,8 @@ export const Auth: React.FC = () => {
                         size="icon"
                         className="absolute right-1 top-1 h-10 w-10 hover:bg-transparent"
                         onClick={() => setShowPassword(!showPassword)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            setShowPassword(!showPassword);
-                          }
-                        }}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
                       >
                         {showPassword ? (
                           <EyeOff className="w-4 h-4 text-muted-foreground" />
@@ -451,11 +450,8 @@ export const Auth: React.FC = () => {
                       size="icon"
                       className="absolute right-1 top-1 h-10 w-10 hover:bg-transparent"
                       onClick={() => setShowPassword(!showPassword)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          setShowPassword(!showPassword);
-                        }
-                      }}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4 text-muted-foreground" />

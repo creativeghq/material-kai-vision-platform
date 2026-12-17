@@ -38,7 +38,8 @@ export function buildResearchParams(raw: Record<string, unknown>, workspaceId: s
   if (countries) out.country_codes = countries;
   const types = strList(raw.types, 20, 64);
   if (types) out.types = types;
-  const limit = Number(raw.limit_per_type);
+  const limit = typeof raw.limit_per_type === 'number' || (typeof raw.limit_per_type === 'string' && raw.limit_per_type.trim())
+    ? Number(raw.limit_per_type) : NaN;
   if (Number.isInteger(limit)) out.limit_per_type = Math.min(Math.max(limit, 1), 20);
   if (typeof raw.use_llm_summary === 'boolean') out.use_llm_summary = raw.use_llm_summary;
   return out;
@@ -111,7 +112,7 @@ export async function handleToolkitResearch(req: Request, body: any): Promise<Re
     // A failed run refunds the whole reserve; a successful one settles against the provider's
     // own reported cost, which is also what lands in `seo_research_runs.cost_usd` below — it was
     // hardcoded to 0, so every run reported as free regardless of what it spent.
-    const upstreamCostUsd = ok ? Number(data?.cost_usd) : 0;
+    const upstreamCostUsd = ok ? (data?.cost_usd == null ? NaN : Number(data.cost_usd)) : 0;
     await gate.settle(ok && Number.isFinite(upstreamCostUsd) ? upstreamCostUsd : (ok ? undefined : 0));
 
     // File the run under the workspace + connected website so it surfaces in the

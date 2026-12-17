@@ -507,8 +507,8 @@ export interface ArticleOutput {
   // Tab: Optimize
   optimize: {
     contentScore: number; // 0-100
-    avgCompetitorScore: number;
-    topCompetitorScore: number;
+    avgCompetitorScore: number | null;
+    topCompetitorScore: number | null;
     geoScore: GEOScore;
     sectionScores: ContentAnalysisResult['sectionScores'];
   };

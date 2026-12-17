@@ -7,6 +7,7 @@ import { authenticate, userHasWorkspaceCapability } from '../../_shared/auth.ts'
 import { assertEntitled } from '../../_shared/entitlement.ts';
 import { checkChannelSeat } from '../../_shared/channel-seats.ts';
 import { zernioApi, zernioKey, ensureZernioSecrets, publicAppUrl, resolveWorkspaceProfile, fetchZernioAccount } from '../zernio.ts';
+import { HttpError } from '../../_shared/api-logger.ts';
 import { CONNECTABLE_PLATFORM_IDS } from '../../_shared/socialPlatforms.generated.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
@@ -184,6 +185,7 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
         profile_id: profileId,
       });
     } catch (err) {
+      if (err instanceof HttpError) return jsonResponse({ success: false, error: err.message }, err.status);
       console.error('[zernio-oauth] connect error:', err);
       return jsonResponse({ success: false, error: String(err) }, 500);
     }
@@ -215,6 +217,15 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
       const found = await fetchZernioAccount(zernio_account_id, { profileId, platform });
       if (!found) {
         return jsonResponse({ success: false, error: 'Zernio has no such connected account' }, 404);
+      }
+      const { data: claimedElsewhere } = await supabase
+        .from('social_accounts')
+        .select('id')
+        .eq('zernio_account_id', zernio_account_id)
+        .neq('workspace_id', workspace_id)
+        .limit(1);
+      if (claimedElsewhere && claimedElsewhere.length > 0) {
+        return jsonResponse({ success: false, error: 'This account is already connected to another workspace' }, 409);
       }
       const account = found as {
         username?: string;
@@ -268,6 +279,7 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
 
       return jsonResponse({ success: true, account: savedAccount });
     } catch (err) {
+      if (err instanceof HttpError) return jsonResponse({ success: false, error: err.message }, err.status);
       console.error('[zernio-oauth] callback error:', err);
       return jsonResponse({ success: false, error: String(err) }, 500);
     }

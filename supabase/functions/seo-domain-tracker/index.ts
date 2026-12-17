@@ -92,8 +92,9 @@ async function trackWebsite(
   supabase: any,
   website: { id: string; workspace_id: string; url: string },
   opts: { competitorKeywords: boolean; attribution: Attribution; deadline: number },
-): Promise<{ ok: boolean; error?: string; competitors_not_reached?: number; competitors_error?: string }> {
+): Promise<{ ok: boolean; error?: string; paid_attempted?: boolean; competitors_not_reached?: number; competitors_error?: string }> {
   const domain = domainOf(website.url);
+  let paidAttempted = false;
   let country: string | null = null;
   let language: string | null = null;
   try {
@@ -119,6 +120,7 @@ async function trackWebsite(
         return { items: [] as any[] };
       }
     };
+    paidAttempted = true;
     const [overview, backlinks, ranked, links] = await Promise.all([
       settle('overview', dfs('labs_domain_rank_overview', { target: domain, country_code: country, language_code: language }, attr)),
       settle('backlinks', dfs('backlinks_summary', { target: domain }, attr)),
@@ -205,19 +207,20 @@ async function trackWebsite(
         country, language, capturedAt: snapshot.captured_at, withKeywords: opts.competitorKeywords,
         attribution: attr, deadline: opts.deadline,
       });
-      return { ok: true, competitors_not_reached: notReached };
+      return { ok: true, paid_attempted: true, competitors_not_reached: notReached };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       console.error('[seo-domain-tracker] competitors not measured:', msg);
-      return { ok: true, competitors_error: msg };
+      return { ok: true, paid_attempted: true, competitors_error: msg };
     }
   } catch (e) {
     const msg = String(e instanceof Error ? e.message : e).slice(0, 500);
-    await supabase.from('seo_domain_snapshots').upsert({
+    const { error: failErr } = await supabase.from('seo_domain_snapshots').upsert({
       website_id: website.id, workspace_id: website.workspace_id,
       captured_at: new Date().toISOString().slice(0, 10), country_code: country, language_code: language, error: msg,
     }, { onConflict: 'website_id,captured_at' });
-    return { ok: false, error: msg };
+    if (failErr) console.error('[seo-domain-tracker] could not record the failed run:', failErr.message);
+    return { ok: false, error: msg, paid_attempted: paidAttempted };
   }
 }
 
@@ -309,11 +312,11 @@ Deno.serve(withApiLogging('seo-domain-tracker', async (req: Request) => {
       const r = await trackWebsite(supabase, s, {
         competitorKeywords: true, attribution: { workspace_id: s.workspace_id, ...(s.payer ? { user_id: s.payer } : {}) }, deadline,
       });
-      if (r.ok) {
-        ok++;
+      if (r.ok) ok++; else failed++;
+      if (r.ok || r.paid_attempted) {
         const { error: markErr } = await supabase.rpc('mark_collector_run', { p_website_id: s.id, p_collector: 'domain_tracking' });
         if (markErr) console.error('[seo-domain-tracker] could not record the run:', markErr.message);
-      } else failed++;
+      }
       competitorsNotReached += r.competitors_not_reached ?? 0;
       if (r.competitors_error) competitorReadsFailed++;
     }

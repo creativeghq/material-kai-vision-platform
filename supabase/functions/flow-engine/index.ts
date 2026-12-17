@@ -119,6 +119,26 @@ async function isPlatformAdmin(supabase: DbClient, userId: string): Promise<bool
   return role === 'admin' || role === 'super_admin';
 }
 
+/** Strict: an ACTIVE member of this workspace. No platform-admin bypass — a tenant flow addresses its own people only. */
+async function isActiveWorkspaceMember(supabase: DbClient, userId: string, workspaceId: string): Promise<boolean> {
+  if (!UUID_RE.test(userId)) return false;
+  const { data, error } = await supabase
+    .from('workspace_members')
+    .select('id')
+    .eq('workspace_id', workspaceId)
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .maybeSingle();
+  if (error) throw new Error(`Could not verify workspace membership: ${error.message}`);
+  return !!data;
+}
+
+/** A real uuid to stamp as `created_by`: the acting user, else the flow owner — never 'system'. */
+function flowActorId(userId: string | undefined, scope: FlowScope | undefined): string | null {
+  if (isRealUserId(userId)) return userId!;
+  return scope?.ownerUserId && isRealUserId(scope.ownerUserId) ? scope.ownerUserId : null;
+}
+
 // Flat charge for the web_search / perplexity_search action (Anthropic Haiku + web_search
 // server-tool surcharge, max_uses=5 ≈ $0.05 + tokens → ~$0.08 billed → ~8 credits). Debited
 // up front on tenant flows and refunded on failure; operator/global flows stay free.
@@ -389,28 +409,47 @@ async function executeAction(
         isTemplate: Boolean(resolved.template_id || resolved.template_slug),
         category: null,
       });
+      const waTo = String(resolved.to ?? '').trim();
+      if (!waTo || waTo.includes('{{') || waTo === 'null') return { output: { skipped: true, reason: 'unresolved_to' } };
+      const waEventWs = (context.trigger as { data?: Record<string, unknown> } | undefined)?.data?.workspace_id;
+      const waWorkspaceId = (!scope?.isGlobal && scope?.workspaceId)
+        || (typeof waEventWs === 'string' && UUID_RE.test(waEventWs) ? waEventWs : null);
+      if (!waWorkspaceId) return { output: { skipped: true, reason: 'no_workspace_to_send_from' } };
       { const g = await assertFlowCanAfford(supabase, userId, scope, waPrice.serviceKey); if (g) throw new Error(g); }
       const { data, error } = await supabase.functions.invoke('messaging-api', {
         body: {
           action: 'send',
-          to: resolved.to,
+          to: waTo,
           content: resolved.message,
           templateId: resolved.template_id || resolved.template_slug || undefined,
           from: resolved.from || undefined,
+          workspaceId: waWorkspaceId,
         },
       });
-      if (error) throw new Error(`WhatsApp send failed: ${error.message}`);
-      {
+      if (error) {
+        const status = (error as { context?: { status?: number } }).context?.status;
+        if (status === 409) return { output: { skipped: true, reason: 'no_whatsapp_channel_in_workspace', workspace_id: waWorkspaceId } };
+        throw new Error(`WhatsApp send failed: ${error.message}`);
+      }
+      const waRes = (data ?? {}) as { success?: boolean; sent?: number; results?: Array<{ success?: boolean; replayed?: boolean; skipped?: string; error?: string }> };
+      const delivered = (waRes.results ?? []).filter((r) => r.success === true && !r.replayed && !r.skipped).length;
+      if (delivered > 0) {
         const dt = resolveFlowDebit(userId, scope);
         if (dt) {
           await debitExternalServiceCredits(
-            supabase, dt.userId, waPrice.serviceKey, 'flow_send_whatsapp', 1,
-            { to: resolved.to, rate_country: waPrice.country, rate_category: waPrice.category, rate_wildcard: waPrice.usedWildcard },
+            supabase, dt.userId, waPrice.serviceKey, 'flow_send_whatsapp', delivered,
+            { to: waTo, rate_country: waPrice.country, rate_category: waPrice.category, rate_wildcard: waPrice.usedWildcard },
             dt.workspaceId, {}, waPrice.costPerUnit,
           );
         }
       }
-      return { output: { sent: true, ...(data || {}) } };
+      if (waRes.success === false && delivered === 0) {
+        const firstErr = waRes.results?.find((r) => r.error)?.error ?? 'refused';
+        const allRefused = (waRes.results ?? []).length > 0 && (waRes.results ?? []).every((r) => r.skipped);
+        if (allRefused) return { output: { skipped: true, reason: `not_sendable: ${firstErr}`, ...waRes } };
+        throw new Error(`WhatsApp not delivered: ${firstErr}`);
+      }
+      return { output: { sent: delivered > 0, delivered, ...waRes } };
     }
 
     case 'send_email': {
@@ -510,7 +549,13 @@ async function executeAction(
         },
       });
       if (error) throw new Error(`Email failed: ${error.message}`);
-      return { output: { sent: true, ...(data || {}) } };
+      const mailRes = (data ?? {}) as { success?: boolean; skipped?: string; suppressed?: boolean; code?: string; error?: string };
+      if (mailRes.success === false) {
+        if (mailRes.suppressed) return { output: { skipped: true, reason: mailRes.code ?? 'recipient_unsubscribed', ...mailRes } };
+        throw new Error(`Email not sent: ${mailRes.error ?? mailRes.code ?? 'refused'}`);
+      }
+      if (mailRes.skipped) return { output: { skipped: true, reason: mailRes.skipped, ...mailRes } };
+      return { output: { sent: true, ...mailRes } };
     }
 
     case 'send_campaign': {
@@ -536,16 +581,15 @@ async function executeAction(
         // 404-style: never reveal another tenant's campaign existence.
         return { output: { skipped: true, reason: 'campaign_not_found_in_workspace' } };
       }
-      if (!['draft', 'paused', 'scheduled'].includes(String(campaign.status))) {
+      if (!['draft', 'scheduled'].includes(String(campaign.status))) {
         return { output: { skipped: true, reason: `campaign_not_dispatchable (${campaign.status})` } };
       }
-      const { error: updErr } = await supabase
-        .from('campaigns')
-        .update({ status: 'sending' })
-        .eq('id', campaignId)
-        .eq('workspace_id', scope.workspaceId);
-      if (updErr) throw new Error(`send_campaign failed: ${updErr.message}`);
-      return { output: { dispatched: true, campaign_id: campaignId } };
+      const { data: started, error: startErr } = await supabase.rpc('start_campaign', { p_campaign_id: campaignId });
+      if (startErr) {
+        if (startErr.code === '22023') return { output: { skipped: true, reason: startErr.message, campaign_id: campaignId } };
+        throw new Error(`send_campaign failed: ${startErr.message}`);
+      }
+      return { output: { dispatched: true, campaign_id: campaignId, recipients: (started as { recipients?: number } | null)?.recipients ?? null } };
     }
 
     case 'http_request': {
@@ -616,6 +660,9 @@ async function executeAction(
         return { output: { skipped: true, reason: 'unresolved_title' } };
       }
       const notifBody = String(resolved.body ?? '');
+      if (scope && !scope.isGlobal && (!scope.workspaceId || !(await isActiveWorkspaceMember(supabase, notifUserId, scope.workspaceId)))) {
+        return { output: { skipped: true, reason: 'recipient_not_a_workspace_member' } };
+      }
 
       // N4: honor the notifications module toggle (was cosmetic — rows were written regardless, so
       // disabling only hid the bell). Skip delivery when the module row exists AND is explicitly
@@ -748,8 +795,22 @@ async function executeAction(
     }
 
     case 'send_agent_message': {
-      // Determine conversation ID
+      const tenantScoped = !!scope && !scope.isGlobal;
+      if (tenantScoped && !scope!.workspaceId) return { output: { skipped: true, reason: 'no_workspace_scope' } };
+      const targetUserId = resolved.target_user_id ? String(resolved.target_user_id) : '';
+      if (tenantScoped && targetUserId && !(await isActiveWorkspaceMember(supabase, targetUserId, scope!.workspaceId!))) {
+        return { output: { skipped: true, reason: 'target_not_a_workspace_member' } };
+      }
       let conversationId = String(resolved.conversation_id || '');
+      if (conversationId.includes('{{')) conversationId = '';
+      if (tenantScoped && conversationId) {
+        const { data: conv } = await supabase.from('agent_chat_conversations')
+          .select('user_id').eq('id', conversationId).maybeSingle();
+        const owner = (conv as { user_id?: string } | null)?.user_id;
+        if (!owner || !(await isActiveWorkspaceMember(supabase, owner, scope!.workspaceId!))) {
+          return { output: { skipped: true, reason: 'conversation_not_in_workspace' } };
+        }
+      }
       if (resolved.use_active_conversation && resolved.target_user_id) {
         // Find most recent conversation for the target user
         const { data: convos } = await supabase
@@ -783,7 +844,7 @@ async function executeAction(
       // Insert message
       const { error: msgError } = await supabase.from('agent_chat_messages').insert({
         conversation_id: conversationId,
-        role: resolved.role || 'user',
+        role: tenantScoped ? 'user' : (resolved.role || 'user'),
         content: resolved.message,
         metadata: { source: 'flow_engine', flow_injected: true },
       });
@@ -1196,7 +1257,7 @@ async function executeAction(
         .eq('is_active', true);
       if (subErr) throw new Error(`Push subscription lookup failed: ${subErr.message}`);
       if (!subs || subs.length === 0) {
-        return { output: { sent: false, reason: 'no_active_subscriptions' } };
+        return { output: { skipped: true, reason: 'no_active_subscriptions' } };
       }
 
       const { data, error } = await supabase.functions.invoke('notification-dispatcher', {
@@ -1300,7 +1361,8 @@ async function executeAction(
       if (scope?.workspaceId) q = q.eq('workspace_id', scope.workspaceId);
       const { data, error } = await q.select('id').maybeSingle();
       if (error) throw new Error(`approve_quote failed: ${error.message}`);
-      return { output: { approved: !!data, quote_id: quoteId } };
+      if (!data) return { output: { skipped: true, reason: 'quote_not_found_in_workspace', quote_id: quoteId } };
+      return { output: { approved: true, quote_id: quoteId } };
     }
 
     case 'assign_user': {
@@ -1317,7 +1379,8 @@ async function executeAction(
       if (scope?.workspaceId) u = u.eq('workspace_id', scope.workspaceId);
       const { data, error } = await u.select('id').maybeSingle();
       if (error) throw new Error(`assign_user failed: ${error.message}`);
-      return { output: { assigned: !!data, entity_type: kind, entity_id: id, assigned_to: assignee } };
+      if (!data) return { output: { skipped: true, reason: `${kind}_not_found_in_workspace`, entity_id: id } };
+      return { output: { assigned: true, entity_type: kind, entity_id: id, assigned_to: assignee } };
     }
 
     case 'add_tag': {
@@ -1331,7 +1394,7 @@ async function executeAction(
       const { data: c } = await sel.maybeSingle();
       if (!c) return { output: { skipped: true, reason: 'contact not found' } };
       const tags: string[] = Array.isArray((c as Record<string, unknown>).tags) ? (c as Record<string, string[]>).tags : [];
-      if (tags.includes(tag)) return { output: { added: false, reason: 'already_tagged', tag } };
+      if (tags.includes(tag)) return { output: { skipped: true, reason: 'already_tagged', tag } };
       const { error } = await supabase.from('crm_contacts').update({ tags: [...tags, tag] }).eq('id', id);
       if (error) throw new Error(`add_tag failed: ${error.message}`);
       return { output: { added: true, tag, entity_id: id } };
@@ -1367,7 +1430,7 @@ async function executeAction(
       if (!ent) return { output: { skipped: true, reason: `${kind} not found` } };
       const { error } = await supabase.from('crm_notes').insert({
         target_kind: kind, target_id: id, body: note,
-        workspace_id: (ent as Record<string, unknown>).workspace_id, created_by: userId ?? null,
+        workspace_id: (ent as Record<string, unknown>).workspace_id, created_by: flowActorId(userId, scope),
       });
       if (error) throw new Error(`add_note failed: ${error.message}`);
       return { output: { added: true, entity_type: kind, entity_id: id } };
@@ -1384,7 +1447,8 @@ async function executeAction(
       if (scope?.workspaceId) u = u.eq('workspace_id', scope.workspaceId);
       const { data, error } = await u.select('id').maybeSingle();
       if (error) throw new Error(`update_contact failed: ${error.message}`);
-      return { output: { updated: !!data, fields: Object.keys(patch) } };
+      if (!data) return { output: { skipped: true, reason: 'contact_not_found_in_workspace' } };
+      return { output: { updated: true, fields: Object.keys(patch) } };
     }
 
     case 'update_product': {
@@ -1398,7 +1462,8 @@ async function executeAction(
       if (scope?.workspaceId) u = u.eq('workspace_id', scope.workspaceId);
       const { data, error } = await u.select('id').maybeSingle();
       if (error) throw new Error(`update_product failed: ${error.message}`);
-      return { output: { updated: !!data, fields: Object.keys(patch) } };
+      if (!data) return { output: { skipped: true, reason: 'product_not_found_in_workspace' } };
+      return { output: { updated: true, fields: Object.keys(patch) } };
     }
 
     /** Put work on somebody's list (#378 Phase 4). */
@@ -1460,20 +1525,33 @@ async function executeAction(
       if (done) return { output: { skipped: true, reason: 'already answered', comment_id: commentId } };
 
       await assertSameWorkspace(supabase, 'inbox_threads', threadId, scope.workspaceId, 'comment thread');
-      const target = { accountId: String(meta.zernio_account_id ?? ''), postId: String(meta.zernio_post_id ?? ''), commentId, message };
-      const res = isPrivate ? await sendCommentPrivateReply(target) : await sendSocialCommentReply(target);
-      if (!res.success) throw new Error(`${actionType} not delivered: ${res.error ?? 'refused'}`);
+      const claimMeta = isPrivate
+        ? { channel: 'social', social_kind: 'private_reply', comment_id: commentId, automated: true, client_token: `${kind}:${commentId}` }
+        : { channel: 'social', direction: 'outgoing', social_kind: 'comment_reply', comment_id: commentId, automated: true, client_token: `${kind}:${commentId}` };
+      const { data: claim, error: claimErr } = await supabase.from('inbox_messages').insert({
+        thread_id: threadId, message_type: isPrivate ? 'note' : 'text', attachments: [],
+        body: isPrivate ? `Sent privately to the commenter by an automation: ${message}` : message,
+        metadata: { ...claimMeta, delivery_status: 'sending' },
+      }).select('id').single();
+      if (claimErr?.code === '23505') return { output: { skipped: true, reason: 'already answered', comment_id: commentId } };
+      if (claimErr) throw new Error(`${actionType} not sent: could not claim the comment (${claimErr.message})`);
+      const claimId = (claim as { id: string }).id;
 
-      const { error: noteErr } = await supabase.from('inbox_messages').insert(isPrivate
-        ? {
-            thread_id: threadId, message_type: 'note', attachments: [],
-            body: `Sent privately to the commenter by an automation: ${message}`,
-            metadata: { channel: 'social', social_kind: 'private_reply', comment_id: commentId, automated: true, relay: res },
-          }
-        : {
-            thread_id: threadId, message_type: 'text', attachments: [], body: message,
-            metadata: { channel: 'social', direction: 'outgoing', social_kind: 'comment_reply', comment_id: commentId, automated: true, relay: res },
-          });
+      const target = { accountId: String(meta.zernio_account_id ?? ''), postId: String(meta.zernio_post_id ?? ''), commentId, message };
+      let res: Awaited<ReturnType<typeof sendSocialCommentReply>>;
+      try {
+        res = isPrivate ? await sendCommentPrivateReply(target) : await sendSocialCommentReply(target);
+      } catch (e) {
+        res = { success: false, error: e instanceof Error ? e.message : String(e) } as typeof res;
+      }
+      if (!res.success) {
+        const { error: relErr } = await supabase.from('inbox_messages').delete().eq('id', claimId);
+        if (relErr) console.error(`[flow-engine] ${actionType} claim could not be released`, claimId, relErr.message);
+        throw new Error(`${actionType} not delivered: ${res.error ?? 'refused'}`);
+      }
+
+      const { error: noteErr } = await supabase.from('inbox_messages')
+        .update({ metadata: { ...claimMeta, delivery_status: 'sent', relay: res } }).eq('id', claimId);
       if (noteErr) console.error(`[flow-engine] ${actionType} sent but not recorded on the thread`, threadId, noteErr.message);
       return { output: { replied: true, private: isPrivate, comment_id: commentId, message_id: res.messageId ?? null } };
     }
@@ -1514,7 +1592,7 @@ async function executeAction(
         visibility,
         due_date: dueDate,
         assignee_id: assignee,
-        created_by: userId ?? null,
+        created_by: flowActorId(userId, scope),
       }).select('id').maybeSingle();
       if (error) throw new Error(`create_task failed: ${error.message}`);
       return { output: { created: true, task_id: (data as { id?: string } | null)?.id ?? null, project_id: projectId } };
@@ -1586,7 +1664,7 @@ async function executeAction(
         notes: typeof resolved.notes === 'string' ? resolved.notes : null,
         invoice_id: invoiceId,
         supplier_bill_id: billId,
-        created_by: userId ?? null,
+        created_by: flowActorId(userId, scope),
       }).select('id').maybeSingle();
       if (error) throw new Error(`create_planned_payment failed: ${error.message}`);
       return { output: { created: true, planned_payment_id: (data as { id?: string } | null)?.id ?? null, direction, amount } };
@@ -1979,7 +2057,8 @@ async function handleExecuteFlow(
       .from('flow_runs')
       .select('id', { count: 'exact', head: true })
       .eq('flow_id', flow_id)
-      .gte('started_at', since);
+      .gte('started_at', since)
+      .or('error_message.is.null,error_message.not.like.refused:*');
     // A brake that cannot read its own gauge must engage, not disengage. `count ?? 0` turned an
     // unanswerable query into "this flow has run zero times this minute" — and the condition most
     // likely to make this count fail is a database already under load from the runaway loop this
@@ -2007,7 +2086,8 @@ async function handleExecuteFlow(
         .from('flow_runs')
         .select('id', { count: 'exact', head: true })
         .eq('workspace_id', effectiveWorkspaceId)
-        .gte('started_at', since);
+        .gte('started_at', since)
+        .or('error_message.is.null,error_message.not.like.refused:*');
       // Same rule as the per-flow cap above — and more so here, because this is the breaker for
       // two flows triggering each other, which the per-flow cap never sees.
       if (wsCountErr) {
@@ -2317,6 +2397,16 @@ async function handleTriggerEvent(
     }
   }
 
+  // A browser event scoped to a workspace may address only that workspace's members. Unscoped social
+  // events (follow, review, booking) legitimately notify another account and run global flows only.
+  if (!trustedServer && workspaceId && data && data.user_id != null && data.user_id !== '') {
+    const target = String(data.user_id);
+    const allowed = target === auth.userId || await isActiveWorkspaceMember(supabase, target, workspaceId);
+    if (!allowed) {
+      return jsonResponse({ success: false, error: 'user_id is not a member of this workspace' }, 403);
+    }
+  }
+
   // ── Outbound tenant webhooks (#330) ────────────────────────────────────────────────────
   // Deliberately BEFORE the flows lookup and its early return: most events match no flow, so
   // enqueuing after that `return` would deliver nothing for exactly the events tenants most
@@ -2408,12 +2498,36 @@ async function handleTriggerEvent(
     ),
   );
 
-  const succeeded = results.filter((r) => r.status === 'fulfilled').length;
-  const failed = results.filter((r) => r.status === 'rejected').length;
+  let succeeded = 0;
+  let failed = 0;
+  let refused = 0;
+  await Promise.all(results.map(async (r, i) => {
+    const flow = flows[i] as { id: string; workspace_id?: string | null };
+    if (r.status === 'rejected') { failed++; return; }
+    const res = r.value;
+    const payload = await res.clone().json().catch(() => ({})) as { success?: boolean; error?: string; data?: { run_id?: string } };
+    if (res.ok && payload.success !== false) { succeeded++; return; }
+    if (res.status === 429 || res.status === 402) {
+      refused++;
+      // A 402 already wrote its run row; a 429 is refused before one exists, so record it here.
+      if (!payload.data?.run_id) {
+        const { error: recErr } = await supabase.from('flow_runs').insert({
+          flow_id: flow.id, status: 'cancelled', trigger_type: event_type, trigger_event_data: data,
+          initiated_by: 'system', is_test_run: false,
+          workspace_id: flow.workspace_id ?? workspaceId,
+          error_message: `refused: ${payload.error ?? `http_${res.status}`}`,
+          started_at: new Date().toISOString(), completed_at: new Date().toISOString(), duration_ms: 0,
+        });
+        if (recErr) console.error('[flow-engine] refused run could not be recorded', flow.id, recErr.message);
+      }
+      return;
+    }
+    failed++;
+  }));
 
   return jsonResponse({
     success: true,
-    data: { triggered: flows.length, succeeded, failed },
+    data: { triggered: flows.length, succeeded, failed, refused },
   });
 }
 

@@ -206,7 +206,8 @@ describe('#395 — the two tools that had no tenancy at all', () => {
     // returning the job status and `models_results` — the generated model URLs.
     expect(generationTools).toMatch(/export const createGenerationStatusTool = \(workspaceId: string \| null\)/);
     const fn = generationTools.slice(generationTools.indexOf('export const createGenerationStatusTool'));
-    expect(fn.slice(0, 1500)).toMatch(/if \(workspaceId\) q = q\.eq\('workspace_id', workspaceId\);/);
+    expect(fn.slice(0, 600)).toMatch(/if \(!workspaceId\) return JSON\.stringify\(\{ success: false/);
+    expect(fn.slice(0, 3000)).toMatch(/\.eq\('id', jobId\)\.eq\('workspace_id', workspaceId\)/);
     expect(agentChat).toMatch(/createGenerationStatusTool\(workspaceId \?\? null\)/);
   });
 

@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../../_shared/http.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate, userHasWorkspaceCapability } from '../../_shared/auth.ts';
-import { resolveAndAssertSeoEntitled } from './entitlement.ts';
+import { resolveAndAssertSeoEntitled, stageBoundWorkspace } from './entitlement.ts';
 import { missingArticlePlanFields, ANALYZE_PLAN_FIELDS } from './article-plan-guard.ts';
 import { readingEase } from './readability.ts';
 import {
@@ -139,7 +139,9 @@ export async function handleAnalyze(req: Request, body: any): Promise<Response> 
     }
 
     // Paid module — refuse before the debit and the LLM call (#212 + invariant 10).
-    const { workspaceId: resolvedWs, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId);
+    const bound = await stageBoundWorkspace(supabase, userId, body);
+    if (bound.response) return bound.response;
+    const { workspaceId: resolvedWs, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId, bound.workspaceId);
     workspaceId = resolvedWs ?? null;
     if (entResponse) return entResponse;
 

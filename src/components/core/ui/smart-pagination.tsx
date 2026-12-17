@@ -49,7 +49,7 @@ export const SmartPagination: React.FC<SmartPaginationProps> = ({
   const pageNumbers = getPageNumbers();
 
   return (
-    <div className="flex items-center justify-center gap-2">
+    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-1 sm:gap-2">
       <Button
         variant="outline"
         size="sm"
@@ -62,7 +62,7 @@ export const SmartPagination: React.FC<SmartPaginationProps> = ({
       {pageNumbers.map((page, index) => {
         if (page === '...') {
           return (
-            <span key={`ellipsis-${index}`} className="px-2 text-muted-foreground">
+            <span key={`ellipsis-${index}`} aria-hidden="true" className="px-1 text-muted-foreground sm:px-2">
               ...
             </span>
           );
@@ -73,6 +73,8 @@ export const SmartPagination: React.FC<SmartPaginationProps> = ({
             key={page}
             variant={currentPage === page ? 'default' : 'outline'}
             size="sm"
+            className="min-w-8 px-2 sm:px-3"
+            aria-current={currentPage === page ? 'page' : undefined}
             onClick={() => onPageChange(page as number)}
           >
             {page}
@@ -88,7 +90,7 @@ export const SmartPagination: React.FC<SmartPaginationProps> = ({
       >
         Next
       </Button>
-    </div>
+    </nav>
   );
 };
 

@@ -10,9 +10,11 @@ import { DATAFORSEO_SERVICE } from '../../_shared/tools/dataforseo-spend-gate.ts
 import { logDataForSeoDirectSpend } from '../../_shared/tools/dataforseo-spend-log.ts';
 import type { DbClient } from '../../_shared/supabase-client.ts';
 import { loadOwnedArticle } from './article-access.ts';
+import { resolveAndAssertSeoEntitled } from './entitlement.ts';
+import { resolveSeoMarket } from '../../_shared/seo-market.ts';
 import { checkCoverage, type CoverageReport } from './coverage.ts';
 import { extractLessons } from './lessons.ts';
-import { countryForLocation, marketForCountry } from './market.ts';
+import { countryForLocation } from './market.ts';
 import { hostOf, trimSlash } from './site-assets.ts';
 import { reserveStage, serviceCredits, settleStage, type StageWallet } from './stage-billing.ts';
 
@@ -129,18 +131,25 @@ export function rowRank(row: { status: string; engine: string }): number {
   return (row.status === 'ok' ? 10 : 0) + (row.engine === 'google_ai_mode' ? 1 : 0);
 }
 
-export async function checkArticle(supabase: DbClient, a: CheckableArticle) {
+export async function checkArticle(supabase: DbClient, a: CheckableArticle, payerUserId: string) {
   const page = await publishedPage(supabase, a);
   if (!page || !a.workspace_id || !a.target_keyword) return { article_id: a.id, skipped: page ? 'no workspace or keyword' : 'not published' };
 
-  if (!a.stages_data?.extra?.lessons) await extractLessons(supabase, a, page);
+  if (!a.stages_data?.extra?.lessons) await extractLessons(supabase, a, page, payerUserId);
   const extra = a.stages_data?.extra ?? {};
-  const languageCode = String(extra.language_code ?? 'en');
-  // An article from before the market was stored is checked in the business's own market, never a silent US.
-  const { data: fin } = await supabase.from('finance_settings').select('business_country_code').eq('workspace_id', a.workspace_id).maybeSingle();
-  const locationCode = Number(extra.location_code ?? marketForCountry(fin?.business_country_code)?.location_code ?? 2840);
+  let languageCode = typeof extra.language_code === 'string' && extra.language_code ? extra.language_code : null;
+  // An article from before the market was stored is checked in its site's market; with none, it is not checked.
+  let locationCode = Number(extra.location_code);
+  if (!Number.isFinite(locationCode) || locationCode <= 0) {
+    const resolved = await resolveSeoMarket(supabase, { websiteId: a.website_id, workspaceId: a.workspace_id });
+    const fallback = resolved.ok ? resolved.market.location_code : null;
+    if (!fallback) return { article_id: a.id, skipped: `no market: ${resolved.ok ? `no search location is mapped for ${resolved.market.country_code}` : resolved.reason}` };
+    locationCode = fallback;
+    languageCode ??= resolved.ok ? resolved.market.language_code : null;
+  }
+  if (!languageCode) return { article_id: a.id, skipped: 'no market: the article has no stored language' };
   const siteHost = hostOf(page.url);
-  const wallet: StageWallet = { userId: a.user_id, workspaceId: a.workspace_id, opType: 'seo_answer_check' };
+  const wallet: StageWallet = { userId: payerUserId, workspaceId: a.workspace_id, opType: 'seo_answer_check' };
   const base = { article_id: a.id, workspace_id: a.workspace_id, page_url: page.url, page_fetched_at: page.fetched_at, keyword: a.target_keyword };
 
   const [login, password] = await Promise.all([resolveSecret(supabase, 'DATAFORSEO_LOGIN'), resolveSecret(supabase, 'DATAFORSEO_PASSWORD')]);
@@ -163,7 +172,7 @@ export async function checkArticle(supabase: DbClient, a: CheckableArticle) {
         guideSections: [],
         paa: [],
       },
-      languageCode, userId: a.user_id, workspaceId: a.workspace_id,
+      languageCode, userId: payerUserId, workspaceId: a.workspace_id,
     });
   }
 
@@ -205,6 +214,9 @@ export async function handleAnswerCheck(req: Request, body: any): Promise<Respon
   if (typeof body.article_id !== 'string') return jsonResponse({ success: false, error: 'article_id is required' }, 400);
   const owned = await loadOwnedArticle(supabase, auth.userId, body.article_id);
   if ('response' in owned) return owned.response;
-  const { data } = await supabase.from('seo_articles').select(ARTICLE_COLUMNS).eq('id', body.article_id).single();
-  return jsonResponse({ success: true, data: await checkArticle(supabase, data as CheckableArticle) });
+  const { response: entResponse } = await resolveAndAssertSeoEntitled(supabase, auth.userId, owned.article.workspace_id);
+  if (entResponse) return entResponse;
+  const { data, error } = await supabase.from('seo_articles').select(ARTICLE_COLUMNS).eq('id', body.article_id).single();
+  if (error) return jsonResponse({ success: false, error: `Could not read the article: ${error.message}` }, 500);
+  return jsonResponse({ success: true, data: await checkArticle(supabase, data as CheckableArticle, auth.userId) });
 }

@@ -4,7 +4,7 @@ import { serviceClient } from '../_shared/supabase-client.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import {
-  INGEST_MAX_BYTES, ingestSeen, parseIngestBody, verifyCrawlerIp, verifyIngestSignature,
+  INGEST_MAX_BYTES, SIGNATURE_MAX_SKEW_SECS, ingestSeen, parseIngestBody, verifyCrawlerIp, verifyIngestSignature,
 } from '../_shared/ai-crawler.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,6 +37,16 @@ Deno.serve(withApiLogging('ai-crawler-ingest', async (req) => {
     source.secret, req.headers.get('x-kai-timestamp'), req.headers.get('x-kai-signature'), raw,
   );
   if (!ok) throw new HttpError(401, 'Invalid signature');
+
+  const { data: fresh, error: replayErr } = await db.rpc('claim_webhook_signature', {
+    p_scope: `ai-crawler:${websiteId}`, p_signature: req.headers.get('x-kai-signature'), p_ttl_seconds: SIGNATURE_MAX_SKEW_SECS * 2,
+  });
+  if (replayErr) throw dbFailure('replay check failed', replayErr.message);
+  if (fresh !== true) {
+    return new Response(JSON.stringify({ received: 0, stored: 0, duplicate: true }), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    });
+  }
 
   let body: unknown;
   try {

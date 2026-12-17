@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardList, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -29,6 +29,8 @@ export const WhatsAppFormDialog: React.FC<{ threadId: string; onClose: () => voi
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  const clientToken = useRef<string>(crypto.randomUUID());
+  useEffect(() => { clientToken.current = crypto.randomUUID(); }, [pickedId, body]);
 
   useEffect(() => {
     inboxApi.listWhatsAppForms(threadId)
@@ -45,7 +47,7 @@ export const WhatsAppFormDialog: React.FC<{ threadId: string; onClose: () => voi
     if (!picked) return;
     setBusy(true);
     try {
-      await inboxApi.sendWhatsAppForm({ thread_id: threadId, form_id: picked.id, body });
+      await inboxApi.sendWhatsAppForm({ thread_id: threadId, form_id: picked.id, body, client_token: clientToken.current });
       toast({ title: 'Form sent' });
       onSent();
     } catch (e) {

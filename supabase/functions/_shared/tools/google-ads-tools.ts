@@ -13,6 +13,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 const { z } = await import('npm:zod@3.25.76');
 
 import { moduleGate } from './module-gate.ts';
+import { wrapUntrusted, UNTRUSTED_FIELDS_NOTE } from '../untrusted.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import {
   GOOGLE_ADS_BIDDING_STRATEGIES, GOOGLE_ADS_CONVERSION_CATEGORIES, GOOGLE_ADS_MATCH_TYPES, GOOGLE_ADS_REPORT_KINDS,
@@ -125,7 +126,13 @@ export const createGoogleAdsReportTool = (workspaceId: string, jwt: string | und
       type: 'google_ads_report', report: GOOGLE_ADS_REPORT_LABELS[kind], period: `Last ${res.data.days} days`,
       account: res.data.account_name, currency: res.data.currency_code, rows, timestamp: Date.now(),
     });
-    return JSON.stringify({ success: true, kind, days: res.data.days, currency: res.data.currency_code, count: rows.length, rows: rows.slice(0, 60) });
+    const shown = kind === 'search_terms'
+      ? rows.slice(0, 60).map((r: any) => ({ ...r, search_term: r.search_term == null ? null : wrapUntrusted('search query a member of the public typed', String(r.search_term), 200) }))
+      : rows.slice(0, 60);
+    return JSON.stringify({
+      success: true, kind, days: res.data.days, currency: res.data.currency_code, count: rows.length, rows: shown,
+      ...(kind === 'search_terms' ? { untrusted_note: UNTRUSTED_FIELDS_NOTE } : {}),
+    });
   },
   {
     name: 'google_ads_report',

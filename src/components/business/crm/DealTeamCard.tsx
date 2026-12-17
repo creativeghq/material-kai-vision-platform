@@ -21,9 +21,11 @@ export const DealTeamCard: React.FC<{ dealId: string; workspaceId: string | null
   const [members, setMembers] = useState<DealMember[] | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setMembers(await dealTeam.list(dealId).catch(() => []));
+    try { setMembers(await dealTeam.list(dealId)); setLoadError(null); }
+    catch (e) { setMembers([]); setLoadError((e as Error).message || 'The deal team could not be loaded.'); }
   }, [dealId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -52,6 +54,12 @@ export const DealTeamCard: React.FC<{ dealId: string; workspaceId: string | null
         )}
 
         {members === null ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          : loadError ? (
+            <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
+              <span className="flex-1">Could not load the deal team: {loadError}</span>
+              <Button size="sm" variant="outline" className="h-7 px-2 text-[11px]" onClick={() => { setMembers(null); void load(); }}>Retry</Button>
+            </div>
+          )
           : members.length === 0 ? <p className="text-xs text-muted-foreground">Nobody assigned yet.</p>
           : members.map((m) => (
             <div key={m.id} className="flex items-center gap-2">

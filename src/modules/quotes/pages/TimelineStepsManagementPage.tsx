@@ -460,7 +460,7 @@ export const TimelineStepsManagement: React.FC<TimelineStepsManagementProps> = (
         />
 
         {/* Timeline Steps Table */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div className="bg-card rounded-md border border-hairline">
           <Table>
             <TableHeader>
               <TableRow>

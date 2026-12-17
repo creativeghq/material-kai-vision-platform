@@ -1,5 +1,5 @@
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { AlertTriangle, type LucideIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -13,32 +13,35 @@ interface HubEmptyStateProps {
   /**
    * `filtered` renders the "your filters excluded everything" wording weight —
    * quieter, because nothing is wrong. `empty` is a genuinely new/blank surface.
+   * `error` is a load that FAILED — never rendered as "none yet"; its action is Retry.
    */
-  variant?: 'empty' | 'filtered';
+  variant?: 'empty' | 'filtered' | 'error';
   className?: string;
 }
 
 /** EMPTY STATE. */
 export const HubEmptyState: React.FC<HubEmptyStateProps> = ({
-  icon: Icon,
+  icon,
   title,
   description,
   action,
   variant = 'empty',
   className,
-}) => (
-  <div className={cn('flex flex-col items-center px-6 py-12 text-center', className)}>
+}) => {
+  const Icon = icon ?? (variant === 'error' ? AlertTriangle : undefined);
+  return (
+  <div className={cn('flex flex-col items-center px-6 py-12 text-center', className)} role={variant === 'error' ? 'alert' : undefined}>
     {Icon && (
       <div
         className={cn(
           'mb-3 flex h-12 w-12 items-center justify-center rounded-md',
-          variant === 'filtered' ? 'bg-surface-sunken' : 'bg-primary/10',
+          variant === 'filtered' ? 'bg-surface-sunken' : variant === 'error' ? 'bg-destructive/10' : 'bg-primary/10',
         )}
       >
         <Icon
           className={cn(
             'h-6 w-6',
-            variant === 'filtered' ? 'text-muted-foreground' : 'text-primary',
+            variant === 'filtered' ? 'text-muted-foreground' : variant === 'error' ? 'text-destructive' : 'text-primary',
           )}
           aria-hidden="true"
         />
@@ -54,4 +57,5 @@ export const HubEmptyState: React.FC<HubEmptyStateProps> = ({
       </div>
     )}
   </div>
-);
+  );
+};

@@ -13,7 +13,7 @@ import type { ArticlePlan, KeywordResearchResult } from '../../_shared/seo-types
 import { resolveAndAssertSeoEntitled } from './entitlement.ts';
 import { refundStage, reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
 import { loadOwnedArticle, storedArticlePlan } from './article-access.ts';
-import { serpValue } from './untrusted.ts';
+import { serpBlock, serpValue } from './untrusted.ts';
 import { handleResearch } from './research.ts';
 import {
   mergeSuggestions, pickSuggestionItems, storedSuggestions, validateSuggestion, basisOf,
@@ -197,8 +197,10 @@ async function runRefresh(req: Request, body: any, userId: string): Promise<Resp
           `Flagged because: ${reason ?? 'asked by hand'}`,
           `Current title: ${serpValue(row.title ?? plan.title ?? '', 200)}`,
           `Current meta description: ${serpValue(row.meta_description ?? '', 400)}`,
-          `<items>\n${items.map((it, i) => `${i + 1}. ${serpValue(it.point, 1200)}`).join('\n')}\n</items>`,
-          `<article>\n${markdown.replace(/<\/?article>/gi, ' ').slice(0, 60000)}\n</article>`,
+          serpBlock([
+            `<items>\n${items.map((it, i) => `${i + 1}. ${serpValue(it.point, 1200)}`).join('\n')}\n</items>`,
+            `<article>\n${markdown.replace(/<\/?(article|serp_data)>/gi, ' ').slice(0, 60000)}\n</article>`,
+          ].join('\n')),
         ].join('\n'),
       }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },

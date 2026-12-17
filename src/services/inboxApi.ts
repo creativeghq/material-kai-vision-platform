@@ -630,7 +630,7 @@ export const inboxApi = {
   listWhatsAppForms(thread_id: string) {
     return call<{ forms: InboxWhatsAppForm[] }>('list_whatsapp_forms', { thread_id });
   },
-  sendWhatsAppForm(input: { thread_id: string; form_id: string; body?: string }) {
+  sendWhatsAppForm(input: { thread_id: string; form_id: string; body?: string; client_token?: string }) {
     return call<{ message: InboxMessage | null }>('send_whatsapp_form', input);
   },
   sendWhatsAppTemplate(input: { thread_id: string; template_id: string; variables: Record<string, string>; client_token?: string }) {
@@ -648,8 +648,9 @@ export const inboxApi = {
   composeEmail(input: {
     workspace_id: string; to: string; subject: string; body?: string; contact_id?: string; lead_id?: string;
     email_cc?: string[]; email_bcc?: string[]; attachments?: AttachmentInput[]; track_opens?: boolean; include_signature?: boolean;
+    client_token?: string;
   }) {
-    return call<{ thread_id: string; delivery_error: string | null }>('compose_email', input);
+    return call<{ thread_id: string; delivery_error: string | null; resumed?: boolean }>('compose_email', input);
   },
   /** Get-or-create the public /i/:token link for an existing customer thread. */
   createShareLink(thread_id: string) {

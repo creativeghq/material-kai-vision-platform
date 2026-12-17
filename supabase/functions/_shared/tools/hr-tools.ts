@@ -4,6 +4,8 @@
 // `npm run vocab:mirror` regenerates the mirror and vocabularyMirrors.test.ts fails the
 // build on drift.
 import { ABSENCE_TYPES, EMPLOYMENT_TYPES, isAbsenceType } from '../hrVocabulary.generated.ts';
+import { localISODateIn } from '../calendar.ts';
+import { stageApproval } from './approval-gate.ts';
 // HR agent toolkit. Lets a workspace owner/admin ask the KAI agent natural-language HR
 // questions ("who's on leave this week?", "record a sick day for John", "add an employee",
 // "HR overview") from chat, instead of navigating the /hr module UI.
@@ -57,16 +59,11 @@ async function callHrApi(jwt: string, workspaceId: string, action: string, extra
   }
 }
 
-/** UTC ISO date (YYYY-MM-DD). */
-function isoDate(d: Date): string { return d.toISOString().slice(0, 10); }
-
-/** Monday..Sunday of the current UTC week. */
+/** Monday..Sunday of the current week on the business calendar. */
 function currentWeek(): { from: string; to: string } {
-  const now = new Date();
-  const dow = (now.getUTCDay() + 6) % 7; // 0 = Monday
-  const mon = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - dow));
-  const sun = new Date(Date.UTC(mon.getUTCFullYear(), mon.getUTCMonth(), mon.getUTCDate() + 6));
-  return { from: isoDate(mon), to: isoDate(sun) };
+  const tz = 'Europe/Athens';
+  const dow = (new Date(`${localISODateIn(tz)}T00:00:00Z`).getUTCDay() + 6) % 7; // 0 = Monday
+  return { from: localISODateIn(tz, -dow), to: localISODateIn(tz, 6 - dow) };
 }
 
 /** Two [start,end] date ranges overlap (inclusive, string YYYY-MM-DD compares lexicographically). */
@@ -134,7 +131,7 @@ export const createManageHrTool = (
   }
 
   return tool(
-    async ({ action, employee_id, employee_name, absence_id, absence_type, start_date, end_date, note, from_date, to_date, name, email, position, department, employment_type }: any) => {
+    async ({ action, employee_id, employee_name, absence_id, absence_type, start_date, end_date, note, from_date, to_date, name, email, position, department, employment_type, confirm }: any) => {
       const gate = await moduleReady();
       if (!gate.ok) return JSON.stringify({ success: false, error: gate.error });
       const ws = workspaceId!;
@@ -167,12 +164,13 @@ export const createManageHrTool = (
           for (const [k, v] of Object.entries(dbt)) daysByType[k] = (daysByType[k] ?? 0) + Number(v ?? 0);
         }
         const pend = await callHrApi(jwt!, ws, 'list-absences', { status: 'pending' });
-        const pendingCount = pend.ok ? (pend.data?.absences?.length ?? 0) : 0;
+        const pendingCount = pend.ok ? (pend.data?.absences?.length ?? 0) : null;
         const overview = {
           headcount: employees.length,
           active: employees.filter((e) => e.status === 'active').length,
           on_leave_today: roster.filter((e) => e.on_leave_today).length,
           pending_absence_requests: pendingCount,
+          ...(pend.ok ? {} : { pending_absence_requests_unknown: `Could not read the pending requests: ${pend.error}` }),
           absence_days_by_type: daysByType,
         };
         onChunk?.({ type: 'hr_overview', overview, timestamp: Date.now() });
@@ -209,6 +207,14 @@ export const createManageHrTool = (
         if (!start_date || !end_date) return JSON.stringify({ success: false, error: 'start_date and end_date (YYYY-MM-DD) are required.' });
         const resolved = await resolveEmployee(ws, employee_id, employee_name);
         if (!resolved.ok) return JSON.stringify({ success: false, error: resolved.error, candidates: (resolved as any).candidates });
+        if (confirm !== true) {
+          return stageApproval(onChunk, {
+            tool: 'manage_hr', toolkit_id: 'hr', danger: false,
+            input: { action, employee_id: resolved.employee.id, absence_type, start_date, end_date, note },
+            title: `Record ${absence_type} leave for ${empName(resolved.employee)}?`,
+            summary: `${start_date} → ${end_date}${note ? ` (${note})` : ''}. It goes in as pending approval.`,
+          });
+        }
         const res = await callHrApi(jwt!, ws, 'record-absence', {
           employee_id: resolved.employee.id,
           absence_type, start_date, end_date,
@@ -238,6 +244,19 @@ export const createManageHrTool = (
       // ── Write: approve / reject a pending absence (manager action) ─────────────
       if (action === 'approve_absence' || action === 'reject_absence') {
         if (!absence_id) return JSON.stringify({ success: false, error: 'absence_id is required — use list_pending to find it.' });
+        if (confirm !== true) {
+          const pend = await callHrApi(jwt!, ws, 'list-absences', { status: 'pending' });
+          if (!pend.ok) return JSON.stringify({ success: false, error: pend.error });
+          const a = (pend.data?.absences ?? []).find((x: any) => x.id === absence_id);
+          if (!a) return JSON.stringify({ success: false, error: 'No pending request with that absence_id. Use list_pending.' });
+          const verb = action === 'approve_absence' ? 'Approve' : 'Reject';
+          return stageApproval(onChunk, {
+            tool: 'manage_hr', toolkit_id: 'hr', danger: action === 'approve_absence',
+            input: { action, absence_id },
+            title: `${verb} ${a.employee?.contact?.name ?? 'this employee'}'s ${a.absence_type} leave?`,
+            summary: `${a.start_date} → ${a.end_date}${a.working_days != null ? `, ${a.working_days} working day(s)` : ''}.`,
+          });
+        }
         const res = await callHrApi(jwt!, ws, action === 'approve_absence' ? 'approve-absence' : 'reject-absence', { absence_id });
         if (!res.ok) return JSON.stringify({ success: false, error: res.error });
         return JSON.stringify({ success: true, absence: res.data?.absence ?? res.data, message: `Absence ${action === 'approve_absence' ? 'approved' : 'rejected'}.` });
@@ -246,6 +265,14 @@ export const createManageHrTool = (
       // ── Write: add an employee ─────────────────────────────────────────────
       if (action === 'add_employee') {
         if (!name || !String(name).trim()) return JSON.stringify({ success: false, error: 'name is required to add an employee.' });
+        if (confirm !== true) {
+          return stageApproval(onChunk, {
+            tool: 'manage_hr', toolkit_id: 'hr', danger: false,
+            input: { action, name, email, position, department, employment_type },
+            title: `Add ${String(name).trim()} as an employee?`,
+            summary: [position, department, employment_type, email].filter(Boolean).join(' · ') || 'Adds them to the HR roster.',
+          });
+        }
         const res = await callHrApi(jwt!, ws, 'create-employee', {
           contact: {
             name: String(name).trim(),
@@ -303,6 +330,7 @@ export const createManageHrTool = (
         position: z.string().optional().describe('Job title (add_employee).'),
         department: z.string().optional(),
         employment_type: z.enum(EMPLOYMENT_TYPES).optional(),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
       }),
     },
   );

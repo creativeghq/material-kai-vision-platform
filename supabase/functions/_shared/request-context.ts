@@ -4,6 +4,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 export interface RequestContext {
   /** Set by authenticate() for a kai_ key: the one workspace that key may act in. */
   keyWorkspaceId?: string | null;
+  userId?: string | null;
 }
 
 export const requestContext = new AsyncLocalStorage<RequestContext>();

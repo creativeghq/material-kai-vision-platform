@@ -65,6 +65,19 @@ const kitchenServicesStep = (roomType?: string, prompt?: string) => (/kitchen|κ
   ? { electrical_and_plumbing: 'This is a kitchen and a picture carries no electrical or plumbing drawing. If it came from the person\'s own plan, sketch or design, make them now: manage_scenes create from that design, then status, then drawing_set, and name every failing electrical and plumbing check. If it was invented from words, offer it in one sentence.' }
   : {});
 
+/** A timed-out request may still finish and bill; never invite a second paid run. */
+function outcomeUnknown(what: string, startedAt: string, recorded = true): string {
+  return JSON.stringify({
+    success: false,
+    outcome_unknown: true,
+    started_at: startedAt,
+    error: `${what} did not answer in time, so whether it finished is unknown. It may still complete and appear on its own.`,
+    next_step: recorded
+      ? `Do NOT run it again. Call check_generation_status with since="${startedAt}" to see whether it completed, and tell the user it is still being checked.`
+      : 'Do NOT run it again on your own: it may already have been billed. Tell the user the outcome is unknown and ask before running it a second time.',
+  });
+}
+
 export const create3DGenerationTool = (
   userId: string,
   workspaceId: string,
@@ -97,7 +110,7 @@ export const create3DGenerationTool = (
               const base64Data = firstImage.slice(commaIdx + 1);
               const mimeType = header.slice(5, header.indexOf(';')); // "image/jpeg"
               const ext = mimeType.split('/')[1] || 'jpg';
-              const fileName = `interior-ref-${Date.now()}.${ext}`;
+              const fileName = `interior-ref-${crypto.randomUUID()}.${ext}`;
 
               // Convert base64 to Uint8Array
               const binaryStr = atob(base64Data);
@@ -110,7 +123,7 @@ export const create3DGenerationTool = (
                 .from('generation-images')
                 .upload(`reference-images/${fileName}`, bytes, {
                   contentType: mimeType,
-                  upsert: true,
+                  upsert: false,
                 });
 
               if (!uploadError && uploadData) {
@@ -149,6 +162,7 @@ export const create3DGenerationTool = (
         const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
         let response;
+        const startedAt = new Date().toISOString();
         try {
           // Authenticate as the Material Kai platform service. This call sent NO
           // credential while POSTing a body `user_id` — but /api/interior declares
@@ -176,7 +190,7 @@ export const create3DGenerationTool = (
           });
         } catch (fetchError) {
           if (fetchError instanceof Error && fetchError.name === 'AbortError') {
-            throw new Error(`Request timed out after ${TIMEOUT_MS}ms`);
+            return outcomeUnknown('The design generation request', startedAt);
           }
           throw fetchError;
         } finally {
@@ -297,6 +311,7 @@ export const createGeminiGenerationTool = (
 ) => {
   return tool(
     async ({ prompt: rawPrompt, roomType, style, mode, referenceImageUrl, baseImageIndex, referenceImageIndex, modelTier: agentModelTier, materialImages, sqm, boardMode, productName }) => {
+      const startedAt = new Date().toISOString();
       try {
         // Strip the [model:grok] prefix injected by the edit modal for auto-submit
         // The prefix encodes the model tier chosen by the user without going through the agent.
@@ -318,13 +333,13 @@ export const createGeminiGenerationTool = (
             const base64Data = dataUrl.slice(commaIdx + 1);
             const mimeType = header.slice(5, header.indexOf(';'));
             const ext = mimeType.split('/')[1] || 'jpg';
-            const fileName = `gemini-ref-${Date.now()}.${ext}`;
+            const fileName = `gemini-ref-${crypto.randomUUID()}.${ext}`;
             const binaryStr = atob(base64Data);
             const bytes = new Uint8Array(binaryStr.length);
             for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
             const { data: uploadData, error } = await supabase.storage
               .from('generation-images')
-              .upload(`reference-images/${fileName}`, bytes, { contentType: mimeType, upsert: true });
+              .upload(`reference-images/${fileName}`, bytes, { contentType: mimeType, upsert: false });
             if (error || !uploadData) {
               console.error('[generation-tools] Storage upload failed:', error?.message);
               return undefined;
@@ -645,13 +660,8 @@ export const createGeminiGenerationTool = (
         });
       } catch (error) {
         console.error('Gemini generation error:', error);
-        const isAbort = error instanceof Error && error.name === 'AbortError';
-        return JSON.stringify({
-          success: false,
-          error: isAbort
-            ? 'Gemini generation timed out after 300s. The backend may be overloaded — please retry.'
-            : error instanceof Error ? error.message : 'Generation Failed',
-        });
+        if (error instanceof Error && error.name === 'AbortError') return outcomeUnknown('The image generation', startedAt);
+        return JSON.stringify({ success: false, error: error instanceof Error ? error.message : 'Generation Failed' });
       }
     },
     {
@@ -751,6 +761,7 @@ export const createVirtualStagingTool = (
 ) => {
   return tool(
     async ({ sourceImageUrl, source, room, furnitureStyle, furnitureItems }) => {
+      const startedAt = new Date().toISOString();
       try {
 
         // The room to stage: an explicit URL, else the last thing we generated, else the photo
@@ -826,13 +837,8 @@ export const createVirtualStagingTool = (
         });
       } catch (error) {
         console.error('Virtual staging error:', error);
-        const isAbort = error instanceof Error && error.name === 'AbortError';
-        return JSON.stringify({
-          success: false,
-          error: isAbort
-            ? 'Virtual staging timed out after 300s. The backend may be overloaded — please retry.'
-            : error instanceof Error ? error.message : 'Virtual staging failed',
-        });
+        if (error instanceof Error && error.name === 'AbortError') return outcomeUnknown('Virtual staging', startedAt, false);
+        return JSON.stringify({ success: false, error: error instanceof Error ? error.message : 'Virtual staging failed' });
       }
     },
     {
@@ -860,18 +866,39 @@ The source room must be EMPTY — this model furnishes bare space and will fight
 /** LangChain Tool: Check Generation Status */
 export const createGenerationStatusTool = (workspaceId: string | null) => {
   return tool(
-    async ({ jobId }) => {
+    async ({ jobId, since }: { jobId?: string; since?: string }) => {
+      if (!workspaceId) return JSON.stringify({ success: false, error: 'No active workspace, so there is no generation to look up.' });
       try {
+        if (!jobId) {
+          if (!since || Number.isNaN(Date.parse(since))) {
+            return JSON.stringify({ success: false, error: 'Pass jobId, or since (the started_at a timed-out generation returned).' });
+          }
+          const [imgs, vids] = await Promise.all([
+            supabase.from('generation_3d').select('id, generation_status, image_urls, created_at')
+              .eq('workspace_id', workspaceId).gte('created_at', since).order('created_at', { ascending: false }).limit(10),
+            supabase.from('generation_videos').select('id, status, video_url, created_at')
+              .eq('workspace_id', workspaceId).gte('created_at', since).order('created_at', { ascending: false }).limit(10),
+          ]);
+          if (imgs.error) return JSON.stringify({ success: false, error: `Could not read generations: ${imgs.error.message}` });
+          if (vids.error) return JSON.stringify({ success: false, error: `Could not read generations: ${vids.error.message}` });
+          const found = [
+            ...(imgs.data ?? []).map((g: any) => ({ job_id: g.id, kind: 'image', status: g.generation_status, image_urls: g.image_urls ?? [], created_at: g.created_at })),
+            ...(vids.data ?? []).map((v: any) => ({ job_id: v.id, kind: 'video', status: v.status, video_url: v.status === 'completed' ? v.video_url : null, created_at: v.created_at })),
+          ];
+          return JSON.stringify({
+            success: true, since, count: found.length, generations: found,
+            note: found.length ? undefined : 'Nothing has been recorded since then yet. It may still be running; check again shortly rather than starting a new one.',
+          });
+        }
 
         // `generation_3d` has NO `metadata` column — models_results is a TOP-LEVEL column.
         // Naming the phantom column made PostgREST reject the whole select, so `error` was
         // always truthy and this tool answered "Job not found" for EVERY job that exists,
         // telling users their in-flight generation had vanished.
-        let q = supabase
+        const q = supabase
           .from('generation_3d')
           .select('generation_status, progress_percentage, models_results, created_at')
-          .eq('id', jobId);
-        if (workspaceId) q = q.eq('workspace_id', workspaceId);
+          .eq('id', jobId).eq('workspace_id', workspaceId);
         const { data, error } = await q.maybeSingle();
 
         if (error) {
@@ -879,11 +906,10 @@ export const createGenerationStatusTool = (workspaceId: string | null) => {
         }
         if (!data) {
           // generate_video tells the agent to poll here, and its jobs live in generation_videos.
-          let vq = supabase
+          const vq = supabase
             .from('generation_videos')
             .select('status, model, video_url, error_message, duration_s, created_at, completed_at')
-            .eq('id', jobId);
-          if (workspaceId) vq = vq.eq('workspace_id', workspaceId);
+            .eq('id', jobId).eq('workspace_id', workspaceId);
           const { data: video, error: videoErr } = await vq.maybeSingle();
           if (videoErr) return JSON.stringify({ success: false, error: `Could not read job status: ${videoErr.message}` });
           if (!video) return JSON.stringify({ success: false, error: 'Job not found' });
@@ -946,7 +972,8 @@ export const createGenerationStatusTool = (workspaceId: string | null) => {
       name: 'check_generation_status',
       description: 'Check the status and progress of a generation job — a 3D interior design generation or a video (generate_video returns its job_id). Use this when user asks about generation progress, status, or "how is it going".',
       schema: z.object({
-        jobId: z.string().describe('The generation job ID (UUID) to check status for')
+        jobId: z.string().optional().describe('The generation job ID (UUID) to check status for'),
+        since: z.string().optional().describe('ISO time: list what was generated since then — the started_at a timed-out generation returned'),
       })
     }
   );
@@ -980,6 +1007,7 @@ export const createApplyLightingPresetTool = (
 
   return tool(
     async ({ sourceImageUrl, source, preset }) => {
+      const startedAt = new Date().toISOString();
       try {
         const picked = resolveMediaSource({
           sourceImageUrl, source, conversationImages, uploadedRoom: resolveUploadedRoom(userImages),
@@ -1060,13 +1088,8 @@ export const createApplyLightingPresetTool = (
         });
       } catch (error) {
         console.error('Lighting preset error:', error);
-        const isAbort = error instanceof Error && error.name === 'AbortError';
-        return JSON.stringify({
-          success: false,
-          error: isAbort
-            ? 'Lighting variant timed out after 300s. Please retry.'
-            : error instanceof Error ? error.message : 'Lighting variant failed',
-        });
+        if (error instanceof Error && error.name === 'AbortError') return outcomeUnknown('The lighting variant', startedAt);
+        return JSON.stringify({ success: false, error: error instanceof Error ? error.message : 'Lighting variant failed' });
       }
     },
     {

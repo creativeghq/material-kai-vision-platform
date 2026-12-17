@@ -121,9 +121,9 @@ export default function HeatingCostPage() {
                 <Input id="hpcop" type="number" inputMode="decimal" min={1} step={0.1} value={hpCop} onChange={(e) => setHpCop(e.target.value)} />
               </div>
               <div>
-                <Label>A/C type</Label>
+                <Label htmlFor="hc-ac-type">A/C type</Label>
                 <Select value={acType} onValueChange={(v) => setAcType(v as AcType)}>
-                  <SelectTrigger>
+                  <SelectTrigger id="hc-ac-type">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

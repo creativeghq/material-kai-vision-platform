@@ -116,7 +116,10 @@ describe('I-4 / I-8 inbound email', () => {
   });
 
   it('the sender email lookup is escaped', () => {
-    expect(fnBody(strippedSource(INBOUND), 'resolveCustomer')).toContain("ilike('email', escapeLike(addr))");
+    expect(fnBody(strippedSource(INBOUND), 'resolveCustomer')).toMatch(/findExistingParty\(db, 'crm_contacts', workspaceId, \{ email: addr \}/);
+    const party = strippedSource('supabase/functions/_shared/crm-party.ts');
+    expect(party).toMatch(/\.ilike\('email', emailEqPattern\(email\)\)/);
+    expect(party).toMatch(/return escapeLike\(email\)/);
   });
 });
 

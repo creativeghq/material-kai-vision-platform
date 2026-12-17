@@ -71,7 +71,7 @@ export async function callSEOFunction(functionName: string, body: any, timeoutMs
  * SEO Tool: Keyword Research
  * Calls seo-research edge function → DataForSEO API
  */
-export const createSEOKeywordResearchTool = (userId: string, onProgress?: (status: string) => void) => {
+export const createSEOKeywordResearchTool = (userId: string, onProgress?: (status: string) => void, workspaceId?: string | null) => {
   return tool(
     async ({ topic, target_keyword, language_code, location_code, website_id }) => {
       try {
@@ -83,6 +83,7 @@ export const createSEOKeywordResearchTool = (userId: string, onProgress?: (statu
           language_code: language_code || undefined,
           location_code: location_code || undefined,
           user_id: userId,
+          workspace_id: workspaceId ?? undefined,
           website_id: website_id || undefined,
         }, 60_000);
 
@@ -138,7 +139,7 @@ export const createSEOKeywordResearchTool = (userId: string, onProgress?: (statu
  * SEO Tool: Content Analyzer
  * Calls seo-analyze edge function → scoring and a fix list; it never rewrites the article
  */
-export const createSEOContentAnalyzerTool = (userId: string, onProgress?: (status: string) => void) => {
+export const createSEOContentAnalyzerTool = (userId: string, onProgress?: (status: string) => void, workspaceId?: string | null) => {
   return tool(
     async ({ content_markdown, article_plan, content_brief, article_id }) => {
       try {
@@ -153,6 +154,7 @@ export const createSEOContentAnalyzerTool = (userId: string, onProgress?: (statu
           // brand new — a constant dressed as a measurement.
           article_id,
           user_id: userId,
+          workspace_id: workspaceId ?? undefined,
         }, 180_000);
 
         if (!result.success) {
@@ -219,7 +221,7 @@ export const createSEOPresencePlanTool = (userId: string, workspaceId: string | 
         onChunk?.({ type: 'seo_presence_plan_card', status: 'failed', error, timestamp: Date.now() });
         return JSON.stringify({ success: false, error });
       }
-      const result = await callSEOFunction('seo-presence-plan', { website_id: site.id, user_id: userId }, 140_000);
+      const result = await callSEOFunction('seo-presence-plan', { website_id: site.id, user_id: userId, workspace_id: workspaceId }, 140_000);
       if (!result?.success) {
         const error = refusalSentence(result?.error) || 'The plan could not be built.';
         onChunk?.({ type: 'seo_presence_plan_card', status: 'failed', website: site.domain, error, timestamp: Date.now() });
@@ -260,7 +262,7 @@ export const createSEOPageReviewTool = (userId: string, workspaceId: string | nu
         onChunk?.({ type: 'seo_page_review_card', status: 'failed', url, error, timestamp: Date.now() });
         return JSON.stringify({ success: false, status: 'not_ours', error });
       }
-      const result = await callSEOFunction('seo-page-review', { page_id: page.id, user_id: userId }, 140_000);
+      const result = await callSEOFunction('seo-page-review', { page_id: page.id, user_id: userId, workspace_id: workspaceId }, 140_000);
       if (!result?.success) {
         onChunk?.({ type: 'seo_page_review_card', status: 'failed', url: page.url, error: result?.error || 'The review failed.', timestamp: Date.now() });
         return JSON.stringify({ success: false, error: result?.error });
@@ -294,12 +296,12 @@ export const createSEOPageReviewTool = (userId: string, workspaceId: string | nu
  * `seo_content_analyzer` above needs the markdown and the plan in hand, so it only ever ran on
  * drafts this pipeline generated. This one takes a URL.
  */
-export const createSEOScoreUrlTool = (userId: string, onProgress?: (status: string) => void, onChunk?: ChunkSink) => {
+export const createSEOScoreUrlTool = (userId: string, onProgress?: (status: string) => void, onChunk?: ChunkSink, workspaceId?: string | null) => {
   return tool(
     async ({ url, keyword }) => {
       try {
         onProgress?.(`Scoring ${url}...`);
-        const result = await callSEOFunction('seo-score-url', { url, keyword, user_id: userId }, 120_000);
+        const result = await callSEOFunction('seo-score-url', { url, keyword, user_id: userId, workspace_id: workspaceId ?? undefined }, 120_000);
 
         if (!result.success) {
           // Pass the handler's own sentence through. It distinguishes "we could not fetch the
@@ -399,7 +401,7 @@ export function mergeArticleInputs(
  * Calls seo-pipeline edge function → runs all stages, returns article_id immediately
  * Emits article_generation_started chunk for frontend polling
  */
-export const createSEOPipelineTool = (userId: string, onChunk?: (chunk: any) => void) => {
+export const createSEOPipelineTool = (userId: string, onChunk?: (chunk: any) => void, workspaceId?: string | null) => {
   return tool(
     async ({ topic, target_keyword, content_brief, content_type, website_id, language_code, location_code, allow_duplicate, writer_notes, must_cover, link_pages }) => {
       try {
@@ -410,6 +412,7 @@ export const createSEOPipelineTool = (userId: string, onChunk?: (chunk: any) => 
           content_brief: mergeArticleInputs(content_brief, { writer_notes, must_cover, link_pages }),
           content_type: content_type || 'guide',
           user_id: userId,
+          workspace_id: workspaceId ?? undefined,
           website_id: website_id || undefined,
           language_code: language_code || undefined,
           location_code: location_code || undefined,

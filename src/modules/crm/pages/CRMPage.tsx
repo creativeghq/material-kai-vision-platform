@@ -21,16 +21,18 @@ import {
 } from '@/components/core/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/core/errors/utils';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { WorkspaceQuotaBadge } from '@/components/core/WorkspaceQuotaBadge';
 import { AdminStatCard } from '@/components/Admin/AdminStatCard';
 import { contactsAPI, companiesAPI, type CrmListFilters } from '@/services/crm.service';
 import { crmCategoriesService, isHandAssignableKind, type CrmCategorySummary } from '@/services/crmCategoriesService';
+import { supabase } from '@/integrations/supabase/client';
 import { CategoriesPanel } from './CategoriesPage';
 import { AddPartyModal, type PartyRelationship } from '../components/AddPartyModal';
 import { CrmBulkBar, type BulkSelectAction } from '../components/CrmBulkBar';
 import { TablePagination, clampPage, TABLE_PAGE_SIZE } from '@/components/core/ui/table-pagination';
-import { FilterBar, optionsFromRows, scopedFilterValue, useFilterValues, type FilterOption, type FilterValues } from '@/components/core/filters';
+import { FilterBar, scopedFilterValue, useFilterValues, type FilterOption, type FilterValues } from '@/components/core/filters';
 import { CRM_TAB, CRM_COMPANY_FILTER_KEY, CRM_CONTACT_FILTER_KEY } from '@/modules/crm/routes';
 import { buildCompanyFilters, buildContactFilters, categoryFacetOptions } from './crmFilters';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -135,6 +137,10 @@ export const CRMManagement: React.FC = () => {
   // Per-tab loading flags, initialised true so the first paint shows "Loading…" not an empty state.
   const [loadingContacts, setLoadingContacts] = useState(true);
   const [loadingCompanies, setLoadingCompanies] = useState(true);
+  const [contactsError, setContactsError] = useState<string | null>(null);
+  const [companiesError, setCompaniesError] = useState<string | null>(null);
+  const [filterError, setFilterError] = useState<string | null>(null);
+  const [filterReload, setFilterReload] = useState(0);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [companies, setCompanies] = useState<any[]>([]);
   const contactCf = useCustomFieldColumns('contact', contacts);
@@ -175,7 +181,8 @@ export const CRMManagement: React.FC = () => {
   // endpoint a junction join.
   // Bounded lookup backing the company dropdowns (the contacts "company" filter, the bulk
   // "Assign company" action, and the companies "Business activity" facet).
-  const [companyLookup, setCompanyLookup] = useState<Array<{ id: string; name: string; profession: string | null }>>([]);
+  const [companyLookup, setCompanyLookup] = useState<Array<{ id: string; name: string }>>([]);
+  const [professionFacet, setProfessionFacet] = useState<FilterOption[]>([]);
 
   // Per-tab selection, keyed by id.
   const [selContacts, setSelContacts] = useState<Set<string>>(new Set());
@@ -195,7 +202,7 @@ export const CRMManagement: React.FC = () => {
 
   const loadCategories = async () => {
     try { setCategories(await crmCategoriesService.list(activeWorkspaceId)); }
-    catch (error: any) { console.error('Error loading categories:', error); }
+    catch (error: any) { setFilterError(`Categories could not be loaded: ${error?.message ?? 'unknown error'}`); }
   };
 
   // The `ids` allowlists sent to the server, one per tab. `undefined` = no membership
@@ -246,10 +253,12 @@ export const CRMManagement: React.FC = () => {
       );
       setContacts(res.data || []);
       setContactsTotal(res.count ?? 0);
+      setContactsError(null);
     } catch (error: any) {
-      toast({ title: 'Error', description: `Failed to load contacts: ${error.message}`, variant: 'destructive' });
+      setContacts([]);
+      setContactsError(error?.message || 'The contacts could not be loaded.');
     } finally { setLoadingContacts(false); }
-  }, [contactsPage, contactQuery, toast]);
+  }, [contactsPage, contactQuery]);
 
   const loadCompanies = useCallback(async () => {
     try {
@@ -259,25 +268,28 @@ export const CRMManagement: React.FC = () => {
       );
       setCompanies(res.data || []);
       setCompaniesTotal(res.count ?? 0);
+      setCompaniesError(null);
     } catch (error: any) {
-      toast({ title: 'Error', description: `Failed to load companies: ${error.message}`, variant: 'destructive' });
+      setCompanies([]);
+      setCompaniesError(error?.message || 'The companies could not be loaded.');
     } finally { setLoadingCompanies(false); }
-  }, [companiesPage, companyQuery, toast]);
-
-  const loadCompanyLookup = async () => {
-    try {
-      const res = await companiesAPI.listCompanies(500, 0);
-      setCompanyLookup(((res.data || []) as Array<{ id: string; name: string; profession?: string | null }>)
-        .filter((c) => c.id && c.name)
-        .map((c) => ({ id: c.id, name: c.name, profession: c.profession ?? null })));
-    } catch { /* picker data only — never block the page on it */ }
-  };
+  }, [companiesPage, companyQuery]);
 
   useEffect(() => {
-    loadCompanyLookup();
-  }, []);
+    if (!activeWorkspaceId) return;
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase.rpc('crm_company_filter_options', { p_workspace_id: activeWorkspaceId });
+      if (cancelled) return;
+      if (error) { setFilterError(`Company filter options could not be loaded: ${error.message}`); return; }
+      const opts = (data ?? {}) as { companies?: Array<{ id: string; name: string }>; professions?: Array<{ value: string; count: number }> };
+      setCompanyLookup(opts.companies ?? []);
+      setProfessionFacet((opts.professions ?? []).map((p) => ({ value: p.value, label: p.value, count: p.count })));
+    })();
+    return () => { cancelled = true; };
+  }, [activeWorkspaceId, filterReload]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { loadCategories(); }, [activeWorkspaceId]);
+  useEffect(() => { loadCategories(); }, [activeWorkspaceId, filterReload]);
 
   // Re-fetch whenever the page or any server-side filter changes.
   useEffect(() => { if (!contactCfMatch.pending) void loadContacts(); }, [loadContacts, contactCfMatch.pending]);
@@ -289,34 +301,43 @@ export const CRMManagement: React.FC = () => {
     const catId = str(contactValues.category);
     if (!catId) { setContactCatIds(null); return; }
     let cancelled = false;
-    crmCategoriesService.listMembers(catId).then((members) => {
+    crmCategoriesService.listMemberPartyIds(catId).then(({ contactIds }) => {
+      if (!cancelled) setContactCatIds(contactIds);
+    }).catch((e) => {
       if (cancelled) return;
-      setContactCatIds(new Set(members.filter((m) => m.crm_contact_id).map((m) => m.crm_contact_id as string)));
-    }).catch(() => setContactCatIds(new Set()));
+      setContactCatIds(new Set());
+      setFilterError(`The category filter could not be applied: ${getErrorMessage(e)}`);
+    });
     return () => { cancelled = true; };
-  }, [contactValues.category]);
+  }, [contactValues.category, filterReload]);
 
   useEffect(() => {
     const catId = str(companyValues.category);
     if (!catId) { setCompanyCatIds(null); return; }
     let cancelled = false;
-    crmCategoriesService.listMembers(catId).then((members) => {
+    crmCategoriesService.listMemberPartyIds(catId).then(({ companyIds }) => {
+      if (!cancelled) setCompanyCatIds(companyIds);
+    }).catch((e) => {
       if (cancelled) return;
-      setCompanyCatIds(new Set(members.filter((m) => m.crm_company_id).map((m) => m.crm_company_id as string)));
-    }).catch(() => setCompanyCatIds(new Set()));
+      setCompanyCatIds(new Set());
+      setFilterError(`The category filter could not be applied: ${getErrorMessage(e)}`);
+    });
     return () => { cancelled = true; };
-  }, [companyValues.category]);
+  }, [companyValues.category, filterReload]);
 
   useEffect(() => {
     const industryId = str(companyValues.industry);
     if (!industryId) { setCompanyIndustryIds(null); return; }
     let cancelled = false;
-    crmCategoriesService.listMembers(industryId).then((members) => {
+    crmCategoriesService.listMemberPartyIds(industryId).then(({ companyIds }) => {
+      if (!cancelled) setCompanyIndustryIds(companyIds);
+    }).catch((e) => {
       if (cancelled) return;
-      setCompanyIndustryIds(new Set(members.filter((m) => m.crm_company_id).map((m) => m.crm_company_id as string)));
-    }).catch(() => setCompanyIndustryIds(new Set()));
+      setCompanyIndustryIds(new Set());
+      setFilterError(`The industry filter could not be applied: ${getErrorMessage(e)}`);
+    });
     return () => { cancelled = true; };
-  }, [companyValues.industry]);
+  }, [companyValues.industry, filterReload]);
 
   // ── option lists ──────────────────────────────────────────────────────────
   // Membership facets — see `categoryFacetOptions`. Industries get their own company field, so
@@ -346,17 +367,10 @@ export const CRMManagement: React.FC = () => {
       .filter((c) => c.is_active && isHandAssignableKind(c.kind))
       .map((c) => ({ value: c.id, label: c.name })),
     [categories]);
-  // Sourced from the bounded lookup, not the table feed — the companies table now holds
-  // one page, so deriving the picker from it would list only 20 names.
   const companyNameOptions: Option[] = useMemo(() =>
     [...new Set(companyLookup.map((c) => c.name))].sort().map((n) => ({ value: n, label: n })),
     [companyLookup]);
-  // Company `profession` holds the ΑΑΔΕ ΚΑΔ activity text, not the professional-type enum —
-  // derive the options from what is actually stored (with counts) instead of offering five
-  // values the column never contains. Same bounded lookup as the name picker.
-  const companyProfessionOptions: FilterOption[] = useMemo(
-    () => optionsFromRows(companyLookup, (c) => c.profession ?? ''),
-    [companyLookup]);
+  const companyProfessionOptions = professionFacet;
   // ── filter groups ─────────────────────────────────────────────────────────
   const contactGroups = useMemo(
     () => [...buildContactFilters({ categoryOptions: contactCategoryOptions, companyNameOptions }),
@@ -575,6 +589,12 @@ export const CRMManagement: React.FC = () => {
                     <Plus className="h-4 w-4 mr-2" /> Add contact
                   </Button>
                 </div>
+                {filterError && (
+                  <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    <span className="flex-1">{filterError} The list below may not reflect your filters.</span>
+                    <Button size="sm" variant="outline" onClick={() => { setFilterError(null); setFilterReload((n) => n + 1); }}>Retry</Button>
+                  </div>
+                )}
                 <CustomFieldMatchNotice match={contactCfMatch} noun="contacts" />
                 {selContacts.size > 0 && (
                   <CrmBulkBar
@@ -620,6 +640,11 @@ export const CRMManagement: React.FC = () => {
                     <TableBody>
                       {loadingContacts ? (
                         <TableRow><TableCell colSpan={7 + contactCf.columns.length} className="text-center py-4">Loading...</TableCell></TableRow>
+                      ) : contactsError ? (
+                        <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + contactCf.columns.length} className="p-0">
+                          <HubEmptyState variant="error" title="Contacts could not be loaded" description={contactsError}
+                            action={<Button size="sm" variant="outline" onClick={() => void loadContacts()}>Retry</Button>} />
+                        </TableCell></TableRow>
                       ) : contacts.length === 0 ? (
                         <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + contactCf.columns.length} className="p-0">
                           <HubEmptyState
@@ -686,6 +711,12 @@ export const CRMManagement: React.FC = () => {
                     <Plus className="h-4 w-4 mr-2" /> Add company
                   </Button>
                 </div>
+                {filterError && (
+                  <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                    <span className="flex-1">{filterError} The list below may not reflect your filters.</span>
+                    <Button size="sm" variant="outline" onClick={() => { setFilterError(null); setFilterReload((n) => n + 1); }}>Retry</Button>
+                  </div>
+                )}
                 <CustomFieldMatchNotice match={companyCfMatch} noun="companies" />
                 {selCompanies.size > 0 && (
                   <CrmBulkBar
@@ -731,6 +762,11 @@ export const CRMManagement: React.FC = () => {
                     <TableBody>
                       {loadingCompanies ? (
                         <TableRow><TableCell colSpan={7 + companyCf.columns.length} className="text-center py-4">Loading...</TableCell></TableRow>
+                      ) : companiesError ? (
+                        <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + companyCf.columns.length} className="p-0">
+                          <HubEmptyState variant="error" title="Companies could not be loaded" description={companiesError}
+                            action={<Button size="sm" variant="outline" onClick={() => void loadCompanies()}>Retry</Button>} />
+                        </TableCell></TableRow>
                       ) : companies.length === 0 ? (
                         <TableRow className="hover:bg-transparent"><TableCell colSpan={7 + companyCf.columns.length} className="p-0">
                           <HubEmptyState

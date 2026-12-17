@@ -1,5 +1,5 @@
 import { describeUpstreamError } from '../tool-result-shape.ts';
-import { moduleGate } from './module-gate.ts';
+import { moduleGate, roleGate } from './module-gate.ts';
 import { attachPartyNames } from './record-labels.ts';
 // Generated from src/utils/iban.ts by `npm run vocab:mirror` — the SAME mod-97 the form runs and
 // the same one `public.iban_is_valid` enforces. Never hand-roll a second one here.
@@ -41,10 +41,11 @@ type AnyRow = Record<string, any>;
 
 /** Call an edge function (or a crm-api REST sub-path) as the USER, so its own auth/scope applies. */
 async function callEdge(path: string, body: AnyRow, jwt: string | undefined): Promise<{ ok: boolean; status: number; data?: any; error?: string }> {
+  if (!jwt) return { ok: false, status: 401, error: 'This CRM action is taken as you, and this session carries no sign-in.' };
   try {
     const resp = await fetch(`${SUPABASE_URL}/functions/v1/${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt || SUPABASE_SERVICE_ROLE_KEY}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
       body: JSON.stringify(body),
     });
     const text = await resp.text();
@@ -90,6 +91,7 @@ async function resolveCompanyInWorkspace(
     ? (matches as AnyRow[])
     : await resolveByShape(workspaceId, company_query, columns);
 
+  if (typeof found === 'string') return { error: `Could not search the companies: ${found}` };
   if (!found) {
     return {
       error: `No company matches "${company_query}" here, and there are too many to compare `
@@ -122,7 +124,7 @@ async function resolveByShape(
   workspaceId: string,
   company_query: string | undefined,
   columns: string,
-): Promise<AnyRow[] | null> {
+): Promise<AnyRow[] | null | string> {
   const wanted = nameShape(company_query);
   if (wanted.length < 4) return [];
   const { data, error } = await supabase
@@ -130,7 +132,8 @@ async function resolveByShape(
     .select(`${columns}, name_fold, name_xscript`)
     .eq('workspace_id', workspaceId)
     .limit(SHAPE_SCAN_CAP + 1);
-  if (error || !data) return [];
+  if (error) return error.message;
+  if (!data) return [];
   if (data.length > SHAPE_SCAN_CAP) return null;
   return (data as AnyRow[]).filter((c) =>
     [c.name, c.name_fold, c.name_xscript].some((n) => nameShape(n).includes(wanted)));
@@ -148,6 +151,7 @@ export const createCrmKadSearchTool = (workspaceId: string, onChunk?: (chunk: An
       // Pull the workspace's companies that carry any ΚΑΔ, then match in-code. Exact uses the
       // GIN-indexed array contains; prefix scans the (bounded) result and matches by startsWith.
       let rows: AnyRow[] = [];
+      let scanCapped = false;
       if (mode === 'exact') {
         const { data, error } = await supabase
           .from('crm_companies')
@@ -164,9 +168,10 @@ export const createCrmKadSearchTool = (workspaceId: string, onChunk?: (chunk: An
           .select('id, name, vat_number, gemi_number, gemi_status, kad_codes, kad_all')
           .eq('workspace_id', workspaceId)
           .not('kad_codes', 'is', null)
-          .limit(1000);
+          .limit(1001);
         if (error) return JSON.stringify({ error: error.message });
-        rows = (data ?? []).filter((r) =>
+        scanCapped = (data ?? []).length > 1000;
+        rows = (data ?? []).slice(0, 1000).filter((r) =>
           Array.isArray(r.kad_codes) && r.kad_codes.some((c: string) => String(c).startsWith(prefix)));
       }
 
@@ -194,8 +199,11 @@ export const createCrmKadSearchTool = (workspaceId: string, onChunk?: (chunk: An
         count: results.length,
         shown: shown.length,
         companies: shown,
+        ...(scanCapped ? { incomplete: 'Only the first 1,000 companies with a ΚΑΔ were compared, so this list may be missing matches. Use a full code (exact match) for a complete answer.' } : {}),
         note: results.length === 0
-          ? 'No companies in this workspace carry that ΚΑΔ yet. ΚΑΔ is populated when a company is enriched from ΑΑΔΕ/ΓΕΜΗ.'
+          ? (scanCapped
+            ? 'None of the first 1,000 companies with a ΚΑΔ match; the rest were not compared, so this is not a finding that none exist.'
+            : 'No companies in this workspace carry that ΚΑΔ yet. ΚΑΔ is populated when a company is enriched from ΑΑΔΕ/ΓΕΜΗ.')
           : results.length > shown.length ? `${results.length} companies match; the first ${shown.length} are listed.` : undefined,
       });
     },
@@ -392,6 +400,7 @@ export const createManageCrmTool = (
       }
 
       if (action === 'log_activity') {
+        if (!jwt) return JSON.stringify({ success: false, error: 'Logging an activity needs a signed-in user session and this request has none.' });
         // Resolve the target contact (by id or fuzzy name), workspace-scoped.
         let target: AnyRow | null = null;
         if (contact_id) {
@@ -404,7 +413,8 @@ export const createManageCrmTool = (
         }
         if (!target) return JSON.stringify({ success: false, error: 'No matching contact — give contact_id or a more specific contact_query.' });
         const activityType = ['note', 'call', 'email', 'meeting'].includes(String(kind)) ? `${kind}_logged` : 'note_added';
-        const { error } = await supabase.from('crm_activities').insert({
+        // As the caller: the insert policy requires crm.view or finance.operate in this workspace.
+        const { error } = await callerDbClient(jwt, userId, workspaceId).from('crm_activities').insert({
           workspace_id: workspaceId, target_kind: 'contact', target_id: target.id,
           activity_type: activityType, title: String(title || `${kind || 'Note'} on ${target.name}`),
           description: note ? String(note) : null, actor_user_id: userId,
@@ -718,14 +728,19 @@ export const createEnrichCompanyFromAadeTool = (
 const HEALTH_SEVERITY: Record<string, number> = { attention: 0, watch: 1, good: 2, none: 3 };
 
 export const createCustomerHealthTool = (
-  _userId: string,
+  userId: string,
   workspaceId: string,
   onChunk?: (chunk: AnyRow) => void,
+  jwt?: string,
 ) => {
   return tool(
     async ({ company_id, company_query, days }: { company_id?: string; company_query?: string; days?: number }) => {
       const denied = await moduleGate(workspaceId, 'crm');
       if (denied) return denied;
+      if (!jwt) return JSON.stringify({ success: false, error: 'This view is read as you, and this session carries no sign-in.' });
+      const db = callerDbClient(jwt, userId, workspaceId);
+      const notSellSide = await roleGate(db, workspaceId, 'is_workspace_sell_side');
+      if (notSellSide) return notSellSide;
 
       const resolved = await resolveCompanyInWorkspace(workspaceId, company_id, company_query);
       if (!resolved.company) {
@@ -733,7 +748,7 @@ export const createCustomerHealthTool = (
       }
       const company = resolved.company;
 
-      const { data, error } = await supabase.rpc('get_customer_health', {
+      const { data, error } = await db.rpc('get_customer_health', {
         p_company_id: company.id, p_days: days ?? 90,
       });
       if (error) return JSON.stringify({ success: false, error: error.message });
@@ -874,6 +889,7 @@ export const createManageCounterpartyBankAccountTool = (
       if (action === 'list' && !contact_id && !company_id && !company_query) {
         const { data, error } = await sb().from('crm_bank_accounts')
           .select('id, bank_name, account_holder, iban, account_ref, currency, is_primary, notes, company_id')
+          .eq('workspace_id', workspaceId)
           .order('created_at', { ascending: false })
           .limit(25);
         if (error) return JSON.stringify({ success: false, error: error.message });
@@ -922,7 +938,8 @@ export const createManageCounterpartyBankAccountTool = (
 
       if (action === 'list') {
         let q = sb().from('crm_bank_accounts')
-          .select('id, bank_name, account_holder, iban, account_ref, currency, is_primary, notes');
+          .select('id, bank_name, account_holder, iban, account_ref, currency, is_primary, notes')
+          .eq('workspace_id', workspaceId);
         q = parent.company_id ? q.eq('company_id', parent.company_id) : q.eq('contact_id', parent.contact_id!);
         const { data, error } = await q
           .order('is_primary', { ascending: false }).order('created_at', { ascending: true });

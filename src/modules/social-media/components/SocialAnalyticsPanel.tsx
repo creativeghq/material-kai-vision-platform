@@ -178,7 +178,8 @@ const formatMetric = (key: string, m: { total: number; unit?: string; currency?:
 };
 
 const statusVariant = (s: string) =>
-  s === 'published' ? 'success' : s === 'failed' ? 'error' : s === 'scheduled' ? 'info' : 'neutral';
+  s === 'published' ? 'success' : s === 'failed' ? 'error' : s === 'scheduled' ? 'info'
+    : s === 'outcome_unknown' ? 'warning' : 'neutral';
 
 /**
  * The networks this post did NOT reach.
@@ -990,7 +991,7 @@ export const SocialAnalyticsPanel: React.FC = () => {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={statusVariant(post.status)} className="capitalize">{post.status}</Badge>
+                          <Badge variant={statusVariant(post.status)} className="capitalize">{post.status === 'outcome_unknown' ? 'Unconfirmed' : post.status}</Badge>
                           {/* A failed leg under a published post. Named, because "something
                               failed" is not something anyone can act on (#384 A). */}
                           {failedLegs(post).map((leg) => (

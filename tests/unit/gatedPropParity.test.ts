@@ -14,6 +14,9 @@ const SRC = join(ROOT, 'src');
  * capability is given a home, never on to quieten a new one.
  */
 const EXEMPT: Record<string, string> = {
+  'HubStatTile.onClick':
+    'A stat tile is a drill-down only where there is a place to drill to; without onClick it renders '
+    + 'a static figure, and the gate exists so its help hint is not nested inside a button.',
   'QuoteItemsList.onAddProducts':
     'The amendment page also lists the ORIGINAL quote lines, read-only: they are locked by '
     + '`zz_lock_submitted_quote_lines` once submitted, so add/edit/remove there could only raise the '

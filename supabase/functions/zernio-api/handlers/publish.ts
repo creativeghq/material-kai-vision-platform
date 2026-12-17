@@ -5,7 +5,7 @@ import { jsonResponse } from '../../_shared/http.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate, userHasWorkspaceCapability } from '../../_shared/auth.ts';
 import { assertEntitled } from '../../_shared/entitlement.ts';
-import { zernioApi, ensureZernioSecrets } from '../zernio.ts';
+import { zernioApi, ensureZernioSecrets, ZernioApiError } from '../zernio.ts';
 import { checkCopy, composePublishedText, loadCopyRules } from '../../_shared/copy-check.ts';
 import { markContentOutcome } from '../../_shared/content-outputs.ts';
 
@@ -65,6 +65,7 @@ export async function handleZernioPublish(req: Request, body: any): Promise<Resp
   const ent = await assertEntitled(supabase, post.workspace_id, 'social-media');
   if (!ent.ok) return ent.response;
 
+  let sent = false;
   try {
     // Build Zernio createPost payload (POST /v1/posts).
     const text = composePublishedText(post.caption ?? '', post.hashtags);
@@ -160,8 +161,10 @@ export async function handleZernioPublish(req: Request, body: any): Promise<Resp
     // retried edge invocation (or a double-clicked Publish) cannot double-post, and so two
     // DIFFERENT posts never collide — Zernio's docs call out reusing one id across calls as
     // the common pitfall, since every later call then returns the first call's post.
+    sent = true;
     const result = await zernioApi('POST', '/posts', payload, {
       headers: { 'x-request-id': `${post_id}:${action}` },
+      timeoutMs: 45_000,
     });
     const zernioPost = result.post ?? result;
     const zernioPostId: string | undefined = zernioPost?._id;
@@ -212,13 +215,23 @@ export async function handleZernioPublish(req: Request, body: any): Promise<Resp
 
   } catch (err) {
     console.error('[zernio-publish] Error:', err);
-    try {
-      await supabase.from('social_posts').update({
-        status: 'failed',
-        metadata: { error: String(err), failed_at: new Date().toISOString() },
-      }).eq('id', post_id);
-    } catch (updateErr) {
-      console.error('[zernio-publish] Failed to mark post as failed:', updateErr);
+    // No reply, or a 5xx, after the POST went out: Zernio may have created the post.
+    const unknown = sent && !(err instanceof ZernioApiError && err.status < 500);
+    const now = new Date().toISOString();
+    const priorMeta = (post.metadata && typeof post.metadata === 'object') ? post.metadata as Record<string, unknown> : {};
+    const { error: markErr } = await supabase.from('social_posts').update({
+      status: unknown ? 'outcome_unknown' : 'failed',
+      metadata: unknown
+        ? { ...priorMeta, error: String(err), outcome_unknown_at: now }
+        : { ...priorMeta, error: String(err), failed_at: now },
+    }).eq('id', post_id);
+    if (markErr) console.error('[zernio-publish] Failed to record the publish outcome:', markErr);
+    if (unknown) {
+      return jsonResponse({
+        success: false,
+        outcome_unknown: true,
+        error: 'Zernio did not confirm the post. It may have gone out; check the account before retrying. A retry within 5 minutes returns the original post rather than a second one.',
+      }, 504);
     }
     return jsonResponse({ success: false, error: String(err) }, 500);
   }

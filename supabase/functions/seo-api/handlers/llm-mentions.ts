@@ -58,7 +58,7 @@ export function parseTargetMetrics(r: CallOut): Record<string, unknown> | null {
   if (!agg || typeof agg !== 'object') return null;
   const byPlatform = groups(agg.platform);
   const total = agg.total ?? {};
-  const mentions = num(total.mentions) ?? (byPlatform.length
+  const mentions = num(total.mentions) ?? (byPlatform.length && byPlatform.every((p) => p.mentions != null)
     ? byPlatform.reduce((s, p) => s + (p.mentions ?? 0), 0) : null);
   return {
     mentions,
@@ -271,7 +271,7 @@ async function collect(
       } else if (series.ok && ours.series.length === 0 && unparsed(series)) {
         ours.note = [ours.note, 'History came back in a shape this build does not read.'].filter(Boolean).join(' ');
       }
-      if (ours.status === 'ok' && (m?.mentions ?? 0) === 0 && ours.series.length === 0) {
+      if (ours.status === 'ok' && m?.mentions === 0 && ours.series.length === 0) {
         ours.status = 'no_data';
         ours.note = ours.note ?? `The ${cov.label} corpus for ${market.country_code} / ${market.language_code} holds no answer mentioning ${domain}.`;
       }

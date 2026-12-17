@@ -33,39 +33,79 @@ import {
   ASSET_CATEGORIES as CATEGORIES,
   ACQUISITION_TYPES as ACQ_TYPES,
 } from '../assetVocabulary.generated.ts';
-import { roleGate } from './module-gate.ts';
+import { moduleGate, roleGate } from './module-gate.ts';
+import { stageApproval } from './approval-gate.ts';
+import { userHasWorkspaceCapability } from '../auth.ts';
+import { postgrestSafeIlikeTerm } from '../order-intake/match.ts';
+
+const WRITE_CAPABILITIES = ['workspace.manage', 'finance.manage', 'finance.operate', 'hr.manage'] as const;
+
+function mayWriteAssets(userId: string, workspaceId: string): Promise<boolean> {
+  return userHasWorkspaceCapability(svc(), userId, workspaceId, WRITE_CAPABILITIES);
+}
+
+type Resolved<T> = { one: T } | { none: true } | { many: Array<{ id: string; name: string | null }> };
 
 function contactName(c: any): string | null {
   if (!c) return null;
   return c.name || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.billing_name || null;
 }
 
-/** Find one company asset in this workspace by (fuzzy) name. */
-async function resolveAsset(workspaceId: string, name: string) {
+/** Find one company asset in this workspace by id or name; more than one fuzzy match is returned for the user to choose. */
+async function resolveAsset(workspaceId: string, ref: { id?: string; name?: string }): Promise<Resolved<{ id: string; name: string; category: string }>> {
   const sb = svc();
-  const { data } = await sb.from('company_assets')
-    .select('id, name, category, current:asset_assignments(id, returned_at)')
-    .eq('workspace_id', workspaceId).ilike('name', `%${name.trim()}%`).limit(1).maybeSingle();
-  return data;
+  const cols = 'id, name, category';
+  if (ref.id) {
+    const { data, error } = await sb.from('company_assets').select(cols).eq('workspace_id', workspaceId).eq('id', ref.id).maybeSingle();
+    if (error) throw error;
+    return data ? { one: data } : { none: true };
+  }
+  const term = postgrestSafeIlikeTerm(ref.name ?? '');
+  if (!term) return { none: true };
+  const { data, error } = await sb.from('company_assets').select(cols)
+    .eq('workspace_id', workspaceId).ilike('name', `%${term}%`).limit(10);
+  if (error) throw error;
+  const rows = (data ?? []) as Array<{ id: string; name: string; category: string }>;
+  const exact = rows.filter((r) => r.name.trim().toLowerCase() === (ref.name ?? '').trim().toLowerCase());
+  if (exact.length === 1) return { one: exact[0] };
+  if (rows.length === 1) return { one: rows[0] };
+  return rows.length ? { many: rows.map((r) => ({ id: r.id, name: `${r.name} (${r.category})` })) } : { none: true };
 }
 
 /**
  * Resolve a person (by name) to an assignee. If the contact is linked to an hr_employee we assign
  * as employee; otherwise as a plain contact. Workspace-scoped find only — never creates.
  */
-async function resolveAssignee(workspaceId: string, name: string): Promise<{ employeeId: string | null; contactId: string | null; displayName: string } | null> {
+async function resolveAssignee(workspaceId: string, ref: { id?: string; name?: string }): Promise<Resolved<{ employeeId: string | null; contactId: string | null; displayName: string; contactRowId: string }>> {
   const sb = svc();
-  const { data: contact } = await sb.from('crm_contacts')
-    .select('id, name, first_name, last_name, billing_name')
-    .eq('workspace_id', workspaceId).ilike('name', `%${name.trim()}%`).limit(1).maybeSingle();
-  if (!contact?.id) return null;
-  const { data: emp } = await sb.from('hr_employees')
+  const cols = 'id, name, first_name, last_name, billing_name';
+  let contact: any = null;
+  if (ref.id) {
+    const { data, error } = await sb.from('crm_contacts').select(cols).eq('workspace_id', workspaceId).eq('id', ref.id).maybeSingle();
+    if (error) throw error;
+    contact = data;
+  } else {
+    const term = postgrestSafeIlikeTerm(ref.name ?? '');
+    if (!term) return { none: true };
+    const { data, error } = await sb.from('crm_contacts').select(cols)
+      .eq('workspace_id', workspaceId).ilike('name', `%${term}%`).limit(10);
+    if (error) throw error;
+    const rows = (data ?? []) as any[];
+    const exact = rows.filter((r) => String(r.name ?? '').trim().toLowerCase() === (ref.name ?? '').trim().toLowerCase());
+    if (exact.length === 1) contact = exact[0];
+    else if (rows.length === 1) contact = rows[0];
+    else if (rows.length > 1) return { many: rows.map((r) => ({ id: r.id, name: contactName(r) })) };
+  }
+  if (!contact?.id) return { none: true };
+  const { data: emp, error: empErr } = await sb.from('hr_employees')
     .select('id').eq('workspace_id', workspaceId).eq('crm_contact_id', contact.id).limit(1).maybeSingle();
-  return {
+  if (empErr) throw empErr;
+  return { one: {
+    contactRowId: contact.id,
     employeeId: emp?.id ?? null,
     contactId: emp?.id ? null : contact.id,
     displayName: contactName(contact) || 'the person',
-  };
+  } };
 }
 
 /** Find (or create) a supplier/lessor company by name. */
@@ -82,9 +122,12 @@ export const createManageCompanyAssetsTool = (userId: string, workspaceId: strin
     category?: typeof CATEGORIES[number];
     name?: string; identifier?: string; acquisition_type?: typeof ACQ_TYPES[number];
     cost?: number; currency?: string; supplier?: string; notes?: string;
-    asset_name?: string; assignee_name?: string;
+    asset_name?: string; assignee_name?: string; asset_id?: string; assignee_contact_id?: string; confirm?: boolean;
   }) => {
     try {
+      let denied = await moduleGate(workspaceId, 'sales-finance');
+      if (denied) denied = (await moduleGate(workspaceId, 'hr')) ? denied : null;
+      if (denied) return denied;
       const sb = svc();
 
       if (args.action === 'list') {
@@ -119,10 +162,24 @@ export const createManageCompanyAssetsTool = (userId: string, workspaceId: strin
         return JSON.stringify({ success: true, assets: rows, book_value_note: bookNote ?? undefined });
       }
 
+      if (!(await mayWriteAssets(userId, workspaceId))) {
+        return JSON.stringify({ success: false, error: 'Changing the assets register needs a finance, HR-manager or workspace-admin role in this workspace.' });
+      }
+      if (!jwt) return JSON.stringify({ success: false, error: 'Asset changes are made as you, and this session carries no sign-in.' });
+      const db = callerDbClient(jwt, userId, workspaceId);
+
       if (args.action === 'add') {
         if (!args.name?.trim()) return JSON.stringify({ success: false, error: 'An asset name is required.' });
+        if (args.confirm !== true) {
+          const { confirm: _c, ...input } = args;
+          return stageApproval(onChunk, {
+            tool: 'manage_company_assets', toolkit_id: 'company-assets', danger: false, input,
+            title: `Add "${args.name.trim()}" to the assets register?`,
+            summary: [args.category || 'other', args.identifier, args.cost != null ? `${args.cost} ${args.currency || 'EUR'}` : null, args.supplier ? `from ${args.supplier}` : null].filter(Boolean).join(' · '),
+          });
+        }
         const supplier = args.supplier?.trim() ? await resolveSupplier(workspaceId, args.supplier) : null;
-        const ins = await sb.from('company_assets').insert({
+        const ins = await db.from('company_assets').insert({
           workspace_id: workspaceId,
           category: args.category || 'other',
           name: args.name.trim(),
@@ -141,33 +198,57 @@ export const createManageCompanyAssetsTool = (userId: string, workspaceId: strin
 
       // assign / return both need the target asset resolved by name
       const targetName = args.asset_name || args.name;
-      if (!targetName?.trim()) return JSON.stringify({ success: false, error: 'Which asset? Give its name.' });
-      const asset = await resolveAsset(workspaceId, targetName);
-      if (!asset?.id) return JSON.stringify({ success: false, error: `No asset matching "${targetName}" in this workspace.` });
+      if (!args.asset_id && !targetName?.trim()) return JSON.stringify({ success: false, error: 'Which asset? Give its name.' });
+      const pickedAsset = await resolveAsset(workspaceId, { id: args.asset_id, name: targetName });
+      if ('many' in pickedAsset) {
+        return JSON.stringify({ success: false, needs_disambiguation: true, error: `More than one asset matches "${targetName}". Ask which one, then pass its asset_id.`, candidates: pickedAsset.many });
+      }
+      if ('none' in pickedAsset) return JSON.stringify({ success: false, error: `No asset matching "${targetName ?? args.asset_id}" in this workspace.` });
+      const asset = pickedAsset.one;
 
       if (args.action === 'return') {
-        const { error } = await sb.from('asset_assignments')
+        if (args.confirm !== true) {
+          return stageApproval(onChunk, {
+            tool: 'manage_company_assets', toolkit_id: 'company-assets', danger: false,
+            input: { action: 'return', asset_id: asset.id },
+            title: `Mark "${asset.name}" as returned?`,
+            summary: 'Releases it from whoever holds it now.',
+          });
+        }
+        const { error } = await db.from('asset_assignments')
           .update({ returned_at: new Date().toISOString() })
-          .eq('asset_id', asset.id).is('returned_at', null);
+          .eq('asset_id', asset.id).eq('workspace_id', workspaceId).is('returned_at', null);
         if (error) throw error;
         onChunk?.({ type: 'company_asset_returned', data: { id: asset.id, name: asset.name } });
         return JSON.stringify({ success: true, message: `Marked "${asset.name}" as returned (released from its current holder).` });
       }
 
       // action === 'assign'
-      if (!args.assignee_name?.trim()) return JSON.stringify({ success: false, error: 'Assign to whom? Give a person name.' });
-      const who = await resolveAssignee(workspaceId, args.assignee_name);
-      if (!who) return JSON.stringify({ success: false, error: `No employee or contact matching "${args.assignee_name}" in this workspace.` });
+      if (!args.assignee_contact_id && !args.assignee_name?.trim()) return JSON.stringify({ success: false, error: 'Assign to whom? Give a person name.' });
+      const pickedWho = await resolveAssignee(workspaceId, { id: args.assignee_contact_id, name: args.assignee_name });
+      if ('many' in pickedWho) {
+        return JSON.stringify({ success: false, needs_disambiguation: true, error: `More than one person matches "${args.assignee_name}". Ask which one, then pass assignee_contact_id.`, candidates: pickedWho.many });
+      }
+      if ('none' in pickedWho) return JSON.stringify({ success: false, error: `No employee or contact matching "${args.assignee_name ?? args.assignee_contact_id}" in this workspace.` });
+      const who = pickedWho.one;
+      if (args.confirm !== true) {
+        return stageApproval(onChunk, {
+          tool: 'manage_company_assets', toolkit_id: 'company-assets', danger: false,
+          input: { action: 'assign', asset_id: asset.id, assignee_contact_id: who.contactRowId },
+          title: `Assign "${asset.name}" to ${who.displayName}?`,
+          summary: 'Releases it from any current holder first.',
+        });
+      }
       // Release any current holder, then assign (one active holder — DB unique index enforces it too).
       // Checked so the failure is legible. The DB unique index does stop a genuine double-hold,
       // but only by rejecting the INSERT below — which surfaced as a confusing unique-violation
       // instead of "could not release the current holder" (#347 audit).
-      const { error: releaseErr } = await sb.from('asset_assignments')
-        .update({ returned_at: new Date().toISOString() }).eq('asset_id', asset.id).is('returned_at', null);
+      const { error: releaseErr } = await db.from('asset_assignments')
+        .update({ returned_at: new Date().toISOString() }).eq('asset_id', asset.id).eq('workspace_id', workspaceId).is('returned_at', null);
       if (releaseErr) {
         return JSON.stringify({ success: false, error: `could not release the current holder: ${releaseErr.message}` });
       }
-      const ins = await sb.from('asset_assignments').insert({
+      const ins = await db.from('asset_assignments').insert({
         workspace_id: workspaceId, asset_id: asset.id,
         assignee_employee_id: who.employeeId, assignee_contact_id: who.contactId, created_by: userId,
       }).select('id').single();
@@ -192,5 +273,8 @@ export const createManageCompanyAssetsTool = (userId: string, workspaceId: strin
       notes: z.string().optional().describe('Free-text notes (add)'),
       asset_name: z.string().optional().describe('Name of the asset to assign/return (fuzzy match within the workspace)'),
       assignee_name: z.string().optional().describe('Person to assign to — an employee or CRM contact name (assign)'),
+      asset_id: z.string().uuid().optional().describe('The asset id, when a name matched several (assign/return)'),
+      assignee_contact_id: z.string().uuid().optional().describe('The person\'s contact id, when a name matched several (assign)'),
+      confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
     }),
   });

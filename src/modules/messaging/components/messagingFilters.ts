@@ -22,7 +22,7 @@ export function buildMessagingLogFilters(logs: MessagingLog[]): FilterGroupDef[]
         {
           key: 'q', type: 'text', label: 'Search',
           placeholder: 'Search phone number or content…',
-          accessor: (l) => [l.to_number, l.from_number, l.content],
+          columns: ['to_number', 'from_number', 'content'],
         },
         {
           key: 'channel_type', type: 'select', label: 'Channel',

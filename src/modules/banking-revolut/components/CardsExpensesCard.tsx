@@ -1,13 +1,4 @@
-/**
- * Team cards + card expenses (#315 phase 4).
- *
- * Issue instant VIRTUAL cards to Revolut team members, freeze/unfreeze them, and browse
- * the card expenses Revolut captured — each with its receipt downloadable on demand
- * (fetched live from Revolut, never persisted, so there is no storage-GC surface).
- *
- * Auto-import of expenses into HR expense reports is the flagged next milestone on
- * #315 — this card is the browsing/issuing surface it will build on.
- */
+/** Team cards + card expenses (#315 phase 4); receipts are fetched live, never persisted. */
 import React from 'react';
 import { CreditCard, Download, Loader2, Plus, Receipt } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -18,17 +9,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { callRevolutApi, getRevolutStatus } from '../services/revolutConfigService';
 import { formatDate } from '@/utils/datetime';
+import { formatMoney } from '@/utils/decimal';
 
 interface Member { id: string; email?: string; first_name?: string; last_name?: string }
 interface CardRow { id: string; label?: string; state?: string; virtual?: boolean; holder_id?: string; last_digits?: string }
 interface ExpenseRow {
   id: string;
-  state?: string;
-  merchant?: { name?: string };
-  amount?: number;
-  currency?: string;
-  spent_at?: string;
-  receipts?: Array<{ id: string; file_name?: string; content_type?: string }>;
+  state: string | null;
+  merchant: string | null;
+  payer: string | null;
+  amount: number;
+  currency: string;
+  spentAt: string | null;
+  receiptIds: string[];
 }
 
 export const CardsExpensesCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
@@ -230,13 +223,16 @@ export const CardsExpensesCard: React.FC<{ workspaceId: string }> = ({ workspace
                 {expenses.map((e) => (
                   <div key={e.id} className="flex items-center gap-3 py-2 text-sm">
                     <span className="w-24 shrink-0 text-xs text-muted-foreground">
-                      {e.spent_at ? formatDate(e.spent_at) : '—'}
+                      {e.spentAt ? formatDate(e.spentAt) : '—'}
                     </span>
-                    <span className="min-w-0 flex-1 truncate">{e.merchant?.name || 'Expense'}</span>
-                    <span className="shrink-0 font-medium">{Number(e.amount ?? 0).toFixed(2)} {e.currency ?? ''}</span>
-                    {(e.receipts ?? []).map((rc) => (
-                      <Button key={rc.id} size="sm" variant="ghost" className="h-6 px-2" title={rc.file_name || 'Receipt'}
-                        disabled={busy !== null} onClick={() => downloadReceipt(e, rc.id, rc.file_name)}>
+                    <span className="min-w-0 flex-1 truncate">
+                      {e.merchant || 'Expense'}
+                      {e.payer && <span className="ml-2 text-xs text-muted-foreground">{e.payer}</span>}
+                    </span>
+                    <span className="shrink-0 font-medium tabular-nums">{formatMoney(e.amount, e.currency)}</span>
+                    {e.receiptIds.map((rcId) => (
+                      <Button key={rcId} size="sm" variant="ghost" className="h-6 px-2" title="Receipt"
+                        disabled={busy !== null} onClick={() => downloadReceipt(e, rcId)}>
                         <Download className="h-3 w-3" />
                       </Button>
                     ))}

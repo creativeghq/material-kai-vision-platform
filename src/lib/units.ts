@@ -9,15 +9,16 @@ export interface UnitDef {
   mydataCode: number | null;
   /** True when quantity is an area — drives the per-m² cost wording at intake. */
   isArea?: boolean;
+  divisible?: boolean;
 }
 
 export const UNITS: UnitDef[] = [
   { key: 'pcs', label: 'pieces', mydataCode: 1 },
-  { key: 'kg', label: 'kg', mydataCode: 2 },
-  { key: 'lt', label: 'litres', mydataCode: 3 },
-  { key: 'm', label: 'metres', mydataCode: 4 },
-  { key: 'm2', label: 'm² (square metres)', mydataCode: 5, isArea: true },
-  { key: 'm3', label: 'm³ (cubic metres)', mydataCode: 6 },
+  { key: 'kg', label: 'kg', mydataCode: 2, divisible: true },
+  { key: 'lt', label: 'litres', mydataCode: 3, divisible: true },
+  { key: 'm', label: 'metres', mydataCode: 4, divisible: true },
+  { key: 'm2', label: 'm² (square metres)', mydataCode: 5, isArea: true, divisible: true },
+  { key: 'm3', label: 'm³ (cubic metres)', mydataCode: 6, divisible: true },
   // AADE Appendix §9 code 7, "Pieces_Other Cases" — the seventh coded unit, published by AADE
   // and missing here (and from `mydata_reference`) until the Appendix of 15/07/2025 was read
   // against them. A DISTINCT code, not an alias of `pcs`: AADE separates the two on purpose,

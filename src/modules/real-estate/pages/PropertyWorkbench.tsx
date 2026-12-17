@@ -53,7 +53,8 @@ import { PropertyCommercialCard } from '../components/PropertyCommercialCard';
 import { PropertyProjectsCard } from '../components/PropertyProjectsCard';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { formatMoney } from '@/utils/decimal';
-import { formatDate } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
+import { MYDATA_EXEMPTION_CATEGORIES } from '@/lib/mydataExemptionCategories';
 import { propertyName } from '@/utils/propertyLabel';
 
 // Canonical tab trigger styling (design-system.md → Tabs): underline, icon+label gap.
@@ -1240,6 +1241,17 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
                 onBlur={(e) => void saveLifecycle({ deposit_protected_at: e.target.value || null })} />
             </div>
             <div>
+              <Label className="text-xs">Rent VAT Exemption</Label>
+              <Select value={tenancy.vat_exemption_category != null ? String(tenancy.vat_exemption_category) : '__none'}
+                onValueChange={(v) => void saveLifecycle({ vat_exemption_category: v === '__none' ? null : Number(v) })}>
+                <SelectTrigger className="h-9"><SelectValue placeholder="Not stated" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">Not stated</SelectItem>
+                  {MYDATA_EXEMPTION_CATEGORIES.map((c) => <SelectItem key={c.code} value={String(c.code)}>{c.code} — {c.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
               <Label className="text-xs">Next Rent Review</Label>
               <Input className="h-9" type="date" defaultValue={tenancy.next_rent_review_date ?? ''}
                 onBlur={(e) => void saveLifecycle({ next_rent_review_date: e.target.value || null })} />
@@ -1566,7 +1578,7 @@ const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; propert
     if (!ws || !f.sale_price) { toast({ title: 'Sale price is required', variant: 'destructive' }); return; }
     setBusy(true);
     try {
-      await realEstateService.completeSale(ws, { property_id: propertyId, sale_price: Number(f.sale_price), commission_pct: f.commission_pct !== '' ? Number(f.commission_pct) : undefined, commission_fixed: f.commission_fixed !== '' ? Number(f.commission_fixed) : undefined });
+      await realEstateService.completeSale(ws, { property_id: propertyId, sale_price: Number(f.sale_price), commission_pct: f.commission_pct !== '' ? Number(f.commission_pct) : undefined, commission_fixed: f.commission_fixed !== '' ? Number(f.commission_fixed) : undefined, completed_at: todayLocalISO() });
       await load(); onCompleted(); toast({ title: 'Sale completed', description: 'Listing marked sold; commission calculated.' });
     } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
     finally { setBusy(false); }

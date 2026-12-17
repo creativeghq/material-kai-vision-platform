@@ -132,7 +132,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'description', type: 'string', optional: true },
       { name: 'vendor', type: 'string', optional: true },
       { name: 'expense_date', type: 'string', optional: true, description: 'YYYY-MM-DD (defaults to today)' },
-      { name: 'currency', type: 'string', optional: true },
+      { name: 'currency', type: 'string', optional: true, description: 'Must equal the card currency; a different currency is refused.' },
       { name: 'payment_method', type: 'string', optional: true, description: 'cash | card | personal | company_card | other' },
     ],
   },
@@ -146,6 +146,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'mode', type: 'enum', enum: ['target_total', 'delta', 'percent', 'per_item'], optional: false },
       { name: 'amount', type: 'number', optional: false, description: 'target total (target_total), € across the doc (delta), ± percent (percent), or € added to each line\'s unit price (per_item). Negative lowers.' },
       { name: 'basis', type: 'enum', enum: ['payable', 'net'], optional: true, description: '"payable" = VAT-included total (default), "net" = pre-VAT subtotal.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -416,7 +417,8 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     factory: 'createGenerationStatusTool',
     description: 'Check the status and progress of a generation job — a 3D interior design generation or a video (generate_video returns its job_id).',
     params: [
-      { name: 'jobId', type: 'string', optional: false, description: 'The generation job ID (UUID) to check status for' },
+      { name: 'jobId', type: 'string', optional: true, description: 'The generation job ID (UUID) to check status for' },
+      { name: 'since', type: 'string', optional: true, description: 'ISO time: list what was generated since then — the started_at a timed-out generation returned' },
     ],
   },
   {
@@ -563,6 +565,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'customer_contact_id', type: 'string', optional: true },
       { name: 'deliver_to_address_unit_id', type: 'string', optional: true, description: 'Deliver-to address (carried on the draft PO).' },
       { name: 'currency', type: 'string', optional: true, description: 'Defaults to EUR.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Set only by the user\'s Approve on the confirmation card.' },
     ],
   },
   {
@@ -1486,6 +1489,9 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'notes', type: 'string', optional: true, description: 'Free-text notes (add)' },
       { name: 'asset_name', type: 'string', optional: true, description: 'Name of the asset to assign/return (fuzzy match within the workspace)' },
       { name: 'assignee_name', type: 'string', optional: true, description: 'Person to assign to — an employee or CRM contact name (assign)' },
+      { name: 'asset_id', type: 'string', optional: true, description: 'The asset id, when a name matched several (assign/return)' },
+      { name: 'assignee_contact_id', type: 'string', optional: true, description: 'The person\'s contact id, when a name matched several (assign)' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -1672,6 +1678,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'flow_id', type: 'string', optional: true, description: 'Target flow (toggle/remove).' },
       { name: 'active', type: 'boolean', optional: true, description: 'toggle: true=resume/active, false=pause.' },
       { name: 'activate', type: 'boolean', optional: true, description: 'create: activate immediately (default true) vs save as draft.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -1721,6 +1728,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'position', type: 'string', optional: true, description: 'Job title (add_employee).' },
       { name: 'department', type: 'string', optional: true },
       { name: 'employment_type', type: 'enum', enum: ['full_time', 'part_time', 'contractor'], optional: true },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -1896,7 +1904,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'price_delta', type: 'number', optional: true, description: 'offer_choice / offer_layout: what the option adds to the price, negative when it saves. Only a figure the user gave.' },
       { name: 'recipient_email', type: 'string', optional: true, description: 'share_walkthrough: email the client view link to this address (optional).' },
       { name: 'recipient_name', type: 'string', optional: true, description: 'share_walkthrough: the recipient\'s name for the greeting.' },
-      { name: 'confirm', type: 'boolean', optional: true, description: 'Leave unset. share_walkthrough and accept_choices preview and ask the user to approve; the Approve button re-invokes them with confirm:true.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Leave unset. share_walkthrough, accept_choices, withdraw_choice and client_look preview and ask the user to approve; the Approve button re-invokes them with confirm:true.' },
       { name: 'line', type: 'string', optional: true, description: 'price_line: the ready-made cabinet line, by name (e.g. Trend Line).' },
       { name: 'quote', type: 'string', optional: true, description: 'add_to_quote: the draft quote, by name or id. Leave out for the project\'s own draft.' },
       { name: 'series', type: 'string', optional: true, description: 'price_line: the front series of that line (e.g. BONO).' },
@@ -2049,6 +2057,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'paid_on', type: 'string', optional: true, description: 'YYYY-MM-DD (defaults to today)' },
       { name: 'method', type: 'string', optional: true, description: 'bank_transfer | cash | card | check | other (default bank_transfer)' },
       { name: 'reference', type: 'string', optional: true, description: 'Bank reference / cheque number' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -2209,6 +2218,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'catalog_id', type: 'string', optional: false },
       { name: 'desired_slug', type: 'string', optional: true, description: 'Custom slug. Will be sanitized and made unique.' },
       { name: 'unpublish', type: 'boolean', optional: true },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -2291,6 +2301,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'paid', type: 'boolean', optional: true, description: 'true = also record the payment now (settled); false/omitted = leave as an open payable' },
       { name: 'trip', type: 'string', optional: true, description: 'File it against an existing trip / monthly expense card, by name. Must already exist — never created.' },
       { name: 'property', type: 'string', optional: true, description: 'The building this cost is for, by name or address. Must already exist — never created.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -2425,8 +2436,9 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     description: 'Render a purchase order as a PDF and email it to the supplier, then mark the order placed.',
     params: [
       { name: 'order_id', type: 'string', optional: false, description: 'The purchase order (orders.id with order_type=purchase) to send.' },
-      { name: 'to', type: 'string', optional: true, description: 'Override recipient email.' },
+      { name: 'to', type: 'string', optional: true, description: 'Override recipient email — the card warns when it is not on file for the supplier.' },
       { name: 'message', type: 'string', optional: true, description: 'Optional note to include in the email.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Set only by the user\'s Approve on the confirmation card.' },
     ],
   },
   {
@@ -3205,6 +3217,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     description: 'Create, update, pause, resume, or delete a background job search.',
     params: [
       { name: 'action', type: 'enum', enum: ['start', 'update', 'pause', 'resume', 'delete', 'refresh'], optional: true },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — delete shows the user an Approve/Decline card, which sets confirm:true on approval.' },
       { name: 'label', type: 'string', optional: true, description: 'Human-readable name like "Senior React jobs in Athens". REQUIRED for action=start.' },
       { name: 'tracked_job_id', type: 'string', optional: true, description: 'UUID of an existing tracked job search; pass instead of label for update/pause/resume/delete' },
       { name: 'keywords', type: 'array', optional: true, description: 'Search terms. Ask the user for their roles as a COMMA-SEPARATED list and pass EVERY term they give — no cap, do not trim. Split "Product Manager, Vibe Coder, Product Builder" into ["Product Manager","Vibe Coder","Product Builder"]. Each keyword is searched independently across Google Jobs + Perplexity. Required for action=start.' },
@@ -3238,6 +3251,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'subject_label', type: 'string', optional: true, description: 'Brand or keyword to track, e.g. "Materials Hub" or "porcelain tiles". Omit when tracking a product.' },
       { name: 'subject_type', type: 'enum', enum: ['brand', 'keyword'], optional: true, description: 'What subject_label is. Default brand.' },
       { name: 'action', type: 'enum', enum: ['start', 'stop'], optional: true },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — stop shows the user an Approve/Decline card, which sets confirm:true on approval.' },
       { name: 'aliases', type: 'array', optional: true, description: 'Alternate spellings/SKUs/abbreviations to use as additional discovery queries.' },
       { name: 'auto_expand_aliases', type: 'boolean', optional: true, description: 'Default false. When true, an LLM (Haiku) expands the subject_label into per-word aliases on first refresh — broader recall on multi-word labels but higher cost.' },
       { name: 'sources_enabled', type: 'object', optional: true, description: 'Per-source toggles e.g. { news:true, blogs:true, youtube:false, rss:true, llm:true }' },
@@ -3257,6 +3271,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     params: [
       { name: 'product_id', type: 'string', optional: false, description: 'Product UUID to track.' },
       { name: 'action', type: 'enum', enum: ['start', 'stop'], optional: true },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Set only by the user\'s Approve on the confirmation card.' },
     ],
   },
   {
@@ -3284,6 +3299,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'current_approach', type: 'string', optional: true },
       { name: 'constraints', type: 'string', optional: true },
       { name: 'review_interval_hours', type: 'number', optional: true, description: 'Cadence: <=24 daily, <=168 weekly, else monthly. Default 168.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Set only by the user\'s Approve on the confirmation card.' },
     ],
   },
   {

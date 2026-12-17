@@ -13,6 +13,8 @@ import { mivaaAuthHeaders } from '../mivaa-caller.ts';
 import { describeUpstreamError } from '../tool-result-shape.ts';
 import { moduleGate } from './module-gate.ts';
 import { wrapUntrusted } from '../untrusted.ts';
+import { serviceClient } from '../supabase-client.ts';
+import { reserveCredits, refundCredits, settleCredits } from '../credit-reserve.ts';
 
 type Kind = 'hiring' | 'technology' | 'intent' | 'described';
 type Chunk = (chunk: Record<string, unknown>) => void;
@@ -363,6 +365,25 @@ async function callMivaa(
   }
 }
 
+const DESCRIBE_DRAFT_CREDITS = 1;
+const DESCRIBE_TEST_CREDITS = 10;
+const DESCRIBE_RUNS_PER_HOUR = 20;
+
+/** Drafts and tests this user started in the last hour, read off the credit ledger; fails closed. */
+async function describeRateRefusal(userId: string): Promise<string | null> {
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const { count, error } = await serviceClient().from('credit_transactions')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .in('description', ['Reserve — describe_signal_draft', 'Reserve — describe_signal_test'])
+    .gte('created_at', since);
+  if (error) return JSON.stringify({ success: false, error: 'Could not check how many drafts you have run this hour. Try again shortly.' });
+  if ((count ?? 0) >= DESCRIBE_RUNS_PER_HOUR) {
+    return JSON.stringify({ success: false, error: `You have drafted or tested ${DESCRIBE_RUNS_PER_HOUR} signals in the last hour. Try again later.` });
+  }
+  return null;
+}
+
 export const createDescribeSignalTool = (
   userId: string, workspaceId: string | null, jwt: string | undefined, onChunk?: Chunk,
 ) => {
@@ -376,18 +397,35 @@ export const createDescribeSignalTool = (
       if (confirm === true && !rules) {
         return JSON.stringify({ success: false, error: 'Nothing to save: draft the rules first.' });
       }
+      if (confirm !== true) {
+        const limited = await describeRateRefusal(userId);
+        if (limited) return limited;
+      }
+      const svc = serviceClient();
       if (rules) {
         try { spec = JSON.parse(rules); } catch { return JSON.stringify({ success: false, error: 'rules is not valid JSON; draft again without it.' }); }
       } else {
+        const hold = await reserveCredits(svc, userId, ws, DESCRIBE_DRAFT_CREDITS, 'describe_signal_draft');
+        if (!hold.ok) return JSON.stringify({ success: false, error: hold.message || 'Not enough credits to draft this signal.' });
         const drafted = await callMivaa('/api/v1/signals/described/compile', { description }, jwt, userId, ws);
-        if (!drafted.ok) return JSON.stringify({ success: false, error: drafted.error ?? 'Could not draft rules.' });
+        if (!drafted.ok) {
+          await refundCredits(svc, userId, ws, DESCRIBE_DRAFT_CREDITS, 'describe_signal_draft', { reason: 'compile_failed' });
+          return JSON.stringify({ success: false, error: drafted.error ?? 'Could not draft rules.' });
+        }
         spec = drafted.data?.spec ?? null;
         draftName = draftName || drafted.data?.name || '';
       }
 
       if (confirm !== true) {
+        const hold = await reserveCredits(svc, userId, ws, DESCRIBE_TEST_CREDITS, 'describe_signal_test');
+        if (!hold.ok) return JSON.stringify({ success: false, error: hold.message || 'Not enough credits to test this signal.' });
         const test = await callMivaa('/api/v1/signals/described/backtest', { description, spec, crm_only }, jwt, userId, ws);
-        if (!test.ok) return JSON.stringify({ success: false, error: test.error ?? 'Could not test the rules.' });
+        if (!test.ok) {
+          await refundCredits(svc, userId, ws, DESCRIBE_TEST_CREDITS, 'describe_signal_test', { reason: 'backtest_failed' });
+          return JSON.stringify({ success: false, error: test.error ?? 'Could not test the rules.' });
+        }
+        const judgedCount = Array.isArray(test.data?.judged) ? test.data.judged.length : DESCRIBE_TEST_CREDITS;
+        await settleCredits(svc, userId, ws, DESCRIBE_TEST_CREDITS, Math.min(judgedCount, DESCRIBE_TEST_CREDITS), 'describe_signal_test', {});
         const sample = (test.data?.judged ?? []).map((j: any) => ({
           verdict: j.status === 'match' ? 'Match' : j.status === 'failed' ? 'Check failed' : 'No match',
           item: j.title, why: j.reason ?? j.error ?? '—', evidence: j.evidence_quote ?? '—',
@@ -432,7 +470,7 @@ export const createDescribeSignalTool = (
       name: 'describe_signal',
       description: 'Create a signal from a plain-language description ("tile companies opening a showroom in Greece"). '
         + 'Drafts matching rules, tests them on the last 30 days and returns a sample plus a weekly credit estimate, then asks the user to Approve/Decline saving it '
-        + '(never set confirm yourself). Each hourly AI check of a candidate costs 1 credit; drafting and testing are free.',
+        + '(never set confirm yourself). Each AI check costs 1 credit: drafting the rules is 1, the test run is 1 per sampled item (up to 10), and each hourly check of a candidate afterwards is 1.',
       schema: z.object({
         description: z.string().describe('What to watch for, in the user\'s words (10 to 1000 characters)'),
         name: z.string().optional().describe('Optional name; one is drafted if omitted'),

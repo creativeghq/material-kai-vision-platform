@@ -18,12 +18,12 @@ const { z } = await import('npm:zod@3.25.76');
 const { createClient } = await import('npm:@supabase/supabase-js@2');
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const MODULE_SLUG = 'contracts';
 
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { describeUpstreamError } from '../tool-result-shape.ts';
 import { CONTRACT_CONTEXTS } from '../contractVocabulary.generated.ts';
+import { stageApproval } from './approval-gate.ts';
 async function moduleReady(workspaceId: string): Promise<{ ok: boolean; error?: string }> {
   try {
     const sb = svcClient();
@@ -40,10 +40,11 @@ async function moduleReady(workspaceId: string): Promise<{ ok: boolean; error?: 
 
 /** Call contracts-api as the user (JWT) — its own auth/scope applies. */
 async function callContracts(body: Record<string, unknown>, jwt: string | undefined): Promise<{ ok: boolean; status: number; data?: any; error?: string }> {
+  if (!jwt) return { ok: false, status: 401, error: 'Contracts are read as you, and this session carries no sign-in.' };
   try {
     const resp = await fetch(`${SUPABASE_URL}/functions/v1/contracts-api`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt || SUPABASE_SERVICE_ROLE_KEY}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
       body: JSON.stringify(body),
     });
     const text = await resp.text();
@@ -111,6 +112,17 @@ export const createManageContractsTool = (
 
       if (action === 'void') {
         if (!contract_id) return JSON.stringify({ success: false, error: 'void needs a contract_id.' });
+        if (confirm !== true) {
+          const got = await callContracts({ action: 'get', workspace_id: workspaceId, id: contract_id }, jwt);
+          if (!got.ok) return JSON.stringify({ success: false, error: got.error || `contracts-api ${got.status}` });
+          const c = got.data?.contract;
+          if (!c) return JSON.stringify({ success: false, error: 'contract not found in this workspace' });
+          return stageApproval(onChunk, {
+            tool: 'manage_contracts', toolkit_id: 'contracts', input: { action: 'void', contract_id },
+            title: `Void "${c.title || 'this contract'}"?`,
+            summary: `Status today: ${c.status}${c.counterparty_name ? `, with ${c.counterparty_name}` : ''}. A voided contract can no longer be signed.`,
+          });
+        }
         const r = await callContracts({ action: 'void', workspace_id: workspaceId, id: contract_id }, jwt);
         if (!r.ok) return JSON.stringify({ success: false, error: r.error || `contracts-api ${r.status}` });
         return JSON.stringify({ success: true, voided: true, contract_id });

@@ -188,12 +188,14 @@ export async function handleContacts(req: Request): Promise<Response> {
           { status: 403, headers: corsHeaders },
         );
       }
-      const targetWs = (requestedWs && scopeAllows(scope, requestedWs))
-        ? requestedWs
-        : scope.workspaceIds[0];
+      const targetWs = requestedWs ?? (scope.workspaceIds.length === 1 ? scope.workspaceIds[0] : undefined);
       if (!targetWs) {
         return new Response(
-          JSON.stringify({ error: 'No workspace available to create this contact in. Pass workspace_id.' }),
+          JSON.stringify({
+            error: scope.workspaceIds.length > 1
+              ? 'workspace_id is required: you belong to more than one workspace and a contact must be filed in a named one.'
+              : 'No workspace available to create this contact in. Pass workspace_id.',
+          }),
           { status: 400, headers: corsHeaders },
         );
       }

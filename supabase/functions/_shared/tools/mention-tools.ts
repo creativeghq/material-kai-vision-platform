@@ -268,7 +268,7 @@ export const createTrackProductMentionsTool = (
   onChunk?: (chunk: any) => void,
 ) => {
   return tool(
-    async ({ product_id, subject_label, subject_type, action, aliases, auto_expand_aliases, sources_enabled, language_codes, country_codes, alert_on_spike, alert_on_negative_sentiment, alert_on_new_outlet, alert_on_llm_visibility_change }) => {
+    async ({ product_id, subject_label, subject_type, action, aliases, auto_expand_aliases, sources_enabled, language_codes, country_codes, alert_on_spike, alert_on_negative_sentiment, alert_on_new_outlet, alert_on_llm_visibility_change, confirm }) => {
       const denied = await moduleGate(workspaceId, MODULE_SLUG);
       if (denied) return denied;
       /** A SUBJECT is trackable from chat, not only a product (#395). */
@@ -285,6 +285,15 @@ export const createTrackProductMentionsTool = (
           error: 'Give a product_id OR a subject_label, not both — they enrol different kinds of subject.',
         });
       }
+      const askToStop = (input: Record<string, unknown>, name: string) => {
+        onChunk?.({
+          type: 'action_confirmation', tool: 'track_product_mentions', input,
+          title: `Stop monitoring mentions of "${name}"?`,
+          summary: 'Stops collecting mentions and alerts for this subject.',
+          danger: false, toolkit_id: 'mentions', timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
+      };
 
       // ── brand / keyword subject ────────────────────────────────────────────
       if (wantsSubject) {
@@ -296,6 +305,7 @@ export const createTrackProductMentionsTool = (
           // workspace's.
           const found = await resolveSubjectBase({ subject: label }, userId, workspaceId);
           if ('error' in found) return JSON.stringify({ success: false, ...found });
+          if (confirm !== true) return askToStop({ action, subject_label: label, subject_type: kind }, label);
           const r = await callMivaa(`/api/v1/mention-monitoring/track/${found.trackedMentionId}`, { method: 'DELETE', jwt, actor: { userId, workspaceId } });
           return JSON.stringify({ success: r.ok, error: r.error, ...r.data });
         }
@@ -340,6 +350,7 @@ export const createTrackProductMentionsTool = (
       onChunk?.({ type: 'tool_progress', status: `${action} mention monitoring for "${product.name}"...`, timestamp: Date.now() });
 
       if (action === 'stop') {
+        if (confirm !== true) return askToStop({ action, product_id }, product.name);
         const r = await callMivaa(
           `/api/v1/mention-monitoring/products/${product_id}/track`,
           { method: 'DELETE', jwt, actor: { userId, workspaceId } },
@@ -387,6 +398,7 @@ export const createTrackProductMentionsTool = (
         subject_label: z.string().optional().describe('Brand or keyword to track, e.g. "Materials Hub" or "porcelain tiles". Omit when tracking a product.'),
         subject_type: z.enum(['brand', 'keyword']).optional().describe('What subject_label is. Default brand.'),
         action: z.enum(['start', 'stop']).default('start'),
+        confirm: z.boolean().optional().describe('Do NOT set — stop shows the user an Approve/Decline card, which sets confirm:true on approval.'),
         aliases: z.array(z.string()).optional().describe('Alternate spellings/SKUs/abbreviations to use as additional discovery queries.'),
         auto_expand_aliases: z.boolean().optional().describe('Default false. When true, an LLM (Haiku) expands the subject_label into per-word aliases on first refresh — broader recall on multi-word labels but higher cost.'),
         sources_enabled: z.record(z.boolean()).optional().describe('Per-source toggles e.g. { news:true, blogs:true, youtube:false, rss:true, llm:true }'),

@@ -436,8 +436,7 @@ export const createMailBookBillTool = (ctx: Ctx) =>
       return ask(ctx, 'mail_book_bill', { attachment_ref, category, payee: supplier, paid: !!paid, scanned: approved },
         `Book ${total} ${f.currency ?? 'EUR'} from ${supplier} as a supplier bill?`,
         `${file.filename}: invoice ${f.document_number ?? '—'} dated ${f.doc_date ?? '—'}, VAT ${f.vat_amount ?? '—'}, category ${category}${paid ? ', marked paid' : ', left open in Payables'}. The file is attached to the bill.`
-          + (f.foots === false ? ' Warning: the printed net + VAT do not add up to the printed total.' : ''),
-        false);
+          + (f.foots === false ? ' Warning: the printed net + VAT do not add up to the printed total.' : ''));
     }
 
     if (f.document_number) {

@@ -70,6 +70,16 @@ export function authFailureStatus(auth: Pick<AuthResult, 'unavailable'>): 401 | 
 /** Unified authentication handler for Supabase Edge Functions */
 export async function authenticate(
   req: Request,
+  options: Parameters<typeof authenticateUnscoped>[1] = {},
+): Promise<AuthResult> {
+  const result = await authenticateUnscoped(req, options);
+  const ctx = requestContext.getStore();
+  if (ctx && result.success && result.userId) ctx.userId = result.userId;
+  return result;
+}
+
+async function authenticateUnscoped(
+  req: Request,
   options: {
     requireUser?: boolean;      // Require a valid user JWT (default: false)
     allowedRoles?: string[];    // Require user to have one of these roles

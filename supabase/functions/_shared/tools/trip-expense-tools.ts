@@ -16,6 +16,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 };
 const { z } = await import('npm:zod@3.25.76');
 const { createClient } = await import('npm:@supabase/supabase-js@2');
+import { moduleGate } from './module-gate.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -25,13 +26,6 @@ const CATEGORIES = ['transport', 'fuel', 'hotel', 'meals', 'parking', 'tolls', '
 
 function svc() { return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY); }
 
-async function moduleEnabled(): Promise<boolean> {
-  try {
-    const { data } = await svc().from('modules').select('enabled').eq('slug', MODULE_SLUG).maybeSingle();
-    return Boolean((data as any)?.enabled);
-  } catch { return false; }
-}
-const disabledErr = () => JSON.stringify({ success: false, error: 'Finance module is disabled — ask an admin to enable it in /admin/modules.' });
 
 async function resolveCard(userId: string, workspaceId: string, cardId?: string, cardTitle?: string): Promise<any | null> {
   const sb = svc();
@@ -51,7 +45,8 @@ export const createCreateTripCardTool = (userId: string, workspaceId: string, on
   tool(async ({ title, card_type, destination, purpose, trip_start, trip_end, currency }: {
     title: string; card_type?: string; destination?: string; purpose?: string; trip_start?: string; trip_end?: string; currency?: string;
   }) => {
-    if (!await moduleEnabled()) return disabledErr();
+    const denied = await moduleGate(workspaceId, MODULE_SLUG);
+    if (denied) return denied;
     try {
       const lowered = (card_type || '').toLowerCase();
       const ct = isExpenseCardType(lowered) ? lowered : 'trip';
@@ -86,17 +81,23 @@ export const createAddTripExpenseTool = (userId: string, workspaceId: string, on
     card_id?: string; card_title?: string; amount: number; category?: string; description?: string;
     vendor?: string; expense_date?: string; currency?: string; payment_method?: string;
   }) => {
-    if (!await moduleEnabled()) return disabledErr();
+    const denied = await moduleGate(workspaceId, MODULE_SLUG);
+    if (denied) return denied;
     try {
       const card = await resolveCard(userId, workspaceId, card_id, card_title);
       if (!card) return JSON.stringify({ success: false, error: 'No matching trip card found. Create one first or check the title.' });
       if (card.status !== 'draft') return JSON.stringify({ success: false, error: `Card "${card.title}" is ${card.status} and can no longer be edited.` });
       if (!(amount > 0)) return JSON.stringify({ success: false, error: 'Amount must be greater than zero.' });
+      const cardCurrency = String(card.currency || 'EUR').toUpperCase();
+      const lineCurrency = String(currency || cardCurrency).toUpperCase();
+      if (lineCurrency !== cardCurrency) {
+        return JSON.stringify({ success: false, error: `Card "${card.title}" is in ${cardCurrency}; this expense is in ${lineCurrency}. Convert it to ${cardCurrency} first, or put it on a ${lineCurrency} card.` });
+      }
       const cat = CATEGORIES.includes((category || '').toLowerCase()) ? category!.toLowerCase() : 'other';
       const { error } = await svc().from('trip_expense_items').insert({
         report_id: card.id, expense_date: expense_date || new Date().toISOString().slice(0, 10),
         category: cat, description: description ?? null, vendor: vendor ?? null,
-        amount, currency: currency || card.currency || 'EUR', payment_method: payment_method || 'personal',
+        amount, currency: cardCurrency, payment_method: payment_method || 'personal',
       });
       if (error) throw error;
       const { data: fresh } = await svc().from('trip_expense_reports').select('item_count, total_amount, currency').eq('id', card.id).single();
@@ -116,7 +117,7 @@ export const createAddTripExpenseTool = (userId: string, workspaceId: string, on
       description: z.string().optional(),
       vendor: z.string().optional(),
       expense_date: z.string().optional().describe('YYYY-MM-DD (defaults to today)'),
-      currency: z.string().optional(),
+      currency: z.string().optional().describe('Must equal the card currency; a different currency is refused.'),
       payment_method: z.string().optional().describe('cash | card | personal | company_card | other'),
     }),
   });
@@ -124,7 +125,8 @@ export const createAddTripExpenseTool = (userId: string, workspaceId: string, on
 // ───────────────────────────── list_trip_cards ─────────────────────────────
 export const createListTripCardsTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
   tool(async ({ status, card_type }: { status?: string; card_type?: string }) => {
-    if (!await moduleEnabled()) return disabledErr();
+    const denied = await moduleGate(workspaceId, MODULE_SLUG);
+    if (denied) return denied;
     try {
       let q = svc().from('trip_expense_reports').select('id, card_type, title, destination, status, item_count, total_amount, approved_amount, pending_amount, currency, created_at')
         .eq('user_id', userId).eq('workspace_id', workspaceId).order('created_at', { ascending: false }).limit(25);
@@ -149,7 +151,8 @@ export const createListTripCardsTool = (userId: string, workspaceId: string, onC
 // ───────────────────────────── submit_trip_card ─────────────────────────────
 export const createSubmitTripCardTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
   tool(async ({ card_id, card_title }: { card_id?: string; card_title?: string }) => {
-    if (!await moduleEnabled()) return disabledErr();
+    const denied = await moduleGate(workspaceId, MODULE_SLUG);
+    if (denied) return denied;
     try {
       const card = await resolveCard(userId, workspaceId, card_id, card_title);
       if (!card) return JSON.stringify({ success: false, error: 'No matching trip card found.' });

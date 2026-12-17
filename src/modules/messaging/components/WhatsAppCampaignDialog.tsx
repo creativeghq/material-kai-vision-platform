@@ -35,8 +35,12 @@ export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: ()
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
+    setLoadError(null);
+    setChannels(null); setTemplates(null);
     void (async () => {
       const [ch, tp, cats] = await Promise.all([
         supabase.from('messaging_channels').select('id, display_name, sender_id').eq('workspace_id', workspaceId)
@@ -46,14 +50,17 @@ export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: ()
         supabase.from('crm_categories').select('id, name, kind').eq('is_active', true)
           .or(`workspace_id.is.null,workspace_id.eq.${workspaceId}`).order('name'),
       ]);
+      const failed = [ch.error && `numbers (${ch.error.message})`, tp.error && `templates (${tp.error.message})`, cats.error && `categories (${cats.error.message})`].filter(Boolean);
       const chRows = (ch.data ?? []).map((c) => ({ id: c.id, name: c.display_name || c.sender_id || 'WhatsApp Number' }));
       setChannels(chRows);
       if (chRows.length === 1) setChannelId(chRows[0].id);
       setTemplates((tp.data ?? []).map((t) => ({ id: t.id, name: t.name })));
       setCategories(((cats.data ?? []) as Array<{ id: string; name: string; kind: string }>).filter((c) => !NON_AUDIENCE_KINDS.has(String(c.kind))));
-      try { setLabels((await inboxApi.listLabels(workspaceId)).labels); } catch { setLabels([]); }
+      try { setLabels((await inboxApi.listLabels(workspaceId)).labels); }
+      catch (e) { setLabels([]); failed.push(`labels (${(e as Error).message})`); }
+      if (failed.length) setLoadError(`Could not load ${failed.join(', ')}.`);
     })();
-  }, [workspaceId]);
+  }, [workspaceId, reload]);
 
   const effective = useMemo<AudienceFilter>(() => ({
     ...filter, contact_tags: tagText.split(',').map((t) => t.trim()).filter(Boolean),
@@ -103,7 +110,7 @@ export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: ()
     onClose();
   };
 
-  const missingSetup = channels !== null && templates !== null && (!channels.length || !templates.length);
+  const missingSetup = !loadError && channels !== null && templates !== null && (!channels.length || !templates.length);
   const canCreate = !!name.trim() && !!channelId && !!templateId && !!preview?.sendable && !busy;
 
   return (
@@ -114,7 +121,12 @@ export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: ()
           <DialogDescription>Pick who receives it, then an approved template. Nothing is sent until you start it.</DialogDescription>
         </DialogHeader>
 
-        {missingSetup ? (
+        {loadError ? (
+          <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            <span className="flex-1">{loadError} The campaign cannot be set up until this loads.</span>
+            <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)}>Retry</Button>
+          </div>
+        ) : missingSetup ? (
           <div className="rounded-sm border border-hairline bg-surface-sunken p-3 text-sm space-y-2">
             {!channels?.length && <p>This workspace has no active WhatsApp number to send from.</p>}
             {!templates?.length && <p>There is no approved WhatsApp template yet. Meta only allows templates for broadcast messages.</p>}

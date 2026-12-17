@@ -86,19 +86,17 @@ export function ToolsShell({
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border/40 sticky top-0 z-30 bg-background/80 backdrop-blur">
         <div className="container mx-auto flex h-14 items-center justify-between px-4">
-          <Link to="/" className="flex items-center">
+          <Link to="/" className="flex items-center" aria-label="materialshub home">
             {/* Main brand logo — swaps with theme like the app nav. */}
-            <img src="/mh-logo.png" alt="materialshub" className="h-7 w-auto block dark:hidden" />
+            <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-7 w-auto block dark:hidden" />
             <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-7 w-auto hidden dark:block" />
           </Link>
           <div className="flex items-center gap-2 sm:gap-3 text-sm">
             {headerRight}
-            <Link to={backTo}>
-              <Button variant="ghost" size="sm" className="gap-2">
+            <Button asChild variant="ghost" size="sm" className="gap-2"><Link to={backTo}>
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">{backTo === '/tools' ? 'All tools' : 'Back'}</span>
-              </Button>
-            </Link>
+              </Link></Button>
             {isAuthenticated ? (
               <>
                 <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -116,12 +114,10 @@ export function ToolsShell({
                 </Button>
               </>
             ) : (
-              <Link to="/auth?redirect=/tools">
-                <Button variant="ghost" size="sm" className="gap-2">
+              <Button asChild variant="ghost" size="sm" className="gap-2"><Link to="/auth?redirect=/tools">
                   <LogIn className="h-4 w-4" />
                   <span>Sign in</span>
-                </Button>
-              </Link>
+                </Link></Button>
             )}
           </div>
         </div>
@@ -625,12 +621,10 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Link to="/billing/credits" className="block">
-            <Button className="w-full gap-2" size="lg">
+          <Button asChild className="w-full gap-2" size="lg"><Link to="/billing/credits">
               <Sparkles className="h-4 w-4" />
               Buy credits
-            </Button>
-          </Link>
+            </Link></Button>
           <p className="text-xs text-muted-foreground text-center">Credits never expire · no subscription · pay as you go</p>
         </CardContent>
       </Card>
@@ -664,9 +658,7 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
               <li>· Save scans and track them over time</li>
               <li>· Get alerts when prices drop or new mentions appear</li>
             </ul>
-            <Link to="/auth?mode=signup&redirect=/tools" className="block">
-              <Button className="w-full gap-2">Create free account</Button>
-            </Link>
+            <Button asChild className="w-full gap-2"><Link to="/auth?mode=signup&redirect=/tools">Create free account</Link></Button>
           </div>
           <div className="rounded-lg border border-border/40 p-4 space-y-3">
             <div className="flex items-center gap-2 font-semibold">
@@ -678,9 +670,7 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
               <li>· Scan as many products / brands as you need</li>
               <li>· Credits never expire</li>
             </ul>
-            <Link to="/auth?mode=signup&redirect=/billing/credits" className="block">
-              <Button variant="outline" className="w-full gap-2">See credit packs</Button>
-            </Link>
+            <Button asChild variant="outline" className="w-full gap-2"><Link to="/auth?mode=signup&redirect=/billing/credits">See credit packs</Link></Button>
           </div>
         </div>
         <p className="text-xs text-muted-foreground text-center">

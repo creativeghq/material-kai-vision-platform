@@ -18,14 +18,8 @@ const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const MODULE_SLUG = 'real-estate';
 
-import { serviceClient as svcClient } from '../supabase-client.ts';
 import { callerDbClient } from '../caller-client.ts';
-async function moduleEnabled(): Promise<boolean> {
-  try {
-    const { data } = await svcClient().from('modules').select('enabled').eq('slug', MODULE_SLUG).maybeSingle();
-    return Boolean(data?.enabled);
-  } catch { return false; }
-}
+import { moduleGate } from './module-gate.ts';
 
 async function callApi(jwt: string, workspaceId: string, action: string, extra: Record<string, unknown> = {}): Promise<any> {
   try {
@@ -60,7 +54,8 @@ export const createManageRealEstateTool = (
     async ({ action, status, property_type, transaction_type, title, price, town, scheduled_at, property_id, work_order_title, work_order_description, sale_price, commission_pct, deal_id, stage, deal_value, buyer_contact_id, area, crm_contact_id, scene_id, confirm }) => {
       if (!workspaceId) return JSON.stringify({ success: false, error: 'No active workspace.' });
       if (!jwt) return JSON.stringify({ success: false, error: 'Real Estate tools require an authenticated session.' });
-      if (!await moduleEnabled()) return JSON.stringify({ success: false, error: 'The Real Estate module is not enabled on this platform.' });
+      const denied = await moduleGate(workspaceId, MODULE_SLUG);
+      if (denied) return denied;
 
       onChunk?.({ type: 'tool_progress', status: `real estate: ${action}...`, timestamp: Date.now() });
 
@@ -217,6 +212,37 @@ export const createManageRealEstateTool = (
           if (stage && !stages.some((x) => x.key === stage)) {
             return JSON.stringify({ success: false, error: `unknown stage "${stage}" — this pipeline uses: ${stages.map((x) => x.key).join(', ')}` });
           }
+          if (confirm !== true) {
+            const sbr = callerDbClient(jwt, userId, workspaceId);
+            let what = 'a new deal';
+            if (deal_id) {
+              const { data: d } = await sbr.from('crm_deals').select('title, stage, status, value')
+                .eq('id', deal_id).eq('workspace_id', workspaceId).maybeSingle();
+              if (!d) return JSON.stringify({ success: false, error: 'deal not found' });
+              what = `"${d.title || 'this deal'}" (${d.stage}, ${d.status})`;
+            } else {
+              const label = await listingTitle(jwt, userId, workspaceId, property_id!);
+              if (!label) return JSON.stringify({ success: false, error: 'listing not found' });
+              what = `a new deal on "${label}"`;
+            }
+            const changes = [
+              stage ? `stage → ${stage}` : '',
+              status ? `status → ${status}` : '',
+              deal_value !== undefined ? `value → ${deal_value}` : '',
+              buyer_contact_id ? 'buyer set' : '',
+            ].filter(Boolean).join(', ');
+            onChunk?.({
+              type: 'action_confirmation',
+              tool: 'manage_real_estate',
+              input: { action, property_id, deal_id, stage, status, deal_value, buyer_contact_id },
+              title: deal_id ? 'Update this deal?' : 'Open a deal?',
+              summary: `${deal_id ? 'Update' : 'Open'} ${what}${changes ? `: ${changes}` : ''}.`,
+              danger: status === 'won' || status === 'lost',
+              toolkit_id: 'real-estate',
+              timestamp: Date.now(),
+            });
+            return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
+          }
           const fields: Record<string, unknown> = {};
           if (stage) fields.stage = stage;
           if (deal_value !== undefined) fields.value = deal_value;
@@ -357,7 +383,7 @@ export const createManageRealEstateTool = (
         '  • draft_description — AI-generate listing copy (needs property_id). CREDIT-METERED. Returns a draft to review, does not auto-save.',
         '  • log_maintenance  — raise a maintenance work order on a rental (needs property_id + work_order_title).',
         '  • complete_sale    — mark a listing sold + calculate commission (needs property_id + sale_price; optional commission_pct, else the listing’s stored rate). ALWAYS asks the user to Approve/Decline first. Does NOT issue the invoice — that’s a deliberate step in the workbench.',
-        '  • manage_deal      — create a pipeline deal (property_id) or update one (deal_id): move stage, set deal_value/buyer_contact_id, or set status won/lost/open.',
+        '  • manage_deal      — create a pipeline deal (property_id) or update one (deal_id): move stage, set deal_value/buyer_contact_id, or set status won/lost/open. ALWAYS asks the user to Approve/Decline first.',
       ].join('\n'),
       schema: z.object({
         action: z.enum(['list_properties', 'get_property', 'find_leads', 'list_lettings', 'list_deals', 'list_investments', 'cma_report', 'buyer_portal_link', 'property_performance', 'property_links', 'rent_settlements', 'commission_splits', 'create_listing', 'publish_listing', 'set_walkthrough', 'schedule_viewing', 'draft_description', 'log_maintenance', 'complete_sale', 'manage_deal']).describe('Which action to run.'),

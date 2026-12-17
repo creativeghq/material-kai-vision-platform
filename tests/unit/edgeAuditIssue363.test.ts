@@ -262,12 +262,13 @@ describe('#363 EE-15/EE-16 — the XML import path', () => {
   const src = read(XML);
 
   it('refuses a DOCTYPE before parsing', () => {
-    // fast-xml-parser 4.5.0 takes processEntities as a bare boolean and has none of the
-    // expansion limits later majors added, and expansion happens after the size cap — so a
-    // 25 MB document that passes MAX_XML_BYTES can still expand to gigabytes.
-    expect(src).toContain('DOCTYPE_RE');
-    const body = functionBody(src, 'parseXmlDoc');
-    expect(body).toContain('DOCTYPE_RE.test(xmlString)');
+    // Entity expansion happens after the size cap, so a 25 MB document that passes
+    // MAX_XML_BYTES could still expand to gigabytes; the shared parser refuses any DTD first.
+    expect(stripComments(src)).toContain('createSafeXmlParser(');
+    expect(stripComments(src)).not.toMatch(/new XMLParser\(/);
+    const shared = stripComments(read('supabase/functions/_shared/safe-xml.ts'));
+    expect(functionBody(shared, 'createSafeXmlParser')).toMatch(/assertNoDtd\(xml\);\s*return parser\.parse\(xml\)/);
+    expect(shared).toContain('DOCTYPE|ENTITY');
     // Rejecting the DOCTYPE rather than disabling entities keeps &amp; decoding intact.
     expect(stripComments(src)).not.toContain('processEntities: false');
   });

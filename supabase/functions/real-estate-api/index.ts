@@ -44,6 +44,17 @@ function assertHttpUrls(payload: Record<string, unknown>): void {
   }
 }
 
+/** property_tenancies without `portal_token`; the token goes only to whoever may edit the listing. */
+const TENANCY_COLUMNS = 'id, workspace_id, property_id, tenant_contact_id, tenant_company_id, landlord_contact_id, landlord_company_id, rent_amount, currency, rent_frequency, deposit, start_date, end_date, status, agent_id, notes, created_by, created_at, updated_at, deposit_scheme, deposit_reference, deposit_protected_at, next_rent_review_date, notice_given_at, notice_given_by, notice_period_days, termination_date, portal_token_expires_at, vat_exemption_category';
+
+/** An RPC refusal as an HTTP answer: `code: sentence` refusals are 409, a missing row 404. */
+function rpcRefusal(e: { code?: string; message: string }): HttpError {
+  if (e.code === 'P0002') return new HttpError(404, 'not found');
+  if (e.code === 'P0001' || e.code === '23505') return new HttpError(409, e.message.replace(/^[a-z_]+: /, ''));
+  if (e.code === '23514') return new HttpError(400, e.message);
+  return new HttpError(400, e.message);
+}
+
 /** Does a buyer requirement's saved-search criteria match a listing? (deterministic facets) */
 
 /** Investments: derive yield/cap-rate/cash-flow metrics from the stored inputs. */
@@ -182,12 +193,7 @@ const KYC_STATUSES = ['pending', 'passed', 'failed', 'waived'];
 /** Tenancy inspection points. Mirrors the CHECK on property_tenancy_inspections. */
 /** Short-let vocabulary. `BOOKING_CHANNELS` is imported above. */
 const BOOKING_STATUSES = ['tentative', 'confirmed', 'cancelled', 'completed', 'blocked'];
-// `virtual` added 2026-08-01. The scheduling dialog has always offered
-// in_person | virtual | open_house, but the allowlist held viewing | tour | open_house and
-// SUBSTITUTED rather than rejected — so `in_person` and `virtual`, two of the three options and
-// including the default, were both silently written as `viewing`. property_viewings has no CHECK
-// on `type`, so nothing downstream caught it and viewing-mix reporting was simply wrong.
-// `in_person` is normalised to the stored `viewing`; anything else now 400s.
+// Must equal property_viewings_type_check; the dialog's `in_person` is stored as `viewing`.
 const VIEWING_TYPES = ['viewing', 'virtual', 'tour', 'open_house'];
 const VIEWING_TYPE_ALIASES: Record<string, string> = { in_person: 'viewing' };
 const INTEREST_TYPES = ['viewed', 'interested', 'favorite', 'offer_made'];
@@ -249,7 +255,10 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
    * warehouse or accountant user in the same workspace could read them. Listings are shared;
    * the people attached to them are not.
    */
-  const requireManageForPii = requireManage;
+  const requireManageForPii = () => {
+    requireManage();
+    if (!access.canSeeLeads) throw new HttpError(403, 'You need lead access for this action.');
+  };
 
   // Agent scoping: a non-broker (realestate_agent) owns a listing when they're its listing agent
   // or its creator; "open_for_all" makes a listing VIEWABLE (not editable) by all agents. Brokers see all.
@@ -733,12 +742,17 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         for (const k of ['deposit_scheme', 'deposit_reference', 'deposit_protected_at', 'next_rent_review_date', 'termination_date']) {
           if (body[k] !== undefined) patch[k] = body[k] || null;
         }
+        if (body.vat_exemption_category !== undefined) {
+          const v = body.vat_exemption_category === null || body.vat_exemption_category === '' ? null : Number(body.vat_exemption_category);
+          if (v !== null && (!Number.isInteger(v) || v < 1 || v > 31)) return json({ error: 'vat_exemption_category must be an AADE exemption code 1–31' }, 400);
+          patch.vat_exemption_category = v;
+        }
         if (body.notice_given_by !== undefined) {
           const by = body.notice_given_by ? String(body.notice_given_by) : null;
           if (by && by !== 'landlord' && by !== 'tenant') return json({ error: "notice_given_by must be 'landlord' or 'tenant'" }, 400);
           patch.notice_given_by = by;
-          // Serving notice stamps the date server-side. A client-supplied "notice given on" is the
-          // one field in a termination that someone would be tempted to backdate.
+          // Stamped server-side (UTC: there is no workspace timezone) — a client-supplied notice
+          // date is the one field in a termination someone would be tempted to backdate.
           patch.notice_given_at = by ? new Date().toISOString().slice(0, 10) : null;
           if (by) {
             const days = Number(body.notice_period_days ?? 0);
@@ -774,8 +788,13 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
       }
 
       case 'list-inspections': {
+        requireManageForPii();
         const tenancyId = String(body.tenancy_id ?? '');
         if (!tenancyId) return json({ error: 'tenancy_id is required' }, 400);
+        const { data: insTen } = await supabase.from('property_tenancies')
+          .select('property_id').eq('id', tenancyId).eq('workspace_id', workspaceId).maybeSingle();
+        if (!insTen) return json({ error: 'not found' }, 404);
+        await loadEditable(String(insTen.property_id));
         const { data, error } = await supabase.from('property_tenancy_inspections')
           .select('*').eq('tenancy_id', tenancyId).eq('workspace_id', workspaceId)
           .order('scheduled_for', { ascending: false, nullsFirst: false });
@@ -795,7 +814,10 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         }
         if (body.scheduled_for !== undefined) patch.scheduled_for = body.scheduled_for || null;
         if (body.findings !== undefined) patch.findings = body.findings ? String(body.findings).slice(0, 4000) : null;
-        if (body.document_id !== undefined) patch.document_id = body.document_id || null;
+        if (body.document_id !== undefined) {
+          await assertSameWorkspace(supabase, 'property_documents', body.document_id, workspaceId, 'document');
+          patch.document_id = body.document_id || null;
+        }
         if (body.condition_rating !== undefined) {
           const cr = body.condition_rating ? String(body.condition_rating) : null;
           if (cr && !isInspectionCondition(cr)) return json({ error: `condition_rating must be one of ${INSPECTION_CONDITIONS.join(', ')}` }, 400);
@@ -935,6 +957,9 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         }
         if (body.pct !== undefined) payload.pct = body.pct === null || body.pct === '' ? null : Number(body.pct);
         if (body.fixed_amount !== undefined) payload.fixed_amount = body.fixed_amount === null || body.fixed_amount === '' ? null : Number(body.fixed_amount);
+        if (payload.pct != null && !(Number(payload.pct) >= 0 && Number(payload.pct) <= 100)) return json({ error: 'pct must be between 0 and 100' }, 400);
+        if (payload.fixed_amount != null && !(Number(payload.fixed_amount) >= 0)) return json({ error: 'fixed_amount must be zero or more' }, 400);
+        await assertSameWorkspace(supabase, 'crm_contacts', body.contact_id, workspaceId, 'contact');
         if (body.label !== undefined) payload.label = body.label ? String(body.label).slice(0, 160) : null;
         if (body.contact_id !== undefined) payload.contact_id = body.contact_id || null;
         if (body.notes !== undefined) payload.notes = body.notes ? String(body.notes).slice(0, 2000) : null;
@@ -980,7 +1005,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         // "What am I owed for this period." An agent may always run their own; only a broker may
         // run someone else's or the whole desk.
         const targetUser = body.user_id ? String(body.user_id) : userId;
-        if (targetUser !== userId && !access.isBroker) {
+        if ((targetUser !== userId || body.all_agents === true) && !access.isBroker) {
           return json({ error: "You can only run your own commission statement." }, 403);
         }
         const from = String(body.from ?? new Date(new Date().getUTCFullYear(), 0, 1).toISOString().slice(0, 10));
@@ -988,7 +1013,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const { data: sales } = await supabase.from('property_sales')
           .select('id, property_id, sale_price, currency, completed_at, property:properties!property_sales_property_id_fkey ( title, reference_code )')
           .eq('workspace_id', workspaceId).gte('completed_at', from).lte('completed_at', to);
-        if (!sales?.length) return json({ from, to, user_id: targetUser, lines: [], totals: { earned: 0, paid: 0, outstanding: 0, currency: 'EUR' } });
+        if (!sales?.length) return json({ from, to, user_id: targetUser, lines: [], totals: [] });
 
         const { data: splits, error } = await supabase.rpc('get_sale_commission_splits', { p_sale_ids: sales.map((s: any) => s.id) });
         if (error) throw new HttpError(400, error.message);
@@ -1003,15 +1028,14 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
             currency: r.currency, amount: r.amount, paid_at: r.paid_at,
           };
         });
-        const sum = (f: (l: any) => boolean) => Math.round(lines.filter(f).reduce((t: number, l: any) => t + Number(l.amount ?? 0), 0) * 100) / 100;
+        const sum = (rows: any[], f: (l: any) => boolean) => Math.round(rows.filter(f).reduce((t: number, l: any) => t + Number(l.amount ?? 0), 0) * 100) / 100;
+        const currencies = [...new Set<string>(lines.map((l: any) => String(l.currency ?? 'EUR')))];
         return json({
           from, to, user_id: targetUser, lines,
-          totals: {
-            earned: sum(() => true),
-            paid: sum((l) => !!l.paid_at),
-            outstanding: sum((l) => !l.paid_at),
-            currency: lines[0]?.currency ?? 'EUR',
-          },
+          totals: currencies.map((currency) => {
+            const rows = lines.filter((l: any) => String(l.currency ?? 'EUR') === currency);
+            return { currency, earned: sum(rows, () => true), paid: sum(rows, (l) => !!l.paid_at), outstanding: sum(rows, (l) => !l.paid_at) };
+          }),
         });
       }
 
@@ -1533,6 +1557,24 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const { data: ex } = await supabase.from(table).select('property_id').eq('id', rowId).eq('workspace_id', workspaceId).maybeSingle();
         if (!ex) return json({ error: 'not found' }, 404);
         await loadEditable(ex.property_id);
+        if (action === 'delete-sale') {
+          const [{ data: s1, error: e1 }, { count: paidSplits, error: e2 }] = await Promise.all([
+            supabase.from('property_sales').select('invoice_id').eq('id', rowId).maybeSingle(),
+            supabase.from('property_sale_commission_splits').select('id', { count: 'exact', head: true }).eq('sale_id', rowId).not('paid_at', 'is', null),
+          ]);
+          if (e1 || e2) throw new HttpError(503, 'Could not check what this sale is linked to; nothing was deleted.');
+          if (s1?.invoice_id || (paidSplits ?? 0) > 0) {
+            return json({ error: 'This sale has a commission invoice or paid commission splits. Credit the invoice / reverse the payouts in Finance instead of deleting the sale.' }, 409);
+          }
+        }
+        if (action === 'delete-tenancy') {
+          const { count: invoiced, error: e1 } = await supabase.from('property_rent_charges')
+            .select('id', { count: 'exact', head: true }).eq('tenancy_id', rowId).or('invoice_id.not.is.null,status.in.(paid,partial)');
+          if (e1) throw new HttpError(503, 'Could not check this tenancy\'s rent ledger; nothing was deleted.');
+          if ((invoiced ?? 0) > 0) {
+            return json({ error: 'This tenancy has invoiced or paid rent. End it instead of deleting it, so the ledger stays intact.' }, 409);
+          }
+        }
         const { error } = await supabase.from(table).delete().eq('id', rowId).eq('workspace_id', workspaceId);
         if (error) throw new HttpError(400, error.message);
         return json({ ok: true });
@@ -1712,6 +1754,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
       case 'create-offer': {
         const id = String(body.property_id ?? '');
         if (!id || body.amount == null) return json({ error: 'property_id and amount are required' }, 400);
+        if (!(Number(body.amount) > 0)) return json({ error: 'amount must be greater than zero' }, 400);
         await loadEditable(id);
         // #356 `RE-4`: prove the buyer is ours before storing it (see upsert-tenancy). Both
         // halves, because #376 gave the buyer a company side and an unchecked company id is
@@ -1738,19 +1781,26 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
       case 'update-offer': {
         const offerId = String(body.offer_id ?? '');
         if (!offerId) return json({ error: 'offer_id is required' }, 400);
-        const { data: cur } = await supabase.from('property_offers').select('property_id').eq('id', offerId).eq('workspace_id', workspaceId).maybeSingle();
+        const { data: cur } = await supabase.from('property_offers').select('property_id, status').eq('id', offerId).eq('workspace_id', workspaceId).maybeSingle();
         if (!cur) return json({ error: 'not found' }, 404);
         await loadEditable(cur.property_id);
+        if (!['offered', 'countered'].includes(cur.status)) return json({ error: `This offer is ${cur.status} and can no longer be changed.` }, 409);
         const patch: Record<string, unknown> = {};
         if (body.status !== undefined) {
-          if (!['offered', 'countered', 'accepted', 'rejected', 'withdrawn'].includes(String(body.status))) return json({ error: 'invalid status' }, 400);
+          // Accepting runs the accept-cascade (accept-offer); an accepted offer is settled by the sale.
+          if (!['countered', 'rejected', 'withdrawn'].includes(String(body.status))) return json({ error: "status must be 'countered', 'rejected' or 'withdrawn' — accept an offer with accept-offer" }, 400);
           patch.status = body.status;
         }
-        if (body.amount !== undefined) patch.amount = Number(body.amount);
+        if (body.amount !== undefined) {
+          if (!(Number(body.amount) > 0)) return json({ error: 'amount must be greater than zero' }, 400);
+          patch.amount = Number(body.amount);
+        }
         if (body.terms !== undefined) patch.terms = body.terms;
         if (body.note !== undefined) patch.note = body.note;
-        const { data, error } = await supabase.from('property_offers').update(patch).eq('id', offerId).eq('workspace_id', workspaceId).select('*').single();
+        const { data, error } = await supabase.from('property_offers').update(patch).eq('id', offerId).eq('workspace_id', workspaceId)
+          .in('status', ['offered', 'countered']).select('*').maybeSingle();
         if (error) throw new HttpError(400, error.message);
+        if (!data) return json({ error: 'This offer changed while you were editing it. Reload and try again.' }, 409);
         return json({ offer: data });
       }
 
@@ -1781,17 +1831,9 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
           }, 422);
         }
 
-        // Accept-cascade: mark accepted, reject the other live offers, move the listing to under_offer,
-        // and cancel its future viewings (+ their calendar meetings).
-        await supabase.from('property_offers').update({ status: 'accepted' }).eq('id', offerId).eq('workspace_id', workspaceId);
-        await supabase.from('property_offers').update({ status: 'rejected' }).eq('property_id', offer.property_id).eq('workspace_id', workspaceId).neq('id', offerId).in('status', ['offered', 'countered']);
-        await supabase.from('properties').update({ listing_status: 'under_offer' }).eq('id', offer.property_id).eq('workspace_id', workspaceId);
-        const { data: fv } = await supabase.from('property_viewings').select('id, meeting_id').eq('property_id', offer.property_id).eq('workspace_id', workspaceId).eq('status', 'scheduled').gte('scheduled_at', new Date().toISOString());
-        for (const v of fv ?? []) {
-          await supabase.from('property_viewings').update({ status: 'cancelled' }).eq('id', v.id);
-          if (v.meeting_id) await supabase.from('crm_meetings').update({ status: 'cancelled' }).eq('id', v.meeting_id);
-        }
-        return json({ ok: true, cancelled_viewings: (fv ?? []).length });
+        const { data: accepted, error: accErr } = await supabase.rpc('property_accept_offer', { p_workspace_id: workspaceId, p_offer_id: offerId });
+        if (accErr) throw rpcRefusal(accErr);
+        return json({ ok: true, cancelled_viewings: Number((accepted as any)?.cancelled_viewings ?? 0) });
       }
 
       // ── Sale completion + commission ────────────────────────────
@@ -1799,49 +1841,42 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
       // marks the listing sold, and (if from an offer) runs the accept-cascade. The commission
       // invoice is issued deliberately from Finance later (link-sale-invoice stamps it back).
       case 'complete-sale': {
-        const offerId = String(body.offer_id ?? '');
+        let offerId = String(body.offer_id ?? '');
         let propertyId = String(body.property_id ?? '');
-        let acceptedOffer: any = null;
         if (offerId) {
-          const { data: o } = await supabase.from('property_offers').select('id, property_id, amount, currency, buyer_contact_id, buyer_company_id').eq('id', offerId).eq('workspace_id', workspaceId).maybeSingle();
+          const { data: o } = await supabase.from('property_offers').select('property_id').eq('id', offerId).eq('workspace_id', workspaceId).maybeSingle();
           if (!o) return json({ error: 'offer not found' }, 404);
-          acceptedOffer = o; propertyId = o.property_id;
+          propertyId = o.property_id;
         }
         if (!propertyId) return json({ error: 'property_id or offer_id is required' }, 400);
-        const property = await loadEditable(propertyId);
-        const salePrice = Number(body.sale_price ?? acceptedOffer?.amount);
-        if (!salePrice || salePrice <= 0) return json({ error: 'sale_price is required' }, 400);
-        const commissionPct = body.commission_pct != null ? Number(body.commission_pct) : Number(property.commission_pct ?? 0);
-        const commissionFixed = body.commission_fixed != null ? Number(body.commission_fixed) : 0;
-        const vatPct = body.vat_pct != null ? Number(body.vat_pct) : 0;
-        const currency = String(body.currency ?? acceptedOffer?.currency ?? property.currency ?? 'EUR');
-        const saleRow = {
-          workspace_id: workspaceId, property_id: propertyId, offer_id: offerId || null,
-          sale_price: salePrice, currency, commission_pct: commissionPct, commission_fixed: commissionFixed, vat_pct: vatPct,
-          // The seller IS the listing's vendor, whichever kind it is; the buyer comes from the
-          // body or from the accepted offer. Copying only the contact half would silently make a
-          // company vendor's sale sellerless (#376).
-          seller_contact_id: property.vendor_contact_id ?? null,
-          seller_company_id: property.vendor_company_id ?? null,
-          buyer_contact_id: body.buyer_contact_id ?? acceptedOffer?.buyer_contact_id ?? null,
-          buyer_company_id: body.buyer_company_id ?? acceptedOffer?.buyer_company_id ?? null,
-          completed_at: body.completed_at ?? new Date().toISOString().slice(0, 10),
-          notes: body.notes ?? null, agent_id: userId, created_by: userId,
-        };
-        const { data: sale, error: sErr } = await supabase.from('property_sales')
-          .upsert(saleRow, { onConflict: 'property_id' }).select('*').single();
-        if (sErr) throw new HttpError(400, sErr.message);
-        // Mark the listing sold + snapshot the final price.
-        await supabase.from('properties').update({ listing_status: 'sold', sold_price: salePrice, sold_at: new Date().toISOString() }).eq('id', propertyId).eq('workspace_id', workspaceId);
-        if (acceptedOffer) {
-          await supabase.from('property_offers').update({ status: 'accepted' }).eq('id', offerId).eq('workspace_id', workspaceId);
-          await supabase.from('property_offers').update({ status: 'rejected' }).eq('property_id', propertyId).eq('workspace_id', workspaceId).neq('id', offerId).in('status', ['offered', 'countered']);
-          const { data: fv } = await supabase.from('property_viewings').select('id, meeting_id').eq('property_id', propertyId).eq('workspace_id', workspaceId).eq('status', 'scheduled').gte('scheduled_at', new Date().toISOString());
-          for (const v of fv ?? []) {
-            await supabase.from('property_viewings').update({ status: 'cancelled' }).eq('id', v.id);
-            if (v.meeting_id) await supabase.from('crm_meetings').update({ status: 'cancelled' }).eq('id', v.meeting_id);
-          }
+        await loadEditable(propertyId);
+        const { data: acc, error: accErr } = await supabase.from('property_offers')
+          .select('id, buyer_contact_id').eq('property_id', propertyId).eq('workspace_id', workspaceId).eq('status', 'accepted').maybeSingle();
+        if (accErr) throw new HttpError(400, accErr.message);
+        if (!acc || (offerId && acc.id !== offerId)) {
+          return json({ error: 'Accept the buyer\'s offer before completing the sale.', code: 'offer_not_accepted' }, 409);
         }
+        offerId = acc.id;
+        const { data: kycRows, error: kycErr } = await supabase.rpc('property_kyc_status', {
+          p_workspace_id: workspaceId, p_contact_id: acc.buyer_contact_id ?? null,
+        });
+        if (kycErr) throw new HttpError(503, 'Could not read the buyer\'s AML checks; the sale was not completed.');
+        const kyc = (kycRows ?? [])[0];
+        if (kyc?.required && !kyc.satisfied) {
+          return json({ code: 'kyc_required', error: `This buyer still needs: ${(kyc.missing ?? []).join(', ').replace(/_/g, ' ')}.`, missing: kyc.missing ?? [] }, 422);
+        }
+        for (const [k, lo, hi] of [['commission_pct', 0, 100], ['vat_pct', 0, 100], ['commission_fixed', 0, Infinity], ['sale_price', 0, Infinity]] as const) {
+          if (body[k] != null && body[k] !== '' && !(Number(body[k]) >= lo && Number(body[k]) <= hi)) return json({ error: `${k} is out of range` }, 400);
+        }
+        const { data: sale, error: sErr } = await supabase.rpc('property_complete_sale', {
+          p_workspace_id: workspaceId, p_offer_id: offerId, p_user_id: userId,
+          p_sale: {
+            sale_price: body.sale_price ?? null, currency: body.currency ?? null,
+            commission_pct: body.commission_pct ?? null, commission_fixed: body.commission_fixed ?? null, vat_pct: body.vat_pct ?? null,
+            completed_at: body.completed_at ?? new Date().toISOString().slice(0, 10), notes: body.notes ?? null,
+          },
+        });
+        if (sErr) throw rpcRefusal(sErr);
         return json({ sale });
       }
 
@@ -1865,8 +1900,10 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const { data: sale } = await supabase.from('property_sales').select('property_id').eq('id', saleId).eq('workspace_id', workspaceId).maybeSingle();
         if (!sale) return json({ error: 'not found' }, 404);
         await loadEditable(sale.property_id);
+        const { data: inv } = await supabase.from('invoices').select('id, status').eq('id', invoiceId).eq('workspace_id', workspaceId).maybeSingle();
+        if (!inv) return json({ error: 'invoice not found in this workspace' }, 404);
         const { data, error } = await supabase.from('property_sales')
-          .update({ invoice_id: invoiceId, invoice_status: body.invoice_status ?? 'issued' }).eq('id', saleId).eq('workspace_id', workspaceId).select('*').single();
+          .update({ invoice_id: invoiceId, invoice_status: inv.status === 'draft' ? 'draft' : 'issued' }).eq('id', saleId).eq('workspace_id', workspaceId).select('*').single();
         if (error) throw new HttpError(400, error.message);
         return json({ sale: data });
       }
@@ -2084,15 +2121,16 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
       // A tenancy hangs off a rental property; its rent charges are the ledger; maintenance
       // work-orders are per property. Landlord statement = rent received − maintenance cost.
       case 'list-tenancies': {
-        // workspace-wide list for the Lettings dashboard, or property-scoped when property_id given
+        requireManageForPii();
         let q = supabase.from('property_tenancies')
-          .select('*, property:properties!property_tenancies_property_id_fkey ( id, title, reference_code, town, listing_agent_id, created_by, open_for_all ), tenant:crm_contacts!property_tenancies_tenant_contact_id_fkey ( id, name, email, phone ), landlord:crm_contacts!property_tenancies_landlord_contact_id_fkey ( id, name )')
+          .select(`${TENANCY_COLUMNS}, portal_token, property:properties!property_tenancies_property_id_fkey ( id, title, reference_code, town, listing_agent_id, created_by, open_for_all ), tenant:crm_contacts!property_tenancies_tenant_contact_id_fkey ( id, name, email, phone ), landlord:crm_contacts!property_tenancies_landlord_contact_id_fkey ( id, name )`)
           .eq('workspace_id', workspaceId).order('created_at', { ascending: false });
         if (body.property_id) q = q.eq('property_id', String(body.property_id));
         const { data, error } = await q;
         if (error) throw new HttpError(400, error.message);
-        // agent scoping: non-brokers only see tenancies on listings they can view
-        const rows = (data ?? []).filter((t: any) => access.isBroker || canViewProperty(t.property ?? {}));
+        const rows = (data ?? [])
+          .filter((t: any) => access.isBroker || canViewProperty(t.property ?? {}))
+          .map((t: any) => (ownsProperty(t.property ?? {}) ? t : { ...t, portal_token: null }));
         return json({ tenancies: rows });
       }
 
@@ -2103,7 +2141,14 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         await loadEditable(propertyId); // owner-or-broker on the underlying listing
         if (body.rent_amount == null || !body.start_date) return json({ error: 'rent_amount and start_date are required' }, 400);
         const payload = pick(body, ['tenant_contact_id', 'tenant_company_id', 'landlord_contact_id', 'landlord_company_id',
-          'rent_amount', 'currency', 'rent_frequency', 'deposit', 'start_date', 'end_date', 'status', 'notes']);
+          'rent_amount', 'currency', 'rent_frequency', 'deposit', 'start_date', 'end_date', 'status', 'notes', 'vat_exemption_category']);
+        if (!(Number(payload.rent_amount) >= 0)) return json({ error: 'rent_amount must be zero or more' }, 400);
+        if (payload.deposit != null && payload.deposit !== '' && !(Number(payload.deposit) >= 0)) return json({ error: 'deposit must be zero or more' }, 400);
+        if (payload.vat_exemption_category != null && payload.vat_exemption_category !== '') {
+          const v = Number(payload.vat_exemption_category);
+          if (!Number.isInteger(v) || v < 1 || v > 31) return json({ error: 'vat_exemption_category must be an AADE exemption code 1–31' }, 400);
+          payload.vat_exemption_category = v;
+        } else if (payload.vat_exemption_category === '') payload.vat_exemption_category = null;
         // A counterparty is ONE thing (`property_tenancies_{tenant,landlord}_one_party`).
         if ((payload.tenant_contact_id && payload.tenant_company_id)
           || (payload.landlord_contact_id && payload.landlord_company_id)) {
@@ -2169,15 +2214,22 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const { data: t } = await supabase.from('property_tenancies').select('*').eq('id', tenancyId).eq('workspace_id', workspaceId).maybeSingle();
         if (!t) return json({ error: 'not found' }, 404);
         await loadEditable(t.property_id);
-        const start = new Date(String(body.from_date ?? t.start_date));
+        const start = new Date(String(body.from_date ?? t.start_date) + 'T00:00:00Z');
+        if (Number.isNaN(start.getTime())) return json({ error: 'from_date must be YYYY-MM-DD' }, 400);
+        /** Add months to the anchor date, clamping to the month's last day (31 Jan + 1 month = 28/29 Feb). */
+        const addMonths = (n: number) => {
+          const y = start.getUTCFullYear(), m = start.getUTCMonth() + n;
+          const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+          return new Date(Date.UTC(y, m, Math.min(start.getUTCDate(), last)));
+        };
         const rows: any[] = [];
         for (let i = 0; i < periods; i++) {
-          const d = new Date(start);
-          if (t.rent_frequency === 'weekly') d.setUTCDate(d.getUTCDate() + i * 7);
-          else if (t.rent_frequency === 'quarterly') d.setUTCMonth(d.getUTCMonth() + i * 3);
-          else if (t.rent_frequency === 'yearly') d.setUTCFullYear(d.getUTCFullYear() + i);
-          else d.setUTCMonth(d.getUTCMonth() + i); // monthly
-          if (t.end_date && d > new Date(t.end_date)) break;
+          let d: Date;
+          if (t.rent_frequency === 'weekly') { d = new Date(start); d.setUTCDate(d.getUTCDate() + i * 7); }
+          else if (t.rent_frequency === 'quarterly') d = addMonths(i * 3);
+          else if (t.rent_frequency === 'yearly') d = addMonths(i * 12);
+          else d = addMonths(i);
+          if (t.end_date && d > new Date(t.end_date + 'T00:00:00Z')) break;
           rows.push({ workspace_id: workspaceId, tenancy_id: tenancyId, due_date: d.toISOString().slice(0, 10), amount: t.rent_amount, currency: t.currency, status: 'due' });
         }
         // skip due dates already scheduled so re-running is idempotent
@@ -2185,7 +2237,8 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const seen = new Set((existing ?? []).map((r: any) => r.due_date));
         const fresh = rows.filter((r) => !seen.has(r.due_date));
         if (fresh.length) {
-          const { error } = await supabase.from('property_rent_charges').insert(fresh);
+          const { error } = await supabase.from('property_rent_charges')
+            .upsert(fresh, { onConflict: 'tenancy_id,due_date', ignoreDuplicates: true });
           if (error) throw new HttpError(400, error.message);
         }
         return json({ ok: true, created: fresh.length, skipped: rows.length - fresh.length });
@@ -2251,9 +2304,10 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         // Per-tenancy summary: rent charged / received / outstanding + maintenance spend = net to landlord.
         const tenancyId = String(body.tenancy_id ?? '');
         if (!tenancyId) return json({ error: 'tenancy_id is required' }, 400);
-        const { data: t } = await supabase.from('property_tenancies').select('*, property:properties!property_tenancies_property_id_fkey ( id, title, listing_agent_id, created_by, open_for_all )').eq('id', tenancyId).eq('workspace_id', workspaceId).maybeSingle();
+        requireManageForPii();
+        const { data: t } = await supabase.from('property_tenancies').select(`${TENANCY_COLUMNS}, property:properties!property_tenancies_property_id_fkey ( id, title, listing_agent_id, created_by, open_for_all )`).eq('id', tenancyId).eq('workspace_id', workspaceId).maybeSingle();
         if (!t) return json({ error: 'not found' }, 404);
-        if (!access.isBroker && !canViewProperty(t.property ?? {})) return json({ error: 'not found' }, 404);
+        await loadEditable(String(t.property_id));
         const [{ data: charges, error: chErr }, { data: wos, error: woErr }] = await Promise.all([
           supabase.from('property_rent_charges').select('id, amount, paid_amount, status, invoice_id, due_date, currency').eq('tenancy_id', tenancyId).eq('workspace_id', workspaceId),
           supabase.from('property_maintenance').select('cost, status').eq('tenancy_id', tenancyId).eq('workspace_id', workspaceId),
@@ -2346,25 +2400,18 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const chargeId = String(body.charge_id ?? '');
         if (!chargeId) return json({ error: 'charge_id is required' }, 400);
         const { data: charge } = await supabase.from('property_rent_charges')
-          .select('id, amount, currency, due_date, invoice_id, tenancy:property_tenancies!property_rent_charges_tenancy_id_fkey ( property_id, tenant_contact_id )')
+          .select('id, invoice_id, tenancy:property_tenancies!property_rent_charges_tenancy_id_fkey ( property_id )')
           .eq('id', chargeId).eq('workspace_id', workspaceId).maybeSingle();
         if (!charge) return json({ error: 'not found' }, 404);
         if (charge.invoice_id) return json({ invoice_id: charge.invoice_id, already: true });
         const tenancy = (charge as any).tenancy;
         if (!tenancy?.property_id) return json({ error: 'charge has no tenancy' }, 400);
         await loadEditable(tenancy.property_id);
-        if (!tenancy.tenant_contact_id) return json({ error: 'Set a tenant on the tenancy before invoicing rent.' }, 400);
-        const property = await loadProperty(tenancy.property_id);
-        // Shared with the rent-invoicing cron (single source — no VAT/doc-type/numbering drift).
         let invoiceId: string;
         try {
-          invoiceId = await createRentInvoiceForCharge(supabase, {
-            workspaceId, chargeId, tenantContactId: tenancy.tenant_contact_id,
-            amount: Number(charge.amount), currency: charge.currency ?? 'EUR',
-            dueDate: charge.due_date, propertyTitle: property.title ?? 'property',
-          });
+          invoiceId = await createRentInvoiceForCharge(supabase, workspaceId, chargeId);
         } catch (e) {
-          throw new HttpError(400, e instanceof Error ? e.message : 'Could not create the rent invoice.');
+          throw new HttpError(409, e instanceof Error ? e.message : 'Could not create the rent invoice.');
         }
         return json({ invoice_id: invoiceId });
       }

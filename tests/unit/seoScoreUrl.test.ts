@@ -33,10 +33,9 @@ describe('the debit happens before the upstream call', () => {
   });
 
   it('refunds every path that produces no score', () => {
-    // Three: unfetchable page, no keyword, unexpected throw. A charge kept for work that
-    // produced nothing is a standing fee for an outage.
     const refunds = SRC.match(/await refund\(/g) || [];
-    expect(refunds.length, 'every no-verdict exit must refund').toBeGreaterThanOrEqual(3);
+    expect(refunds.length, 'every no-verdict exit must refund').toBeGreaterThanOrEqual(2);
+    expect(SRC.indexOf("status: 'no_keyword'"), 'no keyword is refused before the charge').toBeLessThan(SRC.indexOf('chargeCronWorkspace(supabase'));
   });
 });
 

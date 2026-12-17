@@ -18,22 +18,8 @@ const { z } = await import('npm:zod@3.25.76');
 
 const MODULE_SLUG = 'crm';
 
-import { serviceClient as svcClient } from '../supabase-client.ts';
 import { callerDbClient } from '../caller-client.ts';
-
-async function moduleReady(workspaceId: string): Promise<{ ok: boolean; error?: string }> {
-  try {
-    const sb = svcClient();
-    const { data: mod } = await sb.from('modules').select('enabled').eq('slug', MODULE_SLUG).maybeSingle();
-    if (!mod?.enabled) return { ok: false, error: 'The CRM module is not enabled on this platform.' };
-    if (!workspaceId) return { ok: false, error: 'No active workspace for the current user.' };
-    const { data: entitled } = await sb.rpc('is_workspace_entitled', { p_workspace_id: workspaceId, p_module_slug: MODULE_SLUG });
-    if (entitled !== true) return { ok: false, error: 'This workspace has not activated CRM. Enable it under Profile → Modules.' };
-    return { ok: true };
-  } catch (e) {
-    return { ok: false, error: `Appointments availability check failed: ${(e as Error).message}` };
-  }
-}
+import { moduleGate } from './module-gate.ts';
 
 export const createManageAppointmentsTool = (
   userId: string,
@@ -43,9 +29,9 @@ export const createManageAppointmentsTool = (
 ) => {
   return tool(
     async ({ action, subject, meeting_at, location, notes, remind_email, remind_whatsapp, reminder_minutes_before, company_id, contact_id, party_name, days = 30, limit = 20 }) => {
-      const gate = await moduleReady(workspaceId);
-      if (!gate.ok) return JSON.stringify({ success: false, error: gate.error });
-      if (!userId) return JSON.stringify({ success: false, error: 'No signed-in user.' });
+      const denied = await moduleGate(workspaceId, MODULE_SLUG);
+      if (denied) return denied;
+      if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Appointments are managed as you, and this session carries no sign-in.' });
       const sb = callerDbClient(jwt, userId, workspaceId);
 
       if (action === 'list') {
@@ -75,6 +61,12 @@ export const createManageAppointmentsTool = (
         let companyId = company_id ?? null;
         let contactId = contact_id ?? null;
         if (companyId && contactId) return JSON.stringify({ success: false, error: 'Give a company OR a contact, not both.' });
+        if (companyId || contactId) {
+          const { data: party, error: partyErr } = await sb.from(companyId ? 'crm_companies' : 'crm_contacts')
+            .select('id').eq('workspace_id', workspaceId).eq('id', companyId ?? contactId).maybeSingle();
+          if (partyErr) return JSON.stringify({ success: false, error: partyErr.message });
+          if (!party) return JSON.stringify({ success: false, error: `No such ${companyId ? 'company' : 'contact'} in this workspace.` });
+        }
         if (!companyId && !contactId && party_name) {
           const { data: co } = await sb.from('crm_companies').select('id').eq('workspace_id', workspaceId).ilike('name', party_name).limit(1).maybeSingle();
           if (co) companyId = (co as any).id;

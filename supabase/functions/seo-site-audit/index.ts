@@ -138,14 +138,21 @@ async function syncCrawl(supabase: any, crawl: any, userId: string | null): Prom
     summary = (r.items || [])[0] || {};
   } catch (e) {
     const msg = String(e instanceof Error ? e.message : e).slice(0, 400);
-    await supabase.from('website_crawls').update({ status: 'failed', error: msg, finished_at: new Date().toISOString() }).eq('id', crawl.id);
-    return { ok: false, error: msg };
+    // Only a task the provider no longer knows is dead; anything else is retried on the next
+    // poll, and the 24h stale sweep closes a crawl that never answers again.
+    const permanent = /4040\d|task not found|invalid task/i.test(msg);
+    const { error: markErr } = await supabase.from('website_crawls').update(
+      permanent ? { status: 'failed', error: msg, finished_at: new Date().toISOString() } : { error: msg },
+    ).eq('id', crawl.id);
+    if (markErr) console.error('[seo-site-audit] could not record the summary failure:', markErr.message);
+    return { ok: false, retry: !permanent, error: msg };
   }
 
   const info = summary.crawl_status || {};
   const metrics = summary.page_metrics || {};
   const done = Number(info.pages_in_queue ?? 0) === 0 && Number(info.pages_crawled ?? 0) > 0;
   const patch: Record<string, unknown> = {
+    error: null,
     pages_crawled: info.pages_crawled ?? null,
     // `onpage_score` sits on page_metrics, NOT at the top of the summary. Reading it
     // from the root returned undefined and stored NULL on every crawl — the same
@@ -326,11 +333,10 @@ Deno.serve(withApiLogging('seo-site-audit', async (req: Request) => {
     for (const d of (due ?? []) as { website_id: string; workspace_id: string; url: string; payer_user_id: string | null }[]) {
       if (Date.now() > deadline) { notReached.push(d.website_id); continue; }
       const r = await auditWebsite(supabase, { id: d.website_id, workspace_id: d.workspace_id, url: d.url }, d.payer_user_id);
-      if (r.ok) {
-        ok++;
-        const { error: markErr } = await supabase.rpc('mark_collector_run', { p_website_id: d.website_id, p_collector: 'site_audit' });
-        if (markErr) console.error('[seo-site-audit] could not record the run:', markErr.message);
-      } else failed++;
+      if (r.ok) ok++; else failed++;
+      // Every attempt reached the paid quick-page call, so a failure waits for the next due date too.
+      const { error: markErr } = await supabase.rpc('mark_collector_run', { p_website_id: d.website_id, p_collector: 'site_audit' });
+      if (markErr) console.error('[seo-site-audit] could not record the run:', markErr.message);
     }
     // Retention: keep 180 days of audit history.
     const { error: pruneErr } = await supabase.from('website_health_audits')
@@ -405,6 +411,7 @@ Deno.serve(withApiLogging('seo-site-audit', async (req: Request) => {
     const { data: row, error: insErr } = await supabase.from('website_crawls').insert({
       website_id: website.id, workspace_id: website.workspace_id, requested_pages: pages,
     }).select('id, website_id, workspace_id').single();
+    if (insErr?.code === '23505') return json({ ok: false, error: 'A crawl is already running for this site.' }, 409);
     if (insErr) return json({ ok: false, error: insErr.message }, 500);
 
     try {
@@ -425,15 +432,17 @@ Deno.serve(withApiLogging('seo-site-audit', async (req: Request) => {
         const upstream = r?.raw?.tasks?.[0]?.status_message || r?.error;
         throw new Error(`The provider did not return a crawl task id${upstream ? ` — ${upstream}` : ''}.`);
       }
-      await supabase.from('website_crawls').update({ task_id: taskId }).eq('id', row.id);
+      const { error: taskErr } = await supabase.from('website_crawls').update({ task_id: taskId }).eq('id', row.id);
+      if (taskErr) throw new Error(`The crawl started (task ${taskId}) but could not be recorded: ${taskErr.message}`);
       return json({ ok: true, crawl_id: row.id, task_id: taskId, requested_pages: pages });
     } catch (e) {
       const msg = String(e instanceof Error ? e.message : e).slice(0, 400);
       // The row STAYS, marked failed. A crawl that could not start is a fact worth
       // showing; deleting the row would leave the panel saying "never crawled".
-      await supabase.from('website_crawls')
+      const { error: failErr } = await supabase.from('website_crawls')
         .update({ status: 'failed', error: msg, finished_at: new Date().toISOString() })
         .eq('id', row.id);
+      if (failErr) console.error('[seo-site-audit] could not mark the crawl failed:', failErr.message);
       return json({ ok: false, error: msg }, 502);
     }
   }

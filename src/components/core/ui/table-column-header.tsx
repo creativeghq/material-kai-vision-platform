@@ -69,13 +69,15 @@ export function TableColumnHeader<K extends string>({
   };
 
   return (
-    <TableHead className={cn(align === 'right' && 'text-right', className)}>
+    <TableHead
+      className={cn(align === 'right' && 'text-right', className)}
+      aria-sort={sortKey !== undefined && onSort ? (sorted ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
+    >
       <span className={cn('inline-flex items-center gap-1', align === 'right' && 'flex-row-reverse')}>
         {sortKey !== undefined && onSort ? (
           <button
             type="button"
             onClick={() => onSort(sortKey)}
-            aria-sort={sorted ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
             className={cn('inline-flex items-center gap-1 hover:text-foreground', sorted && 'text-foreground')}
           >
             {children}

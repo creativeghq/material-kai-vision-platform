@@ -197,6 +197,22 @@ export async function findAlreadyRecordedPayment(
   workspaceId: string,
   tx: any,
 ): Promise<string | null> {
+  // A payment WE wrote for this very line, whose allocation never landed, is retried by the
+  // ladder (its heal-on-duplicate path), not bound as if somebody had settled it by hand.
+  const { data: own, error: ownErr } = await service
+    .from('payments')
+    .select('id, payment_allocations(count), planned_payments!planned_payments_paid_payment_id_fkey(count)')
+    .eq('workspace_id', workspaceId)
+    .eq('provider', String(tx.provider ?? 'revolut'))
+    .eq('provider_ref', String(tx.provider_ref ?? ''))
+    .maybeSingle();
+  if (ownErr) throw new Error(`own-payment lookup failed: ${ownErr.message}`);
+  if (own) {
+    const settles = Number((own as any).payment_allocations?.[0]?.count ?? 0)
+      + Number((own as any).planned_payments?.[0]?.count ?? 0);
+    return settles > 0 ? (own as { id: string }).id : null;
+  }
+
   const bankAccountId = tx.bank_account_id ?? null;
   // No account on the line means we cannot tell which balance it moved, and "probably that one"
   // is not a standard to double-book money against.
@@ -274,11 +290,12 @@ export async function settleTransaction(
   const res = await recordInvoicePayment(service, invoiceId, {
     provider: String(tx.provider ?? 'revolut'),
     providerRef: tx.provider_ref,
-    providerLabel: 'Bank transfer (Revolut)',
+    providerLabel: tx.provider === 'statement' ? 'Bank transfer (imported statement)' : 'Bank transfer (Revolut)',
     amount: Number(tx.amount),
     currency: String(tx.currency ?? 'EUR'),
     method: 'bank_transfer',
     bankAccountId: tx.bank_account_id ?? null,
+    paidAt: tx.booked_at ?? null,
     notes: tx.reference ? `Bank transfer: ${String(tx.reference).slice(0, 140)}` : undefined,
   });
   if (!res.ok) return { ok: false, error: res.error };
@@ -305,7 +322,7 @@ export async function settleTransaction(
  */
 export async function reconcileOutgoingRevolut(service: any, workspaceId: string): Promise<{ settled: number; unmatched: number; errors: string[] }> {
   const out = { settled: 0, unmatched: 0, errors: [] as string[] };
-  const { data: txs } = await service
+  const { data: txs, error: txErr } = await service
     .from('revolut_bank_transactions')
     .select('*')
     .eq('workspace_id', workspaceId)
@@ -317,16 +334,18 @@ export async function reconcileOutgoingRevolut(service: any, workspaceId: string
     .is('reconciled_payment_id', null)
     .order('booked_at', { ascending: true })
     .limit(200);
+  if (txErr) { out.errors.push(`outgoing feed load failed: ${txErr.message}`); return out; }
   if (!txs?.length) return out;
 
   const shapes = await loadLegShapes(service, workspaceId, [...new Set<string>(txs.map((t: any) => String(t.transaction_id)))]);
   const recipientId = await financeNotifyRecipient(service, workspaceId);
 
-  const { data: billRows } = await service
+  const { data: billRows, error: billErr } = await service
     .from('supplier_bills')
     .select('id, supplier_bill_number, supplier_name, supplier_company_id, supplier_contact_id, amount_due, currency, category_id')
     .eq('workspace_id', workspaceId)
     .gt('amount_due', 0);
+  if (billErr) { out.errors.push(`open-bill load failed: ${billErr.message}`); return out; }
   const bills = (billRows ?? []).map((b: any) => ({
     ...b,
     numberKey: nameKey(String(b.supplier_bill_number ?? '')),
@@ -343,10 +362,11 @@ export async function reconcileOutgoingRevolut(service: any, workspaceId: string
     // The mirror of the incoming guard: an out leg whose transaction also credits one of
     // our accounts is a pocket→pocket move, not a supplier payment.
     if (shape!.inLegs > 0) {
-      await service
+      const { error: ignErr } = await service
         .from('revolut_bank_transactions')
         .update({ match_status: 'ignored', updated_at: new Date().toISOString() })
         .eq('id', tx.id);
+      if (ignErr) out.errors.push(`${tx.provider_ref}: internal stamp failed: ${ignErr.message}`);
       continue;
     }
 
@@ -389,13 +409,18 @@ export async function reconcileOutgoingRevolut(service: any, workspaceId: string
      * something helpful. The payout row is looked up by the id Revolut gave the payment, which
      * is the same id the feed carries as `transaction_id`.
      */
-    const { data: payout } = await service
+    const { data: payout, error: payoutErr } = await service
       .from('payout_instructions')
       .select('supplier_bill_id')
       .eq('workspace_id', workspaceId)
       .eq('provider_id', String(tx.transaction_id ?? ''))
       .not('supplier_bill_id', 'is', null)
       .maybeSingle();
+    if (payoutErr) {
+      out.errors.push(`${tx.provider_ref}: payout lookup failed: ${payoutErr.message}`);
+      out.unmatched++;
+      continue;
+    }
     const linkedBillId = (payout as { supplier_bill_id?: string } | null)?.supplier_bill_id ?? null;
     if (linkedBillId) {
       const linked = sameCcy.find((b: any) => b.id === linkedBillId);
@@ -456,13 +481,15 @@ export async function reconcileOutgoingRevolut(service: any, workspaceId: string
         // organisation connected — the same business, two tenants — and then the same
         // `<txid>:<legid>` exists in both. Picking the other one allocates this workspace's money
         // against somebody else's bill.
-        const { data: existing } = await service.from('payments')
+        const { data: existing, error: existErr } = await service.from('payments')
           .select('id').eq('workspace_id', workspaceId)
           .eq('provider', 'revolut').eq('provider_ref', tx.provider_ref).maybeSingle();
+        if (existErr) throw new Error(`existing payment lookup failed: ${existErr.message}`);
         payId = existing?.id ?? null;
         if (payId) {
-          const { count } = await service.from('payment_allocations')
+          const { count, error: countErr } = await service.from('payment_allocations')
             .select('id', { count: 'exact', head: true }).eq('payment_id', payId);
+          if (countErr) throw new Error(`allocation count failed: ${countErr.message}`);
           if ((count ?? 0) > 0) {
             // Fully recorded earlier — just stamp the line and move on.
             await service.from('revolut_bank_transactions').update({
@@ -493,13 +520,14 @@ export async function reconcileOutgoingRevolut(service: any, workspaceId: string
         out.errors.push(`${tx.provider_ref}: allocation failed: ${allocErr.message}`);
         continue;
       }
-      await service.from('revolut_bank_transactions').update({
+      const { error: stampErr } = await service.from('revolut_bank_transactions').update({
         match_status: 'matched',
         match_method: method,
         matched_at: new Date().toISOString(),
         reconciled_payment_id: payId,
         updated_at: new Date().toISOString(),
       }).eq('id', tx.id);
+      if (stampErr) out.errors.push(`${tx.provider_ref}: stamp failed: ${stampErr.message}`);
       bill.amount_due = Number(bill.amount_due) - applied;
       out.settled++;
     } catch (err) {
@@ -553,7 +581,20 @@ export async function reconcileWorkspaceRevolut(service: any, workspaceId: strin
   if (lines.length === 0) return result;
 
   const shapes = await loadLegShapes(service, workspaceId, [...new Set<string>(lines.map((l: any) => String(l.transaction_id)))]);
-  let invoices = await loadOpenInvoices(service, workspaceId);
+  const { data: biz, error: bizErr } = await service
+    .from('finance_settings')
+    .select('business_name, business_name_en, responsible_name')
+    .eq('workspace_id', workspaceId)
+    .maybeSingle();
+  if (bizErr) result.errors.push(`business identity load failed: ${bizErr.message}`);
+  const ownNames = [biz?.business_name, biz?.business_name_en].map((n) => nameKey(n)).filter((n) => n.length >= 4);
+  const ownerName = nameKey(biz?.responsible_name);
+  let invoices: OpenInvoice[];
+  try { invoices = await loadOpenInvoices(service, workspaceId); }
+  catch (err) {
+    result.errors.push(err instanceof Error ? err.message : String(err));
+    return result;
+  }
   let proofs = new Map<string, Array<{ amount: number; currency: string | null; payer: string }>>();
   try { proofs = await loadProofClaims(service, workspaceId, invoices.map((i) => i.id)); }
   catch (err) { result.errors.push(err instanceof Error ? err.message : String(err)); }
@@ -621,6 +662,20 @@ export async function reconcileWorkspaceRevolut(service: any, workspaceId: strin
 
     const refText = nameKey(String(tx.reference ?? ''));
     const cpName = nameKey(String(tx.counterparty_name ?? ''));
+
+    // Sent by the business itself from another bank: an own-account move, not a customer paying.
+    if (cpName && ownNames.includes(cpName)) {
+      const { error } = await service
+        .from('revolut_bank_transactions')
+        .update({ match_status: 'ignored', updated_at: new Date().toISOString() })
+        .eq('id', tx.id);
+      if (error) result.errors.push(`${tx.provider_ref}: internal stamp failed: ${error.message}`);
+      else result.internal++;
+      continue;
+    }
+    // From the owner it may be capital or a loan rather than a sale; a human decides.
+    const fromOwner = ownerName.length >= 4 && cpName === ownerName;
+
     const txCurrency = String(tx.currency ?? 'EUR').toUpperCase();
     const sameCurrency = invoices.filter((i) => i.currency === txCurrency);
 
@@ -638,7 +693,7 @@ export async function reconcileWorkspaceRevolut(service: any, workspaceId: strin
     // A transaction split across several incoming legs cannot be auto-settled: this row
     // is a fragment of the payment, so its amount matches nothing and its reference
     // matches everything. Candidates still surface for a human.
-    const singleLeg = shape!.inLegs === 1;
+    const singleLeg = shape!.inLegs === 1 && !fromOwner;
 
     let settled = false;
     if (singleLeg && byNumber.length === 1) {
@@ -650,7 +705,11 @@ export async function reconcileWorkspaceRevolut(service: any, workspaceId: strin
     }
     if (settled) {
       // A settled invoice's amount_due changed — reload so the next line can't re-hit it.
-      invoices = await loadOpenInvoices(service, workspaceId);
+      try { invoices = await loadOpenInvoices(service, workspaceId); }
+      catch (err) {
+        result.errors.push(err instanceof Error ? err.message : String(err));
+        return result;
+      }
       continue;
     }
 
@@ -711,8 +770,9 @@ async function notifyUnmatched(
     counterparty: tx.counterparty_name ?? null,
     reference: tx.reference ?? null,
   }).catch((err: any) => console.warn('[revolut/reconcile] flow emit failed:', err?.message ?? err));
-  await service
+  const { error } = await service
     .from('revolut_bank_transactions')
     .update({ unmatched_notified_at: new Date().toISOString() })
     .eq('id', tx.id);
+  if (error) console.warn('[revolut/reconcile] notified stamp failed:', error.message);
 }

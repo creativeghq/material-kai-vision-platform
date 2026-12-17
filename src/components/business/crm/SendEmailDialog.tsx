@@ -197,6 +197,8 @@ export const SendEmailDialog: React.FC<SendEmailDialogProps> = ({
 
   // Synchronous latch: `sending` is state, so a double click lands before it re-renders.
   const sendingRef = useRef(false);
+  const sendKey = useRef<string>(crypto.randomUUID());
+  useEffect(() => { sendKey.current = crypto.randomUUID(); }, [open, mode, selectedEmails, selectedTemplateSlug, templateVars, customSubject, customBody]);
 
   const handleSendTemplate = async () => {
     if (!selectedTemplate || !hasRecipient || sendingRef.current) return;
@@ -211,6 +213,7 @@ export const SendEmailDialog: React.FC<SendEmailDialogProps> = ({
         emailType: 'transactional',
         workspaceId: workspaceId ?? undefined,
         requireWorkspaceSender: true,
+        idempotencyKey: sendKey.current,
       });
       toast({ title: 'Email sent', description: sentDescription(result.messageId) });
       onSent?.({ subject: selectedTemplate.subject_template || selectedTemplate.name, recipients: selectedEmails });
@@ -241,6 +244,7 @@ export const SendEmailDialog: React.FC<SendEmailDialogProps> = ({
         emailType: 'transactional',
         workspaceId: workspaceId ?? undefined,
         requireWorkspaceSender: true,
+        idempotencyKey: sendKey.current,
       });
       toast({ title: 'Email sent', description: sentDescription(result.messageId) });
       onSent?.({ subject: customSubject.trim(), recipients: selectedEmails });

@@ -17,7 +17,7 @@ import type { AiCrawls } from '@/components/core/Profile/seo/aiCrawlers';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import type { GaBreakdowns, GaDrillQuery, GaDrillResult, GaJourney } from '@/components/core/Profile/seo/gaBreakdowns';
 import { KeyedStore } from './seo/websiteKeywordStore';
-import type { CollectorCadence, CollectorKind } from './seo/collectorSchedules';
+import type { CollectorCadence, CollectorKind, GoogleCollectorKind } from './seo/collectorSchedules';
 
 export interface UserWebsite {
   id: string;
@@ -886,11 +886,15 @@ export interface WebsiteDomainHistoryRow {
   organic_traffic: number | null; referring_domains: number | null; backlinks: number | null; spam_score: number | null; error: string | null;
 }
 
-export type { CollectorKind, CollectorCadence } from './seo/collectorSchedules';
+export type { CollectorKind, CollectorCadence, GoogleCollectorKind } from './seo/collectorSchedules';
 
 export interface CollectorSchedule {
   collector: CollectorKind; cadence: CollectorCadence; platform_default: boolean; payer_user_id: string | null;
   enabled_at: string | null; last_run_at: string | null; next_due_at: string | null;
+}
+
+export interface GoogleCollectorState {
+  collector: GoogleCollectorKind; cadence: 'off' | 'auto'; connected: boolean; last_run_at: string | null; last_error: string | null;
 }
 
 export interface CollectorEstimate {
@@ -1960,6 +1964,12 @@ export const userWebsitesService = {
     const { data, error } = await supabase.rpc('get_website_collector_schedules' as never, { p_website_id: websiteId } as never);
     if (error) throw error;
     return (data as CollectorSchedule[] | null) ?? [];
+  },
+
+  async googleCollectors(websiteId: string): Promise<GoogleCollectorState[]> {
+    const { data, error } = await supabase.rpc('website_google_collector_states' as never, { p_website_id: websiteId } as never);
+    if (error) throw error;
+    return (data as GoogleCollectorState[] | null) ?? [];
   },
 
   async setSchedule(websiteId: string, collector: CollectorKind, cadence: CollectorCadence): Promise<void> {

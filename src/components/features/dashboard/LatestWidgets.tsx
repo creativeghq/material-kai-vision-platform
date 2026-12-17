@@ -366,7 +366,7 @@ function FactoryDetailModal({
           </div>
 
           {/* Header */}
-          <div className="bg-white shadow-sm shrink-0 relative z-10 px-6 pb-4">
+          <div className="bg-card border-b border-hairline shrink-0 relative z-10 px-6 pb-4">
             <div className="flex items-start gap-4">
               <div
                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-4 border-white shadow-xl flex items-center justify-center shrink-0 -mt-8 sm:-mt-10"

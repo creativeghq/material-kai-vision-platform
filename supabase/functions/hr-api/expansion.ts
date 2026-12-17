@@ -12,12 +12,13 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { HttpError } from '../_shared/api-logger.ts';
 import { findOrCreateParty, normalizeEmail } from '../_shared/crm-party.ts';
-import { isPlatformOperator } from '../_shared/auth.ts';
+import { userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { fileWorkcardPunch } from '../_shared/ergani/workcard.ts';
-import { sha256hex } from '../_shared/hash.ts';
+import { hashPin } from '../_shared/hr/pin-hash.ts';
 import { emitApplicantStage } from '../_shared/hr/applicant-events.ts';
 import { callClaudeTool, meterHrAi, creditBalance, reserveHrCredits, refundHrCredits, base64FromBytes } from './ai-meter.ts';
 import { businessDaysInclusive } from './hr-util.ts';
+import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 // payslip.ts (→ pdf-lib + fontkit, heavy) is imported LAZILY inside the generate-payslips
 // case so the common read paths (analytics, lists) don't pay its cold-start cost on every call.
 
@@ -155,9 +156,10 @@ interface PayrollBasis {
 }
 
 /** A payroll line's gross, derived ONCE (#354 HR-4). */
-function derivePayrollBasis(e: any, period: string): PayrollBasis {
+function derivePayrollBasis(e: any, period: string, unpaidDays = 0): PayrollBasis {
   const monthDays = businessDaysInMonth(period);
-  const daysWorked = businessDaysInWindow(period, e.start_date ?? null, e.end_date ?? null);
+  const employed = businessDaysInWindow(period, e.start_date ?? null, e.end_date ?? null);
+  const daysWorked = Math.max(0, employed - unpaidDays);
   if (e.pay_basis === 'hourly') {
     const hoursPerDay = e.weekly_hours ? Number(e.weekly_hours) / 5 : 8;
     const rate = Number(e.hourly_rate ?? 0);
@@ -303,13 +305,6 @@ function computePayroll(grossIn: number, children: number, s: any, age: number |
   };
 }
 
-/** Last calendar day of the month AFTER a 'YYYY-MM' period (statutory remittance due date, GR convention). */
-function nextMonthEnd(period: string): string {
-  const [y, m] = period.split('-').map(Number);
-  const d = new Date(Date.UTC(y, m + 1, 0)); // day 0 of month m+2 = last day of m+1 (1-based m)
-  return d.toISOString().slice(0, 10);
-}
-
 const DEFAULT_ONBOARDING = [
   'Sign employment contract', 'Collect ID & tax documents', 'Set up email & system accounts',
   'Assign equipment (laptop, access card)', 'Team & workplace introduction', 'Benefits & payroll enrollment',
@@ -328,7 +323,7 @@ function anthropicTool(prompt: string, tool: any) {
  * (so index.ts can fall through to its own default 400).
  */
 export async function handleExpansion(action: string, ctx: Ctx): Promise<Response | null> {
-  const { supabase, workspaceId, userId, body, access, viaApiKey } = ctx;
+  const { supabase, workspaceId, userId, body, access } = ctx;
   const requireManage = () => { if (!access.canManage) throw new HttpError(403, 'You need HR manage permission for this action.'); };
 
   switch (action) {
@@ -830,9 +825,20 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
         .or(`start_date.is.null,start_date.lte.${periodEnd}`)
         .or(`end_date.is.null,end_date.gte.${periodStart}`);
       if (empErr) throw new HttpError(400, empErr.message);
+      const { data: unpaid, error: absErr } = await supabase.from('hr_absences')
+        .select('employee_id, start_date, end_date')
+        .eq('workspace_id', workspaceId).eq('absence_type', 'unpaid').eq('status', 'approved')
+        .lte('start_date', periodEnd).gte('end_date', periodStart);
+      if (absErr) throw new HttpError(503, `Could not read unpaid leave for ${period}: ${absErr.message}`);
+      const unpaidDays = new Map<string, number>();
+      for (const a of unpaid ?? []) {
+        const from = a.start_date > periodStart ? a.start_date : periodStart;
+        const to = a.end_date < periodEnd ? a.end_date : periodEnd;
+        unpaidDays.set(a.employee_id, (unpaidDays.get(a.employee_id) ?? 0) + businessDaysInclusive(from, to));
+      }
       const items = (emps ?? [])
         .filter((e: any) => e.status !== 'terminated' || e.end_date)
-        .map((e: any) => ({ e, d: derivePayrollBasis(e, period) }))
+        .map((e: any) => ({ e, d: derivePayrollBasis(e, period, unpaidDays.get(e.id) ?? 0) }))
         .filter((x: { e: any; d: PayrollBasis }) => x.d.daysWorked > 0)
         .map(({ e, d }: { e: any; d: PayrollBasis }) => {
         const b = computePayroll(d.gross, Number(e.dependent_children ?? 0), settings, ageFromDob(e.contact?.date_of_birth));
@@ -858,13 +864,20 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       const { data: items } = await supabase.from('hr_payroll_items')
         .select('*, employee:hr_employees!hr_payroll_items_employee_id_fkey ( id, crm_contact_id, contact:crm_contacts!hr_employees_crm_contact_id_fkey ( id, name ) )')
         .eq('run_id', id).order('id');
-      const sum = (k: string) => round2((items ?? []).reduce((s: number, i: any) => s + Number(i[k] ?? 0), 0));
-      const summary = {
-        total_gross: sum('gross'), total_net: sum('net'), total_income_tax: sum('income_tax'),
-        total_employee_contributions: sum('employee_contributions'), total_employer_contributions: sum('employer_contributions'),
-        total_employer_cost: sum('employer_cost'),
+      const summarise = (currency: string) => {
+        const rows = (items ?? []).filter((i: any) => (i.currency ?? run.currency) === currency);
+        const sum = (k: string) => round2(rows.reduce((t: number, i: any) => t + Number(i[k] ?? 0), 0));
+        return {
+          currency, total_gross: sum('gross'), total_net: sum('net'), total_income_tax: sum('income_tax'),
+          total_employee_contributions: sum('employee_contributions'), total_employer_contributions: sum('employer_contributions'),
+          total_employer_cost: sum('employer_cost'),
+        };
       };
-      return json({ run, items: items ?? [], summary });
+      const currencies = [...new Set<string>((items ?? []).map((i: any) => String(i.currency ?? run.currency)))];
+      return json({
+        run, items: items ?? [], summary: summarise(run.currency),
+        other_currencies: currencies.filter((c) => c !== run.currency).map(summarise),
+      });
     }
     case 'update-payroll-item': {
       requireManage();
@@ -952,110 +965,25 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       requireManage();
       const id = String(body?.run_id ?? '');
       if (!id) return json({ error: 'run_id is required' }, 400);
-      const { data: run } = await supabase.from('hr_payroll_runs').select('*').eq('id', id).eq('workspace_id', workspaceId).maybeSingle();
-      if (!run) return json({ error: 'not found' }, 404);
-      if (run.posted_finance_ref) return json({ error: 'This run is already posted to Finance.' }, 409);
-      /**
-       * The stamp above is written LAST, after every payment insert, so it is exactly the record
-       * that can be missing (CLAUDE.md rule 4: a duplicate guard reads the record written on the
-       * SUCCESS path, never a status column written after it).
-       */
-      const { count: alreadyPosted, error: postedErr } = await supabase
-        .from('planned_payments')
-        .select('id', { count: 'exact', head: true })
-        .eq('workspace_id', workspaceId)
-        .eq('payroll_run_id', id);
-      // An unanswerable count is not zero. Refuse rather than risk paying everyone twice — the
-      // operator can retry, and a posting that has not happened stays available.
-      if (postedErr) {
-        throw new HttpError(503, 'Could not check whether this run was already posted; the posting was refused rather than risk scheduling every salary twice.');
+      const { data: posted, error } = await supabase.rpc('hr_post_payroll_to_finance', {
+        p_workspace_id: workspaceId, p_run_id: id, p_user_id: userId,
+      });
+      if (error) {
+        if (error.code === 'P0002') return json({ error: 'not found' }, 404);
+        const code = /^([a-z_]+): /.exec(error.message)?.[1] ?? null;
+        if (error.code === 'P0001') return json({ error: error.message.replace(/^[a-z_]+: /, ''), code }, 409);
+        throw new HttpError(400, `Finance posting failed: ${error.message}`);
       }
-      if ((alreadyPosted ?? 0) > 0) {
-        return json({
-          error: `This run already has ${alreadyPosted} payment(s) in Finance from an earlier posting that did not finish. Review and remove them before posting again.`,
-          code: 'partially_posted',
-          existing_payments: alreadyPosted,
-        }, 409);
-      }
-      const { data: items } = await supabase.from('hr_payroll_items')
-        .select('net, income_tax, employee_contributions, employer_contributions, employee:hr_employees!hr_payroll_items_employee_id_fkey ( crm_contact_id, contact:crm_contacts!hr_employees_crm_contact_id_fkey ( name ) )')
-        .eq('run_id', id);
-      const rows = items ?? [];
-      const cur = run.currency;
-      const payday = `${run.period}-28`;
-      const statutoryDue = nextMonthEnd(run.period);
-      const sum = (k: string) => round2(rows.reduce((s: number, i: any) => s + Number(i[k] ?? 0), 0));
-      const totalTax = sum('income_tax');
-      const eeEfka = sum('employee_contributions');
-      const erEfka = sum('employer_contributions');
-      const totalEfka = round2(eeEfka + erEfka);
-
-      // 1) Net wages — one scheduled payment PER EMPLOYEE (counterparty = the employee's contact).
-      const netPaymentIds: string[] = [];
-      // What was ACTUALLY scheduled, accumulated from the same rows that produce the payments.
-      // `run.total_net` is a cached column maintained by two other actions, and it counts lines
-      // this loop skips (`net <= 0`) — so recording it here made the posting's own audit record
-      // disagree with the payments it describes. One derivation per money quantity: the other
-      // three totals below are already summed from these rows; net was the odd one out.
-      let netPosted = 0;
-      for (const it of rows) {
-        const net = Number(it.net ?? 0);
-        if (net <= 0) continue;
-        netPosted = round2(netPosted + net);
-        const nm = (it as any).employee?.contact?.name || 'Employee';
-        const { data: np, error } = await supabase.from('planned_payments').insert({
-          workspace_id: workspaceId, direction: 'out', amount: net, currency: cur, scheduled_for: payday,
-          category: 'salary', title: `Net pay — ${nm} — ${run.period}`,
-          counterparty_contact_id: (it as any).employee?.crm_contact_id ?? null,
-          notes: `Payroll ${run.period} net wages`, created_by: userId, payroll_run_id: id,
-        }).select('id').single();
-        if (error) throw new HttpError(400, `Finance posting failed (net): ${error.message}`);
-        netPaymentIds.push(np.id);
-      }
-      // 2) Income tax (ΦΜΥ) → tax authority.
-      let incomeTaxPaymentId: string | null = null;
-      if (totalTax > 0) {
-        const { data: tp, error } = await supabase.from('planned_payments').insert({
-          workspace_id: workspaceId, direction: 'out', amount: totalTax, currency: cur, scheduled_for: statutoryDue,
-          category: 'tax', title: `Payroll income tax (ΦΜΥ) — ${run.period}`,
-          notes: `Employee income tax withheld for payroll ${run.period}, remitted to the tax authority`, created_by: userId, payroll_run_id: id,
-        }).select('id').single();
-        if (error) throw new HttpError(400, `Finance posting failed (tax): ${error.message}`);
-        incomeTaxPaymentId = tp.id;
-      }
-      // 3) EFKA → one remittance, employer/employee split recorded so the employer's own cost is visible.
-      let efkaPaymentId: string | null = null;
-      if (totalEfka > 0) {
-        const { data: ep, error } = await supabase.from('planned_payments').insert({
-          workspace_id: workspaceId, direction: 'out', amount: totalEfka, currency: cur, scheduled_for: statutoryDue,
-          category: 'social_security', title: `Payroll EFKA — ${run.period}`,
-          notes: `EFKA contributions for payroll ${run.period}: employer ${erEfka} ${cur} + employee (withheld) ${eeEfka} ${cur}`,
-          created_by: userId,
-          payroll_run_id: id,
-        }).select('id').single();
-        if (error) throw new HttpError(400, `Finance posting failed (EFKA): ${error.message}`);
-        efkaPaymentId = ep.id;
-      }
-
-      const ref = {
-        posted_at: new Date().toISOString(),
-        net_payment_ids: netPaymentIds, income_tax_payment_id: incomeTaxPaymentId, efka_payment_id: efkaPaymentId,
-        totals: { net: netPosted, income_tax: totalTax, employee_efka: eeEfka, employer_efka: erEfka },
-      };
-      await supabase.from('hr_payroll_runs').update({ posted_finance_ref: ref }).eq('id', id);
-      return json({ ok: true, posted: ref });
+      return json({ ok: true, posted });
     }
 
     // ─────────────────────────── ANALYTICS ───────────────────────────
     // ─────────────────────────── EMPLOYEE PORTAL INVITE ───────────────────────────
     case 'invite-employee': {
       requireManage();
-      const [{ data: callerMem }, operator] = await Promise.all([
-        supabase.from('workspace_members').select('role').eq('workspace_id', workspaceId).eq('user_id', userId)
-          .eq('status', 'active').in('role', ['owner', 'admin']).maybeSingle(),
-        viaApiKey ? false : isPlatformOperator(supabase, userId),
-      ]);
-      if (!callerMem && !operator) throw new HttpError(403, 'Only a workspace owner or admin can give an employee portal access.');
+      if (!(await userHasWorkspaceCapability(supabase, userId, workspaceId, 'workspace.manage'))) {
+        throw new HttpError(403, 'Only a workspace owner or admin can give an employee portal access.');
+      }
       const id = String(body?.employee_id ?? '');
       const email = String(body?.email ?? '').trim().toLowerCase();
       if (!id || !email) return json({ error: 'employee_id and email are required' }, 400);
@@ -1063,40 +991,30 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       if (!emp) return json({ error: 'employee not found' }, 404);
       if (emp.user_id) return json({ error: 'This employee already has portal access.' }, 409);
 
+      // An existing account is never seated by an admin: they get a workspace invitation and accept it.
+      const { data: existingUser, error: lookupErr } = await supabase.rpc('auth_user_id_by_email', { p_email: email });
+      if (lookupErr) throw new HttpError(503, `Could not check whether this email already has an account: ${lookupErr.message}`);
+      if (existingUser) {
+        return json({ ok: false, requires_invite: true, crm_contact_id: emp.crm_contact_id ?? null,
+          message: 'This email already has an account. Send them a workspace invitation to accept.' });
+      }
+
       const appUrl = Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr';
-      let newUserId = '';
-      let invited = false;
       const { data: inv, error: invErr } = await supabase.auth.admin.inviteUserByEmail(email, { redirectTo: `${appUrl}/my-hr` });
-      if (inv?.user?.id) { newUserId = inv.user.id; invited = true; }
-      else if (!/already.*registered|email_exists/i.test(`${invErr?.message ?? ''} ${(invErr as { code?: string } | null)?.code ?? ''}`)) {
-        return json({ error: invErr?.message || 'Could not invite this email.' }, 400);
-      } else {
-        // Likely already registered — find the existing auth user and link them instead. listUsers()
-        // is paginated (default ~50), so a naive first-page scan misses anyone further in; page through.
-        let found: any = null;
-        for (let page = 1; page <= 25 && !found; page++) {
-          const { data: list } = await supabase.auth.admin.listUsers({ page, perPage: 200 });
-          const users = list?.users ?? [];
-          found = users.find((u: any) => String(u.email ?? '').toLowerCase() === email);
-          if (users.length < 200) break; // reached the last page
-        }
-        if (found) newUserId = found.id;
-        else return json({ error: invErr?.message || 'Could not invite this email.' }, 400);
-      }
+      if (invErr || !inv?.user?.id) return json({ error: invErr?.message || 'Could not invite this email.' }, 400);
+      const newUserId = inv.user.id;
 
-      // Membership: add 'employee' ONLY if they aren't already a member (never demote an existing
-      // owner/admin/sales member — their role stays, and the linked record still enables self-service).
-      const { data: mem } = await supabase.from('workspace_members').select('id, role, status').eq('workspace_id', workspaceId).eq('user_id', newUserId).maybeSingle();
-      if (mem && mem.status !== 'active') {
-        return json({ error: `Their membership here is ${mem.status}; a workspace owner must restore it first.` }, 409);
+      const { error: memErr } = await supabase.from('workspace_members')
+        .insert({ workspace_id: workspaceId, user_id: newUserId, role: 'employee', status: 'active' });
+      if (memErr) throw new HttpError(400, `The invitation was sent, but the membership was not created: ${memErr.message}`);
+      const { error: linkErr } = await supabase.from('hr_employees').update({ user_id: newUserId }).eq('id', id).eq('workspace_id', workspaceId);
+      if (linkErr) throw new HttpError(400, `The invitation was sent, but the employee record was not linked: ${linkErr.message}`);
+      if (emp.crm_contact_id) {
+        const { error: cErr } = await supabase.from('crm_contacts').update({ user_id: newUserId, linked_at: new Date().toISOString(), linked_by: userId })
+          .eq('id', emp.crm_contact_id).eq('workspace_id', workspaceId);
+        if (cErr) throw new HttpError(400, `The invitation was sent, but the contact was not linked: ${cErr.message}`);
       }
-      let roleNote: string | null = null;
-      if (!mem) await supabase.from('workspace_members').insert({ workspace_id: workspaceId, user_id: newUserId, role: 'employee', status: 'active' });
-      else if (mem.role !== 'employee') roleNote = `Existing ${mem.role} member linked; their role was left unchanged.`;
-
-      await supabase.from('hr_employees').update({ user_id: newUserId }).eq('id', id).eq('workspace_id', workspaceId);
-      if (emp.crm_contact_id) await supabase.from('crm_contacts').update({ user_id: newUserId, linked_at: new Date().toISOString(), linked_by: userId }).eq('id', emp.crm_contact_id).eq('workspace_id', workspaceId);
-      return json({ ok: true, invited, role_note: roleNote });
+      return json({ ok: true, invited: true, role_note: null });
     }
 
     // The former `analytics` edge action was removed — it re-implemented the
@@ -1124,7 +1042,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       let hash: string | null = null;
       if (pin) {
         if (!/^\d{4,8}$/.test(pin)) return json({ error: 'PIN must be 4–8 digits' }, 400);
-        hash = await sha256hex(`${workspaceId}:${pin}`);
+        hash = await hashPin(pin);
       }
       const { error } = await supabase.from('hr_employees').update({ clock_pin_hash: hash }).eq('id', employeeId).eq('workspace_id', workspaceId);
       if (error) throw new HttpError(400, error.message);
@@ -1242,7 +1160,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       if (!Object.keys(patch).length) return json({ error: 'nothing to update' }, 400);
       const { data, error } = await supabase.from('hr_time_punches').update(patch)
         .eq('id', id).eq('workspace_id', workspaceId).select('*').maybeSingle();
-      if (error) throw new HttpError(400, error.message);
+      if (error) throw new HttpError(error.code === '23514' ? 409 : 400, error.message);
       if (!data) return json({ error: 'not found' }, 404);
       return json({ punch: data });
     }
@@ -1251,7 +1169,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       const id = String(body?.punch_id ?? '');
       if (!id) return json({ error: 'punch_id is required' }, 400);
       const { error } = await supabase.from('hr_time_punches').delete().eq('id', id).eq('workspace_id', workspaceId);
-      if (error) throw new HttpError(400, error.message);
+      if (error) throw new HttpError(error.code === '23514' ? 409 : 400, error.message);
       return json({ ok: true });
     }
     // ── Timesheet: pair arrivals/departures into worked hours per employee/day ──
@@ -1353,6 +1271,21 @@ export async function handleSelfService(action: string, ctx: SelfCtx): Promise<R
         working_days: businessDaysInclusive(startDate, endDate), status: 'pending', note: body?.note ? String(body.note) : null,
       }).select('id, absence_type, start_date, end_date, working_days, status').single();
       if (error) throw new HttpError(400, error.message);
+      try {
+        const { data: me } = await supabase.from('hr_employees')
+          .select('contact:crm_contacts!hr_employees_crm_contact_id_fkey ( name )').eq('id', employeeId).eq('workspace_id', workspaceId).maybeSingle();
+        const nm = (me as any)?.contact?.name ?? 'Employee';
+        await emitFlowEventToWorkspaceRoles(workspaceId, ['owner', 'admin'], 'hr.absence_requested',
+          (recipientUserId) => ({
+            user_id: recipientUserId,
+            workspace_id: workspaceId, type: 'hr.absence_requested',
+            absence_id: (data as any).id, employee_id: employeeId, employee_name: nm,
+            absence_type: type, start_date: startDate, end_date: endDate, working_days: (data as any).working_days,
+            title: `Absence requested: ${nm}`,
+            body: `${nm} requested ${type} leave ${startDate} → ${endDate} (${(data as any).working_days}d).`,
+            action_url: '/hr?tab=timeoff',
+          }), { excludeUserId: ctx.userId });
+      } catch { /* best-effort */ }
       return json({ absence: data }, 201);
     }
     case 'self-documents': {

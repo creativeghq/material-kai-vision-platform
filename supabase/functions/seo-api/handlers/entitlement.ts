@@ -5,6 +5,7 @@ import { assertEntitled, isWorkspaceEntitled } from '../../_shared/entitlement.t
 import { userHasWorkspaceCapability } from '../../_shared/auth.ts';
 import { keyWorkspaceFence } from '../../_shared/request-context.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
+import { loadOwnedArticle } from './article-access.ts';
 
 export const SEO_MODULE = 'seo-toolkit';
 const SEO_CAPABILITY = 'marketing.seo';
@@ -49,6 +50,21 @@ export async function resolveAndAssertSeoEntitled(
   if (!workspaceId) return { workspaceId: null, response: notFound() };
   const ent = await assertEntitled(supabase, workspaceId, SEO_MODULE);
   return { workspaceId, response: ent.ok ? null : ent.response };
+}
+
+/** The workspace a stage request binds to: its article's (a foreign article is a 404), else a named workspace_id, else none. */
+export async function stageBoundWorkspace(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  userId: string,
+  body: { article_id?: unknown; workspace_id?: unknown },
+): Promise<{ workspaceId: string | null; response: Response | null }> {
+  if (typeof body.article_id === 'string' && body.article_id) {
+    const loaded = await loadOwnedArticle(supabase, userId, body.article_id);
+    if ('response' in loaded) return { workspaceId: null, response: loaded.response };
+    return { workspaceId: loaded.article.workspace_id, response: null };
+  }
+  return { workspaceId: typeof body.workspace_id === 'string' && body.workspace_id ? body.workspace_id : null, response: null };
 }
 
 /** The workspace a named website bills to: `undefined` when none was named, `null` when the caller may not use it. */

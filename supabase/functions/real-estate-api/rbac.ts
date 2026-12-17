@@ -1,25 +1,21 @@
 // deno-lint-ignore-file no-explicit-any
 // Real Estate API: RBAC, write allowlist (anti-BOPLA), and the publish compliance gate.
 
-/** Access for the caller in this workspace (mirrors the frontend persona model, §11 / D7).
- *  - broker: owner/admin (or global admin) → manage listings + see ALL leads/viewings.
- *  - agent:  workspace role 'realestate_agent' → manage listings + own leads/viewings only.
- *  - viewer: any other active member → read listings (shared team asset, D1), no writes.
+import { userHasWorkspaceCapability } from '../_shared/auth.ts';
+
+/** Access for the caller in this workspace, from capabilities (never role names):
+ *  - broker: realestate.listings.manage + workspace.manage (or the platform operator) → all leads.
+ *  - agent:  realestate.listings.manage → manages listings, own leads/viewings only.
+ *  - viewer: realestate.view → reads listings; PII routes additionally need realestate.leads.view.
  */
 export async function resolveRealEstateAccess(
   supabase: any, userId: string, workspaceId: string,
-): Promise<{ canView: boolean; canManage: boolean; isBroker: boolean; role: string | null }> {
-  const [{ data: prof }, { data: mem }] = await Promise.all([
-    supabase.from('user_profiles').select('roles!user_profiles_role_id_fkey(name)').eq('user_id', userId).maybeSingle(),
-    supabase.from('workspace_members').select('role').eq('workspace_id', workspaceId).eq('user_id', userId).eq('status', 'active').maybeSingle(),
+): Promise<{ canView: boolean; canManage: boolean; isBroker: boolean; canSeeLeads: boolean }> {
+  const has = (c: Parameters<typeof userHasWorkspaceCapability>[3]) => userHasWorkspaceCapability(supabase, userId, workspaceId, c);
+  const [canView, canManage, canSeeLeads, admin] = await Promise.all([
+    has('realestate.view'), has('realestate.listings.manage'), has('realestate.leads.view'), has('workspace.manage'),
   ]);
-  const globalRole = (prof as any)?.roles?.name;
-  if (globalRole && ['admin', 'super_admin'].includes(globalRole)) return { canView: true, canManage: true, isBroker: true, role: 'operator' };
-  const role = (mem as any)?.role ?? null;
-  if (role === 'owner' || role === 'admin') return { canView: true, canManage: true, isBroker: true, role };
-  if (role === 'realestate_agent') return { canView: true, canManage: true, isBroker: false, role };
-  // Any other active member reads the shared listings but cannot mutate.
-  return { canView: !!role, canManage: false, isBroker: false, role };
+  return { canView, canManage, isBroker: canManage && admin, canSeeLeads };
 }
 
 /** Columns a client may write on a property. Identity/trust/derived/system fields are set server-side

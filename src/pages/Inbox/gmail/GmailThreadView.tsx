@@ -111,6 +111,8 @@ export const GmailThreadView: React.FC<{ g: GmailMailboxState }> = ({ g }) => {
   const [trackOpens, setTrackOpens] = useTrackOpens();
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const sendInFlight = useRef(false);
+  const sendToken = useRef<string>(crypto.randomUUID());
+  useEffect(() => { sendToken.current = crypto.randomUUID(); }, [openId, composeMode, to, cc, bcc, subject, draft, files]);
   const composerSettings = useComposerSettings(account?.workspace_id, myUserId);
 
   const userLabels = labels.filter((l) => l.type === 'user').sort((a, b) => a.name.localeCompare(b.name));
@@ -239,7 +241,7 @@ export const GmailThreadView: React.FC<{ g: GmailMailboxState }> = ({ g }) => {
     try {
       const input = {
         account_id: account.id, to, cc, bcc, body: draft, track_opens: trackOpens,
-        include_signature: includeSignature,
+        include_signature: includeSignature, client_token: sendToken.current,
         ...(composeMode === 'forward' ? { subject } : { thread_id: openId, reply_to_message_id: replyBase.id }),
         attachments: files.length ? await Promise.all(files.map(fileToAttachment)) : undefined,
       };

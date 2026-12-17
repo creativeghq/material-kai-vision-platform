@@ -247,55 +247,11 @@ export async function sendVendorReport(supabase: any, property: any): Promise<{ 
   return { ok: true, to };
 }
 
-export async function createRentInvoiceForCharge(supabase: any, args: {
-  workspaceId: string; chargeId: string; tenantContactId: string;
-  amount: number; currency: string; dueDate: string; propertyTitle: string;
-}): Promise<string> {
-  const title = args.propertyTitle || 'property';
-  const { data: draftNumber, error: numErr } = await supabase.rpc('next_invoice_number', { p_workspace_id: args.workspaceId });
-  if (numErr) throw new Error(`numbering failed: ${numErr.message}`);
-  const { data: inv, error: invErr } = await supabase.from('invoices').insert({
-    workspace_id: args.workspaceId, customer_contact_id: args.tenantContactId,
-    internal_number: draftNumber as string, status: 'draft', document_type: '1.1',
-    currency: args.currency || 'EUR', subtotal_net: args.amount, vat_rate: 0, vat_amount: 0, total: args.amount,
-    notes: `Rent — ${title} — due ${args.dueDate}`, issued_at: null, due_at: args.dueDate,
-  }).select('id').single();
-  if (invErr) throw new Error(invErr.message);
-  const invoiceId = (inv as any).id as string;
-  const { error: itErr } = await supabase.from('invoice_items').insert({
-    invoice_id: invoiceId, description: `Rent — ${title} (${args.dueDate})`,
-    quantity: 1, unit_price: args.amount, net_value: args.amount, vat_amount: 0, line_total: args.amount,
-  });
-  if (itErr) throw new Error(itErr.message);
-  // #356 `RE-6`. The caller selects charges where `invoice_id IS NULL`, so two cron runs can
-  // both see the same charge as uninvoiced and both get this far. This link used to be
-  // unconditional and its result discarded: the last write won and the loser's invoice stayed
-  // behind — orphaned, unreferenced by any charge, and still a payable draft.
-  const { data: claimed, error: claimErr } = await supabase
-    .from('property_rent_charges')
-    .update({ invoice_id: invoiceId })
-    .eq('id', args.chargeId)
-    .eq('workspace_id', args.workspaceId)
-    .is('invoice_id', null)
-    .select('id');
-  if (claimErr) throw new Error(`could not link the charge to its invoice: ${claimErr.message}`);
-
-  if (!claimed || claimed.length === 0) {
-    // Withdraw the losing draft rather than leaving a payable document nothing points at.
-    await supabase.from('invoice_items').delete().eq('invoice_id', invoiceId);
-    await supabase.from('invoices').delete().eq('id', invoiceId);
-    const { data: winner } = await supabase.from('property_rent_charges')
-      .select('invoice_id').eq('id', args.chargeId).eq('workspace_id', args.workspaceId).maybeSingle();
-    const winningId = (winner as { invoice_id?: string | null } | null)?.invoice_id ?? null;
-    if (!winningId) {
-      // Unlinked and unclaimable: the row moved out from under us (deleted, or its workspace
-      // changed). Say so — silently returning a deleted invoice's id would be worse.
-      throw new Error('rent charge could not be claimed and carries no invoice');
-    }
-    return winningId;
-  }
-
-  return invoiceId;
+/** Draft invoice for a due/overdue rent charge — header, line and charge link in one SQL transaction. */
+export async function createRentInvoiceForCharge(supabase: any, workspaceId: string, chargeId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('create_rent_invoice_for_charge', { p_workspace_id: workspaceId, p_charge_id: chargeId });
+  if (error) throw new Error(String(error.message).replace(/^[a-z_]+: /, ''));
+  return data as string;
 }
 
 /**

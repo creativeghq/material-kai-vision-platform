@@ -300,7 +300,7 @@ export default function KitchenCostPage() {
               return (
                 <div key={d.key}>
                   <div className="flex items-baseline justify-between mb-2">
-                    <Label className="text-sm">{d.label}</Label>
+                    <Label className="text-sm" id={`kc-dim-${d.key}`}>{d.label}</Label>
                     <span className="text-sm font-semibold tabular-nums">
                       {value} {d.unit ?? ''}
                     </span>
@@ -310,6 +310,7 @@ export default function KitchenCostPage() {
                     min={0}
                     max={max}
                     step={0.5}
+                    aria-labelledby={`kc-dim-${d.key}`}
                     onValueChange={([v]) => setDimension(d.key, v)}
                   />
                 </div>
@@ -338,23 +339,24 @@ export default function KitchenCostPage() {
                 return (
                   <div key={g.name}>
                     {sec.groups.length > 1 && (
-                      <Label className="text-xs text-muted-foreground mb-2 block">{g.name}</Label>
+                      <Label className="text-xs text-muted-foreground mb-2 block" id={`kc-grp-${sec.id}-${g.name}`}>{g.name}</Label>
                     )}
                     {asCards ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="group" aria-label={sec.groups.length > 1 ? g.name : sec.label}>
                         {g.members.map((m) => (
                           <button
                             key={m.id}
                             type="button"
                             onClick={() => pickOption(g.name, m.id)}
-                            className={`rounded-xl border p-3 text-left transition ${
+                            aria-pressed={m.is_selected}
+                            className={`min-w-0 rounded-md border p-3 text-left transition-colors ${
                               m.is_selected
                                 ? 'border-primary bg-primary/[0.06]'
                                 : 'border-border hover:border-primary/40 hover:bg-muted/30'
                             }`}
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <span className="text-sm font-medium">{m.label}</span>
+                              <span className="min-w-0 break-words text-sm font-medium">{m.label}</span>
                               {m.is_selected && <Check className="h-4 w-4 text-primary shrink-0" />}
                             </div>
                             <div className="text-xs text-muted-foreground mt-1">{priceHint(m, currency)}</div>
@@ -363,7 +365,7 @@ export default function KitchenCostPage() {
                       </div>
                     ) : (
                       <Select value={selected?.id ?? ''} onValueChange={(v) => pickOption(g.name, v)}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label={sec.groups.length > 1 ? g.name : sec.label} className="min-w-0">
                           <SelectValue placeholder="Choose an option" />
                         </SelectTrigger>
                         <SelectContent>
@@ -621,9 +623,9 @@ function SendEstimateDialog({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Kitchen Shape</Label>
+                <Label htmlFor="kc-shape">Kitchen Shape</Label>
                 <Select value={shape} onValueChange={setShape}>
-                  <SelectTrigger><SelectValue placeholder="How many walls will it run along?" /></SelectTrigger>
+                  <SelectTrigger id="kc-shape"><SelectValue placeholder="How many walls will it run along?" /></SelectTrigger>
                   <SelectContent>
                     {KITCHEN_SHAPES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>

@@ -14,7 +14,9 @@ import { sitePagesBlock } from './site-pages.ts';
 import { jsonResponse } from '../../_shared/http.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate } from '../../_shared/auth.ts';
-import { resolveAndAssertSeoEntitled } from './entitlement.ts';
+import { resolveAndAssertSeoEntitled, stageBoundWorkspace } from './entitlement.ts';
+import { promptBlock } from './prompt-blocks.ts';
+import type { DbClient } from '../../_shared/supabase-client.ts';
 import { getToolPrompt } from '../../_shared/prompt-utils.ts';
 import {
   generateStructuredWithGemini,
@@ -35,7 +37,7 @@ import {
   type NormalizedBrief,
 } from './content-brief.ts';
 import { outputLanguageBlock } from './output-language.ts';
-import { refundStage, reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
+import { keywordHoldKey, releaseStageHold, reserveStageHold, settleStageHold, tokenCeiling, tokenCredits, type StageHold } from './stage-billing.ts';
 import { DEFAULT_GEMINI_MODEL } from '../../_shared/ai-client.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
@@ -108,8 +110,7 @@ export async function handlePlan(req: Request, body: any): Promise<Response> {
 
   // Outside the try: the refund lives in the catch and has to know which wallet was charged.
   let workspaceId: string | null = null;
-  let reserved = 0;
-  let wallet: StageWallet | null = null;
+  let hold: StageHold | null = null;
 
   try {
 
@@ -151,17 +152,20 @@ export async function handlePlan(req: Request, body: any): Promise<Response> {
     }
 
     // Paid module — refuse before the debit and the LLM call (#212 + invariant 10).
-    const { workspaceId: resolvedWs, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId);
+    const bound = await stageBoundWorkspace(supabase, userId, body);
+    if (bound.response) return bound.response;
+    const { workspaceId: resolvedWs, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId, bound.workspaceId);
     workspaceId = resolvedWs ?? null;
     if (entResponse) return entResponse;
 
-    wallet = { userId, workspaceId, opType: 'seo_plan' };
     const ceiling = await tokenCeiling(supabase, DEFAULT_GEMINI_MODEL, PLAN_MAX_INPUT_TOKENS, PLAN_MAX_OUTPUT_TOKENS, 40);
-    const hold = await reserveStage(supabase, wallet, ceiling, `SEO article planning: "${body.target_keyword}"`, {
-      topic: body.topic, target_keyword: body.target_keyword,
-    });
-    if (!hold.ok) return jsonResponse({ success: false, error: hold.error }, 402);
-    reserved = ceiling;
+    const reservation = await reserveStageHold(
+      supabase, { userId, workspaceId, opType: 'seo_plan' }, ceiling, `SEO article planning: "${body.target_keyword}"`,
+      keywordHoldKey(workspaceId, userId, body.target_keyword),
+      { topic: body.topic, target_keyword: body.target_keyword, article_id: body.article_id ?? null },
+    );
+    if (!reservation.ok) return jsonResponse({ success: false, error: reservation.error }, 402);
+    hold = reservation.hold;
 
     console.log(`[seo-plan] Planning article for "${body.target_keyword}" (user: ${userId})`);
 
@@ -175,9 +179,9 @@ export async function handlePlan(req: Request, body: any): Promise<Response> {
 
     // Load base system prompt from DB, then append dynamic context
     const baseSystemPrompt = await getToolPrompt(supabase, 'seo_planner');
-    const systemPrompt = buildPlanningSystemPrompt(baseSystemPrompt, brief, research)
+    const systemPrompt = (await buildPlanningSystemPrompt(supabase, baseSystemPrompt, brief, research))
       + outputLanguageBlock(body.language_code);
-    const userPrompt = buildPlanningUserPrompt(body.topic, body.target_keyword, research, brief);
+    const userPrompt = await buildPlanningUserPrompt(supabase, body.topic, body.target_keyword, research);
 
     // Call Gemini with structured output (auto-tracked)
     const result = await generateStructuredWithGemini(userPrompt, ArticlePlanSchema, {
@@ -190,9 +194,9 @@ export async function handlePlan(req: Request, body: any): Promise<Response> {
       userId,
       workspaceId: workspaceId ?? undefined,
     });
-    const creditsUsed = await settleStage(supabase, wallet, reserved,
+    const creditsUsed = await settleStageHold(supabase, hold,
       await tokenCredits(supabase, result.model, result.usage), { model: result.model, target_keyword: body.target_keyword });
-    reserved = 0;
+    hold = null;
 
     const plan = result.output as ArticlePlan;
 
@@ -217,7 +221,7 @@ export async function handlePlan(req: Request, body: any): Promise<Response> {
     return jsonResponse(response);
   } catch (error: any) {
     console.error('[seo-plan] Error:', error);
-    if (wallet && reserved > 0) await refundStage(supabase, wallet, reserved, String(error?.message ?? error));
+    if (hold) await releaseStageHold(supabase, hold, String(error?.message ?? error));
     return jsonResponse(
       { success: false, error: error.message || 'Planning failed' },
       500,
@@ -229,68 +233,55 @@ export async function handlePlan(req: Request, body: any): Promise<Response> {
 // PROMPT BUILDERS
 // ════════════════════════════════════════════════════════════════
 
-function buildPlanningSystemPrompt(
+async function buildPlanningSystemPrompt(
+  supabase: DbClient,
   basePrompt: string,
   brief: NormalizedBrief | null,
   research?: KeywordResearchResult,
-): string {
+): Promise<string> {
   let prompt = basePrompt;
 
-  // Append AI Overview context if detected
   if (research?.serpFeatures?.hasAiOverview) {
     // `hasAiOverview` being true does not guarantee the sources array came with it — the flag and
     // the list are separate fields from the SERP payload, and the guard above only checks the flag.
     const citedDomains = (research.serpFeatures.aiOverviewSources || [])
       .map((s) => serpValue(s.domain, 120)).filter(Boolean).slice(0, 10).join(', ');
-    prompt += `
-
-=== AI OVERVIEW DETECTED ===
-Google shows an AI Overview for this keyword. Optimize for AI citation:
-- Use structured definitions, statistics with attribution, direct answers
-- Match the format of cited sources (well-structured, authoritative, Q&A-friendly)${
-  citedDomains ? serpBlock(`Cited sources in AI Overview: ${citedDomains}`) : ''}`;
+    prompt += await promptBlock(supabase, 'seo_planner_ai_overview', {
+      cited: citedDomains ? serpBlock(await promptBlock(supabase, 'seo_planner_ai_overview_cited', { domains: citedDomains })) : '',
+    });
   }
 
-  // ── Mention-monitoring SERP signals (Phase 2 enrichment) ──
-  // Injects AI Overview text, featured-snippet target, related searches,
-  // PAA answers, video / news / shopping carousel state, knowledge-graph
-  // presence, paid bidders, and per-keyword intent classification.
-  prompt += buildSerpSignalsSystemBlock(research?.serpSignals);
+  prompt += await buildSerpSignalsSystemBlock(supabase, research?.serpSignals);
 
   if (brief) {
-    prompt += `
-
-=== BUSINESS CONTEXT ===
-Objective: ${briefValue(brief.businessObjective)}
-Target audience: ${briefValue(brief.audience.primaryPersona)}
-Knowledge level: ${briefValue(brief.audience.knowledgeLevel)}
-Decision stage: ${briefValue(brief.audience.decisionStage)}
-Pain points: ${briefList(brief.audience.painPoints)}
-Content type: ${briefValue(brief.contentType)}`;
+    prompt += await promptBlock(supabase, 'seo_planner_business_context', {
+      objective: briefValue(brief.businessObjective),
+      persona: briefValue(brief.audience.primaryPersona),
+      knowledge_level: briefValue(brief.audience.knowledgeLevel),
+      decision_stage: briefValue(brief.audience.decisionStage),
+      pain_points: briefList(brief.audience.painPoints),
+      content_type: briefValue(brief.contentType),
+    });
 
     if (brief.clusterContext) {
-      prompt += `
-
-=== CLUSTER CONTEXT ===
-Pillar topic: ${brief.clusterContext.pillarTopic || 'N/A'}
-Already published: ${sitePagesBlock(brief.clusterContext.relatedArticles.map((a) => `- ${serpValue(a, 400)}`).join('\n')) || 'None'}
-Unique angle: ${brief.clusterContext.differentiationNote || 'N/A'}
-Do NOT repeat topics already covered in related articles.`;
+      prompt += await promptBlock(supabase, 'seo_planner_cluster_context', {
+        pillar: brief.clusterContext.pillarTopic,
+        published: sitePagesBlock(brief.clusterContext.relatedArticles.map((a) => `- ${serpValue(a, 400)}`).join('\n')),
+        angle: brief.clusterContext.differentiationNote,
+      });
     }
 
     if (brief.requiredPoints.length > 0) {
-      prompt += `
-
-=== REQUIRED COVERAGE ===
-${brief.requiredPoints.map((p) => `- MUST include: ${p}`).join('\n')}`;
+      const points: string[] = [];
+      for (const p of brief.requiredPoints) points.push(await promptBlock(supabase, 'seo_planner_required_point', { point: p }));
+      prompt += await promptBlock(supabase, 'seo_planner_required_coverage', { points: points.join('\n') });
     }
 
     if (brief.performanceFeedback) {
-      prompt += `
-
-=== PERFORMANCE INSIGHTS ===
-Previous issues: ${briefList(brief.performanceFeedback.previousArticleScores.map((a) => a.topIssue))}
-Audience feedback: ${brief.performanceFeedback.audienceFeedbackNotes || 'N/A'}`;
+      prompt += await promptBlock(supabase, 'seo_planner_performance', {
+        issues: briefList(brief.performanceFeedback.previousArticleScores.map((a) => a.topIssue)),
+        feedback: brief.performanceFeedback.audienceFeedbackNotes,
+      });
     }
 
     // Keys the caller invented. Usually the only workspace-specific information in the whole
@@ -301,12 +292,12 @@ Audience feedback: ${brief.performanceFeedback.audienceFeedbackNotes || 'N/A'}`;
   return prompt;
 }
 
-function buildPlanningUserPrompt(
+async function buildPlanningUserPrompt(
+  supabase: DbClient,
   topic: string,
   targetKeyword: string,
   research: KeywordResearchResult,
-  brief: NormalizedBrief | null,
-): string {
+): Promise<string> {
   const secondaries = research.recommendedSecondaries
     .slice(0, 10)
     .map((k) => `${serpValue(k.term, 120)} (vol: ${k.searchVolume}, KD: ${k.keywordDifficulty ?? '?'})`)
@@ -329,41 +320,34 @@ function buildPlanningUserPrompt(
 
   const signals = research.serpSignals;
   const aiOverviewSection = signals?.aiOverviewText
-    ? `
-
-=== GOOGLE'S AI OVERVIEW (current generative answer) ===
-${serpValue(signals.aiOverviewText, 2000)}
-Cited sources: ${(signals.aiOverviewReferences || []).map((r) => serpValue(r.domain || r.url, 120)).filter(Boolean).slice(0, 8).join(', ') || 'none'}
-Brand mentioned in AI Overview: ${signals.aiOverviewBrandMentioned ? 'YES' : 'NO'}`
+    ? await promptBlock(supabase, 'seo_planner_user_ai_overview', {
+      text: serpValue(signals.aiOverviewText, 2000),
+      sources: (signals.aiOverviewReferences || []).map((r) => serpValue(r.domain || r.url, 120)).filter(Boolean).slice(0, 8).join(', '),
+      brand_mentioned: signals.aiOverviewBrandMentioned ? 'YES' : 'NO',
+    })
     : '';
 
   const featuredSnippetSection = signals?.featuredSnippetTarget?.description
-    ? `
-
-=== FEATURED SNIPPET TO OUTRANK (position 0) ===
-Currently held by: ${serpValue(signals.featuredSnippetTarget.domain, 120) || 'unknown'}
-Current snippet: "${serpValue(signals.featuredSnippetTarget.description, 600)}"
-Goal: write a 40-60 word answer in a single paragraph immediately after a matching H2 to displace this.`
+    ? await promptBlock(supabase, 'seo_planner_user_featured_snippet', {
+      domain: serpValue(signals.featuredSnippetTarget.domain, 120),
+      snippet: serpValue(signals.featuredSnippetTarget.description, 600),
+    })
     : '';
 
   const relatedSection = signals?.relatedSearches?.length
-    ? `
-
-=== GOOGLE'S RELATED SEARCHES (intent cluster) ===
-  - ${signals.relatedSearches.slice(0, 10).map((t) => serpValue(t, 200)).join('\n  - ')}
-These are queries Google groups with the primary keyword by user intent. Cover them as subsections or H3s.`
+    ? await promptBlock(supabase, 'seo_planner_user_related', {
+      items: signals.relatedSearches.slice(0, 10).map((t) => serpValue(t, 200)).join('\n  - '),
+    })
     : '';
 
   const paaAnswers = signals?.paaAnswers || [];
   const paaSection = paaAnswers.length
-    ? `
-
-=== PAA WITH CURRENT TOP-ANSWER SNIPPETS ===
-${paaAnswers
-  .slice(0, 8)
-  .map((a) => `- Q: ${serpValue(a.question, 300)}${a.answerSnippet ? `\n  Current top answer: "${serpValue(a.answerSnippet, 600)}"` : ''}`)
-  .join('\n')}
-Target each as an FAQ entry, write a tighter answer than the current one shown.`
+    ? await promptBlock(supabase, 'seo_planner_user_paa', {
+      items: paaAnswers
+        .slice(0, 8)
+        .map((a) => `- Q: ${serpValue(a.question, 300)}${a.answerSnippet ? `\n  Current top answer: "${serpValue(a.answerSnippet, 600)}"` : ''}`)
+        .join('\n'),
+    })
     : '';
 
   // What the ranking pages actually SAY, read rather than described from the SERP. The section
@@ -381,89 +365,72 @@ Target each as an FAQ entry, write a tighter answer than the current one shown.`
     g.questions.length ? `\nQuestions they answer as headings:\n  - ${g.questions.slice(0, 12).map((q) => serpValue(q, 200)).join('\n  - ')}` : '',
   ].join('');
   const rankingSection = rc && rc.read > 0
-    ? `
-
-=== WHAT THE RANKING PAGES ACTUALLY COVER (read from ${rc.read} page(s)) ===
-${rc.note}
-Median length of the pages read: ${rc.medianWordCount ?? 'unknown'} words.${guidelineLines(rc.guidelines)}
-Sections MOST of them have (cover these or say why not):
-  - ${rc.common.slice(0, 15).map((c) => `${serpValue(c.label, 200)} — on ${c.pages} of ${rc.read}`).join('\n  - ') || 'none shared'}
-Sections only ONE of them has (an angle nobody else took):
-  - ${rc.distinctive.slice(0, 10).map((c) => serpValue(c.label, 200)).join('\n  - ') || 'none'}`
+    ? await promptBlock(supabase, 'seo_planner_user_ranking', {
+      read: rc.read,
+      note: rc.note,
+      median: rc.medianWordCount,
+      guidelines: guidelineLines(rc.guidelines),
+      common: rc.common.slice(0, 15).map((c) => `${serpValue(c.label, 200)} — on ${c.pages} of ${rc.read}`).join('\n  - '),
+      distinctive: rc.distinctive.slice(0, 10).map((c) => serpValue(c.label, 200)).join('\n  - '),
+    })
     : rc
-      ? `
-
-=== WHAT THE RANKING PAGES ACTUALLY COVER ===
-${rc.note} Plan from the keyword and SERP data below, and do not assert what competitors cover.`
+      ? await promptBlock(supabase, 'seo_planner_user_ranking_unread', { note: rc.note })
       : '';
 
   const aiModeSection = research.aiModeAnswer?.text
-    ? `
-
-=== GOOGLE AI MODE'S ANSWER (what an answer engine tells readers today) ===
-${serpValue(research.aiModeAnswer.text, 3000)}
-MUST COVER: every point this answer makes is a point the article covers, in its own words and with our facts where we have them.`
+    ? await promptBlock(supabase, 'seo_planner_user_ai_mode', { text: serpValue(research.aiModeAnswer.text, 3000) })
     : '';
 
   const questionsSection = research.readerQuestions?.length
-    ? `
-
-=== QUESTIONS READERS SEARCH (most-searched first) ===
-  - ${research.readerQuestions.slice(0, 15).map((q) => serpValue(q, 200)).join('\n  - ')}
-MUST COVER: answer each one in the body or the FAQ; never name a shop, retailer or brand we do not carry.`
+    ? await promptBlock(supabase, 'seo_planner_user_questions', {
+      items: research.readerQuestions.slice(0, 15).map((q) => serpValue(q, 200)).join('\n  - '),
+    })
     : '';
 
   const gc = research.guideContent;
   const guideSection = gc && gc.read > 0
-    ? `
-
-=== WHAT THE GUIDES COVER (read from ${gc.read} page(s) ranking for "${serpValue(gc.query, 200)}") ===
-Sections most of them have:
-  - ${gc.common.slice(0, 15).map((c) => `${serpValue(c.label, 200)} — on ${c.pages} of ${gc.read}`).join('\n  - ') || 'none shared'}
-Sections only one has:
-  - ${gc.distinctive.slice(0, 10).map((c) => serpValue(c.label, 200)).join('\n  - ') || 'none'}
-MUST COVER the shared ones; when none is shared, cover the sections only one has that a buyer of this topic needs. Never cite, link or name these sites.`
+    ? await promptBlock(supabase, 'seo_planner_user_guides', {
+      read: gc.read,
+      query: serpValue(gc.query, 200),
+      common: gc.common.slice(0, 15).map((c) => `${serpValue(c.label, 200)} — on ${c.pages} of ${gc.read}`).join('\n  - '),
+      distinctive: gc.distinctive.slice(0, 10).map((c) => serpValue(c.label, 200)).join('\n  - '),
+    })
     : '';
 
   const intentSection = signals?.keywordIntents && Object.keys(signals.keywordIntents).length
-    ? `
-
-=== KEYWORD INTENT CLASSIFICATION ===
-${Object.entries(signals.keywordIntents)
-  .slice(0, 10)
-  .map(([k, v]) => `- ${serpValue(k, 120)}: ${serpValue(v, 60)}`)
-  .join('\n')}
-Match the article's structure to the dominant intent of the primary keyword.`
+    ? await promptBlock(supabase, 'seo_planner_user_intent', {
+      items: Object.entries(signals.keywordIntents)
+        .slice(0, 10)
+        .map(([k, v]) => `- ${serpValue(k, 120)}: ${serpValue(v, 60)}`)
+        .join('\n'),
+    })
     : '';
 
-  return `Create an article plan for the following topic.
+  const serpData = serpBlock(await promptBlock(supabase, 'seo_planner_user_serp_sections', {
+    secondaries,
+    lsi: lsiTerms,
+    competitor_headings: competitorHeadings,
+    gaps,
+    paa: paaList,
+    ranking_section: rankingSection,
+    guide_section: guideSection,
+    ai_overview_section: aiOverviewSection,
+    ai_mode_section: aiModeSection,
+    questions_section: questionsSection,
+    featured_snippet_section: featuredSnippetSection,
+    related_section: relatedSection,
+    paa_section: paaSection,
+    intent_section: intentSection,
+  }));
 
-=== TOPIC ===
-${topic}
-
-=== PRIMARY KEYWORD ===
-${targetKeyword} (volume: ${research.recommendedPrimary.searchVolume}, KD: ${research.recommendedPrimary.keywordDifficulty ?? '?'})
-
-${serpBlock(`=== TOP SECONDARY KEYWORDS ===
-  ${secondaries}
-
-=== LSI TERMS ===
-${lsiTerms}
-
-=== COMPETITOR HEADINGS (top SERP results) ===
-${competitorHeadings}
-
-=== COMPETING PAGE TITLES ===
-  - ${gaps}
-
-=== PEOPLE ALSO ASK ===
-  - ${paaList}
-${rankingSection}${guideSection}${aiOverviewSection}${aiModeSection}${questionsSection}${featuredSnippetSection}${relatedSection}${paaSection}${intentSection}`)}
-
-=== TOTAL ADDRESSABLE VOLUME ===
-${research.totalAddressableVolume} monthly searches across all related keywords
-
-Create a comprehensive article plan targeting 2000-3000 words.`;
+  return await promptBlock(supabase, 'seo_planner_user_frame', {
+    topic,
+    target_keyword: targetKeyword,
+    volume: research.recommendedPrimary.searchVolume,
+    kd: research.recommendedPrimary.keywordDifficulty,
+    serp_data: serpData,
+    total_volume: research.totalAddressableVolume,
+  });
 }
 
 /**
@@ -472,36 +439,35 @@ Create a comprehensive article plan targeting 2000-3000 words.`;
  * matching, entity authority, video/news carousel competition) — the
  * tactical "here's the AI Overview text" content goes in the user prompt.
  */
-function buildSerpSignalsSystemBlock(
+async function buildSerpSignalsSystemBlock(
+  supabase: DbClient,
   signals: KeywordResearchResult['serpSignals'],
-): string {
+): Promise<string> {
   if (!signals) return '';
-  let block = '\n\n=== MENTION-MONITORING SERP SIGNALS ===';
+  let block = await promptBlock(supabase, 'seo_planner_signals_header');
   if (signals.aiOverviewText) {
-    block += `\n- AI Overview is present for this keyword. Use direct-answer format, structured definitions, and statistics with attribution to maximize chance of being cited.`;
+    block += await promptBlock(supabase, 'seo_planner_signal_ai_overview');
     if (signals.aiOverviewBrandMentioned === false) {
-      block += ` Brand is NOT cited yet — this is a Generative Engine Optimization (GEO) opportunity, weight it as a high-priority section structure decision.`;
+      block += await promptBlock(supabase, 'seo_planner_signal_ai_overview_not_cited');
     }
   }
   if (signals.featuredSnippetTarget?.description) {
-    block += `\n- Featured snippet (position 0) currently held — plan an explicit "snippet target" paragraph (40-60 words, single paragraph after a matching H2) and set it as featuredSnippetTarget in the plan.`;
+    block += await promptBlock(supabase, 'seo_planner_signal_featured_snippet');
   }
   if (signals.knowledgeGraphPresent === false) {
-    block += `\n- No Google Knowledge Panel — entity authority is weak. Plan to include schema.org Organization markup, named-entity citations, and Wikidata-style structured definitions.`;
+    block += await promptBlock(supabase, 'seo_planner_signal_no_knowledge_panel');
   }
   if (signals.videoCarouselPresent === false && signals.videoCarouselPlatforms) {
     const top = Object.entries(signals.videoCarouselPlatforms).sort((a, b) => b[1] - a[1])[0];
-    if (top) {
-      block += `\n- Video carousel exists for this query and brand is NOT in it (top platform: ${top[0]}). Recommend including a "watch this" embed slot in the plan so the article can be paired with a complementary video asset.`;
-    }
+    if (top) block += await promptBlock(supabase, 'seo_planner_signal_video', { platform: top[0] });
   }
   if (signals.paidCompetitors?.length) {
     const advertisers = signals.paidCompetitors.slice(0, 3).map((p) => serpValue(p.domain, 120)).filter(Boolean).join(', ');
-    block += `\n- ${signals.paidCompetitors.length} advertisers paying Google Ads on this keyword — high commercial intent. Bias plan toward conversion CTAs and product-comparison structure.`
-      + (advertisers ? serpBlock(`Advertisers: ${advertisers}`) : '');
+    block += await promptBlock(supabase, 'seo_planner_signal_paid', { count: signals.paidCompetitors.length })
+      + (advertisers ? serpBlock(await promptBlock(supabase, 'seo_planner_signal_advertisers', { advertisers })) : '');
   }
   if (signals.shoppingListings?.length) {
-    block += `\n- Google Shopping carousel renders for this query. Plan should include a structured price/spec section to match shopping-listing context.`;
+    block += await promptBlock(supabase, 'seo_planner_signal_shopping');
   }
   return block;
 }

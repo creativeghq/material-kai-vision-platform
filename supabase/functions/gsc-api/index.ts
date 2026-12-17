@@ -1093,16 +1093,21 @@ async function syncGaConnection(supabase: any, conn: any, days: number) {
     const cohorts = await syncGaCohorts(supabase, websiteId, conn.ga_property_id, token, days);
     const aiLanding = await syncGaAiLanding(supabase, websiteId, conn.ga_property_id, token, start, end, days);
     const leads = await syncGaLeadAttribution(supabase, websiteId, conn.ga_property_id, token, start, end, days);
-    await supabase.from('website_gsc_connections')
+    const { error: stampErr } = await supabase.from('website_gsc_connections')
       .update({ ga_last_sync_at: new Date().toISOString(), ga_last_sync_error: null })
       .eq('website_id', websiteId);
-    return { rows: n, days, breakdowns: { ...bd, events: bd.events.size }, funnel, cohorts, ai_landing: aiLanding, leads };
+    if (stampErr) console.error('[gsc-api] ga_last_sync_at write failed:', stampErr.message);
+    return {
+      rows: n, days, breakdowns: { ...bd, events: bd.events.size }, funnel, cohorts, ai_landing: aiLanding, leads,
+      stamp_error: stampErr?.message ?? null,
+    };
   } catch (e) {
     // Recorded, not swallowed: an Analytics panel that is empty because the
     // sync failed must not look like an Analytics panel with no traffic.
-    await supabase.from('website_gsc_connections')
+    const { error: errStampErr } = await supabase.from('website_gsc_connections')
       .update({ ga_last_sync_error: String(e instanceof Error ? e.message : e).slice(0, 500) })
       .eq('website_id', websiteId);
+    if (errStampErr) console.error('[gsc-api] ga_last_sync_error write failed:', errStampErr.message);
     throw e;
   }
 }
@@ -1155,6 +1160,13 @@ async function finishConnect(
 }
 
 // ── handler ──────────────────────────────────────────────────────────────────────
+/** Sites whose owner has not switched this Google collector off (Website → Reports → Schedules). */
+async function googleCollectorsDue(supabase: any, collector: 'search_console' | 'url_inspection' | 'analytics'): Promise<Set<string>> {
+  const { data, error } = await supabase.rpc('google_collectors_due', { p_collector: collector });
+  if (error) throw new Error(`google_collectors_due(${collector}) failed: ${error.message}`);
+  return new Set(((data ?? []) as Array<{ website_id: string }>).map((r) => r.website_id));
+}
+
 Deno.serve(withApiLogging('gsc-api', async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   await bootstrapForFunction();
@@ -1199,10 +1211,14 @@ Deno.serve(withApiLogging('gsc-api', async (req: Request) => {
       .select('website_id, workspace_id, property, access_token, refresh_secret_id, token_expires_at')
       .eq('is_active', true).not('property', 'is', null).not('refresh_secret_id', 'is', null);
     if (connErr) return json({ ok: false, error: connErr.message }, 500);
+    let due: Set<string>;
+    try { due = await googleCollectorsDue(supabase, 'url_inspection'); } catch (e) {
+      return json({ ok: false, error: String(e instanceof Error ? e.message : e) }, 500);
+    }
     const deadline = Date.now() + RUN_DEADLINE_MS;
     const results: unknown[] = [];
     const notReached: string[] = [];
-    for (const c of conns || []) {
+    for (const c of (conns || []).filter((x: any) => due.has(x.website_id))) {
       if (Date.now() > deadline) { notReached.push(c.website_id); continue; }
       try {
         const token = await validAccessToken(supabase, c);
@@ -1246,14 +1262,18 @@ Deno.serve(withApiLogging('gsc-api', async (req: Request) => {
       .select('website_id, workspace_id, ga_property_id, access_token, refresh_secret_id, token_expires_at')
       .eq('is_active', true).not('ga_property_id', 'is', null).not('refresh_secret_id', 'is', null);
     if (connErr) return json({ ok: false, error: connErr.message }, 500);
+    let due: Set<string>;
+    try { due = await googleCollectorsDue(supabase, 'analytics'); } catch (e) {
+      return json({ ok: false, error: String(e instanceof Error ? e.message : e) }, 500);
+    }
     const deadline = Date.now() + RUN_DEADLINE_MS;
     const results: unknown[] = [];
     const notReached: string[] = [];
-    for (const c of conns || []) {
+    for (const c of (conns || []).filter((x: any) => due.has(x.website_id))) {
       if (Date.now() > deadline) { notReached.push(c.website_id); continue; }
       try {
         const r = await syncGaConnection(supabase, c, 28);
-        results.push({ website_id: c.website_id, rows: r.rows });
+        results.push({ website_id: c.website_id, rows: r.rows, stamp_error: r.stamp_error });
       } catch (e) {
         results.push({ website_id: c.website_id, error: String(e instanceof Error ? e.message : e).slice(0, 300) });
       }
@@ -1267,12 +1287,16 @@ Deno.serve(withApiLogging('gsc-api', async (req: Request) => {
       .select('website_id, workspace_id, property, access_token, refresh_secret_id, token_expires_at')
       .eq('is_active', true).not('property', 'is', null).not('refresh_secret_id', 'is', null);
     if (connErr) return json({ ok: false, error: connErr.message }, 500);
+    let due: Set<string>;
+    try { due = await googleCollectorsDue(supabase, 'search_console'); } catch (e) {
+      return json({ ok: false, error: String(e instanceof Error ? e.message : e) }, 500);
+    }
     const end = ymd(new Date(Date.now() - 1 * 86400000));
     const start = ymd(new Date(Date.now() - 5 * 86400000));
     const deadline = Date.now() + RUN_DEADLINE_MS;
     let ok = 0, failed = 0, partialSites = 0, stampFailed = 0, rows = 0;
     const notReached: string[] = [];
-    for (const c of conns || []) {
+    for (const c of (conns || []).filter((x: any) => due.has(x.website_id))) {
       if (Date.now() > deadline) { notReached.push(c.website_id); continue; }
       try {
         const r = await syncConnection(supabase, c, start, end);

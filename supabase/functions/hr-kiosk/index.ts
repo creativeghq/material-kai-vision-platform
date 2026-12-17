@@ -15,6 +15,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { fileWorkcardPunch } from '../_shared/ergani/workcard.ts';
 import { sha256hex } from '../_shared/hash.ts';
+import { hashPin, verifyPin } from '../_shared/hr/pin-hash.ts';
 import { getTrustedClientIp } from '../_shared/client-ip.ts';
 
 
@@ -95,38 +96,33 @@ Deno.serve(withApiLogging('hr-kiosk', async (req) => {
   if (!vat) return json({ error: 'vat is required' }, 400);
   const pin = String(body?.pin ?? '').trim();
 
+  const notRecognized = () => json({
+    error: 'not_recognized',
+    message: 'VAT number or PIN not recognized. If you have no PIN yet, ask your manager to set one in HR → Employees.',
+  }, 401);
+  if (!pin) return json({ error: 'pin_required', message: 'A PIN is required.' }, 401);
+
+  // Lockout is keyed on the VAT before any lookup, so a known and an unknown VAT behave the same.
+  const subject = await sha256hex(`vat:${ws.id}:${vat}`);
+  const pinSince = new Date(Date.now() - PIN_LOCKOUT_WINDOW_MS).toISOString();
+  const { count: failCount, error: failErr } = await supabase.from('hr_kiosk_attempts')
+    .select('*', { count: 'exact', head: true }).eq('subject', subject).eq('outcome', 'pin_fail').gte('created_at', pinSince);
+  if (failErr) {
+    console.error('[hr-kiosk] PIN lockout count failed — locking (fail closed):', failErr.message);
+    return json({ error: 'locked_out', message: 'Too many PIN attempts. Please wait and try again later.' }, 429);
+  }
+  if ((failCount ?? 0) >= PIN_MAX_FAILS) return json({ error: 'locked_out', message: 'Too many PIN attempts. Please wait and try again later.' }, 429);
+
   const emp = await findEmployeeByVat(supabase, ws.id, vat);
-  // Uniform "not found" so a wrong VAT and a wrong PIN look the same (no enumeration signal).
-  if (!emp) return json({ error: 'not_recognized', message: 'VAT number not recognized for this workspace.' }, 404);
-  if (requirePin) {
-    if (!pin) return json({ error: 'pin_required', message: 'A PIN is required.' }, 401);
-    // An employee with no PIN set cannot be authenticated at all, and must not fall through to
-    // being authenticated by ΑΦΜ. Say what has to happen instead of failing anonymously.
-    if (!emp.clock_pin_hash) {
-      return json({
-        error: 'pin_not_set',
-        message: 'No clock-in PIN has been set for you yet. Ask your manager to set one in HR → Employees.',
-      }, 401);
-    }
-    // Per-(workspace, VAT) PIN lockout: blunts distributed brute-force that the per-IP limit misses
-    // (a 4-digit PIN is only 10⁴). Lock the subject after PIN_MAX_FAILS failures in the window.
-    const subject = await sha256hex(`vat:${ws.id}:${vat}`);
-    const pinSince = new Date(Date.now() - PIN_LOCKOUT_WINDOW_MS).toISOString();
-    const { count: failCount, error: failErr } = await supabase.from('hr_kiosk_attempts')
-      .select('*', { count: 'exact', head: true }).eq('subject', subject).eq('outcome', 'pin_fail').gte('created_at', pinSince);
-    // A lockout that cannot read its own failure count must LOCK. `count ?? 0` meant an error on
-    // this query granted unlimited attempts against a 4-digit PIN — the precise attack the two
-    // lines above say this exists to stop, with the brake released by the load of mounting it.
-    if (failErr) {
-      console.error('[hr-kiosk] PIN lockout count failed — locking (fail closed):', failErr.message);
-      return json({ error: 'locked_out', message: 'Too many PIN attempts. Please wait and try again later.' }, 429);
-    }
-    if ((failCount ?? 0) >= PIN_MAX_FAILS) return json({ error: 'locked_out', message: 'Too many PIN attempts. Please wait and try again later.' }, 429);
-    const ok = emp.clock_pin_hash && (await sha256hex(`${ws.id}:${pin}`)) === emp.clock_pin_hash;
-    if (!ok) {
-      await supabase.from('hr_kiosk_attempts').insert({ workspace_id: ws.id, ip, outcome: 'pin_fail', subject });
-      return json({ error: 'not_recognized', message: 'VAT number or PIN not recognized.' }, 401);
-    }
+  const verdict = await verifyPin(pin, emp?.clock_pin_hash ?? null, ws.id);
+  if (!emp || !verdict.ok) {
+    await supabase.from('hr_kiosk_attempts').insert({ workspace_id: ws.id, ip, outcome: 'pin_fail', subject });
+    return notRecognized();
+  }
+  if (verdict.upgrade) {
+    const { error: upErr } = await supabase.from('hr_employees').update({ clock_pin_hash: await hashPin(pin) })
+      .eq('id', emp.id).eq('workspace_id', ws.id);
+    if (upErr) console.error('[hr-kiosk] PIN hash upgrade failed:', upErr.message);
   }
 
   if (action === 'lookup') {

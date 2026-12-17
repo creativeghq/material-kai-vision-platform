@@ -4,7 +4,7 @@ import type { DbClient } from '../../_shared/supabase-client.ts';
 import { callClaudeMessages } from '../../_shared/ai-client.ts';
 import { getToolPrompt } from '../../_shared/prompt-utils.ts';
 import type { KeywordResearchResult } from '../../_shared/seo-types.ts';
-import { serpValue } from './untrusted.ts';
+import { serpBlock, serpValue } from './untrusted.ts';
 import { reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
 
 export const COVERAGE_MODEL = 'claude-sonnet-5-5';
@@ -94,7 +94,7 @@ export async function checkCoverage(
       system: await getToolPrompt(supabase, 'seo_coverage_check'),
       messages: [{
         role: 'user',
-        content: `Article language: ${opts.languageCode ?? 'en'}\n${mustCoverBlock(opts.mustCover)}\n<article>\n${serpValue(opts.text, 60000)}\n</article>`,
+        content: `Article language: ${opts.languageCode ?? 'en'}\n${serpBlock(`${mustCoverBlock(opts.mustCover)}\n<article>\n${serpValue(opts.text, 60000)}\n</article>`)}`,
       }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
     }, { task: 'seo_coverage', userId: opts.userId, workspaceId: opts.workspaceId, timeoutMs: 120_000 });

@@ -6,6 +6,8 @@ import { createClient } from '@supabase/supabase-js';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate, listWorkspaceIdsWithCapability, userHasWorkspaceCapability } from '../../_shared/auth.ts';
 import { assertSafeUrl } from '../../_shared/ssrf-guard.ts';
+import { debitExternalServiceCredits } from '../../_shared/credit-utils.ts';
+import { refundCredits } from '../../_shared/credit-reserve.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -274,9 +276,18 @@ async function importSinglePin(
       if (!workspaceId) {
         matchError = 'Catalog match skipped: could not determine which workspace catalog to search';
       } else {
-        const outcome = await matchPinAgainstCatalog(publicUrl, workspaceId);
-        if ('error' in outcome) matchError = outcome.error;
-        else matches = outcome.matches;
+        const charge = await debitExternalServiceCredits(
+          supabase, userId, 'mivaa-catalog-image-match', 'pinterest_catalog_match', 1, { moodboard_id: moodboardId }, workspaceId,
+        );
+        if (!charge.success) {
+          matchError = `Catalog match skipped: ${charge.error ?? 'not enough credits'}`;
+        } else {
+          const outcome = await matchPinAgainstCatalog(publicUrl, workspaceId);
+          if ('error' in outcome) {
+            matchError = outcome.error;
+            await refundCredits(supabase, userId, workspaceId, charge.credits_debited, 'pinterest_catalog_match', { moodboard_id: moodboardId });
+          } else matches = outcome.matches;
+        }
       }
     }
 

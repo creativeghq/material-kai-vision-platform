@@ -11,6 +11,7 @@ import {
   listExpenses,
   listTeamMembers,
   issuerDomainFrom,
+  normalizeExpense,
   type RevolutConfigRow,
 } from './client.ts';
 
@@ -112,6 +113,30 @@ export async function enforceCardLifecycle(service: any, cfg: RevolutConfigRow):
   return frozen;
 }
 
+function personKey(s: string): string {
+  return s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+}
+
+/** The expense names its transaction; the synced transaction names the card. */
+async function cardIdsForTransactions(service: any, workspaceId: string, txIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const ids = [...new Set(txIds)];
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await service
+      .from('revolut_bank_transactions')
+      .select('transaction_id, raw')
+      .eq('workspace_id', workspaceId)
+      .eq('provider', 'revolut')
+      .in('transaction_id', ids.slice(i, i + 200));
+    if (error) throw new Error(`card lookup failed: ${error.message}`);
+    for (const r of (data ?? []) as Array<{ transaction_id: string; raw: any }>) {
+      const card = r.raw?.card?.id;
+      if (typeof card === 'string' && card) out.set(r.transaction_id, card);
+    }
+  }
+  return out;
+}
+
 export async function importRevolutExpenses(service: any, cfg: RevolutConfigRow): Promise<ExpenseImportResult> {
   const result: ExpenseImportResult = { ok: true, scanned: 0, imported: 0, unmatchedPerson: 0, receipts: 0, errors: [] };
   const workspaceId = cfg.workspace_id;
@@ -124,18 +149,29 @@ export async function importRevolutExpenses(service: any, cfg: RevolutConfigRow)
     ]);
     const emailByMember = new Map(members.map((m) => [m.id, (m.email ?? '').toLowerCase()]));
     const holderByCard = new Map(cards.map((c) => [c.id, c.holder_id ?? '']));
+    const memberByName = new Map<string, string>();
+    for (const m of members) {
+      const key = personKey(`${m.first_name ?? ''} ${m.last_name ?? ''}`);
+      if (!key) continue;
+      memberByName.set(key, memberByName.has(key) ? '' : m.id);
+    }
 
     // Roster: employee email (via CRM contact) → { employeeId, userId }.
-    const { data: roster } = await service
+    const { data: roster, error: rosterErr } = await service
       .from('hr_employees')
       .select('id, user_id, contact:crm_contacts!crm_contact_id(email)')
       .eq('workspace_id', workspaceId)
       .not('user_id', 'is', null);
+    if (rosterErr) throw new Error(`employee roster read failed: ${rosterErr.message}`);
     const personByEmail = new Map<string, { employeeId: string; userId: string }>();
     for (const r of (roster ?? []) as any[]) {
       const email = String(r.contact?.email ?? '').toLowerCase();
       if (email) personByEmail.set(email, { employeeId: r.id, userId: r.user_id });
     }
+
+    const normalized = (expenses ?? []).filter((e: any) => e?.id).map(normalizeExpense);
+    const cardByTx = await cardIdsForTransactions(
+      service, workspaceId, normalized.map((e) => e.transactionId).filter((t): t is string => !!t));
 
     /**
      * A pre-read set is a HINT, not a claim (#359 CM-14).
@@ -144,11 +180,12 @@ export async function importRevolutExpenses(service: any, cfg: RevolutConfigRow)
      * below. It cannot prevent a repeat, because it is read once at the start of the run and the
      * decisive moment is minutes later. The claim is the insert.
      */
-    const { data: seenRows } = await service
+    const { data: seenRows, error: seenErr } = await service
       .from('revolut_expenses')
       .select('revolut_expense_id, import_status, item_id')
       .eq('workspace_id', workspaceId);
-    const seen = new Set((seenRows ?? []).map((r: any) => r.revolut_expense_id as string));
+    if (seenErr) throw new Error(`expense ledger read failed: ${seenErr.message}`);
+    const statusById = new Map((seenRows ?? []).map((r: any) => [r.revolut_expense_id as string, r.import_status as string]));
 
     /**
      * Heal rows a previous run claimed and never finished.
@@ -163,50 +200,66 @@ export async function importRevolutExpenses(service: any, cfg: RevolutConfigRow)
         await service.from('revolut_expenses')
           .update({ import_status: 'imported' })
           .eq('workspace_id', workspaceId).eq('revolut_expense_id', r.revolut_expense_id);
+        statusById.set(r.revolut_expense_id, 'imported');
       } else {
         await service.from('revolut_expenses')
           .delete()
           .eq('workspace_id', workspaceId).eq('revolut_expense_id', r.revolut_expense_id)
           .is('item_id', null);
-        seen.delete(r.revolut_expense_id);
+        statusById.delete(r.revolut_expense_id);
       }
     }
 
-    for (const exp of expenses ?? []) {
-      if (!exp?.id || seen.has(exp.id)) continue;
+    for (const exp of normalized) {
+      const prior = statusById.get(exp.id);
+      // An unattributed expense is retried every run: the employee may have been added since.
+      if (prior && prior !== 'unmatched_person') continue;
       result.scanned++;
-      const cardId = exp.card_id ?? '';
-      const email = emailByMember.get(holderByCard.get(cardId) ?? '') ?? '';
+      const cardId = (exp.transactionId && cardByTx.get(exp.transactionId)) || '';
+      const holderId = holderByCard.get(cardId) || (exp.payer ? memberByName.get(personKey(exp.payer)) : '') || '';
+      const email = emailByMember.get(holderId) ?? '';
       const person = email ? personByEmail.get(email) : undefined;
-      const amount = Math.abs(Number(exp.amount ?? 0));
-      const currency = String(exp.currency ?? 'EUR').toUpperCase();
-      const spentAt = exp.spent_at ?? new Date().toISOString();
+      const amount = exp.amount;
+      const currency = exp.currency;
+      const spentAt = exp.spentAt ?? new Date().toISOString();
 
       const ledger: Record<string, unknown> = {
         workspace_id: workspaceId,
         revolut_expense_id: exp.id,
         card_id: cardId || null,
-        holder_member_id: holderByCard.get(cardId) || null,
+        holder_member_id: holderId || null,
         holder_email: email || null,
-        merchant: exp.merchant?.name ?? null,
+        merchant: exp.merchant,
         amount, currency,
-        spent_at: spentAt,
-        state: exp.state ?? null,
+        spent_at: exp.spentAt,
+        state: exp.state,
+        raw: expenses.find((e: any) => e?.id === exp.id) ?? null,
       };
 
       if (!person) {
         result.unmatchedPerson++;
-        await service.from('revolut_expenses').insert({ ...ledger, import_status: 'unmatched_person' });
+        const write = prior
+          ? service.from('revolut_expenses').update(ledger)
+            .eq('workspace_id', workspaceId).eq('revolut_expense_id', exp.id).eq('import_status', 'unmatched_person')
+          : service.from('revolut_expenses').insert({ ...ledger, import_status: 'unmatched_person' });
+        const { error: ledgerErr } = await write;
+        if (ledgerErr && !/duplicate|unique/i.test(ledgerErr.message ?? '')) {
+          result.errors.push(`${exp.id}: ledger write failed: ${ledgerErr.message}`);
+        }
         continue;
       }
 
       /** CLAIM IT FIRST (#359 CM-14). */
-      const { error: claimErr } = await service.from('revolut_expenses').insert({
-        ...ledger,
-        matched_user_id: person.userId,
-        hr_employee_id: person.employeeId,
-        import_status: 'importing',
-      });
+      const claimRow = { ...ledger, matched_user_id: person.userId, hr_employee_id: person.employeeId, import_status: 'importing' };
+      let claimErr: { message?: string } | null = null;
+      if (prior) {
+        const { data: claimed, error } = await service.from('revolut_expenses').update(claimRow)
+          .eq('workspace_id', workspaceId).eq('revolut_expense_id', exp.id).eq('import_status', 'unmatched_person')
+          .select('id');
+        claimErr = error ?? ((claimed ?? []).length === 0 ? { message: 'duplicate: claimed by another run' } : null);
+      } else {
+        ({ error: claimErr } = await service.from('revolut_expenses').insert(claimRow));
+      }
       if (claimErr) {
         // Not an error worth reporting: another run has it, or it is already imported.
         if (!/duplicate|unique/i.test(claimErr.message ?? '')) {
@@ -224,8 +277,8 @@ export async function importRevolutExpenses(service: any, cfg: RevolutConfigRow)
             workspace_id: workspaceId,
             expense_date: String(spentAt).slice(0, 10),
             category: 'other',
-            description: `${exp.merchant?.name ?? 'Card expense'} (Revolut ${exp.id.slice(0, 8)})`,
-            vendor: exp.merchant?.name ?? null,
+            description: `${exp.merchant ?? 'Card expense'} (Revolut ${exp.id.slice(0, 8)})`,
+            vendor: exp.merchant,
             amount, currency,
             payment_method: 'company_card',
           })
@@ -236,10 +289,10 @@ export async function importRevolutExpenses(service: any, cfg: RevolutConfigRow)
         // Receipt: same bucket + path scheme as the manual upload path, so signing,
         // PDF rendering and storage-GC treat it identically.
         let receiptImported = false;
-        const receipt = (exp.receipts ?? [])[0];
-        if (receipt?.id) {
+        const receiptId = exp.receiptIds[0];
+        if (receiptId) {
           try {
-            const { bytes, contentType } = await getExpenseReceipt(service, cfg, issuer, exp.id, receipt.id);
+            const { bytes, contentType } = await getExpenseReceipt(service, cfg, issuer, exp.id, receiptId);
             const ext = contentType.includes('pdf') ? 'pdf' : contentType.includes('png') ? 'png' : 'jpg';
             const path = `trip-expenses/${reportId}/${item.id}-${Date.parse(spentAt)}.${ext}`;
             const { error: upErr } = await service.storage.from('pdf-documents')
@@ -248,7 +301,7 @@ export async function importRevolutExpenses(service: any, cfg: RevolutConfigRow)
               await service.from('trip_expense_items').update({
                 receipt_bucket: 'pdf-documents',
                 receipt_path: path,
-                receipt_name: receipt.file_name ?? `receipt-${exp.id.slice(0, 8)}.${ext}`,
+                receipt_name: `receipt-${exp.id.slice(0, 8)}.${ext}`,
                 receipt_mime: contentType,
               }).eq('id', item.id);
               receiptImported = true;

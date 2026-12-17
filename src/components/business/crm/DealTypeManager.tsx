@@ -26,6 +26,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stages, setStages] = useState<DealStage[]>([]);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [newLabel, setNewLabel] = useState('');
   const [newSubject, setNewSubject] = useState<DealType['subject_kind']>('none');
@@ -38,7 +39,10 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
   const isOwnType = !!selected && selected.workspace_id !== null;
 
   const loadTypes = useCallback(async () => {
-    const rows = await dealsService.listTypes(ws).catch(() => [] as DealType[]);
+    let rows: DealType[];
+    try { rows = await dealsService.listTypes(ws); }
+    catch (e) { setLoadError(`Deal types could not be loaded: ${(e as Error).message}`); setTypes([]); return; }
+    setLoadError(null);
     setTypes(rows);
     setSelectedId((prev) => (prev && rows.some((r) => r.id === prev) ? prev : rows[0]?.id ?? null));
   }, [ws]);
@@ -47,16 +51,20 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
 
   useEffect(() => {
     if (!selectedId) { setStages([]); setRules([]); return; }
-    dealsService.listStages(selectedId).then(setStages).catch(() => setStages([]));
+    dealsService.listStages(selectedId).then(setStages).catch((e: Error) => {
+      setStages([]); setLoadError(`Stages could not be loaded: ${e.message}`);
+    });
     const key = types?.find((t) => t.id === selectedId)?.key;
-    if (key) stageEmail.list(ws, key).then(setRules).catch(() => setRules([]));
+    if (key) stageEmail.list(ws, key).then(setRules).catch((e: Error) => {
+      setRules([]); setLoadError(`Stage emails could not be loaded: ${e.message}`);
+    });
     else setRules([]);
   }, [selectedId, types, ws]);
 
   const refresh = async () => {
     await loadTypes();
-    if (selectedId) setStages(await dealsService.listStages(selectedId).catch(() => []));
-    if (selected?.key) setRules(await stageEmail.list(ws, selected.key).catch(() => []));
+    if (selectedId) setStages(await dealsService.listStages(selectedId));
+    if (selected?.key) setRules(await stageEmail.list(ws, selected.key));
     onChanged();
   };
 
@@ -80,16 +88,19 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
     const i = stages.findIndex((s) => s.id === stage.id);
     const swap = stages[i + dir];
     if (!swap) return;
-    void guard(async () => {
-      await dealTypesAdmin.updateStage(stage.id, { sort: swap.sort });
-      await dealTypesAdmin.updateStage(swap.id, { sort: stage.sort });
-    });
+    void guard(() => dealTypesAdmin.swapStageOrder(stage.id, swap.id));
   };
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogHeader><DialogTitle>Deal types &amp; stages</DialogTitle></DialogHeader>
+        {loadError && (
+          <div role="alert" className="flex items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <span className="flex-1">{loadError}</span>
+            <Button size="sm" variant="outline" onClick={() => { setLoadError(null); setTypes(null); void loadTypes(); }}>Retry</Button>
+          </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
           {/* Types */}
@@ -190,7 +201,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
                       )}
                     </div>
                   ))}
-                  {stages.length === 0 && <div className="text-xs text-muted-foreground">No stages — this board would render empty.</div>}
+                  {stages.length === 0 && !loadError && <div className="text-xs text-muted-foreground">No stages — this board would render empty.</div>}
                 </div>
 
                 {isOwnType && (

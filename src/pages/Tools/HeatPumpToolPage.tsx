@@ -98,9 +98,9 @@ export default function HeatPumpToolPage() {
             </div>
 
             <div>
-              <Label>Insulation / Building Era</Label>
+              <Label htmlFor="hp-insulation">Insulation / Building Era</Label>
               <Select value={insulation} onValueChange={(v) => setInsulation(v as InsulationLevel)}>
-                <SelectTrigger>
+                <SelectTrigger id="hp-insulation">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -115,9 +115,9 @@ export default function HeatPumpToolPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Climate Zone</Label>
+                <Label htmlFor="hp-zone">Climate Zone</Label>
                 <Select value={zone} onValueChange={(v) => setZone(v as ClimateZone)} disabled={advanced && designTemp.trim() !== ''}>
-                  <SelectTrigger>
+                  <SelectTrigger id="hp-zone">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -130,9 +130,9 @@ export default function HeatPumpToolPage() {
                 </Select>
               </div>
               <div>
-                <Label>Glazing / Exposure</Label>
+                <Label htmlFor="hp-glazing">Glazing / Exposure</Label>
                 <Select value={glazing} onValueChange={(v) => setGlazing(v as GlazingExposure)}>
-                  <SelectTrigger>
+                  <SelectTrigger id="hp-glazing">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -147,9 +147,9 @@ export default function HeatPumpToolPage() {
             </div>
 
             <div>
-              <Label>Heat-Emission System</Label>
+              <Label htmlFor="hp-emitter">Heat-Emission System</Label>
               <Select value={emitter} onValueChange={(v) => setEmitter(v as EmitterType)}>
-                <SelectTrigger>
+                <SelectTrigger id="hp-emitter">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

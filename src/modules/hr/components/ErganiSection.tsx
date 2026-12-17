@@ -17,11 +17,12 @@ import { TablePagination, paginate, clampPage } from '@/components/core/ui/table
 import { formatDate } from '@/utils/datetime';
 import { HUB_FILTER_ALL, HubCellEmpty, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, useHubTable, type HubTableField } from '@/components/core/hub';
 
-const SUBMISSION_STATUS_LABELS: Record<string, string> = { submitted: 'Submitted', failed: 'Failed', cancelled: 'Cancelled at Ergani' };
+const SUBMISSION_STATUS_LABELS: Record<string, string> = { pending: 'Sending', submitted: 'Submitted', failed: 'Failed', cancelled: 'Cancelled at Ergani' };
 // "Cancelled at Ergani" is not "never filed": the withdrawal is itself a filing.
 const statusBadge = (s: string) =>
   s === 'submitted' ? <Badge variant="success">Submitted</Badge>
   : s === 'failed' ? <Badge variant="error">Failed</Badge>
+  : s === 'pending' ? <Badge variant="info">Sending</Badge>
   : <Badge variant="warning">Cancelled at Ergani</Badge>;
 
 const SUBMISSION_FIELDS: HubTableField<ErganiSubmission>[] = [
@@ -276,7 +277,7 @@ function NewSubmissionDialog({ workspaceId, onDone }: { workspaceId: string; onD
   useEffect(() => {
     if (!open) return;
     hrService.erganiSubmissionTypes(workspaceId)
-      .then((r) => setTypes(r.submission_types))
+      .then((r) => setTypes(r.submission_types.filter((t) => t.generic_allowed)))
       .catch((e) => toast({ title: 'Could not load submission types', description: (e as Error).message, variant: 'destructive' }));
   }, [open, workspaceId, toast]);
 
@@ -306,8 +307,9 @@ function NewSubmissionDialog({ workspaceId, onDone }: { workspaceId: string; onD
         <DialogHeader><DialogTitle>New Ergani Submission</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground">
-            Pick a document type, load Ergani's live schema, fill in the values, and submit. Use this for E3 hire
-            announcements and work-time schedules (leaves are filed from Time Off; work-card punches from Attendance).
+            Pick a document type, load Ergani's live schema, fill in the values, and submit. Only types without their own
+            form are listed: hires, separations, overtime and schedules are filed from Employees and Labour, leaves from
+            Time Off, work-card punches from Attendance.
           </p>
           <div className="flex gap-2 items-end">
             <div className="flex-1 space-y-1">

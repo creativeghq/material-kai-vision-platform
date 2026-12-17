@@ -9,7 +9,6 @@ import { Button } from '@/components/core/ui/button';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { FilterBar, useFilters } from '@/components/core/filters';
-import { useToast } from '@/hooks/use-toast';
 import { messagingService, MessagingLog, MessagingChannelType, MessageStatus } from '../services';
 import { buildMessagingLogFilters } from './messagingFilters';
 import { humanizeLabel } from '@/utils/humanize';
@@ -22,7 +21,6 @@ export const MessagingLogsTab: React.FC = () => {
   const [logs, setLogs] = useState<MessagingLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-  const { toast } = useToast();
 
   const filterGroups = useMemo(() => buildMessagingLogFilters(logs), [logs]);
   const { values: filterValues, setValues: setFilterValues, filtered: filteredLogs, previewCount } =
@@ -31,10 +29,17 @@ export const MessagingLogsTab: React.FC = () => {
   // channel_type + status are the server-side fields; changing either re-queries.
   const filterChannel = (filterValues.channel_type as string) || 'all';
   const filterStatus = (filterValues.status as string) || 'all';
+  const searchTerm = typeof filterValues.q === 'string' ? filterValues.q.trim() : '';
+  const [debouncedSearch, setDebouncedSearch] = useState(searchTerm);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
 
   useEffect(() => {
     loadLogs();
-  }, [filterChannel, filterStatus]);
+  }, [filterChannel, filterStatus, debouncedSearch]);
 
   // Client-side narrowing shrinks the list — keep the page in range.
   useEffect(() => { setPage((p) => clampPage(p, filteredLogs.length)); }, [filteredLogs.length]);
@@ -45,19 +50,16 @@ export const MessagingLogsTab: React.FC = () => {
       const data = await messagingService.getMessageLogs({
         channelType: filterChannel !== 'all' ? filterChannel as MessagingChannelType : undefined,
         status: filterStatus !== 'all' ? filterStatus as MessageStatus : undefined,
+        search: debouncedSearch || undefined,
         // Raised from 100 so the paginated view isn't paging over a silently truncated slice.
         limit: 500,
       });
       setLogs(data);
-      // Channel/status filters are applied server-side, so a reload is a fresh result set.
+      setLoadError(null);
       setPage(1);
     } catch (error) {
-      console.error('Error loading logs:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to load message logs',
-        variant: 'destructive',
-      });
+      setLogs([]);
+      setLoadError(error instanceof Error ? error.message : 'Failed to load message logs');
     } finally {
       setLoading(false);
     }
@@ -94,6 +96,11 @@ export const MessagingLogsTab: React.FC = () => {
         {loading ? (
           <div className="py-8 text-center text-muted-foreground">
             Loading logs...
+          </div>
+        ) : loadError ? (
+          <div role="alert" className="flex flex-col items-center gap-2 py-8 text-center text-sm text-destructive">
+            <span>Message logs could not be loaded: {loadError}</span>
+            <Button size="sm" variant="outline" onClick={loadLogs}>Retry</Button>
           </div>
         ) : filteredLogs.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground">

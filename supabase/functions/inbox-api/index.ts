@@ -100,7 +100,8 @@ import { parseOutreachSteps } from '../_shared/outreach-steps.ts';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
-const ATTACHMENT_BUCKET = 'generation-images';
+const ATTACHMENT_BUCKET = 'pdf-documents';
+const LEGACY_ATTACHMENT_BUCKET = 'generation-images';
 const DEFAULT_INBOX_AGENT_ID = 'kai';
 /** Receiving domain for inbound mail (#342). Overridable via the INBOUND_EMAIL_DOMAIN secret. */
 const DEFAULT_INBOUND_DOMAIN = 'mail.materialshub.gr';
@@ -1158,7 +1159,7 @@ async function uploadAttachment(
   if (att.storage_object_path) {
     const bucket = att.storage_bucket || ATTACHMENT_BUCKET;
     const path = String(att.storage_object_path);
-    if (bucket !== ATTACHMENT_BUCKET || !path.startsWith(`inbox/${threadId}/`)) {
+    if ((bucket !== ATTACHMENT_BUCKET && bucket !== LEGACY_ATTACHMENT_BUCKET) || !path.startsWith(`inbox/${threadId}/`)) {
       throw new HttpError(400, 'An attachment reference must be a file already stored on this conversation. Upload the file instead.');
     }
     return {
@@ -5047,7 +5048,38 @@ async function handleJwtAction(
       const refusal = await whyNotSendable(db, { workspaceId, to, isTemplate: false });
       if (refusal) throw new HttpError(409, refusal);
 
+      const formToken = typeof payload.client_token === 'string' && /^[0-9a-f-]{36}$/i.test(payload.client_token)
+        ? payload.client_token : null;
+      if (formToken) {
+        const { data: prior, error: priorErr } = await db.from('inbox_messages').select('*')
+          .eq('thread_id', String(thread.id)).eq('metadata->>client_token', formToken)
+          .is('deleted_at', null).limit(1).maybeSingle();
+        if (priorErr) throw new HttpError(500, `Could not check for an earlier send: ${priorErr.message}`);
+        if (prior) {
+          if (((prior as { metadata?: Json }).metadata ?? {}).delivery_status === 'sent') return json({ message: prior, resumed: true });
+          throw new HttpError(409, 'This form is already being sent. Refresh the conversation before sending it again.');
+        }
+      }
+
       const body = String(payload.body ?? '').trim().slice(0, 1024) || form.intro || `Please fill in: ${form.name}`;
+      let senderParticipantId = access.participant?.id ?? null;
+      if (!senderParticipantId) senderParticipantId = await ensureMemberParticipant(db, thread, userId);
+      const formMeta = {
+        channel: 'whatsapp', direction: 'outgoing',
+        whatsapp_form: { form_id: form.id, name: form.name },
+        ...(formToken ? { client_token: formToken } : {}),
+      };
+      const { data: pending, error: pendingErr } = await db.from('inbox_messages').insert({
+        thread_id: thread.id, sender_participant_id: senderParticipantId, body: `${body}\n\n[${form.cta}] · ${form.name}`,
+        attachments: [], message_type: 'text',
+        metadata: { ...formMeta, delivery_status: 'sending' },
+      }).select('id').single();
+      if (pendingErr) {
+        if (pendingErr.code === '23505') throw new HttpError(409, 'This form is already being sent.');
+        throw new HttpError(500, `Form NOT sent: the message could not be stored (${pendingErr.message})`);
+      }
+      const pendingId = (pending as { id: string }).id;
+
       const fixture = await isFixtureWorkspace(db, workspaceId);
       let wamid: string | null = null;
       if (!fixture) {
@@ -5059,20 +5091,15 @@ async function handleJwtAction(
           });
           wamid = res?.messageId ?? null;
         } catch (e) {
+          const { error: dropErr } = await db.from('inbox_messages').delete().eq('id', pendingId);
+          if (dropErr) console.error('[inbox-api] unsent form row could not be removed', pendingId, dropErr.message);
           throw new HttpError(502, `Form NOT sent: ${e instanceof Error ? e.message : String(e)}`);
         }
       }
 
-      let senderParticipantId = access.participant?.id ?? null;
-      if (!senderParticipantId) senderParticipantId = await ensureMemberParticipant(db, thread, userId);
-      const { data: msg, error: msgErr } = await db.from('inbox_messages').insert({
-        thread_id: thread.id, sender_participant_id: senderParticipantId, body: `${body}\n\n[${form.cta}] · ${form.name}`,
-        attachments: [], message_type: 'text',
-        metadata: {
-          channel: 'whatsapp', direction: 'outgoing', wamid, delivery_status: 'sent',
-          whatsapp_form: { form_id: form.id, name: form.name },
-        },
-      }).select('*').single();
+      const { data: msg, error: msgErr } = await db.from('inbox_messages').update({
+        metadata: { ...formMeta, wamid, delivery_status: 'sent' },
+      }).eq('id', pendingId).select('*').single();
       if (msgErr) console.error('[inbox-api] form sent but its message row FAILED', thread.id, msgErr);
       const { error: threadErr } = await db.from('inbox_threads')
         .update({ last_message_at: new Date().toISOString(), last_message_preview: `${form.name} (form)` })
@@ -5217,20 +5244,52 @@ async function handleJwtAction(
         contactId = (await resolveCustomer(db, workspaceId, to, null, leadId ? null : userId)).contactId;
       }
 
-      const { data: thread, error } = await db.from('inbox_threads').insert({
-        workspace_id: workspaceId, thread_type: 'customer', channel: 'email',
-        subject, status: 'open', created_by: userId, last_message_at: new Date().toISOString(),
-        metadata: { email_to: box.full_address.toLowerCase(), email_from: to, email_address_id: box.id, ...(leadId ? { lead_id: leadId } : {}) },
-      }).select('*').single();
-      if (error) throw new HttpError(500, `Failed to create conversation: ${error.message}`);
-      const threadId = (thread as { id: string }).id;
+      const composeToken = typeof payload.client_token === 'string' && /^[0-9a-f-]{36}$/i.test(payload.client_token)
+        ? payload.client_token : null;
+      let priorThread: Record<string, unknown> | null = null;
+      if (composeToken) {
+        const { data: prior, error: priorErr } = await db.from('inbox_threads').select('*')
+          .eq('workspace_id', workspaceId).eq('created_by', userId)
+          .eq('metadata->>compose_client_token', composeToken).limit(1).maybeSingle();
+        if (priorErr) throw new HttpError(500, `Could not check for an earlier send: ${priorErr.message}`);
+        priorThread = (prior as Record<string, unknown> | null) ?? null;
+        if (priorThread) {
+          try {
+            const resumed = await resumeStoredMessage(db, priorThread, composeToken, userId);
+            if (resumed) return json({ thread_id: priorThread.id, delivery_error: null, resumed: true });
+          } catch (e) {
+            if (e instanceof HttpError && e.status === 502) return json({ thread_id: priorThread.id, delivery_error: e.message, resumed: true });
+            throw e;
+          }
+        }
+      }
 
-      const { data: creatorP, error: ownerErr } = await db.from('inbox_participants').insert({
-        thread_id: threadId, participant_type: 'member', user_id: userId,
-        workspace_id: workspaceId, thread_role: 'owner', added_by: userId,
-      }).select('id').single();
-      if (ownerErr) throw new HttpError(500, `Failed to add you to the conversation: ${ownerErr.message}`);
-      if (contactId) {
+      let thread: Record<string, unknown>;
+      let creatorParticipantId: string | null;
+      if (priorThread) {
+        thread = priorThread;
+        creatorParticipantId = await ensureMemberParticipant(db, priorThread, userId);
+      } else {
+        const { data: created, error } = await db.from('inbox_threads').insert({
+          workspace_id: workspaceId, thread_type: 'customer', channel: 'email',
+          subject, status: 'open', created_by: userId, last_message_at: new Date().toISOString(),
+          metadata: {
+            email_to: box.full_address.toLowerCase(), email_from: to, email_address_id: box.id,
+            ...(leadId ? { lead_id: leadId } : {}), ...(composeToken ? { compose_client_token: composeToken } : {}),
+          },
+        }).select('*').single();
+        if (error?.code === '23505') throw new HttpError(409, 'This email is already being sent. Refresh the Inbox before sending it again.');
+        if (error) throw new HttpError(500, `Failed to create conversation: ${error.message}`);
+        thread = created as Record<string, unknown>;
+        const { data: creatorP, error: ownerErr } = await db.from('inbox_participants').insert({
+          thread_id: thread.id, participant_type: 'member', user_id: userId,
+          workspace_id: workspaceId, thread_role: 'owner', added_by: userId,
+        }).select('id').single();
+        if (ownerErr) throw new HttpError(500, `Failed to add you to the conversation: ${ownerErr.message}`);
+        creatorParticipantId = (creatorP as { id: string }).id;
+      }
+      const threadId = String(thread.id);
+      if (contactId && !priorThread) {
         const { error: custErr } = await db.from('inbox_participants').insert({
           thread_id: threadId, participant_type: 'customer', contact_id: contactId,
           thread_role: 'participant', added_by: userId,
@@ -5242,17 +5301,20 @@ async function handleJwtAction(
       try {
         attachments = await normalizeAttachments(db, threadId, payload.attachments);
       } catch (e) {
-        const { error: delErr } = await db.from('inbox_threads').delete().eq('id', threadId);
-        if (delErr) console.error('[inbox-api] compose_email: could not remove the empty thread', threadId, delErr);
+        if (!priorThread) {
+          const { error: delErr } = await db.from('inbox_threads').delete().eq('id', threadId);
+          if (delErr) console.error('[inbox-api] compose_email: could not remove the empty thread', threadId, delErr);
+        }
         throw e;
       }
       try {
         await insertMessageAndNotify(db, {
-          thread: thread as Record<string, unknown>,
-          senderParticipantId: (creatorP as { id: string }).id,
+          thread,
+          senderParticipantId: creatorParticipantId,
           body, attachments, messageType: 'text', senderUserId: userId, senderLabel: 'You',
           emailCopies, trackOpens: payload.track_opens === true,
           signature: payload.include_signature !== false,
+          clientToken: composeToken,
         });
       } catch (e) {
         if (e instanceof HttpError && e.status === 502) return json({ thread_id: threadId, delivery_error: e.message });

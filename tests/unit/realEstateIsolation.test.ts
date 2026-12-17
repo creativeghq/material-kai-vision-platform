@@ -88,16 +88,19 @@ describe('RE-5 — canView is every active member, and must not reach PII', () =
   });
 });
 
-describe('RE-6 — rent invoicing is idempotent', () => {
-  it('claims the charge conditionally and checks the result', () => {
-    expect(shared, 'the charge→invoice link is unconditional again, so two cron runs both create '
-      + 'a draft and the loser is orphaned but still payable')
-      .toMatch(/\.is\('invoice_id', null\)/);
-    expect(shared, 'the claim result is discarded again').toMatch(/claimed\.length === 0/);
+describe('RE-6 — rent invoicing is idempotent and atomic', () => {
+  it('one SQL transaction writes the header, the line and the charge link', () => {
+    // Two writes from the edge left a header with no line when the second failed, and two cron
+    // runs could each create a draft; the RPC locks the charge and returns the existing invoice.
+    expect(shared).toMatch(/rpc\('create_rent_invoice_for_charge'/);
+    expect(shared, 'the edge writes invoices directly again').not.toMatch(/from\('invoices'\)\.insert/);
+    expect(shared).not.toMatch(/from\('invoice_items'\)\.insert/);
   });
 
-  it('withdraws the losing draft instead of leaving it payable', () => {
-    expect(shared).toMatch(/from\('invoices'\)\.delete\(\)/);
+  it('the cron reports which charges failed instead of counting them', () => {
+    const cron = fn('real-estate-rent-invoicing/index.ts');
+    expect(cron).toMatch(/failures\.push\(/);
+    expect(cron).not.toMatch(/catch \{ failed\+\+; \}/);
   });
 });
 

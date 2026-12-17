@@ -13,7 +13,7 @@ const LOOKUP = TOOLS.slice(0, TOOLS.indexOf('createSubmitPriceProposalTool'));
 describe('price_lookup → SQL resolver', () => {
   it('asks the database for the purchase price instead of leaving the arithmetic to the model', () => {
     expect(LOOKUP).toMatch(/rpc\('resolve_purchase_prices'/);
-    expect(LOOKUP).toMatch(/resolved_prices: resolvedPrices/);
+    expect(LOOKUP).toMatch(/resolved_prices: wrapUntrusted\('resolved price rows', JSON\.stringify\(resolvedPrices\)\)/);
   });
 
   it('a failed document search is an error, never "no price on file", and the resolver still answers', () => {

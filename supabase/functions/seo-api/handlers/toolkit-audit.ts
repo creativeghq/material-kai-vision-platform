@@ -63,17 +63,17 @@ export async function handleToolkitAudit(req: Request, body: any): Promise<Respo
         // is DataForSEO spend on the operator's account. Registered cron_key
         // 'seo-toolkit-audit' (3 cr) existed and nothing called it, so this hourly cron ran
         // free: an admin could see a price on the dashboard that governed nothing.
-        // Fails open on a metering error; false only when the payer is out of credits.
+        // Fails closed: a metering error refuses the paid audit.
         const gate = td.workspace_id
           ? await chargeCronWorkspace(sb, td.workspace_id, 'seo-toolkit-audit', {
-              description: `SEO audit: ${td.domain}`,
+              description: `SEO audit: ${td.domain}`, failClosed: true,
             })
           : await chargeCronUser(sb, td.user_id, 'seo-toolkit-audit', {
-              description: `SEO audit: ${td.domain}`,
+              description: `SEO audit: ${td.domain}`, failClosed: true,
             });
         if (!gate.allowed) {
           skippedUnpaid++;
-          results.push({ id: td.id, ok: false, skipped: 'insufficient_credits' });
+          results.push({ id: td.id, ok: false, skipped: gate.status === 'billing_unavailable' ? 'billing_unavailable' : 'insufficient_credits' });
           continue;
         }
         try {
@@ -131,11 +131,14 @@ export async function handleToolkitAudit(req: Request, body: any): Promise<Respo
     // (#365 AD-13)
     const gate = (td as any).workspace_id
       ? await chargeCronWorkspace(sb, (td as any).workspace_id, 'seo-toolkit-audit', {
-          description: `SEO audit: ${(td as any).domain}`,
+          description: `SEO audit: ${(td as any).domain}`, failClosed: true,
         })
       : await chargeCronUser(sb, userId, 'seo-toolkit-audit', {
-          description: `SEO audit: ${(td as any).domain}`,
+          description: `SEO audit: ${(td as any).domain}`, failClosed: true,
         });
+    if (gate.status === 'billing_unavailable') {
+      return jsonResponse({ ok: false, error: 'Credits could not be checked right now. Try again shortly.' }, 503);
+    }
     if (!gate.allowed) {
       return jsonResponse({ ok: false, error: 'Not enough credits to run this audit.' }, 402);
     }

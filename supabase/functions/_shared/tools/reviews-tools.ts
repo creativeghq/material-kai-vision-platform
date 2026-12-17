@@ -19,6 +19,7 @@ const { z } = await import('npm:zod@3.25.76');
 const MODULE_SLUG = 'reviews';
 
 import { moduleGate } from './module-gate.ts';
+import { wrapUntrusted } from '../untrusted.ts';
 import { callerDbClient } from '../caller-client.ts';
 
 export const createManageReviewsTool = (
@@ -46,7 +47,7 @@ export const createManageReviewsTool = (
         if (error) return JSON.stringify({ success: false, error: error.message });
         const rows = data ?? [];
         onChunk?.({ type: 'reviews_list', only_unanswered: !!only_unanswered, reviews: rows, timestamp: Date.now() });
-        return JSON.stringify({ success: true, count: rows.length, reviews: rows.slice(0, 15) });
+        return JSON.stringify({ success: true, count: rows.length, reviews: wrapUntrusted('profile reviews', JSON.stringify(rows.slice(0, 15))) });
       }
 
       if (action === 'reply') {

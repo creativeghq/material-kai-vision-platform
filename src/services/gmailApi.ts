@@ -37,6 +37,8 @@ export type GmailSendInput = {
   attachments?: Array<{ filename: string; content_type: string; data_base64: string }>;
   track_opens?: boolean;
   include_signature?: boolean;
+  /** Minted once per send and kept across a failure: a retry replays rather than sends twice. */
+  client_token?: string;
 };
 
 async function call<T>(action: string, payload: Record<string, unknown>): Promise<T> {
@@ -87,6 +89,6 @@ export const gmailApi = {
   assist: (account_id: string, thread_id: string, mode: 'summary' | 'draft' | 'actions' | 'ask' | 'rewrite' | 'shorten' | 'formal' | 'followup', instruction?: string, text?: string) =>
     call<{ text: string; mode: string; avoid_hits?: string[] }>('assist', { account_id, thread_id, mode, instruction, text }),
   schedule: (input: GmailSendInput & { send_at: string }) =>
-    call<{ ok: boolean; scheduled: { id: string; send_at: string } }>('schedule', input),
+    call<{ ok: boolean; scheduled: { id: string; send_at: string }; replayed?: boolean }>('schedule', input),
   send: (input: GmailSendInput) => call<{ ok: boolean; message_id: string; thread_id: string; tracked: boolean }>('send', input),
 };

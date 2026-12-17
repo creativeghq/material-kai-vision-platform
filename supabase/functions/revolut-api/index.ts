@@ -26,6 +26,7 @@ import {
   listCards,
   listExpenses,
   listTeamMembers,
+  normalizeExpense,
   resolveRevolutConfig,
   revolutFetch,
   revolutJson,
@@ -98,6 +99,12 @@ async function paymentFromFeedRow(
   return payId;
 }
 
+/** Only a completed bank transfer can be booked as a payment to or from a party. */
+function assertSettleableLine(tx: any): void {
+  if (tx.state !== 'completed') throw new HttpError(400, `this bank line is ${tx.state ?? 'not completed'} — only completed transfers can be matched`);
+  if (tx.type !== 'transfer') throw new HttpError(400, `a ${tx.type ?? 'non-transfer'} line is own money (card, fee, exchange, top-up), not a payment from or to a party`);
+}
+
 async function markFeedRowMatched(service: any, rowId: string, payId: string): Promise<void> {
   await service.from('revolut_bank_transactions').update({
     match_status: 'matched',
@@ -119,6 +126,7 @@ async function loadOutgoingFeedRow(service: any, workspaceId: string, rowId: str
   if (tx.provider !== 'revolut') throw new HttpError(400, 'only bank-feed (Revolut) lines can settle what you owe — provider rows are informational');
   if (tx.direction !== 'out') throw new HttpError(400, 'only outgoing lines can settle something you owe');
   if (tx.match_status === 'matched') throw new HttpError(400, 'line is already matched');
+  assertSettleableLine(tx);
   await assertNotInternalLeg(service, workspaceId, tx);
   return tx;
 }
@@ -145,7 +153,7 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
   // Entitlement gate (the real security line; nav/route guards are UX only). An imported-statement
   // line needs no Revolut module, so confirm-party-payment applies the gate per line below.
   const revolutEntitled = await isWorkspaceEntitled(service, workspaceId, 'banking-revolut');
-  if (!revolutEntitled && action !== 'confirm-party-payment') {
+  if (!revolutEntitled && action !== 'confirm-party-payment' && action !== 'confirm-match') {
     throw new HttpError(402, 'Revolut Business module is not enabled for this workspace');
   }
 
@@ -413,18 +421,28 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
         .eq('workspace_id', workspaceId)
         .maybeSingle();
       if (!tx) throw new HttpError(404, 'not found');
-      if (tx.provider !== 'revolut') throw new HttpError(400, 'stripe/viva feed rows were settled by their provider webhooks — matching them again would double-book');
-      if (tx.match_status === 'matched') throw new HttpError(400, 'line is already matched');
+      if (tx.provider !== 'revolut' && tx.provider !== 'statement') {
+        throw new HttpError(400, 'stripe/viva feed rows were settled by their provider webhooks — matching them again would double-book');
+      }
+      if (tx.provider === 'revolut' && !revolutEntitled) {
+        throw new HttpError(402, 'Revolut Business module is not enabled for this workspace');
+      }
+      if (tx.match_status === 'matched' || tx.reconciled_payment_id) throw new HttpError(400, 'line is already matched');
       if (tx.direction !== 'in') throw new HttpError(400, 'only incoming lines can settle an invoice');
-      await assertNotInternalLeg(service, workspaceId, tx);
+      assertSettleableLine(tx);
+      if (tx.provider === 'revolut') await assertNotInternalLeg(service, workspaceId, tx);
 
-      const { data: inv } = await service
+      const { data: inv, error: invErr } = await service
         .from('invoices')
-        .select('id')
+        .select('id, currency')
         .eq('id', invoiceId)
         .eq('workspace_id', workspaceId)
         .maybeSingle();
+      if (invErr) throw new HttpError(500, invErr.message);
       if (!inv) throw new HttpError(404, 'not found');
+      if (String(inv.currency ?? 'EUR').toUpperCase() !== String(tx.currency ?? 'EUR').toUpperCase()) {
+        throw new HttpError(400, `the transfer is in ${tx.currency} and the invoice in ${inv.currency} — record it as a payment with an exchange rate instead`);
+      }
 
       const { settleTransaction } = await import('../_shared/revolut/reconcile.ts');
       const s = await settleTransaction(service, tx, invoiceId, 'manual');
@@ -500,6 +518,15 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
         { companyId: plan.counterparty_company_id, contactId: plan.counterparty_contact_id },
         `Matched from the bank feed to "${plan.title}"`,
       );
+      // A payment already settling documents or another plan cannot also close this one.
+      const { data: spent, error: spentErr } = await service.from('payments')
+        .select('id, payment_allocations(count), planned_payments!planned_payments_paid_payment_id_fkey(id)')
+        .eq('id', payId).single();
+      if (spentErr) throw new HttpError(500, spentErr.message);
+      const otherPlans = ((spent as any).planned_payments ?? []).filter((p: { id: string }) => p.id !== planId);
+      if (Number((spent as any).payment_allocations?.[0]?.count ?? 0) > 0 || otherPlans.length > 0) {
+        throw new HttpError(409, 'this transfer is already recorded against other documents — unmatch it there first');
+      }
 
       const { data: settled, error: settleErr } = await service.rpc('settle_planned_payment', {
         p_plan_id: planId,
@@ -537,6 +564,7 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
       }
       if (tx.match_status === 'matched' || tx.reconciled_payment_id) throw new HttpError(400, 'line is already matched');
       if (tx.direction !== 'in' && tx.direction !== 'out') throw new HttpError(400, 'line has no direction');
+      assertSettleableLine(tx);
       if (tx.provider === 'revolut') await assertNotInternalLeg(service, workspaceId, tx);
 
       await assertSameWorkspace(service, companyId ? 'crm_companies' : 'crm_contacts', companyId ?? contactId, workspaceId, 'party');
@@ -1009,7 +1037,7 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
       const issuer = issuerDomainFrom(cfg.oauth_redirect_uri ?? '');
       const from = body?.from ? String(body.from) : new Date(Date.now() - 90 * 24 * 3600_000).toISOString();
       const expenses = await listExpenses(service, cfg, issuer, { from, count: 100 });
-      return jsonResponse({ ok: true, expenses });
+      return jsonResponse({ ok: true, expenses: (expenses ?? []).filter((e) => e?.id).map(normalizeExpense) });
     }
 
     case 'expense-receipt': {

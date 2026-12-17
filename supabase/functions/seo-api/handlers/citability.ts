@@ -135,7 +135,7 @@ export async function handleCitability(req: Request, body: any): Promise<Respons
   if (!site || !(await userHasWorkspaceCapability(db, auth.userId, site.workspace_id, 'marketing.seo'))) {
     return json({ success: false, error: 'Not found' }, 404);
   }
-  const ent = await resolveAndAssertSeoEntitled(db, auth.userId);
+  const ent = await resolveAndAssertSeoEntitled(db, auth.userId, site.workspace_id);
   if (ent.response) return ent.response;
 
   if (typeof body?.rival_url === 'string' && body.rival_url) {

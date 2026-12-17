@@ -1,4 +1,5 @@
 /** gmail-api — a person's own Gmail, live: connect, browse, read, reply, label. Gmail stays the source of truth. */
+import { findOrCreateParty } from '../_shared/crm-party.ts';
 import { mailIdentityImages } from '../_shared/mail-identity.ts';
 import { loadEmailSignature } from '../_shared/email-signature.ts';
 import { createClient } from '@supabase/supabase-js';
@@ -60,6 +61,7 @@ async function accountFor(db: Db, userId: string, accountId: string, ownerOnly =
 }
 
 const GMAIL_ID = /^[0-9a-f]{6,32}$/i;
+const clientTokenOf = (v: unknown): string | null => (typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
 
 async function upsertIndex(db: Db, account: Account, threadId: string, patch: Record<string, unknown>) {
   const { data, error } = await db.from('mail_thread_index').upsert({
@@ -481,7 +483,39 @@ Deno.serve(withApiLogging('gmail-api', async (req) => {
       const account = await accountFor(db, userId, String(body.account_id ?? ''));
       const prepared = prepareGmailSend(body);
       if (body.include_signature === true) prepared.signature = await loadEmailSignature(db, userId, account.workspace_id);
-      const sent = await sendPreparedGmail(db, account, prepared, { user_id: userId, workspace_id: account.workspace_id });
+      const token = clientTokenOf(body.client_token);
+      let claimId: string | null = null;
+      if (token) {
+        const { data: claim, error: claimErr } = await db.from('mail_send_claims').insert({
+          user_id: userId, workspace_id: account.workspace_id, account_id: account.id, client_token: token,
+        }).select('id').single();
+        if (claimErr?.code === '23505') {
+          const { data: prior } = await db.from('mail_send_claims').select('status, gmail_message_id, gmail_thread_id, tracked')
+            .eq('user_id', userId).eq('client_token', token).maybeSingle();
+          if (prior?.status === 'sent') {
+            return json({ ok: true, replayed: true, message_id: prior.gmail_message_id, thread_id: prior.gmail_thread_id, tracked: prior.tracked });
+          }
+          throw new HttpError(409, 'This email is already being sent.');
+        }
+        if (claimErr) throw new HttpError(500, `Could not record the send: ${claimErr.message}`);
+        claimId = (claim as { id: string }).id;
+      }
+      let sent: Awaited<ReturnType<typeof sendPreparedGmail>>;
+      try {
+        sent = await sendPreparedGmail(db, account, prepared, { user_id: userId, workspace_id: account.workspace_id });
+      } catch (e) {
+        if (claimId) {
+          const { error: relErr } = await db.from('mail_send_claims').delete().eq('id', claimId).eq('status', 'sending');
+          if (relErr) console.error('[gmail-api] unsent claim could not be released', claimId, relErr.message);
+        }
+        throw e;
+      }
+      if (claimId) {
+        const { error: stampErr } = await db.from('mail_send_claims').update({
+          status: 'sent', gmail_message_id: sent.message_id, gmail_thread_id: sent.thread_id, tracked: sent.tracked,
+        }).eq('id', claimId);
+        if (stampErr) console.error('[gmail-api] sent but the claim was not stamped', claimId, stampErr.message);
+      }
       return json({ ok: true, ...sent });
     }
 
@@ -494,11 +528,18 @@ Deno.serve(withApiLogging('gmail-api', async (req) => {
       if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < now + 60_000 || sendAt.getTime() > now + 366 * 86_400_000) {
         throw new HttpError(400, 'Pick a send time between a minute and a year from now');
       }
+      const scheduleToken = clientTokenOf(body.client_token);
       const { data, error } = await db.from('mail_scheduled_sends').insert({
         user_id: userId, workspace_id: account.workspace_id, kind: 'gmail', account_id: account.id,
-        payload: prepared, send_at: sendAt.toISOString(),
+        payload: prepared, send_at: sendAt.toISOString(), client_token: scheduleToken,
         summary: (prepared.subject || 'Reply').slice(0, 200), recipients: prepared.to.join(', ').slice(0, 300),
       }).select('id, send_at').single();
+      if (error?.code === '23505' && scheduleToken) {
+        const { data: prior, error: priorErr } = await db.from('mail_scheduled_sends').select('id, send_at')
+          .eq('user_id', userId).eq('client_token', scheduleToken).maybeSingle();
+        if (priorErr || !prior) throw new HttpError(500, `Could not schedule: ${priorErr?.message ?? 'earlier request not found'}`);
+        return json({ ok: true, scheduled: prior, replayed: true });
+      }
       if (error) throw new HttpError(500, `Could not schedule: ${error.message}`);
       return json({ ok: true, scheduled: data });
     }
@@ -684,18 +725,13 @@ Deno.serve(withApiLogging('gmail-api', async (req) => {
       const name = String(body.name ?? '').trim().slice(0, 200) || email;
       if (!EMAIL_ADDRESS.test(email)) throw new HttpError(400, 'A valid email is required');
       if (!(await userHasWorkspaceCapability(db, userId, account.workspace_id, 'inbox.use'))) throw new HttpError(404, 'Workspace not found');
-      const { data: existing, error: exErr } = await db.from('crm_contacts').select('id')
-        .eq('workspace_id', account.workspace_id).ilike('email', email.replace(/[%_\\]/g, '\\$&')).limit(1).maybeSingle();
-      if (exErr) throw new HttpError(500, exErr.message);
-      let contactId = existing?.id ?? null;
-      const created = !contactId;
-      if (!contactId) {
-        const { data: row, error } = await db.from('crm_contacts').insert({
-          workspace_id: account.workspace_id, name, email, created_by: userId, lead_source: 'email', lead_status: 'new',
-        }).select('id').single();
-        if (error) throw new HttpError(500, `Could not create the contact: ${error.message}`);
-        contactId = row.id;
-      }
+      const made = await findOrCreateParty(db, 'crm_contacts', account.workspace_id, { email }, {
+        name, email, created_by: userId, lead_source: 'email',
+      });
+      if (made.status === 'unavailable') throw new HttpError(503, `Could not check for an existing contact: ${made.message}`);
+      if (made.status === 'failed') throw new HttpError(500, `Could not create the contact: ${made.message}`);
+      const contactId = made.id;
+      const created = made.status === 'created';
       await upsertIndex(db, account, threadId, { contact_id: contactId, from_address: email });
       return json({ ok: true, contact_id: contactId, created });
     }

@@ -31,6 +31,7 @@
     "detach_payment_from_inbound_doc",
     "field_review_apply",
     "field_review_queue",
+    "fx_rate_to_eur",
     "generate_order_from_quote",
     "get_asset_book_values",
     "get_buyer_finance_limits",

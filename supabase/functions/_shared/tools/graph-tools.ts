@@ -19,6 +19,9 @@ const { z } = await import('npm:zod@3.25.76');
 
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { callerDbClient } from '../caller-client.ts';
+import { roleGate } from './module-gate.ts';
+
+const NO_IDENTITY = JSON.stringify({ success: false, error: 'This view is read as you, and this session carries no sign-in.' });
 
 async function readPartyWork(jwt: string | undefined, companyId: string, userId: string, workspaceId: string): Promise<unknown> {
   if (!jwt) return null;
@@ -234,14 +237,17 @@ export const createProductPriceHistoryTool = (
 export const createProjectsUsingProductTool = (
   workspaceId: string,
   onChunk?: (chunk: any) => void,
+  jwt?: string,
+  userId = '',
 ) => {
   return tool(
     async ({ product_id, sku }: { product_id?: string; sku?: string }) => {
+      if (!jwt) return NO_IDENTITY;
       const sb = svcClient();
       const pid = await resolveProductId(sb, workspaceId, product_id, sku);
       if (!pid) return JSON.stringify({ success: false, error: 'Need product_id or a resolvable sku.' });
 
-      const { data, error } = await sb.rpc('get_projects_using_product', { p_workspace_id: workspaceId, p_product_id: pid });
+      const { data, error } = await userClient(jwt, userId, workspaceId).rpc('get_projects_using_product', { p_workspace_id: workspaceId, p_product_id: pid });
       if (error) return JSON.stringify({ success: false, error: error.message });
 
       onChunk?.({ type: 'projects_using_product_result', workspace_id: workspaceId, product_id: pid, projects: data, timestamp: Date.now() });
@@ -266,14 +272,17 @@ export const createProjectsUsingProductTool = (
 export const createProductsInProjectTool = (
   workspaceId: string,
   onChunk?: (chunk: any) => void,
+  jwt?: string,
+  userId = '',
 ) => {
   return tool(
     async ({ project_id, project_name }: { project_id?: string; project_name?: string }) => {
-      const sb = svcClient();
-      const prid = await resolveProjectId(sb, workspaceId, project_id, project_name);
+      if (!jwt) return NO_IDENTITY;
+      const db = userClient(jwt, userId, workspaceId);
+      const prid = await resolveProjectId(db, workspaceId, project_id, project_name);
       if (!prid) return JSON.stringify({ success: false, error: 'Need project_id or a resolvable project_name. Try find_project first.' });
 
-      const { data, error } = await sb.rpc('get_products_in_project', { p_workspace_id: workspaceId, p_project_id: prid });
+      const { data, error } = await db.rpc('get_products_in_project', { p_workspace_id: workspaceId, p_project_id: prid });
       if (error) return JSON.stringify({ success: false, error: error.message });
 
       onChunk?.({ type: 'products_in_project_result', workspace_id: workspaceId, project_id: prid, products: data, timestamp: Date.now() });
@@ -303,11 +312,15 @@ export const createCustomerOverviewTool = (
 ) => {
   return tool(
     async ({ company_id, company_name }: { company_id?: string; company_name?: string }) => {
+      if (!jwt) return NO_IDENTITY;
+      const db = userClient(jwt, userId, workspaceId);
+      const denied = await roleGate(db, workspaceId, 'is_workspace_sell_side');
+      if (denied) return denied;
       const sb = svcClient();
       const cid = await resolveCompanyId(sb, workspaceId, company_id, company_name);
       if (!cid) return JSON.stringify({ success: false, error: 'Need company_id or a resolvable company_name.' });
 
-      const { data, error } = await sb.rpc('customer_360', { p_workspace_id: workspaceId, p_company_id: cid });
+      const { data, error } = await db.rpc('customer_360', { p_workspace_id: workspaceId, p_company_id: cid });
       if (error) return JSON.stringify({ success: false, error: error.message });
       const work = await readPartyWork(jwt, cid, userId, workspaceId);
 
@@ -340,11 +353,15 @@ export const createSupplierOverviewTool = (
 ) => {
   return tool(
     async ({ company_id, company_name }: { company_id?: string; company_name?: string }) => {
+      if (!jwt) return NO_IDENTITY;
+      const db = userClient(jwt, userId, workspaceId);
+      const denied = await roleGate(db, workspaceId, 'is_workspace_finance_viewer');
+      if (denied) return denied;
       const sb = svcClient();
       const cid = await resolveCompanyId(sb, workspaceId, company_id, company_name);
       if (!cid) return JSON.stringify({ success: false, error: 'Need company_id or a resolvable company_name.' });
 
-      const { data, error } = await sb.rpc('supplier_360', { p_workspace_id: workspaceId, p_company_id: cid });
+      const { data, error } = await db.rpc('supplier_360', { p_workspace_id: workspaceId, p_company_id: cid });
       if (error) return JSON.stringify({ success: false, error: error.message });
       const work = await readPartyWork(jwt, cid, userId, workspaceId);
 

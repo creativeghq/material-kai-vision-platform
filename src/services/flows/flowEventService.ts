@@ -59,7 +59,7 @@ class FlowEventService {
       const rows = (members ?? []) as Array<{ user_id: string }>;
       const ids = [...new Set(rows.map((m) => m.user_id))]
         .filter((id): id is string => !!id && id !== opts?.excludeUserId);
-      await Promise.all(ids.map((uid) => this.emit(eventType, buildData(uid))));
+      await Promise.all(ids.map((uid) => this.emit(eventType, { workspace_id: workspaceId, ...buildData(uid) })));
     } catch (err) {
       console.warn(`[flowEventService] emitToWorkspaceRoles failed for ${eventType}:`, err);
     }

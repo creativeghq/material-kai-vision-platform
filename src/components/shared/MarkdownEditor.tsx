@@ -65,12 +65,14 @@ const CODE_BLOCK_LANGUAGES: Record<string, string> = {
 };
 
 // Upload pasted/selected images into the public generation-images bucket under a
-// docs-images/ prefix and hand MDXEditor the public URL. Falls back to letting the
+// u/<uid>/docs-images/ prefix and hand MDXEditor the public URL. Falls back to letting the
 // user paste a URL if the upload fails (MDXEditor surfaces the rejection).
 async function defaultImageUploadHandler(file: File): Promise<string> {
   const ext = (file.name.split('.').pop() || 'png').toLowerCase();
   const rand = Math.random().toString(36).slice(2);
-  const path = `docs-images/${Date.now()}-${rand}.${ext}`;
+  const uid = (await supabase.auth.getSession()).data.session?.user.id;
+  if (!uid) throw new Error('Sign in to upload images.');
+  const path = `u/${uid}/docs-images/${Date.now()}-${rand}.${ext}`;
   const { error } = await supabase.storage
     .from('generation-images')
     .upload(path, file, { contentType: file.type || undefined, upsert: false });

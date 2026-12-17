@@ -273,7 +273,7 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
   const invoices = await Promise.all(((invRows ?? []) as any[]).map(async (r: any) => ({
     id: r.id,
     kind: isReceiptDoc(r.document_type) ? 'receipt' : 'invoice',
-    number: r.legal_number ?? r.internal_number ?? '',
+    number: r.display_number ?? r.internal_number ?? '',
     document_type: r.document_type,
     status: r.status,
     total: Number(r.total ?? 0),

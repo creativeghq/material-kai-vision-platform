@@ -2281,6 +2281,10 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   // Bind tools based on agent configuration with RBAC gating
   const tools: any[] = [];
   const isAdmin = userRole === 'admin' || userRole === 'owner';
+  // A workspace owner is any signup; tools that read across tenants with the service role bind only for the platform operator.
+  let operatorVerdict: Promise<boolean> | null = null;
+  const callerIsOperator = () => (operatorVerdict ??= (async () =>
+    !!userJwt && !userJwt.startsWith('kai_') && await isPlatformOperator(supabase, userId))());
   // A cluster binds only for a role holding its capability; a tool any permitted cluster carries stays.
   const roleMayUseCluster = (id: string) => {
     const cap = TOOLKIT_CLUSTERS[id]?.capability;
@@ -2737,7 +2741,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   // One derivation of a customer RELATIONSHIP. The records that answer it live in six tables,
   // so before this the question took six tool calls and nothing put the answer together.
   if (config.tools.includes('customer_health') && crmToolsMod?.createCustomerHealthTool) {
-    tools.push(crmToolsMod.createCustomerHealthTool(userId, workspaceId, onChunk));
+    tools.push(crmToolsMod.createCustomerHealthTool(userId, workspaceId, onChunk, userJwt));
   }
   if (config.tools.includes('manage_counterparty_bank_account') && crmToolsMod?.createManageCounterpartyBankAccountTool) {
     tools.push(crmToolsMod.createManageCounterpartyBankAccountTool(userId, workspaceId, userJwt, onChunk));
@@ -2837,73 +2841,73 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     tools.push(createSEOResearchKeywordTool(userId, onChunk, { supabase, workspaceId, defaultWebsite: seoDefaultWebsite }));
   }
   if (config.tools.includes('seo_keyword_difficulty') && createSEOKeywordDifficultyTool) {
-    tools.push(createSEOKeywordDifficultyTool(userId, onChunk));
+    tools.push(createSEOKeywordDifficultyTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_keyword_suggestions') && createSEOKeywordSuggestionsTool) {
-    tools.push(createSEOKeywordSuggestionsTool(userId, onChunk));
+    tools.push(createSEOKeywordSuggestionsTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_search_intent') && createSEOSearchIntentTool) {
-    tools.push(createSEOSearchIntentTool(userId, onChunk));
+    tools.push(createSEOSearchIntentTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_serp_audit') && createSEOSerpAuditTool) {
-    tools.push(createSEOSerpAuditTool(userId, onChunk));
+    tools.push(createSEOSerpAuditTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_audit_url') && createSEOAuditUrlTool) {
     tools.push(createSEOAuditUrlTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_domain_snapshot') && createSEODomainSnapshotTool) {
-    tools.push(createSEODomainSnapshotTool(userId, onChunk));
+    tools.push(createSEODomainSnapshotTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_ranked_keywords') && createSEORankedKeywordsTool) {
-    tools.push(createSEORankedKeywordsTool(userId, onChunk));
+    tools.push(createSEORankedKeywordsTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_domain_competitors') && createSEODomainCompetitorsTool) {
-    tools.push(createSEODomainCompetitorsTool(userId, onChunk));
+    tools.push(createSEODomainCompetitorsTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_keyword_gap') && createSEOKeywordGapTool) {
-    tools.push(createSEOKeywordGapTool(userId, onChunk));
+    tools.push(createSEOKeywordGapTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_traffic_estimation') && createSEOTrafficEstimationTool) {
-    tools.push(createSEOTrafficEstimationTool(userId, onChunk));
+    tools.push(createSEOTrafficEstimationTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_backlinks_summary') && createSEOBacklinksSummaryTool) {
-    tools.push(createSEOBacklinksSummaryTool(userId, onChunk));
+    tools.push(createSEOBacklinksSummaryTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_backlinks_anchors') && createSEOBacklinksAnchorsTool) {
-    tools.push(createSEOBacklinksAnchorsTool(userId, onChunk));
+    tools.push(createSEOBacklinksAnchorsTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_referring_domains') && createSEOReferringDomainsTool) {
-    tools.push(createSEOReferringDomainsTool(userId, onChunk));
+    tools.push(createSEOReferringDomainsTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_site_crawl_start') && createSEOSiteCrawlStartTool) {
-    tools.push(createSEOSiteCrawlStartTool(userId, onChunk));
+    tools.push(createSEOSiteCrawlStartTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_site_crawl_status') && createSEOSiteCrawlStatusTool) {
-    tools.push(createSEOSiteCrawlStatusTool(userId, onChunk));
+    tools.push(createSEOSiteCrawlStatusTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_content_sentiment') && createSEOContentSentimentTool) {
-    tools.push(createSEOContentSentimentTool(userId, onChunk));
+    tools.push(createSEOContentSentimentTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_domain_technologies') && createSEODomainTechnologiesTool) {
-    tools.push(createSEODomainTechnologiesTool(userId, onChunk));
+    tools.push(createSEODomainTechnologiesTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_llm_mentions_search') && createSEOLlmMentionsSearchTool) {
-    tools.push(createSEOLlmMentionsSearchTool(userId, onChunk));
+    tools.push(createSEOLlmMentionsSearchTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_youtube_search') && createSEOYouTubeSearchTool) {
-    tools.push(createSEOYouTubeSearchTool(userId, onChunk));
+    tools.push(createSEOYouTubeSearchTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_local_pack') && createSEOLocalPackTool) {
-    tools.push(createSEOLocalPackTool(userId, onChunk));
+    tools.push(createSEOLocalPackTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_google_trends') && createSEOGoogleTrendsTool) {
-    tools.push(createSEOGoogleTrendsTool(userId, onChunk));
+    tools.push(createSEOGoogleTrendsTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_site_review') && createSEOSiteReviewTool) {
-    tools.push(createSEOSiteReviewTool(userId, onChunk));
+    tools.push(createSEOSiteReviewTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_brand_search_audit') && createSEOBrandSearchAuditTool) {
-    tools.push(createSEOBrandSearchAuditTool(userId, onChunk));
+    tools.push(createSEOBrandSearchAuditTool(userId, onChunk, { supabase, workspaceId }));
   }
   // The capability ledger — what this workspace can do, and the stated reason where it cannot.
   if (config.tools.includes('workspace_capabilities')) {
@@ -2934,57 +2938,57 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   }
   // Phase 12+ niche tools
   if (config.tools.includes('seo_amazon_asin') && createSEOAmazonAsinTool) {
-    tools.push(createSEOAmazonAsinTool(userId, onChunk));
+    tools.push(createSEOAmazonAsinTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_app_keywords') && createSEOAppKeywordsTool) {
-    tools.push(createSEOAppKeywordsTool(userId, onChunk));
+    tools.push(createSEOAppKeywordsTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_trustpilot_search') && createSEOTrustpilotSearchTool) {
-    tools.push(createSEOTrustpilotSearchTool(userId, onChunk));
+    tools.push(createSEOTrustpilotSearchTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_pinterest_search') && createSEOPinterestSearchTool) {
-    tools.push(createSEOPinterestSearchTool(userId, onChunk));
+    tools.push(createSEOPinterestSearchTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_reddit_search') && createSEORedditSearchTool) {
-    tools.push(createSEORedditSearchTool(userId, onChunk));
+    tools.push(createSEORedditSearchTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_domain_whois') && createSEODomainWhoisTool) {
-    tools.push(createSEODomainWhoisTool(userId, onChunk));
+    tools.push(createSEODomainWhoisTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_subdomains') && createSEOSubdomainsTool) {
-    tools.push(createSEOSubdomainsTool(userId, onChunk));
+    tools.push(createSEOSubdomainsTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_relevant_pages') && createSEORelevantPagesTool) {
-    tools.push(createSEORelevantPagesTool(userId, onChunk));
+    tools.push(createSEORelevantPagesTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_historical_serps') && createSEOHistoricalSerpsTool) {
-    tools.push(createSEOHistoricalSerpsTool(userId, onChunk));
+    tools.push(createSEOHistoricalSerpsTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_keyword_overview') && createSEOKeywordOverviewTool) {
-    tools.push(createSEOKeywordOverviewTool(userId, onChunk));
+    tools.push(createSEOKeywordOverviewTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_ai_keyword_volume') && createSEOAIKeywordVolumeTool) {
-    tools.push(createSEOAIKeywordVolumeTool(userId, onChunk));
+    tools.push(createSEOAIKeywordVolumeTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (config.tools.includes('seo_categories_for_domain') && createSEOCategoriesForDomainTool) {
-    tools.push(createSEOCategoriesForDomainTool(userId, onChunk));
+    tools.push(createSEOCategoriesForDomainTool(userId, onChunk, { supabase, workspaceId }));
   }
   if (isAdmin && config.tools.includes('seo_dataforseo_call') && createSEODataForSEOCallTool) {
-    tools.push(createSEODataForSEOCallTool(userId, onChunk));
+    tools.push(createSEODataForSEOCallTool(userId, onChunk, { supabase, workspaceId }));
   }
   // Gap-filler tools (DataForSEO data GSC can't provide)
-  if (config.tools.includes('seo_onpage_issues') && createSEOOnpageIssuesTool) tools.push(createSEOOnpageIssuesTool(userId, onChunk));
-  if (config.tools.includes('seo_backlinks_timeseries') && createSEOBacklinksTimeseriesTool) tools.push(createSEOBacklinksTimeseriesTool(userId, onChunk));
-  if (config.tools.includes('seo_backlinks_competitors') && createSEOBacklinksCompetitorsTool) tools.push(createSEOBacklinksCompetitorsTool(userId, onChunk));
-  if (config.tools.includes('seo_historical_rank_overview') && createSEOHistoricalRankOverviewTool) tools.push(createSEOHistoricalRankOverviewTool(userId, onChunk));
-  if (config.tools.includes('seo_keywords_for_site') && createSEOKeywordsForSiteTool) tools.push(createSEOKeywordsForSiteTool(userId, onChunk));
-  if (config.tools.includes('seo_keyword_ideas') && createSEOKeywordIdeasTool) tools.push(createSEOKeywordIdeasTool(userId, onChunk));
-  if (config.tools.includes('seo_related_keywords') && createSEORelatedKeywordsTool) tools.push(createSEORelatedKeywordsTool(userId, onChunk));
-  if (config.tools.includes('seo_search_volume') && createSEOSearchVolumeTool) tools.push(createSEOSearchVolumeTool(userId, onChunk));
-  if (config.tools.includes('seo_domain_intersection') && createSEODomainIntersectionTool) tools.push(createSEODomainIntersectionTool(userId, onChunk));
-  if (config.tools.includes('seo_ai_overview') && createSEOAiOverviewTool) tools.push(createSEOAiOverviewTool(userId, onChunk));
-  if (config.tools.includes('seo_google_maps') && createSEOGoogleMapsTool) tools.push(createSEOGoogleMapsTool(userId, onChunk));
-  if (config.tools.includes('seo_gbp_info') && createSEOGbpInfoTool) tools.push(createSEOGbpInfoTool(userId, onChunk));
+  if (config.tools.includes('seo_onpage_issues') && createSEOOnpageIssuesTool) tools.push(createSEOOnpageIssuesTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_backlinks_timeseries') && createSEOBacklinksTimeseriesTool) tools.push(createSEOBacklinksTimeseriesTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_backlinks_competitors') && createSEOBacklinksCompetitorsTool) tools.push(createSEOBacklinksCompetitorsTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_historical_rank_overview') && createSEOHistoricalRankOverviewTool) tools.push(createSEOHistoricalRankOverviewTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_keywords_for_site') && createSEOKeywordsForSiteTool) tools.push(createSEOKeywordsForSiteTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_keyword_ideas') && createSEOKeywordIdeasTool) tools.push(createSEOKeywordIdeasTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_related_keywords') && createSEORelatedKeywordsTool) tools.push(createSEORelatedKeywordsTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_search_volume') && createSEOSearchVolumeTool) tools.push(createSEOSearchVolumeTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_domain_intersection') && createSEODomainIntersectionTool) tools.push(createSEODomainIntersectionTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_ai_overview') && createSEOAiOverviewTool) tools.push(createSEOAiOverviewTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_google_maps') && createSEOGoogleMapsTool) tools.push(createSEOGoogleMapsTool(userId, onChunk, { supabase, workspaceId }));
+  if (config.tools.includes('seo_gbp_info') && createSEOGbpInfoTool) tools.push(createSEOGbpInfoTool(userId, onChunk, { supabase, workspaceId }));
   } // end SEO module gate
 
   // Mention monitoring tools (all users; module-gated + per-tool credit cost inside each tool)
@@ -3204,13 +3208,13 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     tools.push(createProjectCvrTool(userId, workspaceId, onChunk, userJwt));
   }
   if (config.tools.includes('project_applications') && createProjectApplicationsTool) {
-    tools.push(createProjectApplicationsTool(userId, workspaceId, onChunk));
+    tools.push(createProjectApplicationsTool(userId, workspaceId, onChunk, userJwt));
   }
   if (config.tools.includes('list_variations') && createListVariationsTool) {
-    tools.push(createListVariationsTool(userId, workspaceId, onChunk));
+    tools.push(createListVariationsTool(userId, workspaceId, onChunk, userJwt));
   }
   if (config.tools.includes('tender_status') && createTenderStatusTool) {
-    tools.push(createTenderStatusTool(userId, workspaceId, onChunk));
+    tools.push(createTenderStatusTool(userId, workspaceId, onChunk, userJwt));
   }
   if (config.tools.includes('tender_bid_analysis') && createBidAnalysisTool) {
     tools.push(createBidAnalysisTool(userId, workspaceId, onChunk, userJwt));
@@ -3243,7 +3247,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   if (config.tools.some((t: string) => ASSESSMENT_TOOL_NAMES.includes(t))) {
     try {
       const assessMod = await import('../_shared/tools/assessment-tools.ts');
-      const factories: Record<string, (u: string, w: string, c: typeof onChunk) => unknown> = {
+      const factories: Record<string, (u: string, w: string, c: typeof onChunk, jwt?: string) => unknown> = {
         assess_project: assessMod.createAssessProjectTool,
         get_project_assessment: assessMod.createGetProjectAssessmentTool,
         assess_finance: assessMod.createAssessFinanceTool,
@@ -3254,7 +3258,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
         apply_assessment_action: assessMod.createApplyAssessmentActionTool,
       };
       for (const [name, factory] of Object.entries(factories)) {
-        if (config.tools.includes(name)) tools.push(factory(userId, workspaceId, onChunk));
+        if (config.tools.includes(name)) tools.push(factory(userId, workspaceId, onChunk, userJwt));
       }
     } catch (e) {
       console.error('[agent-chat] assessment tools failed to load:', e);
@@ -3268,8 +3272,8 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
       const graphMod = await import('../_shared/tools/graph-tools.ts');
       if (config.tools.includes('product_provenance')) tools.push(graphMod.createProductProvenanceTool(workspaceId, onChunk, userJwt, userId));
       if (config.tools.includes('product_price_history')) tools.push(graphMod.createProductPriceHistoryTool(workspaceId, onChunk));
-      if (config.tools.includes('projects_using_product')) tools.push(graphMod.createProjectsUsingProductTool(workspaceId, onChunk));
-      if (config.tools.includes('products_in_project')) tools.push(graphMod.createProductsInProjectTool(workspaceId, onChunk));
+      if (config.tools.includes('projects_using_product')) tools.push(graphMod.createProjectsUsingProductTool(workspaceId, onChunk, userJwt, userId));
+      if (config.tools.includes('products_in_project')) tools.push(graphMod.createProductsInProjectTool(workspaceId, onChunk, userJwt, userId));
       if (config.tools.includes('customer_overview')) tools.push(graphMod.createCustomerOverviewTool(workspaceId, onChunk, userJwt, userId));
       if (isAdmin && config.tools.includes('supplier_overview')) tools.push(graphMod.createSupplierOverviewTool(workspaceId, onChunk, userJwt, userId));
       if (config.tools.includes('products_by_brand')) tools.push(graphMod.createProductsByBrandTool(workspaceId, onChunk));
@@ -3463,13 +3467,13 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   // role. They sat inside the sub-agent admin block, so a paying workspace could see the whole
   // article pipeline in the palette and have none of it bound (#401).
   if (config.tools.includes('seo_keyword_research')) {
-    tools.push(createSEOKeywordResearchTool(userId, sendProgress));
+    tools.push(createSEOKeywordResearchTool(userId, sendProgress, workspaceId));
   }
   if (config.tools.includes('seo_content_analyzer')) {
-    tools.push(createSEOContentAnalyzerTool(userId, sendProgress));
+    tools.push(createSEOContentAnalyzerTool(userId, sendProgress, workspaceId));
   }
   if (config.tools.includes('seo_score_url')) {
-    tools.push(createSEOScoreUrlTool(userId, sendProgress, onChunk));
+    tools.push(createSEOScoreUrlTool(userId, sendProgress, onChunk, workspaceId));
   }
   if (config.tools.includes('seo_page_review')) {
     tools.push(createSEOPageReviewTool(userId, workspaceId, onChunk));
@@ -3478,7 +3482,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     tools.push(createSEOPresencePlanTool(userId, workspaceId, onChunk));
   }
   if (config.tools.includes('create_seo_article')) {
-    tools.push(createSEOPipelineTool(userId, onChunk));
+    tools.push(createSEOPipelineTool(userId, onChunk, workspaceId));
   }
   }
 
@@ -3596,16 +3600,16 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   // Admin-only at the push as well as at the module load (#395). Gating only the import would
   // leave the factories undefined for a non-admin, which is a crash rather than a refusal — and
   // one of these three reads across every tenant.
-  if (isAdmin && config.tools.includes('queryDatabase') && createQueryDatabaseTool) {
+  if (isAdmin && config.tools.includes('queryDatabase') && await callerIsOperator() && createQueryDatabaseTool) {
     tools.push(createQueryDatabaseTool());
   }
-  if (isAdmin && config.tools.includes('checkServerHealth') && createCheckServerHealthTool) {
+  if (isAdmin && config.tools.includes('checkServerHealth') && await callerIsOperator() && createCheckServerHealthTool) {
     tools.push(createCheckServerHealthTool());
   }
-  if (isAdmin && config.tools.includes('querySentry') && createQuerySentryTool) {
+  if (isAdmin && config.tools.includes('querySentry') && await callerIsOperator() && createQuerySentryTool) {
     tools.push(createQuerySentryTool());
   }
-  if (isAdmin && config.tools.includes('ingestion_report') && createIngestionReportTool) {
+  if (isAdmin && config.tools.includes('ingestion_report') && await callerIsOperator() && createIngestionReportTool) {
     tools.push(createIngestionReportTool(userId, userJwt, onChunk));
   }
   if (isAdmin && config.tools.includes('ingest_catalog') && createIngestCatalogTool) {

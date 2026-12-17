@@ -69,7 +69,13 @@ describe('an answer we could not get is not an answer', () => {
   it('a failed call never borrows a verdict', () => {
     // `crawl_status: row.source_error ? 'unknown' : ...` — a 429 must not be filed as a
     // coverage state. Same mistake as storing Firecrawl's 429 as the page's HTTP status.
-    expect(COLLECTOR).toMatch(/row\.source_error \? 'unknown'/);
+    expect(COLLECTOR).toMatch(/const sourceError = row\.source_error \?\?/);
+    expect(COLLECTOR).toMatch(/crawl_status: sourceError \? 'unknown'/);
+  });
+
+  it('a write that failed is counted, not reported as inspected-and-stored', () => {
+    expect(COLLECTOR).toMatch(/const \{ error: upErr \} = await supabase\.from\('gsc_url_inspection'\)\.upsert/);
+    expect(COLLECTOR).toMatch(/if \(sourceError \|\| upErr\) failed\+\+/);
   });
 
   it('the verdict is derived in SQL, not restated here', () => {
@@ -91,6 +97,22 @@ describe('an answer we could not get is not an answer', () => {
 });
 
 describe('the work queue and the routes', () => {
+  it('reads every page and every past inspection, past the 1,000-row response cap', () => {
+    expect(COLLECTOR).toMatch(/\.range\(from, to\), 'user_website_pages'\)/);
+    expect(COLLECTOR).toMatch(/\.range\(from, to\), 'gsc_url_inspection'\)/);
+    expect(COLLECTOR).toMatch(/if \(error\) throw new Error\(`\$\{label\} read failed/);
+    expect(COLLECTOR, 'a fixed cap silently drops the tail of a large site').not.toMatch(/\.limit\(6000\)/);
+  });
+
+  it('each Google cron skips a site its owner switched off', () => {
+    for (const [action, collector] of [['cron-inspect', 'url_inspection'], ['cron-ga-sync', 'analytics'], ['cron-sync', 'search_console']]) {
+      const at = API.indexOf(`action === '${action}'`);
+      expect(API.slice(at, at + 900), action).toContain(`googleCollectorsDue(supabase, '${collector}')`);
+      expect(API.slice(at, at + 1400), action).toMatch(/filter\(\(x: any\) => due\.has\(x\.website_id\)\)/);
+    }
+    expect(API).toMatch(/rpc\('google_collectors_due'/);
+  });
+
   it('asks the never-inspected first, then the stalest', () => {
     expect(COLLECTOR).toMatch(/seenAt\.get\(url\) \?\? 0/);
     expect(COLLECTOR).toMatch(/sort\(\(a, b\) => a\.at - b\.at\)/);

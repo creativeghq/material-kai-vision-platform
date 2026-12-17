@@ -94,7 +94,7 @@ export const TaricCombobox: React.FC<{
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[420px] p-0" align="start">
+      <PopoverContent className="w-[min(420px,calc(100vw-2rem))] p-0" align="start">
         {/* shouldFilter off: the ranking is done in SQL (full-text + trigram), and cmdk's own
             substring filter would throw away perfectly good semantic matches. */}
         <Command shouldFilter={false}>

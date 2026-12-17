@@ -375,15 +375,15 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
                           {(mod.options ?? []).length > 0 && (
                             <div className="flex flex-wrap gap-2 pl-0.5">
                               {(mod.options ?? []).map((opt) => (
-                                <div key={opt.key} className="flex items-center gap-2">
-                                  <span className="text-xs text-muted-foreground">{opt.label}</span>
+                                <div key={opt.key} className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+                                  <span className="shrink-0 text-xs text-muted-foreground">{opt.label}</span>
                                   <Select
                                     value={row.options?.[opt.key] ?? opt.default ?? ''}
                                     disabled={readOnly}
                                     onValueChange={(v) =>
                                       patchRow(zone.key, row.id, { options: { ...(row.options ?? {}), [opt.key]: v } })}
                                   >
-                                    <SelectTrigger className="h-8 w-56 text-xs"><SelectValue placeholder={opt.label} /></SelectTrigger>
+                                    <SelectTrigger className="h-8 min-w-0 flex-1 text-xs sm:w-56 sm:flex-none"><SelectValue placeholder={opt.label} /></SelectTrigger>
                                     <SelectContent>
                                       {(opt.choices ?? []).map((c) => (
                                         <SelectItem key={c.value} value={c.value}>
@@ -520,14 +520,14 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
 
                           <div className="flex flex-wrap gap-2 pl-0.5">
                             {placements.length > 0 && (
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs text-muted-foreground">Goes in</span>
+                              <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+                                <span className="shrink-0 text-xs text-muted-foreground">Goes in</span>
                                 <Select
                                   value={row.placement ?? placements[0].value}
                                   disabled={readOnly}
                                   onValueChange={(v) => patchAppliance(zone.key, row.id, { placement: v })}
                                 >
-                                  <SelectTrigger className="h-8 w-48 text-xs"><SelectValue /></SelectTrigger>
+                                  <SelectTrigger className="h-8 min-w-0 flex-1 text-xs sm:w-48 sm:flex-none"><SelectValue /></SelectTrigger>
                                   <SelectContent>
                                     {placements.map((p) => (
                                       <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
@@ -539,14 +539,14 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
 
                             {/* A model list is only a question when we are the ones buying. */}
                             {ours && models.length > 0 && (
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs text-muted-foreground">Model</span>
+                              <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+                                <span className="shrink-0 text-xs text-muted-foreground">Model</span>
                                 <Select
                                   value={row.model ?? ''}
                                   disabled={readOnly}
                                   onValueChange={(v) => patchAppliance(zone.key, row.id, { model: v })}
                                 >
-                                  <SelectTrigger className="h-8 w-56 text-xs">
+                                  <SelectTrigger className="h-8 min-w-0 flex-1 text-xs sm:w-56 sm:flex-none">
                                     <SelectValue placeholder="Choose a model" />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -561,15 +561,15 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
                             )}
 
                             {(def.options ?? []).map((opt) => (
-                              <div key={opt.key} className="flex items-center gap-2">
-                                <span className="text-xs text-muted-foreground">{opt.label}</span>
+                              <div key={opt.key} className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+                                <span className="shrink-0 text-xs text-muted-foreground">{opt.label}</span>
                                 <Select
                                   value={row.options?.[opt.key] ?? opt.default ?? ''}
                                   disabled={readOnly}
                                   onValueChange={(v) =>
                                     patchAppliance(zone.key, row.id, { options: { ...(row.options ?? {}), [opt.key]: v } })}
                                 >
-                                  <SelectTrigger className="h-8 w-52 text-xs"><SelectValue placeholder={opt.label} /></SelectTrigger>
+                                  <SelectTrigger className="h-8 min-w-0 flex-1 text-xs sm:w-52 sm:flex-none"><SelectValue placeholder={opt.label} /></SelectTrigger>
                                   <SelectContent>
                                     {(opt.choices ?? []).map((c) => (
                                       <SelectItem key={c.value} value={c.value}>

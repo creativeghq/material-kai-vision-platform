@@ -140,7 +140,7 @@ export async function handleSuggestions(req: Request, body: any): Promise<Respon
     const markdown = article.markdown_content ?? '';
     if (!markdown.trim()) return jsonResponse({ success: false, error: 'This article has no content yet.' }, 409);
 
-    const { workspaceId, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId);
+    const { workspaceId, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId, article.workspace_id);
     if (entResponse) return entResponse;
 
     const extra = extraOf(article);
@@ -264,7 +264,7 @@ async function loadSuggestion(req: Request, body: any) {
   }
   const loaded = await loadOwnedArticle(supabase, who.userId, articleId);
   if ('response' in loaded) return loaded;
-  const { response: entResponse } = await resolveAndAssertSeoEntitled(supabase, who.userId);
+  const { response: entResponse } = await resolveAndAssertSeoEntitled(supabase, who.userId, loaded.article.workspace_id);
   if (entResponse) return { response: entResponse };
   const all = storedSuggestions(extraOf(loaded.article).suggestions);
   const target = all.find((s) => s.id === suggestionId);

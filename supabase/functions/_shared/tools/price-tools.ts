@@ -7,6 +7,7 @@
 
 import { resolveContactPricingSource } from '../crm/party-inheritance.ts';
 import { supplierLinesNote } from './price-supplier-lines.ts';
+import { wrapUntrusted } from '../untrusted.ts';
 
 // `tool` is typed non-generically ON PURPOSE. Inferring it pulls @langchain/core's generic
 // graph into every module that defines a tool, and that instantiation — not file size — is what
@@ -239,7 +240,7 @@ export const createPriceLookupTool = (
                 kb_search_error: msg,
                 query_used: query,
                 matches: [],
-                resolved_prices: resolvedPrices,
+                resolved_prices: wrapUntrusted('resolved price rows', JSON.stringify(resolvedPrices)),
                 resolved_prices_error: resolvedError,
                 guidance: resolvedGuidance,
               })
@@ -402,8 +403,8 @@ export const createPriceLookupTool = (
         return JSON.stringify({
           success: true,
           query_used: query,
-          matches,
-          resolved_prices: resolvedPrices,
+          matches: wrapUntrusted('price document excerpts', JSON.stringify(matches)),
+          resolved_prices: wrapUntrusted('resolved price rows', JSON.stringify(resolvedPrices)),
           resolved_prices_error: resolvedError,
           supplier_product_lines: supplierLines.length > 0 ? supplierLines : undefined,
           supplier_product_lines_note: supplierLinesNote(supplierLines, resolvedPrices),

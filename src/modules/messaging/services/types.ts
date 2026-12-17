@@ -273,6 +273,8 @@ export interface MessageLogFilters {
   fromDate?: Date;
   toDate?: Date;
   phoneNumber?: string;
+  /** Matched server-side against the to/from number and the content. */
+  search?: string;
   limit?: number;
   offset?: number;
 }

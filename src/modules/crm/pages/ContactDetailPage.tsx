@@ -15,7 +15,8 @@ import { crmCategoriesService } from '@/services/crmCategoriesService';
 import { getErrorMessage } from '@/core/errors/utils';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
-import { contactsAPI, usersAPI, companiesAPI } from '@/services/crm.service';
+import { contactsAPI, usersAPI, companiesAPI, type CreatePartyError } from '@/services/crm.service';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { messagingService } from '@/modules/messaging/services/messagingService';
 import { CategoryAssignmentPicker } from '@/components/business/catalogs/CategoryAssignmentPicker';
 import { SupplyCategorySelect } from '@/components/business/crm/SupplyCategorySelect';
@@ -163,6 +164,7 @@ export const ContactDetailPage: React.FC = () => {
   const scopedCategoryId = (location.state as { categoryId?: string } | null)?.categoryId;
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [duplicateOf, setDuplicateOf] = useState<{ id: string; name: string; allowOverride: boolean } | null>(null);
   const [contact, setContact] = useState<Contact | null>(isNew ? {
     id: '',
     name: '',
@@ -288,8 +290,12 @@ export const ContactDetailPage: React.FC = () => {
 
   // Create-new only. Existing contacts self-save per field (view-first inline edit).
   const newCustomFields = useCreateFormCustomFields('contact', contact as unknown as Record<string, unknown> | null);
-  const handleSave = async () => {
+  const handleSave = async (allowDuplicate = false) => {
     if (!contact) return;
+    if (!activeWorkspaceId) {
+      toast({ title: 'Pick a workspace first', description: 'A contact is filed in the workspace you are working in.', variant: 'destructive' });
+      return;
+    }
     if (!contact.name || contact.name.trim() === '') {
       toast({ title: 'Validation Error', description: 'Contact name is required', variant: 'destructive' });
       return;
@@ -301,10 +307,15 @@ export const ContactDetailPage: React.FC = () => {
     }
     try {
       setSaving(true);
-      const response = await contactsAPI.createContact({ ...contact, custom_fields: newCustomFields.value } as typeof contact);
-      // item 5 — attach the company picked during creation, now that we have an id.
+      const response = await contactsAPI.createContact({
+        ...contact, custom_fields: newCustomFields.value, workspace_id: activeWorkspaceId,
+        ...(allowDuplicate ? { allow_duplicate: true } : {}),
+      } as typeof contact);
+      setDuplicateOf(null);
       if (pendingCompanyId) {
-        await companiesAPI.attachContact(pendingCompanyId, response.data.id, undefined, true, '').catch(() => {});
+        await companiesAPI.attachContact(pendingCompanyId, response.data.id, undefined, true, '').catch((e) => {
+          toast({ title: 'Saved, but the company was not attached', description: getErrorMessage(e), variant: 'destructive' });
+        });
       }
       if (scopedCategoryId) {
         await crmCategoriesService.setContactMembershipsWithinScope(response.data.id, [scopedCategoryId], [scopedCategoryId]).catch((e) => {
@@ -314,8 +325,12 @@ export const ContactDetailPage: React.FC = () => {
       toast({ title: 'Success', description: 'Contact created successfully' });
       navigate(`/crm/contacts/${response.data.id}`, { replace: true });
     } catch (error) {
-      console.error('Error creating contact:', error);
-      toast({ title: 'Error', description: 'Failed to create contact', variant: 'destructive' });
+      const dup = error as CreatePartyError;
+      if (dup.code === 'duplicate_contact' && dup.existing) {
+        setDuplicateOf({ ...dup.existing, allowOverride: dup.allowOverride === true });
+        return;
+      }
+      toast({ title: 'Could not create the contact', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -338,7 +353,15 @@ export const ContactDetailPage: React.FC = () => {
         discountPercent: next.discount_percent ?? null,
       });
       if (res.status === 'pending') {
-        const approvers = await financeService.listWorkspaceApproverIds(activeWorkspaceId!).catch(() => []);
+        const approvers = await financeService.listWorkspaceApproverIds(activeWorkspaceId!).catch(() => null);
+        if (!approvers?.length) {
+          toast({
+            title: approvers ? 'Nobody here can approve this change' : 'Could not reach the approvers',
+            description: 'The change is recorded as pending, but no approver was notified. Ask a workspace owner to review it in Finance → Settings.',
+            variant: 'destructive',
+          });
+          return;
+        }
         for (const uid of approvers) {
           flowEventService.emit('pricing_change_requested', {
             workspace_id: activeWorkspaceId, request_id: res.request_id, user_id: uid,
@@ -685,7 +708,7 @@ export const ContactDetailPage: React.FC = () => {
           {isNew ? (
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => navigate('/crm')}>Cancel</Button>
-              <Button onClick={handleSave} disabled={saving}>
+              <Button onClick={() => void handleSave()} disabled={saving}>
                 <Save className="h-4 w-4 mr-2" />
                 {saving ? 'Saving...' : 'Create Contact'}
               </Button>
@@ -1320,6 +1343,25 @@ export const ContactDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <Dialog open={!!duplicateOf} onOpenChange={(o) => { if (!o) setDuplicateOf(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>This Contact May Already Exist</DialogTitle>
+            <DialogDescription>
+              &ldquo;{duplicateOf?.name}&rdquo; is already in this workspace. Open it instead of making a second copy.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            {duplicateOf?.allowOverride && (
+              <Button variant="outline" disabled={saving} onClick={() => void handleSave(true)}>Create anyway</Button>
+            )}
+            <Button onClick={() => { const target = duplicateOf; setDuplicateOf(null); if (target) navigate(`/crm/contacts/${target.id}`); }}>
+              Open existing contact
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {activeWorkspaceId && (
         <InvitePartyDialog

@@ -951,7 +951,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                     className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-medium transition-all ${
                       selectedMaterial?.id === '__custom_color__'
                         ? 'bg-violet-600 border-violet-600 text-white'
-                        : 'bg-white border-border text-muted-foreground hover:border-violet-300 hover:text-violet-700'
+                        : 'bg-card border-border text-muted-foreground hover:border-violet-300 hover:text-violet-700'
                     }`}
                   >
                     <Paintbrush className="w-3 h-3 flex-shrink-0" />
@@ -967,7 +967,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                     className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-medium transition-all ${
                       describeExpanded
                         ? 'bg-violet-600 border-violet-600 text-white'
-                        : 'bg-white border-border text-muted-foreground hover:border-violet-300 hover:text-violet-700'
+                        : 'bg-card border-border text-muted-foreground hover:border-violet-300 hover:text-violet-700'
                     }`}
                   >
                     <Sparkles className="w-3 h-3 flex-shrink-0" />
@@ -980,7 +980,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                     className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-medium transition-all ${
                       uploadedImagePreview
                         ? 'bg-violet-600 border-violet-600 text-white'
-                        : 'bg-white border-border text-muted-foreground hover:border-violet-300 hover:text-violet-700'
+                        : 'bg-card border-border text-muted-foreground hover:border-violet-300 hover:text-violet-700'
                     }`}
                   >
                     <Camera className="w-3 h-3 flex-shrink-0" />

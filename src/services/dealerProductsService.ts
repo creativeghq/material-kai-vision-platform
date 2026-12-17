@@ -119,7 +119,9 @@ export const dealerProductsService = {
   async uploadImage(workspaceId: string, file: File, index: number): Promise<ManualImageRef> {
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
     const ts = Date.now();
-    const path = `u/${workspaceId}/products/${ts}-${index}.${ext}`;
+    const uid = (await supabase.auth.getSession()).data.session?.user.id;
+    if (!uid) throw new Error('Not authenticated');
+    const path = `u/${uid}/products/${workspaceId}/${ts}-${index}.${ext}`;
     const { error } = await supabase.storage.from('generation-images').upload(path, file, {
       upsert: true, contentType: file.type,
     });

@@ -11,10 +11,21 @@ const read = (p: string) =>
 describe('#294 S4 — a fail-open control is reported, and an outage is never cached as an answer', () => {
   it('cron-billing reports when it lets unmetered work through', () => {
     const src = read('cron-billing.ts');
-    // Both paths — the RPC error and the throw — fail open, so both must report.
-    expect((src.match(/captureMessage\(/g) ?? []).length,
-      'both the RPC-error and the thrown path fail open; both must be visible').toBe(2);
-    expect(src).toMatch(/fingerprint: \['cron-billing', 'fail-open'\]/);
+    // Every failure path (RPC error and throw, workspace and user) goes through one reporter.
+    expect((src.match(/captureMessage\(/g) ?? []).length, 'one reporter for every billing failure').toBe(1);
+    expect((src.match(/return billingFailed\(/g) ?? []).length,
+      'the RPC-error and thrown paths of both charge functions must all report').toBe(4);
+    expect(src).toMatch(/fingerprint: \['cron-billing', failClosed \? 'fail-closed' : 'fail-open'\]/);
+  });
+
+  it('paid cron-billed work fails CLOSED on a metering error', () => {
+    const root = join(ROOT, 'supabase/functions');
+    for (const f of ['crawl-user-website/index.ts', 'seo-api/handlers/score-url.ts', 'seo-api/handlers/toolkit-audit.ts']) {
+      const src = stripComments(readFileSync(join(root, f), 'utf8'));
+      const calls = src.match(/chargeCron(?:Workspace|User)\([^;]*?\);/gs) ?? [];
+      expect(calls.length, f).toBeGreaterThan(0);
+      for (const c of calls) expect(c, `${f} charges without failClosed`).toMatch(/failClosed: true/);
+    }
   });
 
   it('credit-reserve reports when it lets unreserved paid work through', () => {

@@ -79,11 +79,14 @@ export const createAddFlightToTripCardTool = (userId: string, workspaceId: strin
     if (!offer) return JSON.stringify({ success: false, error: `There is no offer ${offer_index} in that search.` });
     if (!(offer.price > 0) || !offer.currency) return JSON.stringify({ success: false, error: 'That offer has no price in a known currency, so it cannot be costed.' });
 
-    let q = sb.from('trip_expense_reports').select('id, title, status').eq('workspace_id', workspaceId).eq('user_id', userId).eq('status', 'draft');
+    let q = sb.from('trip_expense_reports').select('id, title, status, currency').eq('workspace_id', workspaceId).eq('user_id', userId).eq('status', 'draft');
     q = card_id ? q.eq('id', card_id) : q.order('created_at', { ascending: false }).limit(1);
     const { data: cards } = await q;
     const card = cards?.[0];
     if (!card) return JSON.stringify({ success: false, error: 'No draft trip card of yours to add it to. Create one first.' });
+    if (card.currency && String(card.currency).toUpperCase() !== String(offer.currency).toUpperCase()) {
+      return JSON.stringify({ success: false, error: `That fare is in ${offer.currency} and the trip card "${card.title}" is in ${card.currency}. Use a card in ${offer.currency}, or record the fare on this card in ${card.currency} by hand.` });
+    }
 
     const { error } = await sb.from('trip_expense_items').insert({
       report_id: card.id, expense_date: search.departure_date, category: 'transport',

@@ -285,10 +285,10 @@ const INTEGRATIONS: string[] = [
 
 function BrandMark() {
   return (
-    <Link to="/home" className="flex items-center gap-2.5">
-      <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-7 w-auto block dark:hidden" />
-      <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-7 w-auto hidden dark:block" />
-      <span className="font-display text-lg font-semibold tracking-tight">MaterialsHub</span>
+    <Link to="/home" className="flex min-w-0 shrink items-center gap-2.5" aria-label="MaterialsHub home">
+      <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-5 w-auto block dark:hidden sm:h-7" />
+      <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-5 w-auto hidden dark:block sm:h-7" />
+      <span aria-hidden="true" className="hidden font-display text-lg font-semibold tracking-tight md:inline">MaterialsHub</span>
     </Link>
   );
 }
@@ -306,33 +306,21 @@ export default function HomePage() {
 
       {/* Header */}
       <header className="border-b border-border/40 sticky top-0 z-30 bg-background/80 backdrop-blur">
-        <div className="container mx-auto flex h-14 items-center justify-between px-4">
+        <div className="container mx-auto flex h-14 items-center justify-between gap-2 px-4">
           <BrandMark />
-          <div className="flex items-center gap-2 sm:gap-3 text-sm">
-            <Link to="/tools">
-              <Button variant="ghost" size="sm" className="hidden sm:inline-flex">Free tools</Button>
-            </Link>
-            <Link to="/brands">
-              <Button variant="ghost" size="sm" className="hidden sm:inline-flex">Brands</Button>
-            </Link>
-            <Link to="/changelog">
-              <Button variant="ghost" size="sm" className="hidden md:inline-flex">What's new</Button>
-            </Link>
-            <a href="#pricing">
-              <Button variant="ghost" size="sm" className="hidden sm:inline-flex">Pricing</Button>
-            </a>
-            <Link to="/auth">
-              <Button variant="ghost" size="sm" className="gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3 text-sm">
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/tools">Free tools</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/brands">Brands</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex"><Link to="/changelog">What's new</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><a href="#pricing">Pricing</a></Button>
+            <Button asChild variant="ghost" size="sm" className="gap-2 px-2 sm:px-3"><Link to="/auth" aria-label="Sign in">
                 <LogIn className="h-4 w-4" />
-                <span>Sign in</span>
-              </Button>
-            </Link>
-            <Link to="/auth?mode=signup">
-              <Button size="sm" className="gap-2">
+                <span className="hidden sm:inline">Sign in</span>
+              </Link></Button>
+            <Button asChild size="sm" className="gap-2"><Link to="/auth?mode=signup">
                 Start free
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+                <ArrowRight className="hidden h-4 w-4 sm:block" />
+              </Link></Button>
           </div>
         </div>
       </header>
@@ -372,18 +360,14 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Link to="/auth?mode=signup">
-              <Button size="lg" className="gap-2">
+            <Button asChild size="lg" className="gap-2"><Link to="/auth?mode=signup">
                 Start free — no card
                 <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-            <Link to="/tools">
-              <Button size="lg" variant="outline" className="gap-2">
+              </Link></Button>
+            <Button asChild size="lg" variant="outline" className="gap-2"><Link to="/tools">
                 <Calculator className="h-4 w-4" />
                 Try the free tools
-              </Button>
-            </Link>
+              </Link></Button>
           </div>
 
           {/* The price, in the hero. Burying it costs more visits than it saves: somebody who
@@ -498,12 +482,10 @@ export default function HomePage() {
                 ))}
               </div>
             </div>
-            <Link to="/tools" className="shrink-0">
-              <Button variant="outline" className="gap-2">
+            <Button asChild variant="outline" className="gap-2"><Link to="/tools" className="shrink-0">
                 Explore tools
                 <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+              </Link></Button>
           </CardContent>
         </Card>
       </section>
@@ -517,12 +499,10 @@ export default function HomePage() {
           An email and a password is the whole sign-up. No card, no call, no demo booked three
           weeks out.
         </p>
-        <Link to="/auth?mode=signup">
-          <Button size="lg" className="gap-2">
+        <Button asChild size="lg" className="gap-2"><Link to="/auth?mode=signup">
             Start free — no card
             <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
+          </Link></Button>
       </section>
 
       {/* Footer */}

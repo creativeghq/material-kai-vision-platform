@@ -141,10 +141,10 @@ export default function MentionScanPage() {
             {quota?.turnstile_site_key ? (
               <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
                 <div>
-                  <Label className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
+                  <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground mb-2">
                     <Shield className="h-3.5 w-3.5" />
                     <span>Bot check — required before each scan</span>
-                  </Label>
+                  </p>
                   <TurnstileWidget
                     ref={turnstileRef}
                     siteKey={quota.turnstile_site_key}

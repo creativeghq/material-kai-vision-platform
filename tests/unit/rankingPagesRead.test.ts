@@ -107,13 +107,13 @@ describe('the reader is actually wired in', () => {
 
   it('the planner is given what was read, not the page titles', () => {
     const src = read('supabase/functions/seo-api/handlers/plan.ts');
-    expect(src).toMatch(/WHAT THE RANKING PAGES ACTUALLY COVER/);
+    expect(src).toMatch(/promptBlock\(supabase, 'seo_planner_user_ranking',/);
     expect(src, 'the old title list must not still be labelled as content gaps')
       .not.toMatch(/=== CONTENT GAPS \(topics competitors cover\) ===/);
     // Scraped competitor headings are untrusted ingested content (invariant 9): the whole SERP
-    // block is delimited, and the new section has to sit INSIDE it.
-    const block = /serpBlock\(`([\s\S]*?)`\)\}/.exec(src);
+    // block is delimited, and the ranking section has to sit INSIDE it.
+    const block = /serpBlock\(await promptBlock\(supabase, 'seo_planner_user_serp_sections', \{([\s\S]*?)\}\)\)/.exec(src);
     expect(block, 'the SERP block wrapper is gone').toBeTruthy();
-    expect(block![1]).toContain('${rankingSection}');
+    expect(block![1]).toContain('ranking_section: rankingSection');
   });
 });

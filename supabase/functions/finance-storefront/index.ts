@@ -17,6 +17,7 @@ import { verifyTurnstile, clientIp } from '../_shared/turnstile.ts';
 import { priceStorefrontLine, storefrontCartTotals } from '../_shared/finance/storefrontCart.generated.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
 import { MYDATA_PAYMENT_CODE } from '../_shared/paymentVocabulary.generated.ts';
+import { unitDef } from '../_shared/units.generated.ts';
 
 import { associatedImagesByProduct, productImages } from '../_shared/product-media.ts';
 import {
@@ -183,13 +184,16 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
 
       const defaultVat = await loadDefaultVatRate(supabase, ws.id);
 
-      let currency = 'EUR';
+      const currencies = new Set<string>();
       const lines: any[] = [];
       for (const it of clean) {
         const pr = priceByListing.get(listingKey(it.product_id, it.variant_key));
         if (!pr || pr.list_price == null) return json({ error: 'a product is no longer available' }, 409);
-        currency = pr.currency ?? currency;
-        const qty = Math.min(it.qty, 9999);
+        currencies.add(String(pr.currency ?? 'EUR').toUpperCase());
+        if (!unitDef(pr.unit)?.divisible && !Number.isInteger(it.qty)) {
+          return json({ error: `${pr.product?.name ?? 'An item'} is sold in whole units` }, 400);
+        }
+        const qty = Math.min(Math.round(it.qty * 1000) / 1000, 9999);
         // list_price is NET (ex-VAT); keep net per line for myDATA.
         const unitNet = Number(pr.list_price);
         const vatPct = productVatPct(pr.product?.mydata_vat_category, defaultVat);
@@ -207,6 +211,10 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
           vat_pct: vatPct,
         });
       }
+      if (currencies.size > 1) {
+        return json({ error: 'items priced in different currencies cannot be bought in one order' }, 409);
+      }
+      const currency = [...currencies][0] ?? 'EUR';
       // Header derived FROM THE LINES, in one direction only.
       const totals = storefrontCartTotals(lines.map((l) => ({ net: l.net_value, vat: l.vat_amount })));
       const totalNet = totals.net;
@@ -271,7 +279,13 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
         invoice_id: (invoice as any).id,
       }));
       const { error: itErr } = await supabase.from('invoice_items').insert(itemsPayload);
-      if (itErr) return json({ error: `could not add items: ${itErr.message}` }, 500);
+      if (itErr) {
+        // A header without its lines is a payable document for nothing; take it back.
+        const { error: undoErr } = await supabase.from('invoices').delete()
+          .eq('id', (invoice as any).id).eq('status', 'draft');
+        if (undoErr) console.error('finance-storefront: orphan draft left behind', (invoice as any).id, undoErr.message);
+        return json({ error: `could not add items: ${itErr.message}` }, 500);
+      }
 
       // If the visitor never pays, no later event fires — this is the only moment the business
       // hears about the order. Best-effort: it must not fail a checkout already completed.

@@ -265,7 +265,7 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
                               ? 'border-red-300 bg-red-50'
                               : isPending
                               ? 'border-amber-300 bg-amber-50'
-                              : 'border-gray-300 bg-white'
+                              : 'border-hairline bg-card'
                           }`}
                         >
                           <div className="flex items-start justify-between">

@@ -109,7 +109,7 @@ describe('the handlers actually call the guard, before the debit', () => {
       'utf-8',
     );
     const guardAt = src.indexOf('missingArticlePlanFields(');
-    const charges = ["'debit_credits'", 'reserveStage('].map((m) => src.indexOf(m)).filter((i) => i > -1);
+    const charges = ["'debit_credits'", 'reserveStage(', 'reserveStageHold('].map((m) => src.indexOf(m)).filter((i) => i > -1);
     const debitAt = charges.length ? Math.min(...charges) : -1;
 
     expect(guardAt, `${file} never calls missingArticlePlanFields`).toBeGreaterThan(-1);

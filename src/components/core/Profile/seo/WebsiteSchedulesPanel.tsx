@@ -9,13 +9,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import {
-  userWebsitesService, type CollectorCadence, type CollectorEstimate, type CollectorKind, type CollectorSchedule, type UserWebsite,
+  userWebsitesService, type CollectorCadence, type CollectorEstimate, type CollectorKind, type CollectorSchedule,
+  type GoogleCollectorKind, type GoogleCollectorState, type UserWebsite,
 } from '@/services/userWebsitesService';
 import { formatNumber } from '@/utils/decimal';
 import { COLLECTOR_CADENCES, RUNS_PER_MONTH } from '@/services/seo/collectorSchedules';
 import { timeAgo } from '@/utils/datetime';
 
-const LABEL: Record<CollectorKind, { name: string; what: string }> = {
+type PaidCollectorKind = Exclude<CollectorKind, GoogleCollectorKind>;
+
+const LABEL: Record<PaidCollectorKind, { name: string; what: string }> = {
   rank_tracking: { name: 'Rank tracking', what: 'Google position of every tracked keyword' },
   domain_tracking: { name: 'Domain tracking', what: 'Rank, keywords, traffic and backlinks of the domain and its competitors' },
   site_audit: { name: 'Homepage audit', what: 'On-page checks of the homepage' },
@@ -23,7 +26,12 @@ const LABEL: Record<CollectorKind, { name: string; what: string }> = {
   ai_visibility: { name: 'AI Visibility', what: 'How often AI assistants mention and cite the site' },
   page_check: { name: 'Page check', what: 'Whether each page still answers, redirects or is gone, and what it declares itself to be' },
 };
-const CADENCE_LABEL: Record<CollectorCadence, string> = { off: 'Off', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' };
+const GOOGLE_LABEL: Record<GoogleCollectorKind, { name: string; what: string }> = {
+  search_console: { name: 'Search Console', what: 'Clicks, impressions and positions from Google, refreshed daily' },
+  url_inspection: { name: 'URL Inspection', what: 'Whether Google has crawled and indexed each page, within Google\'s daily quota' },
+  analytics: { name: 'Google Analytics', what: 'Sessions, channels and conversions, refreshed hourly' },
+};
+const CADENCE_LABEL: Record<CollectorCadence, string> = { off: 'Off', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', auto: 'On' };
 
 const monthly = (perRun: number | null, cadence: CollectorCadence) => (perRun == null ? null : Math.ceil(perRun * RUNS_PER_MONTH[cadence]));
 
@@ -32,15 +40,20 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
   const { toast } = useToast();
   const [schedules, setSchedules] = useState<CollectorSchedule[] | null>(null);
   const [estimates, setEstimates] = useState<CollectorEstimate[] | null>(null);
+  const [google, setGoogle] = useState<GoogleCollectorState[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState<{ collector: CollectorKind; cadence: CollectorCadence } | null>(null);
+  const [pending, setPending] = useState<{ collector: PaidCollectorKind; cadence: CollectorCadence } | null>(null);
   const [busy, setBusy] = useState(false);
   const currentId = useRef(website.id);
 
   const load = useCallback(async () => {
     setError(null);
-    const [s, e] = await Promise.allSettled([userWebsitesService.schedules(website.id), userWebsitesService.scheduleEstimates(website.id)]);
+    const [s, e, g] = await Promise.allSettled([
+      userWebsitesService.schedules(website.id), userWebsitesService.scheduleEstimates(website.id), userWebsitesService.googleCollectors(website.id),
+    ]);
     if (currentId.current !== website.id) return;
+    if (g.status === 'fulfilled') setGoogle(g.value);
+    else setError(`Could not read the Google collectors: ${g.reason instanceof Error ? g.reason.message : String(g.reason)}`);
     if (s.status === 'fulfilled') setSchedules(s.value);
     else { setSchedules((v) => v ?? []); setError(`Could not read the schedules: ${s.reason instanceof Error ? s.reason.message : String(s.reason)}`); }
     if (e.status === 'fulfilled') setEstimates(e.value);
@@ -50,6 +63,7 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
     currentId.current = website.id;
     setSchedules(null);
     setEstimates(null);
+    setGoogle([]);
     setPending(null);
     void load();
   }, [load, website.id]);
@@ -58,7 +72,8 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
     setBusy(true);
     try {
       await userWebsitesService.setSchedule(website.id, collector, cadence);
-      toast({ title: cadence === 'off' ? `${LABEL[collector].name} switched off` : `${LABEL[collector].name}: ${CADENCE_LABEL[cadence].toLowerCase()}` });
+      const name = collector in LABEL ? LABEL[collector as PaidCollectorKind].name : GOOGLE_LABEL[collector as GoogleCollectorKind].name;
+      toast({ title: cadence === 'off' ? `${name} switched off` : `${name}: ${CADENCE_LABEL[cadence].toLowerCase()}` });
       setPending(null);
       await load();
     } catch (e) {
@@ -66,12 +81,12 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
     } finally { setBusy(false); }
   };
 
-  const choose = (collector: CollectorKind, cadence: CollectorCadence) => {
+  const choose = (collector: PaidCollectorKind, cadence: CollectorCadence) => {
     if (cadence === 'off') void apply(collector, cadence);
     else setPending({ collector, cadence });
   };
 
-  const est = (c: CollectorKind) => estimates?.find((e) => e.collector === c) ?? null;
+  const est = (c: PaidCollectorKind) => estimates?.find((e) => e.collector === c) ?? null;
   const pendingEst = pending ? est(pending.collector) : null;
 
   return (
@@ -98,7 +113,7 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {(Object.keys(LABEL) as CollectorKind[]).map((c) => {
+                {(Object.keys(LABEL) as PaidCollectorKind[]).map((c) => {
                   const s = schedules.find((x) => x.collector === c);
                   const e = est(c);
                   const cadence = s?.cadence ?? 'off';
@@ -129,6 +144,29 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
                     </TableRow>
                   );
                 })}
+                {google.map((g) => (
+                  <TableRow key={g.collector}>
+                    <TableCell>
+                      <div className="text-sm font-medium">{GOOGLE_LABEL[g.collector].name}</div>
+                      <div className="text-xs text-muted-foreground">{GOOGLE_LABEL[g.collector].what}</div>
+                    </TableCell>
+                    <TableCell>
+                      <Select value={g.cadence} onValueChange={(v) => void apply(g.collector, v as CollectorCadence)} disabled={busy || !g.connected}>
+                        <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {(['auto', 'off'] as const).map((k) => <SelectItem key={k} value={k}>{CADENCE_LABEL[k]}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      {!g.connected && <Badge variant="neutral" className="ml-2">Not connected</Badge>}
+                    </TableCell>
+                    <TableCell className="text-right text-xs text-muted-foreground">Free</TableCell>
+                    <TableCell className="text-right text-xs text-muted-foreground">Free</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {g.last_run_at ? timeAgo(g.last_run_at) : 'Never'}
+                      {g.last_error && <div className="text-amber-700 dark:text-amber-300">{g.last_error}</div>}
+                    </TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           </div>

@@ -8,6 +8,7 @@ import { callClaudeMessages } from '../../_shared/ai-client.ts';
 import { getToolPrompt } from '../../_shared/prompt-utils.ts';
 import type { DbClient } from '../../_shared/supabase-client.ts';
 import { loadOwnedArticle } from './article-access.ts';
+import { resolveAndAssertSeoEntitled } from './entitlement.ts';
 import { changedSentences } from './draft-diff.ts';
 import { pageFacts } from './site-assets.ts';
 import { serpValue } from './untrusted.ts';
@@ -58,6 +59,7 @@ export async function extractLessons(
   supabase: DbClient,
   a: LessonArticle,
   page: { url: string; content_text: string },
+  payerUserId: string,
 ): Promise<LessonReport> {
   const empty = { removed: 0, added: 0, proposed: 0, credits: 0 };
   if (!a.workspace_id || !a.markdown_content) return { ...empty, failed: 'no workspace or draft' };
@@ -66,7 +68,7 @@ export async function extractLessons(
   const report: LessonReport = { ...empty, removed: diff.removed.length, added: diff.added.length };
   if (!diff.removed.length && !diff.added.length) return await stamp(supabase, a, report);
 
-  const wallet: StageWallet = { userId: a.user_id, workspaceId: a.workspace_id, opType: 'seo_lessons' };
+  const wallet: StageWallet = { userId: payerUserId, workspaceId: a.workspace_id, opType: 'seo_lessons' };
   const ceiling = await tokenCeiling(supabase, LESSON_MODEL, LESSON_MAX_INPUT_TOKENS, LESSON_MAX_OUTPUT_TOKENS, 10);
   const hold = await reserveStage(supabase, wallet, ceiling, 'SEO lessons from the published article');
   if (!hold.ok) return { ...report, failed: `not read: ${hold.error}` };
@@ -83,7 +85,7 @@ export async function extractLessons(
         content: `Article language: ${language}\n<draft_vs_published>\n${list('REMOVED OR CHANGED (our draft)', diff.removed)}\n\n${list('ADDED OR CHANGED (published)', diff.added)}\n</draft_vs_published>`,
       }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
-    }, { task: 'seo_lessons', userId: a.user_id, workspaceId: a.workspace_id, timeoutMs: 120_000 });
+    }, { task: 'seo_lessons', userId: payerUserId, workspaceId: a.workspace_id, timeoutMs: 120_000 });
     actual = await tokenCredits(supabase, LESSON_MODEL, res.usage ?? {});
     if (res.stop_reason === 'refusal' || res.stop_reason === 'max_tokens') {
       report.credits = await settleStage(supabase, wallet, ceiling, actual, { failed: res.stop_reason });
@@ -147,6 +149,8 @@ export async function handleLessons(req: Request, body: any): Promise<Response> 
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
   const owned = await loadOwnedArticle(supabase, auth.userId, body.article_id);
   if ('response' in owned) return owned.response;
+  const { response: entResponse } = await resolveAndAssertSeoEntitled(supabase, auth.userId, owned.article.workspace_id);
+  if (entResponse) return entResponse;
   const { data: a } = await supabase
     .from('seo_articles').select('id, user_id, workspace_id, website_id, slug, markdown_content, stages_data').eq('id', body.article_id).single();
   const { data: pages } = a?.website_id && a?.slug
@@ -155,5 +159,5 @@ export async function handleLessons(req: Request, body: any): Promise<Response> 
     : { data: [] };
   const page = pages?.[0] as { url: string; content_text: string } | undefined;
   if (!page) return jsonResponse({ success: false, error: 'This article is not published on its website yet.' }, 409);
-  return jsonResponse({ success: true, data: await extractLessons(supabase, a as LessonArticle, page) });
+  return jsonResponse({ success: true, data: await extractLessons(supabase, a as LessonArticle, page, auth.userId) });
 }

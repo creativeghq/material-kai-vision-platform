@@ -38,7 +38,7 @@ import { describeAnthropicFailure } from './anthropic-failure.ts';
 
 /** Transient upstream, not a bad request: wait and retry rather than change anything. */
 const retryableStatus = (status: number) => status === 429 || status === 529 || status >= 500;
-import { reserveCredits, refundCredits } from '../credit-reserve.ts';
+import { reserveCredits, refundCredits, settleCredits } from '../credit-reserve.ts';
 import { resolveTokenPrice, tokenCostParts } from '../ai-logger.ts';
 import { getToolPrompt } from '../prompt-utils.ts';
 import { describeGroups, groupKeys, loadVocabulary, resolveMarket, termsInGroup, type VocabularyTerm } from '../vocabularies.ts';
@@ -57,7 +57,7 @@ import { transliterateToLatin } from '../transliterate.ts';
 import { extractContactDetails } from '../contact-extract.ts';
 import { FACILITY_SECTORS, lookupDomainAge, searchIndustrialFacilities, type FacilitySector } from '../eea-facilities.ts';
 // One wording for every untrusted block (security invariant 9).
-import { wrapUntrusted } from '../untrusted.ts';
+import { wrapUntrusted, UNTRUSTED_FIELDS_NOTE } from '../untrusted.ts';
 import { langchainToolChoice, shapeClaudeRequest, toolInstruction } from '../claude-models.ts';
 
 /**
@@ -71,6 +71,27 @@ async function b2bAffordabilityGate(userId: string, ceiling: number, opType: str
   if (!gate.ok) return gate.message;
   await refundCredits(supabase, userId, undefined, ceiling, opType);
   return null;
+}
+
+async function chargeFirst(
+  userId: string,
+  service: string,
+  op: string,
+  units: number,
+  meta: Record<string, unknown>,
+): Promise<{ refusal: string | null; refund: (n?: number) => Promise<void> }> {
+  const r = await debitExternalServiceCredits(supabase, userId, service, op, units, meta);
+  if (!r.success) {
+    return {
+      refusal: JSON.stringify({ success: false, error: r.error ?? 'Insufficient credits', credits_required: r.credits_debited, service }),
+      refund: async () => {},
+    };
+  }
+  const perUnit = units > 0 ? r.credits_debited / units : 0;
+  return {
+    refusal: null,
+    refund: (n = units) => refundCredits(supabase, userId, undefined, perUnit * Math.min(n, units), op, { service, ...meta }),
+  };
 }
 
 // B2B RESEARCH TOOLS FOR INSIGHTS AGENT
@@ -280,12 +301,33 @@ interface CompanySearchContext {
 
 /** One search, shared by `b2b_company_search` and its `b2b_manufacturer_search` alias. Never throws. */
 async function runCompanySearch(ctx: CompanySearchContext, args: CompanySearchArgs): Promise<Record<string, unknown>> {
+  // Measured, not guessed (#352 A14): 55 real calls averaged 75.7 credits, max 140.2. Reserved before the call, settled to the token cost after.
+  const RESERVE = 150;
+  const gate = await reserveCredits(supabase, ctx.userId, ctx.workspaceId ?? undefined, RESERVE, ctx.operation);
+  if (!gate.ok) return { success: false, error: gate.message };
+  const spent = { credits: 0 };
+  try {
+    return await runReservedCompanySearch(ctx, args, spent);
+  } finally {
+    await settleCredits(supabase, ctx.userId, ctx.workspaceId ?? undefined, RESERVE, spent.credits, ctx.operation);
+  }
+}
+
+/** The model's copy of a search result: the website quotes are third-party text, fenced. */
+function fenceSearchResult(out: Record<string, unknown>): Record<string, unknown> {
+  const fence = (rows: unknown) => Array.isArray(rows)
+    ? rows.map((r: any) => (r && typeof r.type_evidence === 'string'
+      ? { ...r, type_evidence: wrapUntrusted('quote from the company website', r.type_evidence, 600) } : r))
+    : rows;
+  return { ...out, companies: fence(out.companies), unverified: fence(out.unverified), untrusted_note: UNTRUSTED_FIELDS_NOTE };
+}
+
+async function runReservedCompanySearch(
+  ctx: CompanySearchContext, args: CompanySearchArgs, spent: { credits: number },
+): Promise<Record<string, unknown>> {
   const { markets, userId, workspaceId, onProgress, onChunk, operation } = ctx;
   let { country } = args;
   const { region, category } = args;
-  // Measured, not guessed (#352 A14): 55 real calls averaged 75.7 credits, max 140.2.
-  const blocked = await b2bAffordabilityGate(userId, 150, operation);
-  if (blocked) return { success: false, error: blocked };
 
   // CLAMP, don't just document: a measured 6-company search takes ~52s and the tool runner kills
   // at 90s, so anything past ~10 cannot return. A smaller result plus "call again" is actionable.
@@ -420,24 +462,8 @@ async function runCompanySearch(ctx: CompanySearchContext, args: CompanySearchAr
         const rawCost = inputCost + outputCost + webSearchSurcharge;
         const billedCost = rawCost * searchPrice.markup;
 
-        // `debit_credits` reports a failed charge in the returned row rather than throwing. The
-        // upstream call has already happened, so a failure here is made LOUD, not undone.
-        const { data: debitData, error: debitErr } = await supabase.rpc('debit_credits', {
-          p_user_id: userId,
-          p_amount: Math.round(billedCost * 100 * 100) / 100, // 1 credit = $0.01
-          p_operation_type: operation,
-          p_description: `B2B company web search (${category}, ${companyTypes.join('+')})`,
-          p_metadata: { ...queryParams, web_search_max_uses: searchBudget },
-          p_workspace_id: workspaceId ?? null,
-        });
-        const debitRow = Array.isArray(debitData) ? debitData[0] : debitData;
-        if (debitErr || (debitRow && debitRow.success === false)) {
-          console.error(
-            `[${operation}] BILLING: debit of ${Math.round(billedCost * 10000) / 100} `
-            + `credits FAILED for user ${userId} — the search already ran. `
-            + `${debitRow?.error_message ?? debitErr?.message ?? 'unknown'}`,
-          );
-        }
+        // The reserve taken before the call settles to this figure in runCompanySearch.
+        spent.credits = Math.round(billedCost * 100 * 100) / 100; // 1 credit = $0.01
 
         await supabase.from('ai_usage_logs').insert({
           user_id: userId,
@@ -561,7 +587,7 @@ export const createB2BCompanySearchTool = (
           timestamp: Date.now(),
         });
       }
-      return JSON.stringify(out);
+      return JSON.stringify(fenceSearchResult(out));
     },
     {
       name: 'b2b_company_search',
@@ -626,7 +652,7 @@ export const createB2BManufacturerSearchTool = (
           timestamp: Date.now(),
         });
       }
-      return JSON.stringify(out);
+      return JSON.stringify(fenceSearchResult(out));
     },
     {
       name: 'b2b_manufacturer_search',
@@ -817,8 +843,8 @@ export const createCompanyWebsiteScrapeTool = (
             success: true,
             url: url,
             company_data: { error: 'Could not extract meaningful content from website' },
-            page_title: metadata.title || '',
-            page_description: metadata.description || '',
+            page_title: metadata.title ? wrapUntrusted('page title', String(metadata.title), 300) : '',
+            page_description: metadata.description ? wrapUntrusted('page description', String(metadata.description), 600) : '',
             elapsed_ms: scrapeElapsed,
           });
         }
@@ -851,9 +877,15 @@ ${fenceUntrustedPage(markdown.substring(0, 15000))}
 
 ${toolInstruction(COMPANY_PROFILE_TOOL.name)}`;
 
-          const analysisResponse = await analysisModel.invoke([
-            { role: 'user', content: analysisPrompt }
-          ]);
+          const ANALYSIS_RESERVE = 15;
+          const analysisGate = await reserveCredits(supabase, userId, undefined, ANALYSIS_RESERVE, 'company_website_scrape_analysis');
+          if (!analysisGate.ok) throw new Error(analysisGate.message);
+          let analysisCredits = 0;
+          let analysisResponse: any;
+          try {
+            analysisResponse = await analysisModel.invoke([
+              { role: 'user', content: analysisPrompt }
+            ]);
 
           // Cost log for the website-analysis pass. The rate is NOT written here: this block
           // charged 15.00/75.00 while the row it writes says claude-opus-4-8, whose real rate is
@@ -869,21 +901,13 @@ ${toolInstruction(COMPANY_PROFILE_TOOL.name)}`;
               const price = await resolveTokenPrice(supabase, ANALYSIS_MODEL);
               if (!price) {
                 console.warn(`[b2b] no ai_model_pricing row for ${ANALYSIS_MODEL} — not charging for an unpriced call`);
-                return;
-              }
+              } else {
               const { input: inputCost, output: outputCost } = tokenCostParts(price, inputTokens, outputTokens);
               const rawCost = inputCost + outputCost;
               const billedCost = rawCost * price.markup;
               const creditsToDebit = Math.round(billedCost * 100 * 100) / 100;
+              analysisCredits = creditsToDebit;
 
-              await supabase.rpc('debit_credits', {
-                p_user_id: userId,
-                p_amount: creditsToDebit,
-                p_operation_type: 'company_website_scrape_analysis',
-                p_description: 'Claude Opus website analysis',
-                p_metadata: { url, sections: extractSections },
-                p_workspace_id: null,
-              });
               await supabase.from('ai_usage_logs').insert({
                 user_id: userId,
                 workspace_id: workspaceId,
@@ -901,9 +925,13 @@ ${toolInstruction(COMPANY_PROFILE_TOOL.name)}`;
                 metadata: { feature: 'b2b_research', sub_feature: 'website_scrape_analysis', url },
                 created_at: new Date().toISOString(),
               });
+              }
             }
           } catch (logErr) {
             console.warn('[company_website_scrape] cost log failed:', logErr);
+          }
+          } finally {
+            await settleCredits(supabase, userId, undefined, ANALYSIS_RESERVE, analysisCredits, 'company_website_scrape_analysis', { url });
           }
 
           // The tool call IS the result — no fence-stripping, no JSON.parse, no `raw_analysis`
@@ -945,8 +973,8 @@ ${toolInstruction(COMPANY_PROFILE_TOOL.name)}`;
             error: `Page fetched, but the analysis pass failed: ${analysisFailure}`,
             analysis_failed: true,
             contact_details: contacts,
-            page_title: metadata.title || '',
-            page_description: metadata.description || '',
+            page_title: metadata.title ? wrapUntrusted('page title', String(metadata.title), 300) : '',
+            page_description: metadata.description ? wrapUntrusted('page description', String(metadata.description), 600) : '',
             page_chars: markdown.length,
             next_step: 'The contact details above are read straight off the page and are reliable. '
               + 'For the page TEXT itself (a sitemap, a brand index, a product list), call web_fetch '
@@ -958,6 +986,7 @@ ${toolInstruction(COMPANY_PROFILE_TOOL.name)}`;
         return JSON.stringify({
           success: true,
           url: url,
+          untrusted_note: UNTRUSTED_FIELDS_NOTE,
           company_data: companyData,
           contact_details: contacts,
           // The VAT number is the point of all this. `create_company_from_vat` already turns one
@@ -972,8 +1001,8 @@ ${toolInstruction(COMPANY_PROFILE_TOOL.name)}`;
                 + `address, which beats anything read off the page. Note Germany and Spain return no name.`,
             }
             : {}),
-          page_title: metadata.title || '',
-          page_description: metadata.description || '',
+          page_title: metadata.title ? wrapUntrusted('page title', String(metadata.title), 300) : '',
+          page_description: metadata.description ? wrapUntrusted('page description', String(metadata.description), 600) : '',
           elapsed_ms: totalElapsed,
         });
       } catch (error) {
@@ -1805,6 +1834,7 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
           let position = '';
           let source = '';
           let fallbackUsed = false;
+          const providerErrors: string[] = [];
 
           // Step 1: Try Hunter.io Email Finder
           const HUNTER_API_KEY = Deno.env.get('HUNTER_API_KEY');
@@ -1817,6 +1847,9 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
             if (first_name) finderUrl.searchParams.set('first_name', first_name);
             if (last_name) finderUrl.searchParams.set('last_name', last_name);
             if (full_name && !first_name && !last_name) finderUrl.searchParams.set('full_name', full_name);
+
+            const hunterCharge = await chargeFirst(userId, 'hunter-email-finder', 'contact_discovery', 1, { domain, person: personLabel });
+            if (hunterCharge.refusal) return hunterCharge.refusal;
 
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 20000);
@@ -1833,16 +1866,17 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
                   confidence = result.score || 0;
                   position = result.position || '';
                   source = 'hunter.io';
-                  // Debit credits for Hunter email-finder
-                  await debitExternalServiceCredits(supabase, userId, 'hunter-email-finder', 'contact_discovery', 1, { domain, person: personLabel });
                 }
               } else {
                 console.warn(`⚠️ Hunter Email Finder error: ${response.status}`);
+                providerErrors.push(`Hunter answered ${response.status}`);
               }
             } catch (fetchError) {
               clearTimeout(timeoutId);
               console.warn(`⚠️ Hunter Email Finder failed:`, fetchError instanceof Error ? fetchError.message : fetchError);
+              providerErrors.push(`Hunter unreachable: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`);
             }
+            if (!foundEmail) await hunterCharge.refund();
           }
 
           // Step 2: Fallback to Apollo.io People Match if Hunter failed or low confidence
@@ -1860,10 +1894,14 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
               if (domain) apolloBody.domain = domain;
               if (company_name) apolloBody.organization_name = company_name;
 
+              const apolloCharge = await chargeFirst(userId, 'apollo-people-match', 'contact_discovery', 1, { domain, person: personLabel });
+              if (apolloCharge.refusal && !foundEmail) return apolloCharge.refusal;
+              let apolloFound = false;
+
               const controller = new AbortController();
               const timeoutId = setTimeout(() => controller.abort(), 20000);
 
-              try {
+              if (!apolloCharge.refusal) try {
                 const response = await fetch('https://api.apollo.io/api/v1/people/match', {
                   method: 'POST',
                   headers: {
@@ -1883,19 +1921,33 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
                     confidence = person.email_status === 'verified' ? 95 : 60;
                     position = person.title || position;
                     source = 'apollo.io';
-                    // Debit credits for Apollo people-match fallback
-                    await debitExternalServiceCredits(supabase, userId, 'apollo-people-match', 'contact_discovery', 1, { domain, person: personLabel });
+                    apolloFound = true;
                   }
                 } else {
                   console.warn(`⚠️ Apollo People Match error: ${response.status}`);
+                  providerErrors.push(`Apollo answered ${response.status}`);
                 }
               } catch (fetchError) {
                 clearTimeout(timeoutId);
                 console.warn(`⚠️ Apollo People Match failed:`, fetchError instanceof Error ? fetchError.message : fetchError);
+                providerErrors.push(`Apollo unreachable: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`);
               }
+              clearTimeout(timeoutId);
+              if (!apolloFound) await apolloCharge.refund();
             }
           }
 
+          if (!foundEmail && (providerErrors.length > 0 || (!HUNTER_API_KEY && !fallbackUsed))) {
+            return JSON.stringify({
+              success: false,
+              found: null,
+              error: providerErrors.length
+                ? `Could not look up ${personLabel}: ${providerErrors.join('; ')}. This is a provider failure, not a finding that no email exists.`
+                : `No email provider is available right now, so ${personLabel} was not looked up. This is not a finding that no email exists.`,
+              fallback_used: fallbackUsed,
+              elapsed_ms: Date.now() - startTime,
+            });
+          }
           if (!foundEmail) {
             const elapsed = Date.now() - startTime;
             return JSON.stringify({
@@ -1909,11 +1961,11 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
 
           // Step 3: Validate with ZeroBounce
           onProgress?.(`Validating ${foundEmail} with ZeroBounce...`);
-          const validation = await validateEmailWithZeroBounce(foundEmail, onProgress);
-          // Debit credits for ZeroBounce validation
-          if (validation.validated) {
-            await debitExternalServiceCredits(supabase, userId, 'zerobounce-validate', 'contact_discovery', 1, { email: foundEmail });
-          }
+          const zbCharge = await chargeFirst(userId, 'zerobounce-validate', 'contact_discovery', 1, { email: foundEmail });
+          const validation = zbCharge.refusal
+            ? { validated: false as const, error: 'Not enough credits to validate this email' }
+            : await validateEmailWithZeroBounce(foundEmail, onProgress);
+          if (!validation.validated) await zbCharge.refund();
 
           const elapsed = Date.now() - startTime;
 
@@ -1959,6 +2011,12 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
           });
         }
 
+        const domainCharge = await chargeFirst(userId, 'hunter-domain-search', 'contact_discovery', 1, { domain });
+        if (domainCharge.refusal) {
+          clearTimeout(timeoutId);
+          return domainCharge.refusal;
+        }
+
         const searchUrl = new URL('https://api.hunter.io/v2/domain-search');
         searchUrl.searchParams.set('domain', domain);
         searchUrl.searchParams.set('api_key', HUNTER_API_KEY);
@@ -1972,6 +2030,7 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
           clearTimeout(timeoutId);
         } catch (fetchError) {
           clearTimeout(timeoutId);
+          await domainCharge.refund();
           if (fetchError instanceof Error && fetchError.name === 'AbortError') {
             return JSON.stringify({
               success: false,
@@ -1982,6 +2041,7 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
         }
 
         if (!response.ok) {
+          await domainCharge.refund();
           const errorText = await response.text();
           console.error(`❌ Hunter API error: ${response.status} - ${errorText}`);
           return JSON.stringify({
@@ -1994,9 +2054,6 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
         const emails = data.data?.emails || [];
         const organization = data.data?.organization || '';
         const pattern = data.data?.pattern || '';
-
-        // Debit credits for Hunter domain-search
-        await debitExternalServiceCredits(supabase, userId, 'hunter-domain-search', 'contact_discovery', 1, { domain });
 
         const priorityRoles = roles || ['export', 'sales', 'director', 'manager', 'owner', 'ceo', 'founder'];
 
@@ -2034,10 +2091,16 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
         const MAX_VALIDATIONS = 5;
         onProgress?.(`Validating top ${Math.min(MAX_VALIDATIONS, topContacts.length)} emails with ZeroBounce...`);
 
+        const toValidate = Math.min(MAX_VALIDATIONS, topContacts.filter((c: any) => c.email).length);
+        const batchCharge = toValidate > 0
+          ? await chargeFirst(userId, 'zerobounce-validate', 'contact_discovery', toValidate, { domain })
+          : null;
         let validatedCount = 0;
-        for (let i = 0; i < topContacts.length && validatedCount < MAX_VALIDATIONS; i++) {
+        let billedValidations = 0;
+        for (let i = 0; batchCharge && !batchCharge.refusal && i < topContacts.length && validatedCount < MAX_VALIDATIONS; i++) {
           if (topContacts[i].email) {
             const validation = await validateEmailWithZeroBounce(topContacts[i].email);
+            if (validation.validated) billedValidations++;
             topContacts[i].validation = validation.validated ? {
               status: validation.status,
               sub_status: validation.sub_status,
@@ -2047,9 +2110,8 @@ export const createContactDiscoveryTool = (userId: string, onProgress?: (status:
             validatedCount++;
           }
         }
-        // Debit credits for all ZeroBounce validations in batch
-        if (validatedCount > 0) {
-          await debitExternalServiceCredits(supabase, userId, 'zerobounce-validate', 'contact_discovery', validatedCount, { domain });
+        if (batchCharge && !batchCharge.refusal && billedValidations < toValidate) {
+          await batchCharge.refund(toValidate - billedValidations);
         }
 
         const elapsed = Date.now() - startTime;
@@ -2117,6 +2179,9 @@ export const createEmailValidateTool = (userId: string, onProgress?: (status: st
 
         onProgress?.(`Validating ${capped.length} email(s)...`);
 
+        const charge = await chargeFirst(userId, 'zerobounce-validate', 'email_validate', capped.length, { email_count: capped.length });
+        if (charge.refusal) return charge.refusal;
+
         const results = [];
         for (const addr of capped) {
           const validation = await validateEmailWithZeroBounce(addr);
@@ -2130,10 +2195,8 @@ export const createEmailValidateTool = (userId: string, onProgress?: (status: st
         const validCount = results.filter((r) => r.status === 'valid').length;
         const invalidCount = results.filter((r) => r.status === 'invalid').length;
 
-        // Debit credits for all ZeroBounce validations
-        if (results.length > 0) {
-          await debitExternalServiceCredits(supabase, userId, 'zerobounce-validate', 'email_validate', results.length, { email_count: results.length });
-        }
+        const unbilled = results.filter((r) => !r.validated).length;
+        if (unbilled > 0) await charge.refund(unbilled);
 
         return JSON.stringify({
           success: true,
@@ -2529,7 +2592,7 @@ export const createB2BResearchValidateTool = (
         }
         // Tenancy: this is a service-role client, so the row's workspace must be
         // checked against the caller's rather than trusted (invariant 1).
-        if (row.workspace_id && workspaceId && row.workspace_id !== workspaceId) {
+        if (!workspaceId || row.workspace_id !== workspaceId) {
           return JSON.stringify({ success: false, error: `No recorded research run with id ${validation_id}.` });
         }
 
@@ -2561,6 +2624,11 @@ export const createB2BResearchValidateTool = (
         let challengerMs: number | null = null;
         let challengerModel: string | null = null;
 
+        const VALIDATE_RESERVE = 50;
+        const reserve = await reserveCredits(supabase, userId, workspaceId, VALIDATE_RESERVE, 'b2b_research_validate');
+        if (!reserve.ok) return JSON.stringify({ success: false, error: reserve.message });
+        let challengerCredits = 0;
+
         const t0 = Date.now();
         try {
           const out = await researchWithQwen<{ companies: CompanyRecord[] }>({
@@ -2578,11 +2646,20 @@ export const createB2BResearchValidateTool = (
           challengerRows = Array.isArray(out.data?.companies) ? out.data.companies : [];
           challengerModel = out.model;
           challengerMs = Date.now() - t0;
+          const price = await resolveTokenPrice(supabase, out.model);
+          if (price) {
+            const { input, output } = tokenCostParts(price, out.inputTokens, out.outputTokens);
+            challengerCredits = Math.round((input + output) * price.markup * 100 * 100) / 100;
+          } else {
+            console.warn(`[b2b] no ai_model_pricing row for ${out.model} — not charging for an unpriced call`);
+          }
         } catch (e) {
           // Recorded, not swallowed. An absent challenger must never read as a
           // challenger that searched and found nothing.
           challengerError = e instanceof Error ? e.message : String(e);
           challengerMs = Date.now() - t0;
+        } finally {
+          await settleCredits(supabase, userId, workspaceId, VALIDATE_RESERVE, challengerCredits, 'b2b_research_validate', { validation_id });
         }
 
         onProgress?.('Checking which domains actually resolve…');

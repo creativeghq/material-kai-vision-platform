@@ -175,6 +175,7 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
   const [run, setRun] = useState<PayrollRun | null>(null);
   const [items, setItems] = useState<PayrollItem[]>([]);
   const [summary, setSummary] = useState<PayrollSummary | null>(null);
+  const [otherSummaries, setOtherSummaries] = useState<PayrollSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [itemPage, setItemPage] = useState(1);
@@ -184,7 +185,7 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { const r = await hrService.getPayrollRun(workspaceId, runId); setRun(r.run); setItems(r.items); setSummary(r.summary); setItemPage((p) => clampPage(p, r.items.length)); }
+    try { const r = await hrService.getPayrollRun(workspaceId, runId); setRun(r.run); setItems(r.items); setSummary(r.summary); setOtherSummaries(r.other_currencies ?? []); setItemPage((p) => clampPage(p, r.items.length)); }
     catch (e) { toast({ title: 'Failed to load run', description: (e as Error).message, variant: 'destructive' }); }
     finally { setLoading(false); }
   }, [workspaceId, runId, toast]);
@@ -217,7 +218,7 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
     setBusy(true);
     try {
       const { posted } = await hrService.postPayrollToFinance(workspaceId, runId);
-      toast({ title: 'Posted to Finance', description: `${posted.net_payment_ids.length} net payment(s)${posted.income_tax_payment_id ? ' + income tax' : ''}${posted.efka_payment_id ? ' + EFKA' : ''} scheduled.` });
+      toast({ title: 'Posted to Finance', description: `${posted.net_payment_ids.length} net payment(s), ${posted.income_tax_payment_ids.length} income tax and ${posted.efka_payment_ids.length} EFKA payment(s) scheduled.` });
       load();
     } catch (e) { toast({ title: 'Posting failed', description: (e as Error).message, variant: 'destructive' }); }
     finally { release(); setBusy(false); }
@@ -267,6 +268,11 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
           <SummaryTile label="Total Employer Cost" value={money(summary.total_employer_cost, cur)} help="What this run costs the business in all: gross pay plus employer EFKA." />
         </div>
       )}
+      {otherSummaries.map((o) => (
+        <p key={o.currency} className="text-xs text-muted-foreground">
+          Also paid in {o.currency}: gross {money(o.total_gross, o.currency ?? cur)} · net {money(o.total_net, o.currency ?? cur)} · employer cost {money(o.total_employer_cost, o.currency ?? cur)}. These are not included in the totals above.
+        </p>
+      ))}
 
       <Card>
         <CardContent className="p-0">

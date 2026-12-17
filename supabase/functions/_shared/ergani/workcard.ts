@@ -132,19 +132,31 @@ export async function fileWorkcardPunch(
     if (!afm) throw new HttpError(400, 'Employee has no VAT number (set the contact VAT number first).');
   }
 
-  const insertPunch = async (status: string, protocol?: string | null) => {
-    const { data } = await supabase.from('hr_time_punches').insert({
+  const insertPunch = async (): Promise<any> => {
+    const { data, error } = await supabase.from('hr_time_punches').insert({
       workspace_id: workspaceId, employee_id: args.employeeId, punch_type: args.punchType,
       reference_date: referenceDate, punched_at: eventAt.toISOString(),
-      late_reason: args.lateReason ?? null, status, ergani_protocol: protocol ?? null,
+      late_reason: args.lateReason ?? null, status: 'pending', ergani_protocol: null,
       source: args.source ?? 'self', is_late: isLate, created_by: userId,
     }).select('*').single();
+    if (error) throw new HttpError(error.code === '23514' ? 409 : 400, `The punch was not recorded: ${error.message}`);
+    return data;
+  };
+  const stampPunch = async (punch: any, status: 'submitted' | 'failed', protocol: string | null): Promise<any> => {
+    const { data, error } = await supabase.from('hr_time_punches').update({ status, ergani_protocol: protocol })
+      .eq('id', punch.id).eq('workspace_id', workspaceId).eq('status', 'pending').select('*').maybeSingle();
+    if (error || !data) {
+      console.error('[ergani/workcard] punch filed but its status was not stamped:', punch.id, error?.message);
+      return { ...punch, status, ergani_protocol: protocol, stamp_failed: true };
+    }
     return data;
   };
 
   const canFile = !!(creds && creds.employerAfm && afm);
+  // The punch is CLAIMED before the filing: a filing that succeeds always has a row to stamp.
+  const claimed = await insertPunch();
   if (!canFile) {
-    const punch = await insertPunch('pending');
+    const punch = claimed;
     const reason = !creds ? 'ergani_not_configured' : !creds.employerAfm ? 'missing_employer_afm' : 'missing_employee_afm';
     return { punch, filed: false, reason, isLate: isLate ?? undefined };
   }
@@ -163,7 +175,7 @@ export async function fileWorkcardPunch(
   };
   try {
     const res = await submitDocument(creds!, workspaceId, 'WRKCardSE', payload);
-    const punch = await insertPunch('submitted', res.protocol);
+    const punch = await stampPunch(claimed, 'submitted', res.protocol);
     await auditWorkcard(supabase, workspaceId, userId, {
       entity_id: punch?.id ?? null, employee_id: args.employeeId, environment: creds!.environment,
       status: 'submitted', protocol: res.protocol, ergani_id: res.id, submit_date: res.submitDate, request: payload, response: res,
@@ -171,7 +183,7 @@ export async function fileWorkcardPunch(
     return { punch, filed: true, result: res, isLate: isLate ?? undefined };
   } catch (err) {
     const he = toHttp(err);
-    const punch = await insertPunch('failed');
+    const punch = await stampPunch(claimed, 'failed', null);
     await auditWorkcard(supabase, workspaceId, userId, {
       entity_id: punch?.id ?? null, employee_id: args.employeeId, environment: creds!.environment,
       status: 'failed', request: payload, error: he.message,

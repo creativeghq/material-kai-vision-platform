@@ -8,7 +8,8 @@ import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
-import { captureException } from '../_shared/sentry.ts';
+import { captureException, captureMessage } from '../_shared/sentry.ts';
+import { timingSafeEqual } from '../_shared/timing-safe.ts';
 import {
   ensureZernioSecrets, zernioWebhookSecret, fetchZernioAttachment,
   fetchZernioMediaUrl,
@@ -33,6 +34,8 @@ const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 // could not see an admin-saved secret, so verifySignature failed CLOSED on every inbound
 // message whenever ZERNIO_WEBHOOK_SECRET was DB-only.
 const webhookSecret = zernioWebhookSecret;
+const RECEIPT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const IN_FLIGHT_MS = 3 * 60 * 1000;
 
 const OPT_OUT_KEYWORDS = ['STOP', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'STOPALL', 'STOP ALL'];
 const OPT_IN_KEYWORDS = ['START', 'YES', 'UNSTOP', 'SUBSCRIBE'];
@@ -58,19 +61,34 @@ async function verifySignature(rawBody: ArrayBuffer, signature: string): Promise
 
     // Support both "sha256=xxx" and plain hex formats
     const receivedHex = signature.startsWith('sha256=') ? signature.slice(7) : signature;
-    // constant-time comparison — a plain `===` on the HMAC leaks timing.
-    return timingSafeEqualHex(expectedHex, receivedHex);
+    return timingSafeEqual(expectedHex, receivedHex.toLowerCase());
   } catch {
     return false;
   }
 }
 
-/** Constant-time hex string comparison. */
-function timingSafeEqualHex(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
+/**
+ * The one row a Zernio account id maps to. Two rows (two workspaces) is refused, never
+ * resolved by picking one: routing a tenant's message or status to the wrong tenant is worse
+ * than dropping it, so it is reported loudly instead.
+ */
+async function rowForZernioAccount(
+  supabase: any,
+  table: 'social_accounts' | 'messaging_channels',
+  columns: string,
+  accountId: string,
+): Promise<any | null> {
+  const { data, error } = await supabase.from(table).select(columns).eq('zernio_account_id', accountId).limit(2);
+  if (error) throw error;
+  if ((data ?? []).length > 1) {
+    console.error(`[zernio-webhook] ${table} has ${data.length}+ rows for zernio account ${accountId} — refusing to route`);
+    void captureMessage(`zernio account ${accountId} matches several ${table} rows`, 'error', {
+      tags: { function: 'zernio-webhook-handler', area: 'account_multi_match' },
+      fingerprint: ['zernio-webhook', 'multi-match', table],
+    });
+    return null;
+  }
+  return data?.[0] ?? null;
 }
 
 /** Pull the first per-platform error out of a Zernio post payload, if any. */
@@ -126,6 +144,19 @@ async function recordPlatformLeg(
   return row as { id: string; workspace_id: string; user_id: string; caption: string | null };
 }
 
+async function mergedPostMetadata(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  zernioPostId: string,
+  patch: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const { data, error } = await supabase.from('social_posts')
+    .select('metadata').eq('zernio_post_id', zernioPostId).maybeSingle();
+  if (error) throw error;
+  const meta = data?.metadata && typeof data.metadata === 'object' ? data.metadata : {};
+  return { ...meta, ...patch };
+}
+
 const accountIdOf = (account: any): string | undefined => account?.accountId || account?.id || account?._id;
 
 /**
@@ -166,9 +197,7 @@ async function resolveAccountWorkspace(
   accountId: string | undefined,
 ): Promise<{ workspaceId: string | null; channelId: string | null; profileId: string | null }> {
   if (!accountId) return { workspaceId: null, channelId: null, profileId: null };
-  const { data: channel } = await supabase
-    .from('messaging_channels').select('id, config, workspace_id')
-    .eq('zernio_account_id', accountId).maybeSingle();
+  const channel = await rowForZernioAccount(supabase, 'messaging_channels', 'id, config, workspace_id', accountId);
   const profileId = (channel?.config as { profile_id?: string } | null)?.profile_id ?? null;
 
   // The channel row OWNS the answer. This used to resolve only via config.profile_id →
@@ -969,7 +998,7 @@ async function handleReview(supabase: any, payload: any): Promise<void> {
   // it would double the count on every screen that sums them.
   const { error } = await supabase
     .from('external_reviews')
-    .upsert(row, { onConflict: 'platform,external_id' });
+    .upsert(row, { onConflict: 'workspace_id,platform,external_id' });
   if (error) {
     // Throw so the dispatcher answers 5xx and Zernio retries — a review we drop is not resent.
     throw new Error(`external_reviews upsert failed: ${error.message}`);
@@ -1047,9 +1076,7 @@ async function resolveSocialWorkspace(
   zernioAccountId: string | undefined,
 ): Promise<{ workspaceId: string | null; socialAccountId: string | null; platform: string | null; connectedBy: string | null }> {
   if (!zernioAccountId) return { workspaceId: null, socialAccountId: null, platform: null, connectedBy: null };
-  const { data } = await supabase
-    .from('social_accounts').select('id, workspace_id, platform, user_id')
-    .eq('zernio_account_id', zernioAccountId).maybeSingle();
+  const data = await rowForZernioAccount(supabase, 'social_accounts', 'id, workspace_id, platform, user_id', zernioAccountId);
   return {
     workspaceId: data?.workspace_id ?? null,
     socialAccountId: data?.id ?? null,
@@ -1704,6 +1731,46 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
 
   const { event, post, account } = payload as any;
 
+  const ts = Date.parse(String((payload as any).timestamp ?? ''));
+  if (Number.isFinite(ts) && Date.now() - ts > RECEIPT_TTL_MS) {
+    console.warn(`[zernio-webhook] ${event} older than the replay window — ignored`);
+    return jsonResponse({ received: true, event, ignored: 'stale' });
+  }
+  const bodyHash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', rawBody)))
+    .map((b) => b.toString(16).padStart(2, '0')).join('');
+  let { error: claimErr } = await supabase.from('zernio_webhook_receipts')
+    .insert({ body_sha256: bodyHash, event: typeof event === 'string' ? event : null });
+  if (claimErr?.code === '23505') {
+    const { data: prior } = await supabase.from('zernio_webhook_receipts')
+      .select('received_at, completed_at').eq('body_sha256', bodyHash).maybeSingle();
+    if (prior?.completed_at) return jsonResponse({ received: true, event, duplicate: true });
+    if (prior && Date.now() - Date.parse(prior.received_at) < IN_FLIGHT_MS) {
+      return jsonResponse({ error: 'This delivery is already being processed', event }, 409);
+    }
+    // A prior attempt died mid-way: take the claim over and process again.
+    const { error: retakeErr } = await supabase.from('zernio_webhook_receipts')
+      .update({ received_at: new Date().toISOString() }).eq('body_sha256', bodyHash);
+    claimErr = retakeErr;
+  }
+  if (claimErr) console.error('[zernio-webhook] replay receipt not recorded (processing anyway)', claimErr);
+  if (Math.random() < 0.02) {
+    const { error: pruneErr } = await supabase.from('zernio_webhook_receipts')
+      .delete().lt('received_at', new Date(Date.now() - RECEIPT_TTL_MS).toISOString());
+    if (pruneErr) console.error('[zernio-webhook] receipt prune failed', pruneErr);
+  }
+  const completeReceipt = async (res: Response): Promise<Response> => {
+    if (claimErr) return res;
+    const { error } = await supabase.from('zernio_webhook_receipts')
+      .update({ completed_at: new Date().toISOString() }).eq('body_sha256', bodyHash);
+    if (error) console.error('[zernio-webhook] receipt completion not recorded', error);
+    return res;
+  };
+  const releaseReceipt = async () => {
+    if (claimErr) return;
+    const { error } = await supabase.from('zernio_webhook_receipts').delete().eq('body_sha256', bodyHash);
+    if (error) console.error('[zernio-webhook] receipt release failed — Zernio retry will be ignored', error);
+  };
+
   // 200 characters truncates before `conversation` on every inbox event, which is exactly the
   // object we needed to see — twice, while getting the profile picture wrong in both directions.
   // The conversation block is small and is logged in full, with its keys named: an optional field
@@ -1726,11 +1793,11 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
       // message we have deliberately declined — but a caller replaying history can now tell an
       // import from a discard, which is the difference between a full inbox and an empty one.
       const result = await handleInboundMessage(supabase, payload);
-      return jsonResponse({ received: true, event, ...result });
+      return await completeReceipt(jsonResponse({ received: true, event, ...result }));
     }
     if (event === 'message.delivered' || event === 'message.read' || event === 'message.failed') {
       await handleDeliveryStatus(supabase, event, payload);
-      return jsonResponse({ received: true, event });
+      return await completeReceipt(jsonResponse({ received: true, event }));
     }
     if (event === 'message.sent') {
       // Campaign bookkeeping first — this is the only thing it used to do.
@@ -1742,47 +1809,47 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
         message: { ...(payload.message ?? {}), direction: 'outgoing' },
       };
       const outcome = await handleInboundMessage(supabase, echo);
-      return jsonResponse({ received: true, event, ...outcome });
+      return await completeReceipt(jsonResponse({ received: true, event, ...outcome }));
     }
     if (event === 'message.edited') {
       await handleMessageEdited(supabase, payload);
-      return jsonResponse({ received: true, event });
+      return await completeReceipt(jsonResponse({ received: true, event }));
     }
     if (event === 'message.deleted') {
       await handleMessageDeleted(supabase, payload);
-      return jsonResponse({ received: true, event });
+      return await completeReceipt(jsonResponse({ received: true, event }));
     }
     if (event === 'reaction.received') {
       await handleReaction(supabase, payload);
-      return jsonResponse({ received: true, event });
+      return await completeReceipt(jsonResponse({ received: true, event }));
     }
     if (event === 'review.new' || event === 'review.updated') {
       await handleReview(supabase, payload);
-      return jsonResponse({ received: true, event });
+      return await completeReceipt(jsonResponse({ received: true, event }));
     }
     if (event === 'comment.received') {
       await handleSocialComment(supabase, payload);
-      return jsonResponse({ received: true, event });
+      return await completeReceipt(jsonResponse({ received: true, event }));
     }
     if (event === 'call.received' || event === 'call.ended' || event === 'call.failed' || event === 'call.permission_request') {
       const outcome = await handleCallEvent(supabase, event, payload);
-      return jsonResponse({ received: true, event, ...outcome });
+      return await completeReceipt(jsonResponse({ received: true, event, ...outcome }));
     }
     if (event === 'referral.received') {
       const outcome = await handleReferral(supabase, payload);
-      return jsonResponse({ received: true, event, ...outcome });
+      return await completeReceipt(jsonResponse({ received: true, event, ...outcome }));
     }
     if (event === 'lead.received') {
       const outcome = await handleLeadReceived(supabase, payload);
-      return jsonResponse({ received: true, event, ...outcome });
+      return await completeReceipt(jsonResponse({ received: true, event, ...outcome }));
     }
     if (event === 'webhook.test') {
-      return jsonResponse({ received: true, event, note: 'test delivery acknowledged' });
+      return await completeReceipt(jsonResponse({ received: true, event, note: 'test delivery acknowledged' }));
     }
     if (event === 'conversation.started') {
       // The thread is created by message.received, which always accompanies or follows this.
       // Acknowledged explicitly so it does not read as an unhandled event in the logs.
-      return jsonResponse({ received: true, event, note: 'thread is created on message.received' });
+      return await completeReceipt(jsonResponse({ received: true, event, note: 'thread is created on message.received' }));
     }
 
     const zernioPostId: string | undefined = post?.id;
@@ -1799,7 +1866,7 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
       if (!zernioPostId || !legPlatform) {
         // Named rather than silently 200'd: without the platform there is nothing to key the leg
         // on, and writing it under "unknown" would be worse than not writing it.
-        return jsonResponse({ received: true, event, note: 'no post id or platform on the payload' });
+        return await completeReceipt(jsonResponse({ received: true, event, note: 'no post id or platform on the payload' }));
       }
       const failed = event === 'post.platform.failed';
       const deleted = event === 'post.platform.deleted';
@@ -1830,7 +1897,7 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
           });
         } catch { /* best-effort */ }
       }
-      return jsonResponse({ received: true, event, platform: legPlatform, recorded: !!sp });
+      return await completeReceipt(jsonResponse({ received: true, event, platform: legPlatform, recorded: !!sp }));
     }
 
     // ── post.published ──────────────────────────────────────────────
@@ -1842,7 +1909,8 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
           updated_at: new Date().toISOString(),
         };
         if (event === 'post.partial') {
-          update.metadata = { partial: true, error: firstPlatformError(post) || 'Some platforms failed' };
+          update.metadata = await mergedPostMetadata(supabase, zernioPostId,
+            { partial: true, error: firstPlatformError(post) || 'Some platforms failed' });
         }
         const { data: sp } = await supabase.from('social_posts').update(update)
           .eq('zernio_post_id', zernioPostId)
@@ -1870,7 +1938,7 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
           .from('social_posts')
           .update({
             status: 'failed',
-            metadata: { error: reason },
+            metadata: await mergedPostMetadata(supabase, zernioPostId, { error: reason }),
             updated_at: new Date().toISOString(),
           })
           .eq('zernio_post_id', zernioPostId)
@@ -1947,10 +2015,17 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
         console.warn(`[zernio-webhook] account.connected without a resolvable workspace (account=${zernioAccountId}, profile=${profileId}) — ignored`);
       } else if (platform === 'whatsapp') {
         const senderId = account?.selectedPhoneNumber || account?.username || account?.platformIdentifier;
-        const { data: existing } = await supabase
-          .from('messaging_channels').select('id, is_active')
-          .eq('zernio_account_id', zernioAccountId).maybeSingle();
-        if (existing) {
+        const { data: existingRows, error: exErr } = await supabase
+          .from('messaging_channels').select('id, is_active, workspace_id')
+          .eq('zernio_account_id', zernioAccountId).limit(2);
+        if (exErr) throw exErr;
+        const existing = existingRows?.length === 1 ? existingRows[0] : null;
+        if ((existingRows?.length ?? 0) > 1 || (existing && existing.workspace_id !== workspaceId)) {
+          console.error(`[zernio-webhook] account.connected: WhatsApp account ${zernioAccountId} is bound to another workspace or to several — ignored`);
+          void captureMessage(`zernio account ${zernioAccountId} connected under a profile that does not own its channel`, 'error', {
+            tags: { function: 'zernio-webhook-handler', area: 'account_multi_match' },
+          });
+        } else if (existing) {
           // Reconnecting a number that was switched off IS worth a notification — publishing
           // and replies were dead until this moment.
           isNewConnection = existing.is_active === false;
@@ -2039,9 +2114,7 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
         // Read BEFORE the update, for the same reason account.connected does: afterwards the
         // row is is_active=false whether this delivery switched it off or a delivery an hour
         // ago did. Only the transition is news.
-        const { data: owned } = await supabase
-          .from('social_accounts').select('workspace_id, platform, handle, is_active')
-          .eq('zernio_account_id', zernioAccountId).maybeSingle();
+        const owned = await rowForZernioAccount(supabase, 'social_accounts', 'workspace_id, platform, handle, is_active', zernioAccountId);
         const wasActive = (owned as { is_active?: boolean } | null)?.is_active === true;
 
         const { error: saErr } = await supabase
@@ -2107,9 +2180,7 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
       // stops EVERY outbound message, and Meta tells Zernio, not us. Without this the first
       // sign is a customer saying they never heard back.
       if (zernioAccountId) {
-        const { data: chan } = await supabase
-          .from('messaging_channels').select('workspace_id, sender_id')
-          .eq('zernio_account_id', zernioAccountId).maybeSingle();
+        const chan = await rowForZernioAccount(supabase, 'messaging_channels', 'workspace_id, sender_id', zernioAccountId);
         const wsId = (chan as { workspace_id?: string } | null)?.workspace_id;
         if (wsId) {
           const state = String(event).replace('whatsapp.number.', '');
@@ -2162,10 +2233,9 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
         // tell one tenant about another tenant's template — a tenancy leak dressed as a
         // notification. If the account cannot be resolved, notify nobody rather than guess.
         const tplAccountId = accountIdOf(account) || (payload as any).accountId;
-        const { data: ownChan } = tplAccountId
-          ? await supabase.from('messaging_channels').select('workspace_id')
-              .eq('zernio_account_id', tplAccountId).maybeSingle()
-          : { data: null };
+        const ownChan = tplAccountId
+          ? await rowForZernioAccount(supabase, 'messaging_channels', 'workspace_id', tplAccountId)
+          : null;
         const wsId = (ownChan as { workspace_id?: string } | null)?.workspace_id;
         if (!wsId) {
           console.warn(`[zernio-webhook] ${event} for "${name}" — no resolvable workspace, not notifying`);
@@ -2219,9 +2289,10 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
         // fault here loses it permanently. The upsert is keyed on (platform, external_id), which
         // is what makes the retry converge instead of duplicating.
         || event === 'review.new' || event === 'review.updated' || event === 'lead.received') {
+      await releaseReceipt();
       return jsonResponse({ error: `Transient failure handling ${event}`, event }, 500);
     }
   }
 
-  return jsonResponse({ received: true, event });
+  return await completeReceipt(jsonResponse({ received: true, event }));
 }));

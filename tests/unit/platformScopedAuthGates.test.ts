@@ -123,8 +123,13 @@ describe('platform work is gated on the operator, never on a workspace role', ()
 
   it('hr-api grants the HR roles what their personas hold', () => {
     const src = read('hr-api/index.ts');
-    expect(src).toMatch(/role === 'hr_manager'\) return \{ canView: true, canManage: true \}/);
-    expect(src).toMatch(/role === 'hr'\) return \{ canView: true, canManage: false \}/);
+    const fn = src.slice(src.indexOf('async function resolveHrAccess'), src.indexOf('async function resolveHrAccess') + 500);
+    expect(fn).toMatch(/userHasWorkspaceCapability\(supabase, userId, workspaceId, 'hr\.view'\)/);
+    expect(fn).toMatch(/userHasWorkspaceCapability\(supabase, userId, workspaceId, 'hr\.manage'\)/);
+    const caps = read('../../src/auth/roleCapabilities.ts');
+    expect(caps).toMatch(/hr_manager: \[[^\]]*'hr\.view'[^\]]*'hr\.manage'/);
+    expect(caps).toMatch(/\bhr: \[[^\]]*'hr\.view'/);
+    expect(caps).not.toMatch(/\bhr: \[[^\]]*'hr\.manage'/);
   });
 
   it('agent-chat ignores memberships that are not active', () => {
@@ -136,9 +141,14 @@ describe('platform work is gated on the operator, never on a workspace role', ()
   it('hr-api seats an employee only for an owner/admin, and never revives a non-active membership', () => {
     const src = read('hr-api/expansion.ts');
     const body = src.slice(src.indexOf("case 'invite-employee'"), src.indexOf("case 'invite-employee'") + 3000);
-    expect(body).toMatch(/\.in\('role', \['owner', 'admin'\]\)/);
-    expect(body.indexOf("in('role', ['owner', 'admin'])")).toBeLessThan(body.indexOf('inviteUserByEmail'));
-    expect(body).toMatch(/mem && mem\.status !== 'active'/);
+    const gate = body.indexOf("userHasWorkspaceCapability(supabase, userId, workspaceId, 'workspace.manage')");
+    expect(gate).toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(body.indexOf('inviteUserByEmail'));
+    // An existing account is sent a workspace invitation, never seated (or revived) directly.
+    const lookup = body.indexOf("rpc('auth_user_id_by_email'");
+    expect(lookup).toBeGreaterThan(-1);
+    expect(lookup).toBeLessThan(body.indexOf('inviteUserByEmail'));
+    expect(body).toMatch(/if \(existingUser\) \{\s*return json\(\{ ok: false, requires_invite: true/);
   });
 
   it('trade-portal mint_link needs the quoting capability in the account workspace', () => {

@@ -8,6 +8,7 @@ import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { fetchImageGuardedOrNull } from '../_shared/fetch-image.ts';
+import { userHasWorkspaceCapability } from '../_shared/auth.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -86,6 +87,7 @@ Deno.serve(withApiLogging('generate-purchase-sheet-pdf', async (req: Request) =>
 
   // ---- purchase-order mode ----
   if (body.order_id) {
+    if (isService) throw new HttpError(403, 'A purchase order is rendered and sent as a signed-in user, never the service role.');
     return await handlePurchaseOrder(body, admin, reader);
   }
 
@@ -709,6 +711,11 @@ async function handlePurchaseOrder(body: Body, admin: any, reader: any): Promise
     .maybeSingle();
   if (oErr) throw new HttpError(403, `Could not read order: ${oErr.message}`);
   if (!order) throw new HttpError(404, 'Purchase order not found');
+  const { data: caller } = await reader.auth.getUser();
+  const actorId: string | null = caller?.user?.id ?? null;
+  if (!(await userHasWorkspaceCapability(admin, actorId, order.workspace_id, body.send ? 'finance.operate' : 'finance.manage'))) {
+    throw new HttpError(404, 'Purchase order not found');
+  }
 
   const { data: lines, error: liErr } = await reader
     .from('order_items')
@@ -722,13 +729,15 @@ async function handlePurchaseOrder(body: Body, admin: any, reader: any): Promise
   // Supplier + buyer identity (service-role reads — these are needed to address the PO).
   let supplier: any = null;
   if (order.supplier_company_id) {
-    const { data } = await admin.from('crm_companies').select('name, email, vat_number').eq('id', order.supplier_company_id).maybeSingle();
+    const { data } = await admin.from('crm_companies').select('name, email, vat_number')
+      .eq('id', order.supplier_company_id).eq('workspace_id', order.workspace_id).maybeSingle();
     supplier = data;
   }
   let contactEmail: string | null = null;
   let contactName: string | null = null;
   if (order.supplier_contact_id) {
-    const { data } = await admin.from('crm_contacts').select('name, email').eq('id', order.supplier_contact_id).maybeSingle();
+    const { data } = await admin.from('crm_contacts').select('name, email')
+      .eq('id', order.supplier_contact_id).eq('workspace_id', order.workspace_id).maybeSingle();
     contactEmail = data?.email ?? null;
     contactName = data?.name ?? null;
   }
@@ -752,10 +761,6 @@ async function handlePurchaseOrder(body: Body, admin: any, reader: any): Promise
       if (lf) buyerLogo = new Uint8Array(await lf.arrayBuffer());
     } catch { /* logo optional */ }
   }
-  // Actor (who clicked send) — best-effort; null on service-role calls. Lets the
-  // default `purchase_order.sent` flow notify the sender.
-  let actorId: string | null = null;
-  try { const { data: u } = await reader.auth.getUser(); actorId = u?.user?.id ?? null; } catch { /* service-role */ }
 
   const orderNumber = order.order_number || order.id.slice(0, 8).toUpperCase();
   const currency = order.currency || 'EUR';

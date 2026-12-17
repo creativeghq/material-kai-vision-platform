@@ -16,6 +16,7 @@ import {
 } from '../../_shared/seo/pageReviewVocabulary.generated.ts';
 import { refundStage, reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
 import { serpValue } from './untrusted.ts';
+import { wrapUntrusted } from '../../_shared/untrusted.ts';
 import { clampAtWord, keepKnownLinks } from './page-review-rules.ts';
 
 export const PAGE_REVIEW_MODEL = 'claude-sonnet-5-5';
@@ -140,13 +141,13 @@ export async function runPageReview(supabase: DbClient, body: any, userId: strin
           `Current H1: ${serpValue(page.h1 ?? '(none)', 300)}`,
           `Word count: ${page.word_count ?? 'unknown'}`,
           gsc.length
-            ? `<search_queries>\n${gsc.map((q) => `- "${serpValue(q.query, 200)}": ${q.impressions} impressions, ${q.clicks} clicks, position ${q.position ?? '?'}${q.position && q.position >= 4 && q.position <= 20 ? ' (striking distance)' : ''}`).join('\n')}\n</search_queries>`
+            ? wrapUntrusted('search queries', `<search_queries>\n${gsc.map((q) => `- "${serpValue(q.query, 200)}": ${q.impressions} impressions, ${q.clicks} clicks, position ${q.position ?? '?'}${q.position && q.position >= 4 && q.position <= 20 ? ' (striking distance)' : ''}`).join('\n')}\n</search_queries>`)
             : 'Search queries: none recorded for this page in 90 days.',
           audit ? `Failing on-page checks: ${failing.length ? failing.join('; ') : 'none'}` : 'On-page audit: not run for this page.',
           siblings.length
-            ? `<sibling_pages>\n${siblings.map((s) => `- ${s.url} — ${serpValue(s.title ?? '', 200)}`).join('\n')}\n</sibling_pages>`
+            ? wrapUntrusted('sibling pages', `<sibling_pages>\n${siblings.map((s) => `- ${serpValue(s.url, 500)} — ${serpValue(s.title ?? '', 200)}`).join('\n')}\n</sibling_pages>`)
             : 'Sibling pages: none found.',
-          `<page_content>\n${page.content_text.replace(/<\/?page_content>/gi, ' ').slice(0, MAX_PAGE_CHARS)}\n</page_content>`,
+          wrapUntrusted('page content', `<page_content>\n${page.content_text.replace(/<\/?page_content>/gi, ' ').slice(0, MAX_PAGE_CHARS)}\n</page_content>`),
         ].join('\n'),
       }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },

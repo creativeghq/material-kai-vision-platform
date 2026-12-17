@@ -195,12 +195,15 @@ export const CreditNoteDetailPage: React.FC = () => {
   const [cn, setCn] = useState<CreditNoteRecord | null | 'missing'>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [receiving, setReceiving] = useState(false);
+  const [balance, setBalance] = useState<{ applied: number; unapplied: number } | null>(null);
   const authCode = useFiscalAuthCode('credit_notes', id ?? '', cn && cn !== 'missing' ? cn.fiscal_mark : null);
 
   const load = useCallback(async () => {
     if (!id) return;
     try { setCn((await creditNoteDraftsService.getIssued(id)) ?? 'missing'); }
     catch { setCn('missing'); }
+    // Finance-only read; anyone else simply sees no balance row.
+    setBalance(await creditNoteDraftsService.balance(id).catch(() => null));
   }, [id]);
   useEffect(() => { void load(); }, [load]);
 
@@ -272,6 +275,15 @@ export const CreditNoteDetailPage: React.FC = () => {
             <HubProperty label="P&L">{(cn as any).exclude_from_pnl ? 'Excluded — follows its invoice' : 'Included — follows its invoice'}</HubProperty>
             <HubProperty label="Issued">{cn.issued_at ? formatDate(cn.issued_at) : null}</HubProperty>
             <HubProperty label="Reason">{cn.reason}</HubProperty>
+            {balance && (
+              <HubProperty label="Applied to Invoice">{formatMoney(balance.applied, cn.currency)}</HubProperty>
+            )}
+            {balance && balance.unapplied > 0.005 && (
+              <HubProperty label="Owed to Customer">
+                <span className="tabular-nums">{formatMoney(balance.unapplied, cn.currency)}</span>
+                <span className="ml-2 text-xs text-muted-foreground">refund it or use it against a later invoice</span>
+              </HubProperty>
+            )}
             <HubProperty label="Correlated MARK">{cn.correlated_mark ? <span className="font-mono text-xs">{cn.correlated_mark}</span> : null}</HubProperty>
             <HubProperty label="Goods Returned">{cn.goods_returned_at ? formatDate(cn.goods_returned_at) : <span className="text-muted-foreground">Nothing received back</span>}</HubProperty>
           </HubPropertyList>

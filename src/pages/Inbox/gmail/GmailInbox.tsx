@@ -71,6 +71,8 @@ const ComposeGmailDialog: React.FC<{ g: GmailMailboxState; onClose: () => void }
   const [trackOpens, setTrackOpens] = useTrackOpens();
   const [followUp, setFollowUp] = useState<SendFollowUpPlan | null>(null);
   const { dragging, dropProps } = useFileDrop((dropped) => setFiles((f) => [...f, ...dropped]));
+  const sendToken = useRef<string>(crypto.randomUUID());
+  useEffect(() => { sendToken.current = crypto.randomUUID(); }, [to, cc, bcc, subject, body, files]);
   const send = async (sendAt?: Date) => {
     if (!g.account) return;
     if (sendAt && followUp) {
@@ -80,7 +82,7 @@ const ComposeGmailDialog: React.FC<{ g: GmailMailboxState; onClose: () => void }
     setBusy(true);
     try {
       const input = {
-        account_id: g.account.id, to, cc, bcc, subject, body, track_opens: trackOpens,
+        account_id: g.account.id, to, cc, bcc, subject, body, track_opens: trackOpens, client_token: sendToken.current,
         attachments: files.length ? await Promise.all(files.map(fileToAttachment)) : undefined,
       };
       if (sendAt) {

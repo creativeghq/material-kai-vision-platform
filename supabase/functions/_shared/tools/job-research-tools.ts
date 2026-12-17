@@ -90,7 +90,7 @@ export const createTrackJobSearchTool = (
       remote_only, seniority, employment_type, salary_min, salary_currency,
       excluded_companies, preferred_companies, sources_enabled, careers_page_urls,
       digest_hour_utc, digest_day_of_week, alert_channels, refresh_interval_hours,
-      tracked_job_id, pause_scope, auto_refresh,
+      tracked_job_id, pause_scope, auto_refresh, confirm,
     }) => {
       const denied = await moduleGate(workspaceId, MODULE_SLUG);
       if (denied) return denied;
@@ -144,6 +144,15 @@ export const createTrackJobSearchTool = (
       // delete
       if (action === 'delete') {
         if (!targetId) return JSON.stringify({ success: false, error: 'tracked_job not found by label or id' });
+        if (confirm !== true) {
+          onChunk?.({
+            type: 'action_confirmation', tool: 'track_job_search', input: { action, tracked_job_id: targetId },
+            title: `Delete the job search "${label || targetId}"?`,
+            summary: 'Stops the search and its digests and removes it with its collected listings.',
+            danger: true, toolkit_id: 'job-research', timestamp: Date.now(),
+          });
+          return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
+        }
         const r = await callMivaa(`/api/v1/job-research/track/${targetId}`, { method: 'DELETE', jwt, actor: { userId, workspaceId } });
         if (!r.ok) return JSON.stringify({ success: false, error: r.error || `backend ${r.status}` });
         onChunk?.({ type: 'job_search_updated', tracked_job_id: targetId, action: 'deleted', timestamp: Date.now() });
@@ -251,6 +260,7 @@ export const createTrackJobSearchTool = (
       ].join('\n'),
       schema: z.object({
         action: z.enum(['start', 'update', 'pause', 'resume', 'delete', 'refresh']).default('start'),
+        confirm: z.boolean().optional().describe('Do NOT set — delete shows the user an Approve/Decline card, which sets confirm:true on approval.'),
         label: z.string().optional().describe('Human-readable name like "Senior React jobs in Athens". REQUIRED for action=start.'),
         tracked_job_id: z.string().optional().describe('UUID of an existing tracked job search; pass instead of label for update/pause/resume/delete'),
         keywords: z.array(z.string()).optional().describe('Search terms. Ask the user for their roles as a COMMA-SEPARATED list and pass EVERY term they give — no cap, do not trim. Split "Product Manager, Vibe Coder, Product Builder" into ["Product Manager","Vibe Coder","Product Builder"]. Each keyword is searched independently across Google Jobs + Perplexity. Required for action=start.'),
@@ -396,7 +406,7 @@ export const createFindJobsTool = (
         success: true,
         count: listings.length,
         shown: forModel.length,
-        listings: forModel,
+        listings: wrapUntrusted('job listings', JSON.stringify(forModel)),
         empty_sources: emptySources,
         // Instruction the model MUST honour so reporting is always identical.
         reporting_instruction:
@@ -578,13 +588,14 @@ export const createGetJobDigestPreviewTool = (
         .select('id, label, digest_hour_utc, current_listing_count_24h, current_listing_count_7d')
         .eq('user_id', userId);
       if (workspaceId) tq = tq.eq('workspace_id', workspaceId);
-      const { data: tracked } = await tq.eq('is_active', true);
+      const { data: tracked, error: trackedErr } = await tq.eq('is_active', true);
+      if (trackedErr) return JSON.stringify({ success: false, error: `Could not read your job searches: ${trackedErr.message}` });
 
       const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
       const sections: any[] = [];
       let total = 0;
       for (const tj of (tracked ?? [])) {
-        const { data: rows } = await sb
+        const { data: rows, error: rowsErr } = await sb
           .from('job_listings')
           .select('id, url, title, company, location, salary_min, salary_max, salary_currency, employment_type, posted_at, source, seniority, description_excerpt, relevance_score, match_note')
           .eq('tracked_job_id', tj.id)
@@ -592,6 +603,7 @@ export const createGetJobDigestPreviewTool = (
           .gte('discovered_at', cutoff)
           .order('discovered_at', { ascending: false })
           .limit(10);
+        if (rowsErr) return JSON.stringify({ success: false, error: `Could not read the matches for "${tj.label}": ${rowsErr.message}` });
         if (rows && rows.length > 0) {
           sections.push({ tracked_job_id: tj.id, label: tj.label, listings: rows });
           total += rows.length;

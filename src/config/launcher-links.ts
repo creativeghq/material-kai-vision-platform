@@ -10,8 +10,10 @@ import {
 import type { HubId } from '@/config/nav-items';
 import type { Capability } from '@/auth/capabilities';
 import { getCapability } from '@/config/capabilities';
-import { TOOLKITS } from '@/components/features/ai/agentToolsCatalog';
+import type { ToolkitDefinition } from '@/components/features/ai/agentToolsCatalog';
 import type { LauncherApp } from '@/hooks/useLauncherApps';
+
+export type ToolkitQuickStartSource = readonly Pick<ToolkitDefinition, 'id' | 'quick_starts'>[];
 
 export interface LinkGate {
   isModuleAvailable: (slug: string) => boolean;
@@ -78,10 +80,10 @@ export function gateLinks(list: readonly LauncherSection[], gate: LinkGate): Lau
  * quick-starts. `?quickstart=<toolkit>:<label>` is honoured by pages/AgentHub.tsx independently of
  * `?capability=`, and the label MUST be the toolkit's own, verbatim.
  */
-function capabilityQuickStarts(app: Pick<LauncherApp, 'path'>): LauncherQuickStart[] {
+function capabilityQuickStarts(app: Pick<LauncherApp, 'path'>, toolkits: ToolkitQuickStartSource): LauncherQuickStart[] {
   const capId = new URLSearchParams(app.path.split('?')[1] || '').get('capability');
   const cap = capId ? getCapability(capId) : undefined;
-  const tk = cap?.toolkitId ? TOOLKITS.find((t) => t.id === cap.toolkitId) : undefined;
+  const tk = cap?.toolkitId ? toolkits.find((t) => t.id === cap.toolkitId) : undefined;
   if (!capId || !tk) return [];
   return (tk.quick_starts ?? []).map((qs) => ({
     label: qs.label,
@@ -90,11 +92,11 @@ function capabilityQuickStarts(app: Pick<LauncherApp, 'path'>): LauncherQuickSta
   }));
 }
 
-export function appLinkSet(app: LauncherApp, gate: LinkGate): AppLinkSet {
+export function appLinkSet(app: LauncherApp, gate: LinkGate, toolkits: ToolkitQuickStartSource = []): AppLinkSet {
   const sections = gateLinks(LAUNCHER_SECTIONS[app.id] ?? [], gate);
   const actions = app.active ? (LAUNCHER_ACTIONS[app.id] ?? []) : [];
   const quickStarts = app.active && sections.length === 0 && actions.length === 0
-    ? capabilityQuickStarts(app)
+    ? capabilityQuickStarts(app, toolkits)
     : [];
   return {
     sections,

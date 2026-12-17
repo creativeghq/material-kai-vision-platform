@@ -178,7 +178,7 @@ export const WebsiteAnalyticsPanel: React.FC<{ website: UserWebsite }> = ({ webs
               </p>
             ) : (
               <Select onValueChange={choose} disabled={!!busy}>
-                <SelectTrigger className="w-[380px]"><SelectValue placeholder="Pick a property…" /></SelectTrigger>
+                <SelectTrigger className="w-full max-w-[380px]"><SelectValue placeholder="Pick a property…" /></SelectTrigger>
                 <SelectContent>
                   {props.map((p) => (
                     <SelectItem key={p.property} value={p.property}>

@@ -2264,6 +2264,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
   },
   {
     id: 'trip-expenses',
+    moduleSlug: 'sales-finance',
     name: 'Trip Expenses',
     description: 'Create trip/expense cards, add lines and submit them for approval.',
     icon: 'ReceiptText',

@@ -524,15 +524,30 @@ const DealCard: React.FC<{
 const DealTasks: React.FC<{ ws: string; dealId: string; canManage: boolean; onChanged: () => void }> = ({ ws, dealId, canManage, onChanged }) => {
   const [tasks, setTasks] = useState<DealTask[] | null>(null);
   const [title, setTitle] = useState('');
-  const load = useCallback(async () => { setTasks(await dealsService.listTasks(dealId).catch(() => [])); }, [dealId]);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try { setTasks(await dealsService.listTasks(dealId)); setError(null); }
+    catch (e) { setTasks([]); setError(`Could not load the checklist: ${(e as Error).message}`); }
+  }, [dealId]);
   useEffect(() => { void load(); }, [load]);
-  const add = async () => { if (!title.trim()) return; await dealsService.addTask(ws, dealId, title.trim()); setTitle(''); await load(); onChanged(); };
-  const toggle = async (t: DealTask) => { await dealsService.toggleTask(t.id, !t.done); await load(); onChanged(); };
-  const del = async (t: DealTask) => { await dealsService.deleteTask(t.id); await load(); onChanged(); };
+  const run = async (fn: () => Promise<unknown>) => {
+    try { await fn(); await load(); onChanged(); }
+    catch (e) { setError((e as Error).message); }
+  };
+  const add = () => { if (!title.trim()) return; void run(async () => { await dealsService.addTask(ws, dealId, title.trim()); setTitle(''); }); };
+  const toggle = (t: DealTask) => run(() => dealsService.toggleTask(t.id, !t.done));
+  const del = (t: DealTask) => run(() => dealsService.deleteTask(t.id));
   return (
     <div className="space-y-2">
       <div className="text-xs font-semibold">Checklist</div>
+      {error && (
+        <div role="alert" className="flex items-center gap-1.5 text-[11px] text-destructive">
+          <span className="flex-1">{error}</span>
+          <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => { setTasks(null); void load(); }}>Retry</Button>
+        </div>
+      )}
       {tasks === null ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        : error && tasks.length === 0 ? null
         : tasks.length === 0 ? <div className="text-[11px] text-muted-foreground">No tasks yet.</div>
         : (
           <div className="space-y-1">

@@ -155,7 +155,7 @@ export const visualizerService = {
     const { width, height } = await imageSize(file);
     const id = crypto.randomUUID();
     const ext = (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-    const path = `visualizer/scenes/${id}/scene.${ext}`;
+    const path = `u/${userId}/visualizer/scenes/${id}/scene.${ext}`;
     const { error: upErr } = await supabase.storage
       .from('generation-images')
       .upload(path, file, { contentType: file.type || 'image/jpeg', upsert: false });

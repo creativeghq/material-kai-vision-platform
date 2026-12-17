@@ -5,6 +5,9 @@ import { moduleGate } from './module-gate.ts';
 import { attachPartyNames } from './record-labels.ts';
 import { mentionsMyDataFeed } from '../finance/mydata-intent.ts';
 import { findOrCreateParty } from '../crm-party.ts';
+import { localISODateIn } from '../calendar.ts';
+import { postgrestSafeIlikeTerm } from '../order-intake/match.ts';
+import { stageApproval } from './approval-gate.ts';
 
 // `tool` is typed non-generically ON PURPOSE. Inferring it pulls @langchain/core's generic
 // graph into every module that defines a tool, and that instantiation — not file size — is what
@@ -39,6 +42,31 @@ import { callerDbClient } from '../caller-client.ts';
 function userClient(jwt: string | undefined, userId: string, workspaceId: string) {
   return callerDbClient(jwt, userId, workspaceId);
 }
+
+const BUSINESS_TZ = 'Europe/Athens';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Base-currency units per one `currency` unit on `onDate`, from the ECB reference table; null = no rate on file. */
+async function fxRateToBase(sb: any, workspaceId: string, currency: string, onDate: string): Promise<number | null> {
+  const fs = await sb.from('finance_settings').select('base_currency').eq('workspace_id', workspaceId).maybeSingle();
+  if (fs.error) throw fs.error;
+  const base = String(fs.data?.base_currency || 'EUR').toUpperCase();
+  const cur = currency.toUpperCase();
+  if (cur === base) return 1;
+  const [a, b] = await Promise.all([
+    sb.rpc('fx_rate_to_eur', { p_currency: cur, p_date: onDate }),
+    sb.rpc('fx_rate_to_eur', { p_currency: base, p_date: onDate }),
+  ]);
+  if (a.error) throw a.error;
+  if (b.error) throw b.error;
+  if (a.data == null || b.data == null || !(Number(b.data) > 0)) return null;
+  return Number(a.data) / Number(b.data);
+}
+
+const noRate = (cur: string, day: string) => JSON.stringify({
+  success: false,
+  error: `There is no reference exchange rate for ${cur} on ${day}, so the payment's value in your base currency is unknown. Record this payment from Finance → Payables, where the rate can be entered.`,
+});
 
 /** Find (or create) an expense-side finance category by name. */
 async function resolveCategory(workspaceId: string, name: string): Promise<{ id: string; name: string }> {
@@ -111,7 +139,13 @@ export async function recordExpense(
       const split = computeExpenseSplit({ amount, vat_amount, category, payee, currency });
       if (!split.ok) return JSON.stringify({ success: false, error: split.error });
       const { total, vat, net, currency: cur } = split;
-      const issued = expense_date || new Date().toISOString().slice(0, 10);
+      const issued = expense_date || localISODateIn(BUSINESS_TZ);
+      let rateToBase = 1;
+      if (paid && total > 0) {
+        const r = await fxRateToBase(svc(), workspaceId, cur, issued);
+        if (r == null) return noRate(cur, issued);
+        rateToBase = r;
+      }
 
       const cat = await resolveCategory(workspaceId, category);
       const pay = await resolvePayee(workspaceId, payee);
@@ -162,7 +196,7 @@ export async function recordExpense(
             .order('is_default', { ascending: false }).limit(1).maybeSingle();
           const rp = await sb.rpc('record_payment_fx', {
             p_workspace_id: workspaceId, p_direction: 'out', p_amount: total, p_currency: cur,
-            p_fx_rate_to_base: 1, p_method: 'bank_transfer', p_paid_at: new Date().toISOString(),
+            p_fx_rate_to_base: rateToBase, p_method: 'bank_transfer', p_paid_at: new Date().toISOString(),
             p_counterparty_contact_id: null, p_counterparty_company_id: pay.id,
             p_reference: description ?? null, p_notes: description ?? null,
             p_allocations: [{ target_id: billId, target_type: 'supplier_bill', amount_doc: total, fx_rate: 1 }],
@@ -204,7 +238,16 @@ export async function recordExpense(
 }
 
 export const createRecordExpenseTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
-  tool(async (args: RecordExpenseArgs) => recordExpense(userId, workspaceId, args, onChunk), {
+  tool(async ({ confirm, ...args }: RecordExpenseArgs & { confirm?: boolean }) => {
+    if (args.paid && confirm !== true) {
+      return stageApproval(onChunk, {
+        tool: 'record_expense', input: { ...args }, toolkit_id: 'expenses',
+        title: `Record and pay ${args.amount} ${args.currency ?? 'EUR'} to ${args.payee}?`,
+        summary: `Books a ${args.category} expense to ${args.payee} and records a payment of the full amount out of your default bank account.`,
+      });
+    }
+    return recordExpense(userId, workspaceId, args, onChunk);
+  }, {
     name: 'record_expense',
     description: 'Record a business operating expense (rent, utilities, fees…) as a categorized supplier bill. Creates the category and payee by name if they do not exist. Leave it as an open payable (default) or mark it paid. Optionally file it against an existing trip/monthly expense card or a building — those are looked up, never created. Use when the user says e.g. "record 500 euro rent to Acme for June", "log the electricity bill, paid", or "put the Athens hotel on my June expense card".',
     schema: z.object({
@@ -218,6 +261,7 @@ export const createRecordExpenseTool = (userId: string, workspaceId: string, onC
       paid: z.boolean().optional().describe('true = also record the payment now (settled); false/omitted = leave as an open payable'),
       trip: z.string().optional().describe('File it against an existing trip / monthly expense card, by name. Must already exist — never created.'),
       property: z.string().optional().describe('The building this cost is for, by name or address. Must already exist — never created.'),
+      confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
     }),
   });
 
@@ -246,19 +290,37 @@ async function resolveExpense(workspaceId: string, ref: string): Promise<
   const needle = ref.trim();
   const cols = 'id, supplier_bill_number, supplier_name, supplier_company_id, total, amount_due, currency, issued_at';
 
+  if (UUID_RE.test(needle)) {
+    const bill = await sb.from('supplier_bills').select(cols)
+      .eq('workspace_id', workspaceId).eq('id', needle).not('status', 'in', '("void","paid")').gt('amount_due', 0).maybeSingle();
+    if (bill.error) throw bill.error;
+    if (bill.data) return { kind: 'expense', row: bill.data as ExpenseCandidate };
+    const doc = await sb.from('inbound_documents').select('id, issuer_name, series, aa, total_gross, currency')
+      .eq('workspace_id', workspaceId).eq('id', needle).eq('status', 'new').is('created_supplier_bill_id', null).maybeSingle();
+    if (doc.error) throw doc.error;
+    if (!doc.data) return { kind: 'none' };
+    const d = doc.data as any;
+    return {
+      kind: 'inbox', docId: d.id, total: Number(d.total_gross ?? 0), currency: d.currency ?? 'EUR',
+      label: `${d.issuer_name ?? 'received document'}${d.series ? ` · ${d.series} ${d.aa ?? ''}`.trimEnd() : ''}`,
+    };
+  }
+
   const open = await sb.from('supplier_bills').select(cols)
     .eq('workspace_id', workspaceId)
     .not('status', 'in', '("void","paid")')
     .gt('amount_due', 0)
     .order('issued_at', { ascending: false, nullsFirst: false })
     .limit(200);
+  if (open.error) throw open.error;
   const rows = (open.data ?? []) as ExpenseCandidate[];
 
   // Payee names live on the bill (one-off) or on the linked CRM company — resolve both.
   const companyIds = [...new Set(rows.map((r) => r.supplier_company_id).filter(Boolean))] as string[];
   const names = new Map<string, string>();
   if (companyIds.length) {
-    const cs = await sb.from('crm_companies').select('id, name').in('id', companyIds);
+    const cs = await sb.from('crm_companies').select('id, name').eq('workspace_id', workspaceId).in('id', companyIds);
+    if (cs.error) throw cs.error;
     for (const c of (cs.data ?? []) as any[]) names.set(c.id, c.name ?? '');
   }
   const lower = needle.toLowerCase();
@@ -284,6 +346,7 @@ async function resolveExpense(workspaceId: string, ref: string): Promise<
     .eq('workspace_id', workspaceId).eq('status', 'new')
     .is('created_supplier_bill_id', null).gt('total_gross', 0)
     .order('issue_date', { ascending: false, nullsFirst: false }).limit(200);
+  if (inbox.error) throw inbox.error;
   const docs = ((inbox.data ?? []) as any[]).filter((d) =>
     String(d.mark ?? '').includes(needle) ||
     String(d.issuer_name ?? '').toLowerCase().includes(lower) ||
@@ -299,8 +362,8 @@ async function resolveExpense(workspaceId: string, ref: string): Promise<
 }
 
 export const createPayExpenseTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
-  tool(async ({ expense, amount, paid_on, method, reference }: {
-    expense: string; amount?: number; paid_on?: string; method?: string; reference?: string;
+  tool(async ({ expense, amount, paid_on, method, reference, confirm }: {
+    expense: string; amount?: number; paid_on?: string; method?: string; reference?: string; confirm?: boolean;
   }) => {
     const denied = await moduleGate(workspaceId, 'sales-finance');
     if (denied) return denied;
@@ -320,6 +383,19 @@ export const createPayExpenseTool = (userId: string, workspaceId: string, onChun
         });
       }
 
+      if (confirm !== true) {
+        const target = found.kind === 'inbox' ? found.docId : found.row.id;
+        const what = found.kind === 'inbox' ? `${found.label} (still in the Expenses Inbox — it becomes an expense first)` : (found.row.supplier_bill_number ?? found.row.supplier_name ?? 'this expense');
+        const due0 = found.kind === 'inbox' ? found.total : Number(found.row.amount_due);
+        const cur0 = found.kind === 'inbox' ? found.currency : found.row.currency;
+        if (amount != null && !(Number(amount) > 0)) return JSON.stringify({ success: false, error: 'Payment amount must be positive.' });
+        return stageApproval(onChunk, {
+          tool: 'pay_expense', input: { expense: target, amount, paid_on, method, reference }, toolkit_id: 'expenses',
+          title: `Record a payment of ${amount ?? due0} ${cur0}?`,
+          summary: `Records ${amount ?? due0} ${cur0} paid out against ${what}${paid_on ? ` on ${paid_on}` : ''}.`,
+        });
+      }
+
       const sb = svc();
       // An Inbox document becomes an expense first. The RPC is idempotent, so this can never
       // create a second payable for the same received document.
@@ -328,7 +404,8 @@ export const createPayExpenseTool = (userId: string, workspaceId: string, onChun
         const conv = await sb.rpc('inbound_doc_to_supplier_bill', { p_doc_id: found.docId });
         if (conv.error) throw conv.error;
         billId = conv.data as string;
-        const b = await sb.from('supplier_bills').select('amount_due, currency').eq('id', billId).single();
+        const b = await sb.from('supplier_bills').select('amount_due, currency').eq('id', billId).eq('workspace_id', workspaceId).single();
+        if (b.error) throw b.error;
         due = Number(b.data?.amount_due ?? found.total);
         currency = b.data?.currency ?? found.currency;
         label = found.label;
@@ -344,14 +421,19 @@ export const createPayExpenseTool = (userId: string, workspaceId: string, onChun
       }
 
       const bill = await sb.from('supplier_bills')
-        .select('supplier_company_id, supplier_contact_id, category_id').eq('id', billId).single();
+        .select('supplier_company_id, supplier_contact_id, category_id').eq('id', billId).eq('workspace_id', workspaceId).single();
+      if (bill.error) throw bill.error;
       const acct = await sb.from('finance_bank_accounts')
         .select('id').eq('workspace_id', workspaceId).eq('is_active', true)
         .order('is_default', { ascending: false }).limit(1).maybeSingle();
+      if (acct.error) throw acct.error;
+      const payDay = paid_on || localISODateIn(BUSINESS_TZ);
+      const rateToBase = await fxRateToBase(sb, workspaceId, currency, payDay);
+      if (rateToBase == null) return noRate(currency, payDay);
 
       const rp = await sb.rpc('record_payment_fx', {
         p_workspace_id: workspaceId, p_direction: 'out', p_amount: pay, p_currency: currency,
-        p_fx_rate_to_base: 1, p_method: method ?? 'bank_transfer',
+        p_fx_rate_to_base: rateToBase, p_method: method ?? 'bank_transfer',
         p_paid_at: paid_on ? new Date(paid_on).toISOString() : new Date().toISOString(),
         p_counterparty_contact_id: bill.data?.supplier_contact_id ?? null,
         p_counterparty_company_id: bill.data?.supplier_company_id ?? null,
@@ -384,11 +466,11 @@ export const createPayExpenseTool = (userId: string, workspaceId: string, onChun
       paid_on: z.string().optional().describe('YYYY-MM-DD (defaults to today)'),
       method: z.string().optional().describe('bank_transfer | cash | card | check | other (default bank_transfer)'),
       reference: z.string().optional().describe('Bank reference / cheque number'),
+      confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
     }),
   });
 
 // ───────────────────────────── attach_expense_document ─────────────────────────────
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function findInboundDocument(db: any, workspaceId: string, needle: string) {
   const cols = 'id, mark, series, aa, doc_type, issuer_name, issue_date, total_gross, currency';
@@ -530,25 +612,30 @@ export const createGetExpensePaymentsTool = (userId: string, workspaceId: string
           candidates: found.candidates.map((c) => ({ reference: c.supplier_bill_number, payee: c.supplier_name, due: c.amount_due })),
         });
       } else {
-        const sb0 = svc();
-        const any = await sb0.from('supplier_bills')
-          .select('id, supplier_bill_number, supplier_name')
-          .eq('workspace_id', workspaceId)
-          .or(`supplier_bill_number.ilike.%${expense.trim()}%,supplier_name.ilike.%${expense.trim()}%`)
-          .order('issued_at', { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
-        billId = (any.data as any)?.id ?? null;
+        const term = postgrestSafeIlikeTerm(expense);
+        if (term) {
+          const any = await svc().from('supplier_bills')
+            .select('id, supplier_bill_number, supplier_name')
+            .eq('workspace_id', workspaceId)
+            .or(`supplier_bill_number.ilike.%${term}%,supplier_name.ilike.%${term}%`)
+            .order('issued_at', { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
+          if (any.error) throw any.error;
+          billId = (any.data as any)?.id ?? null;
+        }
       }
       if (!billId) return JSON.stringify({ success: false, error: `No expense matches "${expense}".` });
 
       const sb = svc();
       const bill = await sb.from('supplier_bills')
         .select('supplier_bill_number, supplier_name, total, amount_paid, amount_due, currency, status')
-        .eq('id', billId).single();
+        .eq('id', billId).eq('workspace_id', workspaceId).single();
+      if (bill.error) throw bill.error;
       const allocs = await sb.from('payment_allocations')
         .select(`id, amount,
           payment:payments(id, paid_at, method, reference, currency),
           supplier_credit_note:supplier_credit_notes(supplier_credit_note_number, issued_at, currency, reason)`)
         .eq('supplier_bill_id', billId);
+      if (allocs.error) throw allocs.error;
 
       // Both sources relieve the bill — listing only the cash would disagree with amount_paid.
       const settlements = ((allocs.data ?? []) as any[]).map((a) => a.payment

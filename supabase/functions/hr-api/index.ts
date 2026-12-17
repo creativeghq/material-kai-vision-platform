@@ -51,6 +51,20 @@ const CONTACT_WRITABLE = [
   'address', 'city', 'state', 'postal_code', 'country', 'country_code', 'street', 'street_number',
 ] as const;
 
+async function assertEmployeeRefsInWorkspace(
+  db: any,
+  workspaceId: string,
+  fields: Record<string, unknown>,
+): Promise<void> {
+  const refs: Array<[string, string]> = [['manager_contact_id', 'crm_contacts'], ['department_id', 'hr_departments']];
+  for (const [col, table] of refs) {
+    if (!fields[col]) continue;
+    const { data } = await db.from(table).select('id').eq('id', String(fields[col]))
+      .eq('workspace_id', workspaceId).maybeSingle();
+    if (!data) throw new HttpError(404, `${col} not found in this workspace`);
+  }
+}
+
 /** HR-employee fields a client may write. */
 const EMPLOYEE_WRITABLE = [
   'employment_type', 'start_date', 'end_date', 'weekly_hours',
@@ -90,30 +104,20 @@ function pick(body: any, cols: readonly string[]): Record<string, unknown> {
   return out;
 }
 
-/**
- * HR access for the caller in this workspace, mirroring the frontend personas: owner/admin and
- * hr_manager hold hr.view + hr.manage, hr holds hr.view, every other role holds neither.
- */
+/** HR access for the caller in this workspace, from the hr.view / hr.manage capabilities. */
 async function resolveHrAccess(
   supabase: any, userId: string, workspaceId: string,
 ): Promise<{ canView: boolean; canManage: boolean }> {
-  // Both lookups are independent — run concurrently (the global-role short-circuit is applied on the
-  // resolved results, so a global admin just wastes one cheap membership read rather than a round-trip).
-  const [{ data: prof }, { data: mem }] = await Promise.all([
-    supabase.from('user_profiles').select('roles!user_profiles_role_id_fkey(name)').eq('user_id', userId).maybeSingle(),
-    supabase.from('workspace_members').select('role').eq('workspace_id', workspaceId).eq('user_id', userId).eq('status', 'active').maybeSingle(),
+  const [canView, canManage] = await Promise.all([
+    userHasWorkspaceCapability(supabase, userId, workspaceId, 'hr.view'),
+    userHasWorkspaceCapability(supabase, userId, workspaceId, 'hr.manage'),
   ]);
-  const globalRole = (prof as any)?.roles?.name;
-  if (globalRole && ['admin', 'super_admin'].includes(globalRole)) return { canView: true, canManage: true };
-  const role = (mem as any)?.role;
-  if (role === 'owner' || role === 'admin' || role === 'hr_manager') return { canView: true, canManage: true };
-  if (role === 'hr') return { canView: true, canManage: false };
-  return { canView: false, canManage: false };
+  return { canView, canManage };
 }
 
 
 const EMPLOYEE_SELECT = `
-  *,
+  id, workspace_id, crm_contact_id, employment_type, start_date, end_date, weekly_hours, annual_leave_allowance_days, manager_contact_id, status, created_at, updated_at, department_id, monthly_salary, salary_currency, pay_basis, hourly_rate, user_id, amka, ergani_e3, dependent_children, work_start_time, work_end_time, work_days, custom_fields,
   contact:crm_contacts!hr_employees_crm_contact_id_fkey (
     id, name, first_name, last_name, email, phone, mobile, position, department, date_of_birth, vat_number
   ),
@@ -186,8 +190,9 @@ Deno.serve(withApiLogging('hr-api', async (req) => {
   // hard-scoped to that one employee, so an employee can never read another person's data.
   if (action.startsWith('self-')) {
     const { data: me } = await supabase
-      .from('hr_employees').select('id').eq('workspace_id', workspaceId).eq('user_id', userId).maybeSingle();
+      .from('hr_employees').select('id, status').eq('workspace_id', workspaceId).eq('user_id', userId).maybeSingle();
     if (!me) return json({ error: 'You do not have an employee record in this workspace.' }, 403);
+    if (me.status === 'terminated') return json({ error: 'Your employment here has ended, so the employee portal is closed.' }, 403);
     const res = await handleSelfService(action, { supabase, workspaceId, userId, employeeId: me.id, body });
     return res ?? json({ error: `Unknown action: ${action}` }, 400);
   }
@@ -255,13 +260,7 @@ Deno.serve(withApiLogging('hr-api', async (req) => {
           }
         }
 
-        // Manager (if given) must belong to this workspace.
-        if (empFields.manager_contact_id) {
-          const { data: mgr } = await supabase
-            .from('crm_contacts').select('id').eq('id', String(empFields.manager_contact_id))
-            .eq('workspace_id', workspaceId).maybeSingle();
-          if (!mgr) return json({ error: 'manager_contact_id not found in this workspace' }, 404);
-        }
+        await assertEmployeeRefsInWorkspace(supabase, workspaceId, empFields);
 
         const { data: emp, error: eErr } = await supabase
           .from('hr_employees')
@@ -300,12 +299,7 @@ Deno.serve(withApiLogging('hr-api', async (req) => {
         if (empFields.status && !isEmployeeStatus(String(empFields.status)))
           return json({ error: 'invalid status' }, 400);
         if (empFields.ergani_e3 !== undefined) empFields.ergani_e3 = normalizeErganiFields(empFields.ergani_e3);
-        if (empFields.manager_contact_id) {
-          const { data: mgr } = await supabase
-            .from('crm_contacts').select('id').eq('id', String(empFields.manager_contact_id))
-            .eq('workspace_id', workspaceId).maybeSingle();
-          if (!mgr) return json({ error: 'manager_contact_id not found in this workspace' }, 404);
-        }
+        await assertEmployeeRefsInWorkspace(supabase, workspaceId, empFields);
 
         // Optional: update the linked contact's HR-relevant fields too.
         if (body?.contact && typeof body.contact === 'object') {
@@ -408,13 +402,19 @@ Deno.serve(withApiLogging('hr-api', async (req) => {
         const id = String(body?.absence_id ?? '');
         if (!id) return json({ error: 'absence_id is required' }, 400);
         const newStatus = action === 'approve-absence' ? 'approved' : 'rejected';
+        const { data: cur } = await supabase.from('hr_absences')
+          .select('status, employee:hr_employees!hr_absences_employee_id_fkey ( user_id )')
+          .eq('id', id).eq('workspace_id', workspaceId).maybeSingle();
+        if (!cur) return json({ error: 'not found' }, 404);
+        if ((cur as any).employee?.user_id === userId) return json({ error: 'You cannot review your own absence request.' }, 403);
+        if (cur.status !== 'pending') return json({ error: `This absence is already ${cur.status}.` }, 409);
         const { data, error } = await supabase
           .from('hr_absences')
           .update({ status: newStatus, approved_by: userId })
-          .eq('id', id).eq('workspace_id', workspaceId)
+          .eq('id', id).eq('workspace_id', workspaceId).eq('status', 'pending')
           .select('*').maybeSingle();
         if (error) throw new HttpError(400, error.message);
-        if (!data) return json({ error: 'not found' }, 404);
+        if (!data) return json({ error: 'This absence was reviewed by someone else in the meantime.' }, 409);
         try {
           const nm = await employeeName(supabase, workspaceId, String((data as any).employee_id));
           // The reviewed employee is the recipient — resolve their linked auth user.

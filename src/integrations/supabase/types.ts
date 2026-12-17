@@ -28360,7 +28360,7 @@ export type Database = {
           raw: Json | null
           reconciled_payment_id: string | null
           reference: string | null
-          revolut_account_id: string
+          revolut_account_id: string | null
           spend_notified_at: string | null
           state: string
           suggested_invoice_ids: Json | null
@@ -28389,7 +28389,7 @@ export type Database = {
           raw?: Json | null
           reconciled_payment_id?: string | null
           reference?: string | null
-          revolut_account_id: string
+          revolut_account_id: string | null
           spend_notified_at?: string | null
           state: string
           suggested_invoice_ids?: Json | null
@@ -28418,7 +28418,7 @@ export type Database = {
           raw?: Json | null
           reconciled_payment_id?: string | null
           reference?: string | null
-          revolut_account_id?: string
+          revolut_account_id?: string | null
           spend_notified_at?: string | null
           state?: string
           suggested_invoice_ids?: Json | null
@@ -28487,6 +28487,7 @@ export type Database = {
           item_id: string | null
           matched_user_id: string | null
           merchant: string | null
+          raw: Json | null
           receipt_imported: boolean
           report_id: string | null
           revolut_expense_id: string
@@ -28507,6 +28508,7 @@ export type Database = {
           item_id?: string | null
           matched_user_id?: string | null
           merchant?: string | null
+          raw?: Json | null
           receipt_imported?: boolean
           report_id?: string | null
           revolut_expense_id: string
@@ -28527,6 +28529,7 @@ export type Database = {
           item_id?: string | null
           matched_user_id?: string | null
           merchant?: string | null
+          raw?: Json | null
           receipt_imported?: boolean
           report_id?: string | null
           revolut_expense_id?: string
@@ -37192,9 +37195,17 @@ export type Database = {
         Args: { p_id: string; p_overrides?: Json }
         Returns: string
       }
+      approve_pos_variance: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
       approve_reseller_application: {
         Args: { p_application_id: string; p_discount_pct?: number }
         Returns: string
+      }
+      assert_workspace_capability: {
+        Args: { p_capabilities: string[]; p_workspace_id: string }
+        Returns: undefined
       }
       assert_workspace_member: {
         Args: { p_workspace_id: string }
@@ -37610,6 +37621,15 @@ export type Database = {
         }
         Returns: string
       }
+      credit_note_balances: {
+        Args: { p_ids: string[] }
+        Returns: {
+          applied: number
+          credit_note_id: string
+          total: number
+          unapplied: number
+        }[]
+      }
       credit_user_credits: {
         Args: {
           p_amount: number
@@ -37637,6 +37657,7 @@ export type Database = {
         }
         Returns: Json
       }
+      crm_company_filter_options: { Args: { p_workspace_id: string }; Returns: Json }
       crm_duplicate_candidates: {
         Args: {
           p_limit?: number
@@ -40709,11 +40730,11 @@ export type Database = {
           amount_due: number
           currency: string
           document_type: string
+          display_number: string
           due_at: string
           id: string
           internal_number: string
           issued_at: string
-          legal_number: string
           pay_token: string
           pdf_storage_path: string
           status: string
@@ -42175,6 +42196,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: number
       }
+      start_campaign: { Args: { p_campaign_id: string }; Returns: Json }
+      swap_deal_stage_order: { Args: { p_other_stage_id: string; p_stage_id: string }; Returns: undefined }
       stock_overview: { Args: { p_workspace_id: string }; Returns: Json }
       stock_valuation: { Args: { p_workspace_id: string }; Returns: Json }
       storage_audit_summary: {

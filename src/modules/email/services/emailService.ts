@@ -50,6 +50,8 @@ export interface SendEmailOptions {
   html?: string;
   text?: string;
   templateSlug?: string;
+  /** Replaces the template's own subject (a campaign subject line, a [TEST] prefix). */
+  subjectOverride?: string;
   variables?: Record<string, string>;
   cc?: string[];
   bcc?: string[];
@@ -65,6 +67,8 @@ export interface SendEmailOptions {
   /** Fail closed (503 `workspace_sender_required`) instead of falling back to the platform
    *  sender when the workspace hasn't configured its own Resend. Set for all tenant business mail. */
   requireWorkspaceSender?: boolean;
+  /** Minted once per send and kept across a failure — email-api replays a send it already made. */
+  idempotencyKey?: string;
 }
 
 /** Structured error codes email-api returns so callers can branch (e.g. open the Connect-email modal). */

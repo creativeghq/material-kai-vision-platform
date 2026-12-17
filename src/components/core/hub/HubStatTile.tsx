@@ -50,11 +50,12 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
   const good = delta ? (delta.upIsGood ?? true) === (delta.direction === 'up') : false;
   const DeltaIcon = delta?.direction === 'up' ? ArrowUp : delta?.direction === 'down' ? ArrowDown : Minus;
 
+  const hint = <InfoHint text={help} label={label} className="mt-0.5" />;
   const body = (
     <>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-        <InfoHint text={help} label={label} className="mt-0.5" />
+        <p className={cn('text-xs font-semibold text-muted-foreground', onClick && 'pr-5')}>{label}</p>
+        {!onClick && hint}
       </div>
 
       {category && (
@@ -79,6 +80,7 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
           )}
         >
           <DeltaIcon className="h-3 w-3" aria-hidden="true" />
+          {delta.direction !== 'flat' && <span className="sr-only">{delta.direction === 'up' ? 'Up' : 'Down'}</span>}
           {delta.value}
           {delta.caption && (
             <span className="font-normal text-muted-foreground">{delta.caption}</span>
@@ -94,16 +96,16 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
 
   if (onClick) {
     return (
-      <button
-        type="button"
-        onClick={onClick}
-        className={cn(
-          'panel-interactive rounded-md border border-hairline bg-card p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          className,
-        )}
-      >
-        {body}
-      </button>
+      <div className={cn('relative', className)}>
+        <button
+          type="button"
+          onClick={onClick}
+          className="panel-interactive h-full w-full rounded-md border border-hairline bg-card p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {body}
+        </button>
+        <span className="absolute right-3.5 top-3.5 flex">{hint}</span>
+      </div>
     );
   }
 

@@ -21,6 +21,7 @@ const { createClient } = await import('npm:@supabase/supabase-js@2');
 import { scaleToTargetNet } from '../catalog-repricing.ts';
 import { catalogPublicPath, catalogPublicUrl } from '../catalogPublicUrl.generated.ts';
 import { moduleGate } from './module-gate.ts';
+import { stageApproval } from './approval-gate.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -661,6 +662,19 @@ export const createAddMaterialToCatalogTool = (userId: string, workspaceId: stri
         const { catalog, error } = await loadCatalog(supabase, input.catalog_id, userId, workspaceId);
         if (error || !catalog) return JSON.stringify({ error });
 
+        const productRefs = [
+          input.material.price_source === 'catalog_product' ? input.material.price_source_ref : null,
+          input.material.image_source === 'catalog_product' ? input.material.image_source_ref : null,
+        ].filter((r): r is string => !!r);
+        if (productRefs.length) {
+          const { data: owned, error: ownErr } = await supabase.from('products')
+            .select('id').eq('workspace_id', catalog.workspace_id).in('id', [...new Set(productRefs)]);
+          if (ownErr) return JSON.stringify({ error: `Could not check the product: ${ownErr.message}` });
+          if ((owned ?? []).length !== new Set(productRefs).size) {
+            return JSON.stringify({ error: 'That product is not in this workspace\'s catalogue.' });
+          }
+        }
+
         const body = catalog.body_data || { sections: [] };
         const sections = Array.isArray(body.sections) ? body.sections : [];
 
@@ -1001,7 +1015,7 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
   const r2 = (n: number) => Math.round(n * 100) / 100;
 
   return tool(
-    async (input: { catalog_id: string; mode: 'target_total' | 'delta' | 'percent' | 'per_item'; amount: number; basis?: 'payable' | 'net' }) => {
+    async (input: { catalog_id: string; mode: 'target_total' | 'delta' | 'percent' | 'per_item'; amount: number; basis?: 'payable' | 'net'; confirm?: boolean }) => {
       const denied = await moduleGate(workspaceId, 'presentation-catalogs');
       if (denied) return denied;
       try {
@@ -1015,6 +1029,11 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
         // A line is "priced" if it carries a net value or a unit price we can scale.
         const priced = mats.filter((m) => m?.specs?.net_value != null || m?.price != null);
         if (priced.length === 0) return JSON.stringify({ error: 'No priced materials to adjust.' });
+        const currencies = [...new Set(priced.map((m) => String(m.currency || 'EUR').toUpperCase()))];
+        if (currencies.length > 1) {
+          return JSON.stringify({ error: `This catalog prices lines in ${currencies.join(', ')}. A total across currencies is not a number, so it cannot be re-priced as one; adjust the lines of one currency in the editor.` });
+        }
+        const currency = currencies[0];
 
         const netOf = (m: any): number => {
           const sp = m.specs || {};
@@ -1027,6 +1046,21 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
         const currentNet = r2(priced.reduce((a, m) => a + netOf(m), 0));
         const currentPayable = r2(priced.reduce((a, m) => a + netOf(m) * vatMultOf(m), 0));
         if (currentNet <= 0) return JSON.stringify({ error: 'Current net total is zero; cannot scale.' });
+
+        if (input.confirm !== true) {
+          const how = {
+            target_total: `to a ${input.basis === 'net' ? 'net' : 'VAT-inclusive'} total of ${input.amount} ${currency}`,
+            delta: `by ${input.amount} ${currency} on the ${input.basis === 'net' ? 'net' : 'VAT-inclusive'} total`,
+            percent: `by ${input.amount}%`,
+            per_item: `by ${input.amount} ${currency} on every line's unit price`,
+          }[input.mode];
+          return stageApproval(onChunk, {
+            tool: 'adjust_catalog_pricing', toolkit_id: 'catalogs',
+            input: { catalog_id: input.catalog_id, mode: input.mode, amount: input.amount, basis: input.basis },
+            title: `Re-price "${catalog.title ?? 'this catalog'}"?`,
+            summary: `Changes all ${priced.length} priced lines ${how}. Today: net ${currentNet} ${currency}, payable ${currentPayable} ${currency}.`,
+          });
+        }
 
         // per_item is ADDITIVE, not proportional: add `amount` to every line's unit
         // price, so a line's value grows by amount x quantity. Each line keeps its
@@ -1056,6 +1090,7 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
             mode: 'per_item',
             amount_per_item: input.amount,
             lines_adjusted: priced.length,
+            currency,
             before: { net: currentNet, payable: currentPayable },
             after: { net: perItemNet, payable: perItemPayable },
             note: `Added ${input.amount} per unit to all ${priced.length} lines (discount % preserved). Now call generate_catalog_pdf to re-render.`,
@@ -1120,6 +1155,7 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
           catalog_id: input.catalog_id,
           lines_adjusted: priced.length,
           scale_factor: Math.round(factor * 1e5) / 1e5,
+          currency,
           before: { net: currentNet, payable: currentPayable },
           after: { net: newNet, payable: newPayable },
           note: 'All lines scaled proportionally (discount % preserved). Now call generate_catalog_pdf to re-render.',
@@ -1145,6 +1181,7 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
         mode: z.enum(['target_total', 'delta', 'percent', 'per_item']),
         amount: z.number().describe('target total (target_total), € across the doc (delta), ± percent (percent), or € added to each line\'s unit price (per_item). Negative lowers.'),
         basis: z.enum(['payable', 'net']).optional().describe('"payable" = VAT-included total (default), "net" = pre-VAT subtotal.'),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
       }),
     },
   );
@@ -1157,10 +1194,22 @@ export const createPublishCatalogTool = (userId: string, workspaceId: string | n
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   return tool(
-    async (input: { catalog_id: string; desired_slug?: string; unpublish?: boolean }) => {
+    async (input: { catalog_id: string; desired_slug?: string; unpublish?: boolean; confirm?: boolean }) => {
       const denied = await moduleGate(workspaceId, 'presentation-catalogs');
       if (denied) return denied;
       try {
+        if (input.confirm !== true) {
+          const { catalog: c, error: e } = await loadCatalog(supabase, input.catalog_id, userId, workspaceId);
+          if (e || !c) return JSON.stringify({ error: e || 'Catalog not found' });
+          return stageApproval(onChunk, {
+            tool: 'publish_catalog', toolkit_id: 'catalogs',
+            input: { catalog_id: input.catalog_id, desired_slug: input.desired_slug, unpublish: input.unpublish },
+            title: input.unpublish ? `Take "${c.title ?? 'this catalog'}" offline?` : `Publish "${c.title ?? 'this catalog'}"?`,
+            summary: input.unpublish
+              ? 'The public link stops working. The catalog itself is kept.'
+              : 'Anyone with the link can open it, including its prices.',
+          });
+        }
         if (!input.unpublish) {
           emitWorkflowStep(onChunk, { catalog_id: input.catalog_id, step_id: 'publish', status: 'running', status_line: 'Minting public slug…' });
         }
@@ -1263,6 +1312,7 @@ export const createPublishCatalogTool = (userId: string, workspaceId: string | n
         catalog_id: z.string().uuid(),
         desired_slug: z.string().optional().describe('Custom slug. Will be sanitized and made unique.'),
         unpublish: z.boolean().optional(),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
       }),
     },
   );

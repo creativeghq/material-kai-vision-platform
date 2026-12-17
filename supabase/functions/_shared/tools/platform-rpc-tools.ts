@@ -7,6 +7,7 @@
  */
 import { platformRpcAccess } from '../platformRpcAccess.generated.ts';
 import { callerRestHeaders } from '../caller-client.ts';
+import { wrapUntrusted } from '../untrusted.ts';
 import { PLATFORM_RPC_CATALOG, type PlatformRpcEntry } from '../platformRpcCatalog.generated.ts';
 
 const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
@@ -187,7 +188,8 @@ export const createCallPlatformRpcTool = (
 
       const { result, truncated } = capResult(data);
       onChunk?.({ type: 'platform_data_result', data: { reader: name, result } });
-      return JSON.stringify({ success: true, reader: name, result, truncated });
+      const resultText = typeof result === 'string' ? result : JSON.stringify(result ?? null);
+      return JSON.stringify({ success: true, reader: name, result: wrapUntrusted('platform data', resultText), truncated });
     } catch (e) {
       const aborted = (e as Error)?.name === 'AbortError';
       return JSON.stringify({

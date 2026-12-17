@@ -219,19 +219,21 @@ export const createEmbedOverviewTool = (
         .order('created_at', { ascending: false });
       if (kErr) return JSON.stringify({ success: false, error: kErr.message });
 
-      const { data: summary } = await sb.rpc('get_embed_analytics_summary', {
+      const { data: summary, error: sErr } = await sb.rpc('get_embed_analytics_summary', {
         p_workspace_id: workspaceId,
         p_days: window,
       });
+      if (sErr) return JSON.stringify({ success: false, error: `Could not read embed activity: ${sErr.message}` });
       const s = (summary ?? {}) as Record<string, any>;
 
       // How much of the catalogue could actually be carried. `storefront_published` is the same
       // publication gate the endpoint applies, so this is the real ceiling, not an estimate.
-      const { count: publishedCount } = await sb.from('product_prices')
+      const { count: publishedCount, error: pErr } = await sb.from('product_prices')
         .select('product_id', { count: 'exact', head: true })
         .eq('workspace_id', workspaceId)
         .eq('storefront_published', true)
         .not('list_price', 'is', null);
+      if (pErr) return JSON.stringify({ success: false, error: `Could not count published products: ${pErr.message}` });
 
       const active = (keys ?? []).filter((k: any) => k.is_active);
       const firstActive = active[0];

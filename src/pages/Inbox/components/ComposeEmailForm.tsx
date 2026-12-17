@@ -53,6 +53,8 @@ export const ComposeEmailForm: React.FC<{
   const { dragging, dropProps } = useFileDrop((dropped) => setFiles((f) => [...f, ...dropped]));
   const [preview, setPreview] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const clientToken = useRef<string>(crypto.randomUUID());
+  useEffect(() => { clientToken.current = crypto.randomUUID(); }, [to, cc, bcc, subject, body, files, includeSignature]);
 
   useEffect(() => {
     inboxApi.getMyEmailAddress(workspaceId)
@@ -110,6 +112,7 @@ export const ComposeEmailForm: React.FC<{
         attachments: attachments.length ? attachments : undefined,
         ...(trackOpens ? { track_opens: true } : {}),
         include_signature: includeSignature,
+        client_token: clientToken.current,
       });
       if (res.delivery_error) {
         toast({ title: 'Saved, but the email was NOT sent', description: res.delivery_error, variant: 'destructive' });

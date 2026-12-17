@@ -27,6 +27,14 @@ const PAIRS: Array<[string, string]> = [
   ['buyer_company_id', 'buyer_contact_id'],
 ];
 
+/** The body of one `case '<action>':` block, up to the next case label. */
+function action(source: string, name: string): string {
+  const at = source.indexOf(`case '${name}':`);
+  const rest = source.slice(at);
+  const next = rest.slice(10).search(/\n {6}case '/);
+  return next > 0 ? rest.slice(0, next + 10) : rest;
+}
+
 describe('#376 — a counterparty is one thing, and the pair moves together', () => {
   it('reads the stored pair, preferring neither', () => {
     expect(partyRefOf('c-1', null)).toEqual({ kind: 'company', id: 'c-1' });
@@ -86,11 +94,10 @@ describe('#376 — the deal counterparties can be a company end to end', () => {
     const api = src(API);
     expect(api).toMatch(/buyer_company_id: body\.buyer_company_id \?\? null/);
     expect(api).toMatch(/'tenant_company_id', 'landlord_contact_id', 'landlord_company_id'/);
-    // A sale copies the vendor as the seller: copying only the contact half would make a company
-    // vendor's sale sellerless.
-    expect(api).toMatch(/seller_company_id: property\.vendor_company_id/);
-    // …and the accepted offer must be SELECTED with the column, or the copy reads undefined.
-    expect(api).toMatch(/select\('id, property_id, amount, currency, buyer_contact_id, buyer_company_id'\)/);
+    // A sale is written by property_complete_sale, which copies both halves of the vendor (seller)
+    // and of the accepted offer's buyer; the edge must not pass a buyer of its own.
+    expect(api).toMatch(/rpc\('property_complete_sale'/);
+    expect(action(api, 'complete-sale')).not.toMatch(/buyer_(contact|company)_id: body\./);
   });
 
   it('every company id from the request is proved to be ours', () => {

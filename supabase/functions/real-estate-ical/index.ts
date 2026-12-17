@@ -78,11 +78,20 @@ Deno.serve(withApiLogging('real-estate-ical', async (req) => {
       const body = await res.text();
       if (body.length > MAX_ICS_BYTES) { failed++; await finish('failed', 'calendar too large'); continue; }
 
+      if (!/BEGIN:VCALENDAR/i.test(body)) { failed++; await finish('failed', 'not an iCalendar feed'); continue; }
+
       const events = parseIcal(body);
+      const { data: known, error: knownErr } = await supabase.from('property_bookings')
+        .select('id, external_ref, status, check_out')
+        .eq('property_id', link.property_id).eq('channel', link.channel).not('external_ref', 'is', null);
+      if (knownErr) { failed++; await finish('failed', `could not read existing bookings: ${knownErr.message}`); continue; }
+      const byRef = new Map<string, any>((known ?? []).map((b: any) => [String(b.external_ref), b]));
       let count = 0;
       // Per LINK — this is what decides this link's status and message.
       let linkConflicts = 0;
       for (const ev of events) {
+        // A stay cancelled here stays cancelled: the feed republishing it must not revive it.
+        if (ev.uid && byRef.get(ev.uid)?.status === 'cancelled') continue;
         // Idempotent on (property, channel, UID): a channel republishes its whole calendar every
         // poll, so without this every sync would duplicate every stay.
         const { error } = await supabase.from('property_bookings').upsert({
@@ -98,9 +107,22 @@ Deno.serve(withApiLogging('real-estate-ical', async (req) => {
         if (error) { if (error.code === '23P01') { linkConflicts++; conflicts++; } else failed++; }
         else { count++; imported++; }
       }
+      // A stay this feed no longer lists was cancelled on that channel; other channels are untouched.
+      const listed = new Set(events.map((ev) => ev.uid));
+      const today = new Date().toISOString().slice(0, 10); // UTC: channel feeds are date-only, a few hours either way only delays one cancel
+      const vanished = (known ?? []).filter((b: any) =>
+        !listed.has(String(b.external_ref)) && ['confirmed', 'tentative', 'blocked'].includes(b.status) && String(b.check_out) >= today);
+      let cancelled = 0;
+      if (vanished.length) {
+        const { data: done, error: cancelErr } = await supabase.from('property_bookings').update({ status: 'cancelled' })
+          .in('id', vanished.map((b: any) => b.id)).eq('channel', link.channel).select('id');
+        if (cancelErr) failed++;
+        else cancelled = (done ?? []).length;
+      }
       await finish(
         linkConflicts > 0 ? 'partial' : 'ok',
-        linkConflicts > 0 ? `${linkConflicts} date conflict(s) — check for a double booking` : `${count} event(s)`,
+        (linkConflicts > 0 ? `${linkConflicts} date conflict(s) — check for a double booking` : `${count} event(s)`)
+          + (cancelled ? `, ${cancelled} cancelled on the channel` : ''),
         count,
       );
     } catch (e) {

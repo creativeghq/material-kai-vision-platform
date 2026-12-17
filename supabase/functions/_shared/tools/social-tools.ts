@@ -32,6 +32,7 @@ import { brandDraftCheck, loadBrandContext } from '../brand-context.ts';
 import { checkCopy, composePublishedText, loadCopyRules } from '../copy-check.ts';
 import { SOCIAL_POST_FORMATS } from '../social-post-formats.ts';
 import { callerDbClient } from '../caller-client.ts';
+import { moduleGate } from './module-gate.ts';
 /** Call any edge function AS the user (so its authenticate() + workspace checks apply). */
 async function callEdge(jwt: string, path: string, payload: Record<string, unknown>): Promise<any> {
   try {
@@ -78,9 +79,8 @@ export const createManageSocialTool = (
     try {
       if (!workspaceId) return { ok: false, error: 'No active workspace for the current user.' };
       if (!jwt) return { ok: false, error: 'Social tools require an authenticated user session.' };
-      const svc = svcClient();
-      const { data: mod } = await svc.from('modules').select('enabled').eq('slug', MODULE_SLUG).maybeSingle();
-      if (!mod?.enabled) return { ok: false, error: 'The Social Media module is not enabled on this platform.' };
+      const denied = await moduleGate(workspaceId, MODULE_SLUG);
+      if (denied) return { ok: false, error: (JSON.parse(denied) as { error: string }).error };
       return { ok: true };
     } catch (e) {
       return { ok: false, error: `Social availability check failed: ${(e as Error).message}` };
@@ -434,7 +434,7 @@ export const createManageSocialTool = (
             inputs,
             message: 'Plan the week from the mix (per_week is the target count per kind, spread across days, never two of one kind in a row), '
               + 'the accounts, recent articles and proof. Avoid angles already in recent_posts. Every slot needs a concrete ANGLE, not a topic. '
-              + 'Show the plan to the user; when they agree, call plan_week again with slots to save them as drafts. Nothing is scheduled.',
+              + 'Show the plan to the user, then call plan_week again with slots: the user approves saving them as drafts on a card. Nothing is scheduled.',
           });
         }
 
@@ -461,6 +461,20 @@ export const createManageSocialTool = (
           };
         });
         if (problems.length) return JSON.stringify({ success: false, error: `Nothing was saved: ${problems.join('; ')}` });
+        if (confirm !== true) {
+          onChunk?.({
+            type: 'action_confirmation',
+            tool: 'manage_social',
+            input: { action, slots },
+            title: `Save ${rows.length} planned post${rows.length === 1 ? '' : 's'} as drafts?`,
+            summary: rows.map((r: any) => `${r.metadata.plan.planned_for} · ${r.platform} · ${r.metadata.plan.kind}: ${r.metadata.plan.angle}`).slice(0, 12).join('\n')
+              + (rows.length > 12 ? `\n…and ${rows.length - 12} more` : '') + '\nDrafts only — nothing is published or scheduled.',
+            danger: false,
+            toolkit_id: 'social',
+            timestamp: Date.now(),
+          });
+          return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval to save the plan. Do not retry." });
+        }
         const slotKey = (acct: unknown, plan: any) => `${acct ?? ''}|${plan?.planned_for}|${plan?.kind}|${String(plan?.angle ?? '').trim().toLowerCase()}`;
         const dates = [...new Set(rows.map((r: any) => r.metadata.plan.planned_for))];
         const { data: existing, error: exErr } = await svc.from('social_posts')

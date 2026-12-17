@@ -22,6 +22,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { usePermissions } from '@/hooks/usePermissions';
 import { supabase } from '@/integrations/supabase/client';
 import { financeService, formatMoney, round2, extractNet, type BankAccountBalance } from '@/modules/finance/services/financeService';
 import { vatOf } from '@/modules/finance/lib/vatMath';
@@ -130,6 +132,18 @@ const PosPage: React.FC = () => {
   const [saleToken, setSaleToken] = useState(() => crypto.randomUUID());
   const [session, setSession] = useState<PosSession | null>(null);
   const [zReport, setZReport] = useState<PosReport | null>(null);
+  const { user } = useAuth();
+  const { canOperateFinance } = usePermissions();
+  const canApproveVariance = !!zReport && zReport.status === 'closed'
+    && (zReport.cash_variance ?? 0) !== 0 && !zReport.variance_approved_by
+    && canOperateFinance && !!user?.id && user.id !== zReport.opened_by && user.id !== zReport.closed_by;
+  const approveVariance = async () => {
+    if (!zReport) return;
+    try {
+      setZReport(await posSessionService.approveVariance(zReport.session_id));
+      toast({ title: 'Variance approved' });
+    } catch (e: any) { toast({ title: 'Could not approve', description: e?.message, variant: 'destructive' }); }
+  };
   const [result, setResult] = useState<{
     invoiceId: string;
     number: string; total: number; currency: string; mark: string | null;
@@ -327,7 +341,12 @@ const PosPage: React.FC = () => {
       const z = await posSessionService.close(session.id, counted, variance);
       setZReport(z);
       await loadSession();
-      toast({ title: `Z report #${z.z_number} — shift closed` });
+      toast({
+        title: `Z report #${z.z_number} — shift closed`,
+        description: (z.cash_variance ?? 0) !== 0 && !z.variance_approved_by
+          ? 'The cash variance awaits sign-off by a finance manager who did not run this till.'
+          : undefined,
+      });
     } catch (e: any) { toast({ title: 'Could not close shift', description: e?.message, variant: 'destructive' }); }
   };
 
@@ -1103,8 +1122,24 @@ const PosPage: React.FC = () => {
               <Row label="Expected Cash" value={formatMoney(zReport.expected_cash, currency)} />
               {zReport.counted_cash != null && <Row label="Counted Cash" value={formatMoney(zReport.counted_cash, currency)} />}
               {zReport.cash_variance != null && <Row label="Variance" value={formatMoney(zReport.cash_variance, currency)} danger={zReport.cash_variance !== 0} />}
+              {zReport.variance_reason && <Row label="Variance Reason" value={zReport.variance_reason} muted />}
+              {(zReport.cash_variance ?? 0) !== 0 && (
+                <Row
+                  label="Variance Sign-Off"
+                  value={zReport.variance_approved_at ? `Approved ${formatDate(zReport.variance_approved_at)}` : 'Awaiting approval'}
+                  danger={!zReport.variance_approved_at}
+                />
+              )}
+              {(zReport.refund_count ?? 0) > 0 && (
+                <>
+                  <div className="border-t border-border/60 my-1" />
+                  <Row label="Refunds" value={String(zReport.refund_count)} />
+                  <Row label="Total Refunds" value={formatMoney(-Math.abs(zReport.total_refunds), currency)} />
+                </>
+              )}
             </div>
             <DialogFooter>
+              {canApproveVariance && <Button variant="secondary" onClick={approveVariance}>Approve variance</Button>}
               <Button variant="outline" onClick={() => window.print()}>Print</Button>
               <Button onClick={() => setZReport(null)}>Close</Button>
             </DialogFooter>

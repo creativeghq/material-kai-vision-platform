@@ -2,7 +2,7 @@ import type { DbClient } from '../_shared/supabase-client.ts';
 import { callClaudeMessages } from '../_shared/ai-client.ts';
 import { createClient } from '@supabase/supabase-js';
 import { captureException } from '../_shared/sentry.ts';
-import { XMLParser } from 'https://esm.sh/fast-xml-parser@4.5.0';
+import { createSafeXmlParser, XmlDtdRefused } from '../_shared/safe-xml.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { authenticate, isAdminAccess, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { getToolPrompt, getGenerationPrompt, renderPromptTemplate } from '../_shared/prompt-utils.ts';
@@ -46,7 +46,7 @@ const MAX_BASE64_CHARS = MAX_XML_BYTES * 2;
 const MAX_PRODUCTS_PER_IMPORT = envInt('XML_IMPORT_MAX_PRODUCTS', 20_000);
 const MAX_DISTINCT_CATEGORY_VALUES = 200;
 
-const xmlParser = new XMLParser({
+const xmlParser = createSafeXmlParser({
   ignoreAttributes: false,
   attributeNamePrefix: '@_',
   parseTagValue: false,
@@ -57,20 +57,12 @@ const xmlParser = new XMLParser({
   isArray: (tagName: string) => PRODUCT_ARRAY_TAGS.has(tagName),
 });
 
-// A DOCTYPE declaration is refused outright (#363 `EE-15`).
-const DOCTYPE_RE = /<!DOCTYPE/i;
-
+// A DOCTYPE/ENTITY declaration is refused outright (#363 `EE-15`).
 function parseXmlDoc(xmlString: string): XmlNode {
-  if (DOCTYPE_RE.test(xmlString)) {
-    throw new HttpError(
-      400,
-      'XML parsing error: DOCTYPE declarations are not accepted. Custom entity definitions are ' +
-      'a denial-of-service and external-entity vector; product feeds do not need them.',
-    );
-  }
   try {
     return xmlParser.parse(xmlString);
   } catch (e: any) {
+    if (e instanceof XmlDtdRefused) throw new HttpError(400, `XML parsing error: ${e.message}`);
     throw new HttpError(400, `XML parsing error: ${e?.message || e}`);
   }
 }

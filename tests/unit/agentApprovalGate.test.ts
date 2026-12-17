@@ -90,7 +90,7 @@ describe('#352 A1/A3 — every gated tool actually has a gate', () => {
     const broken: string[] = [];
     for (const f of files) {
       const src = stripComments(read(join(TOOLS_DIR, f)));
-      if (!src.includes("type: 'action_confirmation'")) continue;
+      if (!src.includes("type: 'action_confirmation'") && !src.includes('stageApproval(')) continue;
       if (!/confirm:\s*z\.boolean\(\)/.test(src)) broken.push(`${f}: emits the card but has no confirm field`);
       if (!/confirm\s*!==\s*true|!confirm\b/.test(src)) broken.push(`${f}: never branches on confirm`);
     }
@@ -171,7 +171,8 @@ describe('a tool that reads confirm emits the card that sets it', () => {
       const helpers = decls
         .map((m, i) => ({ name: m[1] || m[2], body: src.slice(m.index, decls[i + 1]?.index ?? src.length) }))
         .filter((d) => !/\btool\(/.test(d.body) && d.body.includes("'action_confirmation'"))
-        .map((d) => d.name);
+        .map((d) => d.name)
+        .concat('stageApproval');
       const starts = [...src.matchAll(/\btool\(\s*async/g)].map((m) => m.index ?? 0);
       starts.forEach((start, i) => {
         const block = src.slice(start, starts[i + 1] ?? src.length);

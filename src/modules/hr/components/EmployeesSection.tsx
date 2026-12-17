@@ -13,6 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ContractsSection } from '@/components/features/contracts/ContractsSection';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { workspaceManagementService } from '@/services/workspaceManagementService';
 import {
   hrService, type Employee, type Department, type EmploymentType, type EmployeeStatus, type PayBasis,
   type ErganiSubmission, EMPLOYMENT_TYPE_LABELS, EMPLOYEE_STATUS_LABELS, PAY_BASIS_LABELS,
@@ -321,6 +323,7 @@ function AddEmployeeDialog({ workspaceId, departments, onDone, departmentId, emp
 
 function InviteButton({ workspaceId, employee, onDone }: { workspaceId: string; employee: Employee; onDone: () => void }) {
   const { toast } = useToast();
+  const { activeWorkspace } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [email, setEmail] = useState(employee.contact?.email ?? '');
@@ -330,7 +333,15 @@ function InviteButton({ workspaceId, employee, onDone }: { workspaceId: string; 
     setSaving(true);
     try {
       const r = await hrService.inviteEmployee(workspaceId, employee.id, email.trim());
-      toast({ title: r.invited ? 'Portal invite sent' : 'Employee linked to portal', description: r.role_note || (r.invited ? 'They’ll get an email to set a password.' : undefined) });
+      if (r.requires_invite) {
+        await workspaceManagementService.inviteByEmail({
+          workspaceId, workspaceName: activeWorkspace?.name ?? 'the workspace', role: 'employee',
+          email: email.trim(), crmContactId: r.crm_contact_id ?? undefined,
+        });
+        toast({ title: 'Workspace invitation sent', description: 'They already have an account — their portal opens once they accept.' });
+      } else {
+        toast({ title: 'Portal invite sent', description: 'They’ll get an email to set a password.' });
+      }
       setOpen(false); onDone();
     } catch (e) { toast({ title: 'Invite failed', description: (e as Error).message, variant: 'destructive' }); }
     finally { setSaving(false); }

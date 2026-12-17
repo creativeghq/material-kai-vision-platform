@@ -2211,7 +2211,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                               onKeyDown={(e) => { if (e.key === 'Escape') setProdOpenRow(null); }}
                             />
                             {prodOpenRow === idx && !l.product_id && (matchedServices(prodSearch.trim()).length > 0 || prodResults.length > 0) && (
-                              <div className="absolute left-0 top-full z-20 mt-1 max-h-96 w-full min-w-[26rem] overflow-auto rounded-md border border-hairline bg-popover p-1 shadow-overlay">
+                              <div className="absolute left-0 top-full z-20 mt-1 max-h-96 w-full min-w-[min(26rem,calc(100vw-2rem))] overflow-auto rounded-md border border-hairline bg-popover p-1 shadow-overlay">
                                 {matchedServices(prodSearch.trim()).map((s) => (
                                   <button key={`s-${s.id}`} type="button" tabIndex={-1} className="flex w-full items-center gap-3 rounded-sm px-2 py-2 text-left hover:bg-muted" onMouseDown={(e) => e.preventDefault()} onClick={() => pickService(idx, s)}>
                                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-hairline bg-surface-sunken"><Wrench className="h-5 w-5 text-muted-foreground" /></span>

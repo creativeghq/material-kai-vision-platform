@@ -83,6 +83,9 @@ async function inspectOne(token: string, siteUrl: string, url: string): Promise<
 export interface InspectRunResult {
   inspected: number;
   failed: number;
+  /** Inspections Google answered that could not be written; they will be asked again. */
+  store_failed: number;
+  store_error: string | null;
   quota_used_today: number;
   quota_remaining: number;
   budget_exhausted: boolean;
@@ -105,11 +108,12 @@ export async function inspectSiteUrls(
   // tracked in a counter that a failed run would leave wrong.
   const startOfDay = new Date();
   startOfDay.setUTCHours(0, 0, 0, 0);
-  const { count } = await supabase
+  const { count, error: countErr } = await supabase
     .from('gsc_url_inspection')
     .select('id', { count: 'exact', head: true })
     .eq('website_id', conn.website_id)
     .gte('inspected_at', startOfDay.toISOString());
+  if (countErr) throw new Error(`gsc_url_inspection quota read failed: ${countErr.message}`);
 
   const usedToday = count ?? 0;
   const remaining = Math.max(0, INSPECT_QUOTA_PER_DAY - usedToday);
@@ -117,6 +121,8 @@ export async function inspectSiteUrls(
 
   let inspected = 0;
   let failed = 0;
+  let storeFailed = 0;
+  let lastStoreError: string | null = null;
   let budgetExhausted = false;
 
   // One shared cursor across the workers, so the quota and the deadline are enforced against the
@@ -133,10 +139,9 @@ export async function inspectSiteUrls(
 
   const inspectAndStore = async (url: string) => {
     const row = await inspectOne(token, conn.property, url);
-    if (row.source_error) failed++;
 
     // Derive the verdict in SQL, never here — gsc_crawl_status() is the one mapping.
-    const { data: status } = await supabase.rpc('gsc_crawl_status', {
+    const { data: status, error: statusErr } = await supabase.rpc('gsc_crawl_status', {
       p_coverage_state: row.coverage_state,
       p_verdict: row.verdict,
       p_robots_txt_state: row.robots_txt_state,
@@ -144,7 +149,8 @@ export async function inspectSiteUrls(
       p_page_fetch_state: row.page_fetch_state,
     });
 
-    await supabase.from('gsc_url_inspection').upsert({
+    const sourceError = row.source_error ?? (statusErr ? `gsc_crawl_status failed: ${statusErr.message}` : null);
+    const { error: upErr } = await supabase.from('gsc_url_inspection').upsert({
       website_id: conn.website_id,
       workspace_id: conn.workspace_id,
       url: row.url,
@@ -158,12 +164,17 @@ export async function inspectSiteUrls(
       last_crawl_time: row.last_crawl_time,
       // A failed call leaves the verdict UNKNOWN with the reason beside it. Writing 'unknown'
       // silently, or skipping the row, would make "we could not ask" look like "no answer yet".
-      crawl_status: row.source_error ? 'unknown' : (status ?? 'unknown'),
+      crawl_status: sourceError ? 'unknown' : (status ?? 'unknown'),
       inspected_at: new Date().toISOString(),
-      source_error: row.source_error,
+      source_error: sourceError,
     }, { onConflict: 'website_id,url' });
 
     inspected++;
+    if (sourceError || upErr) failed++;
+    if (upErr) {
+      storeFailed++;
+      lastStoreError = upErr.message;
+    }
   };
 
   await Promise.all(
@@ -180,6 +191,8 @@ export async function inspectSiteUrls(
   return {
     inspected,
     failed,
+    store_failed: storeFailed,
+    store_error: lastStoreError,
     quota_used_today: usedToday + inspected,
     quota_remaining: Math.max(0, remaining - inspected),
     budget_exhausted: budgetExhausted,
@@ -188,6 +201,22 @@ export async function inspectSiteUrls(
 }
 
 const PUBLISHED_RECHECK_MS = 7 * 86_400_000;
+const PAGE_SIZE = 1000;
+
+/** PostgREST caps a response at 1,000 rows, so a site's pages and inspections are read page by page. */
+async function readAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+  label: string,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(`${label} read failed: ${error.message}`);
+    const rows = (data ?? []) as T[];
+    out.push(...rows);
+    if (rows.length < PAGE_SIZE) return out;
+  }
+}
 
 /**
  * The work queue for one site: published article URLs not inspected in the last week first,
@@ -200,31 +229,23 @@ export async function buildInspectionQueue(
   websiteId: string,
   limit: number,
 ): Promise<string[]> {
-  const { data: pages } = await supabase
-    .from('user_website_pages')
-    .select('url')
-    .eq('website_id', websiteId)
-    .eq('is_active', true)
-    .limit(6000);
-  const all: string[] = (pages || []).map((p: { url: string }) => p.url);
+  const pages = await readAll<{ url: string }>((from, to) => supabase
+    .from('user_website_pages').select('url').eq('website_id', websiteId).eq('is_active', true)
+    .order('id').range(from, to), 'user_website_pages');
+  const all: string[] = pages.map((p) => p.url);
   if (all.length === 0) return [];
 
-  const { data: seen } = await supabase
-    .from('gsc_url_inspection')
-    .select('url, inspected_at')
-    .eq('website_id', websiteId);
+  const seen = await readAll<{ url: string; inspected_at: string }>((from, to) => supabase
+    .from('gsc_url_inspection').select('url, inspected_at').eq('website_id', websiteId)
+    .order('id').range(from, to), 'gsc_url_inspection');
   const seenAt = new Map<string, number>();
-  for (const r of (seen || []) as Array<{ url: string; inspected_at: string }>) {
-    seenAt.set(r.url, Date.parse(r.inspected_at));
-  }
+  for (const r of seen) seenAt.set(r.url, Date.parse(r.inspected_at));
 
-  const { data: articles } = await supabase
-    .from('seo_articles')
-    .select('published_url')
-    .eq('website_id', websiteId)
-    .not('published_url', 'is', null);
+  const articles = await readAll<{ published_url: string }>((from, to) => supabase
+    .from('seo_articles').select('published_url').eq('website_id', websiteId).not('published_url', 'is', null)
+    .order('id').range(from, to), 'seo_articles');
   const dueBefore = Date.now() - PUBLISHED_RECHECK_MS;
-  const published = [...new Set(((articles || []) as Array<{ published_url: string }>)
+  const published = [...new Set(articles
     .map((a) => a.published_url.replace(/\/+$/, '')))]
     .filter((url) => (seenAt.get(url) ?? 0) < dueBefore)
     .sort((a, b) => (seenAt.get(a) ?? 0) - (seenAt.get(b) ?? 0));

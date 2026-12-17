@@ -63,6 +63,8 @@ async function buildPayslip(opts: {
   rowsCol('Gross pay', money(opts.gross, opts.currency), true);
   rowsCol('Employee EFKA (social security)', `− ${money(opts.employeeEfka, opts.currency)}`);
   rowsCol('Income tax withheld (ΦΜΥ)', `− ${money(opts.incomeTax, opts.currency)}`);
+  const other = Math.round((opts.gross - opts.employeeEfka - opts.incomeTax - opts.net) * 100) / 100;
+  if (other !== 0) rowsCol(other > 0 ? 'Other deductions' : 'Other additions', `${other > 0 ? '−' : '+'} ${money(Math.abs(other), opts.currency)}`);
   y -= 8; page.drawLine({ start: { x: 48, y }, end: { x: W - 48, y }, thickness: 1, color: line });
   y -= 22; text('Net pay', 48, y, 12, bold, accent); right(money(opts.net, opts.currency), W - 48, y, 12, bold, accent);
 

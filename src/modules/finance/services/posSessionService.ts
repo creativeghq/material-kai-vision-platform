@@ -32,6 +32,13 @@ export interface PosReport {
   expected_cash: number;
   counted_cash: number | null;
   cash_variance: number | null;
+  refund_count: number;
+  total_refunds: number;
+  variance_reason: string | null;
+  variance_approved_by: string | null;
+  variance_approved_at: string | null;
+  opened_by: string | null;
+  closed_by: string | null;
 }
 
 export const posSessionService = {
@@ -68,13 +75,7 @@ export const posSessionService = {
     return data as PosReport;
   },
 
-  /**
-   * Close the shift.
-   *
-   * A till that is out carries WHO accepted it and WHY. The server refuses the close without
-   * them once a variance policy exists — an exception nobody signed is the finding, not the
-   * number.
-   */
+  /** Close the shift. A variance counts as approved only from a finance manager who did not open it. */
   async close(
     sessionId: string,
     countedCash?: number,
@@ -88,5 +89,12 @@ export const posSessionService = {
     });
     if (error) throw error;
     return data as PosReport;
+  },
+
+  /** Sign off a closed shift's cash variance; the approver must not have run or closed the till. */
+  async approveVariance(sessionId: string): Promise<PosReport> {
+    const { data, error } = await supabase.rpc('approve_pos_variance', { p_session_id: sessionId });
+    if (error) throw error;
+    return data as unknown as PosReport;
   },
 };

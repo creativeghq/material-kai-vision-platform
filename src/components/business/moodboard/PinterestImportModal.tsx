@@ -272,7 +272,7 @@ export const PinterestImportModal: React.FC<PinterestImportModalProps> = ({
                       </p>
                       <div className="space-y-1">
                         {importResult.matches.slice(0, 3).map((m, i) => (
-                          <div key={i} className="flex items-center gap-2 text-xs bg-white rounded-lg p-2 border border-border/40">
+                          <div key={i} className="flex items-center gap-2 text-xs bg-card rounded-sm p-2 border border-hairline">
                             {/* Decorative: the product name is announced by the sibling span, so a duplicate
     image name would just be noise. (audit #302 finding 6) */}
                             {m.image_url && <img src={m.image_url} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />}

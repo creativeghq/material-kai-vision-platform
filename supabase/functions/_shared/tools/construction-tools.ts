@@ -18,6 +18,20 @@ import { serviceClient as svcClient } from '../supabase-client.ts';
 import { moduleGate, roleGate, type WorkspaceRolePredicate } from './module-gate.ts';
 import { resolveProjectId as sbResolveProjectId } from '../assessment.ts';
 import { TAKEOFF_ELEMENT_TYPES } from '../takeoffVocabulary.generated.ts';
+import { localISODateIn } from '../calendar.ts';
+
+/** The database as the caller, so `_user_sees_project` applies; a money view also needs the finance-viewer role. */
+async function asCaller(
+  jwt: string | undefined, userId: string, workspaceId: string | null, gate: WorkspaceRolePredicate | null,
+): Promise<{ db: ReturnType<typeof callerDbClient> } | { refusal: string }> {
+  if (!jwt) return { refusal: JSON.stringify({ success: false, error: 'This report needs a signed-in user session.' }) };
+  const db = callerDbClient(jwt, userId, workspaceId);
+  if (gate) {
+    const denied = await roleGate(db, workspaceId ?? '', gate);
+    if (denied) return { refusal: denied };
+  }
+  return { db };
+}
 
 type ProjectView = 'pnl' | 'finance_summary' | 'cost_by_code' | 'labor' | 'inspections' | 'early_warning';
 
@@ -37,7 +51,7 @@ function readView(db: ReturnType<typeof callerDbClient>, view: ProjectView, proj
     case 'cost_by_code': return db.rpc('get_project_cost_by_code', { p_project_id: projectId });
     case 'labor': return db.rpc('get_project_labor', { p_project_id: projectId });
     case 'inspections': return db.rpc('get_project_inspections', { p_project_id: projectId });
-    case 'early_warning': return db.rpc('get_project_command_centre', { p_project_id: projectId, p_today: new Date().toISOString().slice(0, 10) });
+    case 'early_warning': return db.rpc('get_project_command_centre', { p_project_id: projectId, p_today: localISODateIn('Europe/Athens') });
   }
 }
 
@@ -116,9 +130,11 @@ export const createProjectCvrTool = (
         return JSON.stringify(read.payload);
       }
 
+      const caller = await asCaller(jwt, userId, workspaceId, 'is_workspace_finance_viewer');
+      if ('refusal' in caller) return caller.refusal;
       onChunk?.({ type: 'tool_progress', status: 'Reading the cost report…', timestamp: Date.now() });
 
-      const sb = svcClient();
+      const sb = caller.db;
       const { data, error } = await sb.rpc('get_project_cvr', { p_project_id: id });
       if (error) return JSON.stringify({ success: false, error: error.message });
 
@@ -201,6 +217,7 @@ export const createProjectApplicationsTool = (
   userId: string,
   workspaceId: string | null,
   onChunk?: (chunk: any) => void,
+  jwt?: string,
 ) => {
   return tool(
     async ({ project_id, project_name }: { project_id?: string; project_name?: string }) => {
@@ -210,14 +227,17 @@ export const createProjectApplicationsTool = (
       const id = await resolveProject(userId, workspaceId, project_id, project_name);
       if (!id) return notFound(project_name);
 
+      const caller = await asCaller(jwt, userId, workspaceId, 'is_workspace_finance_viewer');
+      if ('refusal' in caller) return caller.refusal;
       onChunk?.({ type: 'tool_progress', status: 'Reading the payment applications…', timestamp: Date.now() });
 
-      const sb = svcClient();
-      const [{ data: apps, error }, { data: ret }] = await Promise.all([
+      const sb = caller.db;
+      const [{ data: apps, error }, { data: ret, error: retErr }] = await Promise.all([
         sb.rpc('get_project_applications', { p_project_id: id }),
         sb.rpc('get_project_retention', { p_project_id: id }),
       ]);
       if (error) return JSON.stringify({ success: false, error: error.message });
+      if (retErr) return JSON.stringify({ success: false, error: retErr.message });
 
       const rows = (apps ?? []) as Array<Record<string, unknown>>;
       const retention = (ret ?? {}) as Record<string, unknown>;
@@ -282,6 +302,7 @@ export const createListVariationsTool = (
   userId: string,
   workspaceId: string | null,
   onChunk?: (chunk: any) => void,
+  jwt?: string,
 ) => {
   return tool(
     async ({ project_id, project_name, only_undecided }: {
@@ -293,9 +314,11 @@ export const createListVariationsTool = (
       const id = await resolveProject(userId, workspaceId, project_id, project_name);
       if (!id) return notFound(project_name);
 
+      const caller = await asCaller(jwt, userId, workspaceId, 'is_workspace_finance_viewer');
+      if ('refusal' in caller) return caller.refusal;
       onChunk?.({ type: 'tool_progress', status: 'Reading the variation register…', timestamp: Date.now() });
 
-      const sb = svcClient();
+      const sb = caller.db;
       let q = sb
         .from('project_variations')
         .select('reference, direction, title, origin, status, value, currency, time_impact_days, raised_on, decided_at')
@@ -365,6 +388,7 @@ export const createTenderStatusTool = (
   userId: string,
   workspaceId: string | null,
   onChunk?: (chunk: any) => void,
+  jwt?: string,
 ) => {
   return tool(
     async ({ project_id, project_name }: { project_id?: string; project_name?: string }) => {
@@ -374,9 +398,11 @@ export const createTenderStatusTool = (
       const id = await resolveProject(userId, workspaceId, project_id, project_name);
       if (!id) return notFound(project_name);
 
+      const caller = await asCaller(jwt, userId, workspaceId, null);
+      if ('refusal' in caller) return caller.refusal;
       onChunk?.({ type: 'tool_progress', status: 'Reading the tender packages…', timestamp: Date.now() });
 
-      const sb = svcClient();
+      const sb = caller.db;
       const { data: packages, error } = await sb
         .from('tender_packages')
         .select('id, reference, name, status, currency, due_at, awarded_order_id')
@@ -389,10 +415,11 @@ export const createTenderStatusTool = (
         return JSON.stringify({ success: true, project_id: id, packages: [], count: 0 });
       }
 
-      const { data: bids } = await sb
+      const { data: bids, error: bidsErr } = await sb
         .from('tender_bids')
         .select('package_id, status, sent_at, company_id, crm_companies(name)')
         .in('package_id', pkgs.map((p) => p.id as string));
+      if (bidsErr) return JSON.stringify({ success: false, error: bidsErr.message });
 
       const byPackage = new Map<string, Array<Record<string, unknown>>>();
       for (const b of (bids ?? []) as Array<Record<string, unknown>>) {
@@ -476,9 +503,11 @@ export const createBidAnalysisTool = (
       const id = await resolveProject(userId, workspaceId, project_id, project_name);
       if (!id) return notFound(project_name);
 
+      const caller = await asCaller(jwt, userId, workspaceId, 'is_workspace_finance_viewer');
+      if ('refusal' in caller) return caller.refusal;
       onChunk?.({ type: 'tool_progress', status: 'Comparing the bids…', timestamp: Date.now() });
 
-      const sb = svcClient();
+      const sb = caller.db;
       const { data: packages, error } = await sb
         .from('tender_packages')
         .select('id, reference, name, status, currency')

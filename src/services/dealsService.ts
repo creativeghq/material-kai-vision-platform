@@ -410,6 +410,11 @@ export const dealTypesAdmin = {
     if (error) throw error;
   },
 
+  async swapStageOrder(stageId: string, otherStageId: string): Promise<void> {
+    const { error } = await supabase.rpc('swap_deal_stage_order', { p_stage_id: stageId, p_other_stage_id: otherStageId });
+    if (error) throw error;
+  },
+
   /** A stage holding deals is refused by the composite FK — the deals would have nowhere to sit. */
   async removeStage(stageId: string): Promise<void> {
     const { error } = await supabase.from('crm_deal_stages').delete().eq('id', stageId);

@@ -70,6 +70,9 @@ export default function TenantPortalPage() {
             <div className={`mt-0.5 text-lg font-semibold tabular-nums ${data.outstanding > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
               {money(data.outstanding, ccy)}
             </div>
+            {(data.outstanding_by_currency ?? []).filter((o) => o.currency !== ccy && o.amount !== 0).map((o) => (
+              <div key={o.currency} className="text-[11px] tabular-nums text-muted-foreground">+ {money(o.amount, o.currency)}</div>
+            ))}
           </div>
           <div className="rounded-xl border bg-card px-3 py-2.5">
             <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Deposit</div>

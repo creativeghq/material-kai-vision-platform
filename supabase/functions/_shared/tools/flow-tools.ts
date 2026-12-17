@@ -22,8 +22,6 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 };
 const { z } = await import('npm:zod@3.25.76');
 
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-
 const MODULE_SLUG = 'flows-toolkit';
 
 // The tenant-safe vocabulary is NOT declared here. It is one source —
@@ -34,18 +32,7 @@ import { TENANT_TRIGGERS, TENANT_ACTIONS } from './tenantVocabulary.generated.ts
 
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { callerDbClient } from '../caller-client.ts';
-/**
- * Prefer a JWT-scoped client so the create/toggle/delete RPCs' `auth.uid()`-based
- * `assert_workspace_member` and RLS actually enforce (a `kai_` key acts as its owner). When no
- * credential is present (trusted service-role turns), this falls back to the service role — and under service role
- * `auth.uid()` is null, so `assert_workspace_member` becomes a NO-OP. On those paths the only real
- * tenancy control is that `p_workspace_id` is SERVER-DERIVED from the resolved membership / api-key
- * workspace (never client-supplied) — so never pass a caller-influenced workspace id into these RPCs.
- */
-function callerClient(jwt: string | undefined, userId: string, workspaceId: string | undefined) {
-  if (jwt) return callerDbClient(jwt, userId, workspaceId);
-  return svcClient();
-}
+import { stageApproval } from './approval-gate.ts';
 
 export const createManageFlowsTool = (
   userId: string,
@@ -72,11 +59,13 @@ export const createManageFlowsTool = (
   }
 
   return tool(
-    async ({ action, name, trigger_type, trigger_config, actions, flow_id, active, activate }: any) => {
+    async ({ action, name, trigger_type, trigger_config, actions, flow_id, active, activate, confirm }: any) => {
       const gate = await moduleReady();
       if (!gate.ok) return JSON.stringify({ success: false, error: gate.error });
+      // Under the service role assert_workspace_member is a no-op, so a turn with no caller identity is refused.
+      if (!jwt) return JSON.stringify({ success: false, error: 'Flows are managed as you, and this session carries no sign-in.' });
 
-      const db = callerClient(jwt, userId, workspaceId);
+      const db = callerDbClient(jwt, userId, workspaceId);
       const ws = workspaceId!;
 
       if (action === 'list') {
@@ -112,6 +101,15 @@ export const createManageFlowsTool = (
             error: 'To create an automation I need: a name, a trigger_type, and at least one action. Ask the user for whatever is missing, then call create again. (They can also build it visually on the Automations page.)',
           });
         }
+        if (confirm !== true) {
+          const live = activate !== false;
+          return stageApproval(onChunk, {
+            tool: 'manage_flows', toolkit_id: 'flows-toolkit', danger: live,
+            input: { action, name, trigger_type, trigger_config, actions, activate },
+            title: `${live ? 'Create and switch on' : 'Save as a draft'}: "${name}"?`,
+            summary: `When ${trigger_type} fires: ${actions.map((a: any) => a.label || a.action_type).join(', ')}.${live ? ' It starts running immediately, and every run costs workspace credits.' : ''}`,
+          });
+        }
         const { data, error } = await db.rpc('create_simple_flow', {
           p_workspace_id: ws,
           p_name: name,
@@ -139,6 +137,17 @@ export const createManageFlowsTool = (
 
       if (action === 'remove') {
         if (!flow_id) return JSON.stringify({ success: false, error: 'flow_id is required to remove a flow' });
+        if (confirm !== true) {
+          const { data: f, error: fErr } = await db.from('flows').select('name').eq('id', flow_id)
+            .eq('workspace_id', ws).eq('is_global', false).maybeSingle();
+          if (fErr) return JSON.stringify({ success: false, error: fErr.message });
+          if (!f) return JSON.stringify({ success: false, error: 'Flow not found in this workspace.' });
+          return stageApproval(onChunk, {
+            tool: 'manage_flows', toolkit_id: 'flows-toolkit', input: { action, flow_id },
+            title: `Delete the automation "${f.name}"?`,
+            summary: 'It stops running and is removed from Automations.',
+          });
+        }
         const { data, error } = await db.rpc('delete_simple_flow', { p_workspace_id: ws, p_flow_id: flow_id });
         if (error) return JSON.stringify({ success: false, error: error.message });
         if (data !== true) return JSON.stringify({ success: false, error: 'Flow not found, locked, or not owned by your workspace.' });
@@ -193,6 +202,7 @@ export const createManageFlowsTool = (
         flow_id: z.string().uuid().optional().describe('Target flow (toggle/remove).'),
         active: z.boolean().optional().describe('toggle: true=resume/active, false=pause.'),
         activate: z.boolean().optional().describe('create: activate immediately (default true) vs save as draft.'),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
       }),
     },
   );

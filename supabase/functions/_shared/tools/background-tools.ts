@@ -5,6 +5,7 @@
 import { resolveImageSlots } from './image-slots.ts';
 import { resolveMediaSource } from '../conversation-media.ts';
 import { serviceClient } from '../supabase-client.ts';
+import { userHasWorkspaceCapability } from '../auth.ts';
 
 // `tool` is typed non-generically ON PURPOSE. Inferring it pulls @langchain/core's generic
 // graph into every module that defines a tool, and that instantiation — not file size — is what
@@ -79,6 +80,9 @@ export const createDispatchBackgroundTaskTool = (
   return tool(
     async ({ task_prompt, model_override, context_snippet, reason }) => {
       try {
+        if (!workspaceId || !(await userHasWorkspaceCapability(supabase, userId, workspaceId, 'workspace.manage'))) {
+          return JSON.stringify({ success: false, error: 'Background tasks can only be dispatched by a workspace owner or admin.' });
+        }
         // Where the report lands. Almost always the conversation this turn belongs to; opened
         // here only for a dispatch that arrived without one (a direct API call, a probe).
         const resultConversationId =

@@ -55,12 +55,16 @@ export const OutreachComposer: React.FC<{
   const [templateId, setTemplateId] = useState('');
   const [vars, setVars] = useState<Record<string, string>>({});
   const [snippets, setSnippets] = useState<OutreachSnippet[] | null>(null);
+  const [snippetsError, setSnippetsError] = useState<string | null>(null);
+  const [templatesError, setTemplatesError] = useState<string | null>(null);
 
   const loadSnippets = async () => {
-    if (!workspaceId || snippets) return;
+    if (!workspaceId || (snippets && !snippetsError)) return;
+    setSnippetsError(null);
     const { data, error } = await supabase.from('inbox_snippets').select('id, name, body')
       .eq('workspace_id', workspaceId).order('use_count', { ascending: false }).limit(40);
-    setSnippets(error ? [] : ((data ?? []) as OutreachSnippet[]));
+    if (error) { setSnippets([]); setSnippetsError(error.message); return; }
+    setSnippets((data ?? []) as OutreachSnippet[]);
   };
   const applySnippet = (i: number, sn: OutreachSnippet) => {
     setSteps((cur) => cur.map((x, j) => (j === i ? { ...x, body: mergeFields(sn.body, recipient ?? {}) } : x)));
@@ -76,7 +80,9 @@ export const OutreachComposer: React.FC<{
 
   useEffect(() => {
     if (!whatsappThreadId) return;
-    inboxApi.listWhatsAppTemplates(whatsappThreadId).then((r) => setTemplates(r.templates)).catch(() => setTemplates([]));
+    inboxApi.listWhatsAppTemplates(whatsappThreadId)
+      .then((r) => { setTemplates(r.templates); setTemplatesError(null); })
+      .catch((e: Error) => { setTemplates([]); setTemplatesError(e.message || 'unknown error'); });
   }, [whatsappThreadId]);
 
   const setBusinessHours = (on: boolean) => {
@@ -130,7 +136,8 @@ export const OutreachComposer: React.FC<{
                 <DropdownMenuContent align="end" className="w-64 max-h-72 overflow-y-auto">
                   <DropdownMenuLabel className="text-[11px] text-muted-foreground">Saved Snippets</DropdownMenuLabel>
                   {snippets === null && <DropdownMenuItem disabled><Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />Loading…</DropdownMenuItem>}
-                  {snippets?.length === 0 && <DropdownMenuItem disabled>No snippets yet. Save one from the reply box.</DropdownMenuItem>}
+                  {snippetsError && <DropdownMenuItem disabled className="text-destructive">Snippets could not be loaded: {snippetsError}</DropdownMenuItem>}
+                  {snippets?.length === 0 && !snippetsError && <DropdownMenuItem disabled>No snippets yet. Save one from the reply box.</DropdownMenuItem>}
                   {snippets?.map((sn) => (
                     <DropdownMenuItem key={sn.id} onSelect={() => applySnippet(i, sn)}>
                       <div className="min-w-0">
@@ -196,6 +203,11 @@ export const OutreachComposer: React.FC<{
         )}
       </div>
 
+      {templatesError && (
+        <p role="alert" className="text-xs text-destructive">
+          WhatsApp templates could not be loaded ({templatesError}), so no fallback template can be chosen for a closed 24-hour window.
+        </p>
+      )}
       {templates && templates.length > 0 && (
         <div className="space-y-1.5 text-xs border-t border-hairline pt-2">
           <Label htmlFor={`${idPrefix}-tpl`} className="text-xs">If WhatsApp's 24-hour window has closed, send this approved template instead</Label>

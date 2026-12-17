@@ -222,7 +222,7 @@ export const createKitchenCostTool = (supabase: any, onChunk: ChunkSink) => {
       options?: string[];
       extras?: string[];
     }) => {
-      const { data: bp } = await supabase
+      const { data: bp, error: bpError } = await supabase
         .from('blueprints')
         .select('id, title, source_currency, dimensions_schema, indicative_rate')
         .eq('project_type', KITCHEN_PROJECT_TYPE)
@@ -231,11 +231,16 @@ export const createKitchenCostTool = (supabase: any, onChunk: ChunkSink) => {
         .order('created_at', { ascending: true })
         .limit(1)
         .maybeSingle();
+      if (bpError) return JSON.stringify({ success: false, error: `The kitchen price list could not be read: ${bpError.message}` });
       if (!bp) return JSON.stringify({ success: false, error: 'The kitchen price list is not configured yet.' });
 
-      const { data: items } = await supabase
+      const { data: items, error: itemsError } = await supabase
         .from('blueprint_items').select('*').eq('blueprint_id', bp.id).order('sort_order');
+      if (itemsError) return JSON.stringify({ success: false, error: `The kitchen price list could not be read: ${itemsError.message}` });
       const rows = (items ?? []) as Record<string, any>[];
+      if (!rows.some((r) => r.kind === 'task')) {
+        return JSON.stringify({ success: false, error: 'The kitchen price list has no priced lines yet.' });
+      }
       const currency = bp.source_currency || 'EUR';
 
       const schema = (bp.dimensions_schema ?? []) as { key: string; label?: string; unit?: string; default?: number }[];

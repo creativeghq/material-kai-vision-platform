@@ -9,6 +9,7 @@ import { formatNumber } from '@/utils/decimal';
 import { weeklySeries, type WeekPoint } from './gscWeeklySeries';
 
 const DAYS = 90;
+const PAGE_SIZE = 1000;
 
 function Sparkline({ points }: { points: WeekPoint[] }) {
   const w = 160;
@@ -64,16 +65,22 @@ export function ArticleSearchPerformance({ articleId, websiteId, publishedUrl }:
       const totals = await userWebsitesService.gscQueryPageRows(websiteId, DAYS, { groupBy: 'page', page: url, limit: 5 });
       if (!totals) return set({ kind: 'reason', text: 'Search Console data could not be read for this website.' });
       const base = url.replace(/\/+$/, '');
-      const { data: daily, error } = await supabase
-        .from('gsc_performance')
-        .select('date, clicks, impressions')
-        .eq('website_id', websiteId)
-        .in('page', [base, `${base}/`])
-        .gte('date', totals.from)
-        .lte('date', totals.to)
-        .limit(10000);
-      if (error) throw new Error(error.message);
-      set({ kind: 'ok', url, totals, weeks: weeklySeries((daily ?? []) as { date: string; clicks: number; impressions: number }[]) });
+      const daily: { date: string; clicks: number; impressions: number }[] = [];
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from('gsc_performance')
+          .select('date, clicks, impressions')
+          .eq('website_id', websiteId)
+          .in('page', [base, `${base}/`])
+          .gte('date', totals.from)
+          .lte('date', totals.to)
+          .order('id')
+          .range(from, from + PAGE_SIZE - 1);
+        if (error) throw new Error(error.message);
+        daily.push(...((data ?? []) as typeof daily));
+        if ((data ?? []).length < PAGE_SIZE) break;
+      }
+      set({ kind: 'ok', url, totals, weeks: weeklySeries(daily) });
     })().catch((e: Error) => set({ kind: 'reason', text: `Could not read Search Console data: ${e.message}` }));
     return () => { live = false; };
   }, [articleId, websiteId, publishedUrl]);
@@ -125,8 +132,8 @@ function PerformanceBody({ totals, weeks }: { totals: GscQueryPageRows; weeks: W
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-4">
-        {metric('Clicks', formatNumber(row.clicks ?? 0))}
-        {metric('Impressions', formatNumber(row.impressions ?? 0))}
+        {metric('Clicks', row.clicks != null ? formatNumber(row.clicks) : '—')}
+        {metric('Impressions', row.impressions != null ? formatNumber(row.impressions) : '—')}
         {metric('Avg. Position', row.position != null ? String(row.position) : '—')}
         <div>
           <div className="text-xs font-semibold text-muted-foreground">Weekly impressions</div>

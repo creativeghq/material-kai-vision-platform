@@ -307,6 +307,13 @@ export const tripExpenseService = {
   },
 
   async addItem(input: CreateItemInput): Promise<TripExpenseItem> {
+    let currency = input.currency;
+    if (!currency) {
+      const { data: card, error: cardError } = await supabase.from('trip_expense_reports')
+        .select('currency').eq('id', input.report_id).maybeSingle();
+      if (cardError) throw cardError;
+      currency = (card?.currency as string | null) ?? 'EUR';
+    }
     const { data, error } = await supabase
       .from('trip_expense_items')
       .insert({
@@ -316,7 +323,7 @@ export const tripExpenseService = {
         description: input.description ?? null,
         vendor: input.vendor ?? null,
         amount: input.amount,
-        currency: input.currency ?? 'EUR',
+        currency,
         vat_amount: input.vat_amount ?? null,
         payment_method: input.payment_method ?? 'personal',
         billable: input.billable ?? false,

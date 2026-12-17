@@ -180,7 +180,11 @@ async function launchDraft(db: Db, ctx: { conn: Connection; ads: Ads; userId: st
 
   if (draft.status === 'launch_unknown') {
     const [existing] = await ctx.ads.search(
-      `SELECT campaign.id, campaign.resource_name FROM campaign WHERE campaign.name = ${gaqlString(spec.name)} AND campaign.status != 'REMOVED'`, 1);
+      `SELECT campaign.id, campaign.resource_name, campaign.status FROM campaign WHERE campaign.name = ${gaqlString(spec.name)} AND campaign.status != 'REMOVED'`, 1);
+    if (existing && existing.campaign?.status !== 'PAUSED') {
+      throw new HttpError(409, `A campaign named "${spec.name}" already exists in Google Ads and is ${String(existing.campaign?.status ?? 'not paused').toLowerCase()}. `
+        + 'A launch always creates a paused campaign, so it was not adopted. Rename the draft or check that campaign in Google Ads.');
+    }
     if (existing) {
       const patch = {
         status: 'launched', campaign_id: String(existing.campaign?.id), campaign_resource_name: String(existing.campaign?.resourceName),

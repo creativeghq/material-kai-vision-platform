@@ -70,7 +70,7 @@ export const BrandsIndexPage: React.FC = () => {
               <Link
                 key={b.slug}
                 to={`/brand/${b.slug}`}
-                className="rounded-2xl border bg-white overflow-hidden hover:border-primary hover:shadow-sm transition group"
+                className="rounded-md border border-hairline bg-card overflow-hidden hover:border-primary transition-colors group"
               >
                 {b.image_url ? (
                   <img

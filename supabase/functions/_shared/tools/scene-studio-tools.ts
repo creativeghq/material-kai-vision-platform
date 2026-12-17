@@ -7,6 +7,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 const { z } = await import('npm:zod@3.25.76');
 
 import { moduleGate } from './module-gate.ts';
+import { wrapUntrusted } from '../untrusted.ts';
 import { callerDbClient } from '../caller-client.ts';
 import { serviceClient } from '../supabase-client.ts';
 import { fetchBinaryGuarded, fetchImageGuarded } from '../fetch-image.ts';
@@ -614,7 +615,7 @@ export const createManageScenesTool = (
       if (action === 'choices') {
         return JSON.stringify({
           success: true, offered: offers.map(show),
-          sent_by_client: sent.map((f) => ({ from: f.author_name ?? 'Client', sent_at: f.created_at, chose: f.body, accepted: !!f.choices_applied_at })),
+          sent_by_client: wrapUntrusted('client feedback', JSON.stringify(sent.map((f) => ({ from: f.author_name ?? 'Client', sent_at: f.created_at, chose: f.body, accepted: !!f.choices_applied_at })))),
           message: offers.length || sent.length
             ? 'An option the room already shows is not listed to the client. accept_choices puts the newest answer into the room, after the user approves.'
             : 'Nothing is offered yet. offer_choice offers a material or colour, offer_layout the way a room is arranged now.',
@@ -626,6 +627,19 @@ export const createManageScenesTool = (
         const at = object ?? room;
         const hits = offers.filter((c) => c.label.toLowerCase() === option_name.trim().toLowerCase() && (!at || partOf(c).toLowerCase().includes(at.trim().toLowerCase())));
         if (hits.length !== 1) return JSON.stringify({ success: false, error: hits.length ? 'That option is offered on more than one part; name the object or room.' : `No option called "${option_name}" is offered.`, offered: offers.map(show) });
+        if (confirm !== true) {
+          onChunk?.({
+            type: 'action_confirmation',
+            tool: 'manage_scenes',
+            input: { action: 'withdraw_choice', scene_id, option_name, object, room, confirm: true },
+            title: `Stop offering "${hits[0].label}"?`,
+            summary: `${partOf(hits[0])}: the client will no longer see this option. The room itself does not change.`,
+            danger: false,
+            toolkit_id: 'generation',
+            timestamp: Date.now(),
+          });
+          return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Waiting for the user to approve on the card. Do not retry.' });
+        }
         const { error } = await sb.from('floor_plan_choices').delete().eq('id', hits[0].id);
         if (error) return JSON.stringify({ success: false, error: error.message });
         return JSON.stringify({ success: true, withdrawn: show(hits[0]), message: 'The client no longer sees it. The room itself did not change.' });
@@ -634,7 +648,7 @@ export const createManageScenesTool = (
       if (action === 'accept_choices') {
         const answer = sent[0];
         if (!answer) return JSON.stringify({ success: false, error: 'No choices of the client are here for this 3D room. Only the project owner and whoever made the client view can read them.' });
-        if (answer.choices_applied_at) return JSON.stringify({ success: false, error: 'The newest choices of the client are already in the room.', chose: answer.body });
+        if (answer.choices_applied_at) return JSON.stringify({ success: false, error: 'The newest choices of the client are already in the room.', chose: wrapUntrusted('client feedback', answer.body ?? '') });
         if (confirm !== true) {
           onChunk?.({
             type: 'action_confirmation',
@@ -890,6 +904,19 @@ export const createManageScenesTool = (
 
     if (action === 'client_look') {
       if (!scene_id || !look) return JSON.stringify({ success: false, error: 'client_look needs scene_id and look.' });
+      if (confirm !== true) {
+        onChunk?.({
+          type: 'action_confirmation',
+          tool: 'manage_scenes',
+          input: { action: 'client_look', scene_id, look, confirm: true },
+          title: 'Change what the client sees?',
+          summary: `The shared walkthrough will show: ${CLIENT_LOOK_LABELS[look]}. The client sees the change at once.`,
+          danger: false,
+          toolkit_id: 'generation',
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Waiting for the user to approve on the card. Do not retry.' });
+      }
       const { data: scene, error } = await sb.from('floor_plans').update({ client_look: look }).eq('id', scene_id).select(SCENE_COLUMNS).maybeSingle();
       if (error) return JSON.stringify({ success: false, error: error.message });
       if (!scene) return JSON.stringify({ success: false, error: 'Scene not found.' });
@@ -1305,7 +1332,7 @@ export const createManageScenesTool = (
       price_delta: z.number().optional().describe('offer_choice / offer_layout: what the option adds to the price, negative when it saves. Only a figure the user gave.'),
       recipient_email: z.string().max(200).optional().describe('share_walkthrough: email the client view link to this address (optional).'),
       recipient_name: z.string().max(120).optional().describe('share_walkthrough: the recipient\'s name for the greeting.'),
-      confirm: z.boolean().optional().describe('Leave unset. share_walkthrough and accept_choices preview and ask the user to approve; the Approve button re-invokes them with confirm:true.'),
+      confirm: z.boolean().optional().describe('Leave unset. share_walkthrough, accept_choices, withdraw_choice and client_look preview and ask the user to approve; the Approve button re-invokes them with confirm:true.'),
       line: z.string().max(200).optional().describe('price_line: the ready-made cabinet line, by name (e.g. Trend Line).'),
       quote: z.string().max(200).optional().describe('add_to_quote: the draft quote, by name or id. Leave out for the project\'s own draft.'),
       series: z.string().max(120).optional().describe('price_line: the front series of that line (e.g. BONO).'),

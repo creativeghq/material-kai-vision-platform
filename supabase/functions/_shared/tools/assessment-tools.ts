@@ -12,6 +12,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 const { z } = await import('npm:zod@3.25.76');
 
 import { serviceClient as svcClient } from '../supabase-client.ts';
+import { callerDbClient } from '../caller-client.ts';
 import { moduleGate } from './module-gate.ts';
 import { userHasWorkspaceCapability } from '../auth.ts';
 import { userSeesProjectMoney } from '../project-team.ts';
@@ -369,9 +370,11 @@ export const createListAssessmentActionsTool = (
   userId: string,
   workspaceId: string,
   onChunk?: Chunk,
+  jwt?: string,
 ) => tool(
   async ({ subject_type, state, limit }: { subject_type?: string; state?: string; limit?: number }) => {
-    const sb = svcClient();
+    if (!jwt) return fail('This list is read as you, and this session carries no sign-in.');
+    const sb = callerDbClient(jwt, userId, workspaceId);
 
     // Ask per subject. A workspace that owns only one of the three assessment modules gets that
     // one's actions and no refusal about the other two — and one it owns none of gets the
@@ -432,16 +435,19 @@ export const createApplyAssessmentActionTool = (
   userId: string,
   workspaceId: string,
   onChunk?: Chunk,
+  jwt?: string,
 ) => tool(
   async ({ action_id, due_date }: { action_id: string; due_date?: string }) => {
-    const sb = svcClient();
+    if (!jwt) return fail('This action is taken as you, and this session carries no sign-in.');
+    const sb = callerDbClient(jwt, userId, workspaceId);
     // The action id is model-supplied, so its workspace is checked before anything is written
     // (invariant 1). A miss reads as not-found, never as forbidden.
-    const { data: action } = await sb
+    const { data: action, error: actionErr } = await sb
       .from('assessment_actions')
       .select('id, title, state, task_id, subject_type, subject_id, workspace_id')
       .eq('id', action_id)
       .maybeSingle();
+    if (actionErr) return fail(`Could not read the action: ${actionErr.message}`);
     // deno-lint-ignore no-explicit-any
     const act = action as any;
     if (!act || act.workspace_id !== workspaceId) {

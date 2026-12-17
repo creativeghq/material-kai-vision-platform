@@ -10,7 +10,7 @@ import type { DbClient } from '../../_shared/supabase-client.ts';
 import { resolveAndAssertSeoEntitled } from './entitlement.ts';
 import { refundStage, reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
 import { loadOwnedArticle } from './article-access.ts';
-import { serpValue } from './untrusted.ts';
+import { serpBlock, serpValue } from './untrusted.ts';
 import { hostOf, pageFacts, siteLinkUrls, trimSlash } from './site-assets.ts';
 import { sitePagesBlock, sitePagesDataLines } from './site-pages.ts';
 import { checkCoverage, type CoverageReport } from './coverage.ts';
@@ -128,7 +128,7 @@ export async function handleUpdateArticle(req: Request, body: any): Promise<Resp
     const markdown = article.markdown_content ?? '';
     if (!markdown.trim()) return jsonResponse({ success: false, error: 'This article has no content yet.' }, 409);
 
-    const { workspaceId, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId);
+    const { workspaceId, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId, article.workspace_id);
     if (entResponse) return entResponse;
 
     const { data: metaRow, error: metaErr } = await supabase.from('seo_articles').select('website_id').eq('id', articleId).single();
@@ -185,9 +185,9 @@ export async function handleUpdateArticle(req: Request, body: any): Promise<Resp
           content: [
             `Article language: ${languageCode}`,
             `Today: ${today}`,
-            `<items>\n${itemsBlock(items)}\n</items>`,
+            serpBlock(`<items>\n${itemsBlock(items)}\n</items>`),
             sitePagesBlock(sitePagesDataLines(facts, 0)),
-            `<article>\n${markdown.replace(/<\/?article>/gi, ' ').slice(0, 60000)}\n</article>`,
+            serpBlock(`<article>\n${markdown.replace(/<\/?(article|serp_data)>/gi, ' ').slice(0, 60000)}\n</article>`),
           ].join('\n'),
         }],
         output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },

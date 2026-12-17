@@ -28,6 +28,9 @@ export type PayBasis = 'monthly' | 'hourly';
 export const PAY_BASIS_LABELS: Record<PayBasis, string> = { monthly: 'Monthly Salary', hourly: 'Hourly Rate' };
 export type AbsenceStatus = 'pending' | 'approved' | 'rejected';
 
+/** hr_employees minus `clock_pin_hash`, which clients cannot select. */
+const EMPLOYEE_COLUMNS = 'id, workspace_id, crm_contact_id, employment_type, start_date, end_date, weekly_hours, annual_leave_allowance_days, manager_contact_id, status, created_at, updated_at, department_id, monthly_salary, salary_currency, pay_basis, hourly_rate, user_id, amka, ergani_e3, dependent_children, work_start_time, work_end_time, work_days, custom_fields';
+
 export interface EmployeeContact {
   id: string;
   name: string;
@@ -207,7 +210,7 @@ export interface HrDocument {
 export type PayrollStatus = 'draft' | 'approved' | 'paid';
 export interface PayrollRun { id: string; period: string; status: PayrollStatus; currency: string; total_gross: number; total_net: number; notes: string | null; posted_finance_ref: unknown | null; created_at: string; approved_at: string | null; paid_at: string | null; }
 export interface PayrollItem { id: string; run_id: string; employee_id: string; gross: number; deductions: number; net: number; employee_contributions: number; income_tax: number; employer_contributions: number; employer_cost: number; currency: string; note: string | null; basis: PayBasis | null; days_worked: number | null; hours_per_day: number | null; rate: number | null; employee?: { id: string; contact: { id: string; name: string } | null } | null; }
-export interface PayrollSummary { total_gross: number; total_net: number; total_income_tax: number; total_employee_contributions: number; total_employer_contributions: number; total_employer_cost: number; }
+export interface PayrollSummary { currency?: string; total_gross: number; total_net: number; total_income_tax: number; total_employee_contributions: number; total_employer_contributions: number; total_employer_cost: number; }
 export interface TaxBracket { up_to: number | null; rate: number; }
 /** Young-worker (age) + family (children) income-tax band reductions. {} = none (default). */
 export interface BracketReductions {
@@ -293,12 +296,12 @@ export interface SaveErganiInput {
   usertype?: string; environment: ErganiEnv; enabled: boolean;
 }
 export interface ErganiLeaveType { code: string; description_el: string; description_en: string | null; category: string; subcategory: string; is_hourly: boolean; sort_order: number; }
-export interface ErganiSubmissionType { id: number; code: string; description: string; }
+export interface ErganiSubmissionType { id: number; code: string; description: string; generic_allowed: boolean; }
 export interface ErganiSubmitResult { id: string; protocol: string; submitDate: string; }
 export interface SubmitLeaveInput { absence_id: string; ergani_leave_code: string; document?: unknown; }
 export interface ErganiSubmission {
   id: string; workspace_id: string; submission_type: string; entity_type: string | null; entity_id: string | null;
-  employee_id: string | null; environment: string; status: 'submitted' | 'failed' | 'cancelled';
+  employee_id: string | null; environment: string; status: 'pending' | 'submitted' | 'failed' | 'cancelled';
   protocol: string | null; ergani_id: string | null; submit_date: string | null; error: string | null; created_at: string;
 }
 
@@ -393,7 +396,7 @@ class HrService {
   async listEmployees(workspaceId: string): Promise<{ employees: Employee[] }> {
     const [{ data: emps, error }, { data: sums, error: sumErr }] = await Promise.all([
       sb.from('hr_employees')
-        .select('*, contact:crm_contacts!hr_employees_crm_contact_id_fkey ( id, name, first_name, last_name, email, phone, mobile, position, department, date_of_birth, vat_number ), manager:crm_contacts!hr_employees_manager_contact_id_fkey ( id, name )')
+        .select(`${EMPLOYEE_COLUMNS}, contact:crm_contacts!hr_employees_crm_contact_id_fkey ( id, name, first_name, last_name, email, phone, mobile, position, department, date_of_birth, vat_number ), manager:crm_contacts!hr_employees_manager_contact_id_fkey ( id, name )`)
         .eq('workspace_id', workspaceId).order('created_at', { ascending: true }),
       sb.from('vw_hr_employee_absence_summary').select('*').eq('workspace_id', workspaceId),
     ]);
@@ -537,10 +540,10 @@ class HrService {
     return { runs: (data ?? []) as PayrollRun[] };
   }
   createPayrollRun(ws: string, input: { period: string; currency?: string }): Promise<{ run: PayrollRun; items: number }> { return call(ws, 'create-payroll-run', input); }
-  getPayrollRun(ws: string, run_id: string): Promise<{ run: PayrollRun; items: PayrollItem[]; summary: PayrollSummary }> { return call(ws, 'get-payroll-run', { run_id }); }
+  getPayrollRun(ws: string, run_id: string): Promise<{ run: PayrollRun; items: PayrollItem[]; summary: PayrollSummary; other_currencies?: PayrollSummary[] }> { return call(ws, 'get-payroll-run', { run_id }); }
   updatePayrollItem(ws: string, item_id: string, input: { gross: number; deductions?: number; note?: string }): Promise<{ ok: boolean; total_gross: number; total_net: number }> { return call(ws, 'update-payroll-item', { item_id, ...input }); }
   setPayrollStatus(ws: string, run_id: string, status: PayrollStatus): Promise<{ run: PayrollRun }> { return call(ws, 'set-payroll-status', { run_id, status }); }
-  postPayrollToFinance(ws: string, run_id: string): Promise<{ ok: boolean; posted: { net_payment_ids: string[]; income_tax_payment_id: string | null; efka_payment_id: string | null; totals: { net: number; income_tax: number; employee_efka: number; employer_efka: number } } }> { return call(ws, 'post-payroll-to-finance', { run_id }); }
+  postPayrollToFinance(ws: string, run_id: string): Promise<{ ok: boolean; posted: { net_payment_ids: string[]; income_tax_payment_ids: string[]; efka_payment_ids: string[]; totals_by_currency: { currency: string; net: number; income_tax: number; employee_efka: number; employer_efka: number }[] } }> { return call(ws, 'post-payroll-to-finance', { run_id }); }
   generatePayslips(ws: string, run_id: string): Promise<{ ok: boolean; payslips: number }> { return call(ws, 'generate-payslips', { run_id }); }
 
   // ── Accounting documents (Claude OCR + reconcile, credit-metered) ──
@@ -554,7 +557,7 @@ class HrService {
   updatePayrollSettings(ws: string, input: Partial<PayrollSettings>): Promise<{ settings: PayrollSettings }> { return call(ws, 'update-payroll-settings', input as Record<string, unknown>); }
 
   // ── Employee portal invite (admin) ──
-  inviteEmployee(ws: string, employee_id: string, email: string): Promise<{ ok: boolean; invited: boolean; role_note: string | null }> { return call(ws, 'invite-employee', { employee_id, email }); }
+  inviteEmployee(ws: string, employee_id: string, email: string): Promise<{ ok: boolean; invited?: boolean; role_note?: string | null; requires_invite?: boolean; crm_contact_id?: string | null }> { return call(ws, 'invite-employee', { employee_id, email }); }
 
   // ── Employee self-service (caller's own record) ──
   selfProfile(ws: string): Promise<{ profile: SelfProfile }> { return call(ws, 'self-profile'); }

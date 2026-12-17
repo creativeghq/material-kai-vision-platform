@@ -11,6 +11,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { normalizeToE164 } from '../phoneNumber';
 import { edgeErrorMessage, parseEdgeError } from '@/utils/edgeError';
+import { sanitizeIlikeTerm } from '@/components/core/filters/serverFilters';
 import type {
   MessagingChannel,
   MessagingTemplate,
@@ -344,6 +345,10 @@ export class MessagingService {
     }
     if (filters?.phoneNumber) {
       query = query.eq('to_number', filters.phoneNumber);
+    }
+    const term = filters?.search ? sanitizeIlikeTerm(filters.search) : '';
+    if (term) {
+      query = query.or(`to_number.ilike.%${term}%,from_number.ilike.%${term}%,content.ilike.%${term}%`);
     }
     if (filters?.fromDate) {
       query = query.gte('created_at', filters.fromDate.toISOString());

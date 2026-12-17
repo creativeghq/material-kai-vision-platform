@@ -18,12 +18,12 @@ const { z } = await import('npm:zod@3.25.76');
 const { createClient } = await import('npm:@supabase/supabase-js@2');
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const MODULE_SLUG = 'inbox';
 
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { describeUpstreamError } from '../tool-result-shape.ts';
 import { wrapUntrusted } from '../untrusted.ts';
+import { stageApproval } from './approval-gate.ts';
 async function moduleReady(workspaceId: string): Promise<{ ok: boolean; error?: string }> {
   try {
     const sb = svcClient();
@@ -40,10 +40,11 @@ async function moduleReady(workspaceId: string): Promise<{ ok: boolean; error?: 
 
 /** Call inbox-api as the user (JWT) — its directional ACL/scope applies. */
 async function callInbox(action: string, payload: Record<string, unknown>, jwt: string | undefined): Promise<{ ok: boolean; status: number; data?: any; error?: string }> {
+  if (!jwt) return { ok: false, status: 401, error: 'The Inbox is read as you, and this session carries no sign-in.' };
   try {
     const resp = await fetch(`${SUPABASE_URL}/functions/v1/inbox-api`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt || SUPABASE_SERVICE_ROLE_KEY}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
       body: JSON.stringify({ action, ...payload }),
     });
     const text = await resp.text();
@@ -115,8 +116,11 @@ export const createManageInboxTool = (
           return JSON.stringify({ success: false, error: d.error || 'no valid query after the allowed attempts', attempts: d.attempts, file_name: d.file_name });
         }
         return JSON.stringify({
-          success: true, file_name: d.file_name, answer: d.answer, caveat: d.caveat, sql: d.sql,
-          columns: d.columns, rows, row_count: d.row_count,
+          success: true, file_name: d.file_name,
+          answer: d.answer == null ? null : wrapUntrusted('answer drawn from a customer spreadsheet', String(d.answer), 4000),
+          caveat: d.caveat, sql: d.sql, columns: d.columns,
+          rows: wrapUntrusted('spreadsheet rows (customer-supplied cells)', JSON.stringify(rows), 12000),
+          row_count: d.row_count,
         });
       }
 
@@ -131,6 +135,13 @@ export const createManageInboxTool = (
       // Hand a thread to the AI assistant, or take it back — e.g. "let the bot handle this".
       if (action === 'handover') {
         if (!thread_id || (agent_state !== 'off' && agent_state !== 'active')) return JSON.stringify({ success: false, error: 'handover needs thread_id and agent_state (active to hand to the bot, off to take it back).' });
+        if (agent_state === 'active' && confirm !== true) {
+          return stageApproval(onChunk, {
+            tool: 'manage_inbox', toolkit_id: 'inbox', input: { action: 'handover', thread_id, agent_state },
+            title: 'Hand this conversation to the AI assistant?',
+            summary: 'The assistant will answer the customer on its own from now on, until someone takes the thread back.',
+          });
+        }
         const r = await callInbox('set_agent', { thread_id, agent_state }, jwt);
         if (!r.ok) return JSON.stringify({ success: false, error: r.error || `inbox-api ${r.status}` });
         return JSON.stringify({ success: true, thread_id, agent_state });
@@ -234,7 +245,12 @@ export const createManageInboxTool = (
           labels: t.labels ?? [], has_attachments: !!t.has_attachments,
         }));
         onChunk?.({ type: 'inbox_threads_list', workspace_id: workspaceId, threads, timestamp: Date.now() });
-        return JSON.stringify({ success: true, count: threads.length, label: label ?? null, search: search ?? null, threads: threads.slice(0, 15) });
+        const fenced = threads.slice(0, 15).map((t) => ({
+          ...t,
+          subject: t.subject == null ? null : wrapUntrusted('conversation subject', String(t.subject), 200),
+          preview: t.preview == null ? null : wrapUntrusted('message preview', String(t.preview), 300),
+        }));
+        return JSON.stringify({ success: true, count: threads.length, label: label ?? null, search: search ?? null, threads: fenced });
       }
 
       if (action === 'reply') {

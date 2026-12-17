@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import * as Sentry from '@sentry/react';
 
 import App from './App';
 import './index.css';
@@ -42,83 +41,95 @@ window.addEventListener('vite:preloadError', (e) => {
   }
 });
 
-// Initialize Sentry for error tracking and monitoring
-Sentry.init({
-  dsn: 'https://3f930a475eb29d63b5e78b1ebabaef78@o4509716458045440.ingest.de.sentry.io/4510301517316176',
-  // A dev event is an agent driving localhost, and it files REAL issues beside production.
-  // DEV, not MODE: a built preview is a real build. See tests/unit/sentryReporting.test.ts.
-  enabled: !import.meta.env.DEV,
-  // Setting this option to true will send default PII data to Sentry
-  // For example, automatic IP address collection on events
-  sendDefaultPii: true,
-  tracePropagationTargets: ['localhost', /^https:\/\/materialshub\.gr/, /^https:\/\/.*\.materialshub\.gr/],
-  // Production: sample 10% of transactions to reduce overhead (~50-100ms per page)
-  tracesSampleRate: import.meta.env.MODE === 'production' ? 0.1 : 1.0,
-  profilesSampleRate: import.meta.env.MODE === 'production' ? 0.1 : 1.0,
-  // Capture Replay for 10% of all sessions,
-  // plus for 100% of sessions with an error
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1.0,
-  // Only the CHEAP integrations start eagerly. Browser tracing and session replay are the two
-  // heavy ones and neither is needed to capture an error — they are added after first paint,
-  // below. vendor-sentry was 135 KiB gzip / 406 KiB raw, the largest chunk in the initial payload
-  // and bigger than React itself (59 KiB), loading on every page including anonymous ones
-  // (/, /tools/*, /quote/:id, /storefront).
-  integrations: [
-    // Automatically capture console.error() calls
-    Sentry.captureConsoleIntegration({
-      levels: ['error', 'assert'],
-    }),
+// Sentry loads as its own chunk; errors thrown before it is ready are queued and replayed.
+const earlySentryErrors: unknown[] = [];
+const queueEarlyError = (e: ErrorEvent) => { earlySentryErrors.push(e.error ?? e.message); };
+const queueEarlyRejection = (e: PromiseRejectionEvent) => { earlySentryErrors.push(e.reason); };
+window.addEventListener('error', queueEarlyError);
+window.addEventListener('unhandledrejection', queueEarlyRejection);
 
-    // Capture HTTP client errors (fetch, XHR). 401/403/404/503 are
-    // excluded — bad token / no permission / not found / upstream busy
-    // are user-facing flows the UI handles with toasts, not bugs.
-    Sentry.httpClientIntegration({
-      failedRequestStatusCodes: [[400, 400], [402, 402], [405, 499], [500, 502], [504, 599]],
-    }),
-  ],
+void import('@sentry/react')
+  .then((Sentry) => {
+    Sentry.init({
+      dsn: 'https://3f930a475eb29d63b5e78b1ebabaef78@o4509716458045440.ingest.de.sentry.io/4510301517316176',
+      // A dev event is an agent driving localhost, and it files REAL issues beside production.
+      // DEV, not MODE: a built preview is a real build. See tests/unit/sentryReporting.test.ts.
+      enabled: !import.meta.env.DEV,
+      sendDefaultPii: true,
+      tracePropagationTargets: ['localhost', /^https:\/\/materialshub\.gr/, /^https:\/\/.*\.materialshub\.gr/],
+      // Production: sample 10% of transactions to reduce overhead (~50-100ms per page)
+      tracesSampleRate: import.meta.env.MODE === 'production' ? 0.1 : 1.0,
+      profilesSampleRate: import.meta.env.MODE === 'production' ? 0.1 : 1.0,
+      // Capture Replay for 10% of all sessions,
+      // plus for 100% of sessions with an error
+      replaysSessionSampleRate: 0.1,
+      replaysOnErrorSampleRate: 1.0,
+      // Only the CHEAP integrations start eagerly. Browser tracing and session replay are the two
+      // heavy ones and neither is needed to capture an error — they are added after first paint,
+      // below. vendor-sentry was 135 KiB gzip / 406 KiB raw, the largest chunk in the initial payload
+      // and bigger than React itself (59 KiB), loading on every page including anonymous ones
+      // (/, /tools/*, /quote/:id, /storefront).
+      integrations: [
+        // Automatically capture console.error() calls
+        Sentry.captureConsoleIntegration({
+          levels: ['error', 'assert'],
+        }),
 
-  // Environment tracking
-  environment: import.meta.env.MODE,
+        // Capture HTTP client errors (fetch, XHR). 401/403/404/503 are
+        // excluded — bad token / no permission / not found / upstream busy
+        // are user-facing flows the UI handles with toasts, not bugs.
+        Sentry.httpClientIntegration({
+          failedRequestStatusCodes: [[400, 400], [402, 402], [405, 499], [500, 502], [504, 599]],
+        }),
+      ],
 
-  // Automatically capture unhandled errors and promise rejections
-  beforeSend(event, hint) {
-    const ex = (hint?.originalException ?? hint?.syntheticException) as
-      | { name?: string; message?: string }
-      | undefined;
+      // Environment tracking
+      environment: import.meta.env.MODE,
 
-    // Drop Supabase auth refresh-token noise. Happens whenever a session
-    // expires; the SDK retries silently and the UI redirects to /login.
-    // Not a bug, not actionable — just fills the dashboard.
-    const message = ex?.message ?? event.message ?? '';
-    if (
-      ex?.name === 'AuthApiError' &&
-      typeof message === 'string' &&
-      /Refresh Token Not Found|Invalid Refresh Token/i.test(message)
-    ) {
-      return null;
-    }
+      // Automatically capture unhandled errors and promise rejections
+      beforeSend(event, hint) {
+        const ex = (hint?.originalException ?? hint?.syntheticException) as
+          | { name?: string; message?: string }
+          | undefined;
 
-    // A console event's title is the arguments joined with String(), so an error object lands as
-    // "[object Object]" — unreadable, and invisible to `ignoreErrors`, which matches the title.
-    // The reason is on the event already, under extra.arguments; put it back in the title, then
-    // re-apply the noise list by hand: the SDK's own title filter has already run by now.
-    if (event.logger === 'console') {
-      const rebuilt = rebuildConsoleMessage((event.extra as { arguments?: unknown } | undefined)?.arguments);
-      if (rebuilt) {
-        if (isNoiseMessage(rebuilt)) return null;
-        event.message = rebuilt;
-        if (event.logentry) event.logentry.message = rebuilt;
-      }
-    }
+        // Drop Supabase auth refresh-token noise. Happens whenever a session
+        // expires; the SDK retries silently and the UI redirects to /login.
+        // Not a bug, not actionable — just fills the dashboard.
+        const message = ex?.message ?? event.message ?? '';
+        if (
+          ex?.name === 'AuthApiError' &&
+          typeof message === 'string' &&
+          /Refresh Token Not Found|Invalid Refresh Token/i.test(message)
+        ) {
+          return null;
+        }
 
-    return event;
-  },
+        // A console event's title is the arguments joined with String(), so an error object lands as
+        // "[object Object]" — unreadable, and invisible to `ignoreErrors`, which matches the title.
+        // The reason is on the event already, under extra.arguments; put it back in the title, then
+        // re-apply the noise list by hand: the SDK's own title filter has already run by now.
+        if (event.logger === 'console') {
+          const rebuilt = rebuildConsoleMessage((event.extra as { arguments?: unknown } | undefined)?.arguments);
+          if (rebuilt) {
+            if (isNoiseMessage(rebuilt)) return null;
+            event.message = rebuilt;
+            if (event.logentry) event.logentry.message = rebuilt;
+          }
+        }
 
-  // Not actionable: browser extensions, network conditions, layout-observer chatter and expired
-  // sessions the SDK already retries. One list, shared with the console-title check above.
-  ignoreErrors: [...NOISE_PATTERNS],
-});
+        return event;
+      },
+
+      // Not actionable: browser extensions, network conditions, layout-observer chatter and expired
+      // sessions the SDK already retries. One list, shared with the console-title check above.
+      ignoreErrors: [...NOISE_PATTERNS],
+    });
+    window.removeEventListener('error', queueEarlyError);
+    window.removeEventListener('unhandledrejection', queueEarlyRejection);
+    for (const err of earlySentryErrors.splice(0)) Sentry.captureException(err);
+    scheduleHeavySentryIntegrations();
+  })
+  .catch(() => {});
 
 // Register the PWA service worker so the app is installable to the home screen
 // (Chrome/Edge require an SW with a fetch handler to fire `beforeinstallprompt`).
@@ -169,7 +180,7 @@ try {
 }
 
 /** Attach the HEAVY Sentry integrations after first paint. */
-const attachHeavySentryIntegrations = () => {
+function attachHeavySentryIntegrations() {
   void import('@sentry/react')
     .then(({ browserTracingIntegration, replayIntegration, addIntegration }) => {
       addIntegration(browserTracingIntegration());
@@ -179,10 +190,12 @@ const attachHeavySentryIntegrations = () => {
       // Non-fatal: tracing and replay are diagnostics. Error reporting is already live and
       // unaffected, so a failure here must never surface to the user.
     });
-};
+}
 
-if (typeof window.requestIdleCallback === 'function') {
-  window.requestIdleCallback(attachHeavySentryIntegrations, { timeout: 5000 });
-} else {
-  window.setTimeout(attachHeavySentryIntegrations, 2000);
+function scheduleHeavySentryIntegrations() {
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(attachHeavySentryIntegrations, { timeout: 5000 });
+  } else {
+    window.setTimeout(attachHeavySentryIntegrations, 2000);
+  }
 }

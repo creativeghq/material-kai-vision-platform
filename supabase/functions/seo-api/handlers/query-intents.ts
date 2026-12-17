@@ -11,6 +11,7 @@ import type { DbClient } from '../../_shared/supabase-client.ts';
 import { QUERY_INTENT_BATCH, QUERY_INTENT_PER_RUN, QUERY_INTENTS } from '../../_shared/seo/queryIntent.generated.ts';
 import { refundStage, reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
 import { serpValue } from './untrusted.ts';
+import { wrapUntrusted } from '../../_shared/untrusted.ts';
 import { inBatches, readVerdicts, type JudgedQuery } from './query-intent-rules.ts';
 
 export const QUERY_INTENT_MODEL = 'claude-haiku-5-5';
@@ -128,7 +129,7 @@ async function judgeBatch(
       model: QUERY_INTENT_MODEL,
       max_tokens: MAX_OUTPUT_TOKENS,
       system: ctx.system,
-      messages: [{ role: 'user', content: `<site>\n${ctx.about}\n</site>\n\n<search_queries>\n${list}\n</search_queries>` }],
+      messages: [{ role: 'user', content: wrapUntrusted('site text and search queries', `<site>\n${ctx.about}\n</site>\n\n<search_queries>\n${list}\n</search_queries>`) }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
     }, { task: 'seo_query_intents', userId: ctx.userId, workspaceId: ctx.workspaceId, timeoutMs: 90_000 });
     const credits = await tokenCredits(supabase, QUERY_INTENT_MODEL, res.usage ?? {});

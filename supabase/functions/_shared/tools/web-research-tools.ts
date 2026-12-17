@@ -18,9 +18,9 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 const { researchWithQwen } = await import('../ai-client.ts');
 const { compareResearchSources } = await import('../research-validation.ts');
 
-import { debitOrRefuse } from '../credit-utils.ts';
+import { debitExternalServiceCredits } from '../credit-utils.ts';
 import { describeAnthropicFailure } from './anthropic-failure.ts';
-import { reserveCredits, refundCredits } from '../credit-reserve.ts';
+import { reserveCredits, refundCredits, settleCredits } from '../credit-reserve.ts';
 import { resolveTokenPrice, tokenCostParts } from '../ai-logger.ts';
 import { assertSafeUrl } from '../ssrf-guard.ts';
 // One wording for every untrusted block (security invariant 9).
@@ -255,11 +255,9 @@ export const createWebSearchTool = (
         // and compare which SOURCES each found. Null means the pair could not be
         // recorded and validation is unavailable for this run.
         validation_id: validationId,
-        // The model's own words about what it found — already grounded, so this is not fenced as
-        // untrusted the way raw page text is. The SOURCES below are the checkable half.
-        answer,
+        answer: wrapUntrusted('web search answer', answer),
         source_count: deduped.length,
-        sources: deduped,
+        sources: deduped.map((d) => ({ ...d, title: wrapUntrusted('search result title', d.title) })),
         searches_used: searchesUsed,
         ...(searchError ? { search_error: searchError } : {}),
         ...(deduped.length
@@ -301,7 +299,6 @@ async function settleSearchCost(
   query: string,
 ): Promise<void> {
   try {
-    const { settleCredits } = await import('../credit-reserve.ts');
     const inputTokens = data?.usage?.input_tokens ?? 0;
     const outputTokens = data?.usage?.output_tokens ?? 0;
 
@@ -378,8 +375,12 @@ export const createWebFetchTool = (
       }
 
       // Invariant 10: debit before the paid call.
-      const refusal = await debitOrRefuse(supabase, userId, 'firecrawl-scrape', 'web_fetch', 1, { url: safeUrl });
-      if (refusal) return refusal;
+      const debit = await debitExternalServiceCredits(supabase, userId, 'firecrawl-scrape', 'web_fetch', 1, { url: safeUrl }, _workspaceId);
+      if (!debit.success) {
+        return JSON.stringify({ success: false, error: debit.error ?? 'Insufficient credits', credits_required: debit.credits_debited, service: 'firecrawl-scrape' });
+      }
+      const refundFetch = (reason: string) =>
+        refundCredits(supabase, userId, _workspaceId ?? undefined, debit.credits_debited, 'web_fetch', { reason, url: safeUrl });
 
       // `html` returns the document as served — which is what an XML sitemap, a JSON endpoint or
       // a robots.txt actually is. Markdown conversion is right for a human-readable page and
@@ -410,6 +411,7 @@ export const createWebFetchTool = (
         if (!response.ok) {
           const errText = await response.text().catch(() => response.statusText);
           const retryable = response.status === 429 || response.status >= 500;
+          await refundFetch(`http_${response.status}`);
           return JSON.stringify({
             success: false,
             retryable,
@@ -419,6 +421,7 @@ export const createWebFetchTool = (
         payload = await response.json();
       } catch (err) {
         clearTimeout(timeoutId);
+        await refundFetch(err instanceof Error && err.name === 'AbortError' ? 'timeout' : 'network_error');
         if (err instanceof Error && err.name === 'AbortError') {
           return JSON.stringify({ success: false, retryable: true, error: `Fetch timed out after ${FETCH_TIMEOUT_MS / 1000}s. The site may be slow or blocking automated requests.` });
         }
@@ -429,6 +432,7 @@ export const createWebFetchTool = (
       const metadata = payload.data?.metadata ?? {};
 
       if (!doc) {
+        await refundFetch('empty_document');
         return JSON.stringify({
           success: false,
           url: safeUrl,
@@ -496,6 +500,8 @@ export const createWebFetchTool = (
   );
 };
 
+const VALIDATE_RESERVE = 50;
+
 /** Web Research Tool: second-source validation (issue #394) */
 export const createWebResearchValidateTool = (
   userId: string,
@@ -507,7 +513,7 @@ export const createWebResearchValidateTool = (
       try {
         const { data: row, error: loadErr } = await supabase
           .from('research_validations')
-          .select('id, kind, workspace_id, query, incumbent_results')
+          .select('id, kind, workspace_id, user_id, query, incumbent_results')
           .eq('id', validation_id)
           .single();
 
@@ -517,10 +523,12 @@ export const createWebResearchValidateTool = (
             error: `No recorded web research run with id ${validation_id}. Run web_search first and pass the validation_id it returns.`,
           });
         }
-        // Service-role client, so the row's workspace is checked rather than trusted.
-        if (row.workspace_id && workspaceId && row.workspace_id !== workspaceId) {
+        if (!workspaceId || row.workspace_id !== workspaceId || row.user_id !== userId) {
           return JSON.stringify({ success: false, error: `No recorded web research run with id ${validation_id}.` });
         }
+        const reserve = await reserveCredits(supabase, userId, workspaceId, VALIDATE_RESERVE, 'web_research_validate');
+        if (!reserve.ok) return JSON.stringify({ success: false, error: reserve.message || 'Not enough credits to run the second provider.' });
+        let challengerCredits = 0;
 
         const q = (row.query ?? {}) as { query?: string };
         const incumbent = (row.incumbent_results ?? {}) as { answer?: string; sources?: { url: string }[] };
@@ -572,9 +580,18 @@ export const createWebResearchValidateTool = (
           }
           challengerModel = out.model;
           challengerMs = Date.now() - t0;
+          const price = await resolveTokenPrice(supabase, out.model);
+          if (price) {
+            const { input, output } = tokenCostParts(price, out.inputTokens, out.outputTokens);
+            challengerCredits = Math.round((input + output) * price.markup * 100 * 100) / 100;
+          } else {
+            console.warn(`[web_research_validate] no ai_model_pricing row for ${out.model} — not charging for an unpriced call`);
+          }
         } catch (e) {
           challengerError = e instanceof Error ? e.message : String(e);
           challengerMs = Date.now() - t0;
+        } finally {
+          await settleCredits(supabase, userId, workspaceId, VALIDATE_RESERVE, challengerCredits, 'web_research_validate', { validation_id });
         }
 
         onProgress?.('Checking which cited sources actually resolve...');
@@ -602,8 +619,8 @@ export const createWebResearchValidateTool = (
           challenger_error: challengerError,
           comparison,
           // Both answers, so a person can read them side by side. Neither is scored.
-          incumbent_answer: incumbent.answer ?? '',
-          challenger_answer: challengerAnswer,
+          incumbent_answer: wrapUntrusted('incumbent web answer', incumbent.answer ?? ''),
+          challenger_answer: wrapUntrusted('challenger web answer', challengerAnswer),
         });
       } catch (error) {
         console.error('web_research_validate error:', error);

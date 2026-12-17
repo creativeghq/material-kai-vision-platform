@@ -505,12 +505,13 @@ describe('Zernio events land in OUR flow engine, not a second one', () => {
     expect(block.slice(0, 3000)).toMatch(/no resolvable workspace, not notifying/);
   });
 
-  it('reports the profile ceiling instead of collapsing tenants in silence', () => {
-    // resolveWorkspaceProfile falls back to the SHARED default profile at the plan ceiling, so
-    // every workspace past it lands together and the connect still returns success.
+  it('fails closed at the profile ceiling instead of sharing another tenant\'s profile', () => {
     expect(client.code).toContain('export async function getZernioPlan');
     expect(client.code).toContain('profileCeilingReached');
-    expect(client.code).toMatch(/PROFILE CEILING/);
+    const fn = client.code.slice(client.code.indexOf('export async function resolveWorkspaceProfile'));
+    const body = fn.slice(0, fn.indexOf('\n}\n'));
+    expect(body).toMatch(/new HttpError\(\s*402/);
+    expect(body).not.toMatch(/isDefault/);
     const api = SOURCES.find((f) => f.rel === 'messaging-api/index.ts')!;
     expect(api.code).toContain("case 'plan-status'");
   });

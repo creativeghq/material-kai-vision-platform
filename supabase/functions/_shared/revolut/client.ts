@@ -520,17 +520,51 @@ export interface RevolutCard {
   created_at?: string;
 }
 
+/** An expense as the Business API returns it (GET /expenses). It carries no card id. */
 export interface RevolutExpense {
   id: string;
   state?: string;
-  merchant?: { name?: string; category?: string };
+  transaction_type?: string;
+  description?: string;
+  submitted_at?: string;
+  completed_at?: string;
+  payer?: string;
+  merchant?: string;
   transaction_id?: string;
-  amount?: number;
-  currency?: string;
-  spent_at?: string;
-  card_id?: string;
-  labels?: unknown[];
-  receipts?: Array<{ id: string; file_name?: string; content_type?: string }>;
+  expense_date?: string;
+  splits?: Array<{ amount?: { amount?: number; currency?: string }; category?: { id?: string; name?: string } }>;
+  receipt_ids?: string[];
+  spent_amount?: { amount?: number; currency?: string };
+}
+
+export interface NormalizedExpense {
+  id: string;
+  state: string | null;
+  transactionType: string | null;
+  merchant: string | null;
+  payer: string | null;
+  transactionId: string | null;
+  /** Unsigned, in the billed currency. */
+  amount: number;
+  currency: string;
+  spentAt: string | null;
+  receiptIds: string[];
+}
+
+export function normalizeExpense(e: RevolutExpense): NormalizedExpense {
+  const amt = Number(e.spent_amount?.amount);
+  return {
+    id: e.id,
+    state: e.state ?? null,
+    transactionType: e.transaction_type ?? null,
+    merchant: (e.merchant ?? e.description ?? '').trim() || null,
+    payer: (e.payer ?? '').trim() || null,
+    transactionId: e.transaction_id ?? null,
+    amount: Number.isFinite(amt) ? Math.abs(amt) : 0,
+    currency: String(e.spent_amount?.currency ?? 'EUR').toUpperCase(),
+    spentAt: e.expense_date ?? e.completed_at ?? null,
+    receiptIds: Array.isArray(e.receipt_ids) ? e.receipt_ids.filter((r) => typeof r === 'string') : [],
+  };
 }
 
 export function listTeamMembers(supabase: any, cfg: RevolutConfigRow, issuerDomain: string) {
