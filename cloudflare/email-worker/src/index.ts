@@ -39,7 +39,6 @@ interface Env {
   /** Shared secret; the edge function fails closed when it is unset on either side. */
   INBOUND_WEBHOOK_SECRET: string;
   APEX_DOMAIN?: string;
-  /** Verified Email Routing destination for apex mail with no platform mailbox (a secret). */
   APEX_FALLBACK_FORWARD?: string;
   SPOOL: R2Bucket;
 }
@@ -213,7 +212,6 @@ export default {
 
     if (outcome.kind === 'no_such_recipient') {
       if (spooled) await env.SPOOL.delete(spoolKey);
-      // The apex is the public business address (info@, suppliers' replies): a 5xx there bounced real mail.
       if (domain === (env.APEX_DOMAIN || '').toLowerCase() && env.APEX_FALLBACK_FORWARD) {
         await message.forward(env.APEX_FALLBACK_FORWARD);
         return;
