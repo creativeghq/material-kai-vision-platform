@@ -10,6 +10,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { ensureInvoiceRf } from '../_shared/payments/invoice-rf.ts';
+import { invoiceRevtag } from '../_shared/payments/buyer-options.ts';
 import { PDFDocument, rgb, degrees, type PDFFont, type PDFPage, type RGB } from 'pdf-lib';
 import { embedOpenSans } from '../_shared/fonts/open-sans.ts';
 import qrcode from 'qrcode-generator';
@@ -493,15 +494,8 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
           : { type: 'other', label: a.name, notes: a.account_ref ?? a.iban ?? '' },
       );
 
-      // Revolut @revtag (#315): printed next to the IBANs so Revolut-to-Revolut payers
-      // can pay instantly by username. Stored on the workspace's Revolut config.
-      const { data: revCfg } = await supabase
-        .from('workspace_revolut_config')
-        .select('revtag, enabled')
-        .eq('workspace_id', inv.workspace_id)
-        .maybeSingle();
-      if (revCfg?.enabled && revCfg?.revtag) {
-        const tag = String(revCfg.revtag).replace(/^@/, '');
+      const tag = await invoiceRevtag(supabase, inv.workspace_id);
+      if (tag) {
         (fs as any).bank_accounts.push({ type: 'other', label: 'Revolut', notes: `@${tag} — instant in-app payment` });
       }
     }

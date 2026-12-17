@@ -246,7 +246,7 @@ export const RevolutConfigCard: React.FC<Props> = ({ workspaceId }) => {
               </Select>
             </div>
             <div className="sm:col-span-3">
-              <Label htmlFor="revolut-revtag" className="text-xs">Revolut username (@revtag) — printed on invoices for instant in-app payment</Label>
+              <Label htmlFor="revolut-revtag" className="text-xs">Revolut username (@revtag) — printed on invoices while a Revolut account is set to Show on invoice</Label>
               <Input
                 id="revolut-revtag"
                 value={revtag}

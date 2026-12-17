@@ -8,16 +8,27 @@ export interface BankTransferDetails {
   revtag: string | null;
 }
 
+/** The @revtag a buyer may pay to: only while a Revolut-linked account is itself shown on invoices. */
+export async function invoiceRevtag(supabase: any, workspaceId: string): Promise<string | null> {
+  const [{ data: rev }, { count }] = await Promise.all([
+    supabase.from('workspace_revolut_config').select('revtag, enabled').eq('workspace_id', workspaceId).maybeSingle(),
+    supabase.from('finance_bank_accounts').select('id', { count: 'exact', head: true })
+      .eq('workspace_id', workspaceId).eq('is_active', true).eq('show_on_invoice', true)
+      .not('revolut_account_id', 'is', null),
+  ]);
+  if (!(rev as any)?.enabled || !count) return null;
+  return String((rev as any)?.revtag ?? '').trim().replace(/^@/, '') || null;
+}
+
 export async function bankTransferDetails(supabase: any, workspaceId: string, currency: string): Promise<BankTransferDetails | null> {
-  const [{ data: accts }, { data: fs }, { data: rev }] = await Promise.all([
+  const [{ data: accts }, { data: fs }, revtag] = await Promise.all([
     supabase.from('finance_bank_accounts')
       .select('name, iban, bic, currency, is_default, sort_order')
       .eq('workspace_id', workspaceId).eq('is_active', true).eq('show_on_invoice', true).eq('kind', 'bank')
       .order('is_default', { ascending: false }).order('sort_order', { ascending: true }),
     supabase.from('finance_settings').select('business_name').eq('workspace_id', workspaceId).maybeSingle(),
-    supabase.from('workspace_revolut_config').select('revtag, enabled').eq('workspace_id', workspaceId).maybeSingle(),
+    invoiceRevtag(supabase, workspaceId),
   ]);
-  const revtag = (rev as any)?.enabled ? String((rev as any)?.revtag ?? '').trim().replace(/^@/, '') || null : null;
   const accounts = ((accts ?? []) as any[])
     .filter((a) => String(a.iban ?? '').trim() && (!a.currency || a.currency === currency))
     .map((a) => ({ bank_name: a.name ?? null, iban: String(a.iban).replace(/\s+/g, ''), bic: a.bic ?? null }));
