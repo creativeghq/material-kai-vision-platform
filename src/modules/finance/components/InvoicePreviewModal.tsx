@@ -180,9 +180,8 @@ export function InvoicePreviewModal({
 
         let logoUrl: string | null = null;
         if (settings?.business_logo_path) {
-          const { data: signed } = await supabase.storage.from('generation-images')
-            .createSignedUrl(settings.business_logo_path, 60 * 60);
-          logoUrl = signed?.signedUrl ?? null;
+          logoUrl = supabase.storage.from('generation-images')
+            .getPublicUrl(settings.business_logo_path).data.publicUrl;
         }
 
         // Template + colors: per-invoice snapshot wins, else workspace settings, else default.

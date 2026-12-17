@@ -1079,6 +1079,9 @@ export function labelChipClass(color: string | null | undefined): string {
 
 /** Resolve a viewable URL for an attachment: signed private-storage URL, or external channel URL. */
 export async function signInboxAttachment(att: InboxAttachment): Promise<string | null> {
+  if (att.storage_bucket === 'generation-images' && att.storage_object_path) {
+    return supabase.storage.from(att.storage_bucket).getPublicUrl(att.storage_object_path).data.publicUrl;
+  }
   if (att.storage_bucket && att.storage_object_path) {
     const { data } = await supabase.storage
       .from(att.storage_bucket)
