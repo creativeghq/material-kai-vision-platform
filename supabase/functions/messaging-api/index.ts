@@ -2464,32 +2464,39 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
 
       case 'analytics': {
         const anScope = await readScopeWorkspaceIds();
-        if (anScope && anScope.length === 0) return jsonResponse({ total: 0, totalSent: 0, totalDelivered: 0, totalRead: 0, totalFailed: 0, deliveryRate: 0, readRate: 0, failureRate: 0, byStatus: {}, dailyData: [] });
-        const { startDate, endDate } = requestBody;
-        const start = startDate || new Date(Date.now() - 30 * 86400000).toISOString();
-        const end = endDate || new Date().toISOString();
-        let anQuery = supabaseClient
-          .from('messaging_logs').select('status')
-          .eq('channel_type', 'whatsapp')
-          .gte('created_at', start).lte('created_at', end);
-        if (anScope) anQuery = anQuery.in('workspace_id', anScope);
-        const { data: logs } = await anQuery;
+        const range = requestBody.dateRange ?? {};
+        const start = parseRangeBound(range.start ?? requestBody.startDate, false) ?? new Date(Date.now() - 30 * 86400000);
+        const end = parseRangeBound(range.end ?? requestBody.endDate, true) ?? new Date();
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
+          throw new HttpError(400, 'dateRange needs a valid start and end, with start before end');
+        }
+        const timeZone = typeof requestBody.timeZone === 'string' ? requestBody.timeZone : 'UTC';
+        try {
+          new Intl.DateTimeFormat('en-CA', { timeZone });
+        } catch {
+          throw new HttpError(400, `Unknown timeZone: ${timeZone}`);
+        }
 
-        const byStatus: Record<string, number> = {};
-        for (const l of logs || []) byStatus[l.status] = (byStatus[l.status] || 0) + 1;
-        const total = logs?.length || 0;
-        const delivered = (byStatus.delivered || 0) + (byStatus.read || 0);
+        const rows: AnalyticsLogRow[] = [];
+        if (!anScope || anScope.length > 0) {
+          for (let from = 0; ; from += 1000) {
+            let anQuery = supabaseClient
+              .from('messaging_logs').select('status, cost, currency, created_at')
+              .eq('channel_type', 'whatsapp')
+              .gte('created_at', start.toISOString()).lte('created_at', end.toISOString())
+              .order('id').range(from, from + 999);
+            if (anScope) anQuery = anQuery.in('workspace_id', anScope);
+            const { data, error } = await anQuery;
+            if (error) throw error;
+            rows.push(...((data ?? []) as AnalyticsLogRow[]));
+            if (!data || data.length < 1000) break;
+          }
+        }
         return jsonResponse({
-          total,
-          totalSent: total,
-          totalDelivered: delivered,
-          totalRead: byStatus.read || 0,
-          totalFailed: byStatus.failed || 0,
-          deliveryRate: total ? delivered / total : 0,
-          readRate: total ? (byStatus.read || 0) / total : 0,
-          failureRate: total ? (byStatus.failed || 0) / total : 0,
-          byStatus,
-          dailyData: [],
+          from: start.toISOString(),
+          to: end.toISOString(),
+          timeZone,
+          ...summariseMessagingLogs(rows, timeZone),
         });
       }
 
@@ -2542,4 +2549,67 @@ async function generatePublicKeyPem(): Promise<string> {
   const spki = new Uint8Array(await crypto.subtle.exportKey('spki', pair.publicKey));
   const b64 = btoa(String.fromCharCode(...spki)).match(/.{1,64}/g)!.join('\n');
   return `-----BEGIN PUBLIC KEY-----\n${b64}\n-----END PUBLIC KEY-----\n`;
+}
+
+type AnalyticsLogRow = { status: string; cost: number | string | null; currency: string | null; created_at: string };
+
+function parseRangeBound(value: unknown, isEnd: boolean): Date | null {
+  if (typeof value !== 'string' || value.length === 0) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date(`${value}T${isEnd ? '23:59:59.999' : '00:00:00.000'}Z`);
+  return new Date(value);
+}
+
+function percentOf(part: number, whole: number): number | null {
+  return whole > 0 ? Math.round((part / whole) * 1000) / 10 : null;
+}
+
+function summariseMessagingLogs(rows: AnalyticsLogRow[], timeZone: string) {
+  const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const days = new Map<string, { date: string; total_sent: number; total_delivered: number; total_read: number; total_failed: number; cost: number; priced: number }>();
+  const byStatus: Record<string, number> = {};
+  const currencies = new Set<string>();
+  let delivered = 0, read = 0, failed = 0, cost = 0, priced = 0;
+
+  for (const r of rows) {
+    byStatus[r.status] = (byStatus[r.status] || 0) + 1;
+    const date = dayOf.format(new Date(r.created_at));
+    const day = days.get(date) ?? { date, total_sent: 0, total_delivered: 0, total_read: 0, total_failed: 0, cost: 0, priced: 0 };
+    days.set(date, day);
+    day.total_sent++;
+    if (r.status === 'delivered' || r.status === 'read') { delivered++; day.total_delivered++; }
+    if (r.status === 'read') { read++; day.total_read++; }
+    if (r.status === 'failed') { failed++; day.total_failed++; }
+    const c = r.cost == null ? NaN : Number(r.cost);
+    if (Number.isFinite(c)) {
+      cost += c; priced++; day.cost += c; day.priced++;
+      currencies.add((r.currency || 'USD').toUpperCase());
+    }
+  }
+
+  const sent = rows.length;
+  const mixed = currencies.size > 1;
+  let costNote: string | null = null;
+  if (sent === 0) costNote = 'Nothing was sent in this period.';
+  else if (priced === 0) costNote = 'The messaging provider does not report a per-message price, so no cost is recorded for these messages.';
+  else if (mixed) costNote = `Messages are priced in more than one currency (${[...currencies].join(', ')}), so they are not added together.`;
+  else if (priced < sent) costNote = `Only ${priced} of ${sent} messages carry a price; the total covers those.`;
+
+  return {
+    total: sent,
+    totalSent: sent,
+    totalDelivered: delivered,
+    totalRead: read,
+    totalFailed: failed,
+    deliveryRate: percentOf(delivered, sent),
+    readRate: percentOf(read, delivered),
+    failureRate: percentOf(failed, sent),
+    byStatus,
+    totalCost: priced > 0 && !mixed ? Math.round(cost * 10000) / 10000 : null,
+    costCurrency: priced > 0 && !mixed ? [...currencies][0] : null,
+    pricedCount: priced,
+    costNote,
+    dailyData: [...days.values()]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map(({ cost: dayCost, priced: dayPriced, ...d }) => ({ ...d, total_cost: dayPriced > 0 && !mixed ? Math.round(dayCost * 10000) / 10000 : null })),
+  };
 }

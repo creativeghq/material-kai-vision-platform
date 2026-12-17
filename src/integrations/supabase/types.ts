@@ -37090,6 +37090,7 @@ export type Database = {
         Returns: undefined
       }
       admin_module_subscription_overview: { Args: never; Returns: Json }
+      admin_platform_account_totals: { Args: never; Returns: Json }
       admin_processing_job_stats: { Args: never; Returns: Json }
       admin_reject_factory_registration: {
         Args: { p_reason?: string; p_request_id: string; p_reviewer_id: string }

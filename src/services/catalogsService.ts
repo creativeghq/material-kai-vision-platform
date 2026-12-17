@@ -492,6 +492,24 @@ class CatalogsService {
     return (data || []) as CatalogAccessLogRow[];
   }
 
+  async visitorTotals(catalogId: string): Promise<{
+    events: number; pageViews: number; pdfDownloads: number; gateGranted: number; gateDenied: number;
+  }> {
+    const events = () => supabase.from('catalog_view_events').select('id', { count: 'exact', head: true }).eq('catalog_id', catalogId);
+    const gate = () => supabase.from('catalog_access_log').select('id', { count: 'exact', head: true }).eq('catalog_id', catalogId);
+    const results = await Promise.all([
+      events(),
+      events().eq('event_type', 'page_view'),
+      events().eq('event_type', 'pdf_download'),
+      gate().eq('granted_access', true),
+      gate().eq('granted_access', false),
+    ]);
+    const failed = results.find((r) => r.error);
+    if (failed?.error) throw failed.error;
+    const [all, views, downloads, granted, denied] = results.map((r) => r.count ?? 0);
+    return { events: all, pageViews: views, pdfDownloads: downloads, gateGranted: granted, gateDenied: denied };
+  }
+
   async approveExtractionCandidates(catalogId: string, sectionTitle: string, candidates: Array<{
     name: string;
     description?: string | null;

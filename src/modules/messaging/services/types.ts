@@ -279,16 +279,28 @@ export interface MessageLogFilters {
 
 // Analytics Response Types
 
+export interface MessagingDailyBreakdown {
+  date: string;
+  total_sent: number;
+  total_delivered: number;
+  total_read: number;
+  total_failed: number;
+  total_cost: number | null;
+}
+
 export interface MessagingAnalyticsResponse {
   totalSent: number;
   totalDelivered: number;
   totalRead: number;
   totalFailed: number;
-  totalCost: number;
-  deliveryRate: number;
-  readRate: number;
-  failureRate: number;
-  dailyData: MessagingAnalytics[];
+  totalCost: number | null;
+  costCurrency: string | null;
+  pricedCount: number;
+  costNote: string | null;
+  deliveryRate: number | null;
+  readRate: number | null;
+  failureRate: number | null;
+  dailyData: MessagingDailyBreakdown[];
 }
 
 // Campaign Stats

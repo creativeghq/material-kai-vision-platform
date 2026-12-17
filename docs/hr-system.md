@@ -226,7 +226,7 @@ All tables are workspace-scoped with RLS `is_workspace_admin(workspace_id) OR is
 | `hr_checkin_alerts` | Late-arrival / attendance alerts. |
 | `workspace_ergani_credentials` | Per-workspace Ergani credentials (RLS: workspace admin; password never returned to the client). |
 | `ergani_leave_types` | Global (non-tenant) catalog of Ergani leave codes. |
-| `vw_hr_employee_absence_summary` | Rollup view: per-employee `total_absence_days`, `days_by_type`, `on_leave_today`, `remaining_leave_days`. |
+| `vw_hr_employee_absence_summary` | Rollup view: per-employee `total_absence_days`, `days_by_type`, `on_leave_today`, `remaining_leave_days`. Days are approved `working_days` inside the **current calendar year** (a span crossing 1 January is pro-rated by its Mon–Fri days); `remaining_leave_days` = `annual_leave_allowance_days` − vacation taken this year, no carry-over. The year is the DB's UTC `current_date`. |
 
 ---
 

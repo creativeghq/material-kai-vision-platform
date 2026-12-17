@@ -95,6 +95,7 @@ export const CatalogBuilderPage: React.FC = () => {
   const [grants, setGrants] = useState<CatalogEmailGrant[]>([]);
   const [accessLog, setAccessLog] = useState<CatalogAccessLogRow[]>([]);
   const [viewEvents, setViewEvents] = useState<CatalogViewEventRow[]>([]);
+  const [visitorTotals, setVisitorTotals] = useState<Awaited<ReturnType<typeof catalogsService.visitorTotals>> | null>(null);
   const [sendBatches, setSendBatches] = useState<CatalogSendBatchSummary[]>([]);
   const [batchRecipients, setBatchRecipients] = useState<Record<string, CatalogEmailSendRow[]>>({});
   const [expandedBatch, setExpandedBatch] = useState<string | null>(null);
@@ -116,15 +117,17 @@ export const CatalogBuilderPage: React.FC = () => {
       const cat = await catalogsService.get(catalogId);
       setCatalog(cat);
       setPublicHandle(cat?.workspace_id ? await catalogsService.publicHandle(cat.workspace_id) : null);
-      const [g, log, ev, batches] = await Promise.all([
+      const [g, log, ev, batches, totals] = await Promise.all([
         catalogsService.listEmailGrants(catalogId),
         catalogsService.listAccessLog(catalogId),
         catalogsService.listViewEvents({ catalogId, limit: 100 }),
         catalogsService.listSendBatches(catalogId, 50),
+        catalogsService.visitorTotals(catalogId),
       ]);
       setGrants(g);
       setAccessLog(log);
       setViewEvents(ev);
+      setVisitorTotals(totals);
       setSendBatches(batches);
     } catch (err) {
       toast({ title: 'Error', description: err instanceof Error ? err.message : 'Failed to load', variant: 'destructive' });
@@ -372,7 +375,7 @@ export const CatalogBuilderPage: React.FC = () => {
           <TabsTrigger value="sources" className="flex items-center gap-2"><FileText className="h-4 w-4" /> Sources ({(catalog.source_pdf_ids || []).length})</TabsTrigger>
           <TabsTrigger value="cover" className="flex items-center gap-2">Cover & Back</TabsTrigger>
           <TabsTrigger value="access" className="flex items-center gap-2">Access ({grants.length})</TabsTrigger>
-          <TabsTrigger value="log" className="flex items-center gap-2">Visitors ({viewEvents.length + accessLog.length})</TabsTrigger>
+          <TabsTrigger value="log" className="flex items-center gap-2">Visitors ({visitorTotals ? visitorTotals.events + visitorTotals.gateGranted + visitorTotals.gateDenied : '—'})</TabsTrigger>
           <TabsTrigger value="sends" className="flex items-center gap-2">Sends ({sendBatches.length})</TabsTrigger>
           <TabsTrigger value="pdf" className="flex items-center gap-2">PDF</TabsTrigger>
         </TabsList>
@@ -660,10 +663,10 @@ export const CatalogBuilderPage: React.FC = () => {
 
         <TabsContent value="log" className="mt-4 space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <MiniStat icon={Eye} label="Page Views" help="Page views of this catalog among its 100 most recent view and download events. Older events are not counted here." value={viewEvents.filter((e) => e.event_type === 'page_view').length} />
-            <MiniStat icon={FileDown} label="PDF downloads" help="PDF downloads of this catalog among its 100 most recent view and download events. Older events are not counted here." value={viewEvents.filter((e) => e.event_type === 'pdf_download').length} />
-            <MiniStat icon={Activity} label="Gate Granted" help="Email gate attempts that were let in, among the 50 most recent attempts on this catalog." value={accessLog.filter((r) => r.granted_access).length} />
-            <MiniStat icon={Activity} label="Gate Denied" help="Email gate attempts that were refused, among the 50 most recent attempts on this catalog." value={accessLog.filter((r) => !r.granted_access).length} variant={accessLog.some((r) => !r.granted_access) ? 'destructive' : 'default'} />
+            <MiniStat icon={Eye} label="Page Views" help="Every page view of this catalog ever recorded. The table below lists only the 100 most recent events." value={visitorTotals?.pageViews ?? null} />
+            <MiniStat icon={FileDown} label="PDF downloads" help="Every PDF download of this catalog ever recorded. The table below lists only the 100 most recent events." value={visitorTotals?.pdfDownloads ?? null} />
+            <MiniStat icon={Activity} label="Gate Granted" help="Every email gate attempt on this catalog that was let in. The table below lists only the 50 most recent attempts." value={visitorTotals?.gateGranted ?? null} />
+            <MiniStat icon={Activity} label="Gate Denied" help="Every email gate attempt on this catalog that was refused. The table below lists only the 50 most recent attempts." value={visitorTotals?.gateDenied ?? null} variant={(visitorTotals?.gateDenied ?? 0) > 0 ? 'destructive' : 'default'} />
           </div>
 
           <Card>
@@ -873,13 +876,13 @@ const MiniStat: React.FC<{
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   help: string;
-  value: number;
+  value: number | null;
   variant?: 'default' | 'destructive';
 }> = ({ icon: Icon, label, help, value, variant }) => (
   <Card className="dashboard-card">
     <CardContent className="p-3 flex flex-col gap-1">
       <div className="text-xs text-muted-foreground flex items-center gap-1"><Icon className="h-3 w-3" /> {label}<InfoHint text={help} label={label} className="ml-auto" /></div>
-      <div className={`text-2xl font-light ${variant === 'destructive' ? 'text-destructive' : 'text-foreground'}`}>{formatNumber(value)}</div>
+      <div className={`text-2xl font-light ${variant === 'destructive' ? 'text-destructive' : 'text-foreground'}`}>{value === null ? '—' : formatNumber(value)}</div>
     </CardContent>
   </Card>
 );

@@ -69,6 +69,7 @@ export const PlatformAccountsPanel: React.FC = () => {
 
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<UserWithAuth[]>([]);
+  const [stats, setStats] = useState<{ total: number; active: number; inactive: number } | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [roles, setRoles] = useState<Role[]>([]);
   const [categories, setCategories] = useState<CrmCategorySummary[]>([]);
@@ -85,8 +86,12 @@ export const PlatformAccountsPanel: React.FC = () => {
   const loadUsers = async () => {
     try {
       setLoading(true);
-      const response = await usersAPI.listUsers();
+      const [response, totals] = await Promise.all([
+        usersAPI.listUsers(),
+        usersAPI.accountTotals().catch((e: unknown) => { console.error('Error loading account totals:', e); return null; }),
+      ]);
       setUsers(response.data || []);
+      setStats(totals);
       setUnreadable(false);
     } catch (error: any) {
       if (error?.status === 401 || error?.status === 403) {
@@ -139,12 +144,6 @@ export const PlatformAccountsPanel: React.FC = () => {
   const ariaSort = (id: string) =>
     table.sort?.columnId === id ? (table.sort.direction === 'asc' ? 'ascending' : 'descending') : undefined;
   const allSelected = filtered.length > 0 && filtered.every((u) => selected.has(u.user_id));
-
-  const stats = useMemo(() => ({
-    total: users.length,
-    active: users.filter((u) => u.status === 'active').length,
-    inactive: users.filter((u) => u.status === 'inactive').length,
-  }), [users]);
 
   const runBulk = async (ids: string[], op: (id: string) => Promise<unknown>, verb: string, after: () => Promise<void>) => {
     setBulkBusy(true);
@@ -225,9 +224,9 @@ export const PlatformAccountsPanel: React.FC = () => {
       <div className="space-y-4">
         {!unreadable && (
           <HubStatGrid>
-            <HubStatTile label="Total Users" value={loading ? '—' : stats.total} category="Registered accounts" help="Sign-in accounts on the platform, counted over the first 50 loaded into the list below." />
-            <HubStatTile label="Active" value={loading ? '—' : stats.active} category="Status active" help="Of the loaded accounts, those whose status is active. An account with no profile row counts as active." />
-            <HubStatTile label="Inactive" value={loading ? '—' : stats.inactive} category="Status inactive" help="Of the loaded accounts, those whose status is set to inactive. Suspended or other statuses are not counted here." />
+            <HubStatTile label="Total Users" value={loading || !stats ? '—' : stats.total} category="Registered accounts" help="Every sign-in account on the platform, counted on the server. The list below loads the first 50." />
+            <HubStatTile label="Active" value={loading || !stats ? '—' : stats.active} category="Status active" help="Every account whose status is active, counted on the server. An account with no profile row counts as active." />
+            <HubStatTile label="Inactive" value={loading || !stats ? '—' : stats.inactive} category="Status inactive" help="Every account whose status is set to inactive, counted on the server. Suspended or other statuses are not counted here." />
           </HubStatGrid>
         )}
 

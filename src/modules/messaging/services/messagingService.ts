@@ -383,6 +383,7 @@ export class MessagingService {
           action: 'analytics',
           channelType,
           dateRange,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
       });
 
@@ -392,10 +393,13 @@ export class MessagingService {
         totalDelivered: data?.totalDelivered ?? 0,
         totalRead: data?.totalRead ?? 0,
         totalFailed: data?.totalFailed ?? 0,
-        totalCost: data?.totalCost ?? 0,
-        deliveryRate: data?.deliveryRate ?? 0,
-        readRate: data?.readRate ?? 0,
-        failureRate: data?.failureRate ?? 0,
+        totalCost: data?.totalCost ?? null,
+        costCurrency: data?.costCurrency ?? null,
+        pricedCount: data?.pricedCount ?? 0,
+        costNote: data?.costNote ?? null,
+        deliveryRate: data?.deliveryRate ?? null,
+        readRate: data?.readRate ?? null,
+        failureRate: data?.failureRate ?? null,
         dailyData: data?.dailyData ?? [],
       };
     } catch (error) {

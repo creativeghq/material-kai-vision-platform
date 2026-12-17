@@ -1,8 +1,8 @@
 /**
  * Messaging Analytics Tab
  *
- * Two sources, deliberately: `getAnalytics()` reads messaging_logs — what WE sent, plus what it
- * cost, which only we know. `getInboxAnalytics()` reads Zernio, which sees BOTH sides and can
+ * Two sources, deliberately: `getAnalytics()` reads messaging_logs — what WE sent and what
+ * happened to it. `getInboxAnalytics()` reads Zernio, which sees BOTH sides and can
  * therefore answer the question a conversational channel actually turns on: are we replying to
  * people, and how fast. Our own logs cannot see a reply at all, so a 100%-delivered dashboard
  * was compatible with nobody ever being answered.
@@ -58,6 +58,10 @@ function formatDuration(seconds: number | undefined): string {
   return `${(seconds / 86400).toFixed(1)}d`;
 }
 
+function rateCaption(rate: number | null, label: string, emptyReason: string): string {
+  return rate == null ? `${emptyReason}, no ${label}` : `${rate}% ${label}`;
+}
+
 export const MessagingAnalyticsTab: React.FC = () => {
   const [analytics, setAnalytics] = useState<MessagingAnalyticsResponse | null>(null);
   const [inbox, setInbox] = useState<InboxAnalyticsResponse | null>(null);
@@ -70,8 +74,7 @@ export const MessagingAnalyticsTab: React.FC = () => {
     loadAnalytics();
   }, [dateRange]);
 
-  const getDateRange = () => {
-    const end = new Date();
+  const getRangeStart = () => {
     const start = new Date();
 
     switch (dateRange) {
@@ -89,24 +92,22 @@ export const MessagingAnalyticsTab: React.FC = () => {
         break;
     }
 
-    return {
-      start: toLocalISODate(start),
-      end: toLocalISODate(end),
-    };
+    return start;
   };
 
   const loadAnalytics = async () => {
     try {
       setLoading(true);
-      const data = await messagingService.getAnalytics(undefined, getDateRange());
+      const end = new Date();
+      const start = getRangeStart();
+      const data = await messagingService.getAnalytics(undefined, { start: start.toISOString(), end: end.toISOString() });
       setAnalytics(data);
 
       // Zernio-side, and independently fallible: no channel connected yet, no key, or a 429
       // from the stricter analytics bucket. None of those should blank the cost/delivery half
       // above, which comes from our own tables and is always available.
       try {
-        const range = getDateRange();
-        setInbox(await messagingService.getInboxAnalytics({ fromDate: range.start, toDate: range.end }));
+        setInbox(await messagingService.getInboxAnalytics({ fromDate: toLocalISODate(start), toDate: toLocalISODate(end) }));
         setInboxError(null);
       } catch (err: any) {
         setInbox(null);
@@ -163,29 +164,29 @@ export const MessagingAnalyticsTab: React.FC = () => {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <StatCard
               title="Total Sent"
-              help="WhatsApp messages sent from the platform, whatever happened to them afterwards. Counted over the last 30 days."
-              value={formatNumber((analytics.totalSent ?? 0))}
+              help="WhatsApp messages sent from the platform in the selected period, whatever happened to them afterwards."
+              value={formatNumber(analytics.totalSent)}
               icon={<Send className="h-5 w-5 text-primary" />}
             />
             <StatCard
               title="Delivered"
-              help="Sent WhatsApp messages that reached the recipient's phone, including those already read. Counted over the last 30 days."
-              value={formatNumber((analytics.totalDelivered ?? 0))}
-              subtitle={`${analytics.deliveryRate ?? 0}% delivery rate`}
+              help="Messages sent in the selected period that reached the recipient's phone, including those already read. Delivery rate is delivered ÷ sent; a message still waiting for a receipt counts as sent only."
+              value={formatNumber(analytics.totalDelivered)}
+              subtitle={rateCaption(analytics.deliveryRate, 'delivery rate', 'Nothing sent')}
               icon={<CheckCircle className="h-5 w-5 text-green-500" />}
             />
             <StatCard
               title="Read"
-              help="Sent WhatsApp messages the recipient opened. Only counted when they have read receipts on. Counted over the last 30 days."
-              value={formatNumber((analytics.totalRead ?? 0))}
-              subtitle={`${analytics.readRate ?? 0}% read rate`}
+              help="Delivered messages the recipient opened, in the selected period. Read rate is read ÷ delivered. Only counted when the recipient has read receipts on, so the real figure can be higher."
+              value={formatNumber(analytics.totalRead)}
+              subtitle={rateCaption(analytics.readRate, 'read rate', 'Nothing delivered')}
               icon={<Eye className="h-5 w-5 text-blue-500" />}
             />
             <StatCard
               title="Failed"
-              help="Sent WhatsApp messages the provider could not deliver. Counted over the last 30 days."
-              value={formatNumber((analytics.totalFailed ?? 0))}
-              subtitle={`${analytics.failureRate ?? 0}% failure rate`}
+              help="Messages sent in the selected period that the provider could not deliver. Failure rate is failed ÷ sent."
+              value={formatNumber(analytics.totalFailed)}
+              subtitle={rateCaption(analytics.failureRate, 'failure rate', 'Nothing sent')}
               icon={<XCircle className="h-5 w-5 text-red-500" />}
             />
           </div>
@@ -194,9 +195,14 @@ export const MessagingAnalyticsTab: React.FC = () => {
           <div className="grid gap-4 md:grid-cols-2">
             <StatCard
               title="Total Cost"
-              help="Provider charges for the messages sent. Per-message cost is not recorded yet, so this reads zero."
-              value={`${(analytics.totalCost ?? 0).toFixed(2)} USD`}
-              subtitle={`Average: ${((analytics.totalSent ?? 0) > 0 ? (analytics.totalCost ?? 0) / (analytics.totalSent ?? 1) : 0).toFixed(4)} USD/msg`}
+              help="Sum of the per-message price recorded on messages sent in the selected period. Reads Not Recorded when no message in the period carries a price, rather than showing zero; the note underneath says why."
+              value={analytics.totalCost == null ? 'Not Recorded' : `${analytics.totalCost.toFixed(2)} ${analytics.costCurrency ?? ''}`.trim()}
+              subtitle={
+                analytics.costNote
+                ?? (analytics.totalCost != null && analytics.pricedCount > 0
+                  ? `Average: ${(analytics.totalCost / analytics.pricedCount).toFixed(4)} ${analytics.costCurrency ?? ''} per message`.trim()
+                  : undefined)
+              }
               icon={<DollarSign className="h-5 w-5 text-yellow-500" />}
             />
           </div>
@@ -216,8 +222,8 @@ export const MessagingAnalyticsTab: React.FC = () => {
                   icon={<MessageSquare className="h-5 w-5 text-primary" />}
                 />
                 <StatCard
-                  title="Reply rate"
-                  help="Share of received messages that got a reply from your team in the selected period."
+                  title="Reply Rate"
+                  help="Replies your team sent in the selected period that the provider could time, divided by the messages customers sent you. Several customer messages answered by one reply count as one reply, so this can read lower than the share of conversations answered."
                   value={
                     inbox.volume.summary.received > 0 && inbox.responseTime?.summary
                       ? `${Math.round((inbox.responseTime.summary.sampleSize / inbox.volume.summary.received) * 100)}%`
@@ -226,12 +232,14 @@ export const MessagingAnalyticsTab: React.FC = () => {
                   subtitle={
                     inbox.responseTime?.summary
                       ? `${formatNumber(inbox.responseTime.summary.sampleSize)} answered`
-                      : 'No replies measured'
+                      : inbox.responseTime
+                        ? 'No replies measured'
+                        : 'Reply stats could not be loaded'
                   }
                   icon={<CheckCircle className="h-5 w-5 text-green-500" />}
                 />
                 <StatCard
-                  title="Median reply time"
+                  title="Median Reply Time"
                   help="Half of your replies went out faster than this, measured from the customer's message. p90 is the time 90% of replies beat."
                   value={formatDuration(inbox.responseTime?.summary?.medianSeconds)}
                   subtitle={
@@ -242,7 +250,7 @@ export const MessagingAnalyticsTab: React.FC = () => {
                   icon={<Timer className="h-5 w-5 text-blue-500" />}
                 />
                 <StatCard
-                  title="Slowest reply"
+                  title="Slowest Reply"
                   help="The longest your team took to answer a message in the selected period, with the fastest for comparison."
                   value={formatDuration(inbox.responseTime?.summary?.slowestSeconds)}
                   subtitle={
@@ -273,16 +281,14 @@ export const MessagingAnalyticsTab: React.FC = () => {
             </p>
           )}
 
-          {/* Daily Data Table */}
-          {analytics.dailyData && analytics.dailyData.length > 0 && (
+          {analytics.dailyData.length > 0 && (
             <div className="dashboard-card">
               <h4 className="font-semibold mb-4">Daily Breakdown</h4>
-              <div className="overflow-x-auto">
+              <div className="table-scroll">
                 <table className="w-full">
                   <thead className="sticky top-0 bg-muted/50 border-b border-border/50">
                     <tr>
                       <th className="text-left py-2 px-4 font-medium">Date</th>
-                      <th className="text-left py-2 px-4 font-medium">Channel</th>
                       <th className="text-right py-2 px-4 font-medium">Sent</th>
                       <th className="text-right py-2 px-4 font-medium">Delivered</th>
                       <th className="text-right py-2 px-4 font-medium">Read</th>
@@ -291,20 +297,16 @@ export const MessagingAnalyticsTab: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {analytics.dailyData
-                      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-                      .slice(0, 14)
-                      .map((day, idx) => (
-                        <tr key={`${day.date}-${day.channel_type}-${idx}`} className="border-b last:border-0">
-                          <td className="py-2 px-4 text-sm">{day.date}</td>
-                          <td className="py-2 px-4 text-sm capitalize">{day.channel_type}</td>
-                          <td className="py-2 px-4 text-sm text-right">{day.total_sent}</td>
-                          <td className="py-2 px-4 text-sm text-right">{day.total_delivered}</td>
-                          <td className="py-2 px-4 text-sm text-right">{day.total_read}</td>
-                          <td className="py-2 px-4 text-sm text-right">{day.total_failed}</td>
-                          <td className="py-2 px-4 text-sm text-right">{parseFloat(day.total_cost as any || 0).toFixed(2)}</td>
-                        </tr>
-                      ))}
+                    {analytics.dailyData.map((day) => (
+                      <tr key={day.date} className="border-b last:border-0">
+                        <td className="py-2 px-4 text-sm">{day.date}</td>
+                        <td className="py-2 px-4 text-sm text-right tabular-nums">{formatNumber(day.total_sent)}</td>
+                        <td className="py-2 px-4 text-sm text-right tabular-nums">{formatNumber(day.total_delivered)}</td>
+                        <td className="py-2 px-4 text-sm text-right tabular-nums">{formatNumber(day.total_read)}</td>
+                        <td className="py-2 px-4 text-sm text-right tabular-nums">{formatNumber(day.total_failed)}</td>
+                        <td className="py-2 px-4 text-sm text-right tabular-nums">{day.total_cost == null ? '—' : day.total_cost.toFixed(2)}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>

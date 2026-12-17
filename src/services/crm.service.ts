@@ -57,6 +57,13 @@ export const usersAPI = {
     return response.json();
   },
 
+  async accountTotals(): Promise<{ total: number; active: number; inactive: number }> {
+    const { data, error } = await supabase.rpc('admin_platform_account_totals');
+    if (error) throw error;
+    const t = (data ?? {}) as { total?: number; active?: number; inactive?: number };
+    return { total: Number(t.total ?? 0), active: Number(t.active ?? 0), inactive: Number(t.inactive ?? 0) };
+  },
+
   async getUser(userId: string) {
     const token = await getAuthToken();
 

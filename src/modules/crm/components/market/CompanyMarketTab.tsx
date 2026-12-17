@@ -547,9 +547,9 @@ interface MarketAnalytics {
 
 const WINDOW_DAYS = 90;
 
-/** saves → quotes, as a percentage. Null when there is nothing to divide by. */
+/** Quote adds per moodboard save on the same products — a ratio of two counts, not a share of people. */
 const convRate = (saves: number, quotes: number): string | null =>
-  saves > 0 ? `${Math.round((quotes / saves) * 100)}%` : null;
+  saves > 0 ? (quotes / saves).toFixed(2) : null;
 
 const useMarketAnalytics = (companyId: string) => {
   const [loading, setLoading] = useState(true);
@@ -657,7 +657,7 @@ const MarketPositionCard: React.FC<{ stats: MarketStatsResult }> = ({ stats }) =
               <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground">
                 {ours && (
                   <span>
-                    Save → quote: <span className="text-foreground font-medium">{ours}</span>
+                    Quote adds per save: <span className="text-foreground font-medium">{ours}</span>
                     {theirs && <span> · workspace average {theirs}</span>}
                   </span>
                 )}

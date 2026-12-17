@@ -26,13 +26,13 @@ const MESSAGING_TABS = ['channels', 'templates', 'campaigns', 'logs', 'analytics
 export const MessagingManagement: React.FC = () => {
   const [activeTab, setActiveTab] = useUrlTab(MESSAGING_TABS, 'channels');
   const [loading, setLoading] = useState(true);
-  const [analytics, setAnalytics] = useState({
-    totalSent: 0,
-    totalDelivered: 0,
-    totalRead: 0,
-    totalFailed: 0,
-    deliveryRate: 0,
-    readRate: 0,
+  const [analytics, setAnalytics] = useState<Record<'totalSent' | 'totalDelivered' | 'totalRead' | 'totalFailed' | 'deliveryRate' | 'readRate', number | null>>({
+    totalSent: null,
+    totalDelivered: null,
+    totalRead: null,
+    totalFailed: null,
+    deliveryRate: null,
+    readRate: null,
   });
   const [channelCounts, setChannelCounts] = useState({ whatsapp: 0 });
   const { toast } = useToast();
@@ -47,24 +47,17 @@ export const MessagingManagement: React.FC = () => {
 
       // Load analytics and channels in parallel
       const [analyticsData, channels] = await Promise.all([
-        messagingService.getAnalytics().catch(() => ({
-          totalSent: 0,
-          totalDelivered: 0,
-          totalRead: 0,
-          totalFailed: 0,
-          deliveryRate: 0,
-          readRate: 0,
-        })),
+        messagingService.getAnalytics().catch(() => null),
         messagingService.getChannels().catch(() => []),
       ]);
 
       setAnalytics({
-        totalSent: analyticsData.totalSent ?? 0,
-        totalDelivered: analyticsData.totalDelivered ?? 0,
-        totalRead: analyticsData.totalRead ?? 0,
-        totalFailed: analyticsData.totalFailed ?? 0,
-        deliveryRate: analyticsData.deliveryRate ?? 0,
-        readRate: analyticsData.readRate ?? 0,
+        totalSent: analyticsData?.totalSent ?? null,
+        totalDelivered: analyticsData?.totalDelivered ?? null,
+        totalRead: analyticsData?.totalRead ?? null,
+        totalFailed: analyticsData?.totalFailed ?? null,
+        deliveryRate: analyticsData?.deliveryRate ?? null,
+        readRate: analyticsData?.readRate ?? null,
       });
 
       // Count channels by type
@@ -154,7 +147,7 @@ export const MessagingManagement: React.FC = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-muted-foreground">Delivery Rate</p>
-                <p className="text-lg font-bold">{analytics.deliveryRate.toFixed(1)}%</p>
+                <p className="text-lg font-bold">{analytics.deliveryRate == null ? '—' : `${analytics.deliveryRate.toFixed(1)}%`}</p>
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
@@ -178,7 +171,7 @@ export const MessagingManagement: React.FC = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-muted-foreground">Read Rate</p>
-                <p className="text-lg font-bold">{analytics.readRate.toFixed(1)}%</p>
+                <p className="text-lg font-bold">{analytics.readRate == null ? '—' : `${analytics.readRate.toFixed(1)}%`}</p>
               </div>
               <Badge variant="secondary" className="text-xs">
                 WhatsApp

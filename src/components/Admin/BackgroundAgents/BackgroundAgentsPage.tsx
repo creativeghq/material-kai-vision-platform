@@ -27,11 +27,11 @@ import { EditBackgroundAgentDialog } from './EditBackgroundAgentDialog';
 import { buildAgentRunFilters } from './backgroundAgentFilters';
 import { AgentRunBoard, type AgentAlert } from './AgentRunBoard';
 import {
-  listAgents, listAllRuns, getRun, cancelRun,
+  listAgents, listAllRuns, countRuns, getRun, cancelRun,
   formatDuration, isStuck,
   setAgentEnabled, fetchAgentTypeCatalog, listLlmModelIds,
 } from '@/services/backgroundAgents';
-import type { AgentRun, AgentTypeCatalogEntry, BackgroundAgent } from '@/services/backgroundAgents';
+import type { AgentRun, AgentRunTotals, AgentTypeCatalogEntry, BackgroundAgent } from '@/services/backgroundAgents';
 import { useToast } from '@/hooks/use-toast';
 import { statusTone } from '@/utils/statusTone';
 import { formatDate } from '@/utils/datetime';
@@ -65,7 +65,8 @@ export function BackgroundAgentsPage() {
 
   const [agents,       setAgents]       = useState<BackgroundAgent[]>([]);
   const [runs,         setRuns]         = useState<AgentRun[]>([]);
-  const [loading,      setLoading]      = useState(true);
+  const [runTotals,    setRunTotals]    = useState<AgentRunTotals | null>(null);
+  const [loading,     setLoading]      = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [expanded,     setExpanded]     = useState<string | null>(null);
   const [historyAgent, setHistoryAgent] = useState<BackgroundAgent | null>(null);
@@ -77,12 +78,14 @@ export function BackgroundAgentsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [agentList, runList] = await Promise.all([
+      const [agentList, runList, totals] = await Promise.all([
         listAgents(),
         listAllRuns(150),
+        countRuns(),
       ]);
       setAgents(agentList);
       setRuns(runList);
+      setRunTotals(totals);
     } catch (err: any) {
       toast({ title: 'Failed to load', description: err.message, variant: 'destructive' });
     } finally {
@@ -195,6 +198,7 @@ export function BackgroundAgentsPage() {
         r.id === runId ? { ...r, status: 'cancelled' } : r,
       ));
       toast({ title: 'Task cancelled' });
+      countRuns().then(setRunTotals).catch(() => setRunTotals(null));
     } catch (err: any) {
       toast({ title: 'Cancel failed', description: err.message, variant: 'destructive' });
     }
@@ -251,27 +255,22 @@ export function BackgroundAgentsPage() {
     ).length > 0);
   }, [agents, filterGroups, filterValues]);
 
-  /** Alerts visible under the currently-selected status tab. */
-  const agentAlerts: AgentAlert[] = useMemo(() => {
-    if (statusFilter === 'all' || statusFilter === 'failed' || statusFilter === 'stuck') {
-      return allAlerts;
-    }
-    return [];
-  }, [allAlerts, statusFilter]);
+  /** Alerts are not runs, so they are listed under All only and never counted as a run. */
+  const agentAlerts: AgentAlert[] = useMemo(
+    () => (statusFilter === 'all' ? allAlerts : []),
+    [allAlerts, statusFilter],
+  );
 
-  const stats = useMemo(() => {
-    // Count alerts per bucket they surface in, so the tab counters reflect what
-    // the user actually sees when they click that tab (no phantom rows).
-    const alertsN = allAlerts.length;
-    return {
-      total:     scoped.length + alertsN,
-      running:   scoped.filter(r => r.status === 'processing' || r.status === 'pending').length,
-      completed: scoped.filter(r => r.status === 'completed').length,
-      failed:    scoped.filter(r => r.status === 'failed').length + alertsN,
-      cancelled: scoped.filter(r => r.status === 'cancelled').length,
-      stuck:     scoped.filter(isStuck).length + alertsN,
-    };
-  }, [scoped, allAlerts]);
+  const stats = useMemo(() => ({
+    total:     scoped.length,
+    running:   scoped.filter(r => r.status === 'processing' || r.status === 'pending').length,
+    completed: scoped.filter(r => r.status === 'completed').length,
+    failed:    scoped.filter(r => r.status === 'failed').length,
+    cancelled: scoped.filter(r => r.status === 'cancelled').length,
+    stuck:     scoped.filter(isStuck).length,
+  }), [scoped]);
+
+  const totalTile = (n: number | undefined) => (n === undefined ? '—' : formatNumber(n));
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -353,10 +352,11 @@ export function BackgroundAgentsPage() {
       </Card>
 
       <HubStatGrid>
-        <HubStatTile label="Total Runs" value={formatNumber(stats.total)} help="The 150 most recent background agent runs, narrowed by the active filters, plus agent alerts (a scheduled agent that is disabled or has never fired)." onClick={() => showStatus('all')} />
-        <HubStatTile label="Running" value={formatNumber(stats.running)} help="Runs among those loaded that are pending or processing right now." onClick={() => showStatus('processing')} />
-        <HubStatTile label="Failed" value={formatNumber(stats.failed)} category="Includes open alerts" help="Runs among those loaded that ended failed, plus agent alerts: a scheduled agent that is disabled or has never fired." onClick={() => showStatus('failed')} />
-        <HubStatTile label="Stuck" value={formatNumber(stats.stuck)} help="Processing runs with no heartbeat for more than 8 minutes, plus agent alerts: a scheduled agent that is disabled or has never fired." onClick={() => showStatus('stuck')} />
+        <HubStatTile label="Total Runs" value={totalTile(runTotals?.total)} category="Last 7 days" help="Every background agent run on record, counted on the server. Finished runs are deleted after 7 days, so this covers the last 7 days plus anything still running. Ignores the filters below." onClick={() => showStatus('all')} />
+        <HubStatTile label="Running" value={totalTile(runTotals?.running)} help="Every run that is pending or processing right now, counted on the server. Ignores the filters below." onClick={() => showStatus('processing')} />
+        <HubStatTile label="Failed" value={totalTile(runTotals?.failed)} category="Last 7 days" help="Every run on record that ended failed, counted on the server. Failed runs are deleted after 7 days. Ignores the filters below." onClick={() => showStatus('failed')} />
+        <HubStatTile label="Stuck" value={totalTile(runTotals?.stuck)} help="Every processing run with no heartbeat for more than 8 minutes, counted on the server. Ignores the filters below." onClick={() => showStatus('stuck')} />
+        <HubStatTile label="Agent Alerts" value={loading ? '—' : formatNumber(allAlerts.length)} category="Agents, not runs" help="Scheduled or event agents that will not run: disabled, or a cron agent that has never fired. Narrowed by the filters below, listed under All, and never counted as a run."onClick={() => showStatus('all')} />
       </HubStatGrid>
 
       {/* Filters */}

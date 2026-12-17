@@ -197,7 +197,7 @@ export async function handleUsers(req: Request): Promise<Response> {
       // These three fields are everything the merge below reads.
       type AuthUserRow = { id: string; email?: string | null; created_at: string };
       let pageUsers: AuthUserRow[] = [];
-      let matchedCount = 0;
+      let matchedCount: number | null = 0;
       let truncated = false;
 
       if (!search) {
@@ -209,7 +209,8 @@ export async function handleUsers(req: Request): Promise<Response> {
           return new Response(JSON.stringify({ error: authError.message }), { status: 400, headers: corsHeaders });
         }
         pageUsers = authData.users;
-        matchedCount = authData.users.length;
+        const total = (authData as { total?: unknown }).total;
+        matchedCount = typeof total === 'number' ? total : null;
       } else {
         const matched: AuthUserRow[] = [];
         for (let page = 1; page <= MAX_SCAN_PAGES; page++) {

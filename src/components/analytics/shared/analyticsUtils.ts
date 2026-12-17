@@ -1,11 +1,6 @@
 import { neutralizeCsvFormula } from '@/utils/csv';
 // ── Pure utility functions (no React, no components) ──────────
 
-/** Formats a quotes-to-saves ratio as a percentage string, or '—' when no saves. */
-export function convRate(quotes: number, saves: number): string {
-  return saves > 0 ? `${Math.round((quotes / saves) * 100)}%` : '—';
-}
-
 /** Standard Recharts margin presets shared across both analytics tabs. */
 export const CHART_MARGINS = {
   /** Line/area charts: trims left axis label space */

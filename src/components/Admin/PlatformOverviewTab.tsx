@@ -64,9 +64,9 @@ interface WorkspaceRow {
 interface AiUsageSummary {
   by_model?: { model_name: string; credits: number; cost: number }[];
   by_operation?: { operation_type: string; credits: number }[];
-  by_day?: { day: string; cost: number; credits: number }[];
+  by_day?: { day: string; provider_cost: number; billed_cost: number; credits: number }[];
   by_user?: { user_id: string; credits: number; top_op: string | null }[];
-  totals?: { total_cost_usd: number; unique_users: number };
+  totals?: { provider_cost_usd: number; billed_cost_usd: number; debiting_users: number };
 }
 
 interface Overview {
@@ -274,12 +274,16 @@ export function PlatformOverviewTab() {
   const weeklyProducts = weekly(data.newProducts, (p) => p.created_at);
 
   const ai = data.ai;
-  const costByWeek = new Map<string, number>(buildWeeks(12).map((w) => [w, 0]));
+  const costByWeek = new Map<string, { provider: number; billed: number }>(buildWeeks(12).map((w) => [w, { provider: 0, billed: 0 }]));
   (ai.by_day ?? []).forEach((d) => {
-    const wk = weekLabel(new Date(d.day));
-    if (costByWeek.has(wk)) costByWeek.set(wk, (costByWeek.get(wk) ?? 0) + Number(d.cost ?? 0));
+    const bucket = costByWeek.get(weekLabel(new Date(d.day)));
+    if (!bucket) return;
+    bucket.provider += Number(d.provider_cost ?? 0);
+    bucket.billed += Number(d.billed_cost ?? 0);
   });
-  const costTrend = Array.from(costByWeek.entries()).map(([week, cost]) => ({ week, cost: +cost.toFixed(2) }));
+  const costTrend = Array.from(costByWeek.entries()).map(([week, c]) => ({
+    week, provider: +c.provider.toFixed(2), billed: +c.billed.toFixed(2),
+  }));
   const balanceTiers: [string, (b: number) => boolean][] = [
     ['0–100', (b) => b <= 100], ['101–500', (b) => b > 100 && b <= 500], ['501–1k', (b) => b > 500 && b <= 1000],
     ['1k–5k', (b) => b > 1000 && b <= 5000], ['5k+', (b) => b > 5000],
@@ -356,18 +360,19 @@ export function PlatformOverviewTab() {
 
       <Section title="Credit Economy & AI Costs" description="Where AI spend goes and how much credit users hold. Per-agent detail lives on Agent Harness.">
         <HubStatGrid>
-          <HubStatTile label="AI Cost (12w)" value={`$${Number(ai.totals?.total_cost_usd ?? 0).toFixed(2)}`} category="Provider cost" help="Sum of billed cost on every ai_usage_logs row in the last 12 weeks. Agent-chat turns are logged separately and are not included." />
-          <HubStatTile label="Users Spending Credits" value={formatNumber(Number(ai.totals?.unique_users ?? 0))} category="12 weeks" help="Distinct users with at least one ai_usage_logs row in the last 12 weeks." />
+          <HubStatTile label="AI Cost (12w)" value={ai.totals ? `$${Number(ai.totals.provider_cost_usd).toFixed(2)}` : '—'} category={ai.totals ? `Provider cost · billed $${Number(ai.totals.billed_cost_usd).toFixed(2)}` : 'Provider cost'} help="What the AI providers charged us in the last 12 weeks: raw cost on every ai_usage_logs row plus every agent-chat turn in agent_usage_logs. The caption shows what was billed to users for the same calls, after markup." />
+          <HubStatTile label="Users Spending Credits" value={ai.totals ? formatNumber(Number(ai.totals.debiting_users)) : '—'} category="12 weeks" help="Distinct users who had credits actually debited in the last 12 weeks, from the personal and workspace credit ledgers. AI calls that debited nothing are not counted." />
           <HubStatTile label="Users With a Balance" value={formatNumber(data.balances.filter((b) => b > 0).length)} category={`${formatNumber(data.balances.length)} credit accounts`} help="Credit accounts with a balance above zero, out of all credit accounts." />
         </HubStatGrid>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <ChartCard title="AI Cost per Week (USD)" empty={!costTrend.some((c) => c.cost > 0)} emptyText="No AI cost in 12 weeks">
+          <ChartCard title="AI Cost per Week (USD)" empty={!costTrend.some((c) => c.provider > 0 || c.billed > 0)} emptyText="No AI cost in 12 weeks">
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={costTrend} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="week" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(v) => [`$${String(v)}`, 'Cost USD']} />
-                <Line type="monotone" dataKey="cost" stroke={COLORS[5]} strokeWidth={2} dot={false} name="Cost USD" />
+                <Tooltip formatter={(v, name) => [`$${String(v)}`, String(name)]} />
+                <Line type="monotone" dataKey="provider" stroke={COLORS[5]} strokeWidth={2} dot={false} name="Provider Cost" />
+                <Line type="monotone" dataKey="billed" stroke={COLORS[1]} strokeWidth={2} strokeDasharray="4 3" dot={false} name="Billed to Users" />
               </LineChart>
             </ResponsiveContainer>
           </ChartCard>

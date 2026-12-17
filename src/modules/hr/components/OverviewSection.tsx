@@ -37,7 +37,7 @@ export function OverviewSection({ workspaceId }: { workspaceId: string | null; c
         <HrStat icon={CalendarOff} label="On Leave Today" value={data.on_leave_today} help="Employees with an approved absence of any type covering today's date." />
         <HrStat icon={Briefcase} label="Open positions" value={data.open_positions} help="Job postings whose status is open." />
         <HrStat icon={ClipboardList} label="Onboarding Tasks" value={data.onboarding_pending} hint="pending" help="Onboarding tasks across all new starters that are still pending." />
-        <HrStat icon={Plane} label="Absence Days" value={data.total_absence_days} hint="approved, all types" help="Working days of approved absence of every type, for all employees, across all time. Pending and rejected requests are not counted." />
+        <HrStat icon={Plane} label="Absence Days" value={data.total_absence_days} hint="this year, approved" help="Working days (Monday to Friday, public holidays not excluded) of approved absence of every type, for all employees, in the current calendar year. An absence that crosses 1 January counts only its days inside this year. Pending and rejected requests are not counted." />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -84,7 +84,7 @@ export function OverviewSection({ workspaceId }: { workspaceId: string | null; c
             )}
             {byType.length > 0 && (
               <div className="mt-4 pt-3 border-t border-border/40">
-                <div className="text-xs text-muted-foreground mb-2">Absence by type</div>
+                <div className="text-xs text-muted-foreground mb-2">Absence by type, this year</div>
                 <div className="flex flex-wrap gap-2">
                   {byType.map(([t, n]) => <Badge key={t} variant="outline">{ABSENCE_TYPE_LABELS[t as keyof typeof ABSENCE_TYPE_LABELS] ?? t}: {n}</Badge>)}
                 </div>

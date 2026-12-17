@@ -502,15 +502,22 @@ const FinancePage: React.FC = () => {
     const apSummary = summarizeAging(ap);
     const { outstanding: arOutstanding, creditHeld, overdueTotal } = arSummary;
     const apOutstanding = apSummary.outstanding;
-    const lastMonth = pnl.length > 0 ? pnl[pnl.length - 1] : null;
-    const monthRevenue = Number(lastMonth?.revenue_net ?? 0);
-    const monthMargin = Number(lastMonth?.gross_margin ?? 0);
-    const monthMarginPct = lastMonth?.gross_margin_pct ?? null;
+    const now = new Date();
+    const today = todayLocalISO();
+    const currentMonth = today.slice(0, 7);
+    const windowStartDate = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+    const windowStart = toLocalISODate(windowStartDate);
+    const thisMonth = pnl.find((p) => p.period_month.slice(0, 7) === currentMonth) ?? null;
+    const monthRevenue = Number(thisMonth?.revenue_net ?? 0);
+    const monthMargin = Number(thisMonth?.gross_margin ?? 0);
+    const monthMarginPct = thisMonth?.gross_margin_pct ?? null;
     // Invoiced AR only ages (uninvoiced orders have no due date) → DSO is over invoiced receivables.
     const invoicedAr = ar.filter((r) => r.entry_kind === 'invoice').reduce((acc, r) => acc + (r.amount_due || 0), 0);
-    // True DSO = AR ÷ trailing-12-mo revenue × 365. Null when there's no revenue to divide by.
-    const annualRevenue = pnl.reduce((acc, p) => acc + Number(p.revenue_net ?? 0), 0);
-    const dso = annualRevenue > 0 ? Math.round((invoicedAr / annualRevenue) * 365) : null;
+    const windowRevenue = pnl
+      .filter((p) => p.period_month.slice(0, 10) >= windowStart && p.period_month.slice(0, 7) <= currentMonth)
+      .reduce((acc, p) => acc + Number(p.revenue_net ?? 0), 0);
+    const windowDays = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - windowStartDate.getTime()) / 86_400_000) + 1;
+    const dso = windowRevenue > 0 ? Math.round((invoicedAr / windowRevenue) * windowDays) : null;
     return { arOutstanding, creditHeld, apOutstanding, overdueTotal, monthRevenue, monthMargin, monthMarginPct, dso };
   }, [ar, ap, pnl]);
 
@@ -705,7 +712,7 @@ const FinancePage: React.FC = () => {
               <KpiCard
                 icon={ArrowDownCircle}
                 label="AR outstanding"
-                help="Money customers still owe on issued invoices, un-invoiced orders and opening balances, after payments and credit notes. Customer credit we hold is shown separately, never subtracted."
+                help="Money customers still owe on issued invoices, sales orders not yet invoiced and opening balances. Each customer's payments and credit notes are applied to their oldest open items first; documents dated on or before a customer's opening balance are covered by that balance. Customer credit we hold is shown separately, never subtracted."
                 value={formatMoney(kpis.arOutstanding, arMoney.currency)}
                 accent={kpis.overdueTotal > 0 ? 'destructive' : 'default'}
                 // GROSS owed. Credit we hold is a separate positive fact, never netted into this
@@ -717,21 +724,21 @@ const FinancePage: React.FC = () => {
               <KpiCard
                 icon={ArrowUpCircle}
                 label="AP outstanding"
-                help="Money we still owe suppliers on open bills and confirmed purchase orders not yet billed, after payments made."
+                help="Money we still owe suppliers on received bills, after payments and supplier credit notes allocated to them, plus purchase orders not yet billed, after payments. Supplier opening balances are not included, and an expense document received through myDATA counts only once it is entered as a supplier bill."
                 value={formatMoney(kpis.apOutstanding, apMoney.currency)}
-                subtext={`${ap.length} open bills`}
+                subtext={`${ap.length} open bills and orders`}
               />
               <KpiCard
                 icon={TrendingUp}
                 label="This month revenue (net)"
-                help="Net revenue (before VAT) of the latest month that has sales: issued invoices plus confirmed orders not yet invoiced. Void and credited invoices are excluded; margin is revenue minus recorded line cost."
+                help="Net revenue (before VAT) of the current calendar month so far: invoices issued this month plus sales orders created this month and not yet invoiced. €0.00 means nothing has been sold yet this month. Void and fully credited invoices are excluded, and a partial credit note does not reduce it. Margin is revenue minus recorded line cost."
                 value={formatMoney(kpis.monthRevenue)}
                 subtext={kpis.monthMarginPct != null ? `${formatMoney(kpis.monthMargin)} margin · ${formatPct(kpis.monthMarginPct)}` : '—'}
               />
               <KpiCard
                 icon={Clock}
                 label="DSO"
-                help="Days sales outstanding: what is still owed on issued invoices divided by the last 12 months of net revenue, times 365. Roughly how many days customers take to pay."
+                help="Days sales outstanding: what is still owed on issued invoices, divided by net revenue from the first day of the month eleven months ago up to today, times the number of days in that window. Roughly how many days customers take to pay."
                 value={kpis.dso != null ? `${kpis.dso}d` : '—'}
                 subtext={kpis.dso != null ? `${followUps.length} quote(s) need follow-up` : 'No revenue yet'}
               />

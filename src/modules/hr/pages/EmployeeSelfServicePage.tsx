@@ -162,8 +162,8 @@ export default function EmployeeSelfServicePage() {
               <>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <HrStat label="Leave Allowance" value={profile.summary?.annual_leave_allowance_days ?? profile.annual_leave_allowance_days} hint="days / year" help="The paid leave days you are entitled to each year, as set on your employee record." />
-                  <HrStat label="Leave Remaining" value={profile.summary?.remaining_leave_days ?? '—'} hint="days" help="Your yearly allowance minus every approved vacation day on record. Other absence types, and pending requests, do not reduce it." />
-                  <HrStat label="Absence Taken" value={profile.summary?.total_absence_days ?? 0} hint="days" help="Working days of approved absence of every type on your record, across all time." />
+                  <HrStat label="Leave Remaining" value={profile.summary?.remaining_leave_days ?? '—'} hint="days this year" help="Your yearly allowance minus the approved vacation working days (Monday to Friday) you have taken in the current calendar year. It resets on 1 January and unused days do not carry over. Other absence types, and pending requests, do not reduce it." />
+                  <HrStat label="Absence Taken" value={profile.summary?.total_absence_days ?? 0} hint="days this year" help="Working days (Monday to Friday) of approved absence of every type on your record in the current calendar year. An absence that crosses 1 January counts only its days inside this year." />
                   <HrStat label="Status" value={<span className="capitalize">{profile.status.replace('_', ' ')}</span>} help="Your employment status as recorded by HR." />
                 </div>
                 <Card>

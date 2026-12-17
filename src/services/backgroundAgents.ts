@@ -170,6 +170,23 @@ export async function listAllRuns(limit = 100): Promise<AgentRun[]> {
   return (data ?? []) as AgentRun[];
 }
 
+export interface AgentRunTotals { total: number; running: number; failed: number; stuck: number }
+
+export async function countRuns(): Promise<AgentRunTotals> {
+  const runs = () => supabase.from('agent_runs').select('id', { count: 'exact', head: true });
+  const stuckBefore = new Date(Date.now() - STUCK_MS).toISOString();
+  const results = await Promise.all([
+    runs(),
+    runs().in('status', ['pending', 'processing']),
+    runs().eq('status', 'failed'),
+    runs().eq('status', 'processing').or(`last_heartbeat.is.null,last_heartbeat.lt.${stuckBefore}`),
+  ]);
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
+  const [total, running, failedN, stuck] = results.map((r) => r.count ?? 0);
+  return { total, running, failed: failedN, stuck };
+}
+
 /**
  * One run by id, for the `?run=` deep link a completion notification carries.
  *

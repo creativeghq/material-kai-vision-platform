@@ -3160,8 +3160,8 @@ const _financeServiceCore = {
    * browser's path and gates on `is_workspace_sell_side`.
    */
   async getMonthlyPnl(workspaceId: string, monthsBack = 12): Promise<PnlRow[]> {
-    const cutoff = new Date();
-    cutoff.setMonth(cutoff.getMonth() - monthsBack);
+    const now = new Date();
+    const cutoff = new Date(now.getFullYear(), now.getMonth() - (monthsBack - 1), 1);
     const { data, error } = await (supabase as any).rpc('get_monthly_pnl', {
       p_workspace_id: workspaceId,
       p_from: toLocalISODate(cutoff),
