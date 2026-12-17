@@ -569,15 +569,22 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
     if (action === 'run') return runPlan(svc, jwt, userId, workspaceId, input.plan_id, onChunk);
 
     if (action === 'retry_failed') {
+      if (loaded.plan.status === 'cancelled') return fail('This plan is cancelled; nothing in it is retried. Propose a new plan instead.');
+      if (loaded.plan.compliance?.verdict === 'blocked') return fail('This plan was blocked by the compliance review. Propose a corrected plan instead.');
       const failedAssets = loaded.assets.filter((a) => a.status === 'failed' || a.status === 'skipped' || a.status === 'held');
       if (!failedAssets.length) return fail('Nothing in this plan failed.');
       if (!loaded.plan.approved_at) return fail('Approve the plan first.');
       const credits = failedAssets.reduce((s, a) => s + Number(a.estimated_credits || 0), 0);
+      const unrefunded = failedAssets.filter((a) => a.status === 'held' && Number(a.credits_used || 0) > 0);
+      const unrefundedCredits = unrefunded.reduce((s, a) => s + Number(a.credits_used || 0), 0);
       if (confirm !== true) {
         onChunk?.({
           type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id },
           title: 'Retry failed assets',
-          summary: `Retry ${failedAssets.length} failed asset(s) in "${loaded.plan.title}", about ${Math.round(credits * 100) / 100} credits.`,
+          summary: `Retry ${failedAssets.length} failed asset(s) in "${loaded.plan.title}", about ${Math.round(credits * 100) / 100} credits.`
+            + (unrefunded.length
+              ? ` ${Math.round(unrefundedCredits * 100) / 100} credits already charged for ${unrefunded.length} image(s) held because the compliance review could not run are not refunded; the retry charges again.`
+              : ''),
           timestamp: Date.now(),
         });
         return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });

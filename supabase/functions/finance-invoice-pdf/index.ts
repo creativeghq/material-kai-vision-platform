@@ -356,7 +356,7 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
       const [{ data: fsP }, { data: allocs }, { data: orderP }] = await Promise.all([
         supabase.from('finance_settings').select('*').eq('workspace_id', row.workspace_id).maybeSingle(),
         supabase.from('payment_allocations')
-          .select('amount, invoice:invoices(internal_number, legal_number, fiscal_mark), supplier_bill:supplier_bills(supplier_bill_number), order:orders(order_number)')
+          .select('amount, invoice:invoices(internal_number, display_number, fiscal_mark), supplier_bill:supplier_bills(supplier_bill_number), order:orders(order_number)')
           .eq('payment_id', docId),
         row.order_id
           ? supabase.from('orders').select('order_number, notes').eq('id', row.order_id).maybeSingle()
@@ -858,7 +858,7 @@ async function buildPdf(d: { inv: any; items: any[]; documentTaxes?: any[]; fs: 
     // The myDATA document-type code (1.1, 2.1, 11.2 …) is what an auditor matches against the
     // transmitted envelope; the title alone does not identify it.
     inv.document_type ? [L.docType, String(inv.document_type)] : ['', ''],
-    [L.number, String(inv.internal_number ?? inv.legal_number ?? '')],
+    [L.number, String(inv.display_number ?? inv.internal_number ?? inv.legal_number ?? '')],
     inv.series ? [L.series, String(inv.series)] : ['', ''],
     selfBilledId ? [L.selfBilled, `${L.selfBilledBy} ${bizName || '—'}`] : ['', ''],
     [L.date, issuedAt ? fmtIssueDate(issuedAt) : ''],
@@ -921,7 +921,7 @@ async function buildPdf(d: { inv: any; items: any[]; documentTaxes?: any[]; fs: 
     let leftBottom = topY;
     if (logoImg) { page.drawImage(logoImg, { x: M, y: topY - logoH, width: logoW, height: logoH }); leftBottom = topY - logoH; }
     textR(title, right, topY - 11, 12, bold, colors.accent);
-    const docNumber = String(inv.internal_number ?? inv.legal_number ?? '');
+    const docNumber = String(inv.display_number ?? inv.internal_number ?? inv.legal_number ?? '');
     let titleBottom = topY - 18;
     if (docNumber) { textR(`${L.number}: ${docNumber}`, right, topY - 25, 9, bold, INK); titleBottom = topY - 31; }
     let qrBottom = titleBottom;
@@ -1856,7 +1856,7 @@ async function buildPaymentReceiptPdf(d: {
     customer?.vat_number ? `${L.vatNo}: ${customer.vat_number}` : '',
     customer?.tax_office ? `${L.taxOffice}: ${customer.tax_office}` : '',
   ].filter(Boolean) as string[];
-  const invRefs = [...new Set((allocations ?? []).map((a: any) => a.invoice?.internal_number || a.invoice?.legal_number).filter(Boolean))];
+  const invRefs = [...new Set((allocations ?? []).map((a: any) => a.invoice?.display_number || a.invoice?.internal_number).filter(Boolean))];
   const ordRefs = [...new Set((allocations ?? []).map((a: any) => a.order?.order_number).filter(Boolean))];
   const marks = [...new Set((allocations ?? []).map((a: any) => a.invoice?.fiscal_mark).filter(Boolean))];
   const allocated = (allocations ?? []).reduce((s: number, a: any) => s + Number(a.amount ?? 0), 0);
@@ -1907,7 +1907,7 @@ async function buildPaymentReceiptPdf(d: {
 
   type Row = { doc: string; descr: string; mark: string; date: string; amount: number };
   const rows: Row[] = (allocations ?? []).map((a: any) => ({
-    doc: a.invoice?.internal_number || a.invoice?.legal_number || a.supplier_bill?.supplier_bill_number || '—',
+    doc: a.invoice?.display_number || a.invoice?.internal_number || a.supplier_bill?.supplier_bill_number || '—',
     descr: a.invoice ? L.invoiceNo : a.supplier_bill ? L.supplierBill : L.appliedTo,
     mark: a.invoice?.fiscal_mark ?? '',
     date: '',

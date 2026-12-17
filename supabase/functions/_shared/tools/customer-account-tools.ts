@@ -11,6 +11,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 };
 const { z } = await import('npm:zod@3.25.76');
 
+import { invoiceDisplayNumber } from '../finance/documentNumber.generated.ts';
 import type { DbClient } from '../supabase-client.ts';
 import { listCustomerSalesOrders } from '../customer-orders.ts';
 
@@ -32,39 +33,54 @@ export interface CustomerAccountScope {
   publicAppUrl: string;
 }
 
+const unreadable = (what: string) => JSON.stringify({
+  success: false,
+  error: `Could not read ${what} just now.`,
+  note: 'This is a failure, not an empty account. Tell the customer you cannot see it right now and a colleague will follow up; never say they owe nothing.',
+});
+
 export function createCustomerAccountTools(db: DbClient, scope: CustomerAccountScope): unknown[] {
   return [
     tool(
       async () => {
-        const { data } = await db
+        const { data, error } = await db
           .from('vw_customer_aging_buckets')
-          .select('total_outstanding, not_due, due_0_30, due_31_90, due_90_plus, max_days_overdue, open_doc_count')
+          .select('currency, total_outstanding, not_due, due_0_30, due_31_90, due_90_plus, max_days_overdue, open_doc_count')
           .eq('workspace_id', scope.workspaceId)
           .eq('customer_contact_id', scope.contactId);
-        const rows = (data || []) as Array<Record<string, number>>;
+        if (error) return unreadable('the account balance');
+        const rows = (data || []) as Array<Record<string, unknown>>;
         if (!rows.length) {
           return JSON.stringify({ has_balance: false, message: 'No outstanding balance on record.' });
         }
-        const sum = (k: string) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
-        const { data: inv } = await db.from('invoices').select('currency')
-          .eq('workspace_id', scope.workspaceId).eq('customer_contact_id', scope.contactId)
-          .gt('amount_due', 0).limit(1).maybeSingle();
+        const byCurrency = new Map<string, Array<Record<string, unknown>>>();
+        for (const r of rows) {
+          const cur = String(r.currency || 'EUR');
+          byCurrency.set(cur, [...(byCurrency.get(cur) ?? []), r]);
+        }
+        const balances = [...byCurrency.entries()].map(([currency, group]) => {
+          const sum = (k: string) => group.reduce((a, r) => a + Number(r[k] || 0), 0);
+          return {
+            currency,
+            total_outstanding: sum('total_outstanding'),
+            not_due: sum('not_due'),
+            due_0_30: sum('due_0_30'),
+            due_31_90: sum('due_31_90'),
+            due_90_plus: sum('due_90_plus'),
+            open_document_count: sum('open_doc_count'),
+            max_days_overdue: Math.max(0, ...group.map((r) => Number(r.max_days_overdue || 0))),
+          };
+        });
         return JSON.stringify({
           has_balance: true,
-          currency: (inv as { currency?: string } | null)?.currency || 'EUR',
-          total_outstanding: sum('total_outstanding'),
-          not_due: sum('not_due'),
-          due_0_30: sum('due_0_30'),
-          due_31_90: sum('due_31_90'),
-          due_90_plus: sum('due_90_plus'),
-          open_document_count: sum('open_doc_count'),
-          max_days_overdue: Math.max(0, ...rows.map((r) => Number(r.max_days_overdue || 0))),
+          balances,
+          ...(balances.length > 1 ? { note: 'The balance is in more than one currency. State each one separately; never add them together.' } : {}),
         });
       },
       {
         name: 'get_account_statement',
         description:
-          "The balance of the customer you are TALKING TO, split into aging buckets (not yet due, "
+          "The balance of the customer you are TALKING TO, per currency, split into aging buckets (not yet due, "
           + '0-30, 31-90, and 90+ days overdue), the total owed, how many documents are open, and '
           + 'the most overdue day count. Use for any question about how much they owe or their '
           + 'statement. Takes no arguments — it can only ever read this conversation\'s customer.',
@@ -74,10 +90,11 @@ export function createCustomerAccountTools(db: DbClient, scope: CustomerAccountS
 
     tool(
       async () => {
-        const { data } = await db.from('invoices')
-          .select('internal_number, legal_number, amount_due, currency, due_at, status, pay_token, pay_token_expires_at')
+        const { data, error } = await db.from('invoices')
+          .select('internal_number, display_number, amount_due, currency, due_at, status, pay_token, pay_token_expires_at')
           .eq('workspace_id', scope.workspaceId).eq('customer_contact_id', scope.contactId)
           .gt('amount_due', 0).order('due_at', { ascending: true }).limit(10);
+        if (error) return unreadable('the open invoices');
         const now = Date.now();
         const rows = ((data || []) as Array<Record<string, unknown>>).map((r) => {
           // An expired token is not a link. Emitting one anyway sends the customer to a dead page
@@ -85,7 +102,7 @@ export function createCustomerAccountTools(db: DbClient, scope: CustomerAccountS
           const tokenOk = r.pay_token
             && (!r.pay_token_expires_at || new Date(String(r.pay_token_expires_at)).getTime() > now);
           return {
-            number: r.legal_number || r.internal_number,
+            number: invoiceDisplayNumber(r),
             amount_due: Number(r.amount_due || 0),
             currency: r.currency || 'EUR',
             due_at: r.due_at,
@@ -108,7 +125,7 @@ export function createCustomerAccountTools(db: DbClient, scope: CustomerAccountS
 
     tool(
       async () => {
-        const [{ data: quotes }, { data: projects }] = await Promise.all([
+        const [{ data: quotes, error: qErr }, { data: projects, error: pErr }] = await Promise.all([
           db.from('quotes').select('quote_number, name, status, grand_total, currency, created_at')
             .eq('customer_contact_id', scope.contactId)
             .order('created_at', { ascending: false }).limit(8),
@@ -116,6 +133,7 @@ export function createCustomerAccountTools(db: DbClient, scope: CustomerAccountS
             .eq('client_contact_id', scope.contactId)
             .order('created_at', { ascending: false }).limit(8),
         ]);
+        if (qErr || pErr) return unreadable('the quotes and projects');
         return JSON.stringify({ quotes: quotes || [], projects: projects || [] });
       },
       {

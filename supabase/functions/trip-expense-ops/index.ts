@@ -103,9 +103,13 @@ async function uploadReceipt(body: Body, reader: any, admin: any, uid: string): 
 async function signReceipt(body: Body, reader: any, admin: any): Promise<Response> {
   if (!body.item_id) throw new HttpError(400, 'item_id required');
   const { data: item } = await reader.from('trip_expense_items')
-    .select('receipt_bucket, receipt_path').eq('id', body.item_id).maybeSingle();
+    .select('report_id, receipt_bucket, receipt_path').eq('id', body.item_id).maybeSingle();
   if (!item || !item.receipt_path) return json({ success: true, signed_url: null });
-  const { data: signed } = await admin.storage.from(item.receipt_bucket || 'pdf-documents')
+  if ((item.receipt_bucket ?? 'pdf-documents') !== 'pdf-documents' || item.receipt_path.includes('..')
+    || !item.receipt_path.startsWith(`trip-expenses/${item.report_id}/`)) {
+    return json({ success: true, signed_url: null });
+  }
+  const { data: signed } = await admin.storage.from('pdf-documents')
     .createSignedUrl(item.receipt_path, SIGNED_TTL);
   return json({ success: true, signed_url: signed?.signedUrl ?? null });
 }

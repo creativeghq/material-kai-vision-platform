@@ -12,6 +12,7 @@ import { callerDbClient } from '../caller-client.ts';
 import { mivaaAuthHeaders } from '../mivaa-caller.ts';
 import { describeUpstreamError } from '../tool-result-shape.ts';
 import { moduleGate } from './module-gate.ts';
+import { wrapUntrusted } from '../untrusted.ts';
 
 type Kind = 'hiring' | 'technology' | 'intent' | 'described';
 type Chunk = (chunk: Record<string, unknown>) => void;
@@ -88,7 +89,7 @@ export const createFindHiringCompaniesTool = (
       }));
       const note = coverageNote(res.data?.coverage);
       onChunk?.({ type: 'signals_hiring_results', postings: rows, keywords: words.join(', '), days, status: res.data?.status, coverage: note, timestamp: Date.now() });
-      return JSON.stringify({ success: true, status: res.data?.status, count: rows.length, postings: rows, coverage: note });
+      return JSON.stringify({ success: true, status: res.data?.status, count: rows.length, postings: wrapUntrusted('job postings', JSON.stringify(rows)), coverage: note });
     },
     {
       name: 'find_hiring_companies',
@@ -127,7 +128,7 @@ export const createFindCompaniesUsingTechnologyTool = (
       }));
       const note = coverageNote(res.data?.coverage);
       onChunk?.({ type: 'signals_technology_results', companies: rows, technologies: keys.join(', '), status: res.data?.status, coverage: note, timestamp: Date.now() });
-      return JSON.stringify({ success: true, status: res.data?.status, count: rows.length, companies: rows, unrecognised: unknown, coverage: note });
+      return JSON.stringify({ success: true, status: res.data?.status, count: rows.length, companies: wrapUntrusted('technology detections', JSON.stringify(rows)), unrecognised: unknown, coverage: note });
     },
     {
       name: 'find_companies_using_technology',
@@ -167,7 +168,7 @@ export const createFindCompaniesInMarketTool = (
       }));
       const note = coverageNote(res.data?.coverage);
       onChunk?.({ type: 'signals_intent_results', companies: rows, use_cases: keys.join(', '), status: res.data?.status, coverage: note, timestamp: Date.now() });
-      return JSON.stringify({ success: true, status: res.data?.status, count: rows.length, companies: rows, unrecognised: unknown, coverage: note });
+      return JSON.stringify({ success: true, status: res.data?.status, count: rows.length, companies: wrapUntrusted('job posting evidence', JSON.stringify(rows)), unrecognised: unknown, coverage: note });
     },
     {
       name: 'find_companies_in_market',
@@ -220,7 +221,7 @@ export const createCompanySignalsTool = (
           technologies: (data?.technologies?.items ?? []).length,
           intents: (data?.intents?.items ?? []).length,
         },
-        signals: facts.slice(0, FACT_CAP),
+        signals: wrapUntrusted('company signals', JSON.stringify(facts.slice(0, FACT_CAP))),
         truncated: facts.length > FACT_CAP,
       });
     },
@@ -239,7 +240,7 @@ export const createManageSignalTool = (
   userId: string, workspaceId: string | null, jwt: string | undefined, onChunk?: Chunk,
 ) => {
   return tool(
-    async ({ action, signal_id, kind, name, values, crm_only = false, location, confirm = false }) => {
+    async ({ action, signal_id, kind, name, values, crm_only = false, location, confirm }) => {
       const db = callerDbClient(jwt, userId, workspaceId);
       if (['create', 'update'].includes(action)) {
         if (!kind) return JSON.stringify({ success: false, error: 'kind is required: hiring, technology or intent.' });
@@ -276,8 +277,21 @@ export const createManageSignalTool = (
       }
 
       if (action === 'delete') {
-        if (!confirm) {
-          return JSON.stringify({ success: false, needs_confirmation: true, error: 'Deleting a signal removes its matches. Ask the user, then call again with confirm=true.' });
+        if (confirm !== true) {
+          const { data: row } = await db.from('signals').select('name')
+            .eq('id', signal_id ?? '').eq('workspace_id', workspaceId).maybeSingle();
+          if (!row) return JSON.stringify({ success: false, error: 'Signal not found.' });
+          onChunk?.({
+            type: 'action_confirmation',
+            tool: 'manage_signal',
+            input: { action, signal_id },
+            title: 'Delete this signal?',
+            summary: `Delete "${row.name}" and every match it found. It stops being checked.`,
+            danger: true,
+            toolkit_id: 'signals-hiring',
+            timestamp: Date.now(),
+          });
+          return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
         }
         const { error } = await db.rpc('signals_delete', { p_workspace_id: workspaceId, p_signal_id: signal_id });
         if (error) return JSON.stringify({ success: false, error: error.message });
@@ -296,7 +310,7 @@ export const createManageSignalTool = (
           matched: m.matched_at?.slice(0, 10), source: m.payload?.url || m.payload?.evidence_url,
         }));
         onChunk?.({ type: 'signal_matches_list', matches: rows, timestamp: Date.now() });
-        return JSON.stringify({ success: true, count: rows.length, matches: rows });
+        return JSON.stringify({ success: true, count: rows.length, matches: wrapUntrusted('signal matches', JSON.stringify(rows)) });
       }
 
       const { data, error } = await db.from('signals')
@@ -314,7 +328,7 @@ export const createManageSignalTool = (
     {
       name: 'manage_signal',
       description: 'Save, list, pause, resume or delete a standing signal, or list its new matches. A saved signal is checked hourly against the corpus and notifies on new matches. '
-        + 'values: keywords for hiring, technology names for technology, use cases for intent. Delete needs confirm=true after the user agrees. 0 credits.',
+        + 'values: keywords for hiring, technology names for technology, use cases for intent. Delete always asks the user to Approve/Decline first — never set confirm yourself. 0 credits.',
       schema: z.object({
         action: z.enum(['list', 'matches', 'create', 'update', 'pause', 'resume', 'delete']),
         signal_id: z.string().optional().describe('Required for update / pause / resume / delete; optional for matches'),
@@ -323,7 +337,7 @@ export const createManageSignalTool = (
         values: z.string().optional().describe('Comma-separated keywords, technologies or use cases'),
         crm_only: z.boolean().default(false),
         location: z.string().optional().describe('Hiring only: location must contain this text'),
-        confirm: z.boolean().default(false).describe('Delete only — true after the user explicitly agreed'),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
       }),
     },
   );
@@ -353,17 +367,14 @@ export const createDescribeSignalTool = (
   userId: string, workspaceId: string | null, jwt: string | undefined, onChunk?: Chunk,
 ) => {
   return tool(
-    async ({ description, name, crm_only = false, rules, confirm = false }) => {
+    async ({ description, name, crm_only = false, rules, confirm }) => {
       const denied = await moduleGate(workspaceId, KIND_MODULE.described);
       if (denied) return denied;
       const ws = workspaceId!;
       let spec: Record<string, unknown> | null = null;
       let draftName = name ?? '';
-      if (confirm && !rules) {
-        return JSON.stringify({
-          success: false,
-          error: 'Nothing to save: call first with confirm=false, show the user the drafted rules and estimate, then save with confirm=true and that exact rules string.',
-        });
+      if (confirm === true && !rules) {
+        return JSON.stringify({ success: false, error: 'Nothing to save: draft the rules first.' });
       }
       if (rules) {
         try { spec = JSON.parse(rules); } catch { return JSON.stringify({ success: false, error: 'rules is not valid JSON; draft again without it.' }); }
@@ -374,7 +385,7 @@ export const createDescribeSignalTool = (
         draftName = draftName || drafted.data?.name || '';
       }
 
-      if (!confirm) {
+      if (confirm !== true) {
         const test = await callMivaa('/api/v1/signals/described/backtest', { description, spec, crm_only }, jwt, userId, ws);
         if (!test.ok) return JSON.stringify({ success: false, error: test.error ?? 'Could not test the rules.' });
         const sample = (test.data?.judged ?? []).map((j: any) => ({
@@ -391,10 +402,21 @@ export const createDescribeSignalTool = (
           first_run: `about ${est.first_run_credits ?? 0} credits on the first runs, for items from the last ${est.first_run_days ?? 7} days`,
           timestamp: Date.now(),
         });
+        onChunk?.({
+          type: 'action_confirmation',
+          tool: 'describe_signal',
+          input: { description, name: draftName || undefined, crm_only, rules: JSON.stringify(spec) },
+          title: 'Save this signal?',
+          summary: `Watch for "${String(description).slice(0, 160)}". It is checked hourly and each AI check costs 1 credit: `
+            + `about ${est.credits_per_week ?? 0} credits a week, and about ${est.first_run_credits ?? 0} on the first runs.`,
+          danger: true,
+          toolkit_id: 'signals-described',
+          timestamp: Date.now(),
+        });
         return JSON.stringify({
-          success: true, needs_confirmation: true, name: draftName, rules: JSON.stringify(spec),
-          candidates_30d: test.data?.candidates_30d, sample, estimate: est,
-          note: 'Show the user the rules, the sample, the first-run cost and the weekly credit estimate. Save ONLY after they agree: call again with confirm=true and the same rules string.',
+          success: true, awaiting_confirmation: true, name: draftName,
+          candidates_30d: test.data?.candidates_30d, sample: wrapUntrusted('signal backtest sample', JSON.stringify(sample)), estimate: est,
+          note: 'Show the user the sample and the credit estimate. Saving is on the Approve/Decline card — do not retry.',
         });
       }
 
@@ -409,14 +431,14 @@ export const createDescribeSignalTool = (
     {
       name: 'describe_signal',
       description: 'Create a signal from a plain-language description ("tile companies opening a showroom in Greece"). '
-        + 'First call (confirm=false): drafts matching rules, tests them on the last 30 days and returns a sample plus a weekly credit estimate — show these to the user. '
-        + 'Second call (confirm=true, rules = the rules string from the first call): saves it. Each hourly AI check of a candidate costs 1 credit; drafting and testing are free.',
+        + 'Drafts matching rules, tests them on the last 30 days and returns a sample plus a weekly credit estimate, then asks the user to Approve/Decline saving it '
+        + '(never set confirm yourself). Each hourly AI check of a candidate costs 1 credit; drafting and testing are free.',
       schema: z.object({
         description: z.string().describe('What to watch for, in the user\'s words (10 to 1000 characters)'),
         name: z.string().optional().describe('Optional name; one is drafted if omitted'),
         crm_only: z.boolean().default(false).describe('Only companies already in this workspace\'s CRM'),
-        rules: z.string().optional().describe('The rules string returned by the draft call; pass it back unchanged when saving'),
-        confirm: z.boolean().default(false).describe('true only after the user agreed to the rules and the credit estimate'),
+        rules: z.string().optional().describe('Set by the Approve card; do not pass'),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
       }),
     },
   );

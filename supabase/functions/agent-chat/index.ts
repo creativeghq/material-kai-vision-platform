@@ -28,6 +28,7 @@ import { AgentTurnObserver, closeAgentTurn, openAgentTurn } from '../_shared/age
 import { shapeForModel, shapeToolResult, turnProducedWork } from '../_shared/tool-result-shape.ts';
 // Security invariant 9 — the approval gate is enforced, not requested (#352 A1).
 import { stripModelAuthoredApproval } from '../_shared/tools/approval-gate.ts';
+import { autoApprovable } from '../_shared/platformApiAccess.generated.ts';
 import { loadVocabulary } from '../_shared/vocabularies.ts';
 import { collectConversationMedia, conversationMediaContext, gridJobIdsOf, gridTilesOf, stillsOf } from '../_shared/conversation-media.ts';
 
@@ -191,9 +192,6 @@ async function initRuntime() {
 // here wrote by regex and read by `order by created_at desc`, and had promoted exactly one
 // memory across 800+ real runs.
 let longTermMemory: AgentMemoryType;
-
-const FIRST_STEP_TOOL_INSTRUCTION =
-  'Start this turn by calling one of your tools. Do not answer in prose before you have called one.';
 
 function withoutThinkingBlocks(message: any): any {
   if (!Array.isArray(message?.content)) return message;
@@ -363,7 +361,8 @@ function createAgentGraph(
     // object (model, stop_sequences, stream, max_tokens, tools, tool_choice, thinking,
     // context_management, container, betas, output_format, mcp_servers) — every other
     // call option is silently dropped.
-    const systemText = forcedInPrompt ? `${state.systemPrompt}\n\n${FIRST_STEP_TOOL_INSTRUCTION}` : state.systemPrompt;
+    const systemText = forcedInPrompt
+      ? `${state.systemPrompt}\n\n${await loadPrompt(supabase, 'tool', 'agent_first_step_tool')}` : state.systemPrompt;
     const prefix = state.systemCachePrefix;
     const splitAt = prefix && systemText.length > prefix.length && systemText.startsWith(prefix) ? prefix.length : 0;
     const systemMessage = new SystemMessage({
@@ -427,7 +426,7 @@ function createAgentGraph(
         hasToolCalls: !!(response.tool_calls && response.tool_calls.length > 0),
         streamed: true,
         iteration,
-        stopReason: response.response_metadata?.stop_reason ?? null,
+        stopReason: response.response_metadata?.stop_reason ?? response.additional_kwargs?.stop_reason ?? null,
         invalidToolCalls: Array.isArray(response.invalid_tool_calls) ? response.invalid_tool_calls.length : 0,
       });
     } catch (e) { console.warn('[agent-chat] onChunk callback threw:', e); }
@@ -442,7 +441,7 @@ function createAgentGraph(
       const text = extractTextContent(response.content);
       let finalResponse = text;
       if (!text) {
-        const stopReason = response.response_metadata?.stop_reason ?? null;
+        const stopReason = response.response_metadata?.stop_reason ?? response.additional_kwargs?.stop_reason ?? null;
         // A tool call the model DID emit but that arrived unparseable — truncation mid-JSON
         // puts it here rather than in `tool_calls`, so without reading this the attempted
         // action is silently discarded and the turn looks like the model said nothing.
@@ -566,12 +565,25 @@ function createAgentGraph(
 
         const _t_start = Date.now();
         const timeoutMs = timeoutFor(toolCall.name);
+        const toolAbort = new AbortController();
+        const onTurnAbort = () => toolAbort.abort();
+        abortSignal?.addEventListener('abort', onTurnAbort, { once: true });
+        let toolTimer: ReturnType<typeof setTimeout> | undefined;
         const toolResult = await Promise.race([
-          matchedTool.invoke(safeArgs),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error(`Tool '${toolCall.name}' timed out after ${timeoutMs / 1000}s`)), timeoutMs)
-          ),
-        ]);
+          matchedTool.invoke(safeArgs, { signal: toolAbort.signal }),
+          new Promise<never>((_, reject) => {
+            toolTimer = setTimeout(() => {
+              toolAbort.abort();
+              reject(new Error(
+                `Tool '${toolCall.name}' timed out after ${timeoutMs / 1000}s. It may still be running and may `
+                + 'already have made its change. Check before repeating it — do not simply retry a write.',
+              ));
+            }, timeoutMs);
+          }),
+        ]).finally(() => {
+          clearTimeout(toolTimer);
+          abortSignal?.removeEventListener('abort', onTurnAbort);
+        });
         toolTimings[toolCall.id || toolCall.name] = Date.now() - _t_start;
 
         // Send tool result. The shape summary rides along so the progress feed can say what
@@ -801,20 +813,8 @@ function createAgentGraph(
       });
     } catch { /* onChunk is best-effort */ }
 
-    const wrapUp = new HumanMessage(
-      'You have reached this turn\'s step limit, so you cannot call any more tools. Do NOT '
-      + 'apologise and do NOT ask a question. Write up what you actually established, using the '
-      + 'tool results already in this conversation:\n'
-      + '1. The findings themselves — the concrete names, URLs, numbers and records you got. '
-      + 'Include ALL of them, not a sample.\n'
-      + '2. What is still missing, specifically, and how far you got (e.g. "brands A-E of an '
-      + 'estimated 100; the rest are at <url pattern>").\n'
-      + '3. Any tool that failed and what it said, so the next attempt does not repeat it.\n'
-      + 'If a tool result contradicted what you expected, say so. Never present a partial list '
-      + 'as if it were complete.',
-    );
-
     try {
+      const wrapUp = new HumanMessage(await loadPrompt(supabase, 'tool', 'agent_step_limit_wrap_up'));
       // STREAMED, for the same reason agentNode streams: this is the turn's visible answer, and
       // it is being written at the point where the user has already waited the longest. No tools
       // are bound — at the ceiling there is nothing left to call, and binding them only invites a
@@ -1683,7 +1683,7 @@ async function executeAgent(
   generationMode?: string, // Explicit mode override from UI chip selection
   conversation_id?: string | null, // Supabase conversation ID for background task dispatch
   selectedToolkits?: string[] | null, // Per-turn user-selected toolkit IDs (resolved server-side to tool IDs)
-  directTool?: { name: string; input: Record<string, any> } | null, // Deterministic single-tool run — skips the LLM entirely
+  directTool?: { name: string; input: Record<string, any>; autoApproved?: boolean } | null, // Deterministic single-tool run — skips the LLM entirely
   userJwt?: string, // Caller's Supabase user JWT or kai_ API key — threaded to user-scoped MIVAA/edge tools so they authenticate AS the caller, not the opaque service key
   documents: string[] = [], // User-attached PDFs as data URLs (data:application/pdf;base64,...) — read natively by Opus so the agent can quote/summarize/extract from them
   modelOverride?: string | null, // Internal/eval only: pin the model for this turn instead of letting the router pick
@@ -1748,6 +1748,11 @@ async function executeAgent(
   // Runs before config lookup so the rest of the turn executes AS the chosen agent.
   // Who was ASKED for, before routing rewrites `agentId`.
   const requestedAgentId = agentId;
+  let autoApprovePreview: any[] | null = null;
+  if (directTool?.autoApproved) {
+    const stream = onChunk;
+    onChunk = (chunk: any) => { if (autoApprovePreview) autoApprovePreview.push(chunk); else stream?.(chunk); };
+  }
   // A direct run names its tool, so there is nothing to classify: routing it was a paid model call
   // per approval click. The generalist binds every toolkit.
   if (directTool && ORCHESTRATOR_IDS.has(agentId)) {
@@ -3751,6 +3756,38 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
       };
     }
 
+    let previewResult: string | null = null;
+    if (directTool.autoApproved) {
+      let refusal = autoApprovable({ tool: directTool.name, input: directTool.input })
+        ? null : 'This action calls an endpoint that always needs your own click. Approve it on its card.';
+      if (!refusal) {
+        const { confirm: _confirm, ...previewInput } = directTool.input || {};
+        autoApprovePreview = [];
+        let captured: any[] = [];
+        try {
+          previewResult = await matched.invoke(previewInput);
+        } catch (e) {
+          refusal = `The action could not be checked: ${e instanceof Error ? e.message : 'it failed'}.`;
+        } finally {
+          captured = autoApprovePreview ?? [];
+          autoApprovePreview = null;
+        }
+        const card = captured.find((c) => c?.type === 'action_confirmation');
+        if (card) {
+          previewResult = null;
+          if (!refusal && !autoApprovable({ tool: card.tool, input: card.input, danger: card.danger })) {
+            refusal = 'Auto-approve does not run this kind of action. Approve it on its card.';
+          }
+        } else if (!refusal) {
+          for (const c of captured) { try { onChunk?.(c); } catch { /* stream may be closed */ } }
+        }
+      }
+      if (refusal) {
+        try { onChunk?.({ type: 'error', error: 'auto_approve_refused', tool: directTool.name, message: refusal }); } catch { /* stream may be closed */ }
+        return { text: refusal, toolResults: [] };
+      }
+    }
+
     try {
       onChunk?.({ type: 'tool_call', tool: directTool.name, args: directTool.input, message: `Running ${directTool.name}...` });
     } catch { /* stream may be closed */ }
@@ -3790,7 +3827,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
 
     let toolResult: string;
     try {
-      toolResult = await matched.invoke(directTool.input);
+      toolResult = previewResult ?? await matched.invoke(directTool.input);
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Tool execution failed';
       logDirectRun(null, msg);
@@ -3912,6 +3949,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
       const summaryResp = await modelHaiku.invoke([
         new HumanMessage(summaryPrompt),
       ]);
+      billSideCall(userId, workspaceId, `${agentId}:compaction`, summaryResp, CLAUDE_HAIKU, conversation_id);
       const summary =
         typeof summaryResp.content === 'string'
           ? summaryResp.content
@@ -4067,15 +4105,9 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userInput },
           { role: 'assistant', content: finalText },
-          {
-            role: 'user',
-            content:
-              'STOP. That reply asked me questions in prose, which gives me nothing to act on. '
-              + 'Call `request_input` now with exactly those questions as fields — turn any list of '
-              + 'options into a `select` with its options, and set `default` on every field to the '
-              + 'value you would have used if I had not been here. Do not write the questions again.',
-          },
+          { role: 'user', content: await loadPrompt(supabase, 'tool', 'request_input_corrective') },
         ]);
+        billSideCall(userId, workspaceId, `${agentId}:request_input_corrective`, corrective, MAIN_MODEL, conversation_id);
 
         const call = (corrective?.tool_calls ?? []).find((c: any) => c?.name === 'request_input');
         if (call) {
@@ -4277,6 +4309,24 @@ function describeBoundTools(tools: any[]): string[] {
   return (tools ?? [])
     .filter((t: any) => typeof t?.name === 'string')
     .map((t: any) => `${t.name}: ${String(t.description ?? '').slice(0, 160)}`);
+}
+
+function billSideCall(
+  userId: string, workspaceId: string, agentType: string, response: any, modelName: string,
+  conversationId?: string | null,
+) {
+  const um = response?.usage_metadata;
+  const cacheRead = um?.input_token_details?.cache_read ?? 0;
+  const cacheWrite = um?.input_token_details?.cache_creation ?? 0;
+  const inputTokens = um?.input_tokens != null ? Math.max(0, um.input_tokens - cacheRead - cacheWrite) : 0;
+  const outputTokens = um?.output_tokens ?? 0;
+  const totalTokens = inputTokens + outputTokens + cacheRead + cacheWrite;
+  if (!userId || !workspaceId || totalTokens <= 0) return;
+  logAgentUsage(userId, workspaceId, agentType, {
+    inputTokens, outputTokens, cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite,
+    totalTokens, modelName, turnCount: 1,
+  }, [], { conversationId: conversationId ?? null })
+    .catch((e) => console.error(`[agent-chat] ${agentType} usage logging failed:`, e));
 }
 
 /**
@@ -4564,6 +4614,17 @@ Deno.serve(withApiLogging('agent-chat', async (req) => {
       throw new Error('No workspace found for user');
     }
 
+    if (conversation_id !== null && conversation_id !== undefined) {
+      const { data: convo } = typeof conversation_id === 'string'
+        ? await auth.supabase.from('agent_chat_conversations').select('user_id').eq('id', conversation_id).maybeSingle()
+        : { data: null };
+      if (typeof conversation_id !== 'string' || (convo && convo.user_id !== userId)) {
+        return new Response(JSON.stringify({ error: 'Conversation not found' }), {
+          status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
     // ── Internal-user credit floor gate (#1) ─────────────────────────────
     // Partners are gated above against a fixed per-turn cost. Internal (session-JWT and
     // admin-on-behalf) turns are billed POST-HOC by log_agent_usage — it computes a token-based
@@ -4837,7 +4898,8 @@ Deno.serve(withApiLogging('agent-chat', async (req) => {
                 // background/tool-result-triggered confirmations — invariant #9 — surface
                 // at all). The inline card stays the primary surface. Fire-and-forget.
                 // ONE bell per turn, and none when Auto-approve will run it without the user.
-                if (chunk?.type === 'action_confirmation' && userId && !turnBelled && bodyClientContext?.auto_approve !== true) {
+                if (chunk?.type === 'action_confirmation' && userId && !turnBelled
+                  && (bodyClientContext?.auto_approve !== true || !autoApprovable(chunk))) {
                   turnBelled = true;
                   try {
                     supabase.from('user_notifications').insert({
@@ -4860,7 +4922,7 @@ Deno.serve(withApiLogging('agent-chat', async (req) => {
               generation_mode || undefined, // Explicit mode override from UI chip
               conversation_id, // Supabase conversation ID for background task dispatch
               selected_toolkits, // Per-turn user-selected toolkit IDs (primary toolkit-level gating)
-              isDirectTool ? { name: direct_tool.name, input: direct_tool.input } : null, // Deterministic single-tool run
+              isDirectTool ? { name: direct_tool.name, input: direct_tool.input, autoApproved: direct_tool.auto_approved === true } : null, // Deterministic single-tool run
               (auth.level === 'user' || auth.level === 'api_key') ? (req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '').trim() || undefined) : undefined, // caller's JWT or kai_ key, forwarded so each hop judges it
               Array.isArray(documents) ? documents : [], // User-attached PDFs as data URLs — read natively by Opus
               modelOverride, // Internal/eval pin; null for every ordinary caller

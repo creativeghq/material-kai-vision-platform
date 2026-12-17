@@ -3,6 +3,8 @@
 import type { LogLevel } from './agents/types.ts';
 import { shapeForModel } from './tool-result-shape.ts';
 import { langchainThinking } from './claude-models.ts';
+import { loadPrompt } from './prompt-utils.ts';
+import { serviceClient } from './supabase-client.ts';
 // Type-only — erased at compile time, so the lazy `npm:` imports below still do the actual
 // loading. Without it `BaseMessage` is only the runtime binding destructured inside the
 // function, and using it as a type is an error the edge typecheck gate reports.
@@ -272,17 +274,8 @@ export async function runLangGraphAgent(opts: LangGraphRunOptions): Promise<Lang
       elapsed_ms: Date.now() - startedAt,
       tool_results: state.toolResults.length,
     });
-    const wrapUp = new HumanMessage(
-      'You are out of time for this task, so you cannot call any more tools. Do NOT apologise '
-      + 'and do NOT ask a question. Write up what you actually established from the tool results '
-      + 'in this conversation:\n'
-      + '1. The findings themselves — every concrete name, URL, number and record you retrieved.\n'
-      + '2. What is still outstanding, specifically, and how far you got.\n'
-      + '3. Any tool that failed and what it returned.\n'
-      + 'Mark anything you could not verify as unverified. Never present a partial list as '
-      + 'complete, and never fill a gap from your own knowledge.',
-    );
     try {
+      const wrapUp = new HumanMessage(await loadPrompt(serviceClient(), 'tool', 'background_agent_step_limit_wrap_up'));
       const response = await llm.invoke([new SystemMessage(systemPrompt), ...state.messages, wrapUp]);
       const usage = (response as any).response_metadata?.usage;
       return {
@@ -409,13 +402,6 @@ export async function runLangGraphAgent(opts: LangGraphRunOptions): Promise<Lang
       return { finalResponse: deterministic(), inputTokens: 0, outputTokens: 0, iterations: 0, toolResults: toolResultsSoFar };
     }
 
-    const wrapUp = new HumanMessage(
-      'You are out of time and cannot call any more tools. Write up ONLY what the tool results in '
-      + 'this conversation actually established: every concrete name, URL and number you '
-      + 'retrieved, then what is still outstanding. Mark anything unverified as unverified, never '
-      + 'present a partial list as complete, and never fill a gap from your own knowledge.',
-    );
-
     /** The wrap-up reads a TRIMMED transcript, and that is what makes it reachable at all. */
     /** Close any tool call the deadline interrupted, or the wrap-up cannot be sent at all. */
     const answered = new Set(
@@ -451,6 +437,7 @@ export async function runLangGraphAgent(opts: LangGraphRunOptions): Promise<Lang
     // wall rather than from the deadline, so lowering the deadline actually buys time here.
     const left = Math.max(10_000, WALL_MS - (Date.now() - startedAt) - 8_000);
     try {
+      const wrapUp = new HumanMessage(await loadPrompt(serviceClient(), 'tool', 'background_agent_deadline_wrap_up'));
       const response: any = await Promise.race([
         llm.invoke([new SystemMessage(systemPrompt), ...trimmed, wrapUp]),
         new Promise((resolve) => setTimeout(() => resolve(null), left)),

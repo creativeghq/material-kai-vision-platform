@@ -115,6 +115,35 @@ export async function emitFlowEventToWorkspaceRoles(
   return { ok: failed === 0, recipients, emitted, failed };
 }
 
+/** Platform-scope twin of the role fan-out: one addressed event per platform admin (same rule as `is_platform_admin()`). */
+export async function emitFlowEventToPlatformAdmins(
+  eventType: string,
+  buildData: (recipientUserId: string) => Record<string, unknown>,
+): Promise<WorkspaceEmitSummary> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, recipients: 0, emitted: 0, failed: 0 };
+  let recipients = 0;
+  let emitted = 0;
+  let failed = 0;
+  try {
+    const { data: admins, error } = await supabase
+      .from('user_profiles')
+      .select('user_id, roles!inner(name)')
+      .in('roles.name', ['admin', 'super_admin']);
+    if (error) throw error;
+    const ids = [...new Set((admins || []).map((a: { user_id: string }) => a.user_id))].filter(Boolean);
+    recipients = ids.length;
+    for (const uid of ids) {
+      if (await emitFlowEvent(eventType, buildData(uid))) emitted += 1;
+      else failed += 1;
+    }
+  } catch (err) {
+    console.error(`[flow-events] emitFlowEventToPlatformAdmins error for ${eventType}:`, err);
+    return { ok: false, recipients, emitted, failed };
+  }
+  return { ok: recipients > 0 && failed === 0, recipients, emitted, failed };
+}
+
 /** Short-lived cache of trigger types that have at least one ACTIVE flow. */
 const TRIGGER_CACHE_TTL_MS = 30_000;
 let _triggerCache: { at: number; types: Set<string> } | null = null;

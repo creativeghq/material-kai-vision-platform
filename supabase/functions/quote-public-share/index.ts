@@ -1,5 +1,6 @@
 /** Public share lookup for quotes. */
 
+import { invoiceDisplayNumber } from '../_shared/finance/documentNumber.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { getTrustedClientIp } from '../_shared/client-ip.ts';
@@ -277,7 +278,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     // link the originating plan, if any
     const { data: plan } = await supabase.from('project_plans').select('id').eq('quote_id', quote.id).maybeSingle();
 
-    const { error: apprErr } = await supabase.from('quote_approvals').insert({
+    const { data: appr, error: apprErr } = await supabase.from('quote_approvals').insert({
       quote_id: quote.id,
       plan_id: plan?.id ?? null,
       signer_name: signer_name.trim(),
@@ -285,8 +286,19 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       ip_address: ip,
       user_agent: req.headers.get('user-agent') ?? null,
       version_hash,
+    }).select('id').single();
+    if (apprErr || !appr) return jsonResponse({ error: 'Failed to record approval' }, 500);
+
+    const { data: accepted, error: acceptErr } = await supabase.rpc('accept_quote', {
+      p_quote_id: quote.id, p_share_token: token,
     });
-    if (apprErr) return jsonResponse({ error: 'Failed to record approval' }, 500);
+    if (acceptErr || !(accepted as any)?.accepted) {
+      await supabase.from('quote_approvals').delete().eq('id', (appr as any).id);
+      const refused = acceptErr?.code === '22023';
+      return jsonResponse({
+        error: refused ? acceptErr!.message : 'The quote could not be accepted. Nothing was changed; please try again or contact the sender.',
+      }, refused ? 409 : 500);
+    }
 
     // Terminal outcome on the trail. Ranks above every view, so a signed quote
     // shows "Accepted" in the list rather than "viewed 5x".
@@ -298,18 +310,8 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       metadata: { signer_name: signer_name.trim(), version_hash },
     }).catch(() => {});
 
-    if (quote.status !== 'accepted') {
-      await supabase.from('quotes').update({ status: 'accepted', accepted_at: new Date().toISOString() }).eq('id', quote.id);
+    if (!(accepted as any).already) {
       if (plan?.id) await supabase.from('project_plans').update({ status: 'approved' }).eq('id', plan.id);
-      // Parity with the in-app path: seed the project timeline so a share-accepted quote isn't left
-      // without steps (the admin otherwise has to "Initialize All Steps" by hand).
-      const { count: tlCount } = await supabase.from('quote_timeline').select('id', { count: 'exact', head: true }).eq('quote_id', quote.id);
-      if ((tlCount ?? 0) === 0) {
-        const { data: steps } = await supabase.from('timeline_steps').select('id').eq('is_active', true).order('display_order', { ascending: true });
-        if (steps && steps.length) {
-          await supabase.from('quote_timeline').insert(steps.map((s: any) => ({ quote_id: quote.id, timeline_step_id: s.id, status: 'pending' })));
-        }
-      }
       await runInBackground(announceAcceptance(supabase, quote, {
         token,
         signerName: signer_name.trim(),
@@ -431,7 +433,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   {
     const { data: inv } = await supabase
       .from('invoices')
-      .select('id, internal_number, legal_number, document_type, status, total, amount_due, currency, issued_at, pdf_storage_path')
+      .select('id, internal_number, display_number, document_type, status, total, amount_due, currency, issued_at, pdf_storage_path')
       .eq('quote_id', quote.id)
       .neq('status', 'void')
       .neq('status', 'draft')
@@ -446,7 +448,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       }
       issued_document = {
         kind: String(inv.document_type ?? '').startsWith('11') ? 'receipt' : 'invoice',
-        number: inv.legal_number ?? inv.internal_number ?? '',
+        number: invoiceDisplayNumber(inv),
         status: inv.status,
         total: inv.total != null ? Number(inv.total) : null,
         amount_due: inv.amount_due != null ? Number(inv.amount_due) : null,

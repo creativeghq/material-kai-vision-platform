@@ -77,6 +77,11 @@ export async function getCrmScope(
     .map((m: { workspace_id: string }) => m.workspace_id)
     .filter(Boolean);
 
+  if (auth.level === 'api_key') {
+    const fence = auth.apiKey?.workspace_id ?? null;
+    return { isGlobalOperator: false, workspaceIds: fence ? workspaceIds.filter((w: string) => w === fence) : [], callerUserId: userId };
+  }
+
   const globalRole = (prof as { roles?: { name?: string } } | null)?.roles?.name;
   if (globalRole && ['admin', 'super_admin'].includes(globalRole)) {
     // Global read/write across all tenants, but keep the operator's own memberships so a

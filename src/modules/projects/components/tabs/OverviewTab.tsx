@@ -90,6 +90,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
   const [categories, setCategories] = useState<ProjectCategory[]>([]);
   const [savingCategory, setSavingCategory] = useState(false);
   const [rooms, setRooms] = useState<ProjectRoom[]>([]);
+  const [roomsFailed, setRoomsFailed] = useState(false);
   const [roomBudget, setRoomBudget] = useState<Awaited<ReturnType<typeof projectsService.getRoomBudgetSummary>>>(
     { rooms: [], unassigned: { actual_amount: 0, item_count: 0 } },
   );
@@ -98,7 +99,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
   const { tasks } = taskState;
 
   useEffect(() => {
-    projectsService.listRooms(project.id).then(setRooms).catch(() => {});
+    projectsService.listRooms(project.id)
+      .then((r) => { setRooms(r); setRoomsFailed(false); })
+      .catch((err) => { console.error('[OverviewTab] rooms failed to load:', err); setRoomsFailed(true); });
     // A failed rollup is "spend unknown", never "nothing spent" — an empty array renders every
     // room at zero against its budget, which reads as good news (#358 PQ-6).
     projectsService.getRoomBudgetSummary(project.id)
@@ -232,6 +235,14 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                     </Badge>
                   ))}
                 </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {roomsFailed && (
+            <Card className="dashboard-card">
+              <CardContent className="py-6 text-sm text-amber-800 dark:text-amber-400">
+                Rooms could not be loaded. Open the Rooms tab to try again.
               </CardContent>
             </Card>
           )}

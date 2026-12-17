@@ -293,14 +293,21 @@ async function attachBill(body: Body, reader: any, admin: any): Promise<Response
   return json({ success: true, receipt_path: path, signed_url: signed?.signedUrl ?? null });
 }
 
+function pinnedPath(bucket: string | null, path: string, prefix: string): boolean {
+  return (bucket ?? 'pdf-documents') === 'pdf-documents' && !path.includes('..') && path.startsWith(prefix);
+}
+
 async function signBill(body: Body, reader: any, admin: any): Promise<Response> {
   if (!body.bill_id) throw new HttpError(400, 'bill_id required');
   const { data: bill } = await reader.from('supplier_bills')
-    .select('id, receipt_bucket, receipt_path').eq('id', body.bill_id).maybeSingle();
+    .select('id, workspace_id, receipt_bucket, receipt_path').eq('id', body.bill_id).maybeSingle();
   if (!bill) throw new HttpError(404, 'Expense not found');
   if (!bill.receipt_path) throw new HttpError(404, 'No receipt attached to this expense');
+  if (!pinnedPath(bill.receipt_bucket, bill.receipt_path, `expense-receipts/${bill.workspace_id}/`)) {
+    throw new HttpError(404, 'No receipt attached to this expense');
+  }
   const { data: signed, error } = await admin.storage
-    .from(bill.receipt_bucket || 'pdf-documents').createSignedUrl(bill.receipt_path, SIGNED_TTL);
+    .from('pdf-documents').createSignedUrl(bill.receipt_path, SIGNED_TTL);
   if (error) throw new HttpError(500, `Could not sign the receipt: ${error.message}`);
   return json({ success: true, signed_url: signed?.signedUrl ?? null });
 }
@@ -358,10 +365,12 @@ async function ingestInvoice(body: Body, reader: any, admin: any, uid: string): 
 async function signInboundDocument(body: Body, reader: any, admin: any): Promise<Response> {
   if (!body.doc_id) throw new HttpError(400, 'doc_id required');
   const { data: doc } = await reader.from('inbound_documents')
-    .select('id, document_bucket, document_path').eq('id', body.doc_id).maybeSingle();
+    .select('id, workspace_id, document_bucket, document_path').eq('id', body.doc_id).maybeSingle();
   if (!doc) throw new HttpError(404, 'Document not found');
-  if (!doc.document_path) throw new HttpError(404, 'No supplier document attached');
-  const { data: signed, error } = await admin.storage.from(doc.document_bucket || 'pdf-documents').createSignedUrl(doc.document_path, SIGNED_TTL);
+  if (!doc.document_path || !pinnedPath(doc.document_bucket, doc.document_path, `inbound-documents/${doc.workspace_id}/`)) {
+    throw new HttpError(404, 'No supplier document attached');
+  }
+  const { data: signed, error } = await admin.storage.from('pdf-documents').createSignedUrl(doc.document_path, SIGNED_TTL);
   if (error) throw new HttpError(500, `Could not sign the document: ${error.message}`);
   return json({ success: true, signed_url: signed?.signedUrl ?? null });
 }

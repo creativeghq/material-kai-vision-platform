@@ -70,6 +70,7 @@ export interface Invoice {
   id: string;
   workspace_id: string;
   internal_number: string;
+  display_number?: string | null;
   quote_id: string | null;
   customer_contact_id: string | null;
   customer_company_id: string | null;
@@ -1174,7 +1175,6 @@ const _financeServiceCore = {
       due_at: patch.due_at,
       payment_terms_days: patch.payment_terms_days ?? undefined,
       notes: patch.notes,
-      status: patch.status,
     };
     // Tools → Change category. Only set when explicitly provided (incl. null to clear),
     // so a generic patch never accidentally nulls the category. (Financial fields stay
@@ -4465,7 +4465,7 @@ const _financeServiceV2 = {
 
   /** Book the transfer a receipt shows. Issues a fully paid draft first; replay-safe per receipt. */
   async confirmPaymentProof(proofId: string, input: { amount: number; paidOn: string; bankAccountId: string | null }): Promise<{
-    payment_id: string | null; duplicate: boolean; issued: { legal_number: string | null } | null; issue_error: string | null;
+    payment_id: string | null; duplicate: boolean; issued: { display_number: string | null } | null; issue_error: string | null;
   }> {
     const { data, error } = await supabase.functions.invoke('finance-pay-invoice', {
       body: { confirm_proof: { proof_id: proofId, amount: input.amount, paid_on: input.paidOn, bank_account_id: input.bankAccountId } },
@@ -4652,7 +4652,7 @@ export interface InvoicePaymentProof {
 }
 
 export interface PublicFiscalRecord {
-  legal_number: string | null;
+  number: string | null;
   mark: string;
   uid: string | null;
   authentication_code: string | null;

@@ -1,5 +1,6 @@
 // Email an invoice to its customer ("Send email"), or a payment reminder for it (mode 'reminder').
 // The reminder lists every payment method the pay page offers. Auth: finance.
+import { invoiceDisplayNumber } from '../_shared/finance/documentNumber.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { formatMoney } from '../_shared/money.ts';
@@ -68,7 +69,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
 
   const { data: fs } = await supabase.from('finance_settings').select('business_name').eq('workspace_id', inv.workspace_id).maybeSingle();
   const sender = fs?.business_name || 'our company';
-  const number = inv.legal_number || inv.internal_number;
+  const number = invoiceDisplayNumber(inv);
   const total = money(Number(inv.total ?? 0), inv.currency);
   // Escape any tenant/customer-supplied value interpolated into the email HTML.
   const esc = escapeHtml; // shared canonical escaper (was an identical local copy)

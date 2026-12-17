@@ -1344,7 +1344,7 @@ const CreditNoteTable: React.FC<{ rows: CreditNote[]; financeBase: string; onCha
     if (!ids.length) { setInvoiceRefs({}); return; }
     let live = true;
     (async () => {
-      const { data: invs } = await supabase.from('invoices').select('id, internal_number, legal_number, customer_company_id').in('id', ids);
+      const { data: invs } = await supabase.from('invoices').select('id, internal_number, display_number, customer_company_id').in('id', ids);
       const companyIds = [...new Set((invs ?? []).map((i: any) => i.customer_company_id).filter(Boolean))] as string[];
       const { data: cos } = companyIds.length
         ? await supabase.from('crm_companies').select('id, name').in('id', companyIds)

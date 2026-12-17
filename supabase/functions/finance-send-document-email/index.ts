@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 // Email a credit note, delivery note or order to its party, with the online copy linked (#527).
 // Called by a user (Email button) or by the seeded "… issued → Email" flows under the service role.
+import { invoiceDisplayNumber } from '../_shared/finance/documentNumber.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { jsonResponse as json } from '../_shared/http.ts';
@@ -67,10 +68,10 @@ Deno.serve(withApiLogging('finance-send-document-email', async (req) => {
   let invoiceNumber: string | null = null;
   if (kind === 'credit_note' && doc.invoice_id) {
     const { data: src } = await db.from('invoices')
-      .select('customer_company_id, customer_contact_id, legal_number, internal_number').eq('id', doc.invoice_id).maybeSingle();
+      .select('customer_company_id, customer_contact_id, display_number, internal_number').eq('id', doc.invoice_id).maybeSingle();
     companyId = src?.customer_company_id ?? null;
     contactId = src?.customer_contact_id ?? null;
-    invoiceNumber = src?.legal_number ?? src?.internal_number ?? null;
+    invoiceNumber = invoiceDisplayNumber(src) || null;
   }
   const party = await partyEmail(db, companyId, contactId);
   const email = body.to ?? party.email;

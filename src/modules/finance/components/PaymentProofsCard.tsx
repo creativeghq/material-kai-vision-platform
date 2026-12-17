@@ -87,7 +87,7 @@ const ConfirmProofDialog: React.FC<{
         title: res.duplicate ? 'Already recorded' : 'Payment Recorded',
         description: res.issue_error
           ? `The money is booked, but issuing the document failed: ${res.issue_error}`
-          : res.issued ? `Paid in full — issued as ${res.issued.legal_number ?? 'a legal document'}.` : undefined,
+          : res.issued ? `Paid in full — issued as ${res.issued.display_number ?? 'a legal document'}.` : undefined,
         variant: res.issue_error ? 'destructive' : undefined,
       });
       onConfirmed();

@@ -338,8 +338,19 @@ export const createManageCrmTool = (
           return JSON.stringify({ success: true, merged: result, message: `Merged "${result.merged_name ?? 'the duplicate'}" into the kept ${rt}.` });
         }
         onChunk?.({ type: 'crm_merge_preview', data: { record_type: rt, ...result }, timestamp: Date.now() });
-        return JSON.stringify({ success: true, preview: result, requires_confirmation: true,
-          message: 'This is a preview. Show the user what moves and ask them to confirm before calling merge again with confirm: true.' });
+        onChunk?.({
+          type: 'action_confirmation',
+          tool: 'manage_crm',
+          input: { action: 'merge', record_type: rt, keep_id: String(keep_id), merge_id: String(merge_id) },
+          title: `Merge these two ${rt === 'company' ? 'companies' : 'contacts'}?`,
+          summary: `Merge "${result.merged_name ?? 'the duplicate'}" into "${result.survivor_name ?? 'the kept record'}". `
+            + 'Everything linked to the duplicate moves to the kept record and the duplicate is removed. There is no undo.',
+          danger: true,
+          toolkit_id: 'crm',
+          timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, preview: result, awaiting_confirmation: true,
+          message: 'Preview shown with an Approve/Decline card. Do not retry — the user will approve or decline.' });
       }
 
       if (action === 'create_contact') {
@@ -414,8 +425,7 @@ export const createManageCrmTool = (
         + 'give contact_id or contact_query + kind + optional title/note). Use for "add John Smith as a '
         + 'contact" / "log that I called Maria about the quote". find_duplicates lists likely twin contacts '
         + 'or companies (record_type). merge combines a duplicate (merge_id) into the record that stays (keep_id): '
-        + 'without confirm it returns a preview of what moves; only call it with confirm: true after the user '
-        + 'approved that preview. For adding a COMPANY from a VAT number use create_company_from_vat instead.',
+        + 'it returns a preview of what moves and asks the user to Approve/Decline (never set confirm yourself). For adding a COMPANY from a VAT number use create_company_from_vat instead.',
       schema: z.object({
         action: z.enum(['create_contact', 'log_activity', 'find_duplicates', 'merge']),
         name: z.string().optional().describe('create_contact: the person\'s full name (required).'),
@@ -430,7 +440,7 @@ export const createManageCrmTool = (
         record_type: z.enum(['contact', 'company']).optional().describe('find_duplicates / merge: which records (default contact).'),
         keep_id: z.string().optional().describe('merge: the record that stays.'),
         merge_id: z.string().optional().describe('merge: the duplicate that is merged away.'),
-        confirm: z.boolean().optional().describe('merge: true only after the user approved the preview.'),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
       }),
     },
   );

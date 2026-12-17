@@ -85,14 +85,19 @@ describe('edge functions: prompts come from the database', () => {
 
   it('no model-calling function carries a new inline instruction prompt', () => {
     // Prompt-shaped: a long literal assigned to a prompt-ish name, or passed as systemPrompt.
+    const LONG = String.raw`(['"\x60])(?:\\.|(?!\1)[^\\$]){80,}`;
     const SHAPES = [
       /systemPrompt:\s*['"`][^'"`]{80,}/,
       /const\s+(prompt|systemPrompt|SYSTEM_PROMPT)\b[^=]*=\s*['"`][^'"`]{80,}/,
+      new RegExp(String.raw`const\s+\w*(?:[Pp]rompt|[Ii]nstruction|PROMPT|INSTRUCTION)\w*\s*(?::[^=\n]+)?=\s*${LONG}`),
+      new RegExp(String.raw`new\s+(?:Human|System)Message\(\s*${LONG}`),
+      new RegExp(String.raw`role:\s*['"](?:user|system)['"],\s*content:\s*${LONG}`),
     ];
+    const joined = (src: string) => src.replace(/'\s*\+\s*'/g, '').replace(/"\s*\+\s*"/g, '');
     const offenders: string[] = [];
     for (const { rel, src } of MODEL_CALLERS) {
       if (rel in ALLOWED_INLINE) continue;
-      if (SHAPES.some((re) => re.test(src))) {
+      if (SHAPES.some((re) => re.test(joined(src)))) {
         offenders.push(
           `${rel}: holds an inline prompt. Move the instruction text to \`prompts\` and load it ` +
           `with loadPrompt()/getAgentSystemPrompt(); if it is a data fence or runtime-composed ` +

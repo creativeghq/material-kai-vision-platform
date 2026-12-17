@@ -2,6 +2,7 @@
 import type { DbClient } from './supabase-client.ts';
 import { getToolPrompt } from './prompt-utils.ts';
 import { callClaudeMessages, type ClaudeMessagesResponse } from './ai-client.ts';
+import { fetchImageGuarded } from './fetch-image.ts';
 
 const MODEL = 'claude-haiku-5-5';
 const MAX_TOKENS = 512;
@@ -47,12 +48,9 @@ interface AnthropicResponse {
 
 /** Fetch an image URL into a base64 content block the Messages API accepts. */
 async function fetchAsImageBlock(url: string): Promise<{ media_type: string; data: string } | null> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!res.ok) return null;
-  const mediaType = (res.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+  const { bytes: buf, mimeType } = await fetchImageGuarded(url, { maxBytes: MAX_IMAGE_BYTES, timeoutMs: TIMEOUT_MS });
+  const mediaType = mimeType.split(';')[0].trim();
   if (!/^image\/(jpeg|png|webp|gif)$/.test(mediaType)) return null;
-  const buf = new Uint8Array(await res.arrayBuffer());
-  if (buf.length === 0 || buf.length > MAX_IMAGE_BYTES) return null;
   let binary = '';
   const CHUNK = 0x8000; // btoa on the whole array blows the argument limit on real photos
   for (let i = 0; i < buf.length; i += CHUNK) {

@@ -113,6 +113,7 @@ export const createManageClientViewTool = (userId: string, workspaceId: string, 
         input: { action, project: proj.id, view_id: view.id, item, item_id, confirm: true },
         title: `${adding ? 'Add' : 'Remove'} ${what} ${adding ? 'to' : 'from'} the shared client view?`,
         summary: `**${view.title}** is already shared, so the client sees the change at once.`,
+        danger: true,
         toolkit_id: 'presentation-sheets',
         timestamp: Date.now(),
       });

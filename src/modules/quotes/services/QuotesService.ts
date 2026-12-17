@@ -93,6 +93,13 @@ export interface QuoteFamilyMember {
 /** The status moves an operator makes by hand. `quoted` (Send) and `accepted` keep their own paths. */
 export type QuoteManualStatus = 'draft' | 'submitted' | 'rejected';
 
+export interface QuotePublicShareState {
+  id: string;
+  public_share_enabled: boolean;
+  public_share_token: string | null;
+  public_share_created_at: string | null;
+}
+
 export interface BuyPriceSuggestion {
   line_id: string;
   name: string;
@@ -1504,7 +1511,7 @@ export class QuotesService {
    * token row but flips `public_share_enabled=false` so the /q/:token page
    * stops resolving (re-enabling reuses the same link). Admin-only via RLS.
    */
-  async setQuotePublicShare(quoteId: string, enabled: boolean): Promise<Quote> {
+  async setQuotePublicShare(quoteId: string, enabled: boolean): Promise<QuotePublicShareState> {
     // Routed through a SECURITY DEFINER RPC so the quote OWNER (not just admins)
     // can toggle sharing at any status — the table's UPDATE RLS otherwise blocks
     // owner writes once the quote leaves draft/submitted. The RPC mints a random
@@ -1515,7 +1522,7 @@ export class QuotesService {
     });
 
     if (error) throw error;
-    return data as Quote;
+    return data as unknown as QuotePublicShareState;
   }
 
   // UPSELLS/EXTRAS METHODS
@@ -2044,24 +2051,14 @@ export class QuotesService {
       };
     }
 
-    // Timeline BEFORE the status flip: quote_timeline's INSERT policy is
-    // user_can_write_quote(), which is false once status is 'accepted'. Written after, the
-    // insert is refused 42501 every time, so an accepted quote had no timeline at all.
-    // Non-fatal — a timeline hiccup must never block the sale it describes.
-    try {
-      await this.initializeQuoteTimeline(quoteId);
-    } catch (err) {
-      console.warn('[quotes] timeline init failed, accepting anyway:', err);
+    // One transaction: timeline, status, order and pre-invoice (accept_quote).
+    const { data, error } = await supabase.rpc('accept_quote', { p_quote_id: quoteId });
+    if (error) {
+      return { success: false, error: error.code === 'P0002' ? 'This quote was not found.' : error.message };
     }
-
-    await this.updateQuote(quoteId, { status: 'accepted' });
-
-    // Acceptance may materialize an upstream purchase order + mirrored parent sales
-    // order (resale tree) via the accept trigger. The supplier workspace is notified server-side
-    // by the _notify_upstream_order_created DB trigger (on the mirrored sales-order insert) — no
-    // client-side emit needed here.
-
-    return { success: true };
+    const res = data as { accepted?: boolean; pre_invoice_error?: string | null } | null;
+    if (!res?.accepted) return { success: false, error: 'The quote could not be accepted. Nothing was changed.' };
+    return { success: true, ...(res.pre_invoice_error ? { error: `The order was created but its draft invoice was not: ${res.pre_invoice_error}` } : {}) };
   }
 
   /**

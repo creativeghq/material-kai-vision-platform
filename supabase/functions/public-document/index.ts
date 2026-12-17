@@ -5,6 +5,7 @@
  * `buildInvoiceRenderData` reads. Rows never pass through whole — `finance_settings` holds
  * per-workspace credentials and `order_items` holds cost. Guarded by publicDocumentAllowlist.test.ts.
  */
+import { invoiceDisplayNumber } from '../_shared/finance/documentNumber.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
@@ -15,7 +16,7 @@ import { customFieldsForSurface } from '../_shared/custom-fields-surface.ts';
 
 export const DOC_FIELDS = [
   'id', 'status', 'doc_language', 'currency', 'activity_kad', 'self_billed_supplier_company_id',
-  'payment_method_code', 'payment_method_info', 'document_type', 'internal_number', 'legal_number',
+  'payment_method_code', 'payment_method_info', 'document_type', 'internal_number', 'display_number',
   'series', 'issued_at', 'due_at', 'related_document', 'vat_rate', 'cash_discount_pct',
   'total_fees_amount', 'total_stamp_duty_amount', 'total_other_taxes_amount', 'digital_transaction_fee',
   'total_deductions_amount', 'total_withheld_amount', 'tax_payable_delta', 'total', 'amount_paid',
@@ -128,7 +129,7 @@ async function loadDocument(db: any, kind: Kind, id: string) {
     const [it, { data: src }, dt] = await Promise.all([
       db.from('credit_note_items').select('*').eq('credit_note_id', id).order('created_at'),
       row.invoice_id
-        ? db.from('invoices').select('customer_company_id, customer_contact_id, vat_rate, counterparty_snapshot, doc_language, internal_number, legal_number')
+        ? db.from('invoices').select('customer_company_id, customer_contact_id, vat_rate, counterparty_snapshot, doc_language, internal_number, display_number')
           .eq('id', row.invoice_id).maybeSingle()
         : Promise.resolve({ data: null }),
       db.from('credit_note_taxes').select('tax_type, tax_category, tax_amount, reduces_payable, label')
@@ -142,7 +143,7 @@ async function loadDocument(db: any, kind: Kind, id: string) {
       amount_paid: 0, amount_due: 0,
     };
     companyId = src?.customer_company_id ?? null; contactId = src?.customer_contact_id ?? null;
-    if (src) related = { label: 'invoice', number: src.legal_number ?? src.internal_number ?? null };
+    if (src) related = { label: 'invoice', number: invoiceDisplayNumber(src) || null };
   } else if (kind === 'delivery_note') {
     const { data: row } = await db.from('delivery_notes').select('*').eq('id', id).single();
     const it = rows(await db.from('delivery_note_items').select('description, sku, quantity, unit')
@@ -155,8 +156,8 @@ async function loadDocument(db: any, kind: Kind, id: string) {
     };
     companyId = row.customer_company_id; contactId = row.customer_contact_id;
     if (row.invoice_id) {
-      const { data: inv } = await db.from('invoices').select('internal_number, legal_number').eq('id', row.invoice_id).maybeSingle();
-      if (inv) related = { label: 'invoice', number: inv.legal_number ?? inv.internal_number ?? null };
+      const { data: inv } = await db.from('invoices').select('internal_number, display_number').eq('id', row.invoice_id).maybeSingle();
+      if (inv) related = { label: 'invoice', number: invoiceDisplayNumber(inv) || null };
     }
   } else {
     const { data: row } = await db.from('orders').select('*').eq('id', id).single();

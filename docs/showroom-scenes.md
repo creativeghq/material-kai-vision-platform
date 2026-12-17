@@ -11,7 +11,7 @@ One photographed scene, many pre-rendered product variants. An operator builds i
 - The operator paints a zone, picks products, confirms the credit cost, and the client renders sequentially through `generate-region-edit` (`scene_variant` input, 6 credits each, debit before and refund on failure).
 - The prompt is the `showroom_scene_variant` row in `prompts`; never inline it.
 - The raw model output is composited back through the mask against the ORIGINAL scene (`keepOnlyMarkedArea`), so pixels outside the zone are never regenerated.
-- `claim_showroom_variant` is the claim: a retry cannot render or bill the same variant twice, and a claim older than 10 minutes becomes `failed` rather than re-running.
+- `claim_showroom_variant` is the claim: a retry cannot render or bill the same variant twice, and a claim older than 10 minutes becomes `failed` rather than re-running (the call that expires it returns no claim; re-rendering is a separate, explicit call). The claim returns its `claimed_at` token, and `finish_showroom_variant` / `fail_showroom_variant` refuse a token that is no longer the current claim, so a late result from a superseded render is never stored.
 
 ## Public read
 - `get_public_showroom_scene` is SECURITY DEFINER and anon-executable on purpose. It returns only published scenes, each zone's mask, and per product its id, name and buyer price.

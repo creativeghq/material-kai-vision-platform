@@ -30,7 +30,7 @@ describe('email-api suppression', () => {
   });
 
   it('fails CLOSED: the lookup error is read and refuses the send', () => {
-    const near = SRC.slice(SUPPRESSION_QUERY - 400, SUPPRESSION_QUERY + 1200);
+    const near = SRC.slice(SUPPRESSION_QUERY - 400, SUPPRESSION_QUERY + 2400);
     expect(near, 'the lookup must destructure its error, not just its data').toMatch(/error:\s*suppError/);
     expect(near, 'a failed suppression lookup must refuse the send').toMatch(/suppression_check_failed/);
     expect(near, 'refusing means a non-2xx status').toMatch(/status:\s*503/);
@@ -144,7 +144,10 @@ describe('a suppression that could not happen is not silent', () => {
     const body = after.slice(elseAt, catchAt);
     expect(body, 'the report must be an error — a debug line is not a report')
       .toMatch(/console\.error\(/);
-    expect(body, 'the report must name the address it could not suppress').toContain('toEmail');
+    const platform = after.slice(after.search(/\}\s*else if \(toEmail\)\s*\{/), elseAt);
+    expect(platform, 'a bounce with no workspace must still be suppressed, platform-wide')
+      .toMatch(/platform_email_suppressions/);
+    expect(platform, 'a failed platform suppression must name the address').toMatch(/console\.error\([^)]*toEmail/);
   });
 
   it('the hard-bounce path is what reaches that guard', () => {

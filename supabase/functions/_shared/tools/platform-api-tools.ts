@@ -12,7 +12,7 @@
  * human works) and stops the rest for approval when money moves, something is filed with an
  * authority, or a third party is reached.
  */
-import { platformApiAccess } from '../platformApiAccess.generated.ts';
+import { platformApiAccess, PLATFORM_API_CONFIRM_ACTIONS } from '../platformApiAccess.generated.ts';
 import { PLATFORM_API_CATALOG, type PlatformApiEndpoint } from '../platformApiCatalog.generated.ts';
 
 const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
@@ -129,6 +129,7 @@ function describe(endpoint: PlatformApiEndpoint, access: ReturnType<typeof platf
     path_required: endpoint.routes ? 'Pass one of `routes` as `path` on call_platform_api.' : undefined,
     // Said up front so the model plans around it rather than discovering it on refusal.
     needs_approval: access.access === 'confirm' ? access.reason : undefined,
+    actions_needing_approval: PLATFORM_API_CONFIRM_ACTIONS.find((e) => e.name === endpoint.name)?.actions,
     unavailable: access.access === 'blocked' ? access.reason : undefined,
   };
 }
@@ -241,7 +242,7 @@ export const createCallPlatformApiTool = (
         });
       }
 
-      const access = platformApiAccess(name);
+      const access = platformApiAccess(name, body);
       if (access.access === 'blocked') {
         return JSON.stringify({
           success: false, blocked: true, endpoint: name, error: access.reason,

@@ -71,8 +71,15 @@ describe('object-3d makes a GLB mesh', () => {
 
   it('makes an old splat again instead of serving it as ready', () => {
     expect(EDGE).toContain("obj.model_status === 'ready' && isMesh(obj.model_storage_path)");
-    expect(EDGE).toMatch(/model_updated_at\.lt\.\$\{staleBefore\}\),model_status\.eq\.ready`/);
-    expect(EDGE).toMatch(/updated_at\.lt\.\$\{staleBefore\}\),status\.eq\.ready`/);
+    expect(EDGE).toContain(".or('model_status.is.null,model_status.eq.failed,model_status.eq.ready')");
+    expect(EDGE).toContain(".or('status.eq.failed,status.eq.ready')");
+  });
+
+  it('fails a stale processing claim instead of re-running and re-charging it', () => {
+    expect(EDGE).not.toContain('staleBefore');
+    const staleAt = EDGE.indexOf('if (stale) {');
+    expect(staleAt).toBeGreaterThan(0);
+    expect(staleAt).toBeLessThan(EDGE.indexOf('const debit = await debitExternalServiceCredits('));
   });
 
   it('places a model that already exists for free and charges only for new work', () => {

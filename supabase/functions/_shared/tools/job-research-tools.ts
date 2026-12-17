@@ -29,6 +29,7 @@ import { serviceClient as svcClient } from '../supabase-client.ts';
 import { mivaaAuthHeaders, type MivaaActor } from '../mivaa-caller.ts';
 import { moduleGate } from './module-gate.ts';
 import { describeUpstreamError } from '../tool-result-shape.ts';
+import { wrapUntrusted } from '../untrusted.ts';
 
 async function callMivaa(
   path: string,
@@ -606,7 +607,7 @@ export const createGetJobDigestPreviewTool = (
         timestamp: Date.now(),
       });
 
-      return JSON.stringify({ success: true, total, section_count: sections.length, sections });
+      return JSON.stringify({ success: true, total, section_count: sections.length, sections: wrapUntrusted('job listings', JSON.stringify(sections)) });
     },
     {
       name: 'get_job_digest_preview',

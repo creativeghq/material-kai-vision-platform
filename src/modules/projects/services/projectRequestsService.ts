@@ -352,18 +352,14 @@ export const projectRequestsService = {
     excludeId?: string | null,
   ): Promise<SimilarRequest[]> {
     if (!title.trim()) return [];
-    try {
-      const { data, error } = await (supabase as any).rpc('find_similar_project_requests', {
-        p_project_id: projectId,
-        p_title: title.trim(),
-        p_drawing_revision_id: drawingRevisionId ?? null,
-        p_exclude_id: excludeId ?? null,
-      });
-      if (error) throw error;
-      return (data || []) as SimilarRequest[];
-    } catch {
-      return [];
-    }
+    const { data, error } = await (supabase as any).rpc('find_similar_project_requests', {
+      p_project_id: projectId,
+      p_title: title.trim(),
+      p_drawing_revision_id: drawingRevisionId ?? null,
+      p_exclude_id: excludeId ?? null,
+    });
+    if (error) throw error;
+    return (data || []) as SimilarRequest[];
   },
 
   /** Point an existing request at a drawing revision, or clear the citation with null. */

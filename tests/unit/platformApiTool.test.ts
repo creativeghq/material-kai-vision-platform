@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
 import {
-  PLATFORM_API_BLOCKED, PLATFORM_API_CONFIRM, platformApiAccess, classifiedEndpointNames,
+  PLATFORM_API_BLOCKED, PLATFORM_API_CONFIRM, PLATFORM_API_CONFIRM_ACTIONS, platformApiAccess, classifiedEndpointNames,
 } from '../../src/config/platformApiAccess';
 import { buildCatalog } from '../../scripts/gen-platform-api-catalog.mjs';
 
@@ -327,5 +327,39 @@ describe('an open endpoint says what its body is', () => {
     const find = (n: string) => catalog.find((e) => e.name === n)?.fields?.action?.enum?.length ?? 0;
     expect(find('real-estate-api')).toBeGreaterThan(50);
     expect(find('stock-api')).toBeGreaterThan(25);
+  });
+});
+
+describe('dispatchers, bulk money writes and stored keys', () => {
+  it('the real-estate dispatcher stops for approval', () => {
+    expect(platformApiAccess('real-estate-api').access).toBe('confirm');
+    expect(platformApiAccess('revolut-merchant-webhooks').access).toBe('confirm');
+  });
+
+  it('a bulk cost write and a statement import are not agent-callable', () => {
+    expect(platformApiAccess('parse-supplier-cost-list').access).toBe('blocked');
+    expect(platformApiAccess('bank-statement-import').access).toBe('blocked');
+  });
+
+  it('changing or removing a stored key or connection stops for approval, the rest stays open', () => {
+    expect(platformApiAccess('flight-search', { action: 'credentials', disconnect: true }).access).toBe('confirm');
+    expect(platformApiAccess('flight-search', { action: 'search' }).access).toBe('open');
+    expect(platformApiAccess('social-research', { action: 'credentials' }).access).toBe('confirm');
+    expect(platformApiAccess('social-research', { action: 'search' }).access).toBe('open');
+    expect(platformApiAccess('gsc-api', { action: 'disconnect' }).access).toBe('confirm');
+    expect(platformApiAccess('gsc-api', { action: 'sync' }).access).toBe('open');
+  });
+
+  it('every action-gated endpoint carries a reason and is not also listed whole', () => {
+    const whole = new Set([...PLATFORM_API_BLOCKED, ...PLATFORM_API_CONFIRM].map((e) => e.name));
+    for (const e of PLATFORM_API_CONFIRM_ACTIONS) {
+      expect(e.reason.trim().length, `${e.name} has no reason`).toBeGreaterThan(20);
+      expect(e.actions.length, `${e.name} gates no action`).toBeGreaterThan(0);
+      expect(whole.has(e.name), `${e.name} is gated per action and whole`).toBe(false);
+    }
+  });
+
+  it('the call passes its body to the gate, so an action-level verdict can apply', () => {
+    expect(src).toContain('platformApiAccess(name, body)');
   });
 });

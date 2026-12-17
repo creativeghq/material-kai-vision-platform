@@ -5,6 +5,8 @@ import { HttpError, withApiLogging } from '../_shared/api-logger.ts';
 import { authenticate, isCronAuthorized, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { inspectSiteUrls, buildInspectionQueue, INSPECT_QUOTA_PER_DAY } from './urlInspection.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
+import { consumeOAuthNonce, issueOAuthNonce, timingSafeEqualHex } from '../_shared/google-oauth.ts';
+import { guardedFetch } from '../_shared/ssrf-guard.ts';
 import { AI_REFERRAL_SOURCE_REGEX } from '../_shared/ai-crawler.ts';
 import {
   GA_BREAKDOWNS, GA_COHORT, GA_FUNNELS, GA_FUNNEL_MIN_STEPS, GA_REALTIME,
@@ -74,21 +76,20 @@ async function hmac(data: string): Promise<string> {
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
   return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-async function signState(websiteId: string, userId: string): Promise<string> {
-  const payload = `${websiteId}.${userId}.${Date.now()}`;
+// deno-lint-ignore no-explicit-any
+async function signState(db: any, websiteId: string, userId: string): Promise<string> {
+  const payload = `${websiteId}.${userId}.${Date.now()}.${await issueOAuthNonce(db, userId)}`;
   return `${payload}.${await hmac(payload)}`;
 }
-async function verifyState(state: string): Promise<{ websiteId: string; userId: string } | null> {
+// deno-lint-ignore no-explicit-any
+async function verifyState(db: any, state: string): Promise<{ websiteId: string; userId: string } | null> {
   const parts = (state || '').split('.');
-  if (parts.length !== 4) return null;
-  const [websiteId, userId, ts, sig] = parts;
-  if (!websiteId || !userId || !ts) return null;
+  if (parts.length !== 5) return null;
+  const [websiteId, userId, ts, nonce, sig] = parts;
+  if (!websiteId || !userId || !ts || !nonce) return null;
   if (Date.now() - Number(ts) > STATE_TTL_MS) return null;
-  const expected = await hmac(`${websiteId}.${userId}.${ts}`);
-  if (sig.length !== expected.length) return null;
-  let diff = 0;
-  for (let i = 0; i < sig.length; i++) diff |= sig.charCodeAt(i) ^ expected.charCodeAt(i);
-  return diff === 0 ? { websiteId, userId } : null;
+  if (!timingSafeEqualHex(sig, await hmac(`${websiteId}.${userId}.${ts}.${nonce}`))) return null;
+  return (await consumeOAuthNonce(db, nonce, userId)) ? { websiteId, userId } : null;
 }
 
 function domainOf(url: string): string {
@@ -218,7 +219,8 @@ async function syncSitemaps(accessToken: string, property: string, indexUrl: str
   const removed: string[] = [];
   for (const path of existing) {
     if (path === indexUrl) continue;
-    const probe = await fetch(path, { method: 'GET', redirect: 'manual' }).catch(() => null);
+    const probe = await guardedFetch(path, { method: 'GET' }).catch(() => null);
+    await probe?.body?.cancel().catch(() => {});
     if (probe && (probe.status === 404 || probe.status === 410)) {
       const del = await fetch(`${base}/${encodeURIComponent(path)}`, { method: 'DELETE', headers: auth });
       if (!del.ok && del.status !== 404) await refused(del, `remove ${path}`);
@@ -1165,11 +1167,13 @@ Deno.serve(withApiLogging('gsc-api', async (req: Request) => {
     if (err) return redirectToApp({ gsc: 'error', msg: err.slice(0, 120) });
     const code = q.get('code'); const state = q.get('state') || '';
     if (!code) return redirectToApp({ gsc: 'error', msg: 'missing_code' });
-    const st = await verifyState(state);
+    const st = await verifyState(supabase, state);
     if (!st) return redirectToApp({ gsc: 'error', msg: 'invalid_state' });
     const { data: website } = await supabase.from('user_websites')
       .select('id, workspace_id, url').eq('id', st.websiteId).maybeSingle();
-    if (!website) return redirectToApp({ gsc: 'error', msg: 'website_not_found' });
+    if (!website || !(await userHasWorkspaceCapability(supabase, st.userId, website.workspace_id, 'marketing.seo'))) {
+      return redirectToApp({ gsc: 'error', msg: 'website_not_found' });
+    }
     try {
       const { property } = await finishConnect(supabase, {
         websiteId: website.id, userId: st.userId, workspaceId: website.workspace_id, websiteUrl: website.url, code,
@@ -1330,7 +1334,7 @@ Deno.serve(withApiLogging('gsc-api', async (req: Request) => {
     switch (action) {
       case 'authorize': {
         if (!GOOGLE_CLIENT_ID()) return json({ error: 'Google OAuth is not configured. Add GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET under Operations → Keys.' }, 400);
-        const state = await signState(websiteId, userId);
+        const state = await signState(supabase, websiteId, userId);
         const u = new URL(AUTH_URL);
         u.searchParams.set('client_id', GOOGLE_CLIENT_ID());
         u.searchParams.set('redirect_uri', GOOGLE_REDIRECT_URI());

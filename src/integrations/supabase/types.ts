@@ -14366,6 +14366,8 @@ export type Database = {
           chosen_series_id: string | null
           doc_language: string
           document_type: string | null
+          display_number: string | null
+          fiscal_submitting_at: string | null
           due_at: string | null
           exchange_rate: number | null
           expense_classification_category: string | null
@@ -14484,6 +14486,8 @@ export type Database = {
           chosen_series_id?: string | null
           doc_language?: string
           document_type?: string | null
+          display_number?: string | null
+          fiscal_submitting_at?: string | null
           due_at?: string | null
           exchange_rate?: number | null
           expense_classification_category?: string | null
@@ -14602,6 +14606,8 @@ export type Database = {
           chosen_series_id?: string | null
           doc_language?: string
           document_type?: string | null
+          display_number?: string | null
+          fiscal_submitting_at?: string | null
           due_at?: string | null
           exchange_rate?: number | null
           expense_classification_category?: string | null
@@ -18822,6 +18828,7 @@ export type Database = {
           paired_order_id: string | null
           paired_workspace_id: string | null
           payment_status: string
+          pre_invoice_error: string | null
           project_id: string | null
           source_quote_id: string | null
           source_thread_id: string | null
@@ -18859,6 +18866,7 @@ export type Database = {
           paired_order_id?: string | null
           paired_workspace_id?: string | null
           payment_status?: string
+          pre_invoice_error?: string | null
           project_id?: string | null
           source_quote_id?: string | null
           source_thread_id?: string | null
@@ -18896,6 +18904,7 @@ export type Database = {
           paired_order_id?: string | null
           paired_workspace_id?: string | null
           payment_status?: string
+          pre_invoice_error?: string | null
           project_id?: string | null
           source_quote_id?: string | null
           source_thread_id?: string | null
@@ -36753,13 +36762,13 @@ export type Database = {
       }
     }
     Functions: {
-      claim_showroom_variant: { Args: { p_variant_id: string }; Returns: boolean }
+      claim_showroom_variant: { Args: { p_variant_id: string }; Returns: string | null }
       fail_showroom_variant: {
-        Args: { p_error: string; p_variant_id: string }
+        Args: { p_claimed_at: string; p_error: string; p_variant_id: string }
         Returns: undefined
       }
       finish_showroom_variant: {
-        Args: { p_bucket: string; p_credits: number; p_path: string; p_variant_id: string }
+        Args: { p_bucket: string; p_claimed_at: string; p_credits: number; p_path: string; p_variant_id: string }
         Returns: undefined
       }
       get_public_showroom_scene: { Args: { p_scene_id: string }; Returns: Json }
@@ -37064,6 +37073,10 @@ export type Database = {
         Returns: string
       }
       accept_master_price: { Args: { p_master_id: string }; Returns: Json }
+      accept_quote: {
+        Args: { p_quote_id: string; p_share_token?: string }
+        Returns: Json
+      }
       accept_project_invitation: {
         Args: { p_share_token: string }
         Returns: {
@@ -42118,57 +42131,7 @@ export type Database = {
       }
       set_quote_public_share: {
         Args: { p_enabled: boolean; p_quote_id: string }
-        Returns: {
-          accepted_at: string | null
-          cash_discount_pct: number
-          created_at: string
-          currency: string | null
-          custom_request_text: string | null
-          customer_address_unit_id: string | null
-          customer_company_id: string | null
-          customer_contact_id: string | null
-          deposit_pct: number | null
-          expires_at: string | null
-          extras_total: number | null
-          files_purged_at: string | null
-          grand_total: number | null
-          id: string
-          last_activity_at: string
-          margin_pct: number
-          moodboard_id: string | null
-          name: string | null
-          notes: string | null
-          paid_upfront: boolean
-          parent_quote_id: string | null
-          pdf_generated_at: string | null
-          pdf_generation_status: string | null
-          pdf_storage_path: string | null
-          project_id: string | null
-          public_share_created_at: string | null
-          public_share_enabled: boolean
-          public_share_token: string | null
-          quote_number: string | null
-          quote_role: string
-          rejected_at: string | null
-          revision_number: number
-          source_quote_id: string | null
-          status: string
-          status_tag_id: string | null
-          submitted_at: string | null
-          subtotal: number | null
-          total_items: number | null
-          updated_at: string
-          user_id: string
-          vat_amount: number | null
-          vat_rate: number | null
-          workspace_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "quotes"
-          isOneToOne: true
-          isSetofReturn: false
-        }
+        Returns: Json
       }
       set_workspace_entitlement: {
         Args: {

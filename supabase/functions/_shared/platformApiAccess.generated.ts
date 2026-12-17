@@ -54,6 +54,16 @@ export const PLATFORM_API_BLOCKED: readonly BlockedEndpoint[] = [
   { name: 'seo-reports', reason: 'A scheduled job body — it runs on its own timetable.' },
   { name: 'notification-dispatcher', reason: 'Fans out notifications to people. Emit a flow event instead.' },
   {
+    name: 'parse-supplier-cost-list',
+    reason: 'Writes purchase cost onto every product a supplier price list matches, in one call. '
+      + 'Cost is a money fact a person checks line by line in the import screen.',
+  },
+  {
+    name: 'bank-statement-import',
+    reason: 'Loads a whole bank statement into the ledger the reconciliation is worked from. '
+      + 'Importing it twice, or the wrong file, is undone by hand; run it from Finance → Banking.',
+  },
+  {
     name: 'mivaa-gateway',
     // A PROXY over ~100 actions, so one verdict here describes none of them.
     reason: 'A proxy over another backend whose individual actions this gate cannot see. The '
@@ -79,6 +89,16 @@ export const PLATFORM_API_CONFIRM: readonly BlockedEndpoint[] = [
   { name: 'revolut-api', reason: 'Acts directly on the business bank account.' },
   { name: 'google-ads-api', reason: 'Changes the live Google Ads account, where an enabled campaign spends the advertiser\'s money. Use the Google Ads tools.' },
   { name: 'stock-api', reason: 'Approves pending intake into stock and moves quantities — the intake queue is worked by a person (rule 6).' },
+  {
+    name: 'real-estate-api',
+    reason: 'A dispatcher over 100+ real-estate actions, among them emailing owners and buyers, publishing '
+      + 'listings to the public and to portals, issuing and settling invoices, and rotating feed tokens. '
+      + 'Use the real-estate tools for anything routine.',
+  },
+  {
+    name: 'revolut-merchant-webhooks',
+    reason: 'Registers the payment webhook with the workspace\'s own Revolut key and replaces its stored signing secret.',
+  },
   {
     name: 'store-api',
     reason: 'Pulls and creates orders in bulk from the merchant\'s own store, accepts or rejects a real Skroutz order '
@@ -109,6 +129,22 @@ export const PLATFORM_API_CONFIRM: readonly BlockedEndpoint[] = [
   { name: 'flow-engine', reason: 'Runs a workspace automation, which can email or message people.' },
 ];
 
+export interface ConfirmedActions {
+  name: string;
+  actions: readonly string[];
+  reason: string;
+}
+
+export const PLATFORM_API_CONFIRM_ACTIONS: readonly ConfirmedActions[] = [
+  { name: 'flight-search', actions: ['credentials'], reason: 'Replaces or disconnects the workspace\'s own Bright Data key.' },
+  { name: 'social-research', actions: ['credentials'], reason: 'Replaces or removes the workspace\'s own ScrapeCreators key.' },
+  {
+    name: 'gsc-api',
+    actions: ['disconnect', 'set_property', 'ga_set_property'],
+    reason: 'Disconnects Google Search Console / Analytics from the website, or changes which property it reads.',
+  },
+];
+
 const BLOCKED = new Set(PLATFORM_API_BLOCKED.map((e) => e.name));
 const CONFIRM = new Set(PLATFORM_API_CONFIRM.map((e) => e.name));
 
@@ -117,16 +153,27 @@ export type PlatformApiAccess =
   | { access: 'confirm'; reason: string }
   | { access: 'open' };
 
-/** How may the agent call this endpoint? Unlisted means open — the deny list is the exception. */
-export function platformApiAccess(name: string): PlatformApiAccess {
+/** How may the agent call this endpoint with this body? Unlisted means open — the deny list is the exception. */
+export function platformApiAccess(name: string, body?: unknown): PlatformApiAccess {
   const blocked = PLATFORM_API_BLOCKED.find((e) => e.name === name);
   if (blocked) return { access: 'blocked', reason: blocked.reason };
   const confirm = PLATFORM_API_CONFIRM.find((e) => e.name === name);
   if (confirm) return { access: 'confirm', reason: confirm.reason };
+  const action = body && typeof body === 'object' && !Array.isArray(body)
+    ? (body as Record<string, unknown>).action : undefined;
+  const scoped = PLATFORM_API_CONFIRM_ACTIONS.find((e) => e.name === name && typeof action === 'string' && e.actions.includes(action));
+  if (scoped) return { access: 'confirm', reason: scoped.reason };
   return { access: 'open' };
 }
 
 /** Every endpoint named here, for the guard test that checks each one still exists. */
 export function classifiedEndpointNames(): string[] {
-  return [...BLOCKED, ...CONFIRM].sort();
+  return [...new Set([...BLOCKED, ...CONFIRM, ...PLATFORM_API_CONFIRM_ACTIONS.map((e) => e.name)])].sort();
+}
+
+export function autoApprovable(action: { tool: string; input?: Record<string, unknown> | null; danger?: boolean }): boolean {
+  if (action.danger) return false;
+  if (action.tool !== 'call_platform_api') return true;
+  const input = action.input ?? {};
+  return platformApiAccess(String(input.endpoint ?? ''), input.body).access === 'open';
 }

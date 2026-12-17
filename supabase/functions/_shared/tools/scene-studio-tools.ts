@@ -733,6 +733,7 @@ export const createManageScenesTool = (
           summary: `Shows the scroll walkthrough of **${scene.name}** on the client view **${view.title}**`
             + (email ? ` and emails its link to ${email}.` : '.')
             + ' The link is live: later changes to the room are visible to the client at once. No prices are shown.',
+          danger: true,
           toolkit_id: 'generation',
           timestamp: Date.now(),
         });

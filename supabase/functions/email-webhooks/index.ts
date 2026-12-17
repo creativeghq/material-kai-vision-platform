@@ -5,7 +5,7 @@ import type { DbClient } from '../_shared/supabase-client.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
-import { emitFlowEvent, emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
+import { emitFlowEvent, emitFlowEventToPlatformAdmins, emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 import { recordEmailEvent } from '../_shared/document-events.ts';
 import type { DocumentEntityType, EmailEventType } from '../_shared/document-events.ts';
 import {
@@ -526,17 +526,16 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
             source: event.type === 'email.complained' ? 'complaint' : 'bounce',
             unsubscribed_at: new Date().toISOString(),
           }, { onConflict: 'workspace_id,email', ignoreDuplicates: true });
+        } else if (toEmail) {
+          const { error: platErr } = await supabaseClient.from('platform_email_suppressions').upsert({
+            email: String(toEmail).trim().toLowerCase(),
+            source: event.type === 'email.complained' ? 'complaint' : 'bounce',
+            reason: event.type === 'email.complained' ? 'marked as spam' : (event.data.bounce?.message ?? null),
+            email_log_id: (emailLog as { id?: string }).id ?? null,
+          }, { onConflict: 'email', ignoreDuplicates: true });
+          if (platErr) console.error(`[email-webhooks] platform suppression of ${toEmail} failed:`, platErr.message);
         } else {
-          // NOT SILENT. `email_unsubscribes` is keyed on (workspace_id, email), so a send whose log
-          // carries no workspace cannot be suppressed at all — and the send path skips its own
-          // check for the same reason, so nothing stops the next one either. That combination is
-          // how an address that hard-bounced keeps being mailed, which is the fastest way to lose
-          // a sending domain.
-          console.error(
-            `[email-webhooks] ${event.type} for ${toEmail ?? 'an unknown address'} could NOT be `
-            + `suppressed: the email_log carries ${wsId ? 'no recipient' : 'no workspace_id'}. `
-            + 'This address will keep receiving mail.',
-          );
+          console.error(`[email-webhooks] ${event.type} could NOT be suppressed: no recipient on the log.`);
         }
       } catch (e) { console.error('suppression upsert failed:', e); }
     }
@@ -574,9 +573,11 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
           await emitFlowEventToWorkspaceRoles(wsId, ['owner', 'admin'], eventType,
             (recipientUserId) => ({ ...payload, user_id: recipientUserId }));
         } else {
-          // No workspace on the log (transactional send outside a tenant) — emit unaddressed
-          // so a custom flow can still filter on it.
-          await emitFlowEvent(eventType, payload);
+          // No workspace (a platform send, e.g. a login code): the operator's admins own it.
+          const fan = await emitFlowEventToPlatformAdmins(eventType, (recipientUserId) => ({
+            ...payload, user_id: recipientUserId, action_url: '/admin/modules/email/settings',
+          }));
+          if (!fan.ok) console.error(`[email-webhooks] ${eventType} for ${toEmail} reached no platform admin`, fan);
         }
       } catch { /* best-effort — never fail the webhook on a flow emit */ }
     }

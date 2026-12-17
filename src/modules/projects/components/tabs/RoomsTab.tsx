@@ -70,7 +70,10 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
       setLoading(true);
       const [data, sheets] = await Promise.all([
         projectsService.listRooms(projectId),
-        projectsService.listProjectSheets(projectId).catch(() => []),
+        projectsService.listProjectSheets(projectId).catch((err) => {
+          toast({ title: 'Saved room views could not be loaded', description: (err as Error)?.message, variant: 'destructive' });
+          return [];
+        }),
       ]);
       setRooms(data);
       const byRoom = new Map<string, Array<{ id: string; title: string | null; moodboard_id: string | null }>>();

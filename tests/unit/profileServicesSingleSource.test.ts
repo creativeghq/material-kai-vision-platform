@@ -92,9 +92,9 @@ describe('a draft paid in full online is issued', () => {
     expect(src).toMatch(/MYDATA_PAYMENT_CODE\.domestic_account/);
     expect(src).not.toMatch(/p_payment_method_code:\s*\d/);
     expect(src).toMatch(/rpc\('issue_invoice_on_online_payment'/);
-    // The issued/receipt flow and the transmission reuse the shared emitter and the ONE
-    // transmission function rather than a second copy.
-    expect(src).toMatch(/emitDocumentIssued\(/);
+    // The ONE transmission function, which also announces the document once it is filed: an
+    // emit here would email the customer before AADE had accepted it.
+    expect(src).not.toMatch(/emitDocumentIssued\(/);
     expect(src).toMatch(/functions\/v1\/finance-issue-invoice/);
   });
 

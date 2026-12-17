@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { keyWorkspaceFence } from '../_shared/request-context.ts';
 import { fetchQuoteData, fetchStorageFile, fetchImageBytesFromUrl } from './data-fetcher.ts';
 import type { QuotePDFRequest, QuotePDFResponse, QuoteData } from './types.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
@@ -133,12 +134,12 @@ Deno.serve(withApiLogging('generate-quote-pdf', async (req) => {
     // No quote row, no DB writes — just the real template output for Quote Settings.
     if (body.preview === true) {
       const workspaceId = body.workspace_id ?? null;
-      // If a workspace is named, the caller must belong to it (branding leak guard).
       if (workspaceId && auth.level !== 'secret') {
-        const { data: member } = await supabase
-          .from('workspace_members').select('user_id')
-          .eq('workspace_id', workspaceId).eq('user_id', auth.userId ?? '').eq('status', 'active').maybeSingle();
-        if (!member) return jsonResponse({ success: false, error: 'Forbidden' }, 403);
+        const fence = keyWorkspaceFence();
+        if (!auth.userId || (fence && fence !== workspaceId)
+          || !(await userHasWorkspaceCapability(supabase, auth.userId, workspaceId, 'quotes.use'))) {
+          return jsonResponse({ success: false, error: 'Not found' }, 404);
+        }
       }
       const branding = await fetchBrandingConfig(supabase, workspaceId);
 

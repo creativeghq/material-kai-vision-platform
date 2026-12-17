@@ -75,8 +75,11 @@ async function stageAttachment(workspaceId: string, dataUrl: string, title: stri
   return { url: signed.data.signedUrl, path };
 }
 
+const DESTRUCTIVE_ACTIONS = new Set(['cancel', 'drop_product', 'merge_products', 'wipe']);
+
 function confirmCard(onChunk: ChunkSink, input: Record<string, unknown>, title: string, summary: string) {
-  onChunk?.({ type: 'action_confirmation', tool: 'ingest_catalog', input, title, summary, danger: false,
+  onChunk?.({ type: 'action_confirmation', tool: 'ingest_catalog', input, title, summary,
+    danger: DESTRUCTIVE_ACTIONS.has(String(input.action)),
     toolkit_id: 'catalog-ingestion', timestamp: Date.now() });
   return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
 }

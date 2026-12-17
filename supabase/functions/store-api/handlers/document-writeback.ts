@@ -1,3 +1,4 @@
+import { invoiceDisplayNumber } from '../../_shared/finance/documentNumber.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { HttpError } from '../../_shared/api-logger.ts';
 import { jsonResponse as json } from '../../_shared/http.ts';
@@ -69,7 +70,7 @@ export async function handleDocumentWriteback(req: Request, body: Row): Promise<
 
   const { data: inv } = await admin
     .from('invoices')
-    .select('id, workspace_id, order_id, status, internal_number, legal_number, pdf_storage_path')
+    .select('id, workspace_id, order_id, status, internal_number, display_number, pdf_storage_path')
     .eq('id', invoiceId)
     .maybeSingle();
   if (!inv) throw new HttpError(404, 'Not found');
@@ -109,7 +110,7 @@ export async function handleDocumentWriteback(req: Request, body: Row): Promise<
   if (tokenErr || !token) throw new HttpError(500, `Could not mint a document link: ${tokenErr?.message ?? 'no token'}`);
 
   const link = `${publicApiUrl().replace(/\/$/, '')}/functions/v1/finance-document-link?token=${encodeURIComponent(String(token))}`;
-  const number = String(inv.internal_number ?? inv.legal_number ?? '');
+  const number = invoiceDisplayNumber(inv);
 
   try {
     if (conn.platform === 'shopify') {

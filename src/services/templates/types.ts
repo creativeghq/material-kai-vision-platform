@@ -25,7 +25,7 @@ export const FORBIDDEN_CAPTURE_FIELDS = [
   'due_at', 'paid_at', 'submitted_at', 'signed_at', 'sent_at', 'deleted_at',
   // fiscal / legal / secrets
   'fiscal_status', 'fiscal_mark', 'fiscal_uid', 'fiscal_qr_url', 'fiscal_connector_slug',
-  'fiscal_submitted_at', 'legal_number', 'internal_number', 'series', 'series_number',
+  'fiscal_submitted_at', 'legal_number', 'display_number', 'internal_number', 'series', 'series_number',
   'quote_number', 'order_number', 'pay_token', 'sign_token', 'public_share_token',
   'keep_active_token', 'stripe_payment_intent_id', 'stripe_checkout_session_id',
   // derived money — recomputed by the create path, never stored

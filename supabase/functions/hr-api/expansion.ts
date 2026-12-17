@@ -35,6 +35,14 @@ export interface Ctx {
 }
 
 
+// deno-lint-ignore no-explicit-any
+async function departmentInWorkspace(supabase: any, workspaceId: string, departmentId: unknown): Promise<boolean> {
+  if (departmentId === null || departmentId === undefined || departmentId === '') return true;
+  const { data } = await supabase.from('hr_departments').select('id')
+    .eq('id', String(departmentId)).eq('workspace_id', workspaceId).maybeSingle();
+  return !!data;
+}
+
 function pick(body: any, cols: readonly string[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const c of cols) if (body?.[c] !== undefined) out[c] = body[c];
@@ -389,6 +397,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       if (!fields.title) return json({ error: 'title is required' }, 400);
       const bad = normalizeJobPostingFields(fields);
       if (bad) return json({ error: bad }, 400);
+      if (!(await departmentInWorkspace(supabase, workspaceId, fields.department_id))) return json({ error: 'Department not found' }, 404);
       if (fields.status === 'open') (fields as any).published_at = new Date().toISOString();
       const { data, error } = await supabase.from('hr_job_postings')
         .insert({ ...fields, workspace_id: workspaceId, created_by: userId }).select('*').single();
@@ -402,6 +411,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       const fields = pick(body, JOB_POSTING_COLS);
       const bad = normalizeJobPostingFields(fields);
       if (bad) return json({ error: bad }, 400);
+      if (!(await departmentInWorkspace(supabase, workspaceId, fields.department_id))) return json({ error: 'Department not found' }, 404);
       if (fields.status === 'open') {
         // Stamp the publish date only on the draft/closed → open transition. Re-stamping it on
         // every edit would silently re-sort the careers page each time someone fixes a typo.
@@ -652,6 +662,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
         }
       }
 
+      if (!(await departmentInWorkspace(supabase, workspaceId, body?.department_id))) return json({ error: 'Department not found' }, 404);
       const { data: priorEmp, error: priorErr } = await supabase.from('hr_employees')
         .select('id').eq('workspace_id', workspaceId).eq('crm_contact_id', contactId).maybeSingle();
       if (priorErr) throw new HttpError(400, priorErr.message);

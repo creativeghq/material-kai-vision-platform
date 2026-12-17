@@ -5,6 +5,7 @@
 // myDATA type / income-classification use sensible defaults that the caller can
 // override (they are business-activity specific and become a per-workspace config later).
 
+import { invoiceDisplayNumber } from '../finance/documentNumber.generated.ts';
 import type {
   FiscalInvoiceInput,
   FiscalLine,
@@ -47,14 +48,14 @@ async function connectedInvoiceMarks(supabase: any, inv: any): Promise<number[]>
   ].filter(Boolean))];
   if (!ids.length) return [];
   const { data, error } = await supabase.from('invoices')
-    .select('id, fiscal_mark, legal_number, internal_number, workspace_id').in('id', ids);
+    .select('id, fiscal_mark, display_number, internal_number, workspace_id').in('id', ids);
   if (error) throw new Error(`could not read the connected documents (${error.message ?? error})`);
   const rows = (data ?? []).filter((r: any) => r.workspace_id === inv.workspace_id);
   const unmarked = ids.filter((id) => !rows.find((r: any) => r.id === id && r.fiscal_mark));
   if (unmarked.length) {
     const names = unmarked.map((id) => {
       const r = rows.find((x: any) => x.id === id);
-      return r ? (r.legal_number ?? r.internal_number ?? id) : id;
+      return r ? (invoiceDisplayNumber(r) || id) : id;
     });
     throw new Error(
       `Refusing to transmit: connected document(s) ${names.join(', ')} have no myDATA MARK yet. ` +
@@ -887,7 +888,7 @@ export async function buildCreditNoteInputFromDb(
     },
     correlatedInvoices: isCorrelated ? [Number(correlatedMark)] : undefined,
     ...(isCorrelated
-      ? { correlatedInvoicesLabel: `${inv.legal_number ?? inv.internal_number ?? ''} (MARK ${correlatedMark})`.trim() }
+      ? { correlatedInvoicesLabel: `${invoiceDisplayNumber(inv)} (MARK ${correlatedMark})`.trim() }
       : {}),
     lines,
     ...(taxesTotals ? { taxesTotals } : {}),

@@ -70,12 +70,48 @@ interface SendMessageRequest {
   templateId?: string;    // messaging_templates.id
   templateVariables?: Record<string, string>;
   messageType?: 'transactional' | 'marketing' | 'otp' | 'notification';
+  /** Per request; each recipient's key is `${idempotencyKey}:${e164}`. A retry with the same key replays. */
+  idempotencyKey?: string;
 }
 
 interface SendBulkRequest extends Omit<SendMessageRequest, 'to'> {
   recipients: Array<{ to: string; variables?: Record<string, string> }>;
 }
 
+
+type SendClaim = { claimId: string | null; replay?: Record<string, unknown> };
+
+/** Claim one recipient's send under its idempotency key BEFORE the debit; a duplicate replays the stored row. */
+async function claimIdempotentSend(
+  supabase: any,
+  key: string | null,
+  row: Record<string, unknown>,
+): Promise<SendClaim> {
+  if (!key) return { claimId: null };
+  const { data, error } = await supabase.from('messaging_logs')
+    .insert({ ...row, idempotency_key: key, status: 'queued' }).select('id').single();
+  if (!error) return { claimId: (data as { id: string }).id };
+  if (error.code !== '23505') throw new HttpError(500, `Could not record the send: ${error.message}`);
+  const { data: prior } = await supabase.from('messaging_logs')
+    .select('status, provider_message_id').eq('workspace_id', row.workspace_id).eq('idempotency_key', key).maybeSingle();
+  const status = (prior as { status?: string } | null)?.status ?? null;
+  return {
+    claimId: null,
+    replay: status === 'queued'
+      ? { to: row.to_number, success: false, in_progress: true, error: 'This message is already being sent.' }
+      : { to: row.to_number, success: true, replayed: true, messageId: (prior as { provider_message_id?: string } | null)?.provider_message_id ?? null },
+  };
+}
+
+async function releaseSendClaim(supabase: any, claimId: string | null): Promise<void> {
+  if (!claimId) return;
+  const { error } = await supabase.from('messaging_logs').delete().eq('id', claimId).eq('status', 'queued');
+  if (error) console.error('[messaging-api] unsent claim could not be released', claimId, error.message);
+}
+
+function recipientIdempotencyKey(raw: unknown, to: string): string | null {
+  return typeof raw === 'string' && raw.trim() ? `${raw.trim().slice(0, 200)}:${to}` : null;
+}
 
 /**
  * Resolve a WhatsApp channel by sender_id, else the default active one — WITHIN the
@@ -418,6 +454,19 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
             results.push({ to, success: false, skipped: 'not_sendable', error: refusal });
             continue;
           }
+          const logRow = {
+            created_by: billingUserId,
+            workspace_id: tenantWsId,
+            channel_id: channel.id,
+            channel_type: 'whatsapp',
+            template_id: template?.id ?? null,
+            from_number: channel.sender_id,
+            to_number: to,
+            content: (template ? renderTemplate(template.content, body.templateVariables || {}) : body.content || '').substring(0, 500),
+            message_type: body.messageType || 'transactional',
+          };
+          const claim = await claimIdempotentSend(supabaseClient, recipientIdempotencyKey(body.idempotencyKey, to), logRow);
+          if (claim.replay) { results.push(claim.replay); continue; }
 
           // Debit BEFORE the WhatsApp send (invariant #10 — fail-closed). A caller with no
           // credits is blocked before the message is delivered; the charge is refunded if the
@@ -450,6 +499,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
               priced.costPerUnit,
             );
             if (!debit.success) {
+              await releaseSendClaim(supabaseClient, claim.claimId);
               results.push({ to, success: false, error: debit.error || 'Insufficient credits' });
               continue;
             }
@@ -458,6 +508,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
           // Fixture tenants never reach a provider. The integration suite runs against
           // PRODUCTION, and one test already produced 134 attempted sends. (#292 item 1)
           if (await isFixtureWorkspace(supabaseClient, tenantWsId)) {
+            await releaseSendClaim(supabaseClient, claim.claimId);
             results.push({ to, success: true, skipped: 'fixture_workspace' });
             continue;
           }
@@ -477,6 +528,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
             });
           } catch (sendErr) {
             if (billingUserId && debit.credits_debited) await refundWhatsAppCredits(supabaseClient, billingUserId, debit.credits_debited, to);
+            await releaseSendClaim(supabaseClient, claim.claimId);
             results.push({ to, success: false, error: sendErr instanceof Error ? sendErr.message : String(sendErr) });
             continue;
           }
@@ -486,24 +538,15 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
             // The message is already sent, so this must not throw — but the row is the only
             // billing and audit trace of it, and discarding the result made a lost one
             // invisible (#347 audit).
-            const { error: logErr } = await supabaseClient.from('messaging_logs').insert({
-              created_by: billingUserId,
-              workspace_id: tenantWsId, // Tenant scope
-              channel_id: channel.id,
-              channel_type: 'whatsapp',
-              template_id: template?.id ?? null,
-              from_number: channel.sender_id,
-              to_number: to,
-              content: (template ? renderTemplate(template.content, body.templateVariables || {}) : body.content || '').substring(0, 500),
-              message_type: body.messageType || 'transactional',
-              provider_message_id: result.messageId,
-              status: 'sent',
-              sent_at: new Date().toISOString(),
-            });
+            const sentFields = { provider_message_id: result.messageId, status: 'sent', sent_at: new Date().toISOString() };
+            const { error: logErr } = claim.claimId
+              ? await supabaseClient.from('messaging_logs').update(sentFields).eq('id', claim.claimId)
+              : await supabaseClient.from('messaging_logs').insert({ ...logRow, ...sentFields });
             if (logErr) console.error('[messaging-api] message sent but messaging_logs row FAILED', to, logErr);
           } else {
             // Send returned a soft failure — refund the pre-charged credit (only if we debited).
             if (billingUserId && debit.credits_debited) await refundWhatsAppCredits(supabaseClient, billingUserId, debit.credits_debited, to);
+            await releaseSendClaim(supabaseClient, claim.claimId);
           }
         }
 
@@ -558,6 +601,19 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
             results.push({ to, success: false, skipped: 'not_sendable', error: refusal });
             continue;
           }
+          const logRow = {
+            created_by: billingUserId,
+            workspace_id: tenantWsId,
+            channel_id: channel.id,
+            channel_type: 'whatsapp',
+            template_id: template?.id ?? null,
+            from_number: channel.sender_id,
+            to_number: to,
+            content: (template ? renderTemplate(template.content, vars) : body.content || '').substring(0, 500),
+            message_type: body.messageType || 'marketing',
+          };
+          const claim = await claimIdempotentSend(supabaseClient, recipientIdempotencyKey(body.idempotencyKey, to), logRow);
+          if (claim.replay) { results.push(claim.replay); continue; }
 
           // Debit BEFORE each send (invariant #10 — fail-closed). Out-of-credits stops the
           // blast before delivery; per-recipient debit keeps bulk accounting exact and each
@@ -585,6 +641,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
               priced.costPerUnit,
             );
             if (!debit.success) {
+              await releaseSendClaim(supabaseClient, claim.claimId);
               results.push({ to, success: false, error: debit.error || 'Insufficient credits' });
               // Stop the bulk run once the owner is out of credits — no point retrying every row.
               break;
@@ -594,6 +651,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
           // Fixture tenants never reach a provider. The integration suite runs against
           // PRODUCTION, and one test already produced 134 attempted sends. (#292 item 1)
           if (await isFixtureWorkspace(supabaseClient, tenantWsId)) {
+            await releaseSendClaim(supabaseClient, claim.claimId);
             results.push({ to, success: true, skipped: 'fixture_workspace' });
             continue;
           }
@@ -611,6 +669,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
             });
           } catch (sendErr) {
             if (billingUserId && debit.credits_debited) await refundWhatsAppCredits(supabaseClient, billingUserId, debit.credits_debited, to);
+            await releaseSendClaim(supabaseClient, claim.claimId);
             results.push({ to, success: false, error: sendErr instanceof Error ? sendErr.message : String(sendErr) });
             // Pace from the channel's configured rate, not a constant.
           await new Promise((res) => setTimeout(res, sendDelayMs(channel.max_send_rate)));
@@ -622,20 +681,10 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
             // The message is already sent, so this must not throw — but the row is the only
             // billing and audit trace of it, and discarding the result made a lost one
             // invisible (#347 audit).
-            const { error: logErr } = await supabaseClient.from('messaging_logs').insert({
-              created_by: billingUserId,
-              workspace_id: tenantWsId, // Tenant scope
-              channel_id: channel.id,
-              channel_type: 'whatsapp',
-              template_id: template?.id ?? null,
-              from_number: channel.sender_id,
-              to_number: to,
-              content: (template ? renderTemplate(template.content, vars) : body.content || '').substring(0, 500),
-              message_type: body.messageType || 'marketing',
-              provider_message_id: result.messageId,
-              status: 'sent',
-              sent_at: new Date().toISOString(),
-            });
+            const sentFields = { provider_message_id: result.messageId, status: 'sent', sent_at: new Date().toISOString() };
+            const { error: logErr } = claim.claimId
+              ? await supabaseClient.from('messaging_logs').update(sentFields).eq('id', claim.claimId)
+              : await supabaseClient.from('messaging_logs').insert({ ...logRow, ...sentFields });
             if (logErr) console.error('[messaging-api] message sent but messaging_logs row FAILED', to, logErr);
           } else {
             // Soft failure — refund the pre-charged credit for this recipient.
@@ -647,6 +696,7 @@ Deno.serve(withApiLogging('messaging-api', async (req) => {
             if (billingUserId && debit.credits_debited) {
               await refundWhatsAppCredits(supabaseClient, billingUserId, debit.credits_debited, to);
             }
+            await releaseSendClaim(supabaseClient, claim.claimId);
           }
           // Pace from the channel's configured rate, not a constant.
           await new Promise((res) => setTimeout(res, sendDelayMs(channel.max_send_rate)));

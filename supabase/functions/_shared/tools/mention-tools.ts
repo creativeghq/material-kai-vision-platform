@@ -30,6 +30,7 @@ import { serviceClient as svcClient } from '../supabase-client.ts';
 import { mivaaAuthHeaders, type MivaaActor } from '../mivaa-caller.ts';
 import { moduleGate } from './module-gate.ts';
 import { describeUpstreamError } from '../tool-result-shape.ts';
+import { wrapUntrusted } from '../untrusted.ts';
 
 async function debit(userId: string, workspaceId: string | null, amount: number, op: string, productId?: string): Promise<boolean> {
   if (amount <= 0) return true;
@@ -557,7 +558,7 @@ export const createCheckLlmVisibilityTool = (
       return JSON.stringify({
         success: true,
         subject: label,
-        visibility: summarizeVisibilitySnapshot(snapshot),
+        visibility: wrapUntrusted('AI answers and the sources they cited', JSON.stringify(summarizeVisibilitySnapshot(snapshot))),
         trend: summarizeVisibilityTrend(trend),
         credits_used: force_run ? LLM_PROBE_CREDITS : 0,
       });
@@ -611,7 +612,7 @@ export const createFindNegativeMentionsTool = (
       return JSON.stringify({
         success: true,
         count: rows.length,
-        rows: rows.slice(0, 10), // truncated for context budget
+        rows: wrapUntrusted('mentions found on third-party pages', JSON.stringify(rows.slice(0, 10))),
         all_returned_via_chunk: rows.length > 10,
       });
     },

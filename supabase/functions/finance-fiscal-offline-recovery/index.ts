@@ -4,6 +4,7 @@
  * any invoice / credit-note / delivery-note still in fiscal_status='offline' and stamps the
  * final MARK once available. Safe to schedule continuously; no-ops when there's nothing pending.
  */
+import { invoiceDisplayNumber } from '../_shared/finance/documentNumber.generated.ts';
 import { createClient } from '@supabase/supabase-js';
 import { resolveSecret } from '../_shared/secrets.ts';
 import { resolveWorkspaceConnector } from '../_shared/fiscal/registry.ts';
@@ -317,12 +318,12 @@ Deno.serve(withApiLogging('finance-fiscal-offline-recovery', async (req) => {
   };
 
   const { data: invs } = await supabase.from('invoices')
-    .select('id, workspace_id, fiscal_mark, fiscal_uid, legal_number, internal_number, fiscal_submitted_at, fiscal_alerted_at, fiscal_credits_refunded_at, updated_at')
+    .select('id, workspace_id, fiscal_mark, fiscal_uid, display_number, internal_number, series_number, fiscal_submitted_at, fiscal_alerted_at, fiscal_credits_refunded_at, updated_at')
     .eq('fiscal_status', 'offline').limit(50);
   results.invoices_checked = (invs ?? []).length;
   await recover('invoices', invs ?? [],
-    (r) => String(r.legal_number ?? r.internal_number ?? ''),
-    (r) => `Invoice ${r.legal_number ?? r.internal_number ?? ''}`.trim());
+    (r) => (r.series_number == null ? '' : String(r.series_number)),
+    (r) => `Invoice ${invoiceDisplayNumber(r)}`.trim());
 
   const { data: cns } = await supabase.from('credit_notes')
     .select('id, workspace_id, fiscal_mark, fiscal_uid, credit_note_number, fiscal_submitted_at, fiscal_alerted_at, fiscal_credits_refunded_at, updated_at')

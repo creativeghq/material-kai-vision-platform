@@ -8,6 +8,7 @@ import { debitExternalServiceCredits } from '../_shared/credit-utils.ts';
 import { fetchImageGuarded } from '../_shared/fetch-image.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { captureException } from '../_shared/sentry.ts';
+import { assertEditableSource } from '../_shared/image-edit-gate.ts';
 
 const BUCKET = 'generation-images';
 const STALE_MS = 15 * 60 * 1000;
@@ -217,6 +218,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   let productWorkspace = '';
   let ready: string | null = null;
   let processing = false;
+  let stale = false;
 
   if (body.product_id) {
     const ws = body.workspace_id;
@@ -227,7 +229,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     const { data: visible } = await caller.from('products').select('id').eq('id', body.product_id).maybeSingle();
     if (!visible) throw new HttpError(404, 'Product not found');
     const { data: product } = await admin.from('products').select('id, name, workspace_id').eq('id', body.product_id).maybeSingle();
-    if (!product) throw new HttpError(404, 'Product not found');
+    if (!product || product.workspace_id !== ws) throw new HttpError(404, 'Product not found');
     const { data: img } = await admin
       .from('image_product_associations')
       .select('overall_score, document_images(image_url)')
@@ -255,6 +257,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     if (row?.status === 'ready' && (supplied || isMesh(row.storage_path)) && !upgrade) ready = row.storage_path;
     if (upgrade && row?.status === 'ready' && isMesh(row.storage_path)) target.previousPath = row.storage_path;
     else if (row?.status === 'processing' && Date.parse(row.updated_at) > Date.now() - STALE_MS) processing = true;
+    else if (row?.status === 'processing') stale = true;
     else if (!imageUrl) throw new HttpError(409, 'This product has no photo to make a 3D model from.');
     target.rowId = row?.id ?? '';
     const { data: stated } = await admin.rpc('product_stated_sizes', { p_ids: [product.id] });
@@ -289,6 +292,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     if (hasModel) target.previousPath = obj.model_storage_path;
     if (hasModel && !reference && (obj.model_finish ?? '') === (finish?.text ?? '')) ready = obj.model_storage_path;
     else if (obj.model_status === 'processing' && obj.model_updated_at && Date.parse(obj.model_updated_at) > Date.now() - STALE_MS) processing = true;
+    else if (obj.model_status === 'processing') stale = true;
     else {
       const inScene = (p?: string) => !!p && p.startsWith(`${folder}/`) && !p.includes('..');
       if (reference ? !!reference.path && !inScene(reference.path) : !inScene(body.image_path)) throw new HttpError(400, 'image_path must be a capture of this 3D room.');
@@ -302,9 +306,21 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   if (entitled !== true) throw new HttpError(403, '3D rooms are not enabled for this workspace.');
 
   if (processing) return json({ success: true, status: 'processing', charged: false });
+  if (stale) {
+    const message = 'The previous 3D generation never finished. Start it again.';
+    await markFailed(admin, target, message);
+    return json({ success: false, status: 'failed', charged: false, error: message }, 409);
+  }
+
+  if (!ready && target.reference) {
+    for (const url of [target.source.url, target.source.fallbackUrl]) {
+      if (!url) continue;
+      const verdict = await assertEditableSource(admin, url, target.finish?.text ?? `redraw ${target.what}`, false, uid, target.workspaceId);
+      if (!verdict.allowed) throw new HttpError(422, verdict.message ?? 'This image cannot be edited.');
+    }
+  }
 
   if (!ready) {
-    const staleBefore = new Date(Date.now() - STALE_MS).toISOString();
     if (target.kind !== 'scene_object') {
       if (!target.rowId) {
         const { data: ins, error } = target.kind === 'variant'
@@ -323,7 +339,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
         const { data: claimed } = await admin.from(productTable(target))
           .update({ status: 'processing', error: null, created_by: uid })
           .eq('id', target.rowId)
-          .or(`status.eq.failed,and(status.eq.processing,updated_at.lt.${staleBefore}),status.eq.ready`)
+          .or('status.eq.failed,status.eq.ready')
           .select('id');
         if (!claimed?.length) return json({ success: true, status: 'processing', charged: false });
       }
@@ -331,7 +347,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       const { data: claimed } = await admin.from('floor_plan_objects')
         .update({ model_status: 'processing', model_error: null, model_updated_at: new Date().toISOString() })
         .eq('id', target.rowId)
-        .or(`model_status.is.null,model_status.eq.failed,and(model_status.eq.processing,model_updated_at.lt.${staleBefore}),model_status.eq.ready`)
+        .or('model_status.is.null,model_status.eq.failed,model_status.eq.ready')
         .select('id');
       if (!claimed?.length) return json({ success: true, status: 'processing', charged: false });
     }

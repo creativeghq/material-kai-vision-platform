@@ -658,8 +658,8 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'description', type: 'string', optional: false, description: 'What to watch for, in the user\'s words (10 to 1000 characters)' },
       { name: 'name', type: 'string', optional: true, description: 'Optional name; one is drafted if omitted' },
       { name: 'crm_only', type: 'boolean', optional: true, description: 'Only companies already in this workspace\'s CRM' },
-      { name: 'rules', type: 'string', optional: true, description: 'The rules string returned by the draft call; pass it back unchanged when saving' },
-      { name: 'confirm', type: 'boolean', optional: true, description: 'true only after the user agreed to the rules and the credit estimate' },
+      { name: 'rules', type: 'string', optional: true, description: 'Set by the Approve card; do not pass' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -1559,7 +1559,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'record_type', type: 'enum', enum: ['contact', 'company'], optional: true, description: 'find_duplicates / merge: which records (default contact).' },
       { name: 'keep_id', type: 'string', optional: true, description: 'merge: the record that stays.' },
       { name: 'merge_id', type: 'string', optional: true, description: 'merge: the duplicate that is merged away.' },
-      { name: 'confirm', type: 'boolean', optional: true, description: 'merge: true only after the user approved the preview.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -1578,7 +1578,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'control', type: 'string', optional: true, description: 'create_field: the field type' },
       { name: 'options', type: 'string', optional: true, description: 'Comma-separated option labels: for a new choice field, or to add to an existing one' },
       { name: 'description', type: 'string', optional: true },
-      { name: 'confirm', type: 'boolean', optional: true, description: 'archive_field only — true after the user explicitly agreed' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -1840,6 +1840,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'buyer_contact_id', type: 'string', optional: true, description: 'CRM contact id of the buyer for manage_deal.' },
       { name: 'area', type: 'number', optional: true, description: 'Floor area (m²) for an ad-hoc cma_report.' },
       { name: 'crm_contact_id', type: 'string', optional: true, description: 'Filter buyer_portal_link to one CRM contact.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {
@@ -1938,7 +1939,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'values', type: 'string', optional: true, description: 'Comma-separated keywords, technologies or use cases' },
       { name: 'crm_only', type: 'boolean', optional: true },
       { name: 'location', type: 'string', optional: true, description: 'Hiring only: location must contain this text' },
-      { name: 'confirm', type: 'boolean', optional: true, description: 'Delete only — true after the user explicitly agreed' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {

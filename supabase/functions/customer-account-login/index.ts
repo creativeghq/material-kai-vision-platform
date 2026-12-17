@@ -36,7 +36,7 @@ Deno.serve(withApiLogging('customer-account-login', async (req: Request) => {
   const body = (await req.json().catch(() => ({}))) as { email?: unknown; workspace_id?: unknown };
   const email = String(body.email ?? '').trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 254) throw new HttpError(400, 'Enter a valid email address.');
-  const workspaceId = typeof body.workspace_id === 'string' && UUID_RE.test(body.workspace_id) ? body.workspace_id : null;
+  const requestedWorkspaceId = typeof body.workspace_id === 'string' && UUID_RE.test(body.workspace_id) ? body.workspace_id : null;
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -48,6 +48,16 @@ Deno.serve(withApiLogging('customer-account-login', async (req: Request) => {
   });
   if (quotaErr) throw new HttpError(503, 'We could not send a code just now. Please try again shortly.');
   if (allowed !== true) throw new HttpError(429, 'Too many codes requested. Please wait a while and try again.');
+
+  // The body is anonymous: a workspace brands the email only when this address is its customer.
+  let workspaceId: string | null = null;
+  if (requestedWorkspaceId) {
+    const { data: related, error: relErr } = await db.rpc('customer_email_in_workspace', {
+      p_email: email, p_workspace_id: requestedWorkspaceId,
+    });
+    if (relErr) console.warn('[customer-account-login] relationship check failed:', relErr.message);
+    if (related === true) workspaceId = requestedWorkspaceId;
+  }
 
   const appUrl = (Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/$/, '');
   const redirectTo = `${appUrl}/portal${workspaceId ? `?ws=${workspaceId}` : ''}`;
@@ -85,6 +95,7 @@ Deno.serve(withApiLogging('customer-account-login', async (req: Request) => {
       ...(workspaceId ? { attribution_workspace_id: workspaceId } : {}),
     },
   });
+  if ((sent as { suppressed?: boolean } | null)?.suppressed) return json({ ok: true });
   if (sendErr || !(sent as { success?: boolean } | null)?.success) {
     console.warn('[customer-account-login] send failed:', sendErr?.message);
     throw new HttpError(502, 'We could not send the email just now. Please try again shortly.');

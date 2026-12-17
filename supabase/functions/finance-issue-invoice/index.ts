@@ -1,4 +1,5 @@
 // deno-lint-ignore-file no-explicit-any
+import { invoiceDisplayNumber } from '../_shared/finance/documentNumber.generated.ts';
 import { saleRegimeForCountry } from '../_shared/vatCountries.generated.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { jsonResponse as json } from '../_shared/http.ts';
@@ -58,6 +59,22 @@ interface RequestBody {
    *  cannot emit these directly (they are in flow-engine's SERVER_ONLY_EVENTS #256), so the
    *  manual "New invoice" path calls this after mark_invoice_issued to fire the notify/email flow. */
   emit_issued?: { invoice_id: string };
+  /** Server callers only: the document was issued by the caller just before this transmission. */
+  just_issued?: boolean;
+}
+
+/** Fiscal result codes meaning the workspace does not file through us, so issue is final. */
+const MYDATA_OFF_CODES = new Set(['not_configured', 'no_binding', 'not_implemented', 'not_entitled']);
+
+async function mydataOffForWorkspace(supabase: any, workspaceId: string): Promise<boolean> {
+  const { data: fs } = await supabase.from('finance_settings').select('auto_send_to_aade')
+    .eq('workspace_id', workspaceId).maybeSingle();
+  if ((fs as any)?.auto_send_to_aade === false) return true;
+  const { data: entitled } = await supabase.rpc('is_workspace_entitled', {
+    p_workspace_id: workspaceId, p_module_slug: 'sales-finance',
+  });
+  if (!entitled) return true;
+  return !(await resolveWorkspaceConnector(supabase, workspaceId, 'legal_invoice')).ok;
 }
 
 // Platform cost per myDATA transmission (markup on Novus ~0.5-1 cr). Root transmits free.
@@ -272,9 +289,6 @@ async function autoReceiptForConsumerQuote(supabase: any, invoiceId: string): Pr
     await supabase.from('invoices').update({ document_type: '11.1' }).eq('id', invoiceId);
   }
 }
-
-// `emitDocumentIssued` moved to `_shared/fiscal/document-issued.ts`: the online-payment path
-// (`record-payment.ts`) issues a paid draft and has to fire the same event.
 
 /**
  * Is this user a FINANCE MANAGER (not just an allowed-in accountant) for the
@@ -502,7 +516,11 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
       if (!(await userHasWorkspaceCapability(supabase, auth.user!.id, (invRow as any).workspace_id, 'finance.operate'))) {
         return json({ error: 'Forbidden' }, 404); // 404 (not 403) to avoid id enumeration
       }
-      await emitDocumentIssued(supabase, invId);
+      // With myDATA on, the document is announced by the transmission once AADE has accepted it.
+      if (!(await mydataOffForWorkspace(supabase, (invRow as any).workspace_id))) {
+        return json({ ok: true, deferred: 'until_transmitted' });
+      }
+      await emitDocumentIssued(supabase, invId, auth.user!.id);
       return json({ ok: true });
     }
 
@@ -661,12 +679,17 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
           // The submission row above holds the MARK, so a retransmit repairs this stamp.
           if (cnStampErr) console.error('card refund filed but the credit note was NOT stamped', { sigCreditNoteId, mark: completion.mark, cnStampErr });
         } else if ((sig as any).invoice_id) {
+          const { data: held } = await supabase.from('invoices').select('fiscal_mark')
+            .eq('id', (sig as any).invoice_id).maybeSingle();
           await supabase.from('invoices').update({
             fiscal_status: 'accepted', fiscal_mark: completion.mark ?? null,
             fiscal_uid: filed?.uid ?? null, fiscal_qr_url: filed?.qrUrl ?? null, fiscal_aade_qr_url: filed?.aadeQrUrl ?? null,
             fiscal_connector_slug: resolved.resolved.slug, fiscal_submitted_at: new Date().toISOString(),
           }).eq('id', (sig as any).invoice_id);
           await stampProviderChannel(supabase, (sig as any).invoice_id, completion.mark);
+          if (!(held as any)?.fiscal_mark) {
+            await emitDocumentIssued(supabase, (sig as any).invoice_id, auth.level === 'secret' ? null : (auth.userId ?? null));
+          }
         }
 
         return json({ ok: true, pos_signature_id: (sig as any).id, invoice_id: (sig as any).invoice_id, credit_note_id: sigCreditNoteId,
@@ -1219,6 +1242,7 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
 
     // 2. Optional issue (draft → issued)
     let invoiceState: any = null;
+    let justIssued = auth.level === 'secret' && body.just_issued === true;
     if (body.issue_now) {
       // Skip if already issued — mark_invoice_issued errors out on non-draft state.
       const { data: current } = await supabase
@@ -1232,8 +1256,7 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
         });
         if (issueErr?.hint === 'custom_fields_required') return json({ error: issueErr.message, code: 'custom_fields_required' }, 422);
         if (issueErr) return json({ error: `mark_invoice_issued failed: ${issueErr.message}` }, 500);
-        // Notify + email the customer via the seeded flow (fire-and-forget).
-        await emitDocumentIssued(supabase, invoiceId);
+        justIssued = true;
         // An invoice that has just been created (issued) goes to AADE too, unless the workspace
         // turned that off. Drafts never reach this branch.
         if (!body.submit_fiscal) {
@@ -1294,6 +1317,25 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
           error: 'This workspace is not entitled to e-Invoicing. The operator must enable it for this workspace.',
         };
       } else {
+        // Claimed BEFORE the provider call: a double-tap or an overlapping retry is refused, not
+        // filed twice. A claim whose outcome is unknown stays until it is 10 minutes old.
+        const claimAt = new Date().toISOString();
+        const staleBefore = new Date(Date.now() - 10 * 60_000).toISOString();
+        const { data: claimed, error: claimErr } = await supabase.from('invoices')
+          .update({ fiscal_submitting_at: claimAt })
+          .eq('id', invoiceId)
+          .or(`fiscal_submitting_at.is.null,fiscal_submitting_at.lt.${staleBefore}`)
+          .select('id');
+        let outcomeUnknown = false;
+        if (claimErr || !claimed?.length) {
+          fiscalResult = {
+            ok: false,
+            code: 'transmission_in_progress',
+            error: claimErr
+              ? `Could not claim this document for transmission (${claimErr.message}); it was not sent.`
+              : 'This document is already being sent to myDATA. Wait a moment, then check its status.',
+          };
+        } else {
         const resolved: any = await resolveWorkspaceConnector(supabase, invRow!.workspace_id, 'legal_invoice');
         // Reserve transmission credits atomically before the connector handoff (see reserveTransmission).
         // A server-initiated call has no user of its own; the workspace pays (resolveBillingUser).
@@ -1333,14 +1375,16 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
             const input = await buildInvoiceInputFromDb(supabase, invoiceId, effOverrides);
             const invOutage = await outageResend(supabase, 'invoices', invoiceId, input.header.issueDate);
             if (invOutage.refuse) throw new Error(invOutage.refuse);
+            outcomeUnknown = true;
             const result = await reconcileWithProvider(resolved.resolved.connector, resolved.resolved.ctx, input,
               await resolved.resolved.connector.submitInvoice(input, resolved.resolved.ctx, {
                 // POS receipts must be signed (skipSignature=false) to obtain the Law-5155 token.
                 skipSignature: body.pos_payment ? false : body.skip_signature,
                 transmissionFailure: invOutage.flag,
               }));
+            outcomeUnknown = false;
 
-            await supabase.from('fiscal_submissions').insert({
+            const { error: subErr } = await supabase.from('fiscal_submissions').insert({
               workspace_id: invRow!.workspace_id,
               invoice_id: invoiceId,
               document_table: 'invoices',
@@ -1366,6 +1410,9 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
               error_code: result.errorCode ?? null,
               error_message: result.errorMessage ?? null,
             });
+            if (subErr) {
+              console.error('fiscal_submissions insert FAILED after the provider answered', { invoiceId, status: result.status, mark: result.mark, subErr });
+            }
 
             // Held card/IRIS receipt: persist the signature for the terminal charge, mark the
             // invoice awaiting_payment, and refund the reservation — AADE transmission happens at
@@ -1445,13 +1492,34 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
             // Preserve a stamp_failed verdict set above: overwriting it here would report a
             // clean success for a document whose record is knowingly incomplete.
             fiscalResult = fiscalResult?.stamp_failed ? fiscalResult : { ok: true, ...result };
+            if (subErr) {
+              fiscalResult = {
+                ...fiscalResult,
+                submission_record_failed: true,
+                warning: `The provider answered (${result.status}) but recording the submission failed: ${subErr.message}.`,
+              };
+            }
             } // end non-awaiting_payment branch
           } catch (err: any) {
             await reserve!.refund();
             fiscalResult = { ok: false, error: err?.message ?? 'fiscal submission failed' };
           }
         }
+        if (!outcomeUnknown) {
+          await supabase.from('invoices').update({ fiscal_submitting_at: null })
+            .eq('id', invoiceId).eq('fiscal_submitting_at', claimAt);
+        }
+        }
       }
+    }
+
+    // invoice_issued emails the customer the PDF, so it goes out once AADE has the document — or
+    // at issue when this workspace does not file through us. A refused filing announces nothing.
+    const freshlyFiled = !!fiscalResult && !fiscalResult.skipped
+      && (fiscalResult.status === 'accepted' || fiscalResult.status === 'offline');
+    const filingOff = justIssued && (!body.submit_fiscal || MYDATA_OFF_CODES.has(fiscalResult?.code));
+    if (freshlyFiled || filingOff) {
+      await emitDocumentIssued(supabase, invoiceId, auth.level === 'secret' ? null : (auth.userId ?? null));
     }
 
     // 4. Read final state for the response
@@ -1466,7 +1534,7 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
     const fiscalFailed = body.submit_fiscal && fiscalResult
       && (fiscalResult.ok === false || fiscalResult.status === 'rejected');
     if (fiscalFailed && finalInvoice) {
-      const num = (finalInvoice as any).legal_number ?? (finalInvoice as any).internal_number ?? invoiceId;
+      const num = invoiceDisplayNumber(finalInvoice as any) || invoiceId;
       const why = fiscalResult.error ?? fiscalResult.errorMessage ?? fiscalResult.errorCode ?? 'The provider did not accept it.';
       await emitFlowEventToWorkspaceRoles(
         (finalInvoice as any).workspace_id, ['owner', 'admin', 'accountant'], 'fiscal_document_rejected',

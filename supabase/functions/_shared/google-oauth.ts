@@ -16,21 +16,49 @@ async function hmacHex(payload: string): Promise<string> {
   return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** State the callback can trust: who asked, for which workspace, and when (10-minute life). */
-export async function signOAuthState(data: Record<string, string>): Promise<string> {
-  const payload = JSON.stringify({ ...data, ts: Date.now() });
+export function timingSafeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// deno-lint-ignore no-explicit-any
+export async function issueOAuthNonce(db: any, userId: string): Promise<string> {
+  await db.from('oauth_state_nonces').delete().lt('expires_at', new Date().toISOString());
+  const { data, error } = await db.from('oauth_state_nonces')
+    .insert({ user_id: userId, expires_at: new Date(Date.now() + STATE_TTL_MS).toISOString() })
+    .select('nonce').single();
+  if (error || !data?.nonce) throw new Error(`Could not start the Google connection: ${error?.message ?? 'no nonce'}`);
+  return data.nonce as string;
+}
+
+// deno-lint-ignore no-explicit-any
+export async function consumeOAuthNonce(db: any, nonce: unknown, userId: string): Promise<boolean> {
+  if (typeof nonce !== 'string' || !/^[0-9a-f-]{36}$/i.test(nonce)) return false;
+  const { data, error } = await db.from('oauth_state_nonces').delete()
+    .eq('nonce', nonce).eq('user_id', userId).gt('expires_at', new Date().toISOString()).select('nonce');
+  return !error && Array.isArray(data) && data.length === 1;
+}
+
+/** State the callback can trust: who asked, for which workspace, when, and a single-use nonce. */
+// deno-lint-ignore no-explicit-any
+export async function signOAuthState(db: any, data: Record<string, string> & { user_id: string }): Promise<string> {
+  const payload = JSON.stringify({ ...data, nonce: await issueOAuthNonce(db, data.user_id), ts: Date.now() });
   return `${btoa(payload)}.${await hmacHex(payload)}`;
 }
 
-export async function verifyOAuthState(state: string): Promise<Record<string, string> | null> {
+// deno-lint-ignore no-explicit-any
+export async function verifyOAuthState(db: any, state: string): Promise<Record<string, string> | null> {
   const [b64, sig] = String(state).split('.');
   if (!b64 || !sig) return null;
   let payload: string;
   try { payload = atob(b64); } catch { return null; }
-  if ((await hmacHex(payload)) !== sig) return null;
+  if (!timingSafeEqualHex(await hmacHex(payload), sig)) return null;
   try {
     const parsed = JSON.parse(payload);
     if (Date.now() - Number(parsed.ts ?? 0) > STATE_TTL_MS) return null;
+    if (typeof parsed.user_id !== 'string' || !(await consumeOAuthNonce(db, parsed.nonce, parsed.user_id))) return null;
     return parsed;
   } catch { return null; }
 }

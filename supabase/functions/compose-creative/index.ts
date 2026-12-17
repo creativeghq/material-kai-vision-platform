@@ -16,12 +16,14 @@ import {
   type CreativeAspectRatio, type CreativeCopyField,
 } from '../_shared/creative-studio/creativeVocabulary.generated.ts';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
+import { reviewPlan } from '../_shared/creative-studio/compliance.ts';
 
 const MODULE_SLUG = 'creative-studio';
 const CAPABILITY = 'marketing.seo';
 const BUCKET = 'generation-images';
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const IMAGE_MIME = /^image\/(png|jpeg|webp|gif|svg\+xml)$/;
+const RUNNABLE_PLAN_STATUSES = ['approved', 'running', 'partially_failed', 'completed'];
 
 interface Body {
   asset_id?: string;
@@ -108,12 +110,20 @@ Deno.serve(withApiLogging('compose-creative', async (req) => {
   const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '') as DbClient;
 
   const { data: asset } = await db.from('creative_assets')
-    .select('id, plan_id, workspace_id, group_key, kind, channel, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url')
+    .select('id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url')
     .eq('id', body.asset_id).maybeSingle();
   if (!asset || !(await userHasWorkspaceCapability(db, auth.userId, asset.workspace_id, CAPABILITY))) return fail('Not found', 404);
   const ent = await assertEntitled(db, asset.workspace_id, MODULE_SLUG);
   if (!ent.ok) return ent.response;
   if (asset.kind !== 'creative') return fail('Only a branded creative asset is composed.', 400);
+
+  const { data: plan } = await db.from('creative_plans').select('id, status, compliance')
+    .eq('id', asset.plan_id).eq('workspace_id', asset.workspace_id).maybeSingle();
+  if (!plan) return fail('Not found', 404);
+  if ((plan.compliance as any)?.verdict === 'blocked') return fail('This plan was blocked by the compliance review; nothing in it is composed.', 409);
+  if (!body.preview && !RUNNABLE_PLAN_STATUSES.includes(plan.status)) {
+    return fail(`This plan is ${plan.status}; a creative is stored only for an approved plan.`, 409);
+  }
 
   const { data: siblingRows } = await db.from('creative_assets')
     .select('id, kind, status, output_url, social_post_id').eq('plan_id', asset.plan_id).eq('group_key', asset.group_key).neq('id', asset.id);
@@ -123,10 +133,27 @@ Deno.serve(withApiLogging('compose-creative', async (req) => {
   if (!backgroundUrl) return fail('There is no picture to put the brand on yet: the post\'s image has not been generated.', 409);
 
   const stored = (asset.layout ?? {}) as Record<string, unknown>;
-  const copy = { ...cleanCopy(stored), ...cleanCopy(body.copy as Record<string, unknown>) };
+  const storedCopy = cleanCopy(stored);
+  const copy = { ...storedCopy, ...cleanCopy(body.copy as Record<string, unknown>) };
+  const copyChanged = (Object.keys(CREATIVE_COPY_LIMITS) as CreativeCopyField[]).some((k) => (copy[k] ?? '') !== (storedCopy[k] ?? ''));
   const presetSlug = typeof body.preset === 'string' && body.preset ? body.preset : (typeof stored.preset === 'string' ? stored.preset : DEFAULT_CREATIVE_PRESET);
   const { data: preset } = await db.from('creative_layout_presets').select('slug, layout').eq('slug', presetSlug).eq('is_active', true).maybeSingle();
   if (!preset) return fail(`There is no layout called "${presetSlug}".`, 400);
+
+  let review: unknown = null;
+  if (!body.preview && copyChanged) {
+    const checked = await reviewPlan(db, { userId: auth.userId, workspaceId: asset.workspace_id, meta: { plan_id: asset.plan_id, asset_id: asset.id } }, [
+      { position: asset.position, kind: 'creative', channel: asset.channel, prompt: asset.prompt ?? '', layout: { ...copy } },
+    ]);
+    if (!checked.ok) return fail(checked.error, checked.outOfCredits ? 402 : 503);
+    if (checked.review.verdict === 'blocked') {
+      return jsonResponse({
+        success: false, error: `The compliance review blocked the new wording: ${checked.review.issues.map((i) => i.detail).join(' ')}`,
+        compliance: checked.review,
+      }, 422);
+    }
+    review = checked.review;
+  }
 
   const [{ data: kit }, { data: identity }] = await Promise.all([
     db.from('workspace_brand_kits').select('*').eq('workspace_id', asset.workspace_id).maybeSingle(),
@@ -163,6 +190,7 @@ Deno.serve(withApiLogging('compose-creative', async (req) => {
   const { error } = await db.from('creative_assets').update({
     output_url: url, layout: { ...copy, preset: preset.slug }, status: 'done', error: null, credits_used: 0,
     model_used: 'compose', social_post_id: postId, finished_at: new Date().toISOString(),
+    ...(review ? { compliance: review } : {}),
   }).eq('id', asset.id);
   if (error) return fail(`The creative is stored but its record was not updated: ${error.message}`, 500);
   return jsonResponse({ success: true, image_url: url, post_id: postId, copy, preset: preset.slug });

@@ -237,7 +237,7 @@ Deno.serve(withApiLogging('google-ads-api', async (req) => {
 
   if (req.method === 'GET' && (url.searchParams.has('code') || url.searchParams.has('error'))) {
     const back = (msg: string) => Response.redirect(`${APP_URL()}/google-ads?tab=settings&gads=${encodeURIComponent(msg)}`, 302);
-    const state = await verifyOAuthState(url.searchParams.get('state') ?? '');
+    const state = await verifyOAuthState(db, url.searchParams.get('state') ?? '');
     if (!state?.user_id || !state.workspace_id) return back('invalid_state');
     if (url.searchParams.has('error')) return back(url.searchParams.get('error') === 'access_denied' ? 'denied' : 'failed');
     if (!(await userHasWorkspaceCapability(db, state.user_id, state.workspace_id, 'workspace.manage'))) return back('invalid_state');
@@ -290,7 +290,7 @@ Deno.serve(withApiLogging('google-ads-api', async (req) => {
     case 'connect': {
       await requireAdmin();
       if (!googleClientId()) throw new HttpError(503, 'Google is not configured on this platform.');
-      const state = await signOAuthState({ user_id: userId, workspace_id: workspaceId });
+      const state = await signOAuthState(db, { user_id: userId, workspace_id: workspaceId });
       return json({ auth_url: googleConsentUrl({ redirectUri: REDIRECT_URI(), scope: SCOPE, state }) });
     }
 

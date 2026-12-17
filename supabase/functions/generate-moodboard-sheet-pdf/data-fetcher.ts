@@ -1,6 +1,7 @@
 import type { DbClient } from '../_shared/supabase-client.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ProductChip, FfeItem, MoodboardRow, SheetRow, ScopePhase, ScopeTask } from './types.ts';
+import { userHasWorkspaceCapability } from '../_shared/auth.ts';
 
 export async function fetchSheet(
   supabase: DbClient,
@@ -242,7 +243,8 @@ export async function fetchQuoteFfeItems(
     const q = quoteRow;
     const ownsQuote = !!q && (
       (q as any).user_id === scope.userId ||
-      (scope.workspaceIds.length > 0 && scope.workspaceIds.includes((q as any).workspace_id))
+      (scope.workspaceIds.includes((q as any).workspace_id)
+        && await userHasWorkspaceCapability(supabase, scope.userId, (q as any).workspace_id, 'quotes.use'))
     );
     if (!ownsQuote) return [];
   }

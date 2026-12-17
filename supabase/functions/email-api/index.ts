@@ -522,18 +522,25 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           // A one-time code the person just asked for, in order to reply. Suppressing it would
           // silently break the reply they are in the middle of (#357 AE-12).
           'inbox_thread_verification', // inbox-api — sender verification for a /i/:token link
+          'order_email',          // finance-send-document-email — an order confirmation / PO
+          'credit_note_email',    // finance-send-document-email — a fiscal document
+          'delivery_note_email',  // finance-send-document-email — a movement document
+          'customer_account_login', // customer-account-login — a sign-in code they just asked for
         ]);
         const sendFeature = typeof body.tags?.feature === 'string' ? body.tags.feature : null;
         const suppressionExempt = isAdminAccess(auth)
           && sendFeature !== null
           && TRANSACTIONAL_FEATURES.has(sendFeature);
 
-        // The suppression list is workspace-scoped, so it needs a workspace to scope to.
-        // `attributionWorkspaceId` (already ownership-verified above) rather than
-        // `body.workspace_id` alone: an operator flow mailing a tenant's customer from the
-        // PLATFORM sender deliberately carries no `workspace_id`, and that customer's opt-out
-        // still has to hold.
-        if (!suppressionExempt && attributionWorkspaceId) {
+        // `attributionWorkspaceId`, not `body.workspace_id`: an operator flow mailing a tenant's
+        // customer carries no workspace_id and that opt-out still holds. No workspace at all →
+        // the platform list (hard bounces/complaints only), whatever the feature.
+        const suppressionLookup = attributionWorkspaceId
+          ? (suppressionExempt ? null : (emails: string[]) => supabaseClient
+            .from('email_unsubscribes').select('email').eq('workspace_id', attributionWorkspaceId).in('email', emails))
+          : (emails: string[]) => supabaseClient
+            .from('platform_email_suppressions').select('email').in('email', emails);
+        if (suppressionLookup) {
           const recipients = [
             ...(Array.isArray(body.to) ? body.to : [body.to]),
             ...(body.cc ?? []),
@@ -542,10 +549,7 @@ Deno.serve(withApiLogging('email-api', async (req) => {
           const lowered = [...new Set(recipients.map((a) => a.trim().toLowerCase()))];
 
           if (lowered.length > 0) {
-            const { data: supp, error: suppError } = await supabaseClient
-              .from('email_unsubscribes').select('email')
-              .eq('workspace_id', attributionWorkspaceId)
-              .in('email', lowered);
+            const { data: supp, error: suppError } = await suppressionLookup(lowered);
             // FAIL CLOSED. The old code destructured `{ data }` only, so a failed lookup left
             // `supp` undefined, `if (supp)` false, and the send went out — a compliance control
             // that switches itself off exactly when it cannot do its job. Refuse instead.

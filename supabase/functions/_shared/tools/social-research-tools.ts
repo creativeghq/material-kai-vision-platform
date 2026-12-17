@@ -13,6 +13,7 @@ const { z } = await import('npm:zod@3.25.76');
 
 import { moduleGate } from './module-gate.ts';
 import { callerDbClient } from '../caller-client.ts';
+import { wrapUntrusted } from '../untrusted.ts';
 import { EXPERIMENT_WINNER_METRICS, RESEARCH_PLATFORMS } from '../social-research/vocabulary.generated.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -83,6 +84,8 @@ async function readPosts(c: Ctx, s: { ws: string; jwt: string }, filter: { platf
   return { ok: true as const, data: { thresholds: data?.thresholds, posts } };
 }
 
+const fenced = (result: unknown) => wrapUntrusted('public social media posts', JSON.stringify(result));
+
 const FIGURES_GUIDANCE = 'views null = the platform search did not report views (Instagram): say unknown, never 0. is_outlier / vs_median are null until the creator has enough stored posts; track the creator to get them.';
 
 export const createFindViralPostsTool = (userId: string, workspaceId: string | undefined, jwt: string | undefined, onChunk?: Chunk) => {
@@ -95,7 +98,7 @@ export const createFindViralPostsTool = (userId: string, workspaceId: string | u
         const listed = await readPosts(c, s, { platform, search: query });
         if (!listed.ok) return failed(c, listed);
         onChunk?.({ type: 'social_research_posts', result: listed.data, timestamp: Date.now() });
-        return JSON.stringify({ success: true, result: listed.data, guidance: FIGURES_GUIDANCE });
+        return JSON.stringify({ success: true, result: fenced(listed.data), guidance: FIGURES_GUIDANCE });
       }
       if (!query) return JSON.stringify({ success: false, error: 'A search needs a keyword (or #hashtag on TikTok).' });
       onChunk?.({ type: 'tool_progress', status: `Searching ${platform} for "${query}"…`, timestamp: Date.now() });
@@ -106,7 +109,7 @@ export const createFindViralPostsTool = (userId: string, workspaceId: string | u
       const { post_ids: _ids, ...summary } = r.data;
       const result = { ...summary, thresholds: listed.data.thresholds, posts: listed.data.posts };
       onChunk?.({ type: 'social_research_posts', result, timestamp: Date.now() });
-      return JSON.stringify({ success: true, result, guidance: FIGURES_GUIDANCE });
+      return JSON.stringify({ success: true, result: fenced(result), guidance: FIGURES_GUIDANCE });
     },
     {
       name: 'find_viral_posts',
@@ -147,7 +150,7 @@ export const createDecodeSocialPostTool = (userId: string, workspaceId: string |
       if (!r.ok) return failed(c, r);
       if (decode) onChunk?.({ type: 'social_research_decode', result: r.data, timestamp: Date.now() });
       else onChunk?.({ type: 'social_research_comments', result: r.data, timestamp: Date.now() });
-      return JSON.stringify({ success: true, result: r.data });
+      return JSON.stringify({ success: true, result: wrapUntrusted(decode ? 'social post breakdown' : 'social post comments analysis', JSON.stringify(r.data)) });
     },
     {
       name: 'decode_social_post',
@@ -181,7 +184,7 @@ export const createTrackSocialCreatorTool = (userId: string, workspaceId: string
         if (!listed.ok) return failed(c, listed);
         const result = { creator: r.data, thresholds: listed.data.thresholds, posts: listed.data.posts.slice(0, 15) };
         onChunk?.({ type: 'social_research_posts', result, timestamp: Date.now() });
-        return JSON.stringify({ success: true, result, guidance: FIGURES_GUIDANCE });
+        return JSON.stringify({ success: true, result: fenced(result), guidance: FIGURES_GUIDANCE });
       }
       const r = await callResearch(s.jwt, { action: 'list_creators', workspace_id: s.ws });
       if (!r.ok) return failed(c, r);
@@ -192,7 +195,7 @@ export const createTrackSocialCreatorTool = (userId: string, workspaceId: string
         })),
       };
       onChunk?.({ type: 'social_research_creators', result, timestamp: Date.now() });
-      return JSON.stringify({ success: true, result });
+      return JSON.stringify({ success: true, result: fenced(result) });
     },
     {
       name: 'track_social_creator',

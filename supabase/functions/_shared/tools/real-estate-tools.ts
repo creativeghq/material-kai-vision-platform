@@ -44,6 +44,12 @@ async function callApi(jwt: string, workspaceId: string, action: string, extra: 
   }
 }
 
+async function listingTitle(jwt: string, userId: string, workspaceId: string, propertyId: string): Promise<string | null> {
+  const { data } = await callerDbClient(jwt, userId, workspaceId)
+    .from('properties').select('title').eq('id', propertyId).eq('workspace_id', workspaceId).maybeSingle();
+  return data ? (data.title || 'Untitled listing') : null;
+}
+
 export const createManageRealEstateTool = (
   userId: string,
   workspaceId: string | undefined,
@@ -51,7 +57,7 @@ export const createManageRealEstateTool = (
   onChunk?: (chunk: any) => void,
 ) => {
   return tool(
-    async ({ action, status, property_type, transaction_type, title, price, town, scheduled_at, property_id, work_order_title, work_order_description, sale_price, commission_pct, deal_id, stage, deal_value, buyer_contact_id, area, crm_contact_id, scene_id }) => {
+    async ({ action, status, property_type, transaction_type, title, price, town, scheduled_at, property_id, work_order_title, work_order_description, sale_price, commission_pct, deal_id, stage, deal_value, buyer_contact_id, area, crm_contact_id, scene_id, confirm }) => {
       if (!workspaceId) return JSON.stringify({ success: false, error: 'No active workspace.' });
       if (!jwt) return JSON.stringify({ success: false, error: 'Real Estate tools require an authenticated session.' });
       if (!await moduleEnabled()) return JSON.stringify({ success: false, error: 'The Real Estate module is not enabled on this platform.' });
@@ -91,6 +97,21 @@ export const createManageRealEstateTool = (
         }
         case 'publish_listing': {
           if (!property_id) return JSON.stringify({ success: false, error: 'property_id is required' });
+          if (confirm !== true) {
+            const label = await listingTitle(jwt, userId, workspaceId, property_id);
+            if (!label) return JSON.stringify({ success: false, error: 'listing not found' });
+            onChunk?.({
+              type: 'action_confirmation',
+              tool: 'manage_real_estate',
+              input: { action, property_id },
+              title: 'Publish this listing?',
+              summary: `Take "${label}" live. It appears on the public listing page and in every portal feed it is enabled for, where anyone can see it and enquire.`,
+              danger: true,
+              toolkit_id: 'real-estate',
+              timestamp: Date.now(),
+            });
+            return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
+          }
           const res = await callApi(jwt, workspaceId, 'publish-property', { property_id });
           if (!res.ok) return JSON.stringify({ success: false, error: res.error });
           // real-estate-api returns a 422 { code:'publish_blocked', errors } — surfaced via res.error above.
@@ -142,6 +163,23 @@ export const createManageRealEstateTool = (
         }
         case 'complete_sale': {
           if (!property_id || !sale_price) return JSON.stringify({ success: false, error: 'property_id and sale_price are required' });
+          if (confirm !== true) {
+            const label = await listingTitle(jwt, userId, workspaceId, property_id);
+            if (!label) return JSON.stringify({ success: false, error: 'listing not found' });
+            onChunk?.({
+              type: 'action_confirmation',
+              tool: 'manage_real_estate',
+              input: { action, property_id, sale_price, ...(commission_pct !== undefined ? { commission_pct } : {}) },
+              title: 'Mark this listing sold?',
+              summary: `Mark "${label}" sold at ${sale_price} and calculate the commission`
+                + (commission_pct !== undefined ? ` at ${commission_pct}%.` : ' at the listing\'s stored rate.')
+                + ' The listing leaves the market.',
+              danger: true,
+              toolkit_id: 'real-estate',
+              timestamp: Date.now(),
+            });
+            return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
+          }
           const res = await callApi(jwt, workspaceId, 'complete-sale', { property_id, sale_price, ...(commission_pct !== undefined ? { commission_pct } : {}) });
           if (!res.ok) return JSON.stringify({ success: false, error: res.error });
           const s = res.data?.sale;
@@ -313,12 +351,12 @@ export const createManageRealEstateTool = (
         '  • commission_splits — how each sale\'s commission splits between agents and referrers, and what is paid (optional property_id).',
         'Writes:',
         '  • create_listing   — create a DRAFT listing (title + property_type + transaction_type; optional price, town). Returns the id to finish in the workbench.',
-        '  • publish_listing  — take a listing live (needs property_id). Fails with the missing fields if compliance requirements aren’t met (GR: energy class + Electronic Building ID, short-let: ΑΜΑ).',
+        '  • publish_listing  — take a listing live (needs property_id). ALWAYS asks the user to Approve/Decline first. Fails with the missing fields if compliance requirements aren’t met (GR: energy class + Electronic Building ID, short-let: ΑΜΑ).',
         '  • set_walkthrough  — show the scroll walkthrough of a 3D room on the listing (needs property_id + scene_id from manage_scenes list; omit scene_id to take it off).',
         '  • schedule_viewing — book a viewing (needs property_id + scheduled_at ISO datetime). Syncs to the calendar with a reminder.',
         '  • draft_description — AI-generate listing copy (needs property_id). CREDIT-METERED. Returns a draft to review, does not auto-save.',
         '  • log_maintenance  — raise a maintenance work order on a rental (needs property_id + work_order_title).',
-        '  • complete_sale    — mark a listing sold + calculate commission (needs property_id + sale_price; optional commission_pct, else the listing’s stored rate). Does NOT issue the invoice — that’s a deliberate step in the workbench.',
+        '  • complete_sale    — mark a listing sold + calculate commission (needs property_id + sale_price; optional commission_pct, else the listing’s stored rate). ALWAYS asks the user to Approve/Decline first. Does NOT issue the invoice — that’s a deliberate step in the workbench.',
         '  • manage_deal      — create a pipeline deal (property_id) or update one (deal_id): move stage, set deal_value/buyer_contact_id, or set status won/lost/open.',
       ].join('\n'),
       schema: z.object({
@@ -342,6 +380,7 @@ export const createManageRealEstateTool = (
         buyer_contact_id: z.string().optional().describe('CRM contact id of the buyer for manage_deal.'),
         area: z.number().optional().describe('Floor area (m²) for an ad-hoc cma_report.'),
         crm_contact_id: z.string().optional().describe('Filter buyer_portal_link to one CRM contact.'),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
       }),
     },
   );

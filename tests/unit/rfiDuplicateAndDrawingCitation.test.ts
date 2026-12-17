@@ -13,14 +13,16 @@ const SERVICE = stripComments(SERVICE_SRC);
 const TAB = stripComments(TAB_SRC);
 
 describe('the duplicate check is advisory', () => {
-  it('never throws — a failed lookup cannot stop somebody raising the question', () => {
+  it('a failed lookup is shown as unchecked and cannot stop somebody raising the question', () => {
     // The whole body of findSimilar, so the catch is proven to wrap the RPC rather than sitting
     // somewhere else in the file.
     const start = SERVICE.indexOf('async findSimilar(');
     expect(start).toBeGreaterThan(-1);
     const body = SERVICE.slice(start, SERVICE.indexOf('\n  },', start));
     expect(body).toContain('rpc(\'find_similar_project_requests\'');
-    expect(body).toMatch(/catch\s*\{\s*return \[\];\s*\}/);
+    expect(body).toMatch(/if \(error\) throw error;/);
+    const call = TAB.slice(TAB.indexOf('projectRequestsService.findSimilar('));
+    expect(call.slice(0, 400)).toMatch(/\.catch\(\(\) => \{[^}]*setSimilarFailed\(true\)/);
   });
 
   it('an empty title asks nothing at all', () => {

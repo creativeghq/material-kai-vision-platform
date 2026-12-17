@@ -8,6 +8,7 @@ import { Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, 
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { issuableDocTypeCodes } from '../issuableDocTypes';
 import { Link } from 'react-router-dom';
+import { FINANCE_BASE } from '@/modules/finance/routes';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -35,7 +36,8 @@ import { QuickAddCompanyDialog } from '@/components/business/crm/QuickAddCompany
 import { financeCategoriesService, type FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
 import { servicesService, type ServiceItem } from '@/modules/finance/services/servicesService';
 import { financeService, formatMoney, VAT_CATEGORIES, vatPctForCat, extractNet } from '@/modules/finance/services/financeService';
-import { vatOfRaw, round2 } from '@/modules/finance/lib/vatMath';
+import { round2, lineVat } from '@/modules/finance/lib/vatMath';
+import { invoiceDisplayNumber, mydataDocNumber } from '@/modules/finance/documentNumber';
 import {
   buyerIsConsumer as isConsumerBuyer, supplyKindOf, mydataSalesDocumentType,
   mydataSalesDocumentReason, documentTakesWithholding, documentRequiresBusinessBuyer,
@@ -325,6 +327,10 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
   // Buyer risk-gate (finance_settings) + the buyer's current open balance for the credit-limit check.
   const [riskRules, setRiskRules] = useState({ block_inactive: true, block_unvalidated: false, warn_over: true, block_over: false });
   const [buyerOutstanding, setBuyerOutstanding] = useState(0);
+  const [partyOpenDocs, setPartyOpenDocs] = useState<{
+    drafts: Array<{ id: string; label: string; total: number; currency: string }>;
+    orders: Array<{ id: string; label: string; outstanding: number; currency: string }>;
+  }>({ drafts: [], orders: [] });
   // order-level paid-upfront (cash) discount
   const [paidUpfront, setPaidUpfront] = useState(false);
   const [cashPct, setCashPct] = useState(0);
@@ -686,6 +692,28 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     })();
   }, [customer, workspaceId, editInvoiceId]);
 
+  useEffect(() => {
+    setPartyOpenDocs({ drafts: [], orders: [] });
+    if (!customer || editInvoiceId) return;
+    let cancelled = false;
+    const party = customer.type === 'company' ? { companyId: customer.id } : { contactId: customer.id };
+    void Promise.all([
+      financeService.listInvoices({
+        workspaceId, status: ['draft'], limit: 5,
+        ...(customer.type === 'company' ? { customerCompanyId: customer.id } : { customerContactId: customer.id }),
+      }).catch(() => []),
+      ordersService.listUninvoicedOutstanding({ workspaceId, ...party }).catch(() => []),
+    ]).then(([drafts, orders]) => {
+      if (cancelled) return;
+      setPartyOpenDocs({
+        drafts: drafts.map((d) => ({ id: d.id, label: invoiceDisplayNumber(d), total: Number(d.total ?? 0), currency: d.currency })),
+        orders: orders.filter((o) => o.order_type === 'sales').slice(0, 5)
+          .map((o) => ({ id: o.id, label: o.order_number ?? 'Order', outstanding: o.outstanding, currency: o.currency })),
+      });
+    });
+    return () => { cancelled = true; };
+  }, [customer, workspaceId, editInvoiceId]);
+
   // Reset the chosen sub-unit when the customer changes (the picker re-adopts the new
   // party's default unit, if any).
   useEffect(() => {
@@ -730,7 +758,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       }
       if (cancelled) return;
       pendingEdit.current = { addrUnitId: v.customer_address_unit_id ?? null, seriesId: v.chosen_series_id ?? null };
-      setEditing({ status: v.status, number: v.legal_number || v.internal_number || '', total: Number(v.total ?? 0), settled: Math.max(0, Number(v.total ?? 0) - Number(v.amount_due ?? v.total ?? 0)) });
+      setEditing({ status: v.status, number: invoiceDisplayNumber(v), total: Number(v.total ?? 0), settled: Math.max(0, Number(v.total ?? 0) - Number(v.amount_due ?? v.total ?? 0)) });
       setCustomer(cust);
       setDocumentType(v.document_type || '1.1'); setDocTypePinned(true);
       setActivityCode(v.activity_kad?.code ?? ''); setCurrency(v.currency || 'EUR'); setVatRate(str(v.vat_rate ?? 24));
@@ -1006,12 +1034,15 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
 
   // ── Totals (per-line VAT via category when set, else global rate) ──
   // Net for one line, honoring the VAT-inclusive toggle (price already contains VAT).
+  const lineAmountOf = (l: LineItem) =>
+    Math.max(0, parseDecimalOr(l.quantity, 0) * parseDecimalOr(l.unit_price, 0) - parseDecimalOr(l.discount, 0));
   const lineNetOf = (l: LineItem) => {
-    const q = parseDecimalOr(l.quantity, 0), p = parseDecimalOr(l.unit_price, 0), disc = parseDecimalOr(l.discount, 0);
     const pct = vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0));
-    const gross = Math.max(0, q * p - disc);
+    const gross = lineAmountOf(l);
     return pricesIncludeVat ? extractNet(gross, pct) : gross;
   };
+  const lineVatOf = (l: LineItem, pct: number) =>
+    lineVat(round2(lineNetOf(l)), pricesIncludeVat ? lineAmountOf(l) : null, pct, pricesIncludeVat);
   /** A discount larger than qty × price is floored to a €0 line above, so it must be refused, not stored. */
   const discountExceedsLine = (l: LineItem) =>
     parseDecimalOr(l.discount, 0) > parseDecimalOr(l.quantity, 0) * parseDecimalOr(l.unit_price, 0) + 0.005;
@@ -1062,7 +1093,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       const lineNet = round2(lineNetOf(l));
       const pct = vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0));
       /** VAT rounds PER LINE too (#351 B2). */
-      net += lineNet; vat += round2(vatOfRaw(lineNet, pct));
+      net += lineNet; vat += lineVatOf(l, pct);
       // fees / stamp / other are category-driven: 'percent' computes net × rate%, 'per_unit'
       // computes rate × quantity (a per-piece eco-levy), 'amount' uses the typed amount.
       const lineQty = parseDecimalOr(l.quantity, 0);
@@ -1089,7 +1120,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
         const lineNet = round2(round2(lineNetOf(l)) * cashFactor);
         const pct = vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0));
         scaledNet += lineNet;
-        scaledVat += round2(vatOfRaw(round2(lineNetOf(l)), pct) * cashFactor);
+        scaledVat += round2(lineVatOf(l, pct) * cashFactor);
       }
       net = scaledNet; vat = scaledVat;
     }
@@ -1457,7 +1488,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
           net_value: round2(round2(net) * cashFactorForLines),
           line_total: round2(round2(net) * cashFactorForLines),
           /** The line's own VAT, stored (#351 B2 + CLAUDE.md rule 1c). */
-          vat_amount: round2(vatOfRaw(round2(net), pct) * cashFactorForLines),
+          vat_amount: round2(lineVatOf(l, pct) * cashFactorForLines),
           unit_cost_snapshot: l.unit_cost.trim() ? parseDecimalOr(l.unit_cost, 0) : null,
           selected_attributes: l.selected_attributes ?? {}, selected_color: l.color || null, selected_size: l.size || null,
           vat_category: l.vat_category ? parseInt(l.vat_category, 10) : null,
@@ -1572,13 +1603,17 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       const { error: itemsErr } = await supabase.from('invoice_items').insert(
         linePayload.map((row) => ({ ...row, invoice_id: invoice.id })),
       );
-      if (itemsErr) throw itemsErr;
-
-      const { error: taxErr } = await supabase.rpc('set_invoice_document_taxes', {
+      const { error: taxErr } = itemsErr ? { error: null } : await supabase.rpc('set_invoice_document_taxes', {
         p_invoice_id: invoice.id,
         p_rows: taxRows,
       });
-      if (taxErr) throw taxErr;
+      if (itemsErr || taxErr) {
+        const { error: undoErr } = await supabase.rpc('delete_draft_invoice', { p_invoice_id: invoice.id });
+        const cause = (itemsErr ?? taxErr)!;
+        throw undoErr
+          ? new Error(`${cause.message} — and the empty draft ${draftNumber as string} could not be removed (${undoErr.message}); delete it from Invoices.`)
+          : cause;
+      }
 
       // Issue now → allocate the gapless legal_number + issued_at + due_at via
       // the same RPC the quote flow uses. (Draft stays unnumbered.)
@@ -1651,7 +1686,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
   const previewData = useMemo(() => buildInvoiceRenderData({
     invoice: {
       doc_language: 'en', currency, document_type: documentType, activity_kad: chosenKad,
-      internal_number: nextNumber?.number != null ? `${nextNumber.series ?? ''}${nextNumber.number}` : 'DRAFT',
+      internal_number: (nextNumber?.number != null ? mydataDocNumber(nextNumber.series, nextNumber.number) : null) ?? 'DRAFT',
       issued_at: issueDate || null, due_at: dueDatePreview, related_document: relatedDocument || null,
       vat_rate: parseDecimalOr(vatRate, 0),
       cash_discount_pct: paidUpfront ? cashPct : 0,
@@ -1776,6 +1811,24 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                           </span>
                         </span>
                       </span>
+                    </div>
+                  )}
+
+                  {(partyOpenDocs.drafts.length > 0 || partyOpenDocs.orders.length > 0) && (
+                    <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 space-y-1">
+                      <div className="font-medium">This customer already has an open document — bill from it instead of starting a new one?</div>
+                      {partyOpenDocs.drafts.map((d) => (
+                        <div key={d.id} className="flex items-center justify-between gap-3">
+                          <span>Draft invoice <span className="font-mono">{d.label}</span> · <span className="tabular-nums">{formatMoney(d.total, d.currency)}</span></span>
+                          <Link to={`${FINANCE_BASE}/invoices/${d.id}`} onClick={() => onOpenChange(false)} className="text-primary hover:underline">Open draft</Link>
+                        </div>
+                      ))}
+                      {partyOpenDocs.orders.map((o) => (
+                        <div key={o.id} className="flex items-center justify-between gap-3">
+                          <span>Order <span className="font-mono">{o.label}</span>, not yet invoiced · <span className="tabular-nums">{formatMoney(o.outstanding, o.currency)}</span> outstanding</span>
+                          <Link to={`${FINANCE_BASE}/orders/${o.id}`} onClick={() => onOpenChange(false)} className="text-primary hover:underline">Open order</Link>
+                        </div>
+                      ))}
                     </div>
                   )}
 
@@ -1920,7 +1973,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                     );
                   })()}
                   <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground tabular-nums">
-                    {nextNumber ? `Next number: ${nextNumber.series ?? ''}${nextNumber.number}` : 'New series, starts at 1'}
+                    {nextNumber ? `Next number: ${mydataDocNumber(nextNumber.series, nextNumber.number) ?? ''}` : 'New series, starts at 1'}
                   </span>
                 </div>
                 )}

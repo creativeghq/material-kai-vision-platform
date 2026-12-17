@@ -3,6 +3,7 @@
  * warehouse stock for lines linked to a warehouse item. Issued dispatch notes can be
  * transmitted to myDATA as a 9.3 movement document via `submitFiscal()`.
  */
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import { supabase } from '@/integrations/supabase/client';
 import { emitProjectLifecycle } from '@/modules/projects/services/projectsService';
 import { edgeError } from '@/utils/edgeError';
@@ -34,7 +35,7 @@ export interface DeliveryNote {
   order_id?: string | null;
   move_purpose?: string | null;
   related_document?: string | null;
-  invoices?: { internal_number: string | null; legal_number: string | null } | null;
+  invoices?: { internal_number: string | null; display_number: string | null } | null;
   inbound_documents?: { issuer_name: string | null; supplier_invoice_number: string | null; series: string | null; aa: string | null } | null;
   /** Resolved by `list` — the company the note is addressed to. */
   party_name?: string | null;
@@ -51,7 +52,7 @@ export function deliveryNoteRelation(d: DeliveryNote): { label: string; to: stri
     return { label: `Supplier invoice ${number || d.related_document || ''}`.trim(), to: null };
   }
   if (d.invoice_id) {
-    return { label: `Invoice ${d.invoices?.legal_number ?? d.invoices?.internal_number ?? ''}`.trim(), to: `/finance/invoices/${d.invoice_id}` };
+    return { label: `Invoice ${invoiceDisplayNumber(d.invoices)}`.trim(), to: `/finance/invoices/${d.invoice_id}` };
   }
   if (d.order_id) {
     return { label: `Order ${d.orders?.order_number ?? ''}`.trim(), to: `/finance/orders/${d.order_id}` };
@@ -154,7 +155,7 @@ export const deliveryNotesService = {
       .from('delivery_notes')
       // The job comes from the ORDER this note was cut from (#378 L5). No `project_id` column
       // here on purpose — see documentJob.ts.
-      .select('*, orders!delivery_notes_order_id_fkey(order_number, project_id, projects(name)), invoices!delivery_notes_invoice_id_fkey(internal_number, legal_number), inbound_documents!delivery_notes_return_of_inbound_document_id_fkey(issuer_name, supplier_invoice_number, series, aa)')
+      .select('*, orders!delivery_notes_order_id_fkey(order_number, project_id, projects(name)), invoices!delivery_notes_invoice_id_fkey(internal_number, display_number), inbound_documents!delivery_notes_return_of_inbound_document_id_fkey(issuer_name, supplier_invoice_number, series, aa)')
       .eq('workspace_id', workspaceId)
       .order('created_at', { ascending: false });
     if (error) throw error;
@@ -173,7 +174,7 @@ export const deliveryNotesService = {
   async get(id: string): Promise<DeliveryNoteDetail | null> {
     const { data, error } = await supabase
       .from('delivery_notes')
-      .select('*, orders!delivery_notes_order_id_fkey(order_number, project_id, projects(name)), invoices!delivery_notes_invoice_id_fkey(internal_number, legal_number), inbound_documents!delivery_notes_return_of_inbound_document_id_fkey(issuer_name, supplier_invoice_number, series, aa), delivery_note_items(id, warehouse_item_id, product_id, description, sku, quantity, unit, source_line_number, created_at)')
+      .select('*, orders!delivery_notes_order_id_fkey(order_number, project_id, projects(name)), invoices!delivery_notes_invoice_id_fkey(internal_number, display_number), inbound_documents!delivery_notes_return_of_inbound_document_id_fkey(issuer_name, supplier_invoice_number, series, aa), delivery_note_items(id, warehouse_item_id, product_id, description, sku, quantity, unit, source_line_number, created_at)')
       .eq('id', id)
       .maybeSingle();
     if (error) throw error;

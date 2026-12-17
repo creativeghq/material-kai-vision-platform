@@ -34,8 +34,9 @@ A `creative` asset is the group's picture with the brand ON it: logo, headline, 
 Every plan is reviewed against Meta / TikTok / Google / LinkedIn ad rules (`_shared/creative-studio/compliance.ts`). Claude only LISTS issues from a fixed code set (`CREATIVE_REVIEW_CODES`) under a strict `output_config.format` schema; the verdict is derived in code (any issue = blocked). A refusal or unreadable reply is a failed review, never a parse target. Prompts are DB rows (`tool/creative_compliance_plan`, `tool/creative_compliance_image`); prices are `creative-compliance-plan` / `-image`.
 
 - **On Approve, before any spend**: every prompt and every printed word. A blocked plan stays unapproved, the issues are stored on `creative_plans.compliance` and shown in the plan; it cannot be re-approved — propose a corrected plan.
-- **After each image is generated**: a vision review. A blocked image is `held`: taken off the draft post and its generation credits refunded; the group's creative and video are skipped. A review that could not run also holds the image (fail closed) but refunds nothing; `retry_failed` regenerates and reviews again.
-- Not reviewed: the branded composite (its words were reviewed on Approve and its picture already passed), product photos (the workspace's own catalogue), and video output (it animates a reviewed image from a reviewed prompt).
+- **After each image is generated**: a vision review. A blocked image is `held`: taken off the draft post and its generation credits refunded; the group's creative and video are skipped. A review that could not run also holds the image (fail closed) but refunds nothing; `retry_failed` regenerates and reviews again, and its Approve card names the earlier unrefunded charge. `retry_failed` refuses a cancelled or blocked plan.
+- **Editing a creative's words after Approve** re-runs the plan review on that asset's new wording before the composite is stored (Edit overlay → Save); a blocked wording is refused and nothing is stored. `compose-creative` stores a composite only for an approved, non-blocked plan; a preview stores nothing and is not reviewed.
+- Not reviewed: the branded composite with its approved words (reviewed on Approve; its picture already passed), product photos (the workspace's own catalogue), and video output (it animates a reviewed image from a reviewed prompt).
 
 ## Brand kit
 

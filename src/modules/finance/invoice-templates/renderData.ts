@@ -1,5 +1,6 @@
 // Single source of truth for WHICH invoice fields appear and how totals/VAT are computed.
 // The pdf-lib generator mirrors this exact logic so HTML preview and PDF stay in lockstep.
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import {
   INVOICE_LABELS, invoiceDocTitle, mydataPaymentLabel,
   VAT_PCT_BY_CAT, UNIT_LABEL_BY_CODE, type Lang,
@@ -197,7 +198,7 @@ export function buildInvoiceRenderData(input: BuildRenderInput): InvoiceRenderDa
   // ΑΑΔΕ transmits `selfPricing` on the envelope; the reader of the paper has to be told the same
   // thing, and told WHO drew it up — that is the whole legal character of the document.
   if (selfBilledId) meta.push({ label: L.selfBilled, value: `${L.selfBilledBy} ${bizName || '—'}` });
-  meta.push({ label: L.number, value: String(inv.internal_number ?? inv.legal_number ?? '') });
+  meta.push({ label: L.number, value: invoiceDisplayNumber(inv) });
   if (inv.series) meta.push({ label: L.series, value: String(inv.series) });
   if (inv.issued_at) {
     const d = new Date(inv.issued_at);

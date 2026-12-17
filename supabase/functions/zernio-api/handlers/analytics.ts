@@ -12,8 +12,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../../_shared/http.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
-import { authenticate } from '../../_shared/auth.ts';
-import { assertEntitled } from '../../_shared/entitlement.ts';
+import { authenticate, userHasWorkspaceCapability } from '../../_shared/auth.ts';
+import { assertEntitled, isWorkspaceEntitled } from '../../_shared/entitlement.ts';
+import { keyWorkspaceFence } from '../../_shared/request-context.ts';
+import { roleHasCapability } from '../../_shared/roleCapabilities.generated.ts';
 import { zernioApi, ensureZernioSecrets, resolveWorkspaceProfile } from '../zernio.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
@@ -29,35 +31,29 @@ export async function handleZernioAnalytics(req: Request, body: any): Promise<Re
 
   const { action, workspace_id, social_account_id, post_ids, platform } = body;
 
-  if (workspace_id && auth.userId) {
-    const { data: membership } = await supabase
-      .from('workspace_members')
-      .select('id')
-      .eq('user_id', auth.userId)
-      .eq('workspace_id', workspace_id)
-      .eq('status', 'active')
-      .maybeSingle();
-    if (!membership) return jsonResponse({ success: false, error: 'Not a member of this workspace' }, 403);
-
-    // Analytics sync hits the Zernio API on the workspace's behalf — paid module (#212).
-    // (By-id paths below stay membership-bound via callerWorkspaceIds; the UI always passes
-    // workspace_id, so this is the user-facing gate. Secret/cron callers skip it.)
-    const ent = await assertEntitled(supabase, workspace_id, 'social-media');
-    if (!ent.ok) return ent.response;
-  }
-
-  // The check above only runs when workspace_id is passed. Precompute
-  // the caller's accessible workspaces so account/post lookups BY ID can't leak another
-  // tenant's analytics when workspace_id is omitted. (Secret/admin callers are unbounded.)
+  // Every workspace this caller may run (paid) social analytics in: marketing.seo held there AND the
+  // module owned, intersected with a kai_ key's fence. By-id lookups below are bound to this set.
   const isSecretCaller = auth.level === 'secret';
   let callerWorkspaceIds: string[] = [];
   if (!isSecretCaller && auth.userId) {
     const { data: mems } = await supabase
       .from('workspace_members')
-      .select('workspace_id')
+      .select('workspace_id, role')
       .eq('user_id', auth.userId)
       .eq('status', 'active');
-    callerWorkspaceIds = (mems ?? []).map((m: { workspace_id: string }) => m.workspace_id).filter(Boolean);
+    const fence = keyWorkspaceFence();
+    const capable = ((mems ?? []) as { workspace_id: string; role: string }[])
+      .filter((m) => m.workspace_id && roleHasCapability(m.role, 'marketing.seo') && (!fence || m.workspace_id === fence))
+      .map((m) => m.workspace_id);
+    for (const id of capable) {
+      if (await isWorkspaceEntitled(supabase, id, 'social-media')) callerWorkspaceIds.push(id);
+    }
+  }
+
+  if (workspace_id && !isSecretCaller && !callerWorkspaceIds.includes(workspace_id)) {
+    const ent = await assertEntitled(supabase, workspace_id, 'social-media');
+    if (!ent.ok && (await userHasWorkspaceCapability(supabase, auth.userId!, workspace_id, 'marketing.seo'))) return ent.response;
+    return jsonResponse({ success: false, error: 'Not found' }, 404);
   }
 
   // ── DERIVED ANALYTICS (pass-through) ───────────────────────────────────────

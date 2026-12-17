@@ -164,3 +164,47 @@ describe('#352 A9 — the scraper validates its URL', () => {
     expect(block).toContain('success: false');
   });
 });
+
+describe('third-party social, signal, mention and job text is quarantined', () => {
+  const cases: Array<[string, string[]]> = [
+    ['social-research-tools.ts', ['result: fenced(listed.data)', 'result: fenced(result)', "wrapUntrusted(decode ? 'social post breakdown'"]],
+    ['signals-tools.ts', ["postings: wrapUntrusted('job postings'", "companies: wrapUntrusted('job posting evidence'", "signals: wrapUntrusted('company signals'", "matches: wrapUntrusted('signal matches'"]],
+    ['mention-tools.ts', ["rows: wrapUntrusted('mentions found on third-party pages'", "visibility: wrapUntrusted('AI answers"]],
+    ['job-research-tools.ts', ["sections: wrapUntrusted('job listings'"]],
+  ];
+
+  for (const [file, fences] of cases) {
+    it(`${file} fences what strangers wrote`, () => {
+      const src = code(join(TOOLS, file));
+      for (const fence of fences) expect(src, `${file} lost the fence ${fence}`).toContain(fence);
+    });
+  }
+
+  it('no bare third-party list is returned to the model', () => {
+    for (const [file, bare] of [
+      ['social-research-tools.ts', 'JSON.stringify({ success: true, result: r.data })'],
+      ['signals-tools.ts', 'count: rows.length, postings: rows'],
+      ['signals-tools.ts', 'count: rows.length, matches: rows'],
+      ['mention-tools.ts', 'rows: rows.slice(0, 10),'],
+      ['job-research-tools.ts', 'section_count: sections.length, sections })'],
+    ]) {
+      expect(code(join(TOOLS, file)), `${file} returns bare third-party text: ${bare}`).not.toContain(bare);
+    }
+  });
+});
+
+describe('model calls outside the graph are billed', () => {
+  const src = code(AGENT_CHAT);
+
+  it('the compactor and the corrective pass book their tokens', () => {
+    const compact = src.slice(src.indexOf('await modelHaiku.invoke('));
+    expect(compact.slice(0, 300)).toContain('billSideCall(');
+    const corrective = src.slice(src.indexOf('modelOpus.bindTools([requestInputTool]).invoke('));
+    expect(corrective.slice(0, 600)).toContain('billSideCall(');
+  });
+
+  it('a side call is billed through the turn ledger, not dropped', () => {
+    const fn = src.slice(src.indexOf('function billSideCall'), src.indexOf('async function logAgentUsage'));
+    expect(fn).toContain('logAgentUsage(');
+  });
+});

@@ -21,6 +21,7 @@ const MODULE_SLUG = 'sales-finance';
 // Invoice statuses that count as "owed" for the unpaid filter.
 const UNPAID_STATUSES = ['issued', 'partially_paid', 'overdue', 'sent'];
 
+import { invoiceDisplayNumber } from '../finance/documentNumber.generated.ts';
 import { shownOf } from '../tool-result-shape.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { attachPartyNames } from './record-labels.ts';
@@ -90,7 +91,7 @@ export const createManageFinanceTool = (
           // Naming the phantom column made PostgREST reject the whole select, so `inv` was
           // null and this tool answered "invoice not found in this workspace" for EVERY
           // invoice — blaming the user's data for a query bug.
-          .select('id, legal_number, internal_number, status, total, currency')
+          .select('id, display_number, internal_number, status, total, currency')
           .eq('id', invoice_id).eq('workspace_id', workspaceId).maybeSingle();
         if (!inv) return JSON.stringify({ success: false, error: 'invoice not found in this workspace' });
         if (inv.status !== 'draft') return JSON.stringify({ success: false, error: `only draft invoices can be issued (this one is "${inv.status}")` });
@@ -102,7 +103,7 @@ export const createManageFinanceTool = (
             tool: 'manage_finance',
             input: { action: 'issue_invoice', invoice_id },
             title: 'Issue this invoice?',
-            summary: `Issue invoice ${inv.legal_number || inv.internal_number || '(draft)'} for ${inv.total ?? '—'} ${inv.currency || ''} and transmit it to ΑΑΔΕ / myDATA. This is a legal fiscal action and cannot be undone.`,
+            summary: `Issue invoice ${invoiceDisplayNumber(inv) || '(draft)'} for ${inv.total ?? '—'} ${inv.currency || ''} and transmit it to ΑΑΔΕ / myDATA. This is a legal fiscal action and cannot be undone.`,
             danger: true,
             toolkit_id: 'finance',
             timestamp: Date.now(),
@@ -127,7 +128,7 @@ export const createManageFinanceTool = (
         }
         // `invoice_number` does not exist — see the note in issue_invoice above. This select
         // was rejected outright, so list_invoices returned an error for every call.
-        let q = sb.from('invoices').select('id, legal_number, internal_number, status, total, currency, issued_at, due_at, customer_company_id, customer_contact_id', { count: 'exact' })
+        let q = sb.from('invoices').select('id, display_number, internal_number, status, total, currency, issued_at, due_at, customer_company_id, customer_contact_id', { count: 'exact' })
           .eq('workspace_id', workspaceId)
           .order('issued_at', { ascending: false, nullsFirst: false })
           .limit(Math.min(limit, 50));

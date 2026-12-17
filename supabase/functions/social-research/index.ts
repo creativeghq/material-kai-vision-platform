@@ -55,16 +55,21 @@ const fail = (error: string, status: number, extra: Record<string, unknown> = {}
 const isPlatform = (v: unknown): v is Platform => (RESEARCH_PLATFORMS as readonly unknown[]).includes(v);
 const text = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
-/** The workspace an action runs in comes from the record it names, never from the body beside it. */
+/** The workspace an action runs in comes from the records it names; every named record must sit in that one workspace. */
 async function workspaceOf(db: DbClient, body: Body): Promise<string | null> {
-  const from = async (table: string, id: unknown) => {
+  const named: [string, unknown][] = [
+    ['social_research_posts', body.post_id], ['social_tracked_creators', body.creator_id], ['social_post_experiments', body.experiment_id],
+  ];
+  const found = new Set<string>();
+  for (const [table, id] of named) {
+    if (id === undefined || id === null) continue;
     if (typeof id !== 'string') return null;
     const { data } = await db.from(table).select('workspace_id').eq('id', id).maybeSingle();
-    return (data?.workspace_id as string | undefined) ?? null;
-  };
-  if (body.post_id) return from('social_research_posts', body.post_id);
-  if (body.creator_id) return from('social_tracked_creators', body.creator_id);
-  if (body.experiment_id) return from('social_post_experiments', body.experiment_id);
+    if (!data?.workspace_id) return null;
+    found.add(data.workspace_id as string);
+  }
+  if (found.size > 1) return null;
+  if (found.size === 1) return [...found][0];
   return typeof body.workspace_id === 'string' ? body.workspace_id : null;
 }
 
@@ -178,12 +183,12 @@ async function syncCreator(db: DbClient, c: Caller, creatorId: string, platform:
       handle: profile.handle, display_name: profile.display_name, followers: profile.followers, following: profile.following,
       posts_count: profile.posts_count, avatar_url: profile.avatar_url, bio: profile.bio,
       sync_status: 'ok', sync_error: null, last_synced_at: new Date().toISOString(),
-    }).eq('id', creatorId);
+    }).eq('id', creatorId).eq('workspace_id', c.workspaceId);
     if (error) throw new Error(`Could not record the creator: ${error.message}`);
     return jsonResponse({ success: true, data: { status: 'ok', creator_id: creatorId, handle: profile.handle, followers: profile.followers, posts_read: ids.length } });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    await db.from('social_tracked_creators').update({ sync_status: 'failed', sync_error: message.slice(0, 300) }).eq('id', creatorId);
+    await db.from('social_tracked_creators').update({ sync_status: 'failed', sync_error: message.slice(0, 300) }).eq('id', creatorId).eq('workspace_id', c.workspaceId);
     return providerFailure(db, c.workspaceId, e);
   }
 }
@@ -204,7 +209,7 @@ async function handleTrackCreator(db: DbClient, c: Caller, body: Body): Promise<
 }
 
 async function handleRefreshCreator(db: DbClient, c: Caller, body: Body): Promise<Response> {
-  const { data } = await db.from('social_tracked_creators').select('id, platform, handle').eq('id', body.creator_id).maybeSingle();
+  const { data } = await db.from('social_tracked_creators').select('id, platform, handle').eq('id', body.creator_id).eq('workspace_id', c.workspaceId).maybeSingle();
   if (!data) return fail('Creator not found', 404);
   return syncCreator(db, c, data.id, data.platform as Platform, data.handle);
 }
@@ -220,7 +225,7 @@ async function handleLookup(db: DbClient, c: Caller, body: Body): Promise<Respon
     if (!post) return fail('The provider returned that post in a shape we could not read.', 502, { status: 'collector_failed' });
     const [id] = await storePosts(db, c.workspaceId, [post], 'lookup', null, null);
     if (transcript) {
-      const { error } = await db.from('social_research_posts').update({ transcript, transcript_method: 'captions' }).eq('id', id);
+      const { error } = await db.from('social_research_posts').update({ transcript, transcript_method: 'captions' }).eq('id', id).eq('workspace_id', c.workspaceId);
       if (error) throw new Error(`Could not store the transcript: ${error.message}`);
     }
     return jsonResponse({ success: true, data: { status: 'ok', post_id: id } });
@@ -251,7 +256,7 @@ async function transcriptFor(
 async function handleDecode(db: DbClient, c: Caller, body: Body): Promise<Response> {
   const { data: post } = await db.from('social_research_posts')
     .select('id, platform, url, caption, author_handle, views, likes, comments, shares, duration_seconds, transcript, transcript_method')
-    .eq('id', body.post_id).maybeSingle();
+    .eq('id', body.post_id).eq('workspace_id', c.workspaceId).maybeSingle();
   if (!post) return fail('Post not found', 404);
   const key = await providerKey(db, c.workspaceId);
   if (key instanceof Response) return key;
@@ -262,7 +267,7 @@ async function handleDecode(db: DbClient, c: Caller, body: Body): Promise<Respon
 
   const failed = async (reason: string, status: number, extra: Record<string, unknown> = {}) => {
     await refund(db, c, DECODE_SERVICE, DECODE_OP, reason);
-    await db.from('social_research_posts').update({ decode_status: 'failed', decode_error: reason.slice(0, 300), ...extra }).eq('id', post.id);
+    await db.from('social_research_posts').update({ decode_status: 'failed', decode_error: reason.slice(0, 300), ...extra }).eq('id', post.id).eq('workspace_id', c.workspaceId);
     return fail(reason, status, { status: 'failed' });
   };
 
@@ -296,7 +301,7 @@ async function handleDecode(db: DbClient, c: Caller, body: Body): Promise<Respon
     const { error } = await db.from('social_research_posts').update({
       transcript: spoken.transcript, transcript_method: spoken.method,
       decode: output, decode_status: 'ok', decode_error: null, decoded_at: new Date().toISOString(),
-    }).eq('id', post.id);
+    }).eq('id', post.id).eq('workspace_id', c.workspaceId);
     if (error) throw new Error(`Could not store the decode: ${error.message}`);
     return jsonResponse({ success: true, data: { status: 'ok', post_id: post.id, url: post.url, transcript_method: spoken.method, decode: output } });
   } catch (e) {
@@ -305,7 +310,7 @@ async function handleDecode(db: DbClient, c: Caller, body: Body): Promise<Respon
 }
 
 async function handleComments(db: DbClient, c: Caller, body: Body): Promise<Response> {
-  const { data: post } = await db.from('social_research_posts').select('id, platform, url, caption').eq('id', body.post_id).maybeSingle();
+  const { data: post } = await db.from('social_research_posts').select('id, platform, url, caption').eq('id', body.post_id).eq('workspace_id', c.workspaceId).maybeSingle();
   if (!post) return fail('Post not found', 404);
   const key = await providerKey(db, c.workspaceId);
   if (key instanceof Response) return key;
@@ -327,7 +332,7 @@ async function handleComments(db: DbClient, c: Caller, body: Body): Promise<Resp
     const { error } = await db.from('social_research_posts').update({
       comment_analysis: null, comment_analysis_status: 'no_comments', comment_analysis_error: null,
       comments_sampled: 0, comments_analyzed_at: new Date().toISOString(),
-    }).eq('id', post.id);
+    }).eq('id', post.id).eq('workspace_id', c.workspaceId);
     if (error) throw new Error(`Could not record the result: ${error.message}`);
     return jsonResponse({ success: true, data: { status: 'no_comments', post_id: post.id, note: 'The provider returned no comments for this post.' } });
   }
@@ -366,13 +371,13 @@ async function handleComments(db: DbClient, c: Caller, body: Body): Promise<Resp
     const { error } = await db.from('social_research_posts').update({
       comment_analysis: analysis, comment_analysis_status: 'ok', comment_analysis_error: null,
       comments_sampled: comments.length, comments_analyzed_at: new Date().toISOString(),
-    }).eq('id', post.id);
+    }).eq('id', post.id).eq('workspace_id', c.workspaceId);
     if (error) throw new Error(`Could not store the analysis: ${error.message}`);
     return jsonResponse({ success: true, data: { status: 'ok', post_id: post.id, url: post.url, analysis } });
   } catch (e) {
     const reason = `The comments could not be analysed: ${e instanceof Error ? e.message : String(e)}`;
     await refund(db, c, COMMENTS_SERVICE, COMMENTS_OP, 'analysis_failed');
-    await db.from('social_research_posts').update({ comment_analysis_status: 'failed', comment_analysis_error: reason.slice(0, 300) }).eq('id', post.id);
+    await db.from('social_research_posts').update({ comment_analysis_status: 'failed', comment_analysis_error: reason.slice(0, 300) }).eq('id', post.id).eq('workspace_id', c.workspaceId);
     return fail(reason, 502, { status: 'failed' });
   }
 }
@@ -396,9 +401,9 @@ async function handleExperimentCreate(db: DbClient, c: Caller, body: Body): Prom
 
 /** Takes the reading each variant is due: the latest checkpoint it has passed and not yet recorded. */
 async function handleExperimentRead(db: DbClient, c: Caller, body: Body): Promise<Response> {
-  const { data: ex } = await db.from('social_post_experiments').select('id, post_a_id, post_b_id, status').eq('id', body.experiment_id).maybeSingle();
+  const { data: ex } = await db.from('social_post_experiments').select('id, post_a_id, post_b_id, status').eq('id', body.experiment_id).eq('workspace_id', c.workspaceId).maybeSingle();
   if (!ex) return fail('Test not found', 404);
-  const { data: posts } = await db.from('social_posts').select('id, zernio_post_id, status, published_at').in('id', [ex.post_a_id, ex.post_b_id]);
+  const { data: posts } = await db.from('social_posts').select('id, zernio_post_id, status, published_at').eq('workspace_id', c.workspaceId).in('id', [ex.post_a_id, ex.post_b_id]);
   const { data: done } = await db.from('social_experiment_readings').select('variant, checkpoint_hours, status').eq('experiment_id', ex.id);
   const taken: { variant: string; checkpoint_hours: number; status: string; note?: string }[] = [];
   if (ex.status === 'open') await ensureZernioSecrets(db);
@@ -469,7 +474,7 @@ Deno.serve(withApiLogging('social-research', async (req) => {
     case 'decode': return handleDecode(db, c, body);
     case 'comments': return handleComments(db, c, body);
     case 'save': {
-      const { error } = await db.from('social_research_posts').update({ saved: body.saved !== false }).eq('id', body.post_id);
+      const { error } = await db.from('social_research_posts').update({ saved: body.saved !== false }).eq('id', body.post_id).eq('workspace_id', workspaceId);
       if (error) throw new Error(error.message);
       return jsonResponse({ success: true, data: { post_id: body.post_id, saved: body.saved !== false } });
     }
@@ -490,7 +495,7 @@ Deno.serve(withApiLogging('social-research', async (req) => {
     case 'experiment_create': return handleExperimentCreate(db, c, body);
     case 'experiment_read': return handleExperimentRead(db, c, body);
     case 'experiment_close': {
-      const { error } = await db.from('social_post_experiments').update({ status: 'closed', closed_at: new Date().toISOString() }).eq('id', body.experiment_id);
+      const { error } = await db.from('social_post_experiments').update({ status: 'closed', closed_at: new Date().toISOString() }).eq('id', body.experiment_id).eq('workspace_id', workspaceId);
       if (error) throw new Error(error.message);
       return jsonResponse({ success: true, data: { experiment_id: body.experiment_id, status: 'closed' } });
     }

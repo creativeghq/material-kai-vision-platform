@@ -1851,6 +1851,13 @@ async function relayEmailMessage(
     const html = trackId ? withTrackingPixel(markupHtml, text, trackId) : markupHtml;
 
     const personalFrom = await operatorInboxFrom(db, String(thread.workspace_id), ourMailbox);
+    const { data: claimRows, error: claimErr } = await db.from('inbox_messages')
+      .update({ metadata: { ...relayBaseMetadata(msg), delivery_status: 'sending' } })
+      .eq('id', messageId)
+      .or('metadata->>delivery_status.is.null,metadata->>delivery_status.eq.resending')
+      .select('id');
+    if (claimErr) throw new HttpError(500, `Message stored but NOT sent: could not claim it for sending (${claimErr.message})`);
+    if (!(claimRows as unknown[] | null)?.length) throw new HttpError(409, 'This message is already being sent.');
     let sendErr: string | null = null;
     try {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/email-api`, {
@@ -1888,7 +1895,7 @@ async function relayEmailMessage(
       sendErr = e instanceof Error ? e.message : String(e);
     }
 
-    await db.from('inbox_messages').update({
+    const { error: stampErr } = await db.from('inbox_messages').update({
       metadata: {
         ...relayBaseMetadata(msg),
         channel: 'email',
@@ -1902,7 +1909,12 @@ async function relayEmailMessage(
         delivery_status: sendErr ? 'relay_failed' : 'sent',
         ...(sendErr ? { relay_error: sendErr } : {}),
       },
-    }).eq('id', messageId);
+    }).eq('id', messageId).eq('metadata->>delivery_status', 'sending');
+    if (stampErr) {
+      // The row stays 'sending', which no resend claims, so a delivered email is never re-sent.
+      console.error('[inbox-api] email relay outcome not recorded', messageId, sendErr ? 'failed' : 'sent', stampErr.message);
+      if (!sendErr) return;
+    }
 
     if (sendErr) {
       throw new HttpError(502, `Message stored but NOT delivered by email: ${sendErr}`);
@@ -4150,7 +4162,7 @@ async function handleJwtAction(
       const [{ data: invRows }, orders, openBalanceRes] = await Promise.all([
         db
           .from('invoices')
-          .select('id, total, amount_due, status, currency, due_at, issued_at, internal_number, legal_number')
+          .select('id, total, amount_due, status, currency, due_at, issued_at, display_number')
           .eq('workspace_id', thread.workspace_id)
           // An empty clause is not a wildcard — PostgREST rejects `or()` with nothing in it, and
           // this block is now reachable for a party that is a company alone.
@@ -4186,7 +4198,7 @@ async function handleJwtAction(
         .slice(0, 6)
         .map((i) => ({
           id: i.id as string,
-          number: (i.legal_number || i.internal_number || null) as string | null,
+          number: (i.display_number ?? null) as string | null,
           amount_due: num(i.amount_due),
           currency: (i.currency as string) || metrics.currency,
           status: (i.status as string) || null,

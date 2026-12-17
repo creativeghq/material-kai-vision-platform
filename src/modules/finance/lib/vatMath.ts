@@ -36,6 +36,15 @@ export function vatOf(net: number, pct: number): number {
   return round2(vatOfRaw(net, pct));
 }
 
+/**
+ * A stored line's VAT, the TS twin of SQL `quote_line_vat`: on a VAT-inclusive line it is
+ * gross − net, so the line still foots to the price the customer was shown.
+ */
+export function lineVat(net: number, gross: number | null, pct: number, inclusive: boolean): number {
+  if (inclusive && gross != null) return round2(round2(gross) - round2(net));
+  return vatOf(net, pct);
+}
+
 /** VAT portion of a VAT-inclusive gross amount at the given percentage, rounded to cents. */
 export function extractVat(gross: number, pct: number): number {
   return round2((Number(gross) || 0) - extractNet(gross, pct));

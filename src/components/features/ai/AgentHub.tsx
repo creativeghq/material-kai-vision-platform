@@ -115,6 +115,7 @@ import { WorkflowInlineForm } from './workflows/WorkflowInlineForm';
 import { CommandPalette } from './workflows/CommandPalette';
 import { getWorkflow as getWorkflowDefinition, toolkitForWorkflow } from './workflows/workflowRegistry';
 import { CABINET_HARDWARE_OPTIONS } from '@/config/cabinetHardware';
+import { autoApprovable } from '@/config/platformApiAccess';
 import type { WorkflowRuntimeState } from './workflows/types';
 import { RunCanvas, RunChip } from './runs/RunCanvas';
 import { applyRunChunk, createRun, finishRun, runFromWorkflow, runTabTitle } from './runs/runDerivation';
@@ -1498,7 +1499,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
   }, [attachedImages, messages]);
 
   /** Run ONE approved action with confirm:true. No model turn and no chat messages; the card records the outcome. */
-  const runApprovedAction = useCallback(async (item: ActionConfirmationItem): Promise<{ ok: boolean; error?: string; result?: unknown }> => {
+  const runApprovedAction = useCallback(async (item: ActionConfirmationItem, auto = false): Promise<{ ok: boolean; error?: string; result?: unknown }> => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) return { ok: false, error: 'Not signed in.' };
@@ -1514,7 +1515,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
           workspace_id: getActiveWorkspaceId(session.user?.id) ?? workspaceId,
           selected_toolkits: Array.from(new Set([...(activeToolkits || []), ...(item.toolkitId ? [item.toolkitId] : [])])),
           mode: 'direct_tool',
-          direct_tool: { name: item.tool, input: { ...item.input, confirm: true } },
+          direct_tool: { name: item.tool, input: { ...item.input, confirm: true }, ...(auto ? { auto_approved: true } : {}) },
           recover_reply: false,
         }),
       });
@@ -1574,7 +1575,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     write(current);
     const results: string[] = [];
     for (let i = 0; i < items.length; i++) {
-      const r = await runApprovedAction(items[i]);
+      const r = await runApprovedAction(items[i], auto);
       const raw = typeof r.result === 'string' ? r.result : JSON.stringify(r.result ?? null);
       results.push(`${i + 1}. ${items[i].title} (${items[i].tool}): ${r.ok ? 'done' : `FAILED: ${r.error}`}. Result: ${raw.length > 1500 ? `${raw.slice(0, 1500)}… (cut)` : raw}`);
       const nextItems = current.items!.map((it, j) => (j === i ? { ...it, outcome: { ok: r.ok, ...(r.error ? { error: r.error } : {}) } } : it));
@@ -4576,7 +4577,8 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       // Auto-approve: the turn's one card is approved as if clicked, capped per typed message so a
       // resume that keeps proposing cannot loop unattended.
       const turnBatch = turnConfirmRef.current;
-      if (turnBatch && autoApproveRef.current && autoApproveRoundsRef.current < MAX_AUTO_APPROVE_ROUNDS) {
+      if (turnBatch && autoApproveRef.current && autoApproveRoundsRef.current < MAX_AUTO_APPROVE_ROUNDS
+        && confirmItems(turnBatch.data).every(autoApprovable)) {
         autoApproveRoundsRef.current += 1;
         await turnBatch.dbId;
         setTimeout(() => { void handleActionApprove(turnBatch.localId, turnBatch.data, true); }, 50);
@@ -7547,7 +7549,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                     <TooltipContent side="top" className="max-w-xs">
                       <p>
                         {autoApprove
-                          ? 'On: actions the agent proposes run without asking. Each still shows on its card, with its outcome.'
+                          ? 'On: routine actions run without asking and show on their card with the outcome. Anything that deletes, moves money, files with an authority or reaches a customer or the public still waits for your click.'
                           : 'Off: the agent asks once per message before it changes anything.'}
                       </p>
                     </TooltipContent>

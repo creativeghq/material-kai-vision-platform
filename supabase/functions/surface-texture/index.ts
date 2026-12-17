@@ -52,7 +52,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   const { data: visible } = await caller.from('products').select('id').eq('id', body.product_id).maybeSingle();
   if (!visible) throw new HttpError(404, 'Product not found');
   const { data: product } = await admin.from('products').select('id, name, workspace_id, attributes, metadata').eq('id', body.product_id).maybeSingle();
-  if (!product) throw new HttpError(404, 'Product not found');
+  if (!product || product.workspace_id !== ws) throw new HttpError(404, 'Product not found');
 
   const { data: entitled } = await admin.rpc('is_workspace_entitled', { p_workspace_id: ws, p_module_slug: 'scene-studio' });
   if (entitled !== true) throw new HttpError(403, '3D rooms are not enabled for this workspace.');

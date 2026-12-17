@@ -1,9 +1,13 @@
 /** provider-neutral payment ingestion. */
 
-import { emitFlowEvent } from '../flow-events.ts';
+import { emitFlowEvent, emitFlowEventToWorkspaceRoles } from '../flow-events.ts';
 import { runInBackground as sharedRunInBackground } from '../background.ts';
-import { emitDocumentIssued } from '../fiscal/document-issued.ts';
+import { roleHasCapability, WORKSPACE_ROLE_CAPABILITIES } from '../roleCapabilities.generated.ts';
+import { invoiceDisplayNumber } from '../finance/documentNumber.generated.ts';
 import { MYDATA_PAYMENT_CODE } from '../paymentVocabulary.generated.ts';
+
+const financeRoles = (): string[] =>
+  Object.keys(WORKSPACE_ROLE_CAPABILITIES).filter((r) => roleHasCapability(r, 'finance.operate'));
 
 export type PaymentMethod = 'card' | 'bank_transfer' | 'cash' | 'check' | 'other';
 
@@ -49,7 +53,7 @@ export interface RecordResult {
    * issued as (`issue_invoice_on_online_payment`). Absent for an already-issued invoice or a
    * part payment, which legitimately leaves a pre-invoice draft.
    */
-  issued?: { document_type: string | null; legal_number: string | null; internal_number: string | null } | null;
+  issued?: { document_type: string | null; display_number: string | null; internal_number: string | null } | null;
   /** The issue step failed; the money was still booked. Named so the operator can act. */
   issue_error?: string;
 }
@@ -216,6 +220,14 @@ export async function recordInvoicePayment(
   const due = Number(inv.amount_due ?? 0);
   const applied = Math.max(0, Math.min(due, src.amount));
   const unallocated = Number((src.amount - applied).toFixed(2));
+  const invNo = invoiceDisplayNumber(inv);
+
+  // A redelivery of a payment that never allocated anything has nothing to heal; replaying the
+  // customer notifications for it would send a second "payment received" for the same money.
+  if (existingId && applied <= 0) {
+    console.log(`[payments] ${src.provider} ${src.providerRef} already recorded as ${existingId} (on-account, nothing to allocate)`);
+    return { ok: true, duplicate: true, paymentId: existingId, allocated: 0, unallocated };
+  }
 
   // A DRAFT settled in full becomes the document the buyer is entitled to — BEFORE the
   // allocation, so issuing and settling are one delivery and the allocation trigger moves an
@@ -244,20 +256,20 @@ export async function recordInvoicePayment(
   }
   if (unallocated > 0) {
     console.warn(
-      `[payments] ${src.provider} ${src.providerRef}: ${unallocated} ${currency} exceeds invoice ${inv.internal_number} due (${due}) — left as on-account credit`,
+      `[payments] ${src.provider} ${src.providerRef}: ${unallocated} ${currency} exceeds invoice ${invNo} due (${due}) — left as on-account credit`,
     );
   }
 
   console.log(
-    `[payments] recorded ${src.provider} payment ${paymentRow.id} for invoice ${inv.internal_number} (${src.amount} ${currency}, allocated ${applied})`,
+    `[payments] recorded ${src.provider} payment ${paymentRow.id} for invoice ${invNo} (${src.amount} ${currency}, allocated ${applied})`,
   );
 
-  // Owner-facing bell, routed through Flows so admins can pause/retarget.
-  if (inv.created_by) {
-    await emitFlowEvent('invoice_paid', {
-      user_id: inv.created_by,
+  // Finance-facing bell, one per member who runs finance, routed through Flows.
+  if (applied > 0) {
+    await emitFlowEventToWorkspaceRoles(inv.workspace_id, [...financeRoles()], 'invoice_paid', (uid) => ({
+      user_id: uid,
       type: 'invoice_paid',
-      title: `Invoice ${inv.internal_number} paid`,
+      title: `Invoice ${invNo} paid`,
       body: `${currency} ${src.amount.toFixed(2)} received via ${src.method === 'card' ? 'card' : src.providerLabel}.`,
       action_url: `/finance/invoices/${inv.id}`,
       invoice_id: inv.id,
@@ -266,7 +278,7 @@ export async function recordInvoicePayment(
       provider: src.provider,
       payment_intent_id: src.providerRef,
       workspace_id: inv.workspace_id,
-    }).catch(() => {});
+    })).catch(() => {});
   }
 
   // Customer-facing: seller-branded receipt + notification, same document a manual
@@ -286,7 +298,7 @@ export async function recordInvoicePayment(
       receipt_url: receiptUrl ?? undefined,
       receipt_line: receiptLineFor(receiptUrl),
       title: `Payment received — ${src.amount.toFixed(2)} ${currency}`,
-      body: `We received your payment of ${src.amount.toFixed(2)} ${currency} for invoice ${inv.internal_number}.`,
+      body: `We received your payment of ${src.amount.toFixed(2)} ${currency} for invoice ${invNo}.`,
       action_url: `/finance/invoices/${inv.id}`,
     }).catch(() => {});
   })());
@@ -373,6 +385,9 @@ export async function recordStatementPayment(
     allocations.push({ payment_id: paymentRow.id, invoice_id: inv.id, amount: applied });
     remaining -= applied;
   }
+  if (existingId && allocations.length === 0) {
+    return { ok: true, duplicate: true, paymentId: existingId, allocated: 0, unallocated: src.amount };
+  }
   if (allocations.length > 0) {
     const { error: allocErr } = await supabase.from('payment_allocations').insert(allocations);
     if (allocErr) {
@@ -448,21 +463,19 @@ async function issueDraftOnFullPayment(
     console.error(`[payments] issue on payment FAILED for invoice ${invoiceId}: ${error.message}`);
     return { issued: null, error: error.message };
   }
-  const out = (data ?? {}) as { issued?: boolean; reason?: string; document_type?: string; legal_number?: string; internal_number?: string };
+  const out = (data ?? {}) as { issued?: boolean; reason?: string; document_type?: string; display_number?: string; internal_number?: string };
   if (!out.issued) {
     // Not a failure: a concurrent delivery already issued it, or it was issued by hand meanwhile.
     console.log(`[payments] invoice ${invoiceId} not issued on payment: ${out.reason ?? 'unknown'}`);
     return { issued: null };
   }
-  console.log(`[payments] issued ${out.document_type} ${out.legal_number ?? out.internal_number} for invoice ${invoiceId} on ${src.provider} payment`);
-  runInBackground((async () => {
-    await emitDocumentIssued(supabase, invoiceId);
-    await transmitIssuedInvoice(invoiceId);
-  })());
+  console.log(`[payments] issued ${out.document_type} ${out.display_number ?? out.internal_number} for invoice ${invoiceId} on ${src.provider} payment`);
+  // finance-issue-invoice tells the flows once the document is filed (or at once where myDATA is off).
+  runInBackground(transmitIssuedInvoice(invoiceId));
   return {
     issued: {
       document_type: out.document_type ?? null,
-      legal_number: out.legal_number ?? null,
+      display_number: out.display_number ?? null,
       internal_number: out.internal_number ?? null,
     },
   };
@@ -484,7 +497,7 @@ async function transmitIssuedInvoice(invoiceId: string): Promise<void> {
     const res = await fetch(`${base}/functions/v1/finance-issue-invoice`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, apikey: key },
-      body: JSON.stringify({ invoice_id: invoiceId, submit_fiscal: true }),
+      body: JSON.stringify({ invoice_id: invoiceId, submit_fiscal: true, just_issued: true }),
     });
     const out = await res.json().catch(() => null) as { fiscal?: { ok?: boolean; code?: string; error?: string } } | null;
     if (!res.ok) {

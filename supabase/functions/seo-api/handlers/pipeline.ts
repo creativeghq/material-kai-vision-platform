@@ -4,8 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../../_shared/http.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate } from '../../_shared/auth.ts';
-import { assertEntitled } from '../../_shared/entitlement.ts';
-import { SEO_MODULE, resolveSeoWorkspace } from './entitlement.ts';
+import { resolveAndAssertSeoEntitled } from './entitlement.ts';
 import { generateStandardEmbedding } from '../../_shared/embedding-utils.ts';
 import { resolveWebsite } from '../../_shared/seo-website.ts';
 import { findExistingPage } from './existing-page.ts';
@@ -140,32 +139,8 @@ export async function handlePipeline(req: Request, body: any): Promise<Response>
     }
 
     const requestedWs = typeof body.workspace_id === 'string' ? body.workspace_id : null;
-    let workspaceId: string | null;
-    if (requestedWs) {
-      const { data: memberRow, error: memberErr } = await supabase
-        .from('workspace_members')
-        .select('workspace_id')
-        .eq('user_id', userId)
-        .eq('status', 'active')
-        .eq('workspace_id', requestedWs)
-        .maybeSingle();
-      if (memberErr) {
-        return jsonResponse({ success: false, error: `Could not resolve workspace: ${memberErr.message}` }, 400);
-      }
-      workspaceId = memberRow?.workspace_id ?? null;
-    } else {
-      workspaceId = await resolveSeoWorkspace(supabase, userId);
-    }
-    if (requestedWs && !workspaceId) {
-      // Asked for a workspace they are not a member of — 404, not 403 (no id enumeration).
-      return jsonResponse({ success: false, error: 'Not found' }, 404);
-    }
-
-    // Paid module — refuse before creating the article or debiting any stage credits (#212).
-    if (workspaceId) {
-      const ent = await assertEntitled(supabase, workspaceId, SEO_MODULE);
-      if (!ent.ok) return ent.response;
-    }
+    const { workspaceId, response: entResponse } = await resolveAndAssertSeoEntitled(supabase, userId, requestedWs);
+    if (entResponse) return entResponse;
 
     // Peak hold = write reservation + settled research/plan; refused up front, before research is paid for.
     const peakCredits = await writeCeilingCredits(supabase) + PRE_WRITE_TYPICAL_CREDITS;

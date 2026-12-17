@@ -411,6 +411,10 @@ export const VOCABULARIES = [
     'src/modules/finance/storefrontCart.ts',
     'supabase/functions/_shared/finance/storefrontCart.generated.ts',
   ],
+  [
+    'src/modules/finance/documentNumber.ts',
+    'supabase/functions/_shared/finance/documentNumber.generated.ts',
+  ],
 ];
 
 const banner = (source) => [

@@ -170,9 +170,9 @@ async function maskAsDataUrl(zone: ZoneRow): Promise<string> {
 }
 
 export async function renderVariant(scene: SceneRow, zone: ZoneRow, variant: VariantRow, product: ProductChip): Promise<'ok' | 'skipped'> {
-  const { data: claimed, error: claimErr } = await supabase.rpc('claim_showroom_variant', { p_variant_id: variant.id });
+  const { data: claimedAt, error: claimErr } = await supabase.rpc('claim_showroom_variant', { p_variant_id: variant.id });
   if (claimErr) throw claimErr;
-  if (!claimed) return 'skipped';
+  if (!claimedAt) return 'skipped';
   try {
     const uid = await currentUserId();
     const sourceUrl = publicUrl(scene.storage_bucket, scene.storage_object_path);
@@ -189,12 +189,12 @@ export async function renderVariant(scene: SceneRow, zone: ZoneRow, variant: Var
     if (error || !res?.success || !res.image_url) throw new Error(res?.error || error?.message || 'The edit failed');
     const finalUrl = await keepOnlyMarkedArea({ imageUrl: sourceUrl, maskDataUrl, prompt: '' }, res.image_url, uid);
     const { error: finishErr } = await supabase.rpc('finish_showroom_variant', {
-      p_variant_id: variant.id, p_bucket: BUCKET, p_path: objectPathOf(finalUrl), p_credits: res.credits_used ?? REGION_EDIT_CREDITS,
+      p_variant_id: variant.id, p_claimed_at: claimedAt, p_bucket: BUCKET, p_path: objectPathOf(finalUrl), p_credits: res.credits_used ?? REGION_EDIT_CREDITS,
     });
     if (finishErr) throw finishErr;
     return 'ok';
   } catch (err) {
-    await supabase.rpc('fail_showroom_variant', { p_variant_id: variant.id, p_error: err instanceof Error ? err.message : String(err) });
+    await supabase.rpc('fail_showroom_variant', { p_variant_id: variant.id, p_claimed_at: claimedAt, p_error: err instanceof Error ? err.message : String(err) });
     throw err;
   }
 }

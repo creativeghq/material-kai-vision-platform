@@ -92,7 +92,7 @@ export const createManageCustomFieldsTool = (
   userId: string, workspaceId: string | null, jwt: string | undefined, onChunk?: Chunk,
 ) => {
   return tool(
-    async ({ action, record_type, record_id, values, filters, field_key, label, control, options, description, confirm = false }) => {
+    async ({ action, record_type, record_id, values, filters, field_key, label, control, options, description, confirm }) => {
       const denied = await moduleGate(workspaceId, MODULE_SLUG);
       if (denied) return denied;
       const ws = workspaceId as string;
@@ -133,7 +133,19 @@ export const createManageCustomFieldsTool = (
           const def = (await definitions(db, ws)).find((d) => d.field_key === field_key);
           if (!def) return fail(`No field "${field_key}". Call list_fields for the keys.`);
           if (action === 'archive_field') {
-            if (!confirm) return fail('Archiving hides the field everywhere (its values are kept). Ask the user, then call again with confirm=true.', { needs_confirmation: true });
+            if (confirm !== true) {
+              onChunk?.({
+                type: 'action_confirmation',
+                tool: 'manage_custom_fields',
+                input: { action, field_key },
+                title: `Archive the field "${def.label}"?`,
+                summary: `"${def.label}" stops showing on every record, list and form. Its stored values are kept.`,
+                danger: false,
+                toolkit_id: 'custom-fields',
+                timestamp: Date.now(),
+              });
+              return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
+            }
             const { error } = await db.from('custom_field_definitions').update({ is_active: false }).eq('id', def.id);
             if (error) return fail(error.message);
             return JSON.stringify({ success: true, archived: def.label });
@@ -247,7 +259,7 @@ export const createManageCustomFieldsTool = (
       name: 'manage_custom_fields',
       description: 'The workspace\'s own custom fields on leads, contacts, companies, deals, quotes, invoices, orders, projects, employees and properties. '
         + 'list_fields shows keys, types and options; get_values / set_values read or write one record (values keyed by field key; a choice may be given by its label); '
-        + 'find_records filters a record type by custom values; breakdown groups a record type by one field (field_key) with counts and money per currency, optionally filtered; history shows who changed what. create_field / update_field / archive_field change definitions (owner or admin; archive needs confirm=true after the user agrees). '
+        + 'find_records filters a record type by custom values; breakdown groups a record type by one field (field_key) with counts and money per currency, optionally filtered; history shows who changed what. create_field / update_field / archive_field change definitions (owner or admin; archive always asks the user to Approve/Decline first — never set confirm yourself). '
         + 'Restricted fields follow the caller\'s capability. 0 credits.',
       schema: z.object({
         action: z.enum(['list_fields', 'get_values', 'set_values', 'find_records', 'breakdown', 'history', 'create_field', 'update_field', 'archive_field']),
@@ -262,7 +274,7 @@ export const createManageCustomFieldsTool = (
         control: z.enum(Object.keys(CUSTOM_FIELD_CONTROLS) as [CustomFieldControl, ...CustomFieldControl[]]).optional().describe('create_field: the field type'),
         options: z.string().optional().describe('Comma-separated option labels: for a new choice field, or to add to an existing one'),
         description: z.string().optional(),
-        confirm: z.boolean().default(false).describe('archive_field only — true after the user explicitly agreed'),
+        confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
       }),
     },
   );

@@ -5,6 +5,7 @@
  * invoice afterwards. The Α.1098 workaround — a retail receipt, then a credit note, then the
  * invoice — is a different mechanic, and running both files two documents for one sale.
  */
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -26,8 +27,8 @@ export const WholesaleCardNotice: React.FC<{ invoiceId: string | null }> = ({ in
   const openIssue = async () => {
     if (!invoiceId) return;
     const { data } = await supabase.from('invoices')
-      .select('amount_due, total, currency, legal_number, internal_number').eq('id', invoiceId).maybeSingle();
-    if (data) setIssue({ amount: Number(data.amount_due ?? data.total ?? 0), currency: data.currency ?? 'EUR', label: data.legal_number ?? data.internal_number ?? 'Invoice' });
+      .select('amount_due, total, currency, display_number, internal_number').eq('id', invoiceId).maybeSingle();
+    if (data) setIssue({ amount: Number(data.amount_due ?? data.total ?? 0), currency: data.currency ?? 'EUR', label: invoiceDisplayNumber(data) || 'Invoice' });
   };
 
   useEffect(() => {

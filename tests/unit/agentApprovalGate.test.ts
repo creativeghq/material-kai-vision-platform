@@ -62,7 +62,7 @@ describe('#352 A1 — it is applied at the model invocation path', () => {
       src,
       'the model path still invokes toolCall.args directly — the strip has no effect',
     ).not.toContain('matchedTool.invoke(toolCall.args)');
-    expect(src).toContain('matchedTool.invoke(safeArgs)');
+    expect(src).toMatch(/matchedTool\.invoke\(safeArgs[,)]/);
   });
 
   it('the direct-tool path is deliberately NOT stripped', () => {
@@ -157,5 +157,67 @@ describe('#352 — the forbidden-key list is the one source', () => {
     const { args, removed } = stripModelAuthoredApproval({ catalog_id: 'x', auto_add: true });
     expect(args).toEqual({ catalog_id: 'x' });
     expect(removed).toEqual(['auto_add']);
+  });
+});
+
+describe('a tool that reads confirm emits the card that sets it', () => {
+  const files = readdirSync(join(ROOT, TOOLS_DIR)).filter((f) => f.endsWith('-tools.ts'));
+
+  it('every tool declaring confirm stages an action_confirmation card', () => {
+    const broken: string[] = [];
+    for (const f of files) {
+      const src = stripComments(read(join(TOOLS_DIR, f)));
+      const decls = [...src.matchAll(/^(?:export\s+)?(?:async\s+)?(?:function\s+(\w+)|const\s+(\w+)\s*=)/gm)];
+      const helpers = decls
+        .map((m, i) => ({ name: m[1] || m[2], body: src.slice(m.index, decls[i + 1]?.index ?? src.length) }))
+        .filter((d) => !/\btool\(/.test(d.body) && d.body.includes("'action_confirmation'"))
+        .map((d) => d.name);
+      const starts = [...src.matchAll(/\btool\(\s*async/g)].map((m) => m.index ?? 0);
+      starts.forEach((start, i) => {
+        const block = src.slice(start, starts[i + 1] ?? src.length);
+        if (!/confirm:\s*z\.boolean\(\)/.test(block)) return;
+        const staged = block.includes("'action_confirmation'")
+          || helpers.some((h) => new RegExp(`\\b${h}\\(`).test(block));
+        if (!staged) broken.push(`${f}: ${block.match(/name:\s*'(\w+)'/)?.[1] ?? '(unnamed tool)'}`);
+      });
+    }
+    expect(broken, `reads confirm but never stages the card:\n${broken.join('\n')}`).toEqual([]);
+  });
+
+  it('real-estate publish and sale are gated before the API call', () => {
+    const src = stripComments(read(join(TOOLS_DIR, 'real-estate-tools.ts')));
+    for (const [action, api] of [['publish_listing', 'publish-property'], ['complete_sale', 'complete-sale']]) {
+      const branch = src.slice(src.indexOf(`case '${action}'`));
+      const gate = branch.indexOf("type: 'action_confirmation'");
+      expect(gate, `${action} stages no card`).toBeGreaterThan(-1);
+      expect(gate, `${action} calls the API before asking`).toBeLessThan(branch.indexOf(`'${api}'`));
+    }
+  });
+});
+
+describe('Auto-approve runs routine actions only', () => {
+  it('the predicate refuses danger cards and gated platform-API calls', async () => {
+    const { autoApprovable } = await import('../../src/config/platformApiAccess');
+    expect(autoApprovable({ tool: 'manage_crm', input: {}, danger: false })).toBe(true);
+    expect(autoApprovable({ tool: 'manage_crm', input: {}, danger: true })).toBe(false);
+    expect(autoApprovable({ tool: 'call_platform_api', input: { endpoint: 'finance-send-payment' } })).toBe(false);
+    expect(autoApprovable({ tool: 'call_platform_api', input: { endpoint: 'real-estate-api' } })).toBe(false);
+    expect(autoApprovable({ tool: 'call_platform_api', input: { endpoint: 'flight-search', body: { action: 'credentials' } } })).toBe(false);
+  });
+
+  it('the composer auto-runs a card only when every item passes it, and stamps the request', () => {
+    const hub = stripComments(read('src/components/features/ai/AgentHub.tsx'));
+    const branch = hub.slice(hub.indexOf('autoApproveRoundsRef.current < MAX_AUTO_APPROVE_ROUNDS'));
+    expect(branch.slice(0, 200)).toContain('.every(autoApprovable)');
+    expect(hub).toMatch(/auto \? \{ auto_approved: true \}/);
+  });
+
+  it('agent-chat refuses an auto-approved run the predicate rejects, before the real invoke', () => {
+    const src = stripComments(read(AGENT_CHAT));
+    const block = src.slice(src.indexOf('if (directTool.autoApproved)'));
+    expect(block.indexOf('autoApprovable(')).toBeGreaterThan(-1);
+    expect(block.indexOf("'auto_approve_refused'")).toBeGreaterThan(-1);
+    expect(block.indexOf("'auto_approve_refused'")).toBeLessThan(block.indexOf('matched.invoke(directTool.input)'));
+    expect(src).toContain('autoApproved: direct_tool.auto_approved === true');
   });
 });

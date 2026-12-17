@@ -37,6 +37,7 @@ import { CardTerminalPaymentDialog } from '@/modules/finance/components/CardTerm
 import { type OrderLinkTarget } from '@/modules/finance/services/ordersService';
 import { customerLinkHandlers } from '@/modules/finance/services/customerLinks';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -317,11 +318,11 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
   const [cardPay, setCardPay] = useState<{ amount: number; currency: string; label: string } | null>(null);
   const openCardPay = async () => {
     const { data } = await supabase.from('invoices')
-      .select('amount_due, total, currency, legal_number, internal_number').eq('id', invoiceId).maybeSingle();
+      .select('amount_due, total, currency, display_number, internal_number').eq('id', invoiceId).maybeSingle();
     if (!data) return;
     const due = Number(data.amount_due ?? data.total ?? 0);
     if (!(due > 0)) { toast({ title: 'Nothing left to pay on this invoice' }); return; }
-    setCardPay({ amount: due, currency: data.currency ?? 'EUR', label: data.legal_number ?? data.internal_number ?? 'Invoice' });
+    setCardPay({ amount: due, currency: data.currency ?? 'EUR', label: invoiceDisplayNumber(data) || 'Invoice' });
   };
 
   const accepted = fStatus === 'accepted' || fStatus === 'offline';
@@ -544,8 +545,8 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
               <dd className="col-span-2 font-mono text-xs break-all">{(detail as any).fiscal_mark ?? '—'}</dd>
               <dt className="text-muted-foreground">UID</dt>
               <dd className="col-span-2 font-mono text-xs break-all">{(detail as any).fiscal_uid ?? '—'}</dd>
-              <dt className="text-muted-foreground">Legal number</dt>
-              <dd className="col-span-2 font-mono text-xs">{(detail as any).legal_number ?? '—'}</dd>
+              <dt className="text-muted-foreground">Number</dt>
+              <dd className="col-span-2 font-mono text-xs">{invoiceDisplayNumber(detail as any) || '—'}</dd>
               <dt className="text-muted-foreground">Submitted</dt>
               <dd className="col-span-2">{(detail as any).fiscal_submitted_at ? formatDate((detail as any).fiscal_submitted_at, { withTime: true }) : '—'}</dd>
               <dt className="text-muted-foreground">Connector</dt>
@@ -612,8 +613,8 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
 function buildHistory(inv: InvoiceWithItems): { label: string; when: string | null }[] {
   const out: { label: string; when: string | null }[] = [];
   out.push({ label: 'Created', when: inv.created_at });
-  const legalNo = (inv as any).legal_number as string | null;
-  if (inv.issued_at) out.push({ label: `Issued${legalNo ? ` · ${legalNo}` : ''}`, when: inv.issued_at });
+  const docNo = invoiceDisplayNumber(inv as any);
+  if (inv.issued_at) out.push({ label: `Issued${docNo ? ` · ${docNo}` : ''}`, when: inv.issued_at });
   const submittedAt = (inv as any).fiscal_submitted_at as string | null;
   if (submittedAt) out.push({ label: `Transmitted to myDATA${(inv as any).fiscal_mark ? ` · MARK ${(inv as any).fiscal_mark}` : ''}`, when: submittedAt });
   for (const p of inv.payments ?? []) {

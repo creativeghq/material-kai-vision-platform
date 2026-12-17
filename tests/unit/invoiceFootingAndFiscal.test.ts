@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
 import { round2 } from '../../src/utils/decimal';
-import { vatOfRaw } from '../../src/modules/finance/lib/vatMath';
+import { vatOfRaw, vatOf, lineVat, extractNet } from '../../src/modules/finance/lib/vatMath';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
@@ -52,8 +52,18 @@ describe('#351 B2 — the printed analysis foots to the header', () => {
   });
 
   it('the dialog rounds VAT per line and stores it', () => {
-    expect(dialog).toMatch(/net \+= lineNet; vat \+= round2\(vatOfRaw\(lineNet, pct\)\);/);
-    expect(dialog).toMatch(/vat_amount: round2\(vatOfRaw\(round2\(net\), pct\) \* cashFactorForLines\)/);
+    expect(dialog).toMatch(/net \+= lineNet; vat \+= lineVatOf\(l, pct\);/);
+    expect(dialog).toMatch(/vat_amount: round2\(lineVatOf\(l, pct\) \* cashFactorForLines\)/);
+    expect(dialog).toMatch(/lineVat\(round2\(lineNetOf\(l\)\), pricesIncludeVat \? lineAmountOf\(l\) : null, pct, pricesIncludeVat\)/);
+  });
+
+  it('a VAT-inclusive line carries gross − net, so 100 gross stays 100 (twin of SQL quote_line_vat)', () => {
+    const net = round2(extractNet(100, 24));
+    expect(net).toBe(80.65);
+    expect(round2(net + vatOf(net, 24))).toBe(100.01);
+    expect(lineVat(net, 100, 24, true)).toBe(19.35);
+    expect(round2(net + lineVat(net, 100, 24, true))).toBe(100);
+    expect(lineVat(80.65, null, 24, false)).toBe(vatOf(80.65, 24));
     expect(dialog, 'the header rounds the raw sum once again')
       .not.toMatch(/vat \+= vatOfRaw\(lineNet, pct\);/);
   });

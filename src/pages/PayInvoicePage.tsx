@@ -20,7 +20,7 @@ import {
 
 const AadeRecordPanel: React.FC<{ fiscal: PublicFiscalRecord }> = ({ fiscal }) => {
   const rows: [string, string | null][] = [
-    ['Number', fiscal.legal_number],
+    ['Number', fiscal.number],
     ['MARK', fiscal.mark],
     ['UID', fiscal.uid],
     ['Authentication Code', fiscal.authentication_code],

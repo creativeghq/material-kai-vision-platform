@@ -1,4 +1,5 @@
 /** A credit note DRAFT is intent only — nothing is numbered, allocated or reported until issued. */
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface CreditLine {
@@ -19,7 +20,7 @@ export interface CreditLine {
 
 interface InvoiceRef {
   internal_number: string | null;
-  legal_number: string | null;
+  display_number: string | null;
   customer_company_id: string | null;
   currency: string | null;
   document_type: string | null;
@@ -67,8 +68,8 @@ export interface CreditNoteRecord {
   items: (CreditLine & { id: string; line_total: number | null })[];
 }
 
-const INVOICE_EMBED = 'invoices!credit_notes_invoice_id_fkey(internal_number, legal_number, customer_company_id, currency, document_type, fiscal_mark)';
-const DRAFT_INVOICE_EMBED = 'invoices!credit_note_drafts_invoice_id_fkey(internal_number, legal_number, customer_company_id, currency, document_type, fiscal_mark)';
+const INVOICE_EMBED = 'invoices!credit_notes_invoice_id_fkey(internal_number, display_number, customer_company_id, currency, document_type, fiscal_mark)';
+const DRAFT_INVOICE_EMBED = 'invoices!credit_note_drafts_invoice_id_fkey(internal_number, display_number, customer_company_id, currency, document_type, fiscal_mark)';
 
 async function companyNames(ids: (string | null | undefined)[]): Promise<Map<string, string | null>> {
   const unique = [...new Set(ids.filter(Boolean))] as string[];
@@ -78,7 +79,8 @@ async function companyNames(ids: (string | null | undefined)[]): Promise<Map<str
   return new Map(((data ?? []) as { id: string; name: string | null }[]).map((c) => [c.id, c.name]));
 }
 
-export const invoiceLabel = (inv: InvoiceRef | null | undefined) => inv?.legal_number ?? inv?.internal_number ?? 'Invoice';
+export const invoiceLabel = (inv: Pick<InvoiceRef, 'internal_number' | 'display_number'> | null | undefined) =>
+  invoiceDisplayNumber(inv) || 'Invoice';
 
 export const creditNoteDraftsService = {
   async list(workspaceId: string): Promise<CreditNoteDraft[]> {

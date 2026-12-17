@@ -24,7 +24,7 @@ import { decodeBase64 } from 'jsr:@std/encoding@^1/base64';
  */
 async function fiscalRecord(supabase: any, invoiceId: string) {
   const { data: inv } = await supabase.from('invoices')
-    .select('fiscal_mark, fiscal_uid, fiscal_qr_url, fiscal_aade_qr_url, fiscal_connector_slug, issued_at, legal_number')
+    .select('fiscal_mark, fiscal_uid, fiscal_qr_url, fiscal_aade_qr_url, fiscal_connector_slug, issued_at, display_number')
     .eq('id', invoiceId).maybeSingle();
   if (!inv?.fiscal_mark) return null;
   const [{ data: sub }, { data: conn }] = await Promise.all([
@@ -38,7 +38,7 @@ async function fiscalRecord(supabase: any, invoiceId: string) {
       : Promise.resolve({ data: null }),
   ]);
   return {
-    legal_number: inv.legal_number ?? null,
+    number: inv.display_number ?? null,
     mark: String(inv.fiscal_mark),
     uid: inv.fiscal_uid ?? null,
     authentication_code: (sub as any)?.authentication_code ?? null,

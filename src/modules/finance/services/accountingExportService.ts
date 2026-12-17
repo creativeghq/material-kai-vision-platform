@@ -4,6 +4,7 @@
  * into their accounting suite (Epsilon / Softone / Megasoft all ingest CSV with a column map),
  * plus a myDATA-classification summary for the VAT return.
  */
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import { neutralizeCsvFormula } from '@/utils/csv';
 import { supabase } from '@/integrations/supabase/client';
 import { round2 } from '@/utils/decimal';
@@ -78,7 +79,7 @@ export const accountingExportService = {
      */
     const [invRes, cnRes] = await Promise.all([
       supabase.from('invoices')
-        .select('document_type, internal_number, legal_number, series, customer_company_id, customer_contact_id, subtotal_net, vat_amount, total, currency, fiscal_mark, fiscal_status, status, issued_at')
+        .select('document_type, internal_number, display_number, series, customer_company_id, customer_contact_id, subtotal_net, vat_amount, total, currency, fiscal_mark, fiscal_status, status, issued_at')
         .eq('workspace_id', workspaceId).not('issued_at', 'is', null)
         .gte('issued_at', r.gte).lte('issued_at', r.lte),
       supabase.from('credit_notes')
@@ -114,7 +115,7 @@ export const accountingExportService = {
       const net = num(i.subtotal_net), vat = num(i.vat_amount);
       rows.push({
         date: day(i.issued_at), kind: 'Invoice', doc_type: i.document_type ?? '',
-        number: i.legal_number || i.internal_number || '', series: i.series ?? '',
+        number: invoiceDisplayNumber(i), series: i.series ?? '',
         counterpart: p.name, counterpart_vat: p.vat, net, vat, total: num(i.total),
         currency: i.currency ?? 'EUR',
         rate: effRate(net, vat), mark: i.fiscal_mark ?? '', status: i.fiscal_status || i.status || '',

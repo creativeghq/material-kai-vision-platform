@@ -1,4 +1,5 @@
 /** The invoices WE issued to a customer, on their CRM record. */
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Loader2, Plus } from 'lucide-react';
@@ -19,7 +20,7 @@ import { formatDate } from '@/utils/datetime';
 interface Row {
   id: string;
   internal_number: string | null;
-  legal_number: string | null;
+  display_number: string | null;
   document_type: string | null;
   status: string;
   issued_at: string | null;
@@ -53,7 +54,7 @@ export const PartyIssuedInvoicesCard: React.FC<{
       setError(null);
       let q = supabase
         .from('invoices')
-        .select('id, internal_number, legal_number, document_type, status, issued_at, due_at, total, amount_due, currency')
+        .select('id, internal_number, display_number, document_type, status, issued_at, due_at, total, amount_due, currency')
         .eq('workspace_id', workspaceId)
         .order('created_at', { ascending: false })
         .limit(200);
@@ -104,7 +105,7 @@ export const PartyIssuedInvoicesCard: React.FC<{
                   className="cursor-pointer"
                   onClick={() => navigate(`${FINANCE_BASE}/invoices/${r.id}`)}
                 >
-                  <TableCell className="font-medium">{r.legal_number ?? r.internal_number ?? '—'}</TableCell>
+                  <TableCell className="font-medium">{invoiceDisplayNumber(r) || '—'}</TableCell>
                   <TableCell>{r.document_type ?? '—'}</TableCell>
                   <TableCell className={statusTone(r.status)}>{humanizeLabel(r.status)}</TableCell>
                   <TableCell>{r.issued_at ? formatDate(r.issued_at) : '—'}</TableCell>

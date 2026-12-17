@@ -444,6 +444,7 @@ const NewRequestDialog: React.FC<{
   const [revisionId, setRevisionId] = useState('');
   const [docs, setDocs] = useState<ProjectDocumentWithRevisions[]>([]);
   const [similar, setSimilar] = useState<SimilarRequest[]>([]);
+  const [similarFailed, setSimilarFailed] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   // The drawing register, for the citation picker. Best-effort: a project with no drawings, or a
@@ -465,11 +466,12 @@ const NewRequestDialog: React.FC<{
    */
   useEffect(() => {
     const q = title.trim();
-    if (q.length < 6) { setSimilar([]); return; }
+    if (q.length < 6) { setSimilar([]); setSimilarFailed(false); return; }
     let alive = true;
     const t = setTimeout(() => {
       void projectRequestsService.findSimilar(projectId, q, revisionId || null)
-        .then((rows) => { if (alive) setSimilar(rows); });
+        .then((rows) => { if (alive) { setSimilar(rows); setSimilarFailed(false); } })
+        .catch(() => { if (alive) { setSimilar([]); setSimilarFailed(true); } });
     }, 400);
     return () => { alive = false; clearTimeout(t); };
   }, [projectId, title, revisionId]);
@@ -576,6 +578,12 @@ const NewRequestDialog: React.FC<{
           {/* Already asked? Advisory, dismissible, and never in the way of the button. The commonest
               real duplicate is the same problem in different words by someone holding the same
               sheet, which is why naming a drawing widens the search rather than narrowing it. */}
+          {similarFailed && (
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-800 dark:text-amber-400" />
+              Could not check for similar requests. Look through the register before raising this one.
+            </p>
+          )}
           {similar.length > 0 && !dismissed && (
             <div className="rounded-md border border-amber-800/30 bg-amber-500/[0.08] p-3 dark:border-amber-400/25">
               <div className="flex items-start gap-2">
