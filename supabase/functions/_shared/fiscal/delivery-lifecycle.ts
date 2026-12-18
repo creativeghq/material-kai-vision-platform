@@ -269,3 +269,53 @@ export function matchHistoryEvent(
     h.mark && !marksInUse.has(h.mark) && sameEvent(h.eventType) && h.actorVat === ourVat
     && new Date(h.eventTimestamp).getTime() >= since) ?? null;
 }
+
+const allTags = (body: string, name: string): string[] =>
+  [...body.matchAll(new RegExp(`<(?:\\w+:)?${name}(?:\\s[^>]*)?>([^<]*)</(?:\\w+:)?${name}>`, 'gi'))]
+    .map((m) => m[1].trim().replace(/&amp;/g, '&')).filter(Boolean);
+
+/** AADE §3.2.5 / GenerateGroupQRCode-v2.0.2.xsd: at least two member QRs. */
+export function buildGroupQrRequest(qrUrls: string[]): string {
+  return '<?xml version="1.0" encoding="UTF-8"?><GenerateGroupQRCodeRequest><qrUrls>'
+    + qrUrls.map((u) => el('qrUrl', u)).join('') + '</qrUrls></GenerateGroupQRCodeRequest>';
+}
+
+export interface GroupQrResult { statusCode: string; groupQrUrl: string | null; count: number | null; expiresAt: string | null; errors: string[] }
+
+export function parseGroupQrResponse(body: string): GroupQrResult {
+  const messages = allTags(body, 'message');
+  const codes = allTags(body, 'code');
+  const count = tag(body, 'qrUrlsCount');
+  return {
+    statusCode: tag(body, 'statusCode') ?? '',
+    groupQrUrl: tag(body, 'groupQrUrl')?.replace(/&amp;/g, '&') ?? null,
+    count: count ? Number(count) : null,
+    expiresAt: tag(body, 'expiresAt') ?? null,
+    errors: messages.map((m, i) => (codes[i] ? `${codes[i]}: ${m}` : m)),
+  };
+}
+
+export interface GroupQrDetails { groupId: string | null; qrUrls: string[]; creatorVat: string | null; expiresAt: string | null }
+
+/** RequestGroupQRDetailsResponse-v2.0.2.xsd. */
+export function parseGroupQrDetails(body: string): GroupQrDetails {
+  const list = body.match(/<(?:\w+:)?qrUrls(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?qrUrls>/i)?.[1] ?? '';
+  return {
+    groupId: tag(body, 'groupId') ?? null,
+    qrUrls: allTags(list, 'qrUrl'),
+    creatorVat: normalizeVat(tag(body, 'groupQrCreatorVatNumber')) || null,
+    expiresAt: tag(body, 'expiresAt') ?? null,
+  };
+}
+
+/** AADE does not publish the group QR URL's shape, so every query value and the last path segment is a candidate groupId. */
+export function groupIdCandidates(url: string): string[] {
+  let u: URL;
+  try { u = new URL(url); } catch { return []; }
+  const out = [...u.searchParams.entries()]
+    .sort(([a], [b]) => Number(/group/i.test(b)) - Number(/group/i.test(a)))
+    .map(([, v]) => v);
+  const last = u.pathname.split('/').filter(Boolean).pop();
+  if (last && !/\.\w+$/.test(last) && !/^(QRInfo|TimologioQR)$/i.test(last)) out.push(decodeURIComponent(last));
+  return [...new Set(out.filter((v) => v && v.length <= 200))].slice(0, 4);
+}

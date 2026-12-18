@@ -212,7 +212,8 @@ describe('the edge function', () => {
   it('derives the workspace from the row and checks access', () => {
     expect(src).toMatch(/const workspaceId = note\.workspace_id;/);
     expect(src).not.toMatch(/body\?\.workspace_id/);
-    expect(src).toMatch(/userHasWorkspaceCapability\(service, auth\.userId, workspaceId, /);
+    expect(src).toMatch(/const workspaceId = note\.workspace_id;\s*await legGate\(service, auth\.userId, workspaceId\);/);
+    expect(src).toMatch(/const workspaceId = notes\[0\]\.workspace_id;[\s\S]*?await legGate\(service, userId, workspaceId\);[\s\S]*?credentialsFor/);
   });
   it('uses only the workspace\'s own credentials', () => {
     expect(src).toMatch(/workspace_inbound_credentials/);
@@ -242,7 +243,7 @@ describe('Phase Β1 foundations (#621)', () => {
   });
 
   it('a leg is filed under movement.record, not invoicing or finance management', () => {
-    expect(src).toMatch(/userHasWorkspaceCapability\(service, auth\.userId, workspaceId, 'movement\.record'\)/);
+    expect(src).toMatch(/userHasWorkspaceCapability\(service, userId, workspaceId, 'movement\.record'\)/);
     expect(src).not.toMatch(/'invoice\.issue'|is_workspace_finance_manager/);
   });
 
@@ -303,6 +304,7 @@ describe('the receiver side: a supplier movement is confirmed or rejected as its
     expect(open).not.toMatch(/inboundMovementService/);
     expect(panel).not.toMatch(/onClick=\{\(\) => void inboundMovementService\.record/);
     const submit = panel.slice(panel.indexOf('const submit'), panel.indexOf('const act'));
+    expect(submit.indexOf('inboundMovementService.confirm(')).toBeLessThan(submit.indexOf('await file('));
     expect(submit.indexOf('inboundMovementService.record(')).toBeLessThan(submit.indexOf('await file('));
   });
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, PackageCheck, Plus, ScanLine, Send, Trash2, Truck, Wifi, WifiOff } from 'lucide-react';
+import { CloudDownload, Layers, Loader2, PackageCheck, Plus, ScanLine, Send, Trash2, Truck, Wifi, WifiOff } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -20,10 +20,14 @@ import {
 import { movementStatusLabel } from '@/modules/finance/services/deliveryLifecycleService';
 import { movementScanService, type SubmitOutcome } from '../services/movementScanService';
 import {
-  ownLegProblems, ownScanActions, resolveScan,
-  type OutboxItem, type OwnScanAction, type PackagingRow, type ScanIndex, type ScanResolution,
+  canCollect, confirmableMembers, groupMembers, isNetworkFailure, ownLegProblems, ownScanActions, resolveScan,
+  type InboundMovementEntry, type OutboxItem, type OwnScanAction, type PackagingRow, type ScanIndex, type ScanResolution,
 } from '../movementScanRules';
-import { RECEIPT_STATE_LABEL, RECEIPT_STATE_TONE, REJECTION_REASON_MAX, receiptActions } from '../inboundReceiptRules';
+import {
+  RECEIPT_STATE_LABEL, RECEIPT_STATE_TONE, REJECTION_REASON_MAX, countDiffers, receiptActions,
+} from '../inboundReceiptRules';
+
+const COLLECTION_LABEL = { recorded: 'Collection Recorded, Not Filed', filing: 'Collection Filing', unclear: 'Collection: AADE Answer Unclear', filed: 'Collected by Us' } as const;
 
 const selectClass = 'h-12 w-full rounded-sm border border-hairline bg-background px-2 text-base';
 const newToken = () => crypto.randomUUID();
@@ -41,7 +45,10 @@ export default function MovementScanPage() {
   const [hit, setHit] = useState<ScanResolution | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [action, setAction] = useState<OwnScanAction | 'confirm' | 'reject' | null>(null);
+  const [action, setAction] = useState<OwnScanAction | 'confirm' | 'reject' | 'collect' | null>(null);
+  const [counts, setCounts] = useState<Record<number, { counted: string; damaged: string }>>({});
+  const [fetching, setFetching] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [vehicle, setVehicle] = useState('');
   const [transportType, setTransportType] = useState(2);
   const [outcome, setOutcome] = useState<'FULL' | 'PARTIAL' | 'NONE'>('FULL');
@@ -76,16 +83,59 @@ export default function MovementScanPage() {
   }, [flush]);
 
   const resetForm = () => {
-    setAction(null); setOutcome('FULL'); setNoRecipient(false); setPackaging([]); setReason('');
+    setAction(null); setOutcome('FULL'); setNoRecipient(false); setPackaging([]); setReason(''); setCounts({});
+  };
+
+  const show = (r: ScanResolution) => {
+    resetForm();
+    setHit(r);
+    if (r.kind === 'own' || r.kind === 'inbound') setVehicle(r.entry.vehicle_number ?? '');
+  };
+
+  /** A supplier's movement that the 05:00 sync has not brought yet is fetched on the spot. */
+  const fetchFromAade = async (raw: string) => {
+    setFetching(true);
+    setFetchError(null);
+    try {
+      const r = await movementScanService.fetchFromAade(ws, raw);
+      const fresh = await movementScanService.loadIndex(ws);
+      setIndex(fresh);
+      if (r.target?.kind === 'group') {
+        show({ kind: 'group', raw, members: groupMembers(r.target.members.map((m) => m.qrUrl), fresh), expiresAt: r.target.expiresAt });
+        return;
+      }
+      const again = resolveScan(raw, fresh);
+      if (again.kind !== 'unknown') { show(again); return; }
+      setFetchError(r.target?.kind === 'unknown'
+        ? r.target.reason
+        : 'AADE returned the document, but it is not a movement addressed to this workspace, or it is older than 60 days.');
+    } catch (e) {
+      setFetchError(isNetworkFailure(e, navigator.onLine) ? 'No connection. Scan it again once you are online.' : (e as Error).message);
+    } finally {
+      setFetching(false);
+    }
   };
 
   const onScan = (raw: string) => {
     const r = resolveScan(raw, index);
-    resetForm();
-    setHit(r);
-    if (r.kind === 'own') setVehicle(r.entry.vehicle_number ?? '');
+    show(r);
+    setFetchError(null);
+    if (r.kind === 'unknown' && r.isAade && navigator.onLine) void fetchFromAade(r.raw);
     return true;
   };
+
+  const openConfirm = (e: InboundMovementEntry) => {
+    setCounts(Object.fromEntries((e.lines ?? []).filter((l) => l.line_number != null).map((l) => [
+      l.line_number as number, { counted: String(l.quantity ?? ''), damaged: '0' },
+    ])));
+    setAction('confirm');
+  };
+  const countRows = (e: InboundMovementEntry) => (e.lines ?? []).filter((l) => l.line_number != null).map((l) => ({
+    line_number: l.line_number as number,
+    expected: l.quantity,
+    counted: Number(counts[l.line_number as number]?.counted ?? NaN),
+    damaged: Number(counts[l.line_number as number]?.damaged || 0),
+  }));
 
   const report = (label: string, r: SubmitOutcome) => {
     if (r.status === 'filed') toast({ title: `${label} filed with AADE`, description: r.mark ? `MARK ${r.mark}` : undefined });
@@ -94,7 +144,7 @@ export default function MovementScanPage() {
   };
 
   const file = async () => {
-    if (!hit || hit.kind === 'unknown' || !action) return;
+    if (!hit || hit.kind === 'unknown' || hit.kind === 'group' || !action) return;
     const base = {
       clientToken: newToken(), workspaceId: ws, subjectId: hit.entry.id,
       label: hit.entry.label ?? 'Movement', eventTimestamp: new Date().toISOString(), issuedOffline: false,
@@ -113,15 +163,52 @@ export default function MovementScanPage() {
           },
       };
       what = action === 'load' ? 'Loading' : 'Delivery';
-    } else if (hit.kind === 'inbound' && (action === 'confirm' || action === 'reject')) {
-      item = { ...base, kind: 'inbound', inbound: action === 'confirm' ? { kind: 'confirm' } : { kind: 'reject', reason: reason.trim() } };
-      what = action === 'confirm' ? 'Receipt' : 'Rejection';
+    } else if (hit.kind === 'inbound' && action === 'confirm') {
+      const rows = countRows(hit.entry);
+      item = {
+        ...base, kind: 'inbound',
+        inbound: { kind: 'confirm', counts: rows.map((r) => ({ line_number: r.line_number, counted_qty: r.counted, damaged_qty: r.damaged })) },
+      };
+      what = countDiffers(rows) ? 'Receipt with a difference' : 'Receipt';
+    } else if (hit.kind === 'inbound' && action === 'reject') {
+      item = { ...base, kind: 'inbound', inbound: { kind: 'reject', reason: reason.trim() } };
+      what = 'Rejection';
+    } else if (hit.kind === 'inbound' && action === 'collect') {
+      item = { ...base, kind: 'inbound', inbound: { kind: 'collect', vehicle: vehicle.trim(), transportType } };
+      what = 'Collection';
     } else return;
     setBusy(true);
     try {
       report(what, await movementScanService.submit(item));
       setHit(null);
       resetForm();
+    } finally {
+      setBusy(false);
+      setOutbox(movementScanService.outbox(ws));
+      await refreshIndex();
+    }
+  };
+
+  const confirmAll = async (entries: InboundMovementEntry[]) => {
+    if (!confirm(`File with AADE that all ${entries.length} movements arrived in full?`)) return;
+    setBusy(true);
+    let filed = 0;
+    const other: string[] = [];
+    try {
+      for (const e of entries) {
+        const r = await movementScanService.submit({
+          clientToken: newToken(), workspaceId: ws, subjectId: e.id, label: e.label ?? 'Movement',
+          eventTimestamp: new Date().toISOString(), issuedOffline: false, kind: 'inbound', inbound: { kind: 'confirm' },
+        });
+        if (r.status === 'filed') filed += 1;
+        else other.push(`${e.label ?? 'Movement'}: ${r.reason}`);
+      }
+      toast({
+        title: `${filed} of ${entries.length} receipts filed with AADE`,
+        description: other.join(' · ') || undefined,
+        variant: other.length ? 'destructive' : undefined,
+      });
+      setHit(null);
     } finally {
       setBusy(false);
       setOutbox(movementScanService.outbox(ws));
@@ -161,7 +248,15 @@ export default function MovementScanPage() {
   }
 
   const problems = hit?.kind === 'own' && (action === 'load' || action === 'deliver')
-    ? ownLegProblems(action, { vehicle, transportType, outcome, packaging }) : [];
+    ? ownLegProblems(action, { vehicle, transportType, outcome, packaging })
+    : hit?.kind === 'inbound' && action === 'collect' ? ownLegProblems('load', { vehicle, transportType }) : [];
+  const countProblems = hit?.kind === 'inbound' && action === 'confirm'
+    ? countRows(hit.entry).flatMap((r) => {
+      if (!Number.isFinite(r.counted) || r.counted < 0) return [`Line ${r.line_number}: enter the counted quantity.`];
+      if (!(r.damaged >= 0) || r.damaged > r.counted) return [`Line ${r.line_number}: damaged cannot exceed what was counted.`];
+      return [];
+    }) : [];
+  const differs = hit?.kind === 'inbound' && action === 'confirm' && countDiffers(countRows(hit.entry));
   const reasonTooLong = reason.trim().length > REJECTION_REASON_MAX;
 
   return (
@@ -215,13 +310,65 @@ export default function MovementScanPage() {
         {hit?.kind === 'unknown' && (
           <Card>
             <CardHeader>
-              <CardTitle>Not in Your Records</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                {fetching ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {fetching ? 'Fetching from myAADE' : 'Not in Your Records'}
+              </CardTitle>
               <CardDescription>
-                {hit.isAade
-                  ? 'This AADE movement is not one of ours and has not arrived from myDATA yet. Ask finance to run Fetch from myAADE, then scan it again.'
-                  : 'This QR is not an AADE link. It is probably the invoicing provider’s own page; find the document in Warehouse → Inbound.'}
+                {!hit.isAade
+                  ? 'This QR is not an AADE link. It is probably the invoicing provider’s own page; find the document in Warehouse → Inbound.'
+                  : fetching
+                    ? 'Asking AADE for this movement under your ΑΦΜ.'
+                    : fetchError ?? (online
+                      ? 'This AADE movement has not arrived from myDATA yet.'
+                      : 'This AADE movement has not arrived from myDATA yet. Connect, then fetch it.')}
               </CardDescription>
             </CardHeader>
+            {hit.isAade && !fetching && (
+              <CardContent>
+                <Button variant="outline" className="h-12 w-full" disabled={!online} onClick={() => void fetchFromAade(hit.raw)}>
+                  <CloudDownload className="mr-2 h-4 w-4" /> Fetch it from myAADE
+                </Button>
+              </CardContent>
+            )}
+          </Card>
+        )}
+
+        {hit?.kind === 'group' && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Layers className="h-4 w-4" /> Group of {hit.members.length} Movements</CardTitle>
+              <CardDescription>
+                One AADE QR for several delivery notes{hit.expiresAt ? ` · valid until ${formatDate(hit.expiresAt, { withTime: true })}` : ''}.
+                Each movement is answered on its own.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {hit.members.map((m) => (
+                <div key={m.qrUrl} className="flex items-center gap-2 rounded-sm border border-hairline p-2 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{m.entry?.label ?? 'Not in your records'}</div>
+                    <div className="truncate text-xs text-muted-foreground">{m.entry?.counterparty ?? '—'}</div>
+                  </div>
+                  {m.entry?.kind === 'inbound' && (
+                    <Badge variant={RECEIPT_STATE_TONE[m.entry.receipt.state]}>{RECEIPT_STATE_LABEL[m.entry.receipt.state]}</Badge>
+                  )}
+                  {m.entry?.kind === 'own' && <Badge variant="neutral">{movementStatusLabel(m.entry.lifecycle.status_code)}</Badge>}
+                  {m.entry && (
+                    <Button size="sm" variant="ghost" className="h-10" onClick={() => show(m.entry!.kind === 'own'
+                      ? { kind: 'own', entry: m.entry as Extract<ScanResolution, { kind: 'own' }>['entry'] }
+                      : { kind: 'inbound', entry: m.entry as InboundMovementEntry })}>Open</Button>
+                  )}
+                </div>
+              ))}
+              {confirmableMembers(hit.members).length > 0 && (
+                <Button className="h-12 w-full" disabled={busy || !online} onClick={() => void confirmAll(confirmableMembers(hit.members))}>
+                  {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PackageCheck className="mr-2 h-4 w-4" />}
+                  Everything arrived ({confirmableMembers(hit.members).length})
+                </Button>
+              )}
+              <p className="text-xs text-muted-foreground">If anything is short or damaged, open that movement and count it.</p>
+            </CardContent>
           </Card>
         )}
 
@@ -345,14 +492,25 @@ export default function MovementScanPage() {
                   ? <Badge variant="neutral">Cancelled by Supplier</Badge>
                   : <Badge variant={RECEIPT_STATE_TONE[hit.entry.receipt.state]}>{RECEIPT_STATE_LABEL[hit.entry.receipt.state]}</Badge>}
                 {hit.entry.receipt.mark && <span className="text-xs text-muted-foreground">MARK {hit.entry.receipt.mark}</span>}
+                {hit.entry.collection && (
+                  <Badge variant={hit.entry.collection.state === 'filed' ? 'success' : hit.entry.collection.state === 'unclear' ? 'error' : 'warning'}>
+                    {COLLECTION_LABEL[hit.entry.collection.state]}
+                  </Badge>
+                )}
               </div>
               {!action && (() => {
                 const acts = receiptActions({ cancelled: hit.entry.cancelled, has_qr: true, mark: hit.entry.mark, receipt: hit.entry.receipt });
                 if (acts.includes('confirm')) {
+                  const entry = hit.entry;
                   return (
                     <div className="grid grid-cols-1 gap-2">
-                      <Button variant="outline" className="h-14 text-base" onClick={() => setAction('confirm')}>
-                        <PackageCheck className="mr-2 h-5 w-5" />Everything arrived
+                      {canCollect(entry) && (
+                        <Button variant="outline" className="h-14 text-base" onClick={() => setAction('collect')}>
+                          <Truck className="mr-2 h-5 w-5" />Our vehicle is collecting it
+                        </Button>
+                      )}
+                      <Button variant="outline" className="h-14 text-base" onClick={() => openConfirm(entry)}>
+                        <PackageCheck className="mr-2 h-5 w-5" />Count and confirm receipt
                       </Button>
                       <Button variant="ghost" className="h-12" onClick={() => setAction('reject')}>Reject the delivery</Button>
                     </div>
@@ -364,11 +522,60 @@ export default function MovementScanPage() {
                   </p>
                 );
               })()}
+              {action === 'collect' && (
+                <div className="space-y-3">
+                  <p className="text-sm">
+                    Our own vehicle picks these goods up, so we are the carrier: AADE expects us to register the transfer
+                    before the goods move.
+                  </p>
+                  <div className="space-y-1">
+                    <Label htmlFor="scan-collect-vehicle" className="text-xs">Vehicle Plate</Label>
+                    <Input id="scan-collect-vehicle" className="h-12 text-base" value={vehicle} onChange={(e) => setVehicle(e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="scan-collect-type" className="text-xs">Vehicle Type</Label>
+                    <select id="scan-collect-type" className={selectClass} value={transportType} onChange={(e) => setTransportType(Number(e.target.value))}>
+                      {MYDATA_TRANSPORT_TYPES.map((t) => <option key={t.code} value={t.code}>{t.en}</option>)}
+                    </select>
+                  </div>
+                </div>
+              )}
               {action === 'confirm' && (
-                <p className="text-sm">
-                  This files with AADE, under your ΑΦΜ, that the goods arrived in full. If something is short or damaged,
-                  confirm and raise the difference with the supplier, or reject the whole delivery.
-                </p>
+                <div className="space-y-3">
+                  {(hit.entry.lines ?? []).length === 0 ? (
+                    <p className="text-sm text-muted-foreground">The lines of this movement are not on the phone; it is confirmed without a count.</p>
+                  ) : (hit.entry.lines ?? []).filter((l) => l.line_number != null).map((l) => {
+                    const n = l.line_number as number;
+                    const c = counts[n] ?? { counted: '', damaged: '0' };
+                    const set = (patch: Partial<typeof c>) => setCounts((all) => ({ ...all, [n]: { ...c, ...patch } }));
+                    return (
+                      <div key={n} className="space-y-2 rounded-sm border border-hairline p-2">
+                        <div className="text-sm font-medium">{l.item_description ?? l.item_code ?? `Line ${n}`}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {l.item_code ? `${l.item_code} · ` : ''}Expected {l.quantity ?? '—'}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-1">
+                            <Label htmlFor={`count-${n}`} className="text-xs">Counted</Label>
+                            <Input id={`count-${n}`} type="number" inputMode="decimal" min={0} className="h-12 text-base"
+                              value={c.counted} onChange={(e) => set({ counted: e.target.value })} />
+                          </div>
+                          <div className="space-y-1">
+                            <Label htmlFor={`damaged-${n}`} className="text-xs">Damaged</Label>
+                            <Input id={`damaged-${n}`} type="number" inputMode="decimal" min={0} className="h-12 text-base"
+                              value={c.damaged} onChange={(e) => set({ damaged: e.target.value })} />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {countProblems.map((p) => <p key={p} className="text-xs text-destructive">{p}</p>)}
+                  <p className="text-sm">
+                    {differs
+                      ? 'The count differs from the document. AADE is told the delivery was received (a receiver confirms or rejects the whole movement); the difference is kept, and finance has 15 days to file a receiving note for it from Warehouse → Inbound.'
+                      : 'This files with AADE, under your ΑΦΜ, that the goods arrived in full.'}
+                  </p>
+                </div>
               )}
               {action === 'reject' && (
                 <div className="space-y-1">
@@ -379,17 +586,21 @@ export default function MovementScanPage() {
                   </div>
                 </div>
               )}
-              {(action === 'confirm' || action === 'reject') && (
-                <div className="grid grid-cols-2 gap-2">
-                  <Button variant="outline" className="h-12" onClick={resetForm}>Cancel</Button>
-                  <Button
-                    className="h-12" variant={action === 'reject' ? 'destructive' : 'default'}
-                    disabled={busy || (action === 'reject' && (!reason.trim() || reasonTooLong))}
-                    onClick={() => void file()}
-                  >
-                    {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    {action === 'confirm' ? 'File the receipt' : 'File the rejection'}
-                  </Button>
+              {(action === 'confirm' || action === 'reject' || action === 'collect') && (
+                <div className="space-y-2">
+                  {problems.map((p) => <p key={p} className="text-xs text-destructive">{p}</p>)}
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button variant="outline" className="h-12" onClick={resetForm}>Cancel</Button>
+                    <Button
+                      className="h-12" variant={action === 'reject' ? 'destructive' : 'default'}
+                      disabled={busy || problems.length > 0 || countProblems.length > 0
+                        || (action === 'reject' && (!reason.trim() || reasonTooLong))}
+                      onClick={() => void file()}
+                    >
+                      {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      {action === 'confirm' ? 'File the receipt' : action === 'collect' ? 'File the collection' : 'File the rejection'}
+                    </Button>
+                  </div>
                 </div>
               )}
             </CardContent>

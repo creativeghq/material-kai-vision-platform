@@ -1476,9 +1476,21 @@
         "type": "string (yyyy-mm-dd)",
         "required": false,
         "desc": "Manual path only. End of the issue-date window to pull. Must be sent together with date_from."
+      },
+      {
+        "name": "qr_url",
+        "type": "string",
+        "required": false,
+        "desc": "A scanned AADE movement QR (single or group). Pulls only that movement, or each member of the group, for workspace_id; never moves the watermark. Needs movement.record, not finance.operate."
+      },
+      {
+        "name": "workspace_id",
+        "type": "string",
+        "required": false,
+        "desc": "Required with qr_url: the workspace the scanned movement is received into."
       }
     ],
-    "response": "{ok, workspaces, results: [{workspaceId, found, upserted, new_watermark, date_from?, date_to?} | {workspaceId, skipped|error}]}"
+    "response": "{ok, workspaces, results: [{workspaceId, found, upserted, new_watermark, date_from?, date_to?, target?: {kind: note|group|unknown, mark?, members?, reason?}} | {workspaceId, skipped|error}]}"
   },
   {
     "name": "finance-mydata-book",
@@ -1709,6 +1721,19 @@
           }
         ],
         "response": "{ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark}]}}"
+      },
+      {
+        "name": "group_qr",
+        "summary": "Create one AADE group QR (GenerateGroupQRCode) over several of our own transmitted delivery notes",
+        "params": [
+          {
+            "name": "delivery_note_ids",
+            "type": "string[]",
+            "required": true,
+            "desc": "2 to 30 of our delivery notes in one workspace, each transmitted and not cancelled."
+          }
+        ],
+        "response": "{ok, id, group_qr_url, count, expires_at}"
       },
       {
         "name": "reconcile",

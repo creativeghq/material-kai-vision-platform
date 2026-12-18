@@ -68,14 +68,11 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
     const m = ask.movement;
     setBusy(m.id);
     try {
-      const rows = ask.kind === 'confirm' ? countRows(m) : [];
-      if (rows.length) {
-        await inboundMovementService.recordCounts(m.id, rows.map((r) => ({
+      const rec = ask.kind === 'confirm'
+        ? await inboundMovementService.confirm(m.id, countRows(m).map((r) => ({
           line_number: r.line_number, counted_qty: r.counted, damaged_qty: r.damaged,
-        })));
-      }
-      const rec = await inboundMovementService.record(m.id, ask.kind === 'confirm'
-        ? { kind: 'confirm' } : { kind: 'reject', reason: reason.trim() });
+        })))
+        : await inboundMovementService.record(m.id, { kind: 'reject', reason: reason.trim() });
       setAsk(null);
       setReason('');
       await file(rec.event_id, ask.kind === 'confirm' ? 'Receipt' : 'Rejection');

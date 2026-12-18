@@ -26,6 +26,7 @@ export interface DeliveryNote {
    *  own registered document, not an erasure of the first one. */
   fiscal_cancellation_mark: string | null;
   fiscal_cancelled_at: string | null;
+  fiscal_aade_qr_url?: string | null;
   /** Set on a return to supplier: the received document whose goods go back. */
   return_of_inbound_document_id?: string | null;
   created_at: string;
@@ -406,6 +407,14 @@ export const deliveryNotesService = {
   },
 
   /** One draft invoice for several issued dispatch notes of the same customer; myDATA receives their MARKs. */
+  async groupQr(ids: string[]): Promise<{ id: string; group_qr_url: string; count: number; expires_at: string | null }> {
+    const { data, error } = await supabase.functions.invoke('finance-mydata-delivery', {
+      body: { action: 'group_qr', delivery_note_ids: ids },
+    });
+    if (error) throw await edgeError(error);
+    return data as { id: string; group_qr_url: string; count: number; expires_at: string | null };
+  },
+
   async invoiceFromNotes(ids: string[]): Promise<string> {
     const { data, error } = await supabase.rpc('delivery_notes_to_invoice', { p_ids: ids });
     if (error) throw error;

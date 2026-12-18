@@ -14,6 +14,8 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { extractProductsFromLines } from '../_shared/finance/extract-products.ts';
 import { resolveInboundIssuerNames } from '../_shared/finance/resolve-issuer-names.ts';
 import { unitFromMydataCode } from '../_shared/fiscal/types.ts';
+import { resolveAadeQr, type QrResolution } from '../_shared/aade/qr-resolve.ts';
+import { mydataEnvironmentOf } from '../_shared/fiscal/delivery-lifecycle.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -118,10 +120,22 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
   // caller's own workspaces — without this, one tenant's finance user triggers (and reads
   // the results of) an inbound myDATA pull for EVERY workspace on the platform.
   let allowedWorkspaceIds: string[] | null = null;
+  // A scanned QR pulls just that movement (or group) for one workspace: the warehouse at the door, not finance.
+  const targetQr = !cronOk && typeof (body as any)?.qr_url === 'string' ? String((body as any).qr_url).trim() : '';
+  if (targetQr && (targetQr.length > 2000 || !mydataEnvironmentOf(targetQr))) {
+    return json({ error: 'qr_url must be an AADE myDATA link' }, 400);
+  }
   if (!cronOk) {
     const auth = await authenticate(req, { requireUser: true });
     if (!auth.success) return json({ error: 'unauthorized' }, 401);
-    allowedWorkspaceIds = await listWorkspaceIdsWithCapability(supabase, auth.userId, 'finance.operate');
+    if (targetQr) {
+      const ws = String((body as any)?.workspace_id ?? '');
+      const may = await listWorkspaceIdsWithCapability(supabase, auth.userId, 'movement.record');
+      if (!ws || !may.includes(ws)) return json({ error: 'not found' }, 404);
+      allowedWorkspaceIds = [ws];
+    } else {
+      allowedWorkspaceIds = await listWorkspaceIdsWithCapability(supabase, auth.userId, 'finance.operate');
+    }
     if (allowedWorkspaceIds.length === 0) return json({ ok: true, skipped: 'no_member_workspaces' });
   }
 
@@ -230,12 +244,39 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       return params;
     };
 
-    const received = await fetchAllDocPages(baseUrl, 'RequestDocs', c, windowed(watermark));
+    let target: QrResolution | null = null;
+    let targetMarks: string[] = [];
+    if (targetQr) {
+      try { target = await resolveAadeQr(baseUrl, c, targetQr); } catch (e) {
+        summary.push({ workspaceId, error: (e as Error).message }); continue;
+      }
+      targetMarks = target.kind === 'note' ? [target.mark]
+        : target.kind === 'group' ? target.members.map((m) => m.mark).filter((m): m is string => !!m) : [];
+      const { data: held } = targetMarks.length
+        ? await supabase.from('inbound_documents').select('mark').eq('workspace_id', workspaceId).in('mark', targetMarks)
+        : { data: [] as { mark: string }[] };
+      const have = new Set((held ?? []).map((r: { mark: string }) => r.mark));
+      targetMarks = targetMarks.filter((m) => !have.has(m));
+    }
+    const pullTargets = async (): Promise<DocFetch> => {
+      const blocks: string[] = [];
+      let pages = 0;
+      for (const m of targetMarks) {
+        const r = await fetchAllDocPages(baseUrl, 'RequestDocs', c, new URLSearchParams({ mark: (BigInt(m) - 1n).toString(), maxMark: m }));
+        if (!r.ok) return { ...r, blocks, pages };
+        blocks.push(...r.blocks.filter((b) => pickTag(b, 'mark') === m));
+        pages += r.pages;
+      }
+      return { ok: true, status: 200, blocks, pages, capped: false };
+    };
+    const received = targetQr ? await pullTargets() : await fetchAllDocPages(baseUrl, 'RequestDocs', c, windowed(watermark));
     if (!received.ok) { summary.push({ workspaceId, error: received.error ?? 'RequestDocs failed' }); continue; }
 
     // The documents WE transmitted. A failure here must not lose the received-docs pull that has
     // already succeeded, so it is reported and the run carries on with what it has.
-    const transmitted = await fetchAllDocPages(baseUrl, 'RequestTransmittedDocs', c, windowed(transmittedWatermark));
+    const transmitted: DocFetch = targetQr
+      ? { ok: true, status: 200, blocks: [], pages: 0, capped: false }
+      : await fetchAllDocPages(baseUrl, 'RequestTransmittedDocs', c, windowed(transmittedWatermark));
     if (!transmitted.ok) {
       console.error('[inbound-sync] RequestTransmittedDocs failed', workspaceId, transmitted.error);
     }
@@ -487,8 +528,8 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       return n;
     };
     // Every run, the nightly one and "Fetch from myAADE" alike: a cancellation must not wait for 05:00.
-    const receivedFloor = await markFloor('mydata');
-    const transmittedFloor = await markFloor('mydata_self');
+    const receivedFloor = targetQr ? null : await markFloor('mydata');
+    const transmittedFloor = targetQr ? null : await markFloor('mydata_self');
     if (receivedFloor) {
       const r = await fetchAllDocPages(baseUrl, 'RequestDocs', c, new URLSearchParams({ mark: receivedFloor }));
       if (!r.ok) {
@@ -515,7 +556,8 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
     if (transmittedResult && transmittedResult.maxMark !== transmittedWatermark) {
       marks.inbound_last_transmitted_mark = transmittedResult.maxMark;
     }
-    if (Object.keys(marks).length > 0) {
+    // A targeted pull reads one MARK; moving the watermark past it would skip everything in between.
+    if (!targetQr && Object.keys(marks).length > 0) {
       await supabase.from('finance_settings').update(marks).eq('workspace_id', workspaceId);
     }
 
@@ -750,7 +792,9 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
         issuersNow = await resolveInboundIssuerNames(supabase, workspaceId, null, { maxLookups: 0 });
       } catch (e) { console.error('[inbound-sync] cached issuer names failed', String(e)); }
     }
-    const enrichment = cronOk
+    const enrichment = targetQr
+      ? {}
+      : cronOk
       ? await enrich()
       : (deferredEnrichment.push(enrich()), {
           issuers_now: issuersNow,
@@ -791,6 +835,7 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       document_links: { aade: aadeLinks, suggested: suggestedLinks, ...(linkError ? { error: linkError } : {}) },
       ...enrichment,
       ...(dated ? { date_from: dateFrom, date_to: dateTo } : {}),
+      ...(target ? { target } : {}),
     });
   }
 

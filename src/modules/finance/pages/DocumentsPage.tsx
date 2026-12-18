@@ -16,6 +16,8 @@ import {
 } from '@/components/core/ui/dropdown-menu';
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -1118,13 +1120,27 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
     finally { setBusy(null); }
   };
-  // Several notes of ONE customer become one invoice; the server re-checks every rule.
+  // Several notes of ONE customer become one invoice; several transmitted notes share one AADE group QR.
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const [groupQr, setGroupQr] = React.useState<{ url: string; count: number; expiresAt: string | null } | null>(null);
   const invoiceable = (d: DeliveryNote) => !readOnly && d.kind === 'dispatch' && d.status === 'issued'
     && !d.return_of_inbound_document_id && !d.fiscal_cancellation_mark && !d.invoice_id;
+  const groupable = (d: DeliveryNote) => !readOnly && !!d.fiscal_aade_qr_url && !d.fiscal_cancellation_mark
+    && !['void', 'draft'].includes(d.status);
   const partyOf = (d: DeliveryNote) => d.customer_company_id ?? d.customer_contact_id ?? null;
   const selectedRows = rows.filter((r) => selected.has(r.id));
   const selectedParty = selectedRows.length ? partyOf(selectedRows[0]) : null;
+  const canInvoiceSelection = selectedRows.length > 0
+    && selectedRows.every((r) => invoiceable(r) && partyOf(r) === selectedParty);
+  const canGroupSelection = selectedRows.length >= 2 && selectedRows.every(groupable);
+  const groupSelected = async () => {
+    setBusy('group');
+    try {
+      const g = await deliveryNotesService.groupQr(selectedRows.map((r) => r.id));
+      setGroupQr({ url: g.group_qr_url, count: g.count, expiresAt: g.expires_at });
+    } catch (err: any) { toast({ title: 'Group QR not created', description: err?.message, variant: 'destructive' }); }
+    finally { setBusy(null); }
+  };
   const toggle = (id: string, on: boolean) => setSelected((prev) => {
     const next = new Set(prev);
     if (on) next.add(id); else next.delete(id);
@@ -1175,15 +1191,36 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
     {selectedRows.length > 0 && (
       <div className="flex flex-wrap items-center gap-2 border-b border-hairline bg-surface-sunken px-4 py-2 text-xs">
         <span className="font-medium">{selectedRows.length} selected</span>
-        <span className="text-muted-foreground">· {selectedRows[0].party_name ?? 'one customer'}</span>
+        {!canInvoiceSelection && <span className="text-muted-foreground">· one invoice takes issued notes of one customer</span>}
         <div className="ml-auto flex gap-2">
           <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
-          <Button size="sm" disabled={busy === 'selection'} onClick={() => void invoiceSelected()}>
+          <Button size="sm" variant="outline" disabled={!canGroupSelection || busy === 'group'} onClick={() => void groupSelected()}
+            title={canGroupSelection ? 'One AADE QR the driver and the customer scan for all of them' : 'Select two or more notes transmitted to myDATA'}>
+            {busy === 'group' ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Group QR'}
+          </Button>
+          <Button size="sm" disabled={!canInvoiceSelection || busy === 'selection'} onClick={() => void invoiceSelected()}>
             {busy === 'selection' ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Create invoice'}
           </Button>
         </div>
       </div>
     )}
+    <Dialog open={!!groupQr} onOpenChange={(o) => { if (!o) { setGroupQr(null); setSelected(new Set()); } }}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Group QR for {groupQr?.count} Delivery Notes</DialogTitle>
+          <DialogDescription>
+            Print it or show it on the phone: the carrier and the customer scan this one code for every note in it.
+            {groupQr?.expiresAt ? ` Valid until ${formatDate(groupQr.expiresAt, { withTime: true })}.` : ''}
+          </DialogDescription>
+        </DialogHeader>
+        {groupQr && (
+          <div className="flex flex-col items-center gap-3">
+            <div className="rounded-sm bg-white p-3"><QRCodeSVG value={groupQr.url} size={220} /></div>
+            <a href={groupQr.url} target="_blank" rel="noreferrer" className="break-all text-xs text-primary underline">{groupQr.url}</a>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
     <div className="table-scroll">
     <table className="w-full text-sm">
       <thead className="border-b border-border/60 text-xs text-muted-foreground">
@@ -1216,12 +1253,10 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
             onClick={(e) => { if (!isInteractiveClick(e)) navigate(deliveryNoteUrl(d.id)); }}
           >
             <td className="w-8 px-2 py-2" onClick={(e) => e.stopPropagation()}>
-              {invoiceable(d) && (
+              {(invoiceable(d) || groupable(d)) && (
                 <Checkbox
-                  aria-label={`Select ${d.delivery_note_number ?? 'delivery note'} for invoicing`}
+                  aria-label={`Select ${d.delivery_note_number ?? 'delivery note'}`}
                   checked={selected.has(d.id)}
-                  disabled={!!selectedParty && partyOf(d) !== selectedParty}
-                  title={selectedParty && partyOf(d) !== selectedParty ? 'One invoice is for one customer' : undefined}
                   onCheckedChange={(v) => toggle(d.id, v === true)}
                 />
               )}

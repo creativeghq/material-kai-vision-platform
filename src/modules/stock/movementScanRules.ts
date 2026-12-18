@@ -1,5 +1,5 @@
 /** What a scanned movement QR is and what the person holding the phone may do with it (#621). Import-free. */
-import type { InboundReceipt } from './inboundReceiptRules';
+import type { InboundMovementLine, InboundReceipt, ReceiptCountInput } from './inboundReceiptRules';
 
 export interface OwnMovementEntry {
   kind: 'own';
@@ -29,18 +29,37 @@ export interface InboundMovementEntry {
   issue_date: string | null;
   cancelled: boolean;
   line_count: number;
+  vehicle_number?: string | null;
+  lines?: InboundMovementLine[];
   receipt: InboundReceipt;
+  /** Our own vehicle collecting it: the carrier leg we filed, if any. */
+  collection?: InboundCollection | null;
 }
+
+export interface InboundCollection {
+  state: 'recorded' | 'filing' | 'unclear' | 'filed';
+  event_id: string;
+  mark: string | null;
+  vehicle_number: string | null;
+  transmission_error: string | null;
+}
+
+/** An AADE group QR (GenerateGroupQRCode) we created over several of our own movements. */
+export interface ScanGroup { group_qr_url: string; qr_urls: string[]; expires_at: string | null }
 
 export interface ScanIndex {
   own: OwnMovementEntry[];
   inbound: InboundMovementEntry[];
+  groups?: ScanGroup[];
   as_of: string;
 }
+
+export type GroupMember = { qrUrl: string; entry: OwnMovementEntry | InboundMovementEntry | null };
 
 export type ScanResolution =
   | { kind: 'own'; entry: OwnMovementEntry }
   | { kind: 'inbound'; entry: InboundMovementEntry }
+  | { kind: 'group'; raw: string; members: GroupMember[]; expiresAt: string | null }
   | { kind: 'unknown'; raw: string; isAade: boolean };
 
 /** AADE's QR carries the document in `q`; percent-encoding differs between printers, the value does not. */
@@ -71,7 +90,26 @@ export function resolveScan(raw: string, index: ScanIndex | null): ScanResolutio
   if (own) return { kind: 'own', entry: own };
   const inbound = index?.inbound.find((e) => qrKey(e.qr_url) === key);
   if (inbound) return { kind: 'inbound', entry: inbound };
+  const group = index?.groups?.find((g) => qrKey(g.group_qr_url) === key);
+  if (group) return { kind: 'group', raw: String(raw).trim(), members: groupMembers(group.qr_urls, index), expiresAt: group.expires_at };
   return { kind: 'unknown', raw: String(raw).trim(), isAade: isAadeLink(raw) };
+}
+
+export function groupMembers(qrUrls: string[], index: ScanIndex | null): GroupMember[] {
+  return qrUrls.map((u) => {
+    const k = qrKey(u);
+    return { qrUrl: u, entry: index?.own.find((e) => qrKey(e.qr_url) === k) ?? index?.inbound.find((e) => qrKey(e.qr_url) === k) ?? null };
+  });
+}
+
+/** Supplier movements in a group that can still be confirmed in full without counting. */
+export function confirmableMembers(members: GroupMember[]): InboundMovementEntry[] {
+  return members.flatMap((m) => (m.entry?.kind === 'inbound' && !m.entry.cancelled && m.entry.receipt.state === 'awaiting' ? [m.entry] : []));
+}
+
+/** Our vehicle collects a supplier's movement: we file the carrier leg once, before the receipt. */
+export function canCollect(e: Pick<InboundMovementEntry, 'cancelled' | 'receipt' | 'collection'>): boolean {
+  return !e.cancelled && e.receipt.state === 'awaiting' && !e.collection;
 }
 
 export type OwnScanAction = 'load' | 'deliver';
@@ -147,7 +185,10 @@ export interface OutboxItem {
     details: Record<string, unknown>;
     packaging: PackagingRow[];
   };
-  inbound?: { kind: 'confirm' } | { kind: 'reject'; reason: string };
+  inbound?:
+  | { kind: 'confirm'; counts?: ReceiptCountInput[] }
+  | { kind: 'reject'; reason: string }
+  | { kind: 'collect'; vehicle: string; transportType: number };
   /** Set once the leg is stored; only the AADE filing is left. */
   eventId?: string;
   lastError?: string;

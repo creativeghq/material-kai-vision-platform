@@ -3357,7 +3357,7 @@
         ],
         "summary": "Pull inbound documents from myDATA (RequestDocs) for configured workspaces",
         "operationId": "post_finance_inbound_sync",
-        "description": "Polls the AADE myDATA RequestDocs endpoint for each workspace that has configured inbound credentials, upserts received documents into inbound_documents, and advances the per-workspace MARK watermark. The manual 'Sync from myDATA' path may bound the pull to an issue-date window (date_from/date_to) so a sync doesn't drag in years of history. Cron path charges 2 credits per workspace; manual 'Sync now' (JWT) is free. No-ops cleanly when credentials are absent.\n\n**Response:** `{ok, workspaces, results: [{workspaceId, found, upserted, new_watermark, date_from?, date_to?} | {workspaceId, skipped|error}]}`",
+        "description": "Polls the AADE myDATA RequestDocs endpoint for each workspace that has configured inbound credentials, upserts received documents into inbound_documents, and advances the per-workspace MARK watermark. The manual 'Sync from myDATA' path may bound the pull to an issue-date window (date_from/date_to) so a sync doesn't drag in years of history. Cron path charges 2 credits per workspace; manual 'Sync now' (JWT) is free. No-ops cleanly when credentials are absent.\n\n**Response:** `{ok, workspaces, results: [{workspaceId, found, upserted, new_watermark, date_from?, date_to?, target?: {kind: note|group|unknown, mark?, members?, reason?}} | {workspaceId, skipped|error}]}`",
         "security": [
           {
             "supabaseJwt": []
@@ -3435,6 +3435,14 @@
                   "date_to": {
                     "type": "string",
                     "description": "Manual path only. End of the issue-date window to pull. Must be sent together with date_from. (string (yyyy-mm-dd))"
+                  },
+                  "qr_url": {
+                    "type": "string",
+                    "description": "A scanned AADE movement QR (single or group). Pulls only that movement, or each member of the group, for workspace_id; never moves the watermark. Needs movement.record, not finance.operate."
+                  },
+                  "workspace_id": {
+                    "type": "string",
+                    "description": "Required with qr_url: the workspace the scanned movement is received into."
                   }
                 }
               }
@@ -3861,7 +3869,7 @@
         ],
         "summary": "Files a recorded movement lifecycle leg (ΨΔΑ Phase Β1) with myDATA and reads a movement's AADE status",
         "operationId": "post_finance_mydata_delivery",
-        "description": "Each leg of a delivery note's movement (start/tranship, delivery outcome, rejection, return) is its own AADE filing with its own MARK. This sends a leg recorded in delivery_note_events to the matching AADE ERP method (RegisterTransfer, ConfirmDeliveryOutcome, RejectDeliveryNote, ConfirmDeliveryReturn) under the workspace's OWN ΑΑΔΕ credentials, and stamps the MARK. A leg is claimed before the call and never sent twice; a call that dies mid-flight is recorded as indeterminate and resolved by the reconcile action, which matches it against AADE's GetDeliveryNoteStatus history.\n\n**Actions** (`action` in the body):\n- `transmit` — File one recorded lifecycle leg with AADE → `{ok, outcome: accepted|refused|indeterminate, mark?, errors?, error?}`\n- `status` — Read the movement's current status and history from AADE (GetDeliveryNoteStatus) → `{ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark}]}}`\n- `reconcile` — Resolve legs whose filing outcome was lost, against AADE's history → `{ok, resolved: [{event_id, mark}], released: [event_id], aade_status?}`",
+        "description": "Each leg of a delivery note's movement (start/tranship, delivery outcome, rejection, return) is its own AADE filing with its own MARK. This sends a leg recorded in delivery_note_events to the matching AADE ERP method (RegisterTransfer, ConfirmDeliveryOutcome, RejectDeliveryNote, ConfirmDeliveryReturn) under the workspace's OWN ΑΑΔΕ credentials, and stamps the MARK. A leg is claimed before the call and never sent twice; a call that dies mid-flight is recorded as indeterminate and resolved by the reconcile action, which matches it against AADE's GetDeliveryNoteStatus history.\n\n**Actions** (`action` in the body):\n- `transmit` — File one recorded lifecycle leg with AADE → `{ok, outcome: accepted|refused|indeterminate, mark?, errors?, error?}`\n- `status` — Read the movement's current status and history from AADE (GetDeliveryNoteStatus) → `{ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark}]}}`\n- `group_qr` — Create one AADE group QR (GenerateGroupQRCode) over several of our own transmitted delivery notes → `{ok, id, group_qr_url, count, expires_at}`\n- `reconcile` — Resolve legs whose filing outcome was lost, against AADE's history → `{ok, resolved: [{event_id, mark}], released: [event_id], aade_status?}`",
         "security": [
           {
             "supabaseJwt": []
@@ -3972,6 +3980,30 @@
                       }
                     },
                     "description": "Returns: {ok, status: {invoiceMark, statusCode, statusRaw, dispatchTimestamp, history: [{eventType, eventTimestamp, actorVat, mark}]}}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "delivery_note_ids"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "group_qr"
+                        ],
+                        "description": "Create one AADE group QR (GenerateGroupQRCode) over several of our own transmitted delivery notes"
+                      },
+                      "delivery_note_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "2 to 30 of our delivery notes in one workspace, each transmitted and not cancelled."
+                      }
+                    },
+                    "description": "Returns: {ok, id, group_qr_url, count, expires_at}"
                   },
                   {
                     "type": "object",

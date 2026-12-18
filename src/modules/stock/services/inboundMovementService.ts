@@ -24,17 +24,21 @@ export const inboundMovementService = {
     return data as unknown as { event_id: string; receipt: InboundReceipt };
   },
 
+  /** Count and confirmation are one write: neither lands without the other. */
+  async confirm(docId: string, counts: ReceiptCountInput[]): Promise<{ event_id: string; receipt: InboundReceipt }> {
+    const { data, error } = await supabase.rpc('confirm_inbound_receipt', {
+      p_doc: docId, p_counts: (counts.length ? counts : null) as never,
+    });
+    if (error) throw error;
+    return data as unknown as { event_id: string; receipt: InboundReceipt };
+  },
+
   transmit(eventId: string): Promise<DeliveryTransmitResult> {
     return deliveryLifecycleService.transmit(eventId);
   },
 
   async discard(eventId: string): Promise<void> {
     const { error } = await supabase.rpc('discard_unfiled_delivery_event', { p_event: eventId });
-    if (error) throw error;
-  },
-
-  async recordCounts(docId: string, lines: ReceiptCountInput[]): Promise<void> {
-    const { error } = await supabase.rpc('record_inbound_receipt_counts', { p_doc: docId, p_lines: lines });
     if (error) throw error;
   },
 

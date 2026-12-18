@@ -5,11 +5,14 @@ import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 import { blankComments } from '../helpers/stripComments';
 import {
-  isNetworkFailure, movementNeedsAttention, nextStepLabel, ownLegProblems, ownScanActions, qrKey, resolveScan,
+  canCollect, confirmableMembers, groupMembers, isNetworkFailure, movementNeedsAttention, nextStepLabel, ownLegProblems, ownScanActions, qrKey, resolveScan,
   type ScanIndex,
 } from '../../src/modules/stock/movementScanRules';
 import { invoiceBeforeDeliveryWarning } from '../../src/modules/finance/deliveryLifecycleRules';
 import { countDiffers, daysLeft, differingLines } from '../../src/modules/stock/inboundReceiptRules';
+import {
+  buildGroupQrRequest, groupIdCandidates, parseGroupQrDetails, parseGroupQrResponse,
+} from '../../supabase/functions/_shared/fiscal/delivery-lifecycle';
 
 const ROOT = process.cwd();
 const code = (rel: string) => blankComments(readFileSync(join(ROOT, rel), 'utf8'));
@@ -149,12 +152,18 @@ describe('counting a supplier delivery (#621 phase 4, steps 3-4)', () => {
     expect(differingLines({ lines: [line(0), line(-1), line(0, 1)] })).toHaveLength(2);
   });
 
-  it('the counts are recorded BEFORE the receipt is filed, and the expected quantity is never sent', () => {
+  it('the count and the confirmation are ONE write on both the desk and the phone, and the expected quantity is never sent', () => {
     const panel = code('src/modules/stock/components/InboundMovementsPanel.tsx');
     const submit = panel.slice(panel.indexOf('const submit'), panel.indexOf('const act'));
-    expect(submit.indexOf('recordCounts(')).toBeGreaterThan(-1);
-    expect(submit.indexOf('recordCounts(')).toBeLessThan(submit.indexOf('inboundMovementService.record('));
+    expect(submit).toMatch(/inboundMovementService\.confirm\(m\.id, countRows\(m\)/);
     expect(submit).not.toMatch(/expected_qty/);
+    const service = code('src/modules/stock/services/inboundMovementService.ts');
+    expect(service).toMatch(/rpc\('confirm_inbound_receipt'/);
+    expect(service).not.toMatch(/record_inbound_receipt_counts/);
+    const scan = code('src/modules/stock/services/movementScanService.ts');
+    expect(scan).toMatch(/rpc\('confirm_inbound_receipt', \{ \.\.\.common, p_counts/);
+    const page = code('src/modules/stock/pages/MovementScanPage.tsx');
+    expect(page).not.toMatch(/expected_qty/);
   });
 
   it('only finance drafts the receiving note and the claim; nothing is drafted on its own', () => {
@@ -180,3 +189,52 @@ describe('goods coming back on an outbound movement (#621 phase 4, step 5)', () 
   });
 });
 
+
+describe('group QRs, collection by our own vehicle, and a movement the sync has not brought yet', () => {
+  const GROUP = 'https://mydatapi.aade.gr/myDATA/TimologioQR/GroupQRInfo?groupId=9946C6AA9DB3658C85CC3BF43DB726FE25BBC555';
+
+  it('a group we created resolves to its members, and only awaiting supplier movements are confirmable in bulk', () => {
+    const withGroup: ScanIndex = { ...index, groups: [{ group_qr_url: GROUP, qr_urls: [QR, index.inbound[0].qr_url, 'https://mydatapi.aade.gr/x?q=zz'], expires_at: null }] };
+    const r = resolveScan(GROUP, withGroup);
+    expect(r.kind).toBe('group');
+    if (r.kind !== 'group') return;
+    expect(r.members.map((m) => m.entry?.id ?? null)).toEqual(['n1', 'd1', null]);
+    expect(confirmableMembers(r.members).map((e) => e.id)).toEqual(['d1']);
+    const answered = groupMembers([index.inbound[0].qr_url], { ...index, inbound: [{ ...index.inbound[0], receipt: { state: 'confirmed' } }] });
+    expect(confirmableMembers(answered)).toEqual([]);
+  });
+
+  it('a collection leg is offered once, and never after the receipt is answered', () => {
+    const e = index.inbound[0];
+    expect(canCollect(e)).toBe(true);
+    expect(canCollect({ ...e, collection: { state: 'filed', event_id: 'x', mark: '1', vehicle_number: 'A', transmission_error: null } })).toBe(false);
+    expect(canCollect({ ...e, receipt: { state: 'recorded' } })).toBe(false);
+    expect(canCollect({ ...e, cancelled: true })).toBe(false);
+  });
+
+  it('builds and reads AADE group QR XML as the v2.0.2 schemas define it', () => {
+    expect(buildGroupQrRequest(['a&b', 'c'])).toBe('<?xml version="1.0" encoding="UTF-8"?><GenerateGroupQRCodeRequest><qrUrls>'
+      + '<qrUrl>a&amp;b</qrUrl><qrUrl>c</qrUrl></qrUrls></GenerateGroupQRCodeRequest>');
+    const made = parseGroupQrResponse('<GenerateGroupQRCodeResponse><groupQrUrl>https://x/g?a=1&amp;b=2</groupQrUrl><qrUrlsCount>2</qrUrlsCount>'
+      + '<expiresAt>2027-01-02T10:00:00</expiresAt><statusCode>Success</statusCode></GenerateGroupQRCodeResponse>');
+    expect(made).toMatchObject({ statusCode: 'Success', groupQrUrl: 'https://x/g?a=1&b=2', count: 2, expiresAt: '2027-01-02T10:00:00' });
+    const d = parseGroupQrDetails('<RequestGroupQRDetailsResponse><groupId>G1</groupId><qrUrls><qrUrl>u1</qrUrl><qrUrl>u2</qrUrl></qrUrls>'
+      + '<qrUrlsCount>2</qrUrlsCount><groupQrCreatorVatNumber>EL123456789</groupQrCreatorVatNumber><expiresAt>2025-02-08T12:00:00</expiresAt>'
+      + '<statusCode>Success</statusCode></RequestGroupQRDetailsResponse>');
+    expect(d).toEqual({ groupId: 'G1', qrUrls: ['u1', 'u2'], creatorVat: '123456789', expiresAt: '2025-02-08T12:00:00' });
+  });
+
+  it('a group id is looked for in the URL without assuming its shape, a "group" parameter first', () => {
+    expect(groupIdCandidates('https://mydatapi.aade.gr/a/b?x=1&groupId=G9')[0]).toBe('G9');
+    expect(groupIdCandidates('https://mydatapi.aade.gr/myDATA/GroupQR/ABC123')).toEqual(['ABC123']);
+    expect(groupIdCandidates('not a url')).toEqual([]);
+  });
+
+  it('a pull for one scanned QR needs movement.record, never moves the watermark and skips the paid enrichment', () => {
+    const sync = code('supabase/functions/finance-inbound-sync/index.ts');
+    expect(sync).toMatch(/listWorkspaceIdsWithCapability\(supabase, auth\.userId, 'movement\.record'\)/);
+    expect(sync).toMatch(/if \(!targetQr && Object\.keys\(marks\)\.length > 0\)/);
+    expect(sync).toMatch(/const enrichment = targetQr\s*\? \{\}/);
+    expect(sync).toMatch(/maxMark: m/);
+  });
+});

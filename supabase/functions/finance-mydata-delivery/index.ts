@@ -7,7 +7,7 @@ import { jsonResponse } from '../_shared/http.ts';
 import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 import {
   buildDeliveryRequest, deliveryRequestProblems, matchHistoryEvent, mydataEnvironmentOf,
-  normalizeVat, parseDeliveryResponse, parseDeliveryStatus,
+  normalizeVat, parseDeliveryResponse, parseDeliveryStatus, buildGroupQrRequest, parseGroupQrResponse,
   type DeliveryEventForFiling, type DeliveryNoteForFiling,
 } from '../_shared/fiscal/delivery-lifecycle.ts';
 import { MydataEndpointRefused, mydataFetch, resolveMydataBase } from '../_shared/aade/mydata-endpoint.ts';
@@ -105,6 +105,66 @@ async function fetchStatus(creds: Creds, mark: string, issuerVat?: string | null
   return parseDeliveryStatus(await res.text().catch(() => ''));
 }
 
+const GROUP_MAX = 30;
+
+async function legGate(service: any, userId: string, workspaceId: string) {
+  if (!(await userHasWorkspaceCapability(service, userId, workspaceId, 'movement.record'))) throw new HttpError(404, 'not found');
+  if (!(await isWorkspaceEntitled(service, workspaceId, 'sales-finance'))) {
+    throw new HttpError(402, 'The Finance module is not enabled for this workspace');
+  }
+}
+
+/** AADE GenerateGroupQRCode over several of OUR movements, so a carrier or customer scans one code for all of them. */
+async function generateGroupQr(service: any, userId: string, body: Record<string, unknown> | null): Promise<Response> {
+  const ids = Array.isArray(body?.delivery_note_ids) ? [...new Set((body!.delivery_note_ids as unknown[]).map(String))] : [];
+  if (ids.length < 2) throw new HttpError(400, 'A group QR needs at least two delivery notes.');
+  if (ids.length > GROUP_MAX) throw new HttpError(400, `A group QR takes at most ${GROUP_MAX} delivery notes here.`);
+  const { data: notes } = await service.from('delivery_notes')
+    .select('id, workspace_id, delivery_note_number, fiscal_aade_qr_url, fiscal_cancellation_mark, status')
+    .in('id', ids);
+  if (!notes || notes.length !== ids.length) throw new HttpError(404, 'not found');
+  const workspaceId = notes[0].workspace_id;
+  if (notes.some((n: any) => n.workspace_id !== workspaceId)) throw new HttpError(404, 'not found');
+  await legGate(service, userId, workspaceId);
+  const bad = notes.filter((n: any) => !n.fiscal_aade_qr_url || n.fiscal_cancellation_mark || ['void', 'draft'].includes(n.status));
+  if (bad.length) {
+    throw new HttpError(409, `${bad.map((n: any) => n.delivery_note_number ?? n.id).join(', ')}: not transmitted to AADE or cancelled, so it has no live QR to group.`);
+  }
+  const envs = new Set(notes.map((n: any) => mydataEnvironmentOf(n.fiscal_aade_qr_url)));
+  if (envs.size > 1) throw new HttpError(409, 'These notes were issued in different AADE environments and cannot share a group.');
+
+  const creds = await credentialsFor(service, workspaceId);
+  const base = await baseOf(creds);
+  const legEnv = mydataEnvironmentOf(base);
+  const noteEnv = [...envs][0];
+  if (noteEnv && legEnv && noteEnv !== legEnv) {
+    throw new HttpError(409, `These notes were issued in AADE's ${noteEnv} environment and your myDATA connection points at ${legEnv}.`);
+  }
+  const qrUrls = ids.map((id) => notes.find((n: any) => n.id === id).fiscal_aade_qr_url as string);
+  const res = await mydataFetch(`${base}/GenerateGroupQRCode`, {
+    method: 'POST',
+    headers: { ...aadeHeaders(creds), 'Content-Type': 'application/xml' },
+    body: buildGroupQrRequest(qrUrls),
+    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+  }).catch((e) => {
+    if (e instanceof MydataEndpointRefused) throw new HttpError(502, e.message);
+    throw new HttpError(502, `AADE GenerateGroupQRCode did not answer (${(e as Error).message}).`);
+  });
+  const text = await res.text().catch(() => '');
+  const out = parseGroupQrResponse(text);
+  if (!res.ok || out.statusCode !== 'Success' || !out.groupQrUrl) {
+    const why = out.errors.join(' · ') || out.statusCode || `HTTP ${res.status}`;
+    throw new HttpError(res.status === 401 || res.status === 403 ? 400 : 502, `AADE did not create the group QR: ${why}`);
+  }
+  const expiresAt = out.expiresAt && !Number.isNaN(new Date(out.expiresAt).getTime()) ? new Date(out.expiresAt).toISOString() : null;
+  const { data: row, error } = await service.from('delivery_note_qr_groups').insert({
+    workspace_id: workspaceId, group_qr_url: out.groupQrUrl, qr_urls: qrUrls, delivery_note_ids: ids,
+    expires_at: expiresAt, created_by: userId,
+  }).select('id').single();
+  if (error) throw new HttpError(500, `AADE created the group QR, but saving it failed: ${error.message}. QR: ${out.groupQrUrl}`);
+  return jsonResponse({ ok: true, id: row.id, group_qr_url: out.groupQrUrl, count: out.count ?? ids.length, expires_at: expiresAt ?? out.expiresAt });
+}
+
 Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') throw new HttpError(405, 'POST only');
@@ -116,6 +176,8 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
 
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const action = String(body?.action ?? '');
+
+  if (action === 'group_qr') return await generateGroupQr(service, auth.userId, body);
 
   let note: Subject | null = null;
   let event: (DeliveryEventForFiling & Record<string, any>) | null = null;
@@ -140,10 +202,7 @@ Deno.serve(withApiLogging('finance-mydata-delivery', async (req) => {
 
   const workspaceId = note.workspace_id;
   // Legs are not money: a warehouse login files them, under movement.record.
-  if (!(await userHasWorkspaceCapability(service, auth.userId, workspaceId, 'movement.record'))) throw new HttpError(404, 'not found');
-  if (!(await isWorkspaceEntitled(service, workspaceId, 'sales-finance'))) {
-    throw new HttpError(402, 'The Finance module is not enabled for this workspace');
-  }
+  await legGate(service, auth.userId, workspaceId);
   const { data: routeRow } = await service.from('finance_settings')
     .select('psda_event_route').eq('workspace_id', workspaceId).maybeSingle();
   const route = routeRow?.psda_event_route ?? 'direct_mydata';

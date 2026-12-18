@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { edgeError } from '@/utils/edgeError';
 import { deliveryLifecycleService, type DeliveryTransmitResult } from '@/modules/finance/services/deliveryLifecycleService';
 import { isNetworkFailure, type OutboxItem, type ScanIndex } from '../movementScanRules';
 
@@ -36,15 +37,19 @@ async function recordLeg(item: OutboxItem): Promise<string> {
   }
   if (item.kind === 'inbound' && item.inbound) {
     const answer = item.inbound;
-    const { data, error } = await supabase.rpc('record_inbound_delivery_event', {
-      p_doc: item.subjectId,
-      p_event_type: answer.kind === 'confirm' ? 'ConfirmOutcome' : 'Rejection',
-      p_outcome: answer.kind === 'confirm' ? 'FULL' : null,
-      p_rejection_reason: answer.kind === 'reject' ? answer.reason : null,
-      p_event_timestamp: item.eventTimestamp,
-      p_issued_offline: item.issuedOffline,
-      p_client_token: item.clientToken,
-    });
+    const common = {
+      p_doc: item.subjectId, p_event_timestamp: item.eventTimestamp,
+      p_issued_offline: item.issuedOffline, p_client_token: item.clientToken,
+    };
+    const { data, error } = answer.kind === 'confirm'
+      ? await supabase.rpc('confirm_inbound_receipt', { ...common, p_counts: (answer.counts ?? null) as never })
+      : answer.kind === 'collect'
+        ? await supabase.rpc('record_inbound_collection', {
+          ...common, p_vehicle_number: answer.vehicle, p_transport_type: answer.transportType,
+        })
+        : await supabase.rpc('record_inbound_delivery_event', {
+          ...common, p_event_type: 'Rejection', p_outcome: null, p_rejection_reason: answer.reason,
+        });
     if (error) throw error;
     return (data as unknown as { event_id: string }).event_id;
   }
@@ -57,7 +62,25 @@ const fromTransmit = (r: DeliveryTransmitResult): SubmitOutcome => {
   return { status: 'unclear', reason: `${r.error ?? ''} Check it with AADE before sending again.`.trim() };
 };
 
+export type AadeQrTarget =
+  | { kind: 'note'; mark: string }
+  | { kind: 'group'; expiresAt: string | null; members: { qrUrl: string; mark: string | null }[] }
+  | { kind: 'unknown'; reason: string };
+
 export const movementScanService = {
+  /** Pulls a scanned movement (or every member of a scanned group) from myAADE into this workspace. */
+  async fetchFromAade(workspaceId: string, qrUrl: string): Promise<{ target: AadeQrTarget | null; inserted: number }> {
+    const { data, error } = await supabase.functions.invoke('finance-inbound-sync', {
+      body: { workspace_id: workspaceId, qr_url: qrUrl },
+    });
+    if (error) throw await edgeError(error);
+    const r = (data as { results?: { error?: string; inserted?: number; target?: AadeQrTarget; skipped?: string }[] })?.results?.[0];
+    if (!r) throw new Error('Your myDATA connection is not set up for this workspace (Profile → Keys → myDATA Inbox).');
+    if (r.error) throw new Error(r.error);
+    if (r.skipped) throw new Error(r.skipped === 'not_entitled' ? 'The Finance module is not enabled for this workspace.' : r.skipped);
+    return { target: r.target ?? null, inserted: r.inserted ?? 0 };
+  },
+
   async loadIndex(workspaceId: string): Promise<ScanIndex> {
     const { data, error } = await supabase.rpc('movement_scan_index', { p_workspace: workspaceId });
     if (error) throw error;

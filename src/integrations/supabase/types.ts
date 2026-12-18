@@ -6939,6 +6939,39 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_note_qr_groups: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          delivery_note_ids: string[]
+          expires_at: string | null
+          group_qr_url: string
+          id: string
+          qr_urls: string[]
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          delivery_note_ids: string[]
+          expires_at?: string | null
+          group_qr_url: string
+          id?: string
+          qr_urls: string[]
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          delivery_note_ids?: string[]
+          expires_at?: string | null
+          group_qr_url?: string
+          id?: string
+          qr_urls?: string[]
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       delivery_note_events: {
         Row: {
           actor_role: string | null
@@ -36888,6 +36921,27 @@ export type Database = {
       }
       record_inbound_receipt_counts: {
         Args: { p_doc: string; p_lines: Json }
+        Returns: Json
+      }
+      record_inbound_collection: {
+        Args: {
+          p_client_token?: string
+          p_doc: string
+          p_event_timestamp?: string
+          p_issued_offline?: boolean
+          p_transport_type: number
+          p_vehicle_number: string
+        }
+        Returns: Json
+      }
+      confirm_inbound_receipt: {
+        Args: {
+          p_client_token?: string
+          p_counts?: Json
+          p_doc: string
+          p_event_timestamp?: string
+          p_issued_offline?: boolean
+        }
         Returns: Json
       }
       return_undelivered_to_stock: {

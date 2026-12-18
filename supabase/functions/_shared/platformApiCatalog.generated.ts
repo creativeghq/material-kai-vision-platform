@@ -912,6 +912,14 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "date_to": {
         "type": "string",
         "description": "Manual path only. End of the issue-date window to pull. Must be sent together with date_from. (string (yyyy-mm-dd))"
+      },
+      "qr_url": {
+        "type": "string",
+        "description": "A scanned AADE movement QR (single or group). Pulls only that movement, or each member of the group, for workspace_id; n"
+      },
+      "workspace_id": {
+        "type": "string",
+        "description": "Required with qr_url: the workspace the scanned movement is received into."
       }
     }
   },
@@ -1030,6 +1038,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "enum": [
           "transmit",
           "status",
+          "group_qr",
           "reconcile"
         ],
         "required": true,
@@ -1046,6 +1055,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "inbound_document_id": {
         "type": "string",
         "description": "A supplier's movement we received; AADE is asked with the issuer's ΑΦΜ."
+      },
+      "delivery_note_ids": {
+        "type": "array",
+        "description": "2 to 30 of our delivery notes in one workspace, each transmitted and not cancelled."
       }
     }
   },
