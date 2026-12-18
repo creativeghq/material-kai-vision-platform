@@ -175,7 +175,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 
 | Function | Auth | Summary |
 |---|---|---|
-| `company-enrich` | JWT / kai_* | Auto-fill soft business identity (website, socials, phone, email, description, industry, employee band, city/state) via web search + Apollo, after a VAT lookup. |
+| `company-enrich` | JWT / kai_* | Auto-fill soft business identity (website, socials, phone, email, description, industry, employee band, city/state) via web search + Apollo, after a VAT lookup; find, upload or remove the logo of a CRM company. |
 | `myaade-rgwspublic2` | JWT / kai_* | Greek business lookup by ΑΦΜ via ΑΑΔΕ RgWsPublic2 SOAP service. |
 | `mygemi-opendata` | JWT / kai_* | Greek company lookup by ΑΦΜ via the ΓΕΜΗ (GEMI) OpenData REST API. |
 | `role-upgrade-requests` | JWT | Dealer/factory role promotion workflow — submit, approve, and reject requests. |

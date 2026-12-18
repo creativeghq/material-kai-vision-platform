@@ -10,12 +10,12 @@ import {
 // Bump when the layout or the fill rules change: stored terms are reused while their fingerprint matches.
 const RENDER_REVISION = '2026-12-18a';
 
-export const PROGRAM_SELECT = 'id, workspace_id, name, brand, model_terms, kb_doc_id, guarantor_company_id, cover_months, '
+export const PROGRAM_SELECT = 'id, workspace_id, name, brand, model_terms, kb_doc_id, guarantor_company_id, brand_company_id, cover_months, '
   + 'service_interval_months, service_title, logo_path, seller_logo_path, field_values, is_active, attach_to_quotes, created_at, updated_at';
 
 export interface WarrantyProgram {
   id: string; workspace_id: string; name: string; brand: string; model_terms: string[];
-  kb_doc_id: string; guarantor_company_id: string | null; cover_months: number;
+  kb_doc_id: string; guarantor_company_id: string | null; brand_company_id: string | null; cover_months: number;
   service_interval_months: number | null; service_title: string | null;
   logo_path: string | null; seller_logo_path: string | null;
   field_values: Record<string, string>; is_active: boolean; attach_to_quotes: boolean;
@@ -122,8 +122,19 @@ async function sellerLogo(svc: DbClient, program: WarrantyProgram): Promise<Uint
   return /\.(png|jpe?g)$/i.test(path ?? '') ? logoBytes(svc, path, 'generation-images') : null;
 }
 
+/** The program's own logo, else the one on the brand's CRM record. */
+async function brandLogo(svc: DbClient, program: WarrantyProgram): Promise<{ path: string; bucket: string } | null> {
+  if (program.logo_path) return { path: program.logo_path, bucket: WARRANTY_BUCKET };
+  if (!program.brand_company_id) return null;
+  const { data, error } = await svc.from('crm_companies').select('logo_path')
+    .eq('id', program.brand_company_id).eq('workspace_id', program.workspace_id).maybeSingle();
+  if (error) throw new Error(`crm_companies read failed: ${error.message}`);
+  const path = (data as { logo_path: string | null } | null)?.logo_path;
+  return path ? { path, bucket: 'generation-images' } : null;
+}
+
 async function render(svc: DbClient, program: WarrantyProgram, markdown: string, values: Values): Promise<Uint8Array> {
-  const [seller, brand] = await Promise.all([sellerLogo(svc, program), logoBytes(svc, program.logo_path)]);
+  const [seller, brand] = await Promise.all([sellerLogo(svc, program), brandLogo(svc, program).then((l) => (l ? logoBytes(svc, l.path, l.bucket) : null))]);
   const name = values['seller.name'], trade = values['seller.trade_name'];
   const footer = [trade && trade !== name ? `${name} (${trade})` : name, values['guarantor.short_name']].filter(Boolean).join(' · ');
   const { bytes } = await renderWarrantyPdf({
@@ -154,7 +165,7 @@ export async function ensureWarrantyTermsPdf(svc: DbClient, workspaceId: string,
   const template = await loadTemplate(svc, workspaceId, program.kb_doc_id);
   const values = await baseValues(svc, program);
   const markdown = filled(template, { mode: 'terms', values, coverMonths: program.cover_months, startsOn: null, openValue: template.openValue });
-  const fp = await fingerprint({ r: RENDER_REVISION, markdown, logos: [program.logo_path, program.seller_logo_path], name: program.name, brand: program.brand });
+  const fp = await fingerprint({ r: RENDER_REVISION, markdown, logos: [(await brandLogo(svc, program))?.path ?? null, program.seller_logo_path], name: program.name, brand: program.brand });
   const folder = `company-documents/${workspaceId}/warranty-terms/${program.id}`;
   const path = `${folder}/${fp}.pdf`;
   const result = { path, fileName: `${program.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')}.pdf` };

@@ -43,8 +43,9 @@ const LogoField: React.FC<{ id: string; label: string; stored: boolean; hint: st
 };
 
 export const WarrantyProgramDialog: React.FC<{
-  workspaceId: string; program: WarrantyProgram | null; onClose: () => void; onSaved: () => Promise<void>;
-}> = ({ workspaceId, program, onClose, onSaved }) => {
+  workspaceId: string; program: WarrantyProgram | null; company?: { id: string; brand: string; coverMonths: number | null };
+  onClose: () => void; onSaved: () => Promise<void>;
+}> = ({ workspaceId, program, company, onClose, onSaved }) => {
   const { toast } = useToast();
   const [texts, setTexts] = useState<Array<{ id: string; title: string; status: string }> | null>(null);
   const [fields, setFields] = useState<WarrantyProgramField[]>([]);
@@ -53,11 +54,12 @@ export const WarrantyProgramDialog: React.FC<{
   const [logos, setLogos] = useState<{ brand: File | null; seller: File | null }>({ brand: null, seller: null });
   const [form, setForm] = useState({
     name: program?.name ?? '',
-    brand: program?.brand ?? '',
+    brand: program?.brand ?? company?.brand ?? '',
     models: (program?.model_terms ?? []).join(', '),
     kb_doc_id: program?.kb_doc_id ?? '',
-    guarantor_company_id: program?.guarantor_company_id ?? null,
-    cover_months: program ? String(program.cover_months) : '',
+    guarantor_company_id: program?.guarantor_company_id ?? company?.id ?? null,
+    brand_company_id: program ? program.brand_company_id : company?.brand ? company.id : null,
+    cover_months: program ? String(program.cover_months) : company?.coverMonths ? String(company.coverMonths) : '',
     service_interval_months: program?.service_interval_months ? String(program.service_interval_months) : '',
     service_title: program?.service_title ?? '',
     is_active: program?.is_active ?? false,
@@ -77,6 +79,15 @@ export const WarrantyProgramDialog: React.FC<{
       });
     return () => { live = false; };
   }, [workspaceId, toast]);
+
+  useEffect(() => {
+    if (program || company?.coverMonths) return;
+    let live = true;
+    warrantyProgramsService.coverMonthsFor(workspaceId)
+      .then((m) => { if (live && m) setForm((f) => (f.cover_months ? f : { ...f, cover_months: String(m) })); })
+      .catch(() => { /* the field stays empty and is asked for */ });
+    return () => { live = false; };
+  }, [workspaceId, program, company?.coverMonths]);
 
   useEffect(() => {
     if (!form.kb_doc_id) { setFields([]); return; }
@@ -100,6 +111,7 @@ export const WarrantyProgramDialog: React.FC<{
       model_terms: form.models.split(',').map((m) => m.trim()).filter(Boolean),
       kb_doc_id: form.kb_doc_id,
       guarantor_company_id: form.guarantor_company_id,
+      brand_company_id: form.brand_company_id,
       cover_months: months,
       service_interval_months: interval,
       service_title: interval ? form.service_title.trim() : null,
@@ -161,7 +173,10 @@ export const WarrantyProgramDialog: React.FC<{
               <FormField label="Guaranteed By" htmlFor="wp-guarantor" hint="The factory or its representative, from your CRM.">
                 <CompanySearchDropdown id="wp-guarantor" selectedCompanyId={form.guarantor_company_id} onSelect={(id) => set({ guarantor_company_id: id })} />
               </FormField>
-              <LogoField id="wp-logo-brand" label="Brand Logo" stored={!!program?.logo_path} hint="Without one, the brand name is printed."
+              <FormField label="Brand in Your CRM" htmlFor="wp-brand-company" optional hint="The logo on this company's profile is printed.">
+                <CompanySearchDropdown id="wp-brand-company" selectedCompanyId={form.brand_company_id} onSelect={(id) => set({ brand_company_id: id })} />
+              </FormField>
+              <LogoField id="wp-logo-brand" label="Other Brand Logo" stored={!!program?.logo_path} hint="Only for a brand that is not in your CRM."
                 file={logos.brand} onFile={(brand) => setLogos((l) => ({ ...l, brand }))} />
               <LogoField id="wp-logo-seller" label="Our Logo" stored={!!program?.seller_logo_path} hint="Without one, the logo in Business Identity is used."
                 file={logos.seller} onFile={(seller) => setLogos((l) => ({ ...l, seller }))} />

@@ -8783,7 +8783,7 @@
   {
     "name": "company-enrich",
     "tag": "Business Profile",
-    "summary": "Auto-fill soft business identity (website, socials, phone, email, description, industry, employee band, city/state) via web search + Apollo, after a VAT lookup.",
+    "summary": "Auto-fill soft business identity (website, socials, phone, email, description, industry, employee band, city/state) via web search + Apollo, after a VAT lookup; find, upload or remove the logo of a CRM company.",
     "description": "JWT-authenticated POST. Runs Anthropic web_search (always) merged with Apollo.io (only when APOLLO_API_KEY is set) to fill fields a VAT registry never carries. Credit-metered per invariant #10 (reserve ceiling then per-provider debit). If company_id is supplied and the caller owns the row (or is admin), only currently-empty columns are cached back onto crm_companies.",
     "security": [
       "supabaseJwt",
@@ -8793,7 +8793,50 @@
     "methods": [
       "POST"
     ],
-    "actions": [],
+    "actions": [
+      {
+        "name": "logo-find",
+        "summary": "Read the company's logo from its own website, best quality and transparent, and store it on the CRM company.",
+        "params": [
+          {
+            "name": "company_id",
+            "type": "string",
+            "required": true,
+            "desc": "crm_companies.id"
+          }
+        ]
+      },
+      {
+        "name": "logo-upload",
+        "summary": "Store a logo file on the CRM company.",
+        "params": [
+          {
+            "name": "company_id",
+            "type": "string",
+            "required": true,
+            "desc": "crm_companies.id"
+          },
+          {
+            "name": "data_base64",
+            "type": "string",
+            "required": true,
+            "desc": "PNG, JPEG, WebP or SVG, up to 5 MB"
+          }
+        ]
+      },
+      {
+        "name": "logo-remove",
+        "summary": "Remove the logo of a CRM company; the automatic search then leaves it empty.",
+        "params": [
+          {
+            "name": "company_id",
+            "type": "string",
+            "required": true,
+            "desc": "crm_companies.id"
+          }
+        ]
+      }
+    ],
     "request": [
       {
         "name": "name",

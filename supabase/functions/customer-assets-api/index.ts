@@ -51,7 +51,7 @@ const DEFAULT_WRITABLE = [
 
 /** A logo path is never accepted here: only `program.logo` writes one. */
 const PROGRAM_WRITABLE = [
-  'name', 'brand', 'kb_doc_id', 'guarantor_company_id', 'cover_months', 'service_interval_months', 'service_title', 'attach_to_quotes',
+  'name', 'brand', 'kb_doc_id', 'guarantor_company_id', 'brand_company_id', 'cover_months', 'service_interval_months', 'service_title', 'attach_to_quotes',
 ] as const;
 
 /** Certificates are scans. Anything else is a mis-upload, not a feature request. */

@@ -11,6 +11,8 @@ export interface WarrantyProgram {
   model_terms: string[];
   kb_doc_id: string;
   guarantor_company_id: string | null;
+  /** The CRM record whose logo is printed when the program has none of its own. */
+  brand_company_id: string | null;
   cover_months: number;
   service_interval_months: number | null;
   service_title: string | null;
@@ -44,7 +46,7 @@ export interface CertificateDraft {
 }
 
 export type ProgramInput = Pick<WarrantyProgram,
-  'name' | 'brand' | 'model_terms' | 'kb_doc_id' | 'guarantor_company_id' | 'cover_months' | 'service_interval_months'
+  'name' | 'brand' | 'model_terms' | 'kb_doc_id' | 'guarantor_company_id' | 'brand_company_id' | 'cover_months' | 'service_interval_months'
   | 'service_title' | 'field_values' | 'is_active' | 'attach_to_quotes'>;
 
 async function call<T>(workspaceId: string, action: string, payload: Record<string, unknown> = {}): Promise<T> {
@@ -87,11 +89,16 @@ export const warrantyProgramsService = {
     return (data ?? []).map((d) => ({ id: d.id, title: d.title, status: d.status ?? 'draft' }));
   },
 
-  /** Years a matching program promises for something sold under this name, or null. */
-  async coverMonthsFor(ws: string, text: string): Promise<number | null> {
-    const { data: id, error } = await supabase.rpc('match_warranty_program', { p_workspace_id: ws, p_text: text });
-    if (error || !id) return null;
-    const { data } = await supabase.from('warranty_programs').select('cover_months').eq('id', id).maybeSingle();
-    return data?.cover_months ?? null;
+  /** Months of cover for something sold: the product, its program, its brand, then the workspace's standard. */
+  async coverMonthsFor(ws: string, text = '', productId?: string | null): Promise<number | null> {
+    const { data, error } = await supabase.rpc('brand_cover_months', { p_workspace_id: ws, p_text: text, ...(productId ? { p_product_id: productId } : {}) });
+    if (error) throw new Error(error.message);
+    return data;
+  },
+
+  async saveStandardCover(ws: string, months: number): Promise<void> {
+    const { data, error } = await supabase.from('finance_settings').update({ warranty_default_months: months }).eq('workspace_id', ws).select('workspace_id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('Fill in Business Identity first, then set the standard cover.');
   },
 };

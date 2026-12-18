@@ -4972,11 +4972,7 @@ const LineWarrantyDialog: React.FC<{
       return () => { cancelled = true; };
     }
     void (async () => {
-      const { data } = item.product_id
-        ? await supabase.from('products').select('default_warranty_months').eq('id', item.product_id).maybeSingle()
-        : { data: null };
-      const d = (data as { default_warranty_months?: number | null } | null)?.default_warranty_months
-        || await warrantyProgramsService.coverMonthsFor(order.workspace_id, item.description ?? '');
+      const d = await warrantyProgramsService.coverMonthsFor(order.workspace_id, item.description ?? '', item.product_id).catch(() => null);
       if (cancelled || d == null || d <= 0) return;
       setMonths(String(d));
       const end = await warrantyEndDate(startsOn, d).catch(() => null);

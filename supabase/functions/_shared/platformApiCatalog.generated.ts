@@ -373,33 +373,27 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     "methods": [
       "POST"
     ],
-    "summary": "Auto-fill soft business identity (website, socials, phone, email, description, industry, employee band, city/state) via web search + Apollo, after a VAT lookup.",
+    "summary": "Auto-fill soft business identity (website, socials, phone, email, description, industry, employee band, city/state) via web search + Apollo, after a VAT lookup; find, upload or remove the logo of a CR",
     "description": "JWT-authenticated POST. Runs Anthropic web_search (always) merged with Apollo.io (only when APOLLO_API_KEY is set) to fill fields a VAT registry never carries. Credit-metered per invariant #10 (reserve ceiling then per-provider debit). If company_id is supplied and the caller owns the row (or is admin), only currently-empty columns are cached back onto crm_companies.",
     "fields": {
-      "name": {
+      "action": {
         "type": "string",
+        "enum": [
+          "logo-find",
+          "logo-upload",
+          "logo-remove"
+        ],
         "required": true,
-        "description": "Business/company name to research"
-      },
-      "country_name": {
-        "type": "string",
-        "description": "Country display name (e.g. Greece) to improve match quality"
-      },
-      "vat_number": {
-        "type": "string",
-        "description": "VAT/registration number, used as a research hint"
-      },
-      "workspace_id": {
-        "type": "string",
-        "description": "Routes credit debit to the workspace pool when provided"
+        "description": "Which operation to run"
       },
       "company_id": {
         "type": "string",
-        "description": "crm_companies.id - if provided and authorized, caches empty-only columns onto the row"
+        "required": true,
+        "description": "crm_companies.id"
       },
-      "provider": {
+      "data_base64": {
         "type": "string",
-        "description": "find-competitors only: force ONE discovery provider ('apollo' | 'gemini' | 'web_search') instead of the first-wins chain"
+        "description": "PNG, JPEG, WebP or SVG, up to 5 MB"
       }
     }
   },

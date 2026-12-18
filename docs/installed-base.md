@@ -146,6 +146,12 @@ The product name and code come from the sold unit unless the program states them
 - **Certificate**: `certificate.issue` in `customer-assets-api` renders the PDF and `record_warranty_certificate` writes the purchase date,
   the cover and the recurring check in one transaction. The stored PDF is frozen: editing the text later changes new documents only.
   A certificate we issued before is replaced; a document somebody uploaded is kept in its own row.
+- **Years of cover** come from one function, `brand_cover_months`: the product, its program, the brand's company (`crm_companies.warranty_months`,
+  CRM → company → Details → Warranty), then `finance_settings.warranty_default_months` (5 years, Finance → Settings → Warranties). A delivered
+  unit gets the brand or standard years only when its product has a known brand.
+- **Brand logo** is the program's own, else the logo of `brand_company_id`. A company's logo (`crm_companies.logo_path`, one trimmed transparent
+  PNG in `generation-images/company-logos/`) is read from its website by `company-enrich` `logo-find`: by itself when a website is saved
+  (trigger `trg_crm_company_find_logo`), or on request. A logo a person uploaded or removed is never changed by the automatic search.
 - **Agent**: `manage_warranties`. Issuing waits for approval. Nothing is emailed.
 
 Guarded by [tests/unit/warrantyCertificates.test.ts](../tests/unit/warrantyCertificates.test.ts).

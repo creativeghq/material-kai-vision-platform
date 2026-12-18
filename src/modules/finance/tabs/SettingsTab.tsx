@@ -53,6 +53,7 @@ import { PosInterconnectionCard } from '@/modules/finance/components/PosIntercon
 import { ErpDeclarationCard } from '@/modules/finance/components/ErpDeclarationCard';
 import { PackagingDeclarationCard } from '@/modules/finance/components/PackagingDeclarationCard';
 import { PsdaReadinessCard } from '@/modules/finance/components/PsdaReadinessCard';
+import { StandardCoverCard } from '@/modules/finance/components/StandardCoverCard';
 import { WarrantyProgramsCard } from '@/modules/finance/components/WarrantyProgramsCard';
 import { BankAccountsCard } from '@/modules/finance/components/BankAccountsCard';
 import { CapitalPartiesCard } from '@/modules/finance/components/CapitalPartiesCard';
@@ -320,7 +321,8 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           <ServicesCard workspaceId={workspaceId} />
         </TabsContent>
 
-        <TabsContent value="warranties" className="mt-0">
+        <TabsContent value="warranties" className="mt-0 space-y-4">
+          <StandardCoverCard workspaceId={workspaceId} />
           <WarrantyProgramsCard workspaceId={workspaceId} />
         </TabsContent>
 

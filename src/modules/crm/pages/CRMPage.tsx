@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { Users, Building2, Trash2, Tags, Plus, Kanban, UserPlus, Settings } from 'lucide-react';
+import { Users, Building2, Image as ImageIcon, Trash2, Tags, Plus, Kanban, UserPlus, Settings } from 'lucide-react';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { customFieldFilterSpecs, useCustomFieldFilters, useCustomFieldMatchIds } from '@/components/business/custom-fields/customFieldFilters';
@@ -31,7 +31,9 @@ import { crmCategoriesService, isHandAssignableKind, type CrmCategorySummary } f
 import { supabase } from '@/integrations/supabase/client';
 import { CategoriesPanel } from './CategoriesPage';
 import { AddPartyModal, type PartyRelationship } from '../components/AddPartyModal';
+import { CompanyLogoMark } from '../components/CompanyLogo';
 import { CrmBulkBar, type BulkSelectAction } from '../components/CrmBulkBar';
+import { companyLogoService } from '@/services/companyLogoService';
 import { TablePagination, clampPage, TABLE_PAGE_SIZE } from '@/components/core/ui/table-pagination';
 import { FilterBar, scopedFilterValue, useFilterValues, type FilterOption, type FilterValues } from '@/components/core/filters';
 import { CRM_TAB, CRM_COMPANY_FILTER_KEY, CRM_CONTACT_FILTER_KEY } from '@/modules/crm/routes';
@@ -471,6 +473,16 @@ export const CRMManagement: React.FC = () => {
     } finally { setBulkBusy(false); }
   };
 
+  /** Fills only companies without a logo: a chosen one is never replaced in bulk. */
+  const findLogos = () => runBulk(
+    companies.filter((c) => selCompanies.has(c.id) && !c.logo_path).map((c) => c.id),
+    async (id) => {
+      const r = await companyLogoService.find(id);
+      if (r.outcome !== 'saved') throw new Error(r.message);
+    },
+    'Logos found', loadCompanies, () => setSelCompanies(new Set()),
+  );
+
   const applyContactBulk = async (action: string, value: string) => {
     const ids = [...selContacts];
     if (action === 'category') return runBulk(ids, (id) => crmCategoriesService.addMember(value, { crm_contact_id: id }), 'Added to category', loadCategories, () => setSelContacts(new Set()));
@@ -739,6 +751,9 @@ export const CRMManagement: React.FC = () => {
                     onDelete={canDeleteParties ? () => runBulk([...selCompanies], (id) => companiesAPI.deleteCompany(id), 'Deleted', loadCompanies, () => setSelCompanies(new Set())) : undefined}
                     onClear={() => setSelCompanies(new Set())}
                   >
+                    <Button variant="outline" size="sm" disabled={bulkBusy} onClick={() => void findLogos()}>
+                      <ImageIcon className="mr-1 h-4 w-4" /> Find logos
+                    </Button>
                     <MergeSelectedButton recordType="company" rows={companies.filter((c) => selCompanies.has(c.id))}
                       onMerged={() => { setSelCompanies(new Set()); void loadCompanies(); }} />
                     <CustomFieldBulkActions recordType="company" rows={companies.filter((c) => selCompanies.has(c.id)) as Array<{ id: string } & Record<string, any>>}
@@ -801,9 +816,12 @@ export const CRMManagement: React.FC = () => {
                             <Checkbox checked={selCompanies.has(company.id)} onCheckedChange={() => setSelCompanies((s) => toggle(s, company.id))} aria-label="Select row" />
                           </TableCell>
                           <TableCell className="font-medium max-w-[24rem]">
-                            <HubCellLink to={`/crm/companies/${company.id}`} className="block max-w-full truncate">
-                              <span title={company.name}>{company.name}</span>
-                            </HubCellLink>
+                            <div className="flex min-w-0 items-center gap-2">
+                              {company.logo_path && <CompanyLogoMark path={company.logo_path} name={company.name} className="h-7 w-12 p-0.5" />}
+                              <HubCellLink to={`/crm/companies/${company.id}`} className="block min-w-0 max-w-full truncate">
+                                <span title={company.name}>{company.name}</span>
+                              </HubCellLink>
+                            </div>
                             {company.commercial_title && company.commercial_title.trim().toLowerCase() !== (company.name || '').trim().toLowerCase() && (
                               <div className="truncate text-xs font-normal text-muted-foreground">{company.commercial_title}</div>
                             )}

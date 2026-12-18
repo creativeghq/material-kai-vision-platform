@@ -15,6 +15,9 @@ import { SupplierEprCard } from '@/modules/crm/components/SupplierEprCard';
 import { WorkPanelHeader } from '@/modules/crm/components/WorkPanelHeader';
 import { WarrantyClaimsCard } from '@/modules/crm/components/WarrantyClaimsCard';
 import { TradePortalCard } from '@/modules/crm/components/TradePortalCard';
+import { CompanyLogo } from '@/modules/crm/components/CompanyLogo';
+import { CompanyWarrantyPanel } from '@/modules/crm/components/CompanyWarrantyPanel';
+import { companyLogoService } from '@/services/companyLogoService';
 import { CompanyWorkspaceCard } from '@/modules/crm/components/CompanyWorkspaceCard';
 import { resolveRecordTab } from '@/modules/crm/recordTabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
@@ -134,6 +137,10 @@ interface Company {
   is_supplier?: boolean | null;
   is_customer?: boolean | null;
   factory_names?: string[] | null; // supplier↔factory pin (ingested metadata.factory_name values)
+  logo_path?: string | null;
+  logo_origin?: string | null;
+  logo_checked_at?: string | null;
+  warranty_months?: number | null;
   supplier_type?: string | null;
   seve_slug?: string | null;
   is_manufacturer?: boolean | null;
@@ -194,11 +201,6 @@ interface Company {
   contacts?: any[];
 }
 
-/**
- * Company Detail Page
- * Full page view for a single CRM company with comprehensive information
- * Supports creating new companies when id is "new"
- */
 export const CompanyDetailPage: React.FC = () => {
   const fieldUid = useId();
   const { id } = useParams<{ id: string }>();
@@ -521,6 +523,13 @@ export const CompanyDetailPage: React.FC = () => {
       if (Object.keys(res.fields).length > 0) {
         await patchInline({ ...res.fields, _sources: res.sourceHints } as Partial<Company>);
       }
+      const site = res.fields.website ?? company.website;
+      // A changed website is searched by the database; this covers one that was already there.
+      if (!isNew && id && site && site === company.website && !company.logo_path && !company.logo_origin) {
+        void companyLogoService.find(id).then(() => companyLogoService.read(id))
+          .then((row) => { if (row) setCompany((prev) => (prev ? { ...prev, ...row } : prev)); })
+          .catch((e) => console.warn('Logo search failed:', e));
+      }
       const failed = res.steps.filter((s) => s.status === 'failed');
       const summary = summarizeResearch(res.steps);
       toast({
@@ -774,7 +783,6 @@ export const CompanyDetailPage: React.FC = () => {
   return (
     <div className="min-h-screen">
       <div className="p-3 sm:p-6 space-y-5">
-        {/* Header Actions */}
         <div className="flex items-center justify-between flex-wrap gap-2">
           <Button variant="ghost" onClick={() => navigate('/crm')}>
             <ArrowLeft className="h-4 w-4 mr-2"/>
@@ -796,9 +804,6 @@ export const CompanyDetailPage: React.FC = () => {
               </Button>
             </div>
           ) : (
-            /* Refresh = re-run the whole research chain (ΑΑΔΕ → ΓΕΜΗ → business research) and
-               write what it finds straight onto this record. Registry data overwrites; web
-               research only fills blanks. */
             <div className="flex flex-col items-end gap-1">
               <div className="flex items-center gap-2">
                 {researchStatus && <span className="text-xs text-muted-foreground">{researchStatus}</span>}
@@ -838,6 +843,11 @@ export const CompanyDetailPage: React.FC = () => {
                     <div className="text-sm text-muted-foreground truncate">{[company.city, company.country].filter(Boolean).join(', ') || 'Company'}</div>
                   </div>
                 </div>
+                {!isNew && company.id && (
+                  <CompanyLogo key={company.id} companyId={company.id} name={company.name} website={company.website}
+                    logo_path={company.logo_path} logo_origin={company.logo_origin} logo_checked_at={company.logo_checked_at}
+                    onChange={(next) => setCompany((prev) => (prev ? { ...prev, ...next } : prev))} />
+                )}
                 {(company.is_customer || company.is_supplier) && (
                   <div className="flex flex-wrap gap-1.5">
                     {company.is_customer && <Badge variant="secondary">Customer</Badge>}
@@ -962,6 +972,9 @@ export const CompanyDetailPage: React.FC = () => {
                     )}
                     {showSupplierFeatures && (
                       <TabsTrigger value="factory" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Package className="h-4 w-4 mr-2"/>Supplier profile</TabsTrigger>
+                    )}
+                    {showSupplierFeatures && !isNew && (
+                      <TabsTrigger value="warranty" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><ShieldCheck className="h-4 w-4 mr-2"/>Warranty</TabsTrigger>
                     )}
                     {!isNew && company.id && <CustomFieldTabTriggers recordType="company" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" icon={<ListPlus className="h-4 w-4 mr-2" />} />}
                   </TabsList>
@@ -1199,14 +1212,16 @@ export const CompanyDetailPage: React.FC = () => {
                         <FactoryLinkCard value={company.factory_names ?? []} supplierName={company.name} workspaceId={activeWorkspaceId ?? ''} onChange={handleFactoryPinChange} />
                       </TabsContent>
                     )}
+                    {showSupplierFeatures && !isNew && activeWorkspaceId && (
+                      <TabsContent value="warranty" className="mt-0">
+                        <CompanyWarrantyPanel workspaceId={activeWorkspaceId} company={company} onSave={(warranty_months) => patchInline({ warranty_months })} />
+                      </TabsContent>
+                    )}
                     {!isNew && company.id && <CustomFieldTabContents recordType="company" recordId={company.id} record={company as unknown as Record<string, unknown>} contentClassName="mt-0" />}
                   </div>
                 </Tabs>
               </TabsContent>
 
-          {/* Products Tab — only when is_supplier=true. Matches products by name
-              against products.metadata.factory_name / manufacturer / brand /
-              supplier. Read-only view for now. */}
           {company.is_supplier && (
             <TabsContent value="products" className="space-y-4">
               <SupplierProductsTab workspaceId={activeWorkspaceId ?? ''} companyId={company.id}/>
@@ -1237,7 +1252,6 @@ export const CompanyDetailPage: React.FC = () => {
             </TabsContent>
           )}
 
-          {/* Contacts Tab */}
           <TabsContent value="contacts" className="space-y-4">
             {company?.id && activeWorkspaceId && showSupplierFeatures && (
               <CompanyRepresentationsCard companyId={company.id} workspaceId={activeWorkspaceId} isAgency={company.supplier_type === 'agent'} onChange={() => setRepsVersion((v) => v + 1)} />

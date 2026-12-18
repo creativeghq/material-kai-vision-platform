@@ -17,10 +17,17 @@ function coverLabel(months: number): string {
   return months === 12 ? '1 year' : `${months / 12} years`;
 }
 
-export const WarrantyProgramsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+interface Props {
+  workspaceId: string;
+  /** On a company profile: only what that company makes or guarantees, and a new program starts from it. */
+  company?: { id: string; brand: string; coverMonths: number | null };
+}
+
+export const WarrantyProgramsCard: React.FC<Props> = ({ workspaceId, company }) => {
   const { toast } = useToast();
   const { can } = usePermissions();
   const editable = can('workspace.manage');
+  const companyId = company?.id;
   const [programs, setPrograms] = useState<WarrantyProgram[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [editing, setEditing] = useState<WarrantyProgram | 'new' | null>(null);
@@ -28,12 +35,13 @@ export const WarrantyProgramsCard: React.FC<{ workspaceId: string }> = ({ worksp
 
   const load = useCallback(async () => {
     try {
-      setPrograms(await warrantyProgramsService.list(workspaceId));
+      const all = await warrantyProgramsService.list(workspaceId);
+      setPrograms(companyId ? all.filter((p) => p.brand_company_id === companyId || p.guarantor_company_id === companyId) : all);
       setFailed(null);
     } catch (e) {
       setFailed(message(e));
     }
-  }, [workspaceId]);
+  }, [workspaceId, companyId]);
   useEffect(() => { void load(); }, [load]);
 
   const run = async (key: string, title: string, fn: () => Promise<unknown>) => {
@@ -69,8 +77,8 @@ export const WarrantyProgramsCard: React.FC<{ workspaceId: string }> = ({ worksp
         <div className="max-w-2xl space-y-1">
           <CardTitle>Warranty Programs</CardTitle>
           <CardDescription>
-            What each brand promises. One knowledge base text serves many brands: the program fills in the logo, the guarantor, the years and the
-            product details. An active program joins every quote that has a matching product, and makes the certificate when it is sold.
+            The warranty document we print for a brand. Choose a text from the knowledge base; the logo, the guarantor and the years are filled in.
+            An active program joins every quote that has a matching product, and makes the certificate when it is sold.
           </CardDescription>
         </div>
         {programs && programs.length > 0 && create}
@@ -140,7 +148,7 @@ export const WarrantyProgramsCard: React.FC<{ workspaceId: string }> = ({ worksp
         )}
       </CardContent>
       {editing && (
-        <WarrantyProgramDialog workspaceId={workspaceId} program={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={load} />
+        <WarrantyProgramDialog workspaceId={workspaceId} program={editing === 'new' ? null : editing} company={company} onClose={() => setEditing(null)} onSaved={load} />
       )}
     </Card>
   );

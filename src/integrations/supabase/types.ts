@@ -4487,6 +4487,10 @@ export type Database = {
       }
       crm_companies: {
         Row: {
+          logo_checked_at: string | null
+          logo_origin: string | null
+          logo_path: string | null
+          warranty_months: number | null
           custom_fields: Json
           aade_data: Json | null
           aade_data_at: string | null
@@ -4575,6 +4579,10 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          logo_checked_at?: string | null
+          logo_origin?: string | null
+          logo_path?: string | null
+          warranty_months?: number | null
           custom_fields?: Json
           aade_data?: Json | null
           aade_data_at?: string | null
@@ -4663,6 +4671,10 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          logo_checked_at?: string | null
+          logo_origin?: string | null
+          logo_path?: string | null
+          warranty_months?: number | null
           custom_fields?: Json
           aade_data?: Json | null
           aade_data_at?: string | null
@@ -9738,6 +9750,7 @@ export type Database = {
       }
       finance_settings: {
         Row: {
+          warranty_default_months: number
           auto_convert_inbound_expenses: boolean
           auto_statement_day_of_month: number
           auto_statement_day_of_week: number | null
@@ -9863,6 +9876,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          warranty_default_months?: number
           auto_convert_inbound_expenses?: boolean
           auto_statement_day_of_month?: number
           auto_statement_day_of_week?: number | null
@@ -9988,6 +10002,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          warranty_default_months?: number
           auto_convert_inbound_expenses?: boolean
           auto_statement_day_of_month?: number
           auto_statement_day_of_week?: number | null
@@ -30509,6 +30524,7 @@ export type Database = {
       }
       warranty_programs: {
         Row: {
+          brand_company_id: string | null
           attach_to_quotes: boolean
           brand: string
           cover_months: number
@@ -30529,6 +30545,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          brand_company_id?: string | null
           attach_to_quotes?: boolean
           brand: string
           cover_months: number
@@ -30549,6 +30566,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          brand_company_id?: string | null
           attach_to_quotes?: boolean
           brand?: string
           cover_months?: number
@@ -37126,6 +37144,10 @@ export type Database = {
       list_inbound_movements: {
         Args: { p_limit?: number; p_scope?: string; p_workspace: string }
         Returns: Json
+      }
+      brand_cover_months: {
+        Args: { p_product_id?: string; p_text: string; p_workspace_id: string }
+        Returns: number
       }
       match_warranty_program: {
         Args: { p_text: string; p_workspace_id: string }

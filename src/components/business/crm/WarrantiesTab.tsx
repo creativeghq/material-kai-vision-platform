@@ -30,10 +30,11 @@ import {
 import { statusTone } from '@/utils/statusTone';
 import { useToast } from '@/hooks/use-toast';
 import {
-  activeCover, customerAssetsService, describeInterval, warrantyState,
+  activeCover, customerAssetsService, describeInterval, warrantyEndDate, warrantyState,
   type AssetDetail, type AssetWarranty, type CustomerAsset, type ServiceDueRow,
   type ServiceHistoryRow, type WarrantyKind,
 } from '@/services/customerAssetsService';
+import { warrantyProgramsService } from '@/services/warrantyProgramsService';
 import { todayLocalISO } from '@/utils/datetime';
 import { formatMoney, parseDecimal } from '@/utils/decimal';
 import { HubEmptyState } from '@/components/core/hub';
@@ -684,6 +685,18 @@ const AssetDetailDialog: React.FC<{
   const [plan, setPlan] = useState({
     title: '', interval_months: '12', lead_days: '14', price_net: '', notify_customer: false, instructions: '',
   });
+
+  const unit = detail?.asset;
+  useEffect(() => {
+    if (!unit) return;
+    let live = true;
+    const startsOn = unit.purchased_on ?? unit.delivered_on ?? unit.installed_on ?? today();
+    void warrantyProgramsService.coverMonthsFor(unit.workspace_id, [unit.name, unit.brand, unit.model].filter(Boolean).join(' '), unit.product_id)
+      .then((m) => (m ? warrantyEndDate(startsOn, m) : null))
+      .then((end) => { if (live && end) setWarranty((w) => (w.ends_on ? w : { ...w, starts_on: startsOn, ends_on: end })); })
+      .catch(() => { /* the end date stays empty and is asked for */ });
+    return () => { live = false; };
+  }, [unit]);
 
   if (!detail) return null;
   const { asset, warranties, plans, events } = detail;

@@ -2,8 +2,9 @@ import { createClient } from '@supabase/supabase-js';
 import { GEMINI_TEXT, geminiOutputTokens, geminiThinkingConfig } from '../_shared/gemini-models.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 // Invariant 1 — tenancy comes from membership, never from the request body.
-import { authenticate, authenticatePlatformOperator, userHasWorkspaceCapability } from '../_shared/auth.ts';
-import { withApiLogging } from '../_shared/api-logger.ts';
+import { authenticate, authenticatePlatformOperator, isCronAuthorized, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { HttpError, withApiLogging } from '../_shared/api-logger.ts';
+import { findCompanyLogo, loadLogoCompany, removeCompanyLogo, uploadCompanyLogo } from '../_shared/company-logo-actions.ts';
 import { reserveCredits, refundCredits } from '../_shared/credit-reserve.ts';
 import { debitExternalServiceCredits, getServicePricing } from '../_shared/credit-utils.ts';
 import { resolveTokenPrice, tokenCostParts, type CacheTokens } from '../_shared/ai-logger.ts';
@@ -1254,6 +1255,20 @@ async function handleVerifyOnly(req: Request, body: any): Promise<Response> {
   return jsonResponse({ ok: true, results });
 }
 
+/** `logo-find`, `logo-upload`, `logo-remove`. Without a user only the database trigger may ask, and only to find. */
+async function handleLogo(admin: any, action: string, body: any, userId: string | null, keyWorkspaceId?: string | null): Promise<Response> {
+  const company = await loadLogoCompany(admin, cleanStr(body?.company_id) ?? '');
+  if (userId) {
+    const allowed = (keyWorkspaceId === undefined || company.workspace_id === keyWorkspaceId)
+      && await userHasWorkspaceCapability(admin, userId, company.workspace_id, 'crm.view');
+    if (!allowed) throw new HttpError(404, 'not found');
+  }
+  if (action === 'logo-find') return jsonResponse({ ok: true, ...(await findCompanyLogo(admin, company, !!userId)) });
+  if (action === 'logo-upload') return jsonResponse({ ok: true, ...(await uploadCompanyLogo(admin, company, body)) });
+  if (action === 'logo-remove') return jsonResponse({ ok: true, ...(await removeCompanyLogo(admin, company)) });
+  throw new HttpError(400, 'Unknown logo action');
+}
+
 Deno.serve(withApiLogging('company-enrich', async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
@@ -1261,13 +1276,17 @@ Deno.serve(withApiLogging('company-enrich', async (req: Request) => {
     if (new URL(req.url).searchParams.get('action') === 'verify_only') {
       return await handleVerifyOnly(req, await req.json().catch(() => ({})));
     }
+    const body = await req.json().catch(() => ({}));
+    const admin = createClient(supabaseUrl, supabaseServiceKey);
+    const action = cleanStr(body?.action) ?? '';
+    if (action === 'logo-find' && isCronAuthorized(req)) return await handleLogo(admin, action, body, null);
+
     const auth = await authenticate(req, { requireUser: true });
     if (!auth.success || !auth.userId) return jsonResponse({ error: auth.error || 'Unauthorized' }, 401);
     const user = { id: auth.userId };
     const keyWorkspaceId = auth.apiKey ? auth.apiKey.workspace_id : undefined;
 
-    const body = await req.json().catch(() => ({}));
-    const admin = createClient(supabaseUrl, supabaseServiceKey);
+    if (action.startsWith('logo-')) return await handleLogo(admin, action, body, user.id, keyWorkspaceId);
 
     // The workspace billed and audited for every action, membership-checked once (#353 CRM-9).
     const requestedWorkspaceId = cleanStr(body?.workspace_id);
@@ -1398,6 +1417,7 @@ Deno.serve(withApiLogging('company-enrich', async (req: Request) => {
       ok: true, fields, suggestions: gated.suggestions, rejected, verification: verification.verified, sources, skipped,
     });
   } catch (err) {
+    if (err instanceof HttpError) return jsonResponse({ error: err.message }, err.status);
     const detail = err instanceof Error ? err.message : 'Unknown error';
     console.error('[company-enrich] error:', err);
     return jsonResponse({ error: 'internal_error', detail }, 500);
