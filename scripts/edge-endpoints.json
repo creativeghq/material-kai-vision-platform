@@ -13919,6 +13919,20 @@
     }
   },
   {
+    "name": "auth-email-hook",
+    "tag": "Email",
+    "summary": "Sends Supabase Auth's own emails through the platform email provider",
+    "description": "Called only by Supabase Auth (Send Email hook) for signup confirmation, magic link, invite, password reset, email change and security notices. Verifies the Standard Webhooks signature against `AUTH_EMAIL_HOOK_SECRET` before parsing, builds the email and sends it from the platform sender. The link and code are never written to email_logs.",
+    "security": [
+      "authHookSignature"
+    ],
+    "docs": null,
+    "methods": [
+      "POST"
+    ],
+    "actions": []
+  },
+  {
     "name": "customer-account-login",
     "tag": "Finance",
     "summary": "Email a one-time sign-in code for a customer's account",

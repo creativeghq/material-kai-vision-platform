@@ -367,6 +367,10 @@ verify_jwt = false
 [functions.server-maintenance-report]
 verify_jwt = false
 
+# Signed by Supabase Auth (Standard Webhooks), checked before the body is parsed.
+[functions.auth-email-hook]
+verify_jwt = false
+
 # Public: delivers a GoTrue sign-in code; rate-limited per email and IP (#614).
 [functions.customer-account-login]
 verify_jwt = false

@@ -24991,6 +24991,84 @@
         }
       }
     },
+    "/auth-email-hook": {
+      "post": {
+        "tags": [
+          "Email"
+        ],
+        "summary": "Sends Supabase Auth's own emails through the platform email provider",
+        "operationId": "post_auth_email_hook",
+        "description": "Called only by Supabase Auth (Send Email hook) for signup confirmation, magic link, invite, password reset, email change and security notices. Verifies the Standard Webhooks signature against `AUTH_EMAIL_HOOK_SECRET` before parsing, builds the email and sends it from the platform sender. The link and code are never written to email_logs.",
+        "security": [
+          {
+            "authHookSignature": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "description": "Provider event payload (verified by signature).",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
     "/customer-account-login": {
       "post": {
         "tags": [
@@ -40117,6 +40195,12 @@
         "in": "header",
         "name": "svix-signature",
         "description": "Svix/Resend webhook signature."
+      },
+      "authHookSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "webhook-signature",
+        "description": "Standard Webhooks signature of the Supabase Auth Send Email hook."
       },
       "snsSignature": {
         "type": "apiKey",

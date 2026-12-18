@@ -25,6 +25,7 @@ const securitySchemes = {
   stripeSignature: { type: 'apiKey', in: 'header', name: 'stripe-signature', description: 'Stripe webhook signature.' },
   zernioSignature: { type: 'apiKey', in: 'header', name: 'X-Zernio-Signature', description: 'Zernio webhook HMAC-SHA256 signature.' },
   svixSignature: { type: 'apiKey', in: 'header', name: 'svix-signature', description: 'Svix/Resend webhook signature.' },
+  authHookSignature: { type: 'apiKey', in: 'header', name: 'webhook-signature', description: 'Standard Webhooks signature of the Supabase Auth Send Email hook.' },
   snsSignature: { type: 'apiKey', in: 'header', name: 'x-amz-sns-message-type', description: 'AWS SNS message (Amazon SES notifications).' },
   crawlerSignature: { type: 'apiKey', in: 'header', name: 'x-kai-signature', description: 'Hex HMAC-SHA256 of `${x-kai-timestamp}.${rawBody}` with the crawler-log secret of the website.' },
   viberDeviceKey: { type: 'apiKey', in: 'header', name: 'x-viber-key', description: 'Device key `vbr_*` of a connected Viber phone, shown once in Inbox → Viber → Phone.' },
@@ -478,7 +479,7 @@ console.log(`  functions: ${fns.length}  database resources: ${rest.resources.le
 // The index in docs/api-master-reference.md is generated from the same source, between two markers.
 const AUTH_LABEL = {
   supabaseJwt: 'JWT', apiKeyPartner: 'kai_*', apiKeySecret: 'secret', cronSecret: 'cron',
-  queryToken: 'token', stripeSignature: 'sig', zernioSignature: 'sig', svixSignature: 'sig', snsSignature: 'sig', crawlerSignature: 'sig',
+  queryToken: 'token', stripeSignature: 'sig', zernioSignature: 'sig', svixSignature: 'sig', authHookSignature: 'sig', snsSignature: 'sig', crawlerSignature: 'sig',
 };
 const authCell = (fn) => {
   const labels = [...new Set((fn.security || []).map((k) => AUTH_LABEL[k] || (k === 'public' ? 'public' : k)))];

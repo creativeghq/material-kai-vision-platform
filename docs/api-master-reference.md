@@ -35,7 +35,7 @@ Default rate limits: 60 req/min user (standard), 30 req/min user (streaming), we
 
 ---
 
-## 1. Supabase Edge Functions (193)
+## 1. Supabase Edge Functions (194)
 
 Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}`
 
@@ -234,6 +234,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 
 | Function | Auth | Summary |
 |---|---|---|
+| `auth-email-hook` | sig | Sends Supabase Auth's own emails through the platform email provider |
 | `email-api` _(GET + POST)_ | JWT / kai_* / secret | Action-discriminated email sending, domain management, logs, and analytics via Resend. |
 | `email-unsubscribe` _(GET + POST)_ | token | Public one-click marketing email opt-out (RFC 8058 List-Unsubscribe). |
 | `email-webhooks` | sig | Receives Resend delivery event webhooks and updates email_logs. |

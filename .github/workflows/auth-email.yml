@@ -1,6 +1,6 @@
 name: 📧 Auth email via send.io
 
-# Run it after SENDIO_API_KEY is rotated: the relay password is that key.
+# Points Supabase Auth at the auth-email-hook function. Safe to run again.
 on:
   workflow_dispatch:
     inputs:
@@ -18,8 +18,8 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v4
-      - name: Sync Auth SMTP
+      - name: Sync Auth email hook
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_ID }}
-        run: python3 scripts/sync-auth-smtp.py ${{ inputs.check_only && '--check' || '' }}
+        run: python3 scripts/sync-auth-email.py ${{ inputs.check_only && '--check' || '' }}
