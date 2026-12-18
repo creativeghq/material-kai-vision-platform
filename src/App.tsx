@@ -85,6 +85,7 @@ const TemplateLibraryPage = lazy(() => import('./pages/Templates/TemplateLibrary
 const TemplateEditorPage = lazy(() => import('./pages/Templates/TemplateEditorPage').then(m => ({ default: m.TemplateEditorPage })));
 
 const StartHerePage = lazy(() => import('./pages/StartHere/StartHerePage'));
+const QuickFillRoute = lazy(() => import('./pages/QuickFill/QuickFillRoute'));
 
 // Feature pages
 const MoodBoardPage = lazy(() => import('./components/business/moodboard/MoodBoardPage').then(m => ({ default: m.MoodBoardPage })));
@@ -277,6 +278,7 @@ const App = () => (
                     </PageErrorBoundary>
                   }
                 />
+                <Route path="/quick-fill" element={<PageErrorBoundary name="Quick Fill"><AuthGuard><QuickFillRoute /></AuthGuard></PageErrorBoundary>} />
                 <Route
                   path="/start-here"
                   element={

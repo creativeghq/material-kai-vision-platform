@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { filterTemplates } from '@/services/messageTemplates';
+import { quickFillBookmark } from '@/pages/QuickFill/bookmarklet';
+import { bestFillLines, templateBlanks, toFillLines } from '@/utils/quickFillText';
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 
@@ -33,7 +35,41 @@ describe('message templates', () => {
   });
 });
 
-describe('quick-fill, the browser extension API', () => {
+describe('the Quick Fill bookmark', () => {
+  const url = quickFillBookmark('https://app.example.com');
+  const code = decodeURIComponent(url.slice('javascript:'.length));
+
+  it('is one expression that parses and carries the app address', () => {
+    expect(url.startsWith('javascript:')).toBe(true);
+    expect(() => new Function(code)).not.toThrow();
+    expect(code).toContain("const APP = 'https://app.example.com'");
+    expect(code).not.toContain('__APP_ORIGIN__');
+  });
+
+  it('takes text only from our own window, and sends to it alone', () => {
+    const check = code.indexOf('e.origin !== APP || e.source !== window[KEY].win');
+    expect(check).toBeGreaterThan(-1);
+    expect(code.indexOf('insert(e.data.text)')).toBeGreaterThan(check);
+    expect(code).not.toContain("'*'");
+    expect(read('src/pages/QuickFill/usePageField.ts').match(/'\*'/g)).toHaveLength(1);
+  });
+});
+
+describe('knowledge base text as fillable parts', () => {
+  it('splits table cells and labelled values', () => {
+    const lines = toFillLines('# Bank\n| Field | Value |\n|---|---|\n| IBAN | GR16 |\n\n- **Phone:** +30 210');
+    expect(lines.map((l) => l.kind)).toEqual(['heading', 'head', 'line', 'line']);
+    expect(lines[2].parts.map((p) => p.text)).toEqual(['IBAN', 'GR16']);
+    expect(lines[3].parts).toEqual([{ label: 'Phone', text: '+30 210' }]);
+  });
+
+  it('finds Greek without accents, and lists blanks once', () => {
+    expect(bestFillLines('Ξύλα\nΠλακάκια δαπέδου', 'πλακακια')[0].text).toBe('Πλακάκια δαπέδου');
+    expect(templateBlanks('Hi {name}, {name} {iban}')).toEqual(['name', 'iban']);
+  });
+});
+
+describe('quick-fill, the Mac app API', () => {
   const fn = read('supabase/functions/quick-fill/index.ts');
 
   it('reads and writes as the caller, after checking the workspace is theirs', () => {

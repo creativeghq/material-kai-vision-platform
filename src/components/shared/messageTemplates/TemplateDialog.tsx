@@ -38,7 +38,7 @@ export const TemplateDialog: React.FC<{
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{initial?.id ? 'Edit Template' : 'New Template'}</DialogTitle>
-          <DialogDescription>Insert it into any message in the Inbox, or any web page with the browser extension. It never appears on the public Knowledge Base.</DialogDescription>
+          <DialogDescription>Insert it into any message in the Inbox, or any web page with Quick Fill. It never appears on the public Knowledge Base.</DialogDescription>
         </DialogHeader>
         <FormGrid cols={1}>
           <FormField label="Name" htmlFor="template-name">

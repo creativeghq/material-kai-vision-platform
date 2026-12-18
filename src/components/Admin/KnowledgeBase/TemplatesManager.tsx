@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Copy, FileText, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Copy, FileText, Pencil, Plus, RefreshCw, TextCursorInput, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -81,7 +82,12 @@ export const TemplatesManager: React.FC = () => {
 
   return (
     <Card className="overflow-hidden">
-      <HubToolbar search={search} onSearchChange={setSearch} searchPlaceholder="Search templates" actions={create} />
+      <HubToolbar search={search} onSearchChange={setSearch} searchPlaceholder="Search templates" actions={(
+        <>
+          <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to="/quick-fill"><TextCursorInput className="w-4 h-4" />Use on any website</Link></Button>
+          {create}
+        </>
+      )} />
       {error ? (
         <HubEmptyState variant="error" title="Templates could not be loaded" description={error}
           action={<Button variant="outline" size="sm" className="gap-1.5" onClick={() => { void load(); }}><RefreshCw className="w-4 h-4" />Retry</Button>} />
@@ -89,7 +95,7 @@ export const TemplatesManager: React.FC = () => {
         <HubDataTable rows={shown} columns={columns} rowId={(t) => t.id} loading={rows === null}
           empty={rows?.length
             ? <HubEmptyState variant="filtered" title="No template matches that" action={<Button variant="outline" size="sm" onClick={() => setSearch('')}>Clear search</Button>} />
-            : <HubEmptyState icon={FileText} title="No templates yet" description="Save the texts you write often. Insert them into any Inbox message or, with the browser extension, any web page. They never appear on the public Knowledge Base." action={create} />} />
+            : <HubEmptyState icon={FileText} title="No templates yet" description="Save the texts you write often. Insert them into any Inbox message or, with Quick Fill, any web page. They never appear on the public Knowledge Base." action={create} />} />
       )}
       {editing && activeWorkspaceId && <TemplateDialog workspaceId={activeWorkspaceId} initial={editing} onClose={() => setEditing(null)} onSaved={() => { void load(); }} />}
       <AlertDialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)}>

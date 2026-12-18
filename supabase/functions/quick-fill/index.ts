@@ -1,10 +1,11 @@
-/** quick-fill — knowledge base search and message templates for the browser extension, read and written as the caller. */
+/** quick-fill — knowledge base search and message templates for the Mac app, read and written as the caller. */
 
 import { jsonResponse as json } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { authenticate } from '../_shared/auth.ts';
 import { callerDbClient } from '../_shared/caller-client.ts';
+import { bestFillLines, toFillLines } from '../_shared/quickFillText.generated.ts';
 import { keyWorkspaceFence } from '../_shared/request-context.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,7 +57,9 @@ Deno.serve(withApiLogging('quick-fill', async (req: Request) => {
       const query = text(body.query, 200);
       if (!query) return json({ ok: true, results: [] });
       const { data, error } = await db.rpc('kb_quick_search', { p_workspace_id: workspaceId, p_query: query, p_limit: 12 });
-      return error ? failed('search the knowledge base', error) : json({ ok: true, results: data ?? [] });
+      if (error) return failed('search the knowledge base', error);
+      const hits = (data ?? []) as Array<{ doc_id: string; title: string; category_name: string | null; passage: string }>;
+      return json({ ok: true, results: hits.map((h) => ({ ...h, lines: bestFillLines(h.passage, query) })) });
     }
 
     case 'document': {
@@ -65,7 +68,8 @@ Deno.serve(withApiLogging('quick-fill', async (req: Request) => {
       if (error) return failed('open the document', error);
       if (!data) return json({ ok: false, error: 'Document not found' }, 404);
       const d = data as { id: string; title: string; content: string | null; content_markdown: string | null; updated_at: string };
-      return json({ ok: true, document: { id: d.id, title: d.title, body: d.content_markdown || d.content || '', updated_at: d.updated_at } });
+      const markdown = d.content_markdown || d.content || '';
+      return json({ ok: true, document: { id: d.id, title: d.title, body: markdown, lines: toFillLines(markdown), updated_at: d.updated_at } });
     }
 
     case 'templates': {

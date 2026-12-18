@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { foldText } from '@/utils/quickFillText';
 
 export interface MessageTemplate {
   id: string;
@@ -51,6 +52,6 @@ export const messageTemplates = {
 };
 
 export function filterTemplates<T extends { name: string; body: string }>(rows: T[], query: string): T[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return words.length ? rows.filter((t) => words.every((w) => `${t.name} ${t.body}`.toLowerCase().includes(w))) : rows;
+  const words = foldText(query).split(/\s+/).filter(Boolean);
+  return words.length ? rows.filter((t) => words.every((w) => foldText(`${t.name} ${t.body}`).includes(w))) : rows;
 }

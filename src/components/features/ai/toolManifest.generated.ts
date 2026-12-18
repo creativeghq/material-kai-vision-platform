@@ -1443,7 +1443,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'mail_templates',
     file: 'supabase/functions/_shared/tools/mail-tools.ts',
     factory: 'createMailTemplatesTool',
-    description: 'The user\'s saved message templates: ready-made texts they insert into emails, WhatsApp and other Inbox messages, and into any web page with the browser extension.',
+    description: 'The user\'s saved message templates: ready-made texts they insert into emails, WhatsApp and other Inbox messages, and into any web page with Quick Fill (/quick-fill).',
     params: [
       { name: 'action', type: 'enum', enum: ['list', 'save', 'update', 'remove'], optional: false },
       { name: 'query', type: 'string', optional: true, description: 'list: words in the name or the text.' },

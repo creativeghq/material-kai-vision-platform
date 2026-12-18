@@ -94,7 +94,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 | `embedding-drain` | secret / cron / JWT | Embed rows whose Voyage vector is missing or stale — one backlog per task |
 | `kb-doc-pdf` | JWT / public | Render a knowledge base document to PDF in the workspace template |
 | `kb-generate-embedding` | JWT / kai_* / secret | Generate or regenerate a Voyage AI 1024D embedding for a kb_docs row |
-| `quick-fill` | JWT / kai_* | Knowledge base search and message templates for the browser extension |
+| `quick-fill` | JWT / kai_* | Knowledge base search and message templates for the Mac app |
 
 **Finance**
 
