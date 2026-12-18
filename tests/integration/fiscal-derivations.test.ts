@@ -248,9 +248,18 @@ suite('fiscal derivations · quote → invoice → receipt → settlement', () =
     expect(Number(st.outstanding)).toBe(1000);
     expect(st.payment_status).toBe('unpaid');
 
-    // Re-denominate the same payment and it IS counted — proving the exclusion is about currency,
-    // not about the allocation being unreachable.
-    await svc.from('payments').update({ currency: 'EUR' }).eq('id', p.data.id);
+    // An allocated payment cannot be re-denominated, so the EUR half of the proof is a second payment.
+    const redenominate = await svc.from('payments').update({ currency: 'EUR' }).eq('id', p.data.id);
+    expect(redenominate.error?.code).toBe('23514');
+    const eur = await svc.from('payments').insert({
+      workspace_id: ws, direction: 'in', amount: 400, currency: 'EUR',
+      method: 'bank_transfer', paid_at: new Date().toISOString(), created_by: A.id,
+    }).select('id').single();
+    if (eur.error) throw new Error(`seed EUR payment: ${eur.error.message}`);
+    const alloc = await svc.from('payment_allocations').insert({
+      payment_id: eur.data.id, order_id: o.data.id, amount: 400, amount_doc_currency: 400, fx_rate: 1,
+    });
+    if (alloc.error) throw new Error(`seed EUR allocation: ${alloc.error.message}`);
     const { data: data2 } = await svc.rpc('get_order_settlements', { p_order_ids: [o.data.id] });
     const st2 = Array.isArray(data2) ? data2[0] : data2;
     expect(Number(st2.settled)).toBe(400);

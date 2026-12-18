@@ -928,6 +928,7 @@ const LineCard: React.FC<{
           </Select>
           <Input className="h-8 w-24 text-xs text-right" type="text" inputMode="decimal" placeholder="qty"
             value={row.qty} onChange={(e) => onChange({ qty: e.target.value })} disabled={!row.include} />
+          {row.billedQty != null && <span className="text-xs text-warning">of {row.billedQty} billed</span>}
           <TooltipProvider delayDuration={200}>
             <Tooltip>
               <TooltipTrigger asChild>
