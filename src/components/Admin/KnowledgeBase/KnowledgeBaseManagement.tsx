@@ -1,6 +1,6 @@
 import React, { useCallback, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, FileText, FolderTree, Link2, ExternalLink, BookOpen } from 'lucide-react';
+import { Search, FileText, FolderTree, Link2, ExternalLink, BookOpen, MessageSquareText } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Tabs, TabsContent } from '@/components/core/ui/tabs';
@@ -18,12 +18,14 @@ import { CategoryManager } from './CategoryManager';
 import { ProductAttachments } from './ProductAttachments';
 import { CategoryDocLinks } from './CategoryDocLinks';
 import { SearchInterface } from './SearchInterface';
+import { TemplatesManager } from './TemplatesManager';
 
 const KB_TABS: HubTabItem[] = [
   { id: 'documents', label: 'Documents', icon: FileText },
   { id: 'search', label: 'Search', icon: Search },
   { id: 'categories', label: 'Categories', icon: FolderTree },
   { id: 'attachments', label: 'Product Links', icon: Link2 },
+  { id: 'templates', label: 'Templates', icon: MessageSquareText },
 ];
 
 export const KnowledgeBaseManagement: React.FC = () => {
@@ -175,6 +177,10 @@ export const KnowledgeBaseManagement: React.FC = () => {
           <TabsContent value="attachments" className="space-y-4">
             <CategoryDocLinks />
             <ProductAttachments />
+          </TabsContent>
+
+          <TabsContent value="templates" className="space-y-4">
+            <TemplatesManager />
           </TabsContent>
 
         </Tabs>

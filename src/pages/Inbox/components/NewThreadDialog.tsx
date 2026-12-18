@@ -9,6 +9,7 @@ import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
+import { TemplatePicker } from '@/components/shared/messageTemplates/TemplatePicker';
 import { Avatar, AvatarFallback } from '@/components/core/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/core/ui/dialog';
 import { inboxApi } from '@/services/inboxApi';
@@ -48,6 +49,7 @@ export const NewThreadDialog: React.FC<{
   const [contacts, setContacts] = useState<ContactOption[]>([]);
   const [contactQuery, setContactQuery] = useState('');
   const [contactId, setContactId] = useState<string | null>(null);
+  const picked = contacts.find((c) => c.id === contactId);
   const [custSubject, setCustSubject] = useState('');
   const [custMessage, setCustMessage] = useState('');
 
@@ -250,7 +252,12 @@ export const NewThreadDialog: React.FC<{
                   <Input id="inboxpage-subject-optional" placeholder="What's this about?" value={custSubject} onChange={(e) => setCustSubject(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="inboxpage-first-message-optional" className="text-xs text-muted-foreground">First message (optional)</label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="inboxpage-first-message-optional" className="text-xs text-muted-foreground">First message (optional)</label>
+                    <TemplatePicker workspaceId={workspaceId} currentText={custMessage} align="end"
+                      recipient={{ name: picked?.label, email: picked?.email }}
+                      onInsert={(t) => setCustMessage((d) => (d.trim() ? `${d.trimEnd()}\n\n${t}` : t))} />
+                  </div>
                   <Textarea id="inboxpage-first-message-optional" placeholder="Write the first message to the customer…" value={custMessage} onChange={(e) => setCustMessage(e.target.value)} className="min-h-[72px] resize-none" />
                 </div>
                 <p className="text-[11px] text-muted-foreground">

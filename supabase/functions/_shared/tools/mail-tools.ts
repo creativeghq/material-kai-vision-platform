@@ -753,6 +753,68 @@ export const createMailRulesTool = (ctx: Ctx) =>
     }),
   });
 
+// ── mail_templates ───────────────────────────────────────────────────────────────────
+
+export const createMailTemplatesTool = (ctx: Ctx) =>
+  tool(async (a: { action: 'list' | 'save' | 'update' | 'remove'; query?: string; template_id?: string; name?: string; text?: string; shared?: boolean; confirm?: boolean }) => {
+    const refused = await gate(ctx, 'inbox');
+    if (refused) return refused;
+    if (!ctx.jwt) return fail('Templates are read as you, and this session carries no sign-in.');
+    const db = callerDbClient(ctx.jwt, ctx.userId, ctx.workspaceId);
+
+    if (a.action === 'list') {
+      const { data, error } = await db.from('inbox_snippets').select('id, name, body, shared, use_count, created_by')
+        .eq('workspace_id', ctx.workspaceId).order('use_count', { ascending: false }).order('name').limit(500);
+      if (error) return fail(error.message);
+      const words = (a.query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+      const rows = ((data ?? []) as Array<Record<string, any>>).filter((t) => words.every((w) => `${t.name} ${t.body}`.toLowerCase().includes(w)));
+      return ok({
+        total: rows.length,
+        templates: rows.slice(0, 30).map((t) => ({ template_id: t.id, name: t.name, text: wrapUntrusted('message template', t.body), shared: t.shared, mine: t.created_by === ctx.userId, used: t.use_count })),
+        where: 'Insert → Templates in any Inbox composer, and Knowledge Base → Templates',
+      });
+    }
+
+    const name = a.name?.trim();
+    const text = a.text?.trim();
+    if (a.action === 'save') {
+      if (!name || !text) return fail('A template needs a name and its text.');
+      if (name.length > 120 || text.length > 20_000) return fail('The name can hold 120 characters and the text 20,000.');
+      if (a.confirm !== true) return ask(ctx, 'mail_templates', { action: 'save', name, text, shared: a.shared === true }, `Save the template "${name}"?`, `${a.shared ? 'Your whole team will see it.' : 'Only you will see it.'}\n\n${text.slice(0, 600)}`, false);
+      const { data, error } = await db.from('inbox_snippets').insert({ workspace_id: ctx.workspaceId, created_by: ctx.userId, name, body: text, shared: a.shared === true }).select('id').single();
+      return error ? fail(error.message) : JSON.stringify({ success: true, template_id: (data as { id: string }).id, where: 'Insert → Templates in any Inbox composer' });
+    }
+
+    if (!UUID.test(a.template_id ?? '')) return fail('template_id is required; find it with action "list".');
+    const { data: found } = await db.from('inbox_snippets').select('name, created_by').eq('id', a.template_id).eq('workspace_id', ctx.workspaceId).maybeSingle() as { data: any };
+    if (!found) return fail('That template does not exist.');
+    if (found.created_by !== ctx.userId) return fail('Only the person who made a template can change or delete it. Save your own copy instead.');
+
+    if (a.action === 'remove') {
+      if (a.confirm !== true) return ask(ctx, 'mail_templates', { action: 'remove', template_id: a.template_id }, `Delete the template "${found.name}"?`, 'Messages already written with it stay as they are.');
+      const { error } = await db.from('inbox_snippets').delete().eq('id', a.template_id);
+      return error ? fail(error.message) : JSON.stringify({ success: true, done: 'removed' });
+    }
+
+    const changes = { ...(name ? { name: name.slice(0, 120) } : {}), ...(text ? { body: text.slice(0, 20_000) } : {}), ...(typeof a.shared === 'boolean' ? { shared: a.shared } : {}) };
+    if (!Object.keys(changes).length) return fail('Say what to change: the name, the text, or who can see it.');
+    if (a.confirm !== true) return ask(ctx, 'mail_templates', { action: 'update', template_id: a.template_id, name, text, shared: a.shared }, `Change the template "${found.name}"?`, text ? text.slice(0, 600) : 'Its text stays the same.', false);
+    const { error } = await db.from('inbox_snippets').update({ ...changes, updated_at: new Date().toISOString() }).eq('id', a.template_id);
+    return error ? fail(error.message) : JSON.stringify({ success: true, done: 'updated' });
+  }, {
+    name: 'mail_templates',
+    description: 'The user\'s saved message templates: ready-made texts they insert into emails, WhatsApp and other Inbox messages, and into any web page with the browser extension. "list" finds them (use it before writing a reply the user may already have a template for), "save" adds one, "update" and "remove" change the user\'s own. Private to the workspace; never on the public knowledge base.',
+    schema: z.object({
+      action: z.enum(['list', 'save', 'update', 'remove']),
+      query: z.string().optional().describe('list: words in the name or the text.'),
+      template_id: z.string().optional().describe('update / remove: from action "list".'),
+      name: z.string().optional().describe('A short name, e.g. "Delivery times".'),
+      text: z.string().optional().describe('The full text. {first_name}, {name} and {email} are filled in for each recipient.'),
+      shared: z.boolean().optional().describe('true = the whole team sees it. Default: only the user.'),
+      confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
+    }),
+  });
+
 export function createMailTools(ctx: Ctx, wanted: string[]): any[] {
   const all: Record<string, (c: Ctx) => any> = {
     mail_search: createMailSearchTool,
@@ -763,6 +825,7 @@ export function createMailTools(ctx: Ctx, wanted: string[]): any[] {
     mail_update: createMailUpdateTool,
     mail_sender_to_crm: createMailSenderToCrmTool,
     mail_rules: createMailRulesTool,
+    mail_templates: createMailTemplatesTool,
   };
   return wanted.filter((n) => all[n]).map((n) => all[n](ctx));
 }

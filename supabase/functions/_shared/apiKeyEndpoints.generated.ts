@@ -70,6 +70,7 @@ export const API_KEY_ENDPOINTS: ReadonlySet<string> = new Set([
   'profile-review-summary',
   'project-plan-engine',
   'public-price',
+  'quick-fill',
   'quotes-api',
   'real-estate-api',
   'real-estate-owner',

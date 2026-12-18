@@ -24382,6 +24382,240 @@
         }
       }
     },
+    "/quick-fill": {
+      "post": {
+        "tags": [
+          "Knowledge Base"
+        ],
+        "summary": "Knowledge base search and message templates for the browser extension",
+        "operationId": "post_quick_fill",
+        "description": "User JWT or a kai_ API key. Everything is read and written as the caller, so a person sees only the knowledge base documents and templates they can see in the app. Templates are workspace-private and never part of the public knowledge base. Workspace: workspace_id, else the key's bound workspace, else the caller's most recently joined one; another tenant's id is a 404.\n\n**Actions** (`action` in the body):\n- `connect` — Check the key and name the workspace it opens. → `{ ok, workspace: {id, name}, workspaces: [{id, name}] }`\n- `search` — Search the knowledge base. One row per document with its best matching passage. → `{ ok, results: [{doc_id, title, category_name, heading, passage, updated_at, rank}] }`\n- `document` — Read one knowledge base document in full. → `{ ok, document: {id, title, body, updated_at} }`\n- `templates` — List your own and your team's message templates, most used first. → `{ ok, templates: [{id, name, body, shared, use_count, updated_at, mine}] }`\n- `save_template` — Create a template, or change one of your own when id is given. → `{ ok, id }`\n- `delete_template` — Delete one of your own templates. → `{ ok }`\n- `template_used` — Count one use, so the most used templates come first. → `{ ok }`\n\n**Response:** `{ ok, … } as listed per action`",
+        "security": [
+          {
+            "supabaseJwt": []
+          },
+          {
+            "apiKeyPartner": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "action"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "connect"
+                        ],
+                        "description": "Check the key and name the workspace it opens."
+                      }
+                    },
+                    "description": "Returns: { ok, workspace: {id, name}, workspaces: [{id, name}] }"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "query"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "search"
+                        ],
+                        "description": "Search the knowledge base. One row per document with its best matching passage."
+                      },
+                      "query": {
+                        "type": "string",
+                        "description": "Words to look for, in English or Greek"
+                      }
+                    },
+                    "description": "Returns: { ok, results: [{doc_id, title, category_name, heading, passage, updated_at, rank}] }"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "document"
+                        ],
+                        "description": "Read one knowledge base document in full."
+                      },
+                      "id": {
+                        "type": "string",
+                        "description": "doc_id from search (uuid)"
+                      }
+                    },
+                    "description": "Returns: { ok, document: {id, title, body, updated_at} }"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "templates"
+                        ],
+                        "description": "List your own and your team's message templates, most used first."
+                      }
+                    },
+                    "description": "Returns: { ok, templates: [{id, name, body, shared, use_count, updated_at, mine}] }"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "name",
+                      "body"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "save_template"
+                        ],
+                        "description": "Create a template, or change one of your own when id is given."
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": "Up to 120 characters"
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Up to 20,000 characters. {first_name}, {name} and {email} are filled in for each recipient in the Inbox"
+                      },
+                      "shared": {
+                        "type": "boolean",
+                        "description": "Show it to the whole team. Default false"
+                      },
+                      "id": {
+                        "type": "string",
+                        "description": "The template to change (uuid)"
+                      }
+                    },
+                    "description": "Returns: { ok, id }"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "delete_template"
+                        ],
+                        "description": "Delete one of your own templates."
+                      },
+                      "id": {
+                        "type": "string",
+                        "description": "The template to delete (uuid)"
+                      }
+                    },
+                    "description": "Returns: { ok }"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "template_used"
+                        ],
+                        "description": "Count one use, so the most used templates come first."
+                      },
+                      "id": {
+                        "type": "string",
+                        "description": "The template that was inserted (uuid)"
+                      }
+                    },
+                    "description": "Returns: { ok }"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspace-pulse": {
       "get": {
         "tags": [

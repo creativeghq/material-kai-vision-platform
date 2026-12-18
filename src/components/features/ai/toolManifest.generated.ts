@@ -1440,6 +1440,21 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'mail_templates',
+    file: 'supabase/functions/_shared/tools/mail-tools.ts',
+    factory: 'createMailTemplatesTool',
+    description: 'The user\'s saved message templates: ready-made texts they insert into emails, WhatsApp and other Inbox messages, and into any web page with the browser extension.',
+    params: [
+      { name: 'action', type: 'enum', enum: ['list', 'save', 'update', 'remove'], optional: false },
+      { name: 'query', type: 'string', optional: true, description: 'list: words in the name or the text.' },
+      { name: 'template_id', type: 'string', optional: true, description: 'update / remove: from action "list".' },
+      { name: 'name', type: 'string', optional: true, description: 'A short name, e.g. "Delivery times".' },
+      { name: 'text', type: 'string', optional: true, description: 'The full text. {first_name}, {name} and {email} are filled in for each recipient.' },
+      { name: 'shared', type: 'boolean', optional: true, description: 'true = the whole team sees it. Default: only the user.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'mail_update',
     file: 'supabase/functions/_shared/tools/mail-tools.ts',
     factory: 'createMailUpdateTool',

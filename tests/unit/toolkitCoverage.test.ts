@@ -96,6 +96,8 @@ const OPTIONS_EXEMPT = new Set([
   'mail_update', 'mail_attachment',
   // A rule or a waiting email named by `list` / `waiting`; a new rule is one sentence, asked for in the quick-start.
   'mail_rules',
+  // A template is named by `list`; saving one is a name and a text, asked for in the quick-start.
+  'mail_templates',
   // Driven by an attached image or a guided wizard, not by a field form.
   'visual_search', 'generate_presentation_sheet',
   // Same shape: its `room` / `furnitureStyle` enums are the VirtualStagingModal's two

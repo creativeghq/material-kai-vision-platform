@@ -335,6 +335,11 @@ const KAI_TOOLS: AgentToolEntry[] = [
     examples: ['When an invoice arrives from outside Greece, send it to my accountant', 'Which emails are waiting for my approval?'],
   },
   {
+    id: 'mail_templates', name: 'Message templates', category: 'Mail', moduleSlug: 'inbox',
+    desc: 'Find, save and change the ready-made texts you insert into emails, WhatsApp and web forms.',
+    examples: ['Save that reply as a template called Delivery Times', 'Which templates do I have about returns?'],
+  },
+  {
     id: 'manage_inbox', name: 'Inbox', category: 'Inbox',
     moduleSlug: 'inbox',
     desc: 'List customer conversations, reply to one (a customer-facing reply asks for Approve/Decline first), or ask a question of a spreadsheet a customer or supplier sent.',
@@ -2049,7 +2054,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     description: 'Work your mail end to end: find an email, read it and its attachments, then act — book the invoice and prepare its payment, build a quote and turn it into an order, add the sender to the CRM, reply or tidy up. Every write asks to Approve first. Gmail and Viber are for the platform operator only.',
     icon: 'Mail',
     moduleSlug: 'inbox',
-    tool_ids: ['mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm', 'mail_rules'],
+    tool_ids: ['mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm', 'mail_rules', 'mail_templates'],
     quick_starts: [
       {
         label: 'Find an email', description: 'Search the Inbox (and Gmail)', icon: 'Search',
@@ -2073,6 +2078,15 @@ export const TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Help me make an email rule.',
         promptTemplate: 'Make an email rule: {{words}}',
         form: [{ key: 'words', label: 'What should happen, and to which emails', kind: 'text', required: true }],
+      },
+      {
+        label: 'Save a Template', description: 'A ready-made text for emails and messages', icon: 'FileText',
+        prompt: 'Help me write and save a message template.',
+        promptTemplate: 'Write a message template called "{{name}}" that says: {{words}}. Show it to me, then save it.',
+        form: [
+          { key: 'name', label: 'Name', kind: 'text', required: true },
+          { key: 'words', label: 'What it should say', kind: 'text', required: true },
+        ],
       },
       { label: 'Unread with Files', description: 'What arrived with attachments', icon: 'Inbox', prompt: 'Show my unread emails that have attachments.' },
     ],

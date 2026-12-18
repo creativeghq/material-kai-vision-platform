@@ -52,6 +52,9 @@ verify_jwt = false
 [functions.workspace-pulse]
 verify_jwt = false
 
+[functions.quick-fill]
+verify_jwt = false
+
 [functions.mivaa-gateway]
 verify_jwt = false
 

@@ -477,6 +477,7 @@ One surface over both mailboxes, so the internal Inbox and Gmail behave the same
 | `mail_update` | archive / read / star / label / done / reopen / delete / restore; an Inbox "delete" archives | Gmail delete/restore |
 | `mail_sender_to_crm` | Gmail `create_contact` or Inbox `create_contact_from_thread` (reuses a contact by email/phone) | — |
 | `mail_rules` | List, create from a sentence, pause, resume and remove email rules; list, approve or dismiss the emails waiting (§10c) | every change |
+| `mail_templates` | List, save, change and remove message templates (§10e) | every change |
 
 They chain into tools elsewhere: `pay_bill_via_revolut` (Expenses) prepares a Revolut **draft** for a bill. It is never a direct send; the money moves when someone approves it in Revolut, and the idempotency key derived from bill + amount makes a second approval replay rather than pay twice. `convert_quote_to_order` (Quotes) marks a quote accepted as the user, so `tg_quote_accepted_create_order` creates the order and pre-invoice exactly as Sales does. JARVIS's prompt row carries the chaining playbook (email → bill → payment, email → quote → order). Guarded by [tests/unit/agentMailToolkit.test.ts](../tests/unit/agentMailToolkit.test.ts).
 
@@ -522,6 +523,16 @@ Viber has no API for a personal account, so the operator's Android phone forward
 - **Agent.** `mail_search` (source `viber`) and `mail_read` (`viber:<chat>`) read it for the operator. The tools that write refuse the ref.
 
 Guarded by [tests/unit/viberInbox.test.ts](../tests/unit/viberInbox.test.ts).
+
+## 10e. Message templates
+
+A template is a ready-made text in `inbox_snippets`, private to its workspace: seen by the person who made it, or by the whole team when shared, and changed only by that person. It is **not** a knowledge base document, so no public Knowledge Base setting can ever show one.
+
+- **Insert**: the **Templates** button (`TemplatePicker`, the one picker) is on every message box: Inbox replies on every channel, new email, Gmail, follow-ups and the first message of a conversation. `{first_name}`, `{name}` and `{email}` are filled in for the recipient. WhatsApp still refuses free text when its 24-hour window is closed; only a Meta-approved template can go out then.
+- **Add**: from that button (new, or save the message being written), Knowledge Base → Templates, the agent (`mail_templates`), or the browser extension.
+- **Browser extension** ([creativeghq/hub-extension](https://github.com/creativeghq/hub-extension)): searches the knowledge base and templates and fills the field the cursor is in. It calls [`quick-fill`](../supabase/functions/quick-fill/index.ts) with a `kai_` key; everything runs as the caller. Search is `kb_quick_search`, one best passage per document, which leaves admin-only categories out for anyone without `workspace.manage`.
+
+Guarded by [tests/unit/messageTemplates.test.ts](../tests/unit/messageTemplates.test.ts).
 
 ---
 
