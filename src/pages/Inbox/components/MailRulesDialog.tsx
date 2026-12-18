@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, Lock, Pencil, Sparkles, Trash2, Workflow, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useEntitlements } from '@/hooks/useEntitlements';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card } from '@/components/core/ui/card';
@@ -75,6 +76,7 @@ export const MailRulesDialog: React.FC<{
   workspaceId: string; canManage: boolean; onClose: () => void; onWaitingChanged: () => void;
 }> = ({ workspaceId, canManage, onClose, onWaitingChanged }) => {
   const { toast } = useToast();
+  const { isModuleAvailable } = useEntitlements();
   const [rules, setRules] = useState<MailRule[] | null>(null);
   const [mailboxes, setMailboxes] = useState<MailRuleMailbox[]>([INBOX_MAILBOX]);
   const [waiting, setWaiting] = useState<MailRuleMatch[]>([]);
@@ -165,7 +167,7 @@ export const MailRulesDialog: React.FC<{
             <Label htmlFor="mail-rule-words">{editing ? 'Your Words' : 'New Rule'}</Label>
             <Textarea id="mail-rule-words" rows={2} value={said} onChange={(e) => setSaid(e.target.value)} placeholder={EXAMPLES[0]} maxLength={1000} />
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" variant={editing ? 'outline' : 'default'} disabled={said.trim().length < 8 || busy === 'draft'} onClick={() => { void draft(); }}>
+              <Button size="sm" variant={editing ? 'outline' : 'default'} disabled={said.trim().length < 8 || rules === null || busy === 'draft'} onClick={() => { void draft(); }}>
                 {busy === 'draft' ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 mr-1.5" />}{editing ? 'Read it again' : 'Make the rule'}
               </Button>
             </div>
@@ -273,7 +275,7 @@ export const MailRulesDialog: React.FC<{
                   }); }} />
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span>Last 30 days: {r.matched30d} {r.matched30d === 1 ? 'email' : 'emails'}</span>
-                  {canManage && <Link to={`/automations?flow=${r.id}`} onClick={onClose} className="inline-flex items-center gap-1 text-primary hover:underline"><Workflow className="w-3.5 h-3.5" />Open the workflow</Link>}
+                  {canManage && isModuleAvailable('flows-toolkit') && <Link to={`/automations?flow=${r.id}`} onClick={onClose} className="inline-flex items-center gap-1 text-primary hover:underline"><Workflow className="w-3.5 h-3.5" />Open the workflow</Link>}
                 </div>
               </div>
             </Card>

@@ -27,6 +27,7 @@ import type {
 } from '@/services/flows/types';
 import { EntityPicker } from './EntityPicker';
 import { InquiryTriggerFields } from './InquiryTriggerFields';
+import { MailRuleSummary } from './MailRuleSummary';
 
 /**
  * Which star ratings a review trigger fires on.
@@ -252,6 +253,9 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
           Fires when any user logs in. Available data: user ID, email, login timestamp.
         </div>
       );
+
+    case 'mail.arrived':
+      return <MailRuleSummary config={config as Record<string, unknown>} />;
 
     case 'quote_requested':
       return (
