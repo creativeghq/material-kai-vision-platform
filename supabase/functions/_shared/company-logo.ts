@@ -57,7 +57,7 @@ function largestOf(srcset: string | undefined): string | undefined {
 }
 
 const LOGO = /(?<!cata|dia|ana)logo|brand(?!s)|marchio/i;
-const FOREIGN = /partner|client|customer|payment|visa|mastercard|paypal|maestro|iso[-_ ]?\d|cert|espa|ε\.?σ\.?π\.?α|nsrf|award|facebook|instagram|linkedin|youtube|pinterest|twitter|whatsapp|cookie|iubenda|flag|sprite|loader|spinner|placeholder|avatar|gruppo-|group-logo/i;
+const FOREIGN = /partner|client|customer|payment|visa|mastercard|paypal|maestro|iso[-_ ]?\d|cert|espa|ε\.?σ\.?π\.?α|nsrf|award|facebook|instagram|linkedin|youtube|pinterest|twitter|whatsapp|cookie|iubenda|flag|polylang|wpml|sprite|loader|spinner|placeholder|avatar|gruppo-|group-logo/i;
 /** Around a logo of a brand they sell, not their own. */
 const SHOWCASE = /brands|partners|clients|carousel|slider|swiper|slick|owl-|marquee|splide/i;
 /** Around a menu, search, account or close icon. */
@@ -147,6 +147,11 @@ function decodeURIComponentSafe(s: string): string {
   try { return decodeURIComponent(s); } catch { return s; }
 }
 
+/** The WebP decoder answers with the browser's ImageData, which the edge runtime does not have. */
+class PixelBox {
+  constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {}
+}
+
 let resvgReady: Promise<void> | null = null;
 let webpReady: Promise<unknown> | null = null;
 const wasm = async (url: string) => {
@@ -177,6 +182,7 @@ async function pixelsOf(bytes: Uint8Array, type: string): Promise<Pixels | null>
   const head = new TextDecoder().decode(bytes.slice(0, 3000));
   if (/svg/i.test(type) || /<svg\b/i.test(head)) return await rasterSvg(new TextDecoder().decode(bytes));
   if (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') {
+    (globalThis as { ImageData?: unknown }).ImageData ??= PixelBox;
     webpReady ??= wasm(WEBP_WASM).then((b) => WebAssembly.compile(b)).then((m) => initWebp(m)).catch((e) => { webpReady = null; throw e; });
     await webpReady;
     const img = await decodeWebp(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
@@ -302,11 +308,11 @@ export async function prepareLogo(bytes: Uint8Array, type = '', fromWebsite = fa
   return out ? { ...out, vector: p.vector } : null;
 }
 
-/** Many small sites answer on only one of www / bare, or have no working certificate. */
+/** Many small sites answer on only one of www / bare. */
 async function readHomePage(url: string) {
   const u = new URL(url);
   const other = u.hostname.startsWith('www.') ? u.hostname.slice(4) : `www.${u.hostname}`;
-  const tries = [url, `${u.protocol}//${other}${u.pathname}`, `http://${u.hostname}${u.pathname}`];
+  const tries = [url, `${u.protocol}//${other}${u.pathname}`];
   let first: unknown = null;
   for (const t of tries) {
     try {
@@ -330,15 +336,15 @@ export async function findLogo(website: string): Promise<FoundLogo | null> {
     if (tried >= TRIES || (best && c.score + 15 <= best.worth)) break;
     tried++;
     try {
-      const raw = c.svg ? { bytes: new TextEncoder().encode(c.svg), type: 'image/svg+xml' } : await readCapped(c.url!, MAX_IMAGE, 'image/svg+xml,image/png,image/webp,image/*;q=0.8');
+      const raw = c.svg ? { bytes: new TextEncoder().encode(c.svg), type: 'image/svg+xml' } : await readCapped(c.url!, MAX_IMAGE, 'image/svg+xml,image/png,image/jpeg,image/*;q=0.5');
       const logo = await prepareLogo(raw.bytes, raw.type, true);
       if (!logo || logo.width < MIN_WIDTH || logo.height < MIN_HEIGHT) continue;
       const ratio = logo.width / logo.height;
       if (ratio > 16 || ratio < 0.3 || (c.kind === 'icon' && ratio < 1.4)) continue;
       const worth = c.score + (logo.vector || logo.width >= 400 ? 15 : logo.width < 180 ? -15 : 0);
       if (!best || worth > best.worth) best = { worth, found: { png: logo.png, width: logo.width, height: logo.height, sourceUrl: c.url ?? page.url, kind: c.kind } };
-    } catch {
-      continue;
+    } catch (e) {
+      console.warn(`[company-logo] ${c.url ?? 'inline svg'} skipped:`, e instanceof Error ? e.message : e);
     }
   }
   return best?.found ?? null;
