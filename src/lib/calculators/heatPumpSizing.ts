@@ -122,7 +122,7 @@ const EMITTER: Record<EmitterType, EmitterSpec> = {
 const DHW_KW_PER_OCCUPANT = 0.25;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const roundFactor = (n: number) => Math.round(n * 100) / 100;
 
 export function computeHeatPumpSizing(input: HeatPumpSizingInput): HeatPumpSizingResult {
   const area = Math.max(1, input.floorAreaM2 || 0);
@@ -186,9 +186,9 @@ export function computeHeatPumpSizing(input: HeatPumpSizingInput): HeatPumpSizin
       indoorTempC: INDOOR_DESIGN_TEMP_C,
       ceilingHeightM: ceiling,
       baseWattsPerM2: baseW,
-      zoneFactor: round2(zoneFactor),
+      zoneFactor: roundFactor(zoneFactor),
       glazingFactor,
-      volumeFactor: round2(volumeFactor),
+      volumeFactor: roundFactor(volumeFactor),
     },
     caveats,
   };
