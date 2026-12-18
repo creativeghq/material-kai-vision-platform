@@ -219,6 +219,7 @@ describe('#342 sending identity stays separated from the reply path', () => {
       'supabase/functions/inbox-api/index.ts',
       'supabase/functions/email-api/index.ts',
       'supabase/functions/_shared/inbound-email.ts',
+      'supabase/functions/_shared/mail-actions.ts', // a forwarded copy of a received email: no brand shell
     ]);
     const offenders: string[] = [];
     for (const file of walkTs(join(ROOT, 'supabase/functions'))) {
