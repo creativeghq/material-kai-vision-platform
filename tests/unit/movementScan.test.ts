@@ -99,7 +99,9 @@ describe('one scanner', () => {
     const page = code('src/modules/stock/pages/MovementScanPage.tsx');
     const onScan = page.slice(page.indexOf('const onScan'), page.indexOf('const report'));
     expect(onScan).not.toMatch(/submit|file\(/);
-    expect(page).toMatch(/if \(!hit \|\| hit\.kind === 'unknown' \|\| !action\) return;/);
+    expect(page).toMatch(/if \(!hit \|\| hit\.kind === 'unknown' \|\| hit\.kind === 'group' \|\| !action\) return;/);
+    expect(onScan).toMatch(/fetchFromAade\(r\.raw\)/);
+    expect(onScan).not.toMatch(/confirmAll/);
   });
 
 

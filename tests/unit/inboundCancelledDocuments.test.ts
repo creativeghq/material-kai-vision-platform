@@ -114,8 +114,8 @@ describe('a cancelled inbound document', () => {
 
     it('runs on the manual fetch too, not only the nightly cron', () => {
       const src = code(SYNC);
-      expect(src).toMatch(/const receivedFloor = await markFloor\('mydata'\);/);
-      expect(src).toMatch(/const transmittedFloor = await markFloor\('mydata_self'\);/);
+      expect(src).toMatch(/const receivedFloor = targetQr \? null : await markFloor\('mydata'\);/);
+      expect(src).toMatch(/const transmittedFloor = targetQr \? null : await markFloor\('mydata_self'\);/);
     });
 
     it('the recheck only marks held rows; it never inserts history into the intake queue', () => {
