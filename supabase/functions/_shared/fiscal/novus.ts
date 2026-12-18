@@ -1,4 +1,4 @@
-// Novus Provider (myDATA/AADE) connector — REST API v2.3.
+// Novus Provider (myDATA/AADE) connector — REST API (docs v3.1, myDATA 2.0.2).
 // Docs: https://developers.novusconceptus.com/el/. Base URLs:
 //   sandbox    https://provider-dev.timologisi.online
 //   production https://provider.timologisi.online
@@ -184,11 +184,11 @@ export function buildNovusPayload(input: FiscalInvoiceInput): Record<string, unk
     );
   }
 
-  if (header.multipleConnectedMarks?.length) {
+  // "Δεν είναι αποδεκτό για τα παραστατικά των τύπων 1.6, 2.4 και 5.1." Refused, not dropped:
+  // dropping it would file an invoice that no longer names the documents it closes.
+  if (header.multipleConnectedMarks?.length && MYDATA_NO_MULTIPLE_MARKS_TYPES.includes(header.invoiceType)) {
     throw new Error(
-      'Refusing to transmit multipleConnectedMarks: the provider currently serialises it where AADE\'s ' +
-        'schema does not accept it (XML error 101 on every document type). Link a card receipt to its ' +
-        'invoice with correlatedInvoices instead, and ask Novus about the fix.',
+      `Refusing to transmit multipleConnectedMarks on a ${header.invoiceType}: myDATA does not accept it on that type.`,
     );
   }
 
@@ -609,9 +609,7 @@ export function buildNovusPayload(input: FiscalInvoiceInput): Record<string, unk
           // "Αποδεκτό μόνο για παραστατικά τύπων 8.4 και 8.5" (the POS receipt pair).
           ...(header.thirdPartyCollection && MYDATA_THIRD_PARTY_COLLECTION_TYPES.includes(header.invoiceType)
             ? { thirdPartyCollection: true } : {}),
-          // "Δεν είναι αποδεκτό για τα παραστατικά των τύπων 1.6, 2.4 και 5.1."
           ...(header.multipleConnectedMarks?.length
-            && !MYDATA_NO_MULTIPLE_MARKS_TYPES.includes(header.invoiceType)
             ? { multipleConnectedMarks: header.multipleConnectedMarks }
             : {}),
         },

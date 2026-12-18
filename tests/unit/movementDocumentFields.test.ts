@@ -396,8 +396,8 @@ describe('the v2.0.2 envelope puts things where AADE looks for them', () => {
     expect(novus).toMatch(/header\.withoutDigitalTransportTracking && carriesTransport/);
     // "Αποδεκτό μόνο για παραστατικά τύπων 8.4 και 8.5".
     expect(novus).toMatch(/MYDATA_THIRD_PARTY_COLLECTION_TYPES\.includes\(header\.invoiceType\)/);
-    // "Δεν είναι αποδεκτό για τα παραστατικά των τύπων 1.6, 2.4 και 5.1".
-    expect(novus).toMatch(/!MYDATA_NO_MULTIPLE_MARKS_TYPES\.includes\(header\.invoiceType\)/);
+    // "Δεν είναι αποδεκτό για τα παραστατικά των τύπων 1.6, 2.4 και 5.1" — refused, never dropped.
+    expect(novus).toMatch(/multipleConnectedMarks\?\.length && MYDATA_NO_MULTIPLE_MARKS_TYPES\.includes\(header\.invoiceType\)\) \{\s*throw/);
   });
 
   it('the restricted code tables are REFUSED, not silently dropped', () => {

@@ -15,6 +15,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
 import { Button } from '@/components/core/ui/button';
+import { Checkbox } from '@/components/core/ui/checkbox';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -561,7 +562,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
         >{isInvoiceList ? invoiceCf.picker : null}</FilterBar>
       )}
       {type === 'receipts' && !isAccountant && (
-        <Link to="/pos"><Button size="sm" variant="outline"><Receipt className="h-3.5 w-3.5 mr-1" /> Open POS</Button></Link>
+        <Button asChild size="sm" variant="outline"><Link to="/pos"><Receipt className="h-3.5 w-3.5 mr-1" /> Open POS</Link></Button>
       )}
       {(type === 'invoices' || type === 'expenses') && canOperateFinance && (
         <Button size="sm" variant="outline" disabled={syncing} onClick={() => setSyncDialogOpen(true)}>
@@ -577,11 +578,9 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
           that arrives afterwards. It used to be a panel on top of this list, which is why the
           documents this tab exists to show started below the fold. */}
       {type === 'expenses' && (
-        <Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)}>
-          <Button size="sm" variant="outline" title="Group this inbox by supplier — file in bulk, and see one supplier's whole history">
+        <Button asChild size="sm" variant="outline" title="Group this inbox by supplier — file in bulk, and see one supplier's whole history"><Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)}>
             <Building2 className="h-3.5 w-3.5 mr-1" /> By supplier
-          </Button>
-        </Link>
+          </Link></Button>
       )}
       {type === 'expenses' && canOperateFinance && (
         <Button size="sm" variant="outline" onClick={() => setCategoryKind('expense')} title="Add an internal expense category">
@@ -1119,6 +1118,28 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
     finally { setBusy(null); }
   };
+  // Several notes of ONE customer become one invoice; the server re-checks every rule.
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const invoiceable = (d: DeliveryNote) => !readOnly && d.kind === 'dispatch' && d.status === 'issued'
+    && !d.return_of_inbound_document_id && !d.fiscal_cancellation_mark && !d.invoice_id;
+  const partyOf = (d: DeliveryNote) => d.customer_company_id ?? d.customer_contact_id ?? null;
+  const selectedRows = rows.filter((r) => selected.has(r.id));
+  const selectedParty = selectedRows.length ? partyOf(selectedRows[0]) : null;
+  const toggle = (id: string, on: boolean) => setSelected((prev) => {
+    const next = new Set(prev);
+    if (on) next.add(id); else next.delete(id);
+    return next;
+  });
+  const invoiceSelected = async () => {
+    setBusy('selection');
+    try {
+      const invId = await deliveryNotesService.invoiceFromNotes(selectedRows.map((r) => r.id));
+      toast({ title: 'Invoice created', description: `From ${selectedRows.length} delivery note${selectedRows.length === 1 ? '' : 's'}` });
+      setSelected(new Set());
+      navigate(`${financeBase}/invoices/${invId}`);
+    } catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
+    finally { setBusy(null); }
+  };
   const sendFiscal = async (id: string) => {
     setBusy(id);
     try { const r = await deliveryNotesService.submitFiscal(id); toast({ title: r?.fiscal?.mark ? `Sent to myDATA · MARK ${r.fiscal.mark}` : 'Sent to myDATA' }); onChanged(); }
@@ -1150,10 +1171,24 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
     } finally { setBusy(null); }
   };
   return (
+    <>
+    {selectedRows.length > 0 && (
+      <div className="flex flex-wrap items-center gap-2 border-b border-hairline bg-surface-sunken px-4 py-2 text-xs">
+        <span className="font-medium">{selectedRows.length} selected</span>
+        <span className="text-muted-foreground">· {selectedRows[0].party_name ?? 'one customer'}</span>
+        <div className="ml-auto flex gap-2">
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
+          <Button size="sm" disabled={busy === 'selection'} onClick={() => void invoiceSelected()}>
+            {busy === 'selection' ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Create invoice'}
+          </Button>
+        </div>
+      </div>
+    )}
     <div className="table-scroll">
     <table className="w-full text-sm">
       <thead className="border-b border-border/60 text-xs text-muted-foreground">
         <tr>
+          <th className="w-8 px-2 py-2"><span className="sr-only">Select</span></th>
           <th className="px-4 py-2 text-left">Number</th>
           <th className="px-4 py-2 text-left">Type</th>
           <th className="px-4 py-2 text-left">Party</th>
@@ -1168,7 +1203,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
         {rows.length === 0 && (
           <DocTableEmpty
             {...empty}
-            colSpan={8}
+            colSpan={9}
             noun="delivery notes"
             description="Goods moving in or out — a dispatch to a customer, a receipt from a supplier. A note can be turned into an invoice once it is issued."
             newLabel="New delivery note"
@@ -1180,6 +1215,17 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
             className="cursor-pointer border-b border-border/30 hover:bg-muted/30"
             onClick={(e) => { if (!isInteractiveClick(e)) navigate(deliveryNoteUrl(d.id)); }}
           >
+            <td className="w-8 px-2 py-2" onClick={(e) => e.stopPropagation()}>
+              {invoiceable(d) && (
+                <Checkbox
+                  aria-label={`Select ${d.delivery_note_number ?? 'delivery note'} for invoicing`}
+                  checked={selected.has(d.id)}
+                  disabled={!!selectedParty && partyOf(d) !== selectedParty}
+                  title={selectedParty && partyOf(d) !== selectedParty ? 'One invoice is for one customer' : undefined}
+                  onCheckedChange={(v) => toggle(d.id, v === true)}
+                />
+              )}
+            </td>
             <td className="px-4 py-2 font-mono text-xs">
               <button
                 type="button"
@@ -1320,6 +1366,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
       />
     )}
     </div>
+    </>
   );
 };
 

@@ -423,8 +423,13 @@ describe('an 8.4 card receipt restates income, so it classifies as informational
     expect(d.invoiceHeader.correlatedInvoices).toEqual([400001971580791]);
   });
 
-  it('refuses multipleConnectedMarks, which the provider breaks on every type (XML 101)', () => {
-    expect(() => doc(invoice({ header: { multipleConnectedMarks: [1] } } as any))).toThrow(/correlatedInvoices instead/);
+  it('sends multipleConnectedMarks on an invoice that closes delivery notes', () => {
+    const d = doc(invoice({ header: { invoiceType: '1.1', multipleConnectedMarks: [400001978221503] } } as any));
+    expect(d.invoiceHeader.multipleConnectedMarks).toEqual([400001978221503]);
+  });
+
+  it('refuses multipleConnectedMarks on a type myDATA does not accept it on, rather than dropping it', () => {
+    expect(() => doc(invoice({ header: { invoiceType: '5.1', multipleConnectedMarks: [1] } } as any))).toThrow(/does not accept it/);
   });
 });
 

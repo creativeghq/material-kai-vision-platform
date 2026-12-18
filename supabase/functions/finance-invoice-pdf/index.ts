@@ -626,6 +626,19 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
       if (ord?.notes) inv.order_notes = ord.notes;
     }
 
+    // The delivery notes this invoice bills are transmitted as multipleConnectedMarks, so the
+    // paper names them too.
+    if (kind === 'invoice') {
+      const { data: dns } = await supabase.from('delivery_notes')
+        .select('delivery_note_number, fiscal_mark, issued_at')
+        .eq('invoice_id', docId).eq('kind', 'dispatch').eq('status', 'invoiced')
+        .order('issued_at', { ascending: true });
+      const listed = ((dns as any[]) ?? [])
+        .map((d) => [d.delivery_note_number, d.fiscal_mark ? `MARK ${d.fiscal_mark}` : null].filter(Boolean).join(' '))
+        .filter(Boolean);
+      if (listed.length) inv.related_document = [inv.related_document, ...listed].filter(Boolean).join(', ');
+    }
+
     // Custom fields the workspace chose to print, projected by the server allowlist (#290).
     const cfLang = inv.doc_language === 'el' ? 'el' : 'en';
     inv._custom_fields = kind === 'invoice'

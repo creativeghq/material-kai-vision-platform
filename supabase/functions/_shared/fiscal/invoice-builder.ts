@@ -21,6 +21,7 @@ import {
   movementDocTypeLabel,
   mydataIncomeClassificationType,
   mydataIncomeClassificationCategory,
+  MYDATA_NO_MULTIPLE_MARKS_TYPES,
 } from './fiscalVocabulary.generated.ts';
 import { resolveContactBillingSource } from '../crm/party-inheritance.ts';
 import { normalizeVat } from '../crm/vatNormalize.generated.ts';
@@ -63,6 +64,27 @@ async function connectedInvoiceMarks(supabase: any, inv: any): Promise<number[]>
     );
   }
   return ids.map((id) => Number(rows.find((r: any) => r.id === id).fiscal_mark));
+}
+
+/**
+ * MARKs of the dispatch notes this invoice bills (`delivery_notes_to_invoice` sets them to
+ * 'invoiced'). A note created FROM an invoice keeps 'issued' and is not one of them.
+ */
+async function invoicedDeliveryNoteMarks(supabase: any, inv: any): Promise<number[]> {
+  const { data, error } = await supabase.from('delivery_notes')
+    .select('id, delivery_note_number, fiscal_mark, fiscal_cancellation_mark')
+    .eq('invoice_id', inv.id).eq('workspace_id', inv.workspace_id)
+    .eq('kind', 'dispatch').eq('status', 'invoiced');
+  if (error) throw new Error(`could not read the invoiced delivery notes (${error.message ?? error})`);
+  const rows = (data ?? []) as any[];
+  const unusable = rows.filter((r) => !r.fiscal_mark || r.fiscal_cancellation_mark);
+  if (unusable.length) {
+    throw new Error(
+      `Refusing to transmit: delivery note(s) ${unusable.map((r) => r.delivery_note_number ?? r.id).join(', ')} `
+        + 'have no valid myDATA MARK (not transmitted yet, or cancelled). Send them to myDATA first — the invoice names them by MARK.',
+    );
+  }
+  return rows.map((r) => Number(r.fiscal_mark));
 }
 
 export interface FiscalOverrides {
@@ -648,7 +670,11 @@ export async function buildInvoiceInputFromDb(
       }
     : undefined;
 
-  const connectedMarks = await connectedInvoiceMarks(supabase, inv);
+  const deliveryNoteMarks = await invoicedDeliveryNoteMarks(supabase, inv);
+  if (deliveryNoteMarks.length && (invoiceType === '8.4' || MYDATA_NO_MULTIPLE_MARKS_TYPES.includes(invoiceType))) {
+    throw new Error(`Refusing to transmit: a ${invoiceType} cannot name the delivery notes it bills (myDATA refuses multipleConnectedMarks on it).`);
+  }
+  const connectedMarks = [...new Set([...await connectedInvoiceMarks(supabase, inv), ...deliveryNoteMarks])];
 
   return {
     issuer,
@@ -670,8 +696,8 @@ export async function buildInvoiceInputFromDb(
         ? { invoiceVariationType: Number(inv.invoice_variation_type) }
         : {}),
       ...(inv.third_party_collection ? { thirdPartyCollection: true } : {}),
-      // An 8.4 names the invoices it settles as correlatedInvoices; multipleConnectedMarks is
-      // refused by the provider on every type (XML 101, sandbox 2026-09-27).
+      // An 8.4 names the invoices it settles as correlatedInvoices; everything else uses
+      // multipleConnectedMarks (accepted on 1.1 and 11.1, Novus sandbox 2026-12-18).
       ...(connectedMarks.length && invoiceType !== '8.4' ? { multipleConnectedMarks: connectedMarks } : {}),
     },
     ...(connectedMarks.length && invoiceType === '8.4'

@@ -405,6 +405,13 @@ export const deliveryNotesService = {
     return data as string;
   },
 
+  /** One draft invoice for several issued dispatch notes of the same customer; myDATA receives their MARKs. */
+  async invoiceFromNotes(ids: string[]): Promise<string> {
+    const { data, error } = await supabase.rpc('delivery_notes_to_invoice', { p_ids: ids });
+    if (error) throw error;
+    return data as string;
+  },
+
   /**
    * Daily dispatch board — every shippable order (`has_shipping=true`) that hasn't left the door.
    * An order drops off once its dispatch note is issued; a draft note keeps it on the board. Lines

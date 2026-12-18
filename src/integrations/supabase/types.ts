@@ -12249,6 +12249,10 @@ export type Database = {
       }
       hr_overtime: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
+          kind: string | null
+          on_public_holiday: boolean
           created_at: string
           created_by: string | null
           employee_id: string
@@ -12265,6 +12269,10 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          kind?: string | null
+          on_public_holiday?: boolean
           created_at?: string
           created_by?: string | null
           employee_id: string
@@ -12281,6 +12289,10 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          kind?: string | null
+          on_public_holiday?: boolean
           created_at?: string
           created_by?: string | null
           employee_id?: string
@@ -12320,8 +12332,43 @@ export type Database = {
           },
         ]
       }
+      hr_overtime_rates: {
+        Row: {
+          kind: string
+          premium_pct: number | null
+          updated_at: string
+          updated_by: string | null
+          workspace_id: string
+        }
+        Insert: {
+          kind: string
+          premium_pct?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          kind?: string
+          premium_pct?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_overtime_rates_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_payroll_items: {
         Row: {
+          overtime_hours: number
+          overtime_lines: Json
+          overtime_pay: number
           basis: string | null
           currency: string
           days_worked: number | null
@@ -12341,6 +12388,9 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          overtime_hours?: number
+          overtime_lines?: Json
+          overtime_pay?: number
           basis?: string | null
           currency?: string
           days_worked?: number | null
@@ -12360,6 +12410,9 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          overtime_hours?: number
+          overtime_lines?: Json
+          overtime_pay?: number
           basis?: string | null
           currency?: string
           days_worked?: number | null
@@ -12467,6 +12520,7 @@ export type Database = {
       }
       hr_payroll_settings: {
         Row: {
+          hourly_base_weeks_per_month: number | null
           bracket_reductions: Json
           contribution_monthly_ceiling: number | null
           country_code: string
@@ -12483,6 +12537,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          hourly_base_weeks_per_month?: number | null
           bracket_reductions?: Json
           contribution_monthly_ceiling?: number | null
           country_code?: string
@@ -12499,6 +12554,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          hourly_base_weeks_per_month?: number | null
           bracket_reductions?: Json
           contribution_monthly_ceiling?: number | null
           country_code?: string
@@ -37848,6 +37904,7 @@ export type Database = {
         Returns: string
       }
       delivery_note_to_invoice: { Args: { p_id: string }; Returns: string }
+      delivery_notes_to_invoice: { Args: { p_ids: string[] }; Returns: string }
       detect_stuck_pdf_jobs: {
         Args: { max_attempts?: number; stuck_threshold_seconds?: number }
         Returns: {
