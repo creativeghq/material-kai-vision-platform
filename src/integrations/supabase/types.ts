@@ -6314,6 +6314,7 @@ export type Database = {
       customer_asset_warranties: {
         Row: {
           asset_id: string
+          certificate_issued_on: string | null
           coverage_notes: string | null
           cover_months: number | null
           created_at: string
@@ -6331,10 +6332,12 @@ export type Database = {
           start_source: string
           starts_on: string
           updated_at: string
+          warranty_program_id: string | null
           workspace_id: string
         }
         Insert: {
           asset_id: string
+          certificate_issued_on?: string | null
           coverage_notes?: string | null
           cover_months?: number | null
           created_at?: string
@@ -6352,10 +6355,12 @@ export type Database = {
           start_source?: string
           starts_on: string
           updated_at?: string
+          warranty_program_id?: string | null
           workspace_id: string
         }
         Update: {
           asset_id?: string
+          certificate_issued_on?: string | null
           coverage_notes?: string | null
           cover_months?: number | null
           created_at?: string
@@ -6373,9 +6378,17 @@ export type Database = {
           start_source?: string
           starts_on?: string
           updated_at?: string
+          warranty_program_id?: string | null
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "customer_asset_warranties_warranty_program_id_fkey"
+            columns: ["warranty_program_id"]
+            isOneToOne: false
+            referencedRelation: "warranty_programs"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "customer_asset_warranties_asset_id_fkey"
             columns: ["asset_id"]
@@ -30494,6 +30507,91 @@ export type Database = {
         }
         Relationships: []
       }
+      warranty_programs: {
+        Row: {
+          attach_to_quotes: boolean
+          brand: string
+          cover_months: number
+          created_at: string
+          created_by: string | null
+          field_values: Json
+          guarantor_company_id: string | null
+          id: string
+          is_active: boolean
+          kb_doc_id: string
+          logo_path: string | null
+          model_terms: string[]
+          name: string
+          seller_logo_path: string | null
+          service_interval_months: number | null
+          service_title: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          attach_to_quotes?: boolean
+          brand: string
+          cover_months: number
+          created_at?: string
+          created_by?: string | null
+          field_values?: Json
+          guarantor_company_id?: string | null
+          id?: string
+          is_active?: boolean
+          kb_doc_id: string
+          logo_path?: string | null
+          model_terms?: string[]
+          name: string
+          seller_logo_path?: string | null
+          service_interval_months?: number | null
+          service_title?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          attach_to_quotes?: boolean
+          brand?: string
+          cover_months?: number
+          created_at?: string
+          created_by?: string | null
+          field_values?: Json
+          guarantor_company_id?: string | null
+          id?: string
+          is_active?: boolean
+          kb_doc_id?: string
+          logo_path?: string | null
+          model_terms?: string[]
+          name?: string
+          seller_logo_path?: string | null
+          service_interval_months?: number | null
+          service_title?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "warranty_programs_guarantor_company_id_fkey"
+            columns: ["guarantor_company_id"]
+            isOneToOne: false
+            referencedRelation: "crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "warranty_programs_kb_doc_id_fkey"
+            columns: ["kb_doc_id"]
+            isOneToOne: false
+            referencedRelation: "kb_docs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "warranty_programs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_brand_kits: {
         Row: {
           color_accent: string | null
@@ -37029,6 +37127,10 @@ export type Database = {
         Args: { p_limit?: number; p_scope?: string; p_workspace: string }
         Returns: Json
       }
+      match_warranty_program: {
+        Args: { p_text: string; p_workspace_id: string }
+        Returns: string
+      }
       movement_cn_coverage: {
         Args: { p_from?: string; p_to?: string; p_workspace: string }
         Returns: Json
@@ -39850,6 +39952,7 @@ export type Database = {
           storage_bucket: string
           storage_object_path: string
           title: string
+          warranty_program_id: string
         }[]
       }
       get_quote_amendments: {

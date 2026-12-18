@@ -1,9 +1,10 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { kbDocPdfUrl } from '@/services/kbDocPdf';
+import { warrantyProgramsService } from '@/services/warrantyProgramsService';
 
 export type QuoteDocument = Database['public']['Functions']['get_quote_documents']['Returns'][number] & {
-  source: 'default' | 'linked' | 'upload';
+  source: 'default' | 'linked' | 'upload' | 'warranty';
 };
 
 export interface LinkableKbDoc {
@@ -107,8 +108,9 @@ export const QuoteDocumentsService = {
     if (error) throw new Error(error.message);
   },
 
-  async openUrl(quoteId: string, doc: QuoteDocument, download = false): Promise<string> {
+  async openUrl(quoteId: string, workspaceId: string, doc: QuoteDocument, download = false): Promise<string> {
     if (doc.kb_doc_id) return kbDocPdfUrl(doc.kb_doc_id, download, quoteId);
+    if (doc.warranty_program_id) return warrantyProgramsService.termsUrl(workspaceId, doc.warranty_program_id, download);
     if (!doc.storage_bucket || !doc.storage_object_path) throw new Error('No file is stored for this document.');
     const { data, error } = await supabase.storage
       .from(doc.storage_bucket)

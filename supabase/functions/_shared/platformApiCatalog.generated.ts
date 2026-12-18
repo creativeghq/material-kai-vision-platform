@@ -578,6 +578,18 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "photo_id": {
         "type": "string",
         "description": "claim.delete_photo: the photo to remove"
+      },
+      "program_id": {
+        "type": "string",
+        "description": "Warranty program id, for the program.* actions and certificate.issue"
+      },
+      "purchased_on": {
+        "type": "string",
+        "description": "certificate.issue: purchase date YYYY-MM-DD; the cover starts on it"
+      },
+      "issued_on": {
+        "type": "string",
+        "description": "certificate.issue: issue date YYYY-MM-DD"
       }
     }
   },

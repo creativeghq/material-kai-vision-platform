@@ -119,6 +119,37 @@ applied automatically and never chosen.
 
 ---
 
+## Warranty programs and certificates
+
+A **warranty program** (`warranty_programs`, Finance → Settings → Warranties) is what we promise for one brand: the knowledge base
+text it uses, who guarantees it, the months of cover, the logos, the product details and the recurring check. One text serves many
+brands. It is an ordinary knowledge base document in the "Warranties" category, written with placeholders:
+
+| In the text | Meaning |
+|---|---|
+| `{{product.model}}` | Required. A document is refused, naming the detail, while nobody has stated it |
+| `{{limit.water?}}` | Optional. The whole line goes when it is empty, and numbered clauses renumber |
+| `{{limit.water ?? as the maker states}}` | Prints the words after `??` when nobody stated a figure, so a new brand needs only its name, logo, guarantor and years |
+| `{{#certificate}}…{{/certificate}}`, `{{#terms}}…{{/terms}}` | Text for the sold unit only, or for the quote only |
+| a table row with `{{year.number}}` / `{{year.due}}` | Repeats once per year of cover |
+
+`seller.*` comes from Business Identity and `guarantor.*` from the CRM record; the program may print something else.
+The product name and code come from the sold unit unless the program states them. `cover.*`,
+`dates.*`, `customer.*`, `year.*` and `product.serial` belong to one sale, so a program can never state them. The document's
+`metadata.field_labels` names the fields on the form and `metadata.open_value` is what the quote prints in their place.
+
+- **Matching** is `match_warranty_program(workspace, text)`: the brand and one of the models must appear as whole words. The longest model wins.
+- **Quotes**: `get_quote_documents` adds a `warranty` row for every active program a line matches, so the quote page, the email and the
+  documents panel all carry the terms with no step for the operator.
+- **Sales**: `apply_asset_service_defaults` gives a matching unit the program's years and guarantor, and `tg_register_asset_on_delivery`
+  registers a matching line even with no catalog product.
+- **Certificate**: `certificate.issue` in `customer-assets-api` renders the PDF and `record_warranty_certificate` writes the purchase date,
+  the cover and the recurring check in one transaction. The stored PDF is frozen: editing the text later changes new documents only.
+  A certificate we issued before is replaced; a document somebody uploaded is kept in its own row.
+- **Agent**: `manage_warranties`. Issuing waits for approval. Nothing is emailed.
+
+Guarded by [tests/unit/warrantyCertificates.test.ts](../tests/unit/warrantyCertificates.test.ts).
+
 ## Reminders
 
 `asset-service-reminders-cron` runs daily (`30 6 * * *`, `x-cron-secret`) and **emits flow events**.

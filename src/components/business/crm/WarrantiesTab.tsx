@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { ordersService } from '@/modules/finance/services/ordersService';
+import { WarrantyCertificateDialog } from '@/components/business/crm/WarrantyCertificateDialog';
 import {
-  AlarmClock, CheckCircle2, Download, FilePlus2, History, Loader2, Paperclip, Plus, ShieldCheck,
+  AlarmClock, CheckCircle2, Download, FileCheck2, FilePlus2, History, Loader2, Paperclip, Plus, ShieldCheck,
   Trash2, Wrench, SkipForward,
 } from 'lucide-react';
 import { VisitChargeCell, VisitChargeDialog } from '@/components/business/crm/ServiceVisitCharge';
@@ -676,6 +677,7 @@ const AssetDetailDialog: React.FC<{
 }> = ({ detail, onOpenChange, onChanged }) => {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const [certifying, setCertifying] = useState(false);
   const [warranty, setWarranty] = useState({
     kind: 'manufacturer' as WarrantyKind, starts_on: today(), ends_on: '', policy_number: '',
   });
@@ -779,7 +781,15 @@ const AssetDetailDialog: React.FC<{
 
         {/* Warranties */}
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold flex items-center gap-2"><ShieldCheck className="h-4 w-4" />Warranty</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold flex items-center gap-2"><ShieldCheck className="h-4 w-4" />Warranty</h3>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => setCertifying(true)}>
+              <FileCheck2 className="mr-1 h-3.5 w-3.5" />Issue certificate
+            </Button>
+          </div>
+          {certifying && (
+            <WarrantyCertificateDialog workspaceId={asset.workspace_id} assetId={asset.id} onClose={() => setCertifying(false)} onIssued={onChanged} />
+          )}
           {warranties.length === 0 ? (
             <p className="text-sm text-muted-foreground">No warranty recorded.</p>
           ) : (

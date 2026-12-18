@@ -25,6 +25,7 @@ const SOURCE_LABEL: Record<QuoteDocument['source'], { label: string; variant: 'i
   default: { label: 'Every Quote', variant: 'info' },
   linked: { label: 'Knowledge Base', variant: 'secondary' },
   upload: { label: 'Uploaded', variant: 'neutral' },
+  warranty: { label: 'Product Warranty', variant: 'info' },
 };
 
 function formatSize(bytes: number | null): string {
@@ -66,10 +67,10 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
   };
 
   const open = async (doc: QuoteDocument, download: boolean) => {
-    const key = `${download ? 'dl' : 'open'}-${doc.quote_document_id ?? doc.kb_doc_id ?? doc.storage_object_path}`;
+    const key = `${download ? 'dl' : 'open'}-${doc.quote_document_id ?? doc.kb_doc_id ?? doc.warranty_program_id ?? doc.storage_object_path}`;
     setBusy(key);
     try {
-      const url = await QuoteDocumentsService.openUrl(quoteId, doc, download);
+      const url = await QuoteDocumentsService.openUrl(quoteId, workspaceId, doc, download);
       window.open(url, '_blank', 'noopener');
     } catch (e) {
       fail('Could not open the document', e);
@@ -116,7 +117,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
         <div className="space-y-1">
           <CardTitle>Documents</CardTitle>
           <CardDescription>
-            Shown on the customer's quote page and attached when the quote is emailed. Knowledge base documents are linked, never copied, and print in your PDF template.
+            Shown on the customer's quote page and attached when the quote is emailed. Knowledge base documents are linked, never copied, and print in your PDF template. A product with a warranty program brings its terms by itself.
           </CardDescription>
         </div>
         {actions}
@@ -147,7 +148,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
             </TableHeader>
             <TableBody>
               {docs.map((d) => {
-                const id = d.quote_document_id ?? d.kb_doc_id ?? d.storage_object_path ?? d.title;
+                const id = d.quote_document_id ?? d.kb_doc_id ?? d.warranty_program_id ?? d.storage_object_path ?? d.title;
                 const src = SOURCE_LABEL[d.source];
                 return (
                   <TableRow key={`${d.source}-${id}`}>
@@ -159,8 +160,8 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                     </TableCell>
                     <TableCell><Badge variant={src.variant}>{src.label}</Badge></TableCell>
                     <TableCell>
-                      {d.source === 'default' || readOnly ? (
-                        <span className="text-xs text-muted-foreground">{d.client_visible ? (d.source === 'default' ? 'Always' : 'Yes') : 'No'}</span>
+                      {!d.quote_document_id || readOnly ? (
+                        <span className="text-xs text-muted-foreground">{d.client_visible ? (d.quote_document_id ? 'Yes' : 'Always') : 'No'}</span>
                       ) : (
                         <Switch
                           checked={d.client_visible}
@@ -170,7 +171,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                         />
                       )}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{d.kb_doc_id ? 'PDF' : formatSize(d.size_bytes)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{d.kb_doc_id || d.warranty_program_id ? 'PDF' : formatSize(d.size_bytes)}</TableCell>
                     <TableCell className="text-right tabular-nums">{d.created_at ? formatDate(d.created_at) : '—'}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
@@ -205,7 +206,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                             Stop adding to every quote
                           </Button>
                         )}
-                        {d.source !== 'default' && !readOnly && (
+                        {d.quote_document_id && !readOnly && (
                           <Button size="sm" variant="ghost" title="Remove from this quote" disabled={!!busy}
                             onClick={() => void run(`rm-${id}`, 'Could not remove the document', () => QuoteDocumentsService.remove(d))}>
                             <Trash2 className="h-4 w-4" />

@@ -6,7 +6,9 @@ import { FINANCE_BASE, ORDERS_FILTER_KEY } from '@/modules/finance/routes';
 import { AllocateProfitDialog } from '@/modules/finance/components/AllocateProfitDialog';
 import { MYDATA_EXEMPTION_CATEGORIES, mydataExemptionLabel } from '@/lib/mydataExemptionCategories';
 import { suggestVatExemption, type ExemptionSuggestion, type SupplyKind } from '@/modules/finance/utils/vatExemptionRules';
-import { Loader2, Plus, ShoppingCart, Coins, CalendarDays, Trash2, Search, Truck, Banknote, FileText, Receipt, PackageCheck, ChevronDown, MoreHorizontal, MoreVertical, CheckCircle2, Pencil, Package, FileClock, Building2, ArrowDownLeft, ArrowUpRight, Send, AlertTriangle, RotateCcw, PackagePlus, Link2, Unlink, Layers, MessageSquare, ShieldCheck, Percent, TrendingUp, Wallet } from 'lucide-react';
+import { FileCheck2, Loader2, Plus, ShoppingCart, Coins, CalendarDays, Trash2, Search, Truck, Banknote, FileText, Receipt, PackageCheck, ChevronDown, MoreHorizontal, MoreVertical, CheckCircle2, Pencil, Package, FileClock, Building2, ArrowDownLeft, ArrowUpRight, Send, AlertTriangle, RotateCcw, PackagePlus, Link2, Unlink, Layers, MessageSquare, ShieldCheck, Percent, TrendingUp, Wallet } from 'lucide-react';
+import { WarrantyCertificateDialog } from '@/components/business/crm/WarrantyCertificateDialog';
+import { warrantyProgramsService } from '@/services/warrantyProgramsService';
 import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import {
@@ -1832,6 +1834,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
   const [lineAssets, setLineAssets] = useState<Map<string, OrderAssetRow>>(new Map());
   /** True when the read FAILED. Distinct from "nothing is registered" — see the note in `load`. */
   const [lineAssetsFailed, setLineAssetsFailed] = useState(false);
+  const [certificateAsset, setCertificateAsset] = useState<string | null>(null);
   const [warrantyPick, setWarrantyPick] = useState<OrderItem | null>(null);
   // Catalog names for linked lines, so a linked line can SAY what it points at rather than just
   // being silently unlinkable.
@@ -3569,6 +3572,11 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                                 {warranty ? 'Edit the warranty' : 'Register a warranty'}
                               </DropdownMenuItem>
                             )}
+                            {isSalesOrder && lineAssets.has(it.id) && (
+                              <DropdownMenuItem disabled={saving} onClick={() => setCertificateAsset(lineAssets.get(it.id)!.id)}>
+                                <FileCheck2 className="h-3.5 w-3.5 mr-2" /> Issue the warranty certificate
+                              </DropdownMenuItem>
+                            )}
                             {/* Records a supplier bill + payment on the order. Offered only while
                                 this line's supplier is actually owed — once settled, WHERE it was
                                 settled is a detail below, not an action to repeat. */}
@@ -4731,6 +4739,9 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
         />
       )}
 
+      {certificateAsset && order && (
+        <WarrantyCertificateDialog workspaceId={order.workspace_id} assetId={certificateAsset} onClose={() => setCertificateAsset(null)} onIssued={() => load(order.id)} />
+      )}
       {warrantyPick && order && (
         <LineWarrantyDialog
           order={order}
@@ -4960,11 +4971,12 @@ const LineWarrantyDialog: React.FC<{
       setKind(current.kind); setStartsOn(current.starts_on); setEndsOn(current.ends_on);
       return () => { cancelled = true; };
     }
-    if (!item.product_id) return () => { cancelled = true; };
     void (async () => {
-      const { data } = await supabase.from('products')
-        .select('default_warranty_months').eq('id', item.product_id as string).maybeSingle();
-      const d = (data as { default_warranty_months?: number | null } | null)?.default_warranty_months;
+      const { data } = item.product_id
+        ? await supabase.from('products').select('default_warranty_months').eq('id', item.product_id).maybeSingle()
+        : { data: null };
+      const d = (data as { default_warranty_months?: number | null } | null)?.default_warranty_months
+        || await warrantyProgramsService.coverMonthsFor(order.workspace_id, item.description ?? '');
       if (cancelled || d == null || d <= 0) return;
       setMonths(String(d));
       const end = await warrantyEndDate(startsOn, d).catch(() => null);

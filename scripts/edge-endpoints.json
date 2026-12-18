@@ -18684,7 +18684,7 @@
     "name": "customer-assets-api",
     "tag": "CRM",
     "summary": "Installed base: a customer's equipment, its warranties and its recurring service schedules (#343).",
-    "description": "Action-discriminated JWT endpoint over customer_assets, customer_asset_warranties, customer_asset_service_plans and customer_asset_service_events, plus the per-product defaults in product_service_defaults. Reads and writes run through the caller's own RLS context; registration and service completion go through SECURITY DEFINER RPCs that call assert_workspace_member. There is no next_due_on field anywhere: the next due date IS the plan's single open service event, served by the customer_asset_service_due view. Ownership mismatches return 404, never 403. Warranty certificates upload through this function (service-role write to the private pdf-documents bucket under warranties/, after ownership is proven on the RLS-bound client) and are read via a short-lived signed URL; the row stores bucket + path and never a URL. Deleting an asset that has logged service returns 409 - the DB refuses it so the history cannot be erased.",
+    "description": "Action-discriminated JWT endpoint over customer_assets, customer_asset_warranties, customer_asset_service_plans and customer_asset_service_events, plus the per-product defaults in product_service_defaults. Reads and writes run through the caller's own RLS context; registration and service completion go through SECURITY DEFINER RPCs that call assert_workspace_member. There is no next_due_on field anywhere: the next due date IS the plan's single open service event, served by the customer_asset_service_due view. Ownership mismatches return 404, never 403. Warranty certificates upload through this function (service-role write to the private pdf-documents bucket under warranties/, after ownership is proven on the RLS-bound client) and are read via a short-lived signed URL; the row stores bucket + path and never a URL. program.* manages what each brand promises (owner or admin only to change), and certificate.issue fills that program's knowledge base text for one unit, stores the PDF and records the cover in one transaction. Deleting an asset that has logged service returns 409 - the DB refuses it so the history cannot be erased.",
     "security": [
       "supabaseJwt",
       "apiKeyPartner"
@@ -18717,6 +18717,14 @@
       "service.skip",
       "defaults.list",
       "defaults.save",
+      "program.list",
+      "program.get",
+      "program.save",
+      "program.delete",
+      "program.logo",
+      "program.terms_url",
+      "certificate.prepare",
+      "certificate.issue",
       "defaults.delete"
     ],
     "request": {
@@ -18749,10 +18757,22 @@
         "photo_id": {
           "type": "string",
           "description": "claim.delete_photo: the photo to remove"
+        },
+        "program_id": {
+          "type": "string",
+          "description": "Warranty program id, for the program.* actions and certificate.issue"
+        },
+        "purchased_on": {
+          "type": "string",
+          "description": "certificate.issue: purchase date YYYY-MM-DD; the cover starts on it"
+        },
+        "issued_on": {
+          "type": "string",
+          "description": "certificate.issue: issue date YYYY-MM-DD"
         }
       }
     },
-    "response": "{ photos } | { photo_id } | { assets } | { asset, warranties, plans, events } | { asset_id } | { due } | { history } | { next_event_id } | { defaults } | { warranty } | { url } | { success }"
+    "response": "{ photos } | { photo_id } | { assets } | { asset, warranties, plans, events } | { asset_id } | { due } | { history } | { next_event_id } | { defaults } | { warranty } | { programs } | { program, fields, problem } | { draft } | { warranty_id, starts_on, ends_on, file_name, url } | { url } | { success }"
   },
   {
     "name": "asset-service-reminders-cron",

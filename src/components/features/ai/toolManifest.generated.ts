@@ -2062,6 +2062,23 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'manage_warranties',
+    file: 'supabase/functions/_shared/tools/warranty-tools.ts',
+    factory: 'createManageWarrantiesTool',
+    description: 'Product warranties we give with a brand (for example boilers and heat pumps).',
+    params: [
+      { name: 'action', type: 'enum', enum: ['list_programs', 'terms', 'find_units', 'issue_certificate'], optional: false, description: 'What to do' },
+      { name: 'program_id', type: 'string', optional: true, description: 'terms: the program. issue_certificate: only to override the matched one' },
+      { name: 'search', type: 'string', optional: true, description: 'find_units: part of the unit name, brand or serial number' },
+      { name: 'asset_id', type: 'string', optional: true, description: 'issue_certificate: the unit, from find_units' },
+      { name: 'purchased_on', type: 'string', optional: true, description: 'issue_certificate: purchase date, YYYY-MM-DD' },
+      { name: 'issued_on', type: 'string', optional: true, description: 'issue_certificate: issue date, today if omitted' },
+      { name: 'serial_number', type: 'string', optional: true, description: 'issue_certificate: serial number on the plate' },
+      { name: 'customer_address', type: 'string', optional: true, description: 'issue_certificate: where it is installed, if not the customer address' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'material_search',
     file: 'supabase/functions/_shared/tools/search-tools.ts',
     factory: 'createSearchTool',

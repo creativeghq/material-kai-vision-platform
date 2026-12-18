@@ -1,5 +1,5 @@
 import React, { useId, useEffect, useRef, useState } from 'react';
-import { Save, Upload, Loader2, ImageIcon, Mail, Send, ExternalLink, Info, SlidersHorizontal, Building2, FileText, Tag, CreditCard, Wrench, Users, Tags, Store, FileSignature, Landmark, Ruler, ShieldCheck, ArrowUpRight, ScrollText, ListPlus } from 'lucide-react';
+import { Save, Upload, Loader2, ImageIcon, Mail, Send, ExternalLink, Info, SlidersHorizontal, Building2, FileText, Tag, CreditCard, Wrench, Users, Tags, Store, FileSignature, Landmark, Ruler, ShieldCheck, ArrowUpRight, ScrollText, ListPlus, BadgeCheck } from 'lucide-react';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -53,6 +53,7 @@ import { PosInterconnectionCard } from '@/modules/finance/components/PosIntercon
 import { ErpDeclarationCard } from '@/modules/finance/components/ErpDeclarationCard';
 import { PackagingDeclarationCard } from '@/modules/finance/components/PackagingDeclarationCard';
 import { PsdaReadinessCard } from '@/modules/finance/components/PsdaReadinessCard';
+import { WarrantyProgramsCard } from '@/modules/finance/components/WarrantyProgramsCard';
 import { BankAccountsCard } from '@/modules/finance/components/BankAccountsCard';
 import { CapitalPartiesCard } from '@/modules/finance/components/CapitalPartiesCard';
 import { MoneyOutCard } from '@/modules/banking-revolut/components/MoneyOutCard';
@@ -70,6 +71,7 @@ const SETTINGS_SECTIONS = [
   { value: 'categories', label: 'Categories', icon: Tags },
   { value: 'costcodes', label: 'Cost Codes', icon: Ruler },
   { value: 'services', label: 'Services', icon: Wrench },
+  { value: 'warranties', label: 'Warranties', icon: BadgeCheck },
   { value: 'custom_fields', label: 'Custom Fields', icon: ListPlus },
   { value: 'team', label: 'Team', icon: Users },
   { value: 'storefront', label: 'Store', icon: Store },
@@ -316,6 +318,10 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
 
         <TabsContent value="services" className="mt-0">
           <ServicesCard workspaceId={workspaceId} />
+        </TabsContent>
+
+        <TabsContent value="warranties" className="mt-0">
+          <WarrantyProgramsCard workspaceId={workspaceId} />
         </TabsContent>
 
         <TabsContent value="custom_fields" className="mt-0">

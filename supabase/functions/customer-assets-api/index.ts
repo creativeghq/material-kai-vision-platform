@@ -8,9 +8,12 @@ import { jsonResponse as json } from '../_shared/http.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { authenticate, getUserId, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import {
-  CLAIM_PHOTO_MIME, WARRANTY_BUCKET, fileBytes, safeFilename, warrantyObjectRef,
+  CLAIM_PHOTO_MIME, WARRANTY_BUCKET, fileBytes, imageTypeOf, safeFilename, warrantyObjectRef,
 } from '../_shared/warranty-files.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
+import {
+  describeProgram, ensureWarrantyTermsPdf, issueCertificate, loadProgram, prepareCertificate, PROGRAM_SELECT, type WarrantyProgram,
+} from '../_shared/warranty-certificate.ts';
 
 // Lazy getters — the bootstrap populates env at handler entry, so a module-load capture
 // would read undefined.
@@ -44,6 +47,11 @@ const PLAN_WRITABLE = [
 const DEFAULT_WRITABLE = [
   'product_id', 'product_category', 'title', 'instructions', 'interval_months',
   'interval_days', 'lead_days', 'notify_internal', 'notify_customer', 'position', 'is_active', 'price_net',
+] as const;
+
+/** A logo path is never accepted here: only `program.logo` writes one. */
+const PROGRAM_WRITABLE = [
+  'name', 'brand', 'kb_doc_id', 'guarantor_company_id', 'cover_months', 'service_interval_months', 'service_title', 'attach_to_quotes',
 ] as const;
 
 /** Certificates are scans. Anything else is a mis-upload, not a feature request. */
@@ -164,6 +172,9 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
   const accepted = action === 'claim.photos' ? CLAIM_READERS : (['crm.view'] as const);
   const held = await Promise.all(accepted.map((c) => userHasWorkspaceCapability(service, userId, workspaceId, c)));
   if (!held.some(Boolean)) throw new HttpError(404, 'not found');
+  if (['program.save', 'program.delete', 'program.logo'].includes(action) && !(await userHasWorkspaceCapability(service, userId, workspaceId, 'workspace.manage'))) {
+    throw new HttpError(403, 'Only an owner or admin can change what a warranty promises.');
+  }
 
   // Reads and writes both run in the caller's own RLS context.
   const authHeader = req.headers.get('Authorization') ?? '';
@@ -438,6 +449,101 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
         .eq('id', id).eq('workspace_id', workspaceId);
       if (error) throw new HttpError(400, error.message);
       return json({ success: true });
+    }
+
+    // ── Warranty programs and the certificates they produce ────────────────
+    case 'program.list': {
+      const { data, error } = await db.from('warranty_programs').select(PROGRAM_SELECT).eq('workspace_id', workspaceId).order('brand').order('name');
+      if (error) throw new HttpError(400, error.message);
+      const rows = (data ?? []) as unknown as WarrantyProgram[];
+      const programs = await Promise.all(rows.map(async (p) => ({ ...p, problem: (await describeProgram(service, p)).problem })));
+      return json({ programs });
+    }
+
+    case 'program.get': {
+      if (body.program_id) {
+        const program = await loadProgram(service, workspaceId, String(body.program_id));
+        return json({ program, ...(await describeProgram(service, program)) });
+      }
+      // A program being written: which details its text asks for, and which we already know.
+      const draft = {
+        workspace_id: workspaceId, brand: String(body.brand ?? ''), cover_months: 12, field_values: {},
+        kb_doc_id: String(body.kb_doc_id ?? ''), guarantor_company_id: body.guarantor_company_id ? String(body.guarantor_company_id) : null,
+      } as unknown as WarrantyProgram;
+      return json({ program: null, ...(await describeProgram(service, draft)) });
+    }
+
+    case 'program.save': {
+      const programId = body.program_id ? String(body.program_id) : '';
+      const patch = pick(body, PROGRAM_WRITABLE);
+      if (Array.isArray(body.model_terms)) {
+        patch.model_terms = [...new Set(body.model_terms.map((t) => String(t).trim()).filter(Boolean))].slice(0, 40);
+      }
+      if (body.field_values && typeof body.field_values === 'object' && !Array.isArray(body.field_values)) {
+        patch.field_values = Object.fromEntries(Object.entries(body.field_values as Record<string, unknown>)
+          .filter(([k, v]) => /^[a-z][a-z0-9_.]{0,60}$/.test(k) && typeof v === 'string' && v.trim())
+          .map(([k, v]) => [k, (v as string).trim().slice(0, 1500)]));
+      }
+      const current = programId ? await loadProgram(service, workspaceId, programId) : null;
+      const active = body.is_active === undefined ? current?.is_active ?? false : body.is_active === true;
+      // A program only goes live once a document can be made from it.
+      const next = { logo_path: null, field_values: {}, ...(current ?? {}), ...patch, workspace_id: workspaceId } as unknown as WarrantyProgram;
+      if (!next.name || !next.brand || !next.kb_doc_id || !next.cover_months) throw new HttpError(400, 'A name, a brand, a warranty text and the months of cover are required.');
+      if (active) {
+        if (!next.guarantor_company_id) throw new HttpError(400, 'Choose who guarantees the product before switching this on.');
+        const { problem } = await describeProgram(service, next);
+        if (problem) throw new HttpError(400, `This cannot be switched on yet. ${problem}`);
+      }
+      patch.is_active = active;
+      const { data, error } = current
+        ? await service.from('warranty_programs').update(patch).eq('id', current.id).eq('workspace_id', workspaceId).select(PROGRAM_SELECT).maybeSingle()
+        : await service.from('warranty_programs').insert({ ...patch, workspace_id: workspaceId, created_by: userId }).select(PROGRAM_SELECT).maybeSingle();
+      if (error) throw new HttpError(400, error.message);
+      return json({ program: data });
+    }
+
+    case 'program.delete': {
+      const program = await loadProgram(service, workspaceId, String(body.program_id ?? ''));
+      const { error } = await service.from('warranty_programs').delete().eq('id', program.id).eq('workspace_id', workspaceId);
+      if (error) throw new HttpError(400, error.message);
+      return json({ success: true });
+    }
+
+    case 'program.logo': {
+      const program = await loadProgram(service, workspaceId, String(body.program_id ?? ''));
+      const column = body.side === 'seller' ? 'seller_logo_path' : 'logo_path';
+      const bytes = fileBytes(body);
+      const type = imageTypeOf(bytes);
+      if (type !== 'image/png' && type !== 'image/jpeg') throw new HttpError(400, 'A logo must be a PNG or JPEG image.');
+      const path = `company-documents/${workspaceId}/warranty-logos/${crypto.randomUUID()}.${type === 'image/png' ? 'png' : 'jpg'}`;
+      const { error: upErr } = await service.storage.from(WARRANTY_BUCKET).upload(path, bytes, { contentType: type });
+      if (upErr) throw new HttpError(400, `upload failed: ${upErr.message}`);
+      const { error } = await service.from('warranty_programs').update({ [column]: path }).eq('id', program.id).eq('workspace_id', workspaceId);
+      if (error) throw new HttpError(400, error.message);
+      return json({ success: true });
+    }
+
+    case 'program.terms_url': {
+      const program = await loadProgram(service, workspaceId, String(body.program_id ?? ''));
+      const pdf = await ensureWarrantyTermsPdf(service, workspaceId, program.id);
+      const { data: signed, error } = await service.storage.from(WARRANTY_BUCKET)
+        .createSignedUrl(pdf.path, SIGNED_URL_TTL_SECONDS, body.download === true ? { download: pdf.fileName } : undefined);
+      if (error || !signed?.signedUrl) throw new HttpError(400, error?.message || 'could not sign the document');
+      return json({ url: signed.signedUrl, file_name: pdf.fileName, expires_in: SIGNED_URL_TTL_SECONDS });
+    }
+
+    case 'certificate.prepare':
+      return json({ draft: await prepareCertificate(db, service, workspaceId, String(body.asset_id ?? '')) });
+
+    case 'certificate.issue': {
+      const text = (k: string) => (typeof body[k] === 'string' && (body[k] as string).trim() ? (body[k] as string).trim().slice(0, 300) : null);
+      const issued = await issueCertificate(db, service, {
+        workspaceId, userId, assetId: String(body.asset_id ?? ''), programId: String(body.program_id ?? ''),
+        purchasedOn: String(body.purchased_on ?? ''), issuedOn: String(body.issued_on ?? ''),
+        serialNumber: text('serial_number'), customerAddress: text('customer_address'),
+      });
+      const { data: signed } = await service.storage.from(WARRANTY_BUCKET).createSignedUrl(issued.path, SIGNED_URL_TTL_SECONDS);
+      return json({ warranty_id: issued.warranty_id, starts_on: issued.starts_on, ends_on: issued.ends_on, file_name: issued.file_name, url: signed?.signedUrl ?? null });
     }
 
     case 'claim.photos': {

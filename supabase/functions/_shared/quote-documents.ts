@@ -1,9 +1,10 @@
 /** A quote's documents (get_quote_documents) resolved to signed links and, for email, PDF bytes. */
 import type { DbClient } from './supabase-client.ts';
 import { ensureKbDocPdf } from './kb-doc-pdf.ts';
+import { ensureWarrantyTermsPdf } from './warranty-certificate.ts';
 
 export interface QuoteDocRow {
-  source: 'default' | 'linked' | 'upload';
+  source: 'default' | 'linked' | 'upload' | 'warranty';
   quote_document_id: string | null;
   kb_doc_id: string | null;
   title: string;
@@ -16,6 +17,8 @@ export interface QuoteDocRow {
   kb_slug: string | null;
   /** The KB page is open to anyone (published, public doc, public category). */
   kb_public: boolean;
+  /** The brand's warranty program a line of this quote falls under. */
+  warranty_program_id: string | null;
 }
 
 export interface ResolvedQuoteDoc {
@@ -38,6 +41,12 @@ export async function listQuoteDocuments(svc: DbClient, quoteId: string, opts: {
   return opts.clientOnly ? rows.filter((r) => r.client_visible) : rows;
 }
 
+async function quoteWorkspace(svc: DbClient, quoteId: string): Promise<string> {
+  const { data, error } = await svc.from('quotes').select('workspace_id').eq('id', quoteId).maybeSingle();
+  if (error || !data) throw new Error(error?.message ?? 'quote not found');
+  return (data as { workspace_id: string }).workspace_id;
+}
+
 export async function resolveQuoteDocuments(
   svc: DbClient,
   quoteId: string,
@@ -50,6 +59,9 @@ export async function resolveQuoteDocuments(
     try {
       if (r.kb_doc_id) {
         const pdf = await ensureKbDocPdf(svc, r.kb_doc_id);
+        bucket = 'pdf-documents'; path = pdf.path; fileName = pdf.fileName;
+      } else if (r.warranty_program_id) {
+        const pdf = await ensureWarrantyTermsPdf(svc, await quoteWorkspace(svc, quoteId), r.warranty_program_id);
         bucket = 'pdf-documents'; path = pdf.path; fileName = pdf.fileName;
       }
       if (!bucket || !path) return { source: r.source, title: r.title, file_name: fileName, url: null, error: 'No file stored', bucket: null, path: null, kb_slug: kbSlug };

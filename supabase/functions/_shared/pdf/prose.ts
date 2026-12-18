@@ -51,7 +51,7 @@ function runsOf(text: string): Run[] {
   return runs;
 }
 
-interface Word { text: string; bold: boolean; space: boolean }
+export interface Word { text: string; bold: boolean; space: boolean }
 function wordsOf(text: string): Word[] {
   const words: Word[] = [];
   for (const r of runsOf(text)) {
@@ -65,8 +65,8 @@ function wordsOf(text: string): Word[] {
   return words;
 }
 
-type Line = Word[];
-function wrapRich(text: string, font: PDFFont, bold: PDFFont, size: number, maxW: number, forceBold = false): Line[] {
+export type Line = Word[];
+export function wrapRich(text: string, font: PDFFont, bold: PDFFont, size: number, maxW: number, forceBold = false): Line[] {
   const spaceW = font.widthOfTextAtSize(' ', size);
   const lines: Line[] = [];
   let cur: Line = [];
@@ -83,7 +83,7 @@ function wrapRich(text: string, font: PDFFont, bold: PDFFont, size: number, maxW
   return lines.length ? lines : [[]];
 }
 
-function drawLine(page: PDFPage, line: Line, x: number, y: number, size: number, font: PDFFont, bold: PDFFont, color: RGB): void {
+export function drawLine(page: PDFPage, line: Line, x: number, y: number, size: number, font: PDFFont, bold: PDFFont, color: RGB): void {
   const spaceW = font.widthOfTextAtSize(' ', size);
   let cx = x;
   for (const w of line) {
