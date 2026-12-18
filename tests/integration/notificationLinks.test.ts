@@ -16,6 +16,7 @@ const NO_FLOW_BY_DESIGN: Record<string, string> = {
   price_alert_triggered: 'MIVAA writes the bell itself; this only feeds tenant automations',
   mention_alert_triggered: 'MIVAA writes the bell itself; this only feeds tenant automations',
   job_alert_triggered: 'MIVAA writes the bell itself; this only feeds tenant automations',
+  'mail.arrived': 'raised only when an email rule matches; the rule itself is the automation',
   email_opened: 'one per recipient with no bell recipient; a default would ring on every open',
   email_clicked: 'one per recipient with no bell recipient; a default would ring on every click',
 };
