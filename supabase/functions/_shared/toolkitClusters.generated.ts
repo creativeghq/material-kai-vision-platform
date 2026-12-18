@@ -163,7 +163,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   },
   'stock': {
     capability: ['warehouse.manage'],
-    tool_ids: ['manage_stock'],
+    tool_ids: ['manage_stock', 'manage_receiving'],
   },
   'website-embed': {
     capability: ['marketing.seo'],

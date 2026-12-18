@@ -41,6 +41,8 @@ interface LineRow {
   sku: string;
   unit: string;
   qty: string;
+  /** Set when fewer units arrived than were billed: the unit cost still divides by the billed quantity. */
+  billedQty: number | null;
   width: string;
   length: string;
   thickness: string;
@@ -188,7 +190,7 @@ export const ReceiveToWarehouseDialog: React.FC<{
     let cancelled = false;
     (async () => {
       try {
-        const [its, whs, pendingRes, settingsRes, crmRes, vatRef, incCatRef, incTypeRef, cats, docTypeDefaults] = await Promise.all([
+        const [its, whs, pendingRes, settingsRes, crmRes, vatRef, incCatRef, incTypeRef, cats, docTypeDefaults, openLines] = await Promise.all([
           warehouseService.listItems(workspaceId),
           warehouseService.listWarehouses(workspaceId).catch(() => [] as Warehouse[]),
           // The nightly sync may already have run Haiku over these very lines. Reuse that
@@ -214,6 +216,7 @@ export const ReceiveToWarehouseDialog: React.FC<{
           // NewInvoiceDialog seeds a line with, so an intake-created product is classified
           // exactly as the operator's outgoing invoices already are.
           invoicingSetupService.getDocTypeSettings(workspaceId).catch(() => ({})),
+          inboundService.outstanding(doc.id).catch(() => []),
         ]);
         if (cancelled) return;
 
@@ -255,6 +258,7 @@ export const ReceiveToWarehouseDialog: React.FC<{
           (pendingRes as PendingProduct[]).map((p) => [String(p.raw_description ?? '').trim(), p]),
         );
 
+        const openByLine = new Map<number, { outstanding: number }>(openLines.map((o) => [o.line_number, o] as const));
         const init: Record<number, LineRow> = {};
         const receivableCount = lines.filter((l) => String(l.item_description ?? '').trim()).length;
         lines.forEach((ln, i) => {
@@ -288,17 +292,21 @@ export const ReceiveToWarehouseDialog: React.FC<{
           });
           const unit = resolvedUnit.unit;
           const cost = unitCostFromNet(ln.net_value, ln.quantity);
+          // What the warehouse counted, less what is already in stock, beats what was billed.
+          const stillOpen = ln.line_number != null ? openByLine.get(ln.line_number) : undefined;
+          const adjusted = !!stillOpen && ln.quantity != null && Number(stillOpen.outstanding) !== Number(ln.quantity);
           const markupPct = markup && Number(markup) > 0 ? markup : '';
           init[i] = {
             // Every describable line is included by default — the operator unticks the ones
             // they don't stock. Only the first opens, so a 30-line invoice stays readable.
-            include: true,
+            include: !adjusted || Number(stillOpen!.outstanding) > 0,
             expanded: receivableCount === 1,
             mode: existing ? existing.id : '__create',
             name: ai?.name?.trim() || parsed.name,
             sku: ai?.sku ?? '',
             unit,
-            qty: ln.quantity != null ? String(ln.quantity) : '',
+            qty: adjusted ? String(stillOpen!.outstanding) : ln.quantity != null ? String(ln.quantity) : '',
+            billedQty: adjusted ? Number(ln.quantity) : null,
             width: parsed.dimensions.width_mm != null ? String(parsed.dimensions.width_mm) : '',
             length: parsed.dimensions.length_mm != null ? String(parsed.dimensions.length_mm) : '',
             thickness: parsed.dimensions.thickness_mm != null ? String(parsed.dimensions.thickness_mm) : '',
@@ -388,9 +396,9 @@ export const ReceiveToWarehouseDialog: React.FC<{
       return next;
     });
 
-  /** Cost per unit is always net ÷ quantity — the document's own arithmetic, ex-VAT. */
+  /** Cost per unit is net ÷ billed quantity — the document's own arithmetic, ex-VAT. */
   const unitCostOf = (i: number): number | null =>
-    unitCostFromNet(lines[i]?.net_value, parseDecimalOr(rows[i]?.qty ?? '', 0));
+    unitCostFromNet(lines[i]?.net_value, rows[i]?.billedQty ?? parseDecimalOr(rows[i]?.qty ?? '', 0));
 
   /** Markup and sale price are two views of one number — editing either updates the other. */
   const applyMarkup = (i: number, markup: string) => {
@@ -789,7 +797,7 @@ export const ReceiveToWarehouseDialog: React.FC<{
 function blankRow(mode: LineMode): LineRow {
   return {
     include: false, expanded: false,
-    mode, name: '', sku: '', unit: 'pcs', qty: '', width: '', length: '', thickness: '', weight: '',
+    mode, name: '', sku: '', unit: 'pcs', qty: '', billedQty: null, width: '', length: '', thickness: '', weight: '',
     manufacturer: '', supplierCode: '', grade: null, color: '', finish: '', series: '',
     markup: '', salePrice: '', match: null,
     images: [], visualMatches: [], matching: false, unitReason: '', uploading: false,

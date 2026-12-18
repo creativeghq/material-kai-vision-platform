@@ -1202,7 +1202,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // the caller's own hr_employees row inside hr-api; cannot address another employee.
       'manage_my_hr',
       // Stock toolkit (module-gated stock + workspace entitlement; finance-manager RBAC enforced in stock-api)
-      'manage_stock',
+      'manage_stock', 'manage_receiving',
       // Real Estate toolkit (module-gated real-estate + workspace entitlement; realestate.* RBAC in real-estate-api)
       'manage_real_estate',
       // Sourcing / fulfillment (RPC-gated — resolve=member, create_po=finance-manager; 0 cr)
@@ -1531,7 +1531,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'manage_counterparty_bank_account',
       // Stock toolkit (module-gated + finance-manager RBAC in stock-api, which is Trinity's
       // audience). Bound to kai alone while no blurb named stock, so the router never found it.
-      'manage_stock',
+      'manage_stock', 'manage_receiving',
     ],
   },
   'social-media': {
@@ -2398,6 +2398,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   const needsHr = config.tools.includes('manage_hr');
   const needsMyHr = config.tools.includes('manage_my_hr');
   const needsStock = config.tools.includes('manage_stock');
+  const needsReceiving = config.tools.includes('manage_receiving');
   const needsRealEstate = config.tools.includes('manage_real_estate');
   const needsCrm = config.tools.some((t: string) => ['search_crm_by_kad', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health', 'manage_counterparty_bank_account'].includes(t));
   const needsQuotes = config.tools.some((t: string) => ['create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight', 'add_quote_amendment'].includes(t));
@@ -2414,7 +2415,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   ];
   const needsCatalog = isAdmin && config.tools.some((t: string) => CATALOG_TOOL_NAMES.includes(t));
 
-  const [searchMod, generationMod, opsMod, dbMod, subAgentMod, b2bMod, matScrapeMod, webResearchMod, seoMod, seoAgentMod, bgMod, priceMod, presentationMod, mentionMod, catalogMod, jobResearchMod, projectsMod, techRadarMod, sourcingMod, docsMod, flowsMod, hrToolsMod, myHrToolsMod, stockToolsMod, realEstateToolsMod, crmToolsMod, quotesMod, socialMod, priceMonitoringMod, emailMarketingMod, financeMod, messagingMod, contractsMod, inboxMod, reviewsMod, appointmentsMod, recordSearchMod, constructionMod, platformApiMod, platformRpcMod, brandToolsMod, signalsMod, customFieldsMod, googleAdsMod, socialResearchMod, creativeMod, showroomMod]: any[] = await Promise.all([
+  const [searchMod, generationMod, opsMod, dbMod, subAgentMod, b2bMod, matScrapeMod, webResearchMod, seoMod, seoAgentMod, bgMod, priceMod, presentationMod, mentionMod, catalogMod, jobResearchMod, projectsMod, techRadarMod, sourcingMod, docsMod, flowsMod, hrToolsMod, myHrToolsMod, stockToolsMod, receivingToolsMod, realEstateToolsMod, crmToolsMod, quotesMod, socialMod, priceMonitoringMod, emailMarketingMod, financeMod, messagingMod, contractsMod, inboxMod, reviewsMod, appointmentsMod, recordSearchMod, constructionMod, platformApiMod, platformRpcMod, brandToolsMod, signalsMod, customFieldsMod, googleAdsMod, socialResearchMod, creativeMod, showroomMod]: any[] = await Promise.all([
     needsSearch       ? import('../_shared/tools/search-tools.ts') : null,
     needsGen          ? import('../_shared/tools/generation-tools.ts') : null,
     needsOps          ? import('../_shared/tools/ops-tools.ts') : null,
@@ -2439,6 +2440,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     needsHr           ? import('../_shared/tools/hr-tools.ts') : null,
     needsMyHr         ? import('../_shared/tools/my-hr-tools.ts') : null,
     needsStock        ? import('../_shared/tools/stock-tools.ts') : null,
+    needsReceiving    ? import('../_shared/tools/receiving-tools.ts') : null,
     needsRealEstate   ? import('../_shared/tools/real-estate-tools.ts') : null,
     needsCrm          ? import('../_shared/tools/crm-tools.ts') : null,
     needsQuotes       ? import('../_shared/tools/quote-tools.ts') : null,
@@ -2590,6 +2592,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   const createManageHrTool = hrToolsMod?.createManageHrTool;
   const createManageMyHrTool = myHrToolsMod?.createManageMyHrTool;
   const createManageStockTool = stockToolsMod?.createManageStockTool;
+  const createManageReceivingTool = receivingToolsMod?.createManageReceivingTool;
   const createManageRealEstateTool = realEstateToolsMod?.createManageRealEstateTool;
   const createCreateQuoteTool = quotesMod?.createCreateQuoteTool;
   const createGenerateQuotePdfTool = quotesMod?.createGenerateQuotePdfTool;
@@ -3134,6 +3137,9 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   // Stock toolkit (module-gated stock + entitlement; finance-manager RBAC enforced server-side in stock-api)
   if (config.tools.includes('manage_stock') && createManageStockTool) {
     tools.push(createManageStockTool(userId, workspaceId, userJwt, onChunk));
+  }
+  if (config.tools.includes('manage_receiving') && createManageReceivingTool) {
+    tools.push(createManageReceivingTool(userId, workspaceId, userJwt, onChunk));
   }
   // Real Estate toolkit (module-gated real-estate + entitlement; realestate.* RBAC + agent
   // lead-scoping enforced server-side in real-estate-api). Read-only actions → 0 cr.

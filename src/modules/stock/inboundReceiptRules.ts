@@ -39,7 +39,31 @@ export interface InboundMovement {
   required: boolean;
   lines: InboundMovementLine[];
   receipt: InboundReceipt;
+  collection?: {
+    state: 'recorded' | 'filing' | 'unclear' | 'filed'; event_id: string; mark: string | null;
+    vehicle_number: string | null; transmission_error: string | null;
+  } | null;
+  photos?: number;
 }
+
+export interface StockProposalLine {
+  line_number: number;
+  description: string | null;
+  billed: number;
+  counted: number | null;
+  to_receive: number;
+  pending_id: string | null;
+  unit: string | null;
+  matched_name: string | null;
+  state: 'ready' | 'not_prepared' | 'in_stock' | 'nothing';
+}
+export interface StockProposal { can_receive: boolean; lines: StockProposalLine[] }
+
+export const COLLECTION_LABEL = {
+  recorded: 'Collection Recorded, Not Filed', filing: 'Collection Filing',
+  unclear: 'Collection: AADE Answer Unclear', filed: 'Collected by Us',
+} as const;
+export const COLLECTION_TONE = { recorded: 'warning', filing: 'info', unclear: 'error', filed: 'success' } as const;
 
 export const RECEIPT_STATE_LABEL: Record<InboundReceiptState, string> = {
   awaiting: 'Awaiting Receipt',

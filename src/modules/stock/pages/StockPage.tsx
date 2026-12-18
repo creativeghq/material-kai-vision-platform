@@ -17,6 +17,7 @@ import { ResupplySection } from '../components/ResupplySection';
 import { VerticalGapsPanel } from '../components/VerticalGapsPanel';
 import { InboundSection } from '../components/InboundSection';
 import { InboundMovementsPanel } from '../components/InboundMovementsPanel';
+import { VanRunsCard } from '../components/VanRunsCard';
 import { MovementsInTransitCard } from '../components/MovementsInTransitCard';
 import { ReceivingDifferencesPanel } from '../components/ReceivingDifferencesPanel';
 import { StockValuationSection } from '../components/StockValuationSection';
@@ -130,6 +131,7 @@ export default function StockPage() {
               <InboundSection workspaceId={ws} />
             </TabsContent>
             <TabsContent value="dispatch" className="mt-0 space-y-4">
+              {can('movement.record') && <VanRunsCard workspaceId={ws} />}
               {can('movement.record') && <MovementsInTransitCard workspaceId={ws} />}
               <DispatchBoard workspaceId={ws} readOnly={!can('finance.manage')} />
             </TabsContent>

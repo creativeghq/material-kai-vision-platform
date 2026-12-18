@@ -19,18 +19,27 @@ import {
 } from '@/services/fiscal/fiscalVocabulary';
 import { movementStatusLabel } from '@/modules/finance/services/deliveryLifecycleService';
 import { movementScanService, type SubmitOutcome } from '../services/movementScanService';
+import { inboundMovementService } from '../services/inboundMovementService';
+import { EvidencePhotos } from '../components/EvidencePhotos';
+import { GroupOwnLegs } from '../components/GroupOwnLegs';
+import { ProofOfDeliveryForm } from '../components/ProofOfDeliveryForm';
+import { StockProposalCard } from '../components/StockProposalCard';
+import type { DeliveryOutcome } from '../evidenceRules';
 import {
-  canCollect, confirmableMembers, groupMembers, isNetworkFailure, ownLegProblems, ownScanActions, resolveScan,
+  canCollect, collectionActions, collectionBlocksReceipt, confirmableMembers, fullCounts, groupMembers, isNetworkFailure, ownLegProblems, ownScanActions, resolveScan,
   type InboundMovementEntry, type OutboxItem, type OwnScanAction, type PackagingRow, type ScanIndex, type ScanResolution,
 } from '../movementScanRules';
 import {
-  RECEIPT_STATE_LABEL, RECEIPT_STATE_TONE, REJECTION_REASON_MAX, countDiffers, receiptActions,
+  COLLECTION_LABEL, COLLECTION_TONE, RECEIPT_STATE_LABEL, RECEIPT_STATE_TONE, REJECTION_REASON_MAX, countDiffers, receiptActions,
 } from '../inboundReceiptRules';
-
-const COLLECTION_LABEL = { recorded: 'Collection Recorded, Not Filed', filing: 'Collection Filing', unclear: 'Collection: AADE Answer Unclear', filed: 'Collected by Us' } as const;
 
 const selectClass = 'h-12 w-full rounded-sm border border-hairline bg-background px-2 text-base';
 const newToken = () => crypto.randomUUID();
+const PROOF_OUTCOME = { FULL: 'delivered', PARTIAL: 'partial', NONE: 'failed' } as const;
+
+type FollowUp =
+  | { kind: 'stock'; docId: string; label: string }
+  | { kind: 'proof'; noteIds: string[]; label: string; outcome: DeliveryOutcome };
 
 export default function MovementScanPage() {
   const { activeWorkspaceId, loading: wsLoading } = useWorkspace();
@@ -44,6 +53,7 @@ export default function MovementScanPage() {
   const [pasted, setPasted] = useState('');
   const [hit, setHit] = useState<ScanResolution | null>(null);
   const [busy, setBusy] = useState(false);
+  const [followUp, setFollowUp] = useState<FollowUp | null>(null);
 
   const [action, setAction] = useState<OwnScanAction | 'confirm' | 'reject' | 'collect' | null>(null);
   const [counts, setCounts] = useState<Record<number, { counted: string; damaged: string }>>({});
@@ -88,6 +98,7 @@ export default function MovementScanPage() {
 
   const show = (r: ScanResolution) => {
     resetForm();
+    setFollowUp(null);
     setHit(r);
     if (r.kind === 'own' || r.kind === 'inbound') setVehicle(r.entry.vehicle_number ?? '');
   };
@@ -179,7 +190,12 @@ export default function MovementScanPage() {
     } else return;
     setBusy(true);
     try {
-      report(what, await movementScanService.submit(item));
+      const r = await movementScanService.submit(item);
+      report(what, r);
+      if (r.status === 'filed' && action === 'confirm') setFollowUp({ kind: 'stock', docId: item.subjectId, label: item.label });
+      if (r.status === 'filed' && action === 'deliver') {
+        setFollowUp({ kind: 'proof', noteIds: [item.subjectId], label: item.label, outcome: PROOF_OUTCOME[outcome] });
+      }
       setHit(null);
       resetForm();
     } finally {
@@ -198,7 +214,8 @@ export default function MovementScanPage() {
       for (const e of entries) {
         const r = await movementScanService.submit({
           clientToken: newToken(), workspaceId: ws, subjectId: e.id, label: e.label ?? 'Movement',
-          eventTimestamp: new Date().toISOString(), issuedOffline: false, kind: 'inbound', inbound: { kind: 'confirm' },
+          eventTimestamp: new Date().toISOString(), issuedOffline: false, kind: 'inbound',
+          inbound: { kind: 'confirm', counts: fullCounts(e.lines) },
         });
         if (r.status === 'filed') filed += 1;
         else other.push(`${e.label ?? 'Movement'}: ${r.reason}`);
@@ -215,6 +232,45 @@ export default function MovementScanPage() {
       await refreshIndex();
     }
   };
+
+  const settleLeg = async (entry: InboundMovementEntry, eventId: string, what: string, act: 'file' | 'discard' | 'check') => {
+    if (act === 'discard' && !confirm(`Withdraw the ${what.toLowerCase()}? Nothing was filed with AADE.`)) return;
+    setBusy(true);
+    try {
+      if (act === 'file') {
+        const r = await inboundMovementService.transmit(eventId);
+        report(what, r.ok ? { status: 'filed', mark: r.mark }
+          : r.outcome === 'refused' ? { status: 'refused', reason: (r.errors ?? []).join(' · ') || 'AADE refused it.' }
+            : { status: 'unclear', reason: `${r.error ?? ''} Check it with AADE before sending again.`.trim() });
+      } else if (act === 'discard') {
+        await inboundMovementService.discard(eventId);
+        toast({ title: `${what} withdrawn`, description: 'Nothing had been filed with AADE.' });
+      } else {
+        const r = await inboundMovementService.reconcile(entry.id);
+        toast({
+          title: r.resolved.length ? 'AADE holds it' : r.released.length ? 'AADE has no record of it' : 'Nothing to resolve yet',
+          description: r.resolved.length ? `MARK ${r.resolved[0].mark}` : r.released.length ? 'It can be filed again.' : 'Try again in a couple of minutes.',
+        });
+      }
+    } catch (e) {
+      toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' });
+    } finally {
+      setBusy(false);
+      try {
+        const fresh = await movementScanService.loadIndex(ws);
+        setIndex(fresh);
+        show(resolveScan(entry.qr_url, fresh));
+      } catch { /* the cached copy stands in */ }
+    }
+  };
+
+  const legButtons = (entry: InboundMovementEntry, eventId: string, what: string, acts: ('file' | 'discard' | 'check')[]) => (
+    <div className="grid grid-cols-2 gap-2">
+      {acts.includes('file') && <Button className="h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'file')}>Send to AADE again</Button>}
+      {acts.includes('discard') && <Button variant="outline" className="h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'discard')}>Withdraw</Button>}
+      {acts.includes('check') && <Button className="col-span-2 h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'check')}>Check with AADE</Button>}
+    </div>
+  );
 
   const discardQueued = (token: string) => {
     if (!confirm('Delete this leg from the phone? It has not reached AADE.')) return;
@@ -361,13 +417,24 @@ export default function MovementScanPage() {
                   )}
                 </div>
               ))}
+              <GroupOwnLegs
+                members={hit.members} workspaceId={ws}
+                onDone={(a, done) => {
+                  setHit(null);
+                  setOutbox(movementScanService.outbox(ws));
+                  if (a === 'deliver' && done.length) {
+                    setFollowUp({ kind: 'proof', noteIds: done.map((e) => e.id), label: `${done.length} deliveries`, outcome: 'delivered' });
+                  }
+                  void refreshIndex();
+                }}
+              />
               {confirmableMembers(hit.members).length > 0 && (
                 <Button className="h-12 w-full" disabled={busy || !online} onClick={() => void confirmAll(confirmableMembers(hit.members))}>
                   {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PackageCheck className="mr-2 h-4 w-4" />}
                   Everything arrived ({confirmableMembers(hit.members).length})
                 </Button>
               )}
-              <p className="text-xs text-muted-foreground">If anything is short or damaged, open that movement and count it.</p>
+              <p className="text-xs text-muted-foreground">“Everything arrived” records every line as counted in full. If anything is short or damaged, open that movement and count it.</p>
             </CardContent>
           </Card>
         )}
@@ -394,6 +461,16 @@ export default function MovementScanPage() {
                     ))}
                   </div>
                 ) : <p className="text-sm text-muted-foreground">Nothing can be recorded against this movement in its current state.</p>
+              )}
+              {!action && [5, 7, 8].includes(hit.entry.lifecycle.status_code) && (
+                <Button variant="outline" className="h-12 w-full" disabled={!online} onClick={() => {
+                  const e = hit.entry;
+                  setFollowUp({
+                    kind: 'proof', noteIds: [e.id], label: e.label ?? 'Movement',
+                    outcome: e.lifecycle.carrier_failed ? 'failed' : e.lifecycle.carrier_partial ? 'partial' : 'delivered',
+                  });
+                  setHit(null);
+                }}>Add proof of delivery</Button>
               )}
 
               {action === 'load' && (
@@ -493,13 +570,36 @@ export default function MovementScanPage() {
                   : <Badge variant={RECEIPT_STATE_TONE[hit.entry.receipt.state]}>{RECEIPT_STATE_LABEL[hit.entry.receipt.state]}</Badge>}
                 {hit.entry.receipt.mark && <span className="text-xs text-muted-foreground">MARK {hit.entry.receipt.mark}</span>}
                 {hit.entry.collection && (
-                  <Badge variant={hit.entry.collection.state === 'filed' ? 'success' : hit.entry.collection.state === 'unclear' ? 'error' : 'warning'}>
+                  <Badge variant={COLLECTION_TONE[hit.entry.collection.state]}>
                     {COLLECTION_LABEL[hit.entry.collection.state]}
                   </Badge>
                 )}
               </div>
               {!action && (() => {
                 const acts = receiptActions({ cancelled: hit.entry.cancelled, has_qr: true, mark: hit.entry.mark, receipt: hit.entry.receipt });
+                const leg = hit.entry.collection;
+                if (leg && !hit.entry.cancelled && collectionBlocksReceipt(leg)) {
+                  return (
+                    <div className="space-y-2">
+                      {leg.transmission_error && <p className="text-xs text-destructive">{leg.transmission_error}</p>}
+                      <p className="text-sm">
+                        {leg.state === 'filing' ? 'The collection is being filed with AADE right now.'
+                          : 'The collection is not settled with AADE. Settle it first; the receipt comes after it.'}
+                      </p>
+                      {legButtons(hit.entry, leg.event_id, 'Collection', collectionActions(leg))}
+                    </div>
+                  );
+                }
+                const receipt = hit.entry.receipt;
+                if (receipt.event_id && (acts.includes('file') || acts.includes('check'))) {
+                  return (
+                    <div className="space-y-2">
+                      {receipt.transmission_error && <p className="text-xs text-destructive">{receipt.transmission_error}</p>}
+                      {legButtons(hit.entry, receipt.event_id, receipt.event_type === 'Rejection' ? 'Rejection' : 'Receipt',
+                        acts.filter((a): a is 'file' | 'discard' | 'check' => a !== 'confirm' && a !== 'reject'))}
+                    </div>
+                  );
+                }
                 if (acts.includes('confirm')) {
                   const entry = hit.entry;
                   return (
@@ -518,10 +618,13 @@ export default function MovementScanPage() {
                 }
                 return (
                   <p className="text-sm text-muted-foreground">
-                    {acts.length ? 'Finish this one in Warehouse → Inbound.' : 'Nothing is left to do on this movement.'}
+                    {hit.entry.receipt.state === 'confirmed' ? 'The receipt is filed. Put the goods in stock below.' : 'Nothing is left to file on this movement.'}
                   </p>
                 );
               })()}
+              {online && action !== 'collect' && !hit.entry.cancelled && (
+                <EvidencePhotos subject="inbound_document" subjectId={hit.entry.id} workspaceId={ws} canAdd size="lg" />
+              )}
               {action === 'collect' && (
                 <div className="space-y-3">
                   <p className="text-sm">
@@ -603,6 +706,27 @@ export default function MovementScanPage() {
                   </div>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        )}
+
+        {online && hit?.kind === 'inbound' && hit.entry.receipt.state === 'confirmed' && (
+          <StockProposalCard key={hit.entry.id} docId={hit.entry.id} label={hit.entry.label ?? 'Supplier movement'} onClose={() => setHit(null)} />
+        )}
+        {followUp?.kind === 'stock' && (
+          <StockProposalCard key={followUp.docId} docId={followUp.docId} label={followUp.label} onClose={() => setFollowUp(null)} />
+        )}
+        {followUp?.kind === 'proof' && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><PackageCheck className="h-4 w-4" /> Proof of Delivery</CardTitle>
+              <CardDescription>{followUp.label}. Kept in your records; it is not sent to AADE.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ProofOfDeliveryForm
+                key={followUp.noteIds.join()} noteIds={followUp.noteIds} workspaceId={ws}
+                initialOutcome={followUp.outcome} onDone={() => setFollowUp(null)}
+              />
             </CardContent>
           </Card>
         )}

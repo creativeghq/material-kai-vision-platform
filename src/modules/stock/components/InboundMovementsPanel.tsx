@@ -12,8 +12,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import { inboundMovementService } from '../services/inboundMovementService';
+import { collectionActions, collectionBlocksReceipt } from '../movementScanRules';
+import { EvidencePhotos } from './EvidencePhotos';
+import { StockProposalCard } from './StockProposalCard';
 import {
-  RECEIPT_STATE_LABEL, RECEIPT_STATE_TONE, REJECTION_REASON_MAX, countDiffers, documentLabel, receiptActions,
+  COLLECTION_LABEL, COLLECTION_TONE, RECEIPT_STATE_LABEL, RECEIPT_STATE_TONE, REJECTION_REASON_MAX, countDiffers, documentLabel, receiptActions,
   type InboundMovement,
 } from '../inboundReceiptRules';
 
@@ -29,6 +32,7 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
   const [open, setOpen] = useState<string | null>(null);
   const [ask, setAsk] = useState<Ask>(null);
   const [reason, setReason] = useState('');
+  const [stockFor, setStockFor] = useState<InboundMovement | null>(null);
   const [counts, setCounts] = useState<Record<number, { counted: string; damaged: string }>>({});
 
   const openConfirm = (m: InboundMovement) => {
@@ -61,6 +65,7 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
     } else {
       toast({ title: 'AADE did not give a clear answer', description: `${res.error ?? ''} Check it with AADE before sending again.`, variant: 'destructive' });
     }
+    return res.ok;
   };
 
   const submit = async () => {
@@ -75,7 +80,8 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
         : await inboundMovementService.record(m.id, { kind: 'reject', reason: reason.trim() });
       setAsk(null);
       setReason('');
-      await file(rec.event_id, ask.kind === 'confirm' ? 'Receipt' : 'Rejection');
+      const filed = await file(rec.event_id, ask.kind === 'confirm' ? 'Receipt' : 'Rejection');
+      if (filed && ask.kind === 'confirm') setStockFor(m);
     } catch (err: any) {
       toast({ title: 'Not filed', description: err?.message, variant: 'destructive' });
     } finally {
@@ -84,11 +90,13 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
     }
   };
 
-  const act = async (m: InboundMovement, action: 'file' | 'discard' | 'check') => {
-    const eventId = m.receipt.event_id;
+  const act = async (m: InboundMovement, action: 'file' | 'discard' | 'check', leg: 'receipt' | 'collection' = 'receipt') => {
+    const eventId = leg === 'collection' ? m.collection?.event_id : m.receipt.event_id;
     setBusy(m.id);
     try {
-      if (action === 'file' && eventId) await file(eventId, m.receipt.event_type === 'Rejection' ? 'Rejection' : 'Receipt');
+      if (action === 'file' && eventId) {
+        await file(eventId, leg === 'collection' ? 'Collection' : m.receipt.event_type === 'Rejection' ? 'Rejection' : 'Receipt');
+      }
       if (action === 'discard' && eventId) {
         await inboundMovementService.discard(eventId);
         toast({ title: 'Withdrawn', description: 'Nothing had been filed with AADE.' });
@@ -117,7 +125,7 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
           <CardTitle className="flex items-center gap-2"><Truck className="h-4 w-4" /> Supplier Movements</CardTitle>
           <CardDescription>
             From 1/1/2027 every supplier movement we receive is confirmed or rejected with AADE. Count the goods,
-            then answer here.
+            answer here or on the phone scanner, then put what arrived in stock.
           </CardDescription>
         </div>
         <div className="flex items-center gap-1">
@@ -156,7 +164,9 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
             </TableHeader>
             <TableBody>
               {rows.map((m) => {
-                const actions = receiptActions(m);
+                const blocked = !m.cancelled && collectionBlocksReceipt(m.collection);
+                const actions = blocked ? [] : receiptActions(m);
+                const legActions = blocked ? collectionActions(m.collection) : [];
                 const expanded = open === m.id;
                 return (
                   <React.Fragment key={m.id}>
@@ -181,6 +191,12 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
                         {m.cancelled ? <Badge variant="neutral">Cancelled by Supplier</Badge> : (
                           <Badge variant={RECEIPT_STATE_TONE[m.receipt.state]}>{RECEIPT_STATE_LABEL[m.receipt.state]}</Badge>
                         )}
+                        {m.collection && (
+                          <div className="mt-1"><Badge variant={COLLECTION_TONE[m.collection.state]}>{COLLECTION_LABEL[m.collection.state]}</Badge></div>
+                        )}
+                        {blocked && m.collection?.transmission_error && (
+                          <div className="max-w-xs text-xs text-destructive">{m.collection.transmission_error}</div>
+                        )}
                         {m.receipt.mark && <div className="text-xs text-muted-foreground">MARK {m.receipt.mark}</div>}
                         {m.receipt.state === 'recorded' && m.receipt.transmission_error && (
                           <div className="max-w-xs text-xs text-destructive">{m.receipt.transmission_error}</div>
@@ -192,6 +208,18 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
                           {busy === m.id && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                          {legActions.includes('file') && (
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act(m, 'file', 'collection')}>File collection</Button>
+                          )}
+                          {legActions.includes('discard') && (
+                            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act(m, 'discard', 'collection')}>Withdraw collection</Button>
+                          )}
+                          {legActions.includes('check') && (
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void act(m, 'check', 'collection')}>Check with AADE</Button>
+                          )}
+                          {m.receipt.state === 'confirmed' && (
+                            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => setStockFor(m)}>Put in stock</Button>
+                          )}
                           {actions.includes('confirm') && (
                             <Button size="sm" variant="outline" disabled={!!busy} onClick={() => openConfirm(m)}>Confirm receipt</Button>
                           )}
@@ -225,6 +253,9 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
                               ))}
                             </ul>
                           )}
+                          <div className="mt-2">
+                            <EvidencePhotos subject="inbound_document" subjectId={m.id} workspaceId={workspaceId} canAdd />
+                          </div>
                         </TableCell>
                       </TableRow>
                     )}
@@ -235,6 +266,19 @@ export const InboundMovementsPanel: React.FC<{ workspaceId: string }> = ({ works
           </Table>
         )}
       </CardContent>
+
+      <Dialog open={!!stockFor} onOpenChange={(o) => { if (!o) setStockFor(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add the Delivery to Stock</DialogTitle>
+            <DialogDescription>Choose the lines to book. Nothing is added until you confirm.</DialogDescription>
+          </DialogHeader>
+          {stockFor && (
+            <StockProposalCard docId={stockFor.id} label={`${documentLabel(stockFor)} from ${stockFor.issuer_name ?? stockFor.issuer_vat ?? 'the supplier'}`}
+              onClose={() => setStockFor(null)} />
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!ask} onOpenChange={(o) => { if (!o) setAsk(null); }}>
         <DialogContent>

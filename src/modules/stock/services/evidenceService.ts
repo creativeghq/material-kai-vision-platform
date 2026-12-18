@@ -21,13 +21,15 @@ export {
 
 export interface EvidencePhoto {
   id: string;
-  subject: 'delivery_proof' | 'receipt_inspection';
+  subject: 'delivery_proof' | 'receipt_inspection' | 'inbound_document';
   subject_id: string;
   storage_bucket: string;
   storage_object_path: string;
   caption: string | null;
   taken_at: string;
 }
+
+const EVIDENCE_BUCKET = 'pdf-documents';
 
 export interface SupplierClaim {
   id: string;
@@ -51,6 +53,57 @@ export const evidenceService = {
       .order('delivered_at', { ascending: false });
     if (error) throw error;
     return (data ?? []) as DeliveryProof[];
+  },
+
+  async proofsForNote(noteId: string): Promise<DeliveryProof[]> {
+    const { data, error } = await supabase
+      .from('delivery_proofs')
+      .select('*')
+      .eq('delivery_note_id', noteId)
+      .order('delivered_at', { ascending: false });
+    if (error) throw error;
+    return (data ?? []) as DeliveryProof[];
+  },
+
+  /** Uploads first, so the record never points at a picture that did not arrive. */
+  async upload(workspaceId: string, file: Blob): Promise<string> {
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = `delivery-evidence/${workspaceId}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from(EVIDENCE_BUCKET)
+      .upload(path, file, { contentType: file.type || 'image/jpeg', upsert: false });
+    if (error) throw error;
+    return path;
+  },
+
+  async recordNoteProof(p: {
+    noteId: string; outcome: DeliveryOutcome; recipientName: string | null; notes: string | null;
+    signaturePath: string | null; photoPaths: string[]; clientToken: string;
+  }): Promise<void> {
+    const { error } = await supabase.rpc('record_delivery_proof', {
+      p_note: p.noteId, p_outcome: p.outcome, p_recipient_name: p.recipientName, p_notes: p.notes,
+      p_signature_path: p.signaturePath, p_photo_paths: p.photoPaths, p_client_token: p.clientToken,
+    });
+    if (error) throw error;
+  },
+
+  async attachPhotos(p: { workspaceId: string; subject: EvidencePhoto['subject']; subjectId: string; paths: string[] }): Promise<void> {
+    if (p.subject === 'inbound_document') {
+      const { error } = await supabase.rpc('attach_inbound_photos', { p_doc: p.subjectId, p_photo_paths: p.paths });
+      if (error) throw error;
+      return;
+    }
+    const { data: auth } = await supabase.auth.getUser();
+    const { error } = await supabase.from('evidence_photos').insert(p.paths.map((path) => ({
+      workspace_id: p.workspaceId, subject: p.subject, subject_id: p.subjectId,
+      storage_bucket: EVIDENCE_BUCKET, storage_object_path: path, taken_by: auth?.user?.id ?? null,
+    })));
+    if (error) throw error;
+  },
+
+  async signedUrl(path: string): Promise<string> {
+    const { data, error } = await supabase.storage.from(EVIDENCE_BUCKET).createSignedUrl(path, 3600);
+    if (error) throw error;
+    return data.signedUrl;
   },
 
   async recordProof(p: {

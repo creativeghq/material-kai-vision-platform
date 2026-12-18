@@ -1852,6 +1852,19 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'manage_receiving',
+    file: 'supabase/functions/_shared/tools/receiving-tools.ts',
+    factory: 'createManageReceivingTool',
+    description: 'Goods coming in and delivery notes going out, for the current workspace.',
+    params: [
+      { name: 'action', type: 'enum', enum: ['waiting', 'differences', 'uninvoiced_notes', 'invoice_notes'], optional: false },
+      { name: 'include_closed', type: 'boolean', optional: true, description: 'differences: also list the settled ones.' },
+      { name: 'customer_query', type: 'string', optional: true, description: 'uninvoiced_notes: part of the customer name.' },
+      { name: 'delivery_note_ids', type: 'array', optional: true, description: 'invoice_notes: ids from uninvoiced_notes.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'manage_reviews',
     file: 'supabase/functions/_shared/tools/reviews-tools.ts',
     factory: 'createManageReviewsTool',

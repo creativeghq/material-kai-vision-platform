@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
 import { deliveryNoteUrl } from '@/modules/finance/routes';
+import { EvidencePhotos } from './EvidencePhotos';
 import { inboundMovementService } from '../services/inboundMovementService';
 import { daysLeft, differingLines, type ReceiptDifference } from '../inboundReceiptRules';
 
@@ -109,6 +110,7 @@ export const ReceivingDifferencesPanel: React.FC<{ workspaceId: string; canFile:
                           {l.damaged > 0 ? `, ${fmt(l.damaged)} damaged` : ''}
                         </div>
                       ))}
+                      <EvidencePhotos subject="inbound_document" subjectId={d.inbound_document_id} workspaceId={workspaceId} canAdd />
                     </TableCell>
                     <TableCell>
                       <div>{formatDate(d.deadline_at)}</div>

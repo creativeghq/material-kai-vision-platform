@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 import { blankComments } from '../helpers/stripComments';
 import {
-  canCollect, confirmableMembers, groupMembers, isNetworkFailure, movementNeedsAttention, nextStepLabel, ownLegProblems, ownScanActions, qrKey, resolveScan,
+  canCollect, collectionActions, collectionBlocksReceipt, confirmableMembers, fullCounts, groupLegMembers, groupMembers, isNetworkFailure, movementNeedsAttention, nextStepLabel, ownLegProblems, ownScanActions, qrKey, resolveScan, vanRuns,
   type ScanIndex,
 } from '../../src/modules/stock/movementScanRules';
 import { invoiceBeforeDeliveryWarning } from '../../src/modules/finance/deliveryLifecycleRules';
@@ -238,5 +238,45 @@ describe('group QRs, collection by our own vehicle, and a movement the sync has 
     expect(sync).toMatch(/if \(!targetQr && Object\.keys\(marks\)\.length > 0\)/);
     expect(sync).toMatch(/const enrichment = targetQr\s*\? \{\}/);
     expect(sync).toMatch(/maxMark: m/);
+  });
+});
+
+describe('receiving in one step', () => {
+  it('a collection AADE refused or left unclear has a way out, and the receipt waits for it', () => {
+    expect(collectionActions({ state: 'recorded' })).toEqual(['file', 'discard']);
+    expect(collectionActions({ state: 'unclear' })).toEqual(['check']);
+    expect(collectionActions({ state: 'filed' })).toEqual([]);
+    expect(collectionActions(null)).toEqual([]);
+    expect(['recorded', 'filing', 'unclear'].every((state) => collectionBlocksReceipt({ state } as never))).toBe(true);
+    expect(collectionBlocksReceipt({ state: 'filed' })).toBe(false);
+    expect(collectionBlocksReceipt(null)).toBe(false);
+  });
+
+  it('a refused collection keeps its movement out of "everything arrived"', () => {
+    const entry = { ...index.inbound[0], collection: { state: 'recorded', event_id: 'e', mark: null, vehicle_number: null, transmission_error: 'x' } };
+    const ix = { ...index, inbound: [entry] } as ScanIndex;
+    expect(confirmableMembers(groupMembers([entry.qr_url!], ix))).toEqual([]);
+  });
+
+  it('"everything arrived" counts every line the document states a quantity for', () => {
+    expect(fullCounts([
+      { line_number: 1, item_code: null, item_description: 'A', quantity: 12.5, measurement_unit: null },
+      { line_number: 2, item_code: null, item_description: 'B', quantity: null, measurement_unit: null },
+    ] as never)).toEqual([{ line_number: 1, counted_qty: 12.5, damaged_qty: 0 }]);
+    expect(fullCounts(undefined)).toEqual([]);
+  });
+
+  it('a group is loaded or delivered by its own members at that step only', () => {
+    const own = (id: string, status: number) => ({ ...index.own[0], id, qr_url: `https://mydatapi.aade.gr/x?q=${id}`, lifecycle: life(status) });
+    const ix = { ...index, own: [own('a', 1), own('b', 3), own('c', 5)] } as ScanIndex;
+    const members = groupMembers(ix.own.map((o) => o.qr_url!), ix);
+    expect(groupLegMembers(members, 'load').map((e) => e.id)).toEqual(['a']);
+    expect(groupLegMembers(members, 'deliver').map((e) => e.id)).toEqual(['b']);
+  });
+
+  it('van runs group by day and plate, however the plate was typed', () => {
+    const own = (id: string, vehicle_number: string | null, transport_date: string, status = 1) => ({ ...index.own[0], id, vehicle_number, transport_date, lifecycle: life(status) });
+    const runs = vanRuns([own('a', 'ικυ-1234', '2026-12-19'), own('b', 'ΙΚΥ 1234', '2026-12-19'), own('c', null, '2026-12-19'), own('d', 'ΙΚΥ1234', '2026-12-18'), own('e', 'ΙΚΥ1234', '2026-12-18', 5)]);
+    expect(runs.map((r) => r.movements.map((m) => m.id))).toEqual([['d'], ['a', 'b'], ['c']]);
   });
 });

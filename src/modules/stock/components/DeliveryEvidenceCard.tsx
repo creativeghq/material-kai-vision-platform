@@ -16,6 +16,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { EvidencePhotos } from '@/modules/stock/components/EvidencePhotos';
 import {
   evidenceService, DELIVERY_OUTCOME_LABEL, DISPOSITION_LABEL,
   deliveryFellShort, outcomeNeedsPhoto, inspectionStartsClaim, quantitiesAgree,
@@ -193,7 +194,7 @@ export const DeliveryEvidenceCard: React.FC<{
             <p className="flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-300">
               <Camera className="mt-0.5 h-3 w-3 shrink-0" />
               A short or damaged delivery is evidenced by the photograph, not by a note written
-              afterwards. Attach one before you leave the site.
+              afterwards. Record it, then add the photo on its line below before you leave the site.
             </p>
           )}
           {proofs.length > 0 && (
@@ -208,6 +209,8 @@ export const DeliveryEvidenceCard: React.FC<{
                   {outcomeNeedsPhoto(p.outcome) && (photoCounts[p.id] ?? 0) === 0 && (
                     <span className="ml-2 text-destructive">no photograph</span>
                   )}
+                  <EvidencePhotos subject="delivery_proof" subjectId={p.id} workspaceId={workspaceId} canAdd
+                    onChanged={(n) => setPhotoCounts((c) => ({ ...c, [p.id]: n }))} />
                 </li>
               ))}
             </ul>
@@ -264,6 +267,7 @@ export const DeliveryEvidenceCard: React.FC<{
                     {agree === false && (
                       <span className="ml-2 text-destructive">those do not add up</span>
                     )}
+                    <EvidencePhotos subject="receipt_inspection" subjectId={i.id} workspaceId={workspaceId} canAdd />
                   </li>
                 );
               })}

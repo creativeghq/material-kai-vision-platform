@@ -36874,6 +36874,20 @@ export type Database = {
         Args: { p_open_only?: boolean; p_workspace: string }
         Returns: Json
       }
+      inbound_stock_proposal: { Args: { p_doc: string }; Returns: Json }
+      attach_inbound_photos: { Args: { p_doc: string; p_photo_paths: string[] }; Returns: number }
+      record_delivery_proof: {
+        Args: {
+          p_client_token?: string
+          p_note: string
+          p_notes?: string | null
+          p_outcome: string
+          p_photo_paths?: string[]
+          p_recipient_name?: string | null
+          p_signature_path?: string | null
+        }
+        Returns: Json
+      }
       list_inbound_movements: {
         Args: { p_limit?: number; p_scope?: string; p_workspace: string }
         Returns: Json

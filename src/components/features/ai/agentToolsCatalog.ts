@@ -2938,7 +2938,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     description: 'Check inventory and adjust stock from chat: what\'s low, how many of an item you have, receive/issue/set quantities, recent movements.',
     icon: 'Package',
     moduleSlug: 'stock', // writes require finance-manager (owner/admin); stock-api enforces regardless.
-    tool_ids: ['manage_stock'],
+    tool_ids: ['manage_stock', 'manage_receiving'],
     quick_starts: [
       {
         label: 'Low Stock', description: 'Items at/below reorder point', icon: 'AlertTriangle',
@@ -2961,6 +2961,24 @@ export const TOOLKITS: ToolkitDefinition[] = [
         form: [
           { key: 'item', label: 'Item Name or SKU', kind: 'text', required: true, placeholder: 'Oak plank' },
         ],
+      },
+      {
+        label: 'Deliveries Waiting', description: 'Supplier movements not confirmed yet', icon: 'Truck',
+        prompt: 'Which supplier deliveries are waiting for us to confirm?',
+        done: 'I\'ve listed the supplier movements still waiting for a receipt.',
+        run: { tool: 'manage_receiving', fixedArgs: { action: 'waiting' } },
+      },
+      {
+        label: 'Receiving Differences', description: 'Short, over or damaged deliveries', icon: 'AlertTriangle',
+        prompt: 'Which deliveries had differences that are still open?',
+        done: 'I\'ve listed the open receiving differences.',
+        run: { tool: 'manage_receiving', fixedArgs: { action: 'differences' } },
+      },
+      {
+        label: 'Delivery Notes to Invoice', description: 'Issued notes no invoice bills yet', icon: 'FileText',
+        prompt: 'Which delivery notes have not been invoiced yet?',
+        done: 'I\'ve listed the issued delivery notes with no invoice.',
+        run: { tool: 'manage_receiving', fixedArgs: { action: 'uninvoiced_notes' } },
       },
       {
         label: 'Receive stock', description: 'Add received units to an item', icon: 'PackagePlus',

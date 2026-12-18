@@ -40791,6 +40791,11 @@
             "type": "integer",
             "nullable": true,
             "description": "How many legs the parent Revolut transaction had. Fewer rows than this means the picture is incomplete — never auto-match. NULL on rows written before this column existed. · Postgres `integer`"
+          },
+          "ignored_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the line was set aside with ignore-transaction. NULL when it was not ignored or no reason was given. · Postgres `text`"
           }
         }
       },

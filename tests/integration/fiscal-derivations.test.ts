@@ -70,13 +70,9 @@ suite('fiscal derivations · quote → invoice → receipt → settlement', () =
 
   /** A quote whose STORED totals are deliberately stale — the state after an upsell is accepted. */
   async function seedQuoteWithAcceptedUpsell() {
-    // Seeded as `quoted` and accepted at the END, which is the real lifecycle and now the only
-    // one that works: #358 PQ-12 latched the child tables of a decided quote
-    // (`user_can_write_quote` → status not in accepted/rejected), so inserting a line under an
-    // already-accepted quote raises "issue a revision instead of editing it". Creating the quote
-    // accepted and then adding lines was never a state the application could produce.
+    // Lines go in while the quote is a draft: `_lock_submitted_quote_lines` refuses them once it is submitted.
     const q = await svc.from('quotes').insert({
-      workspace_id: ws, user_id: A.id, status: 'quoted', vat_rate: 24,
+      workspace_id: ws, user_id: A.id, status: 'draft', vat_rate: 24,
       // Stored columns describe the quote BEFORE the upsell was accepted — that staleness is the
       // POINT of the fixture, and `get_quote_totals` is what must see past it.
       //
@@ -110,6 +106,8 @@ suite('fiscal derivations · quote → invoice → receipt → settlement', () =
     // `_reject_accept_with_unpriced_lines` gate passes; the flip also materialises an order via
     // `quote_accepted_create_order`, which is what acceptance does in production and what the
     // teardown below already cleans up.
+    const sent = await svc.from('quotes').update({ status: 'quoted' }).eq('id', quoteId);
+    if (sent.error) throw new Error(`submit quote: ${sent.error.message}`);
     const acc = await svc.from('quotes')
       .update({ status: 'accepted', accepted_at: new Date().toISOString() })
       .eq('id', quoteId);

@@ -1,7 +1,9 @@
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
 import { deliveryLifecycleService, type DeliveryTransmitResult } from '@/modules/finance/services/deliveryLifecycleService';
-import type { InboundMovement, InboundReceipt, ReceiptCountInput, ReceiptDifference } from '../inboundReceiptRules';
+import type {
+  InboundMovement, InboundReceipt, ReceiptCountInput, ReceiptDifference, StockProposal,
+} from '../inboundReceiptRules';
 
 export const inboundMovementService = {
   async list(workspaceId: string, scope: 'awaiting' | 'recent'): Promise<InboundMovement[]> {
@@ -31,6 +33,20 @@ export const inboundMovementService = {
     });
     if (error) throw error;
     return data as unknown as { event_id: string; receipt: InboundReceipt };
+  },
+
+  async stockProposal(docId: string): Promise<StockProposal> {
+    const { data, error } = await supabase.rpc('inbound_stock_proposal', { p_doc: docId });
+    if (error) throw error;
+    return data as unknown as StockProposal;
+  },
+
+  async receiveProposed(pendingIds: string[]): Promise<{ approved: number; failed: number; errors: { id: string; error: string }[] }> {
+    const { data, error } = await supabase.rpc('bulk_approve_pending_warehouse_items', {
+      p_ids: pendingIds, p_overrides: { add_to_stock: true },
+    });
+    if (error) throw error;
+    return data as unknown as { approved: number; failed: number; errors: { id: string; error: string }[] };
   },
 
   transmit(eventId: string): Promise<DeliveryTransmitResult> {

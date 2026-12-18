@@ -20,6 +20,7 @@ import { movePurposeLabel, movementDocTypeLabel } from '@/services/fiscal/fiscal
 import { MovementLifecycleDialog } from '@/modules/finance/components/MovementLifecycleDialog';
 import { ReturnToStockPanel } from '@/modules/finance/components/ReturnToStockPanel';
 import { usePermissions } from '@/hooks/usePermissions';
+import { DeliveryNoteProofs } from '@/modules/stock/components/DeliveryNoteProofs';
 import { deliveryLifecycleService } from '@/modules/finance/services/deliveryLifecycleService';
 import { invoiceBeforeDeliveryWarning } from '@/modules/finance/deliveryLifecycleRules';
 
@@ -273,6 +274,11 @@ export const DeliveryNoteDetailPage: React.FC = () => {
             />
           )}
           {isReturn && <SupplierCreditPanel noteId={note.id} />}
+          {!isDraft && note.kind === 'dispatch' && (
+            <HubPanel title="Proof of Delivery">
+              <DeliveryNoteProofs noteId={note.id} workspaceId={note.workspace_id} canAdd={can('warehouse.manage')} />
+            </HubPanel>
+          )}
           {!isDraft && !isReturn && note.kind === 'dispatch' && (
             <ReturnToStockPanel deliveryNoteId={note.id} canReturn={can('warehouse.manage')} />
           )}

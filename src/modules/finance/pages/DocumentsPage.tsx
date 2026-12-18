@@ -16,8 +16,6 @@ import {
 } from '@/components/core/ui/dropdown-menu';
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
-import { QRCodeSVG } from 'qrcode.react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -66,6 +64,7 @@ import { InboundDetailCell } from '@/modules/finance/components/InboundDetailCel
 import { InboundAttachCell } from '@/modules/finance/components/InboundAttachCell';
 import { InboundLinkedDetailPanel } from '@/modules/finance/components/InboundLinkedDetailPanel';
 import { hasLinkedDelivery, isInteractiveClick, nestDeliveryNotes } from '@/modules/finance/utils/inboundNesting';
+import { GroupQrDialog, type GroupQr } from '@/modules/finance/components/GroupQrDialog';
 import { DispatchBoard } from '@/modules/finance/components/DispatchBoard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { supabase } from '@/integrations/supabase/client';
@@ -1122,7 +1121,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
   };
   // Several notes of ONE customer become one invoice; several transmitted notes share one AADE group QR.
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
-  const [groupQr, setGroupQr] = React.useState<{ url: string; count: number; expiresAt: string | null } | null>(null);
+  const [groupQr, setGroupQr] = React.useState<GroupQr | null>(null);
   const invoiceable = (d: DeliveryNote) => !readOnly && d.kind === 'dispatch' && d.status === 'issued'
     && !d.return_of_inbound_document_id && !d.fiscal_cancellation_mark && !d.invoice_id;
   const groupable = (d: DeliveryNote) => !readOnly && !!d.fiscal_aade_qr_url && !d.fiscal_cancellation_mark
@@ -1137,7 +1136,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
     setBusy('group');
     try {
       const g = await deliveryNotesService.groupQr(selectedRows.map((r) => r.id));
-      setGroupQr({ url: g.group_qr_url, count: g.count, expiresAt: g.expires_at });
+      setGroupQr({ url: g.group_qr_url, count: g.count, expiresAt: g.expires_at, notes: selectedRows.map((r) => r.delivery_note_number ?? '') });
     } catch (err: any) { toast({ title: 'Group QR not created', description: err?.message, variant: 'destructive' }); }
     finally { setBusy(null); }
   };
@@ -1204,23 +1203,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
         </div>
       </div>
     )}
-    <Dialog open={!!groupQr} onOpenChange={(o) => { if (!o) { setGroupQr(null); setSelected(new Set()); } }}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Group QR for {groupQr?.count} Delivery Notes</DialogTitle>
-          <DialogDescription>
-            Print it or show it on the phone: the carrier and the customer scan this one code for every note in it.
-            {groupQr?.expiresAt ? ` Valid until ${formatDate(groupQr.expiresAt, { withTime: true })}.` : ''}
-          </DialogDescription>
-        </DialogHeader>
-        {groupQr && (
-          <div className="flex flex-col items-center gap-3">
-            <div className="rounded-sm bg-white p-3"><QRCodeSVG value={groupQr.url} size={220} /></div>
-            <a href={groupQr.url} target="_blank" rel="noreferrer" className="break-all text-xs text-primary underline">{groupQr.url}</a>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+    <GroupQrDialog qr={groupQr} onClose={() => { setGroupQr(null); setSelected(new Set()); }} />
     <div className="table-scroll">
     <table className="w-full text-sm">
       <thead className="border-b border-border/60 text-xs text-muted-foreground">

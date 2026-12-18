@@ -196,6 +196,10 @@ export const RESULT_TYPE_CAPABILITY: Record<string, string> = {
   assessment_report: 'project',
   assessment_actions: 'project',
   assessment_action_applied: 'project',
+  receiving_waiting: 'warehouse',
+  receiving_differences: 'warehouse',
+  receiving_uninvoiced_notes: 'invoice',
+  receiving_invoice_created: 'invoice',
 };
 
 /** Result types whose "add one of these" is a SETUP flow that only exists in the app UI. */
@@ -247,6 +251,10 @@ const UNCREATABLE_RESULT_TYPES = new Set([
   'google_ads_audit',
   'google_ads_draft',
   'google_ads_change',
+  'receiving_waiting',
+  'receiving_differences',
+  'receiving_uninvoiced_notes',
+  'receiving_invoice_created',
   'agent_lessons_list',       // learned from outcomes, never typed in
 ]);
 

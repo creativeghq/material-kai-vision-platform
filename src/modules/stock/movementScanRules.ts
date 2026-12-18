@@ -104,7 +104,44 @@ export function groupMembers(qrUrls: string[], index: ScanIndex | null): GroupMe
 
 /** Supplier movements in a group that can still be confirmed in full without counting. */
 export function confirmableMembers(members: GroupMember[]): InboundMovementEntry[] {
-  return members.flatMap((m) => (m.entry?.kind === 'inbound' && !m.entry.cancelled && m.entry.receipt.state === 'awaiting' ? [m.entry] : []));
+  return members.flatMap((m) => (m.entry?.kind === 'inbound' && !m.entry.cancelled && m.entry.receipt.state === 'awaiting'
+    && !collectionBlocksReceipt(m.entry.collection) ? [m.entry] : []));
+}
+
+export function collectionActions(c: Pick<InboundCollection, 'state'> | null | undefined): ('file' | 'discard' | 'check')[] {
+  if (c?.state === 'recorded') return ['file', 'discard'];
+  return c?.state === 'unclear' ? ['check'] : [];
+}
+
+/** AADE takes the legs in order, so the receipt waits until the collection is filed or withdrawn. */
+export function collectionBlocksReceipt(c: Pick<InboundCollection, 'state'> | null | undefined): boolean {
+  return !!c && c.state !== 'filed';
+}
+
+/** "Everything arrived" is a count too: every line the document states, at the quantity it states. */
+export function fullCounts(lines: InboundMovementLine[] | undefined): ReceiptCountInput[] {
+  return (lines ?? []).flatMap((l) => (l.line_number != null && l.quantity != null && l.quantity >= 0
+    ? [{ line_number: l.line_number, counted_qty: Number(l.quantity), damaged_qty: 0 }] : []));
+}
+
+export function groupLegMembers(members: GroupMember[], action: OwnScanAction): OwnMovementEntry[] {
+  const at = action === 'load' ? 1 : 3;
+  return members.flatMap((m) => (m.entry?.kind === 'own' && m.entry.lifecycle.status_code === at ? [m.entry] : []));
+}
+
+export interface VanRun { key: string; date: string | null; vehicle: string | null; movements: OwnMovementEntry[] }
+
+export function vanRuns(own: OwnMovementEntry[]): VanRun[] {
+  const runs = new Map<string, VanRun>();
+  for (const e of own) {
+    if (![1, 3].includes(e.lifecycle.status_code)) continue;
+    const vehicle = e.vehicle_number?.replace(/[\s-]/g, '').toUpperCase() || null;
+    const key = `${e.transport_date ?? ''}|${vehicle ?? ''}`;
+    const run = runs.get(key) ?? { key, date: e.transport_date, vehicle, movements: [] };
+    run.movements.push(e);
+    runs.set(key, run);
+  }
+  return [...runs.values()].sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || Number(!a.vehicle) - Number(!b.vehicle) || (a.vehicle ?? '').localeCompare(b.vehicle ?? ''));
 }
 
 /** Our vehicle collects a supplier's movement: we file the carrier leg once, before the receipt. */
