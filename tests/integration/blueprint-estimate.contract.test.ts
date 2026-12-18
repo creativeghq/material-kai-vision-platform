@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SUPABASE_URL } from './_harness';
 import { computeLinePricing, evaluateFormula, round2 } from '../../supabase/functions/_shared/blueprint/formula';
+import { liftAnonItems } from '../../src/utils/blueprintComposition';
 
 // Money-path contract for the Blueprint estimator. The deployed public-project-plan fn
 // returns each platform-starter WITH its full item list, and prices it server-side using the
@@ -26,7 +27,10 @@ describe('contract · public blueprint estimator (money path)', () => {
       const dims: Record<string, number> = {};
       for (const d of bp.dimensions_schema ?? []) dims[d.key] = Number(d.default ?? 0);
 
-      const tasks = (bp.items as any[]).filter((i) => i.kind === 'task');
+      for (const key of ['material_cost', 'labor_rate', 'margin_pct']) {
+        expect((bp.items as any[]).some((i) => key in i), `${bp.title}: public payload leaks ${key}`).toBe(false);
+      }
+      const tasks = liftAnonItems(bp.items as any[]).filter((i) => i.kind === 'task');
       expect(tasks.length, `${bp.title}: a starter must have at least one task`).toBeGreaterThan(0);
 
       let subtotal = 0;

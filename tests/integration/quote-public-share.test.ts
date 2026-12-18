@@ -111,9 +111,21 @@ suite('quote-public-share · anonymous token surface', () => {
     expect(data!.status, 'quote changed status on a rejected accept').toBe('quoted');
   });
 
+  it('refuses to accept a version the signer was not shown', async () => {
+    const { status } = await share({
+      token: sharedToken, event: 'accept', signer_name: 'E2E Signer', version_hash: 'stale',
+    });
+    expect(status).toBe(409);
+    const { data } = await svc.from('quotes').select('status').eq('id', sharedQuote).single();
+    expect(data!.status, 'a stale version was accepted').toBe('quoted');
+  });
+
   it('accepts with a signer and flips the quote to accepted', async () => {
+    const { body: shown } = await share({ token: sharedToken });
+    const versionHash = shown.quote?.version_hash ?? shown.version_hash;
+    expect(versionHash, 'the page is given no version to sign').toBeTruthy();
     const { body } = await share({
-      token: sharedToken, event: 'accept',
+      token: sharedToken, event: 'accept', version_hash: versionHash,
       signer_name: 'E2E Signer', signer_email: `e2e-signer-${rid}@materialshub.gr`,
     });
     expect(body.error, `accept failed: ${body.error}`).toBeFalsy();
