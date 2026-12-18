@@ -1,13 +1,11 @@
 import React from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Layout } from '@/components/core/Layout';
-import QuickFillPage from './QuickFillPage';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { QuickFillWindow } from './QuickFillWindow';
 
-/** One address: the bookmark's small window, or the page that hands the bookmark out. */
+/** The small window the bookmark opens. Setting it up is Profile → Keys → Quick Fill. */
 const QuickFillRoute: React.FC = () => {
   const [params] = useSearchParams();
-  return params.get('window') === '1' ? <QuickFillWindow /> : <Layout><QuickFillPage /></Layout>;
+  return params.get('window') === '1' ? <QuickFillWindow /> : <Navigate to="/profile?tab=keys&section=quick-fill" replace />;
 };
 
 export default QuickFillRoute;

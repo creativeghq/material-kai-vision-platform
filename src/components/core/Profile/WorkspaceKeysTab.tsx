@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Share2, MessageCircle, ArrowRight,
-  FileImage, Landmark, Mail, Users, Truck, Code2, KeyRound, Globe, Database,
+  FileImage, Landmark, Mail, Users, Truck, Code2, TextCursorInput, KeyRound, Globe, Database,
 } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,6 +24,7 @@ import { InboundSetupCard } from '@/modules/finance/components/InboundSetupCard'
 import { ErganiCredentialsCard } from '@/modules/hr/components/ErganiCredentialsCard';
 import { ShippingCredentialsCard } from '@/modules/stock/components/ShippingCredentialsCard';
 import { EmbedKeysCard } from '@/components/core/Profile/EmbedKeysCard';
+import { QuickFillPanel } from '@/components/core/Profile/QuickFillPanel';
 import { WordPressConnectionCard } from '@/components/core/Profile/WordPressConnectionCard';
 import { BrightDataKeyCard } from '@/modules/travel/components/BrightDataKeyCard';
 import { SocialResearchKeyCard } from '@/modules/social-research/components/SocialResearchKeyCard';
@@ -81,7 +82,7 @@ const SectionHead: React.FC<{ icon: React.ElementType; title: string; descriptio
   </div>
 );
 
-type SectionId = 'finance' | 'email' | 'documents' | 'hr' | 'shipping' | 'social' | 'publishing' | 'data' | 'embed';
+type SectionId = 'finance' | 'email' | 'documents' | 'hr' | 'shipping' | 'social' | 'publishing' | 'data' | 'embed' | 'quick-fill';
 
 export const WorkspaceKeysTab: React.FC = () => {
   const { activeWorkspaceId, workspaceRole } = useWorkspace();
@@ -94,7 +95,7 @@ export const WorkspaceKeysTab: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   // Deep-linkable: `/profile?tab=keys&section=email` lands on the right card (cross-module
   // "configure your key here" links target it). Falls back to finance.
-  const VALID_SECTIONS: SectionId[] = ['finance', 'email', 'documents', 'hr', 'shipping', 'social', 'publishing', 'data', 'embed'];
+  const VALID_SECTIONS: SectionId[] = ['finance', 'email', 'documents', 'hr', 'shipping', 'social', 'publishing', 'data', 'embed', 'quick-fill'];
   const paramSection = searchParams.get('section') as SectionId | null;
   const [active, setActive] = useState<SectionId>(
     paramSection && VALID_SECTIONS.includes(paramSection) ? paramSection : 'finance',
@@ -132,6 +133,7 @@ export const WorkspaceKeysTab: React.FC = () => {
       { id: 'publishing' as const, label: 'Publishing', icon: Globe, available: true },
       { id: 'data' as const, label: 'Data & Research', icon: Database, available: travelEntitled },
       { id: 'embed' as const, label: 'Website Embed', icon: Code2, available: true },
+      { id: 'quick-fill' as const, label: 'Quick Fill', icon: TextCursorInput, available: true },
     ].filter((s) => s.available)),
     [hrModule.enabled, stockModule.enabled, travelEntitled],
   );
@@ -140,6 +142,18 @@ export const WorkspaceKeysTab: React.FC = () => {
   useEffect(() => {
     if (!sections.some((s) => s.id === active)) setActive(sections[0]?.id ?? 'finance');
   }, [sections, active]);
+
+  // Personal, not a credential: everyone gets it, whatever their role.
+  const quickFill = (
+    <>
+      <SectionHead
+        icon={TextCursorInput}
+        title="Quick Fill"
+        description="Fill any form on any website from your knowledge base and templates. Each person adds it to their own browser."
+      />
+      <QuickFillPanel />
+    </>
+  );
 
   if (!activeWorkspaceId) {
     return <p className="text-sm text-muted-foreground">Select a workspace to manage its keys.</p>;
@@ -156,16 +170,19 @@ export const WorkspaceKeysTab: React.FC = () => {
    */
   if (!isAdmin(workspaceRole)) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center">
-          <KeyRound className="mx-auto mb-3 h-6 w-6 text-muted-foreground" />
-          <p className="text-sm font-medium">Only an owner or admin manages this workspace&apos;s connections</p>
-          <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
-            Tax credentials, checkout providers, bank access and the sending domain all bill, file
-            or settle under this business&apos;s name. Ask an owner to set them up.
-          </p>
-        </CardContent>
-      </Card>
+      <div className="space-y-4">
+        {quickFill}
+        <Card>
+          <CardContent className="py-8 text-center">
+            <KeyRound className="mx-auto mb-3 h-6 w-6 text-muted-foreground" />
+            <p className="text-sm font-medium">Only an owner or admin manages this workspace&apos;s connections</p>
+            <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
+              Tax credentials, checkout providers, bank access and the sending domain all bill, file
+              or settle under this business&apos;s name. Ask an owner to set them up.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -307,6 +324,8 @@ export const WorkspaceKeysTab: React.FC = () => {
             <EmbedKeysCard />
           </>
         );
+      case 'quick-fill':
+        return quickFill;
     }
   };
 
@@ -319,7 +338,7 @@ export const WorkspaceKeysTab: React.FC = () => {
         onSelect={(id) => setActive(id as SectionId)}
       />
       <section className="min-w-0 space-y-4">
-        <ByokRuleNote />
+        {active !== 'quick-fill' && <ByokRuleNote />}
         {renderSection(active)}
       </section>
     </div>

@@ -803,7 +803,7 @@ export const createMailTemplatesTool = (ctx: Ctx) =>
     return error ? fail(error.message) : JSON.stringify({ success: true, done: 'updated' });
   }, {
     name: 'mail_templates',
-    description: 'The user\'s saved message templates: ready-made texts they insert into emails, WhatsApp and other Inbox messages, and into any web page with Quick Fill (/quick-fill). "list" finds them (use it before writing a reply the user may already have a template for), "save" adds one, "update" and "remove" change the user\'s own. Private to the workspace; never on the public knowledge base.',
+    description: 'The user\'s saved message templates: ready-made texts they insert into emails, WhatsApp and other Inbox messages, and into any web page with Quick Fill (Profile → Keys → Quick Fill). "list" finds them (use it before writing a reply the user may already have a template for), "save" adds one, "update" and "remove" change the user\'s own. Private to the workspace; never on the public knowledge base.',
     schema: z.object({
       action: z.enum(['list', 'save', 'update', 'remove']),
       query: z.string().optional().describe('list: words in the name or the text.'),

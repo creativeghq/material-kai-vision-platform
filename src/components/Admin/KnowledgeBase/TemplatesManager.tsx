@@ -84,7 +84,7 @@ export const TemplatesManager: React.FC = () => {
     <Card className="overflow-hidden">
       <HubToolbar search={search} onSearchChange={setSearch} searchPlaceholder="Search templates" actions={(
         <>
-          <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to="/quick-fill"><TextCursorInput className="w-4 h-4" />Use on any website</Link></Button>
+          <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to="/profile?tab=keys&section=quick-fill"><TextCursorInput className="w-4 h-4" />Use on any website</Link></Button>
           {create}
         </>
       )} />
