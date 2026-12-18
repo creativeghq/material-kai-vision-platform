@@ -173,7 +173,7 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
   const held = await Promise.all(accepted.map((c) => userHasWorkspaceCapability(service, userId, workspaceId, c)));
   if (!held.some(Boolean)) throw new HttpError(404, 'not found');
   if (['program.save', 'program.delete', 'program.logo'].includes(action) && !(await userHasWorkspaceCapability(service, userId, workspaceId, 'workspace.manage'))) {
-    throw new HttpError(403, 'Only an owner or admin can change what a warranty promises.');
+    throw new HttpError(404, 'not found');
   }
 
   // Reads and writes both run in the caller's own RLS context.
@@ -496,15 +496,15 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
       }
       patch.is_active = active;
       const { data, error } = current
-        ? await service.from('warranty_programs').update(patch).eq('id', current.id).eq('workspace_id', workspaceId).select(PROGRAM_SELECT).maybeSingle()
-        : await service.from('warranty_programs').insert({ ...patch, workspace_id: workspaceId, created_by: userId }).select(PROGRAM_SELECT).maybeSingle();
+        ? await db.from('warranty_programs').update(patch).eq('id', current.id).eq('workspace_id', workspaceId).select(PROGRAM_SELECT).maybeSingle()
+        : await db.from('warranty_programs').insert({ ...patch, workspace_id: workspaceId, created_by: userId }).select(PROGRAM_SELECT).maybeSingle();
       if (error) throw new HttpError(400, error.message);
       return json({ program: data });
     }
 
     case 'program.delete': {
       const program = await loadProgram(service, workspaceId, String(body.program_id ?? ''));
-      const { error } = await service.from('warranty_programs').delete().eq('id', program.id).eq('workspace_id', workspaceId);
+      const { error } = await db.from('warranty_programs').delete().eq('id', program.id).eq('workspace_id', workspaceId);
       if (error) throw new HttpError(400, error.message);
       return json({ success: true });
     }
@@ -518,7 +518,7 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
       const path = `company-documents/${workspaceId}/warranty-logos/${crypto.randomUUID()}.${type === 'image/png' ? 'png' : 'jpg'}`;
       const { error: upErr } = await service.storage.from(WARRANTY_BUCKET).upload(path, bytes, { contentType: type });
       if (upErr) throw new HttpError(400, `upload failed: ${upErr.message}`);
-      const { error } = await service.from('warranty_programs').update({ [column]: path }).eq('id', program.id).eq('workspace_id', workspaceId);
+      const { error } = await db.from('warranty_programs').update({ [column]: path }).eq('id', program.id).eq('workspace_id', workspaceId);
       if (error) throw new HttpError(400, error.message);
       return json({ success: true });
     }
