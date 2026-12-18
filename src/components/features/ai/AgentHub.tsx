@@ -546,6 +546,10 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   company_asset_added: 'Asset Added',
   company_asset_assigned: 'Asset Assigned',
   company_asset_returned: 'Asset Returned',
+  service_visits_list: 'Service Visits',
+  service_visit_charge_saved: 'Visit Charge Saved',
+  service_visits_invoiced: 'Draft Invoice Created',
+  customer_problem_reports: 'Problems Customers Reported',
   // Knowledge-graph tools
   customer_overview_result: 'Customer Overview',
   supplier_overview_result: 'Supplier Overview',

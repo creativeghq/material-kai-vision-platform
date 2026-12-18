@@ -60,7 +60,7 @@ describe('the catalogue is derived, and holds no writer', () => {
     // Real mutating RPCs here: lose the volatility filter and one of them lands in the catalogue.
     const writers = [
       'pos_issue_receipt', 'issue_credit_note', 'mark_rent_paid', 'recompute_invoice_tax_totals',
-      'bill_time_entries_to_invoice', 'create_workspace_invite', 'set_workspace_member_role',
+      'bill_time_entries_to_invoice', 'bill_service_visits_to_invoice', 'set_service_visit_charge', 'create_workspace_invite', 'set_workspace_member_role',
       'autoapprove_pending_items_for_document', 'mark_invoice_issued',
     ];
     const names = new Set(catalog.map((e) => e.name));

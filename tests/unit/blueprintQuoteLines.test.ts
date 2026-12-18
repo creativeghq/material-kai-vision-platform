@@ -62,6 +62,13 @@ const items = [
 ];
 
 describe('buildQuoteItems', () => {
+  it('a count the cabinet rate already pays for stays in the schedule and off the quote', () => {
+    const fronts = { id: 'f', is_schedule: true, quantity: 12 };
+    expect(quote(row({ ...fronts, material_cost: 0 }))).toHaveLength(0);
+    expect(isPurchaseLine(row({ ...fronts, material_cost: 0 }))).toBe(true);
+    expect(quote(row(fronts))[0].pricing_status).toBe('call_for_price');
+  });
+
   it('never sends a zero quantity, which quote_items refuses', () => {
     const out = quote(row({ id: 'gola', is_schedule: true, quantity: 0 }), row({ id: 'none', quantity: 0, material_cost: 5 }), row({ id: 'bin', quantity: 2, material_cost: 5 }));
     expect(out.map((r) => r.custom_product_name)).toEqual(['bin']);
@@ -75,8 +82,8 @@ describe('buildQuoteItems', () => {
     }
   });
 
-  it('a typed 0 and a €0 allowance stay priced', () => {
-    expect(quote(row({ id: 'own', quantity: 1, is_schedule: true, material_cost: 0 }))[0]).toMatchObject({ unit_price: 0, pricing_status: 'priced' });
+  it('an appliance the client owns and a €0 allowance stay on the quote', () => {
+    expect(quote(row({ id: 'own', source: 'composition', quantity: 1, is_schedule: true, material_cost: 0 }))[0]).toMatchObject({ unit_price: 0, pricing_status: 'priced' });
     expect(quote(row({ id: 'handles', is_allowance: true, allowance_amount: 0 }))[0]).toMatchObject({ unit_price: 0, pricing_status: 'priced' });
   });
 });

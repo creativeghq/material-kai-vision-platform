@@ -483,3 +483,12 @@ These are documented, currently-open bugs — do not assume they are fixed:
 ---
 
 **Last updated**: 2026-06-09 · Covers #207, #208, #185, #206, #193, #200, #174.
+
+## Invoices from logged time, trip expenses and service visits
+
+`bill_time_entries_to_invoice`, `bill_trip_expenses_to_invoice` and `bill_service_visits_to_invoice`
+write a DRAFT whose lines carry `vat_category`, `vat_amount` and, at 0%, `vat_exemption_category`.
+The line VAT adds up to the header VAT to the cent. The type follows the buyer: 2.1 for a business and
+11.2 for a consumer, or 1.1 / 11.1 when a service visit includes parts. A 0% rate is refused with
+`vat_exemption_required` unless the customer record states the reason, and a rate AADE does not have
+is refused with `vat_rate_required`.

@@ -869,7 +869,11 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "enum": [
           "order_detail",
-          "reorder"
+          "reorder",
+          "warranties",
+          "warranty_document",
+          "report_problem",
+          "report_photo"
         ],
         "required": true,
         "description": "Which operation to run."
@@ -4192,7 +4196,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "POST"
     ],
     "summary": "Destructively clear all user-generated data while preserving system config",
-    "description": "Admin-only (admin role or service-role secret). Truncates ~80 tables of user/AI-generated data, clears pdf-tiles and generation-images storage buckets, wipes all VECS embedding collections, trims prompt_history to 5 rows per prompt, and clears the MIVAA server /tmp folder. Preserves KB, CRM, users, credits, prompts, flows, price-monitoring, and admin config tables.",
+    "description": "Platform operator only, signed in; no machine key. Truncates ~80 tables of user/AI-generated data, clears pdf-tiles and generation-images storage buckets, wipes all VECS embedding collections, trims prompt_history to 5 rows per prompt, and clears the MIVAA server /tmp folder. Preserves KB, CRM, users, credits, prompts, flows, price-monitoring, and admin config tables.",
     "fields": {
       "confirm": {
         "type": "boolean",

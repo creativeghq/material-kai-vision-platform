@@ -39,6 +39,8 @@ export interface WarrantyClaim {
   rework_hours: number | null;
   chargeable_amount: number | null;
   supplier_claim_id: string | null;
+  source: 'staff' | 'customer';
+  asset: { id: string; name: string; serial_number: string | null } | null;
 }
 
 export interface ClaimPosition {

@@ -49,6 +49,12 @@ export function isUnpriced(it: ItemRow): boolean {
   return it.material_cost == null && it.labor_rate == null && !(Number(it.unit_price ?? 0) > 0);
 }
 
+/** A counted blueprint line priced 0: fronts and boards a per-metre cabinet rate already pays for. */
+export function isIncludedInRate(it: ItemRow): boolean {
+  return !!it.is_schedule && it.source !== 'composition' && it.material_cost != null
+    && Number(it.material_cost) === 0 && !(Number(it.labor_rate ?? 0) > 0);
+}
+
 // Recompute quantity (from formula) + pricing for one item against the dimensions + rate map.
 // A `is_schedule` row reports HOW MANY and adds nothing to the plan total — it is priced at quote
 // conversion. Its rate rides along in unit_price when one exists; when none does it stays 0 AND the
@@ -82,13 +88,14 @@ export function resolveItem(it: ItemRow, dims: Record<string, number>, rates: Re
  * Plan lines → quote items. An ordinary line collapses to one row at its line total; a SCHEDULE
  * line crosses with its real quantity and rate, because the quote is where it gets priced. A line
  * with no price goes over as `call_for_price`, which blocks acceptance, never as a €0.00 offer.
- * A line whose quantity is 0 is not part of this job and `quote_items` refuses it.
+ * A line whose quantity is 0 is not part of this job and `quote_items` refuses it. A counted line
+ * stated at 0 is already inside another line's rate: it stays in the workshop's schedule only.
  */
 export function buildQuoteItems(quoteId: string, items: ItemRow[]) {
   const sectionLabel: Record<string, string> = {};
   for (const it of items) if (it.kind === 'section') sectionLabel[it.id] = it.label;
   return items
-    .filter((it) => it.kind !== 'section' && it.is_selected !== false && (it.is_allowance || Number(it.quantity ?? 1) > 0))
+    .filter((it) => it.kind !== 'section' && it.is_selected !== false && !isIncludedInRate(it) && (it.is_allowance || Number(it.quantity ?? 1) > 0))
     .map((it) => {
       const qty = Number(it.quantity ?? 1);
       const count = `${qty}${it.unit ? ` ${it.unit}` : ''}`;

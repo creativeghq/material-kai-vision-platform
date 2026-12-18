@@ -332,7 +332,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 | `data-integrity-runner` | cron / JWT | Run the platform data-integrity check battery + manage checks/findings |
 | `health-check` _(GET + POST)_ | JWT | Check liveness and key validity of all AI providers and external services |
 | `platform-secrets-admin` | JWT | CRUD for the platform_secrets key store (admin/super_admin only) |
-| `reset-platform` | JWT / secret | Destructively clear all user-generated data while preserving system config |
+| `reset-platform` | JWT | Destructively clear all user-generated data while preserving system config |
 | `trigger-factory-enrichment` | JWT / kai_* | Propagate factory fields within a scope and queue a factory-enrichment agent if needed |
 
 **Internal**

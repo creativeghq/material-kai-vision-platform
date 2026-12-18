@@ -30,7 +30,7 @@ export const TENANT_TRIGGERS = [
   'hr.employee_added', 'hr.departure_recorded', 'hr.absence_requested', 'hr.absence_reviewed',
   'hr.overtime_recorded', 'hr.applicant_stage_changed', 'hr_late_checkin',
   // Installed base (#343) — a tenant's own customers' equipment.
-  'asset.service_due', 'asset.service_overdue', 'asset.warranty_expiring',
+  'asset.service_due', 'asset.service_overdue', 'asset.warranty_expiring', 'asset.problem_reported',
   // Marketing, catalog, content
   'campaign_sent', 'catalog_sent_to_customers', 'client_view_feedback_received',
   'document_published', 'doc_suggestion_submitted', 'page_watch_changed',

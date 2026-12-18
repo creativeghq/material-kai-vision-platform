@@ -20,6 +20,7 @@ import { parseDecimal } from '@/utils/decimal';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, optionsFromRows, useFilters, type FilterGroupDef } from '@/components/core/filters';
 import { todayLocalISO } from '@/utils/datetime';
+import { UnbilledVisitsCard } from '@/modules/finance/components/UnbilledVisitsCard';
 import { PnlExclusionToggle } from '@/modules/finance/components/PnlExclusionToggle';
 
 interface Props { workspaceId: string }
@@ -354,7 +355,8 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
         </CardContent>
       </Card>
 
-      {/* Time reports — per user / per contact */}
+      <UnbilledVisitsCard workspaceId={workspaceId} />
+
       <Card>
         <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0 flex-wrap gap-2">
           <CardTitle className="flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Time reports</CardTitle>

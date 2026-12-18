@@ -110,7 +110,7 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
       {it.is_schedule && (
         <div className="flex flex-wrap items-center gap-2 pl-9 pt-1 text-[11px] text-muted-foreground">
           <Badge variant="outline" className="text-[10px] h-4">schedule</Badge>
-          <span>counted here, priced on the quote</span>
+          <span>{it.material_cost === 0 && it.source !== 'composition' ? 'counted here, already in the price above' : 'counted here, priced on the quote'}</span>
           {it.quantity_formula && <Badge variant="outline" className="text-[10px] h-4 gap-1"><Sigma className="h-2.5 w-2.5" />{it.quantity_formula}</Badge>}
         </div>
       )}

@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import {
   customerAssetsService, describeInterval, type ProductServiceDefault,
 } from '@/services/customerAssetsService';
+import { formatMoney, parseDecimal } from '@/utils/decimal';
 
 interface Props {
   productId: string;
@@ -30,7 +31,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
   const [serviceable, setServiceable] = useState(false);
   const [warrantyMonths, setWarrantyMonths] = useState('');
   const [defaults, setDefaults] = useState<ProductServiceDefault[]>([]);
-  const [draft, setDraft] = useState({ title: '', interval_months: '3', lead_days: '14', notify_customer: false });
+  const [draft, setDraft] = useState({ title: '', interval_months: '3', lead_days: '14', price_net: '', notify_customer: false });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,6 +93,11 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
       toast({ title: 'Use whole months, and 0 to 365 days of notice.', variant: 'destructive' });
       return;
     }
+    const price = parseDecimal(draft.price_net);
+    if (draft.price_net.trim() !== '' && (price === null || price < 0)) {
+      toast({ title: 'The price must be a number, zero or more.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
       await customerAssetsService.saveDefault({
@@ -103,8 +109,9 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
         interval_days: null,
         lead_days: leadDays,
         notify_customer: draft.notify_customer,
+        price_net: price,
       });
-      setDraft({ title: '', interval_months: '3', lead_days: '14', notify_customer: false });
+      setDraft({ title: '', interval_months: '3', lead_days: '14', price_net: '', notify_customer: false });
       await load();
     } catch (err) {
       toast({
@@ -226,6 +233,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
                   <TableHead>How Often</TableHead>
                   <TableHead className="hidden sm:table-cell">Remind</TableHead>
                   <TableHead className="hidden sm:table-cell">Who</TableHead>
+                  <TableHead className="text-right">Price per Visit</TableHead>
                   <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
               </TableHeader>
@@ -239,6 +247,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
                       {[d.notify_internal ? 'team' : null, d.notify_customer ? 'customer' : null]
                         .filter(Boolean).join(' + ') || 'nobody'}
                     </TableCell>
+                    <TableCell className="text-right tabular-nums">{d.price_net == null ? '—' : formatMoney(Number(d.price_net))}</TableCell>
                     <TableCell className="text-right">
                       <Button size="sm" variant="ghost" aria-label={`Remove ${d.title}`} disabled={saving} onClick={() => void removeDefault(d.id)}>
                         <Trash2 className="h-4 w-4" />
@@ -267,6 +276,11 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
           <Label htmlFor={`${uid}-lead-days`} className="text-xs">Remind (Days)</Label>
           <Input id={`${uid}-lead-days`} type="number" min={0} value={draft.lead_days}
             onChange={(e) => setDraft({ ...draft, lead_days: e.target.value })} />
+        </div>
+        <div className="w-32">
+          <Label htmlFor={`${uid}-price`} className="text-xs">Net Price (Optional)</Label>
+          <Input id={`${uid}-price`} inputMode="decimal" className="text-right tabular-nums" value={draft.price_net}
+            onChange={(e) => setDraft({ ...draft, price_net: e.target.value })} />
         </div>
         <div className="flex items-center gap-2 pb-2">
           <Switch id="default-notify-customer" checked={draft.notify_customer}

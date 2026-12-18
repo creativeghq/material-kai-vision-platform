@@ -129,6 +129,7 @@ It never writes a `user_notifications` row and never calls `email-api`.
 | `asset.service_due` | `current_date >= due_on - lead_days` |
 | `asset.service_overdue` | `due_on` has passed and the occurrence is still open |
 | `asset.warranty_expiring` | each configured offset in `remind_days_before` before `ends_on` |
+| `asset.problem_reported` | a customer reports a problem from their account (emitted by `finance-customer-documents`, not by the cron) |
 
 Each has a seeded, locked `system-default` flow and a `flow_area_registry` row, so an admin can
 pause, retarget or add a channel from the Flows admin without a deploy.
@@ -227,6 +228,38 @@ Raised on a company or a contact, under **Callbacks**. Read by `crm.view`, `work
 the goods receipt. Photos go through `customer-assets-api` to
 `warranties/{workspace_id}/claims/{claim_id}/` in `pdf-documents`; `warranty_claim_photos` is in
 `build_storage_reference_set()`.
+
+A customer can raise one from their account page (`source = 'customer'`, `asset_id` set). It shows
+here as **Reported by the Customer**. See [customer-account.md](customer-account.md).
+
+### Charging and invoicing a visit
+
+`customer_asset_service_events.cost` is **our** cost. What the customer pays is separate:
+`charge_lines` (labour and parts, net unit prices) with `charge_net` generated from them, or a
+`no_charge_reason`, never both. `price_net` on a service plan (copied from the product default) only
+prefills the dialog.
+
+`customer_asset_service_history.billing_status` is the one verdict:
+
+| Status | Meaning |
+|---|---|
+| `unpriced` | done, not covered, and nobody set a charge |
+| `unbilled` | has a charge and no invoice |
+| `no_charge` | a reason was given, or the unit was under a manufacturer, extended or installer warranty on the day of the visit |
+| `billed` | on an invoice |
+| `not_applicable` | skipped |
+
+An insurance cover never makes a visit free, because somebody still pays for the work. It shows as a
+hint (`insured_by`, `insured_until`).
+
+Recording a visit never creates an invoice. A person with `finance.operate` presses **Invoice visit**
+(Warranties tab, or Finance → Time & Billing → Unbilled Service Visits), for one visit or several
+visits of one customer. `bill_service_visits_to_invoice()` writes a DRAFT in one transaction and
+claims the visits with `billed_invoice_id is null`. It refuses mixed customers and 0% VAT with no
+exemption reason. Labour only gives a service document (2.1 / 11.2), and parts make it a goods
+document (1.1 / 11.1). Voiding or deleting the invoice releases the visits.
+
+The agent tool is `manage_service_visits`. Every change goes through the approval card.
 
 ### Warranty certificates
 

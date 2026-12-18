@@ -88,6 +88,12 @@ export function billingErrorMessage(raw: string): string {
   if (raw.includes('mixed_currency')) {
     return 'The selected expenses are in more than one currency. Bill each currency separately.';
   }
+  if (raw.includes('vat_exemption_required')) {
+    return 'A 0% invoice needs the VAT exemption reason on the customer record first.';
+  }
+  if (raw.includes('vat_rate_required')) {
+    return 'That is not a VAT rate AADE accepts. Use 24, 17, 13, 9, 6, 4 or 0.';
+  }
   return raw;
 }
 

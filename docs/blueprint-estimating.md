@@ -236,6 +236,10 @@ Anonymous lead-gen, same family as the other [public tools](#related):
 
 **What a visitor is sent.** `foldOverheadsForAnon` merges the firm's own overheads into one "Project Management and Other Costs" line before any anonymous payload or assistant estimate, so the total is unchanged and no margin is named. No column marks an overhead: the rule is a one-sided (`labor` or `materials`) allowance standing alone in its section, outside any option group. Supply-and-fit lumps (`both`) and allowances that share a section stay visible. `starters` is limited per IP (`project_plan_starters`, 60 a minute).
 
+A counted schedule line priced **0** is already inside another rate (fronts, carcass and boards inside the
+per-metre cabinet price): it stays on the workshop's schedule and never reaches the quote. A line with
+**no** price still goes over as "call for price".
+
 `project_plans.quote_id` is set by `create-quote-from-plan` — that's the link from estimate to real [quote](quotes-system-architecture.md).
 
 ---

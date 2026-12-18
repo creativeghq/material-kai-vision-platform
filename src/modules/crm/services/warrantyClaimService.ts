@@ -27,7 +27,7 @@ export {
 const CLAIM_COLUMNS =
   'id, reference, description, reported_on, installed_on, serviced_on, urgency, cause, status, '
   + 'order_item_id, product_id, stock_pool_id, batch_code, installer_employee_id, trade_partner_company_id, rework_hours, '
-  + 'chargeable_amount, supplier_claim_id';
+  + 'chargeable_amount, supplier_claim_id, source, asset:customer_assets!warranty_claims_asset_id_fkey(id, name, serial_number)';
 
 export type ClaimCustomer = { companyId: string } | { contactId: string };
 

@@ -7,7 +7,9 @@
  * a second copy of a derived quantity, which is the bug shape CLAUDE.md's derivation rule exists
  * to prevent. Format the server's answer; never recompute it.
  */
+import { blobToBase64 } from '@/utils/blobBase64';
 import { downscaleToJpeg } from '@/utils/pdfSafeImage';
+import type { VisitBilling } from '@/services/serviceVisitBillingService';
 import { supabase } from '@/integrations/supabase/client';
 import { emitProjectLifecycle } from '@/modules/projects/services/projectsService';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
@@ -51,16 +53,6 @@ export interface CustomerAsset {
 export type ClaimPhotoKind = 'failure' | 'installation' | 'receipt' | 'resolution';
 
 export interface ClaimPhoto { id: string; kind: ClaimPhotoKind; caption: string | null; url: string | null }
-
-const toBase64 = (file: Blob) => new Promise<string>((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onerror = () => reject(new Error('Could not read the file'));
-  reader.onload = () => {
-    const r = String(reader.result ?? '');
-    resolve(r.slice(r.indexOf(',') + 1));
-  };
-  reader.readAsDataURL(file);
-});
 
 /** "Starts on X, runs N months — when does it end?", answered by the DATABASE. */
 export async function warrantyEndDate(startsOn: string, months: number): Promise<string | null> {
@@ -135,6 +127,8 @@ export interface AssetServicePlan {
   notify_internal: boolean;
   notify_customer: boolean;
   is_active: boolean;
+  /** Net price of one visit, offered when the visit is charged. */
+  price_net: number | null;
   source_default_id: string | null;
   created_at: string;
 }
@@ -188,7 +182,7 @@ export interface ServiceDueRow {
  * that produced it: deleting a schedule sets `plan_id` to null but keeps `plan_title`, so the
  * ledger still reads "Clean the filters, done 2026-05-02, EUR 45".
  */
-export interface ServiceHistoryRow {
+export interface ServiceHistoryRow extends VisitBilling {
   event_id: string;
   workspace_id: string;
   status: 'completed' | 'skipped';
@@ -229,6 +223,7 @@ export interface ProductServiceDefault {
   notify_customer: boolean;
   position: number;
   is_active: boolean;
+  price_net: number | null;
 }
 
 export interface AssetDetail {
@@ -429,7 +424,7 @@ export const customerAssetsService = {
    * instead of by widening client storage policies. 5 MB cap, PDF or image.
    */
   async uploadWarrantyDocument(warrantyId: string, file: File) {
-    const data_base64 = await toBase64(file);
+    const data_base64 = await blobToBase64(file);
     return call<{ warranty: AssetWarranty }>('warranty.upload_document', {
       warranty_id: warrantyId,
       filename: file.name,
@@ -458,7 +453,7 @@ export const customerAssetsService = {
       kind,
       filename: `${file.name.replace(/\.[^.]+$/, '') || 'photo'}.jpg`,
       content_type: 'image/jpeg',
-      data_base64: await toBase64(blob),
+      data_base64: await blobToBase64(blob),
     }).then((r) => r.photo_id);
   },
 

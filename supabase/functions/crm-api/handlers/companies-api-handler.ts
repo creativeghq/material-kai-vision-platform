@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate } from '../../_shared/auth.ts';
-import { getCrmScope, narrowScope, scopeAllows, rowInScope, isUuid, type CrmScope } from './_scope.ts';
+import { refuseDelete, getCrmScope, narrowScope, scopeAllows, rowInScope, isUuid, type CrmScope } from './_scope.ts';
 import { pickContactFields, stripContactCommercialTerms, escapeLike, parseIdsParam, quoteOrValue, MAX_FILTER_IDS } from './contacts-api-handler.ts';
 import { noteMatchedTargetIds } from './_noteSearch.ts';
 import { emitFlowEvent } from '../../_shared/flow-events.ts';
@@ -585,12 +585,15 @@ export async function handleCompanies(req: Request): Promise<Response> {
     if (method === 'DELETE' && path.length === 1) {
       const companyId = path[0];
 
-      if (!(await companyInScope(companyId, scope))) {
+      const deleteWs = await companyWorkspaceInScope(companyId, scope);
+      if (!deleteWs) {
         return new Response(
           JSON.stringify({ error: 'Company not found' }),
           { status: 404, headers: corsHeaders },
         );
       }
+      const refused = await refuseDelete(supabase, auth, deleteWs);
+      if (refused) return refused;
 
       // Capture the company name + its attached contacts BEFORE deleting — the
       // crm_company_contacts rows cascade away with the company, so we can't read

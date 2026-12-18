@@ -231,6 +231,8 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId?: str
                   ? <AlertTriangle className="h-3.5 w-3.5" />
                   : <CheckCircle2 className="h-3.5 w-3.5" />}
                 <span className="font-medium">{c.description}</span>
+                {c.asset && <span>{c.asset.name}{c.asset.serial_number ? ` (S/N ${c.asset.serial_number})` : ''}</span>}
+                {c.source === 'customer' && <Badge variant="info">Reported by the Customer</Badge>}
                 <Badge variant="neutral">{CLAIM_STATUS_LABEL[c.status]}</Badge>
                 <Badge variant={c.urgency === 'emergency' ? 'error' : 'neutral'}>
                   {URGENCY_LABEL[c.urgency]}

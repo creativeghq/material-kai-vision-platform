@@ -59,6 +59,8 @@ suite('fiscal derivations · quote → invoice → receipt → settlement', () =
     await svc.from('payment_allocations').delete().eq('order_id', null).then(() => {}, () => {});
     await svc.from('payments').delete().eq('workspace_id', ws).then(() => {}, () => {});
     await svc.from('orders').delete().eq('workspace_id', ws).then(() => {}, () => {});
+    await svc.from('customer_asset_service_events').delete().eq('workspace_id', ws).then(() => {}, () => {});
+    await svc.from('customer_assets').delete().eq('workspace_id', ws).then(() => {}, () => {});
     await svc.from('pos_sessions').delete().eq('workspace_id', ws).then(() => {}, () => {});
     await svc.from('crm_contacts').delete().eq('workspace_id', ws).then(() => {}, () => {});
     if (upsellId) {
@@ -421,11 +423,14 @@ suite('fiscal derivations · quote → invoice → receipt → settlement', () =
 
     // 1.5h x 50 = 75 — the non-billable hour is not in it, and its row is untouched.
     const { data: created } = await svc.from('invoices')
-      .select('subtotal_net, vat_amount, total').eq('id', ok.data as string).single();
+      .select('subtotal_net, vat_amount, total, document_type').eq('id', ok.data as string).single();
+    expect(created!.document_type).toBe('2.1');
     expect(Number(created!.subtotal_net)).toBe(75);
     expect(Number(created!.vat_amount)).toBe(18);
-    const { data: lines } = await svc.from('invoice_items').select('id').eq('invoice_id', ok.data as string);
+    const { data: lines } = await svc.from('invoice_items').select('vat_category, vat_amount').eq('invoice_id', ok.data as string);
     expect(lines).toHaveLength(1);
+    expect(lines![0].vat_category).toBe(1);
+    expect(Number(lines![0].vat_amount)).toBe(18);
     const { data: untouched } = await svc.from('time_entries')
       .select('billed_invoice_id').eq('id', notBillable).single();
     expect(untouched!.billed_invoice_id).toBeNull();
@@ -437,5 +442,51 @@ suite('fiscal derivations · quote → invoice → receipt → settlement', () =
       p_entry_ids: [billable, notBillable], p_vat_rate: 24,
     });
     expect(retry.error).not.toBeNull();
+  });
+
+  it('billed time: line VAT adds up to the header, a consumer gets 11.2, and 0% needs a stated cause', async () => {
+    const person = await svc.from('crm_contacts').insert({ workspace_id: ws, name: `S4 person ${rid}` }).select('id').single();
+    if (person.error) throw new Error(`seed contact: ${person.error.message}`);
+    const seeded = await svc.from('time_entries').insert([17, 23, 41, 7, 13].map((minutes) => ({
+      workspace_id: ws, user_id: A.id, work_date: '2026-01-15', minutes, hourly_rate: 33.33,
+      description: 'work', is_billable: true, customer_contact_id: person.data.id,
+    }))).select('id');
+    if (seeded.error) throw new Error(`seed entries: ${seeded.error.message}`);
+    const args = {
+      p_workspace_id: ws, p_customer_company_id: null, p_customer_contact_id: person.data.id,
+      p_entry_ids: seeded.data.map((r) => r.id),
+    };
+    const zero = await A.client.rpc('bill_time_entries_to_invoice', { ...args, p_vat_rate: 0 });
+    expect(zero.error?.message).toContain('vat_exemption_required');
+
+    const ok = await A.client.rpc('bill_time_entries_to_invoice', { ...args, p_vat_rate: 24 });
+    expect(ok.error).toBeNull();
+    const { data: inv } = await svc.from('invoices').select('document_type, vat_amount').eq('id', ok.data as string).single();
+    const { data: lines } = await svc.from('invoice_items').select('vat_amount').eq('invoice_id', ok.data as string);
+    expect(inv!.document_type).toBe('11.2');
+    expect(lines).toHaveLength(5);
+    expect(lines!.reduce((s, l) => s + Number(l.vat_amount), 0)).toBeCloseTo(Number(inv!.vat_amount), 5);
+  });
+
+  it('a visit under insurance waits for a price; one under an installer warranty is free', async () => {
+    const co = await svc.from('crm_companies').insert({ workspace_id: ws, name: `Insured ${rid}` }).select('id').single();
+    if (co.error) throw new Error(co.error.message);
+    const statusFor = async (kind: string) => {
+      const unit = await svc.from('customer_assets').insert({ workspace_id: ws, customer_company_id: co.data.id, name: kind }).select('id').single();
+      if (unit.error) throw new Error(unit.error.message);
+      const cover = await svc.from('customer_asset_warranties').insert({
+        workspace_id: ws, asset_id: unit.data.id, kind, starts_on: '2026-01-01', ends_on: '2026-12-31',
+      });
+      if (cover.error) throw new Error(cover.error.message);
+      const visit = await svc.from('customer_asset_service_events').insert({
+        workspace_id: ws, asset_id: unit.data.id, plan_title: 'Service', due_on: '2026-06-01', completed_on: '2026-06-01', status: 'completed',
+      }).select('id').single();
+      if (visit.error) throw new Error(visit.error.message);
+      const row = await svc.from('customer_asset_service_history').select('billing_status, insured_until').eq('event_id', visit.data.id).single();
+      if (row.error) throw new Error(row.error.message);
+      return row.data;
+    };
+    expect(await statusFor('insurance')).toEqual({ billing_status: 'unpriced', insured_until: '2026-12-31' });
+    expect(await statusFor('installer')).toEqual({ billing_status: 'no_charge', insured_until: null });
   });
 });

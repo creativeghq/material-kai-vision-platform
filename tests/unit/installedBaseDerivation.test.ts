@@ -176,7 +176,9 @@ describe('warranty certificates', () => {
 
   it('rejects anything that is not a certificate, and caps the size', () => {
     expect(api).toContain('WARRANTY_MIME');
-    expect(api).toContain('WARRANTY_MAX_BYTES');
+    const files = stripComments(read('supabase/functions/_shared/warranty-files.ts'));
+    expect(files).toMatch(/byteLength > WARRANTY_MAX_BYTES\) throw/);
+    expect(api).toContain('fileBytes(body)');
   });
 });
 

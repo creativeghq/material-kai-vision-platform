@@ -29,10 +29,10 @@ describe('#362 — a platform-wide wipe requires a platform operator', () => {
     ).toBe(false);
   });
 
-  it('reset-platform gates on the global operator role or the service role', () => {
+  it('reset-platform is reachable by a signed-in platform operator and by no machine key', () => {
     const src = stripComments(read(RESET));
     expect(src, 'the platform-operator check is gone from reset-platform').toContain('callerIsPlatformOperator(auth)');
-    expect(src, 'the service-role path is gone from reset-platform').toContain('isServiceRoleRequest');
+    expect(src, 'a service key can wipe the platform again').not.toContain('isServiceRoleRequest');
   });
 
   it('the dead second operand is gone', () => {

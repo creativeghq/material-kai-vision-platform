@@ -7,6 +7,9 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { authenticate, getUserId, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import {
+  CLAIM_PHOTO_MIME, WARRANTY_BUCKET, fileBytes, safeFilename, warrantyObjectRef,
+} from '../_shared/warranty-files.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 
 // Lazy getters — the bootstrap populates env at handler entry, so a module-load capture
@@ -35,51 +38,19 @@ const WARRANTY_WRITABLE = [
 
 const PLAN_WRITABLE = [
   'title', 'instructions', 'interval_months', 'interval_days', 'lead_days',
-  'assignee_user_id', 'notify_internal', 'notify_customer', 'is_active',
+  'assignee_user_id', 'notify_internal', 'notify_customer', 'is_active', 'price_net',
 ] as const;
 
 const DEFAULT_WRITABLE = [
   'product_id', 'product_category', 'title', 'instructions', 'interval_months',
-  'interval_days', 'lead_days', 'notify_internal', 'notify_customer', 'position', 'is_active',
+  'interval_days', 'lead_days', 'notify_internal', 'notify_customer', 'position', 'is_active', 'price_net',
 ] as const;
 
-/**
- * Warranty certificates live in the PRIVATE `pdf-documents` bucket under a `warranties/`
- * top-level folder — feature identity lives in the folder, not the bucket (storage doc).
- * Writes are service-role and go through this function, so ownership is proven here rather
- * than by widening client-side storage policies. Registered in
- * `build_storage_reference_set()`, without which storage-orphan-cleanup-cron reaps them.
- */
-const WARRANTY_BUCKET = 'pdf-documents';
 /** Certificates are scans. Anything else is a mis-upload, not a feature request. */
 const WARRANTY_MIME = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
-const WARRANTY_MAX_BYTES = 5 * 1024 * 1024;
-const CLAIM_PHOTO_MIME = ['image/png', 'image/jpeg', 'image/webp'];
 const CLAIM_PHOTO_KINDS = ['failure', 'installation', 'receipt', 'resolution'];
 const CLAIM_READERS = ['crm.view', 'workspace.manage', 'warehouse.manage'] as const;
 const SIGNED_URL_TTL_SECONDS = 300;
-
-/** Keep a user-supplied filename from escaping its folder or carrying surprises. */
-function safeFilename(name: string): string {
-  const base = (name.split(/[\\/]/).pop() || 'document').trim();
-  const cleaned = base.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '').slice(-80);
-  return cleaned || 'document';
-}
-
-function fileBytes(body: Record<string, unknown>): Uint8Array {
-  const b64 = String(body.data_base64 ?? '');
-  if (!b64) throw new HttpError(400, 'data_base64 is required');
-  let bytes: Uint8Array;
-  try {
-    const bin = atob(b64.includes(',') ? b64.slice(b64.indexOf(',') + 1) : b64);
-    bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-  } catch {
-    throw new HttpError(400, 'data_base64 is not valid base64');
-  }
-  if (bytes.byteLength === 0) throw new HttpError(400, 'the file is empty');
-  if (bytes.byteLength > WARRANTY_MAX_BYTES) throw new HttpError(400, 'the file is larger than 5 MB');
-  return bytes;
-}
 
 interface ClaimPhotoRow { id: string; claim_id: string; kind: string; caption: string | null; storage_bucket: string; storage_object_path: string }
 
@@ -93,27 +64,6 @@ function claimPhotoPath(row: ClaimPhotoRow, workspaceId: string): string | null 
 /** The path `warranty.upload_document` writes, and the only shape the reads below will act on. */
 function warrantyObjectPath(workspaceId: string, assetId: string, warrantyId: string, filename: string): string {
   return `warranties/${workspaceId}/${assetId}/${warrantyId}-${safeFilename(filename)}`;
-}
-
-/**
- * Resolve a stored warranty document to a (bucket, path) the SERVICE ROLE may act on — or null.
- *
- * Belt to `WARRANTY_WRITABLE`'s braces (#364 EX-2). The columns are no longer client-writable,
- * but rows written before this fix still carry whatever was set then, and a stored value is
- * untrusted input the moment it is handed to a privileged client. So the bucket must be OUR
- * bucket and the path must sit under this workspace's own warranties prefix; anything else is
- * treated as "no document" rather than signed or deleted.
- */
-function warrantyObjectRef(
-  row: { document_bucket: string | null; document_path: string | null },
-  workspaceId: string,
-): { bucket: string; path: string } | null {
-  const path = row.document_path;
-  if (!path) return null;
-  if (row.document_bucket && row.document_bucket !== WARRANTY_BUCKET) return null;
-  if (path.includes('..')) return null;
-  if (!path.startsWith(`warranties/${workspaceId}/`)) return null;
-  return { bucket: WARRANTY_BUCKET, path };
 }
 
 const ASSET_SELECT =

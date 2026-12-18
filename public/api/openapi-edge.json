@@ -15066,13 +15066,10 @@
         ],
         "summary": "Destructively clear all user-generated data while preserving system config",
         "operationId": "post_reset_platform",
-        "description": "Admin-only (admin role or service-role secret). Truncates ~80 tables of user/AI-generated data, clears pdf-tiles and generation-images storage buckets, wipes all VECS embedding collections, trims prompt_history to 5 rows per prompt, and clears the MIVAA server /tmp folder. Preserves KB, CRM, users, credits, prompts, flows, price-monitoring, and admin config tables.\n\n**Response:** `{ success, summary, results: { tables, storage, vecs, prompt_history, server_tmp } }`",
+        "description": "Platform operator only, signed in; no machine key. Truncates ~80 tables of user/AI-generated data, clears pdf-tiles and generation-images storage buckets, wipes all VECS embedding collections, trims prompt_history to 5 rows per prompt, and clears the MIVAA server /tmp folder. Preserves KB, CRM, users, credits, prompts, flows, price-monitoring, and admin config tables.\n\n**Response:** `{ success, summary, results: { tables, storage, vecs, prompt_history, server_tmp } }`",
         "security": [
           {
             "supabaseJwt": []
-          },
-          {
-            "apiKeySecret": []
           }
         ],
         "responses": {
@@ -25214,7 +25211,7 @@
         ],
         "summary": "A customer's own account: quotes, orders, invoices, receipts, credit and delivery notes, per supplier",
         "operationId": "get_finance_customer_documents",
-        "description": "Any authenticated user (customer-facing, not admin-gated). Scope comes from my_customer_scope: CRM contacts linked to the caller or carrying their CONFIRMED login email, those contacts' companies, companies under that email, and companies matching the AADE-proven ΑΦΜ of a workspace the caller owns. Returns strictly the documents addressed to those parties, per supplier workspace, with fresh 7-day signed PDF URLs; drafts are never shown. Signing in also creates the caller's trade-portal login on any enabled trade account of a company in scope (the first one becomes its administrator).\n\n**Actions** (`action` in the body):\n- `overview` — Default: suppliers the caller has an account with, the account summary per supplier and currency, and the caller's quotes, orders, invoices/receipts, payment receipts, credit notes and delivery notes. Optional workspace_id narrows to one supplier (a filter inside the caller's scope, never a grant). → `{ ok, linked, accounts, summary, quotes, orders, invoices, receipts, credit_notes, delivery_notes, paging }`\n- `order_detail` — Line items for a single sales order the caller owns. → `{ ok, order, items }`\n- `reorder` — \"Order again\" — clone an order the caller owns into a NEW DRAFT the business reviews; never an order placed behind the operator. Re-prices at today’s customer-aware prices by default (`reprice:false` repeats the historical ones); only catalogue lines re-price, ad-hoc lines keep their price, and an unpriced product falls back to the old price rather than blocking. Ownership mismatch returns 404, not 403 — no order-id enumeration. → `{ok:boolean, order_id?:string, repriced?:[{description,old_unit_price,new_unit_price,changed}], error?:string}`\n\n**Response:** `{}`",
+        "description": "Any authenticated user (customer-facing, not admin-gated). Scope comes from my_customer_scope: CRM contacts linked to the caller or carrying their CONFIRMED login email, those contacts' companies, companies under that email, and companies matching the AADE-proven ΑΦΜ of a workspace the caller owns. Returns strictly the documents addressed to those parties, per supplier workspace, with fresh 7-day signed PDF URLs; drafts are never shown. Signing in also creates the caller's trade-portal login on any enabled trade account of a company in scope (the first one becomes its administrator).\n\n**Actions** (`action` in the body):\n- `overview` — Default: suppliers the caller has an account with, the account summary per supplier and currency, and the caller's quotes, orders, invoices/receipts, payment receipts, credit notes and delivery notes. Optional workspace_id narrows to one supplier (a filter inside the caller's scope, never a grant). → `{ ok, linked, accounts, summary, quotes, orders, invoices, receipts, credit_notes, delivery_notes, paging }`\n- `order_detail` — Line items for a single sales order the caller owns. → `{ ok, order, items }`\n- `warranties` — The caller's active units with every cover (kind, dates, derived status), the next service date and the source order number, plus the problems the caller reported. Scope is my_customer_warranties / my_customer_problem_reports. No internal note, cost, policy number or supplier identity is returned. → `{ ok, units, reports, paging }`\n- `warranty_document` — A signed URL, valid five minutes, for the certificate of a cover on a unit the caller owns. 404 otherwise. → `{ ok, url, expires_in }`\n- `report_problem` — Open a warranty claim with the business that registered the unit. Idempotent on client_token, rate limited per person (429), and announced to the team through the asset.problem_reported flow event. → `{ ok, claim_id }`\n- `report_photo` — Add a photo to a report the caller made and nobody has picked up yet. JPEG, PNG or WebP by content, 5 MB, six per report, idempotent on photo_token. → `{ ok, photo_id }`\n- `reorder` — \"Order again\" — clone an order the caller owns into a NEW DRAFT the business reviews; never an order placed behind the operator. Re-prices at today’s customer-aware prices by default (`reprice:false` repeats the historical ones); only catalogue lines re-price, ad-hoc lines keep their price, and an unpriced product falls back to the old price rather than blocking. Ownership mismatch returns 404, not 403 — no order-id enumeration. → `{ok:boolean, order_id?:string, repriced?:[{description,old_unit_price,new_unit_price,changed}], error?:string}`\n\n**Response:** `{}`",
         "security": [
           {
             "supabaseJwt": []
@@ -25282,7 +25279,7 @@
         ],
         "summary": "A customer's own account: quotes, orders, invoices, receipts, credit and delivery notes, per supplier",
         "operationId": "post_finance_customer_documents",
-        "description": "Any authenticated user (customer-facing, not admin-gated). Scope comes from my_customer_scope: CRM contacts linked to the caller or carrying their CONFIRMED login email, those contacts' companies, companies under that email, and companies matching the AADE-proven ΑΦΜ of a workspace the caller owns. Returns strictly the documents addressed to those parties, per supplier workspace, with fresh 7-day signed PDF URLs; drafts are never shown. Signing in also creates the caller's trade-portal login on any enabled trade account of a company in scope (the first one becomes its administrator).\n\n**Actions** (`action` in the body):\n- `overview` — Default: suppliers the caller has an account with, the account summary per supplier and currency, and the caller's quotes, orders, invoices/receipts, payment receipts, credit notes and delivery notes. Optional workspace_id narrows to one supplier (a filter inside the caller's scope, never a grant). → `{ ok, linked, accounts, summary, quotes, orders, invoices, receipts, credit_notes, delivery_notes, paging }`\n- `order_detail` — Line items for a single sales order the caller owns. → `{ ok, order, items }`\n- `reorder` — \"Order again\" — clone an order the caller owns into a NEW DRAFT the business reviews; never an order placed behind the operator. Re-prices at today’s customer-aware prices by default (`reprice:false` repeats the historical ones); only catalogue lines re-price, ad-hoc lines keep their price, and an unpriced product falls back to the old price rather than blocking. Ownership mismatch returns 404, not 403 — no order-id enumeration. → `{ok:boolean, order_id?:string, repriced?:[{description,old_unit_price,new_unit_price,changed}], error?:string}`\n\n**Response:** `{}`",
+        "description": "Any authenticated user (customer-facing, not admin-gated). Scope comes from my_customer_scope: CRM contacts linked to the caller or carrying their CONFIRMED login email, those contacts' companies, companies under that email, and companies matching the AADE-proven ΑΦΜ of a workspace the caller owns. Returns strictly the documents addressed to those parties, per supplier workspace, with fresh 7-day signed PDF URLs; drafts are never shown. Signing in also creates the caller's trade-portal login on any enabled trade account of a company in scope (the first one becomes its administrator).\n\n**Actions** (`action` in the body):\n- `overview` — Default: suppliers the caller has an account with, the account summary per supplier and currency, and the caller's quotes, orders, invoices/receipts, payment receipts, credit notes and delivery notes. Optional workspace_id narrows to one supplier (a filter inside the caller's scope, never a grant). → `{ ok, linked, accounts, summary, quotes, orders, invoices, receipts, credit_notes, delivery_notes, paging }`\n- `order_detail` — Line items for a single sales order the caller owns. → `{ ok, order, items }`\n- `warranties` — The caller's active units with every cover (kind, dates, derived status), the next service date and the source order number, plus the problems the caller reported. Scope is my_customer_warranties / my_customer_problem_reports. No internal note, cost, policy number or supplier identity is returned. → `{ ok, units, reports, paging }`\n- `warranty_document` — A signed URL, valid five minutes, for the certificate of a cover on a unit the caller owns. 404 otherwise. → `{ ok, url, expires_in }`\n- `report_problem` — Open a warranty claim with the business that registered the unit. Idempotent on client_token, rate limited per person (429), and announced to the team through the asset.problem_reported flow event. → `{ ok, claim_id }`\n- `report_photo` — Add a photo to a report the caller made and nobody has picked up yet. JPEG, PNG or WebP by content, 5 MB, six per report, idempotent on photo_token. → `{ ok, photo_id }`\n- `reorder` — \"Order again\" — clone an order the caller owns into a NEW DRAFT the business reviews; never an order placed behind the operator. Re-prices at today’s customer-aware prices by default (`reprice:false` repeats the historical ones); only catalogue lines re-price, ad-hoc lines keep their price, and an unpriced product falls back to the old price rather than blocking. Ownership mismatch returns 404, not 403 — no order-id enumeration. → `{ok:boolean, order_id?:string, repriced?:[{description,old_unit_price,new_unit_price,changed}], error?:string}`\n\n**Response:** `{}`",
         "security": [
           {
             "supabaseJwt": []
@@ -25385,6 +25382,113 @@
                       }
                     },
                     "description": "Returns: { ok, order, items }"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "warranties"
+                        ],
+                        "description": "The caller's active units with every cover (kind, dates, derived status), the next service date and the source order number, plus the problems the caller reported. Scope is my_customer_warranties / my_customer_problem_reports. No internal note, cost, policy number or supplier identity is returned."
+                      },
+                      "units_offset": {
+                        "type": "integer",
+                        "description": "Page offset of the units"
+                      },
+                      "reports_offset": {
+                        "type": "integer",
+                        "description": "Page offset of the reports"
+                      }
+                    },
+                    "description": "Returns: { ok, units, reports, paging }"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "warranty_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "warranty_document"
+                        ],
+                        "description": "A signed URL, valid five minutes, for the certificate of a cover on a unit the caller owns. 404 otherwise."
+                      },
+                      "warranty_id": {
+                        "type": "string",
+                        "description": "The cover (string (uuid))"
+                      }
+                    },
+                    "description": "Returns: { ok, url, expires_in }"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "asset_id",
+                      "description",
+                      "client_token"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "report_problem"
+                        ],
+                        "description": "Open a warranty claim with the business that registered the unit. Idempotent on client_token, rate limited per person (429), and announced to the team through the asset.problem_reported flow event."
+                      },
+                      "asset_id": {
+                        "type": "string",
+                        "description": "A unit the caller owns (string (uuid))"
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What is wrong, 10 to 2000 characters"
+                      },
+                      "client_token": {
+                        "type": "string",
+                        "description": "Minted once per report; a retry with the same token returns the same claim (string (uuid))"
+                      }
+                    },
+                    "description": "Returns: { ok, claim_id }"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "claim_id",
+                      "photo_token",
+                      "data_base64"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "report_photo"
+                        ],
+                        "description": "Add a photo to a report the caller made and nobody has picked up yet. JPEG, PNG or WebP by content, 5 MB, six per report, idempotent on photo_token."
+                      },
+                      "claim_id": {
+                        "type": "string",
+                        "description": "The report (string (uuid))"
+                      },
+                      "photo_token": {
+                        "type": "string",
+                        "description": "Minted once per photo (string (uuid))"
+                      },
+                      "data_base64": {
+                        "type": "string",
+                        "description": "The image bytes"
+                      }
+                    },
+                    "description": "Returns: { ok, photo_id }"
                   },
                   {
                     "type": "object",

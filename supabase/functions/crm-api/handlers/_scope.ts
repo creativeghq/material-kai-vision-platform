@@ -3,7 +3,8 @@
 
 import type { DbClient } from '../../_shared/supabase-client.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { AuthResult } from '../../_shared/auth.ts';
+import { userHasWorkspaceCapability, type AuthResult } from '../../_shared/auth.ts';
+import { corsHeaders } from '../../_shared/cors.ts';
 import { roleHasCapability } from '../../_shared/roleCapabilities.generated.ts';
 
 export interface CrmScope {
@@ -38,6 +39,16 @@ export async function rowInScope(
   if (scope.workspaceIds.length === 0) return false;
   const { data } = await supabase.from(table).select('id').eq('id', id).in('workspace_id', scope.workspaceIds).maybeSingle();
   return !!data;
+}
+
+/** Deleting a contact or company is an owner/admin act in the workspace that owns it. */
+export async function refuseDelete(supabase: DbClient, auth: AuthResult, workspaceId: string | null | undefined): Promise<Response | null> {
+  if (auth.level === 'secret') return null;
+  if (await userHasWorkspaceCapability(supabase, auth.userId ?? null, workspaceId, 'workspace.manage')) return null;
+  return new Response(
+    JSON.stringify({ error: 'Only a workspace owner or admin can delete contacts and companies.' }),
+    { status: 403, headers: corsHeaders },
+  );
 }
 
 /** UUID guard shared by the handlers. */

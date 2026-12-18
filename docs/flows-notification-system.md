@@ -218,6 +218,7 @@ until an operator wires one in the builder.
 | `client_view_sent` | A designer emailed a client view to the client |
 | `marketplace_application_submitted`, `marketplace_application_reviewed` | Surplus Marketplace applications |
 | `signal.matched` | Server-only; a saved signal found new companies (`evaluate_signals` in SQL), delivered by a locked system-default flow |
+| `asset.problem_reported` | A customer reported a problem with a unit from `/account`; goes to owners, admins and support. Carries `claim_id`, `asset_id`, `asset_name` |
 
 `vr_world_created` / `vr_world_failed` were removed with the Atlas worlds.
 

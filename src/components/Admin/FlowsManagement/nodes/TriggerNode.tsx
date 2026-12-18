@@ -199,6 +199,7 @@ export const triggerIcons: Record<TriggerType, React.ElementType> = {
   'asset.service_due': Wrench,
   'asset.service_overdue': AlarmClock,
   'asset.warranty_expiring': ShieldCheck,
+  'asset.problem_reported': Wrench,
   'signal.matched': Briefcase,
 };
 

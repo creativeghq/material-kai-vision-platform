@@ -132,6 +132,7 @@ export interface ConfirmedActions {
 }
 
 export const PLATFORM_API_CONFIRM_ACTIONS: readonly ConfirmedActions[] = [
+  { name: 'finance-customer-documents', actions: ['report_problem', 'report_photo'], reason: 'Opens a warranty claim with the business you bought from, and notifies its team.' },
   { name: 'flight-search', actions: ['credentials'], reason: 'Replaces or disconnects the workspace\'s own Bright Data key.' },
   { name: 'social-research', actions: ['credentials'], reason: 'Replaces or removes the workspace\'s own ScrapeCreators key.' },
   {

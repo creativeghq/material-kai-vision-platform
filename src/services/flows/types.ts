@@ -286,6 +286,7 @@ export type TriggerType =
   | 'asset.service_due'
   | 'asset.service_overdue'
   | 'asset.warranty_expiring'
+  | 'asset.problem_reported'
   | 'signal.matched';
 
 export interface ManualTriggerConfig {}
@@ -402,6 +403,7 @@ export interface AssetServiceDueTriggerConfig {}
 export interface AssetServiceOverdueTriggerConfig {}
 /** Payload-only. Fires once per configured offset in `remind_days_before`. */
 export interface AssetWarrantyExpiringTriggerConfig {}
+export interface AssetProblemReportedTriggerConfig {}
 export interface InventoryLowStockTriggerConfig {}
 export interface FreightQuoteRequestedTriggerConfig {}
 export interface OrderDispatchedTriggerConfig {}
@@ -769,6 +771,7 @@ export type TriggerConfigMap = {
   'asset.service_due': AssetServiceDueTriggerConfig;
   'asset.service_overdue': AssetServiceOverdueTriggerConfig;
   'asset.warranty_expiring': AssetWarrantyExpiringTriggerConfig;
+  'asset.problem_reported': AssetProblemReportedTriggerConfig;
   'signal.matched': SignalMatchedTriggerConfig;
 };
 

@@ -1110,7 +1110,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Where we pay a counterparty. A cluster is the unit the picker offers, so an owner of the
       // CRM cluster binds all of it — and this one is why: routed to a specialist that did not
       // list it, "add these bank accounts" had no verb at all.
-      'manage_counterparty_bank_account',
+      'manage_counterparty_bank_account', 'manage_service_visits',
       // Sub-agent orchestration (admin/owner only — gated at injection time)
       'research_analysis', 'analytics_analysis', 'business_analysis', 'product_analysis',
       // B2B Research (admin/owner only)
@@ -1423,7 +1423,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'track_product_prices', 'get_price_summary', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health',
       // Pepper is a declared OWNER of the crm cluster, and a cluster is the unit the picker
       // offers — bind all of it or the quick-start answers "not available for this agent".
-      'manage_counterparty_bank_account',
+      'manage_counterparty_bank_account', 'manage_service_visits',
     ],
   },
   marketing: {
@@ -3362,6 +3362,15 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
       tools.push(assetMod.createManageCompanyAssetsTool(userId, workspaceId, onChunk, userJwt));
     } catch (assetErr) {
       console.warn('⚠️ Could not register company-assets tool:', assetErr);
+    }
+  }
+
+  if (config.tools.includes('manage_service_visits')) {
+    try {
+      const visitMod = await import('../_shared/tools/service-visit-tools.ts');
+      tools.push(visitMod.createManageServiceVisitsTool(userId, workspaceId, onChunk, userJwt));
+    } catch (visitErr) {
+      console.warn('⚠️ Could not register service-visits tool:', visitErr);
     }
   }
 

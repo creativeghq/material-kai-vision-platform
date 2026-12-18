@@ -157,7 +157,7 @@ describe('tenant flow vocabulary', () => {
     'deal_won', 'deal_lost', 'deal_stage_changed', 'crm.lead_follow_up_due',
     'hr.employee_added', 'hr.departure_recorded', 'hr.absence_requested', 'hr.absence_reviewed',
     'hr.overtime_recorded', 'hr.applicant_stage_changed', 'hr_late_checkin',
-    'asset.service_due', 'asset.service_overdue', 'asset.warranty_expiring',
+    'asset.service_due', 'asset.service_overdue', 'asset.warranty_expiring', 'asset.problem_reported',
     'campaign_sent', 'catalog_sent_to_customers', 'client_view_feedback_received',
     'document_published', 'doc_suggestion_submitted', 'page_watch_changed',
     'social_post_published', 'social_post_failed', 'social_comment_received',

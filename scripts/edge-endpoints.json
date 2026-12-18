@@ -7474,10 +7474,9 @@
     "name": "reset-platform",
     "tag": "Admin",
     "summary": "Destructively clear all user-generated data while preserving system config",
-    "description": "Admin-only (admin role or service-role secret). Truncates ~80 tables of user/AI-generated data, clears pdf-tiles and generation-images storage buckets, wipes all VECS embedding collections, trims prompt_history to 5 rows per prompt, and clears the MIVAA server /tmp folder. Preserves KB, CRM, users, credits, prompts, flows, price-monitoring, and admin config tables.",
+    "description": "Platform operator only, signed in; no machine key. Truncates ~80 tables of user/AI-generated data, clears pdf-tiles and generation-images storage buckets, wipes all VECS embedding collections, trims prompt_history to 5 rows per prompt, and clears the MIVAA server /tmp folder. Preserves KB, CRM, users, credits, prompts, flows, price-monitoring, and admin config tables.",
     "security": [
-      "supabaseJwt",
-      "apiKeySecret"
+      "supabaseJwt"
     ],
     "docs": null,
     "methods": [
@@ -14045,6 +14044,88 @@
         "response": "{ ok, order, items }"
       },
       {
+        "action": "warranties",
+        "description": "The caller's active units with every cover (kind, dates, derived status), the next service date and the source order number, plus the problems the caller reported. Scope is my_customer_warranties / my_customer_problem_reports. No internal note, cost, policy number or supplier identity is returned.",
+        "params": [
+          {
+            "name": "units_offset",
+            "type": "integer",
+            "required": false,
+            "desc": "Page offset of the units"
+          },
+          {
+            "name": "reports_offset",
+            "type": "integer",
+            "required": false,
+            "desc": "Page offset of the reports"
+          }
+        ],
+        "response": "{ ok, units, reports, paging }"
+      },
+      {
+        "action": "warranty_document",
+        "description": "A signed URL, valid five minutes, for the certificate of a cover on a unit the caller owns. 404 otherwise.",
+        "params": [
+          {
+            "name": "warranty_id",
+            "type": "string (uuid)",
+            "required": true,
+            "desc": "The cover"
+          }
+        ],
+        "response": "{ ok, url, expires_in }"
+      },
+      {
+        "action": "report_problem",
+        "description": "Open a warranty claim with the business that registered the unit. Idempotent on client_token, rate limited per person (429), and announced to the team through the asset.problem_reported flow event.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string (uuid)",
+            "required": true,
+            "desc": "A unit the caller owns"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": true,
+            "desc": "What is wrong, 10 to 2000 characters"
+          },
+          {
+            "name": "client_token",
+            "type": "string (uuid)",
+            "required": true,
+            "desc": "Minted once per report; a retry with the same token returns the same claim"
+          }
+        ],
+        "response": "{ ok, claim_id }"
+      },
+      {
+        "action": "report_photo",
+        "description": "Add a photo to a report the caller made and nobody has picked up yet. JPEG, PNG or WebP by content, 5 MB, six per report, idempotent on photo_token.",
+        "params": [
+          {
+            "name": "claim_id",
+            "type": "string (uuid)",
+            "required": true,
+            "desc": "The report"
+          },
+          {
+            "name": "photo_token",
+            "type": "string (uuid)",
+            "required": true,
+            "desc": "Minted once per photo"
+          },
+          {
+            "name": "data_base64",
+            "type": "string",
+            "required": true,
+            "desc": "The image bytes"
+          }
+        ],
+        "response": "{ ok, photo_id }"
+      },
+      {
         "name": "reorder",
         "summary": "\"Order again\" — clone an order the caller owns into a NEW DRAFT the business reviews; never an order placed behind the operator. Re-prices at today’s customer-aware prices by default (`reprice:false` repeats the historical ones); only catalogue lines re-price, ad-hoc lines keep their price, and an unpriced product falls back to the old price rather than blocking. Ownership mismatch returns 404, not 403 — no order-id enumeration.",
         "params": [
@@ -14072,7 +14153,11 @@
           "required": true,
           "enum": [
             "order_detail",
-            "reorder"
+            "reorder",
+            "warranties",
+            "warranty_document",
+            "report_problem",
+            "report_photo"
           ],
           "description": "Which operation to run."
         }

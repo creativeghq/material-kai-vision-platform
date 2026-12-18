@@ -1,5 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { edgeErrorMessage } from '@/utils/edgeError';
+import { blobToBase64 } from '@/utils/blobBase64';
+import { downscaleToJpeg } from '@/utils/pdfSafeImage';
 
 /** A customer-facing issued document (tax invoice or retail receipt). */
 export interface CustomerInvoiceDoc {
@@ -62,6 +64,39 @@ export interface CustomerDeliveryNote {
   status: string;
   view_url: string | null;
   pdf_url: string | null;
+}
+
+export type CustomerCoverStatus = 'active' | 'expiring' | 'expired' | 'provisional' | 'upcoming';
+
+export interface CustomerUnit {
+  id: string;
+  workspace_id: string;
+  name: string;
+  brand: string | null;
+  model: string | null;
+  serial_number: string | null;
+  quantity: number;
+  delivered_on: string | null;
+  installed_on: string | null;
+  order_number: string | null;
+  status: CustomerCoverStatus | 'none';
+  covers: Array<{
+    id: string; kind: string; provider: string | null; starts_on: string; ends_on: string;
+    status: CustomerCoverStatus; coverage_notes: string | null; has_certificate: boolean;
+  }>;
+  next_service_on: string | null;
+  next_service_title: string | null;
+}
+
+export interface CustomerProblemReport {
+  id: string;
+  workspace_id: string;
+  asset_id: string | null;
+  unit_name: string | null;
+  description: string;
+  status: 'reported' | 'assigned' | 'scheduled' | 'resolved' | 'rejected';
+  reported_on: string;
+  photo_count: number;
 }
 
 /** A payment receipt (απόδειξη είσπραξης) for money the customer paid. */
@@ -155,7 +190,41 @@ export interface MyDocumentsPageOpts {
   workspaceId?: string | null;
 }
 
+async function invokeAccount<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('finance-customer-documents', { body });
+  if (error) throw new Error(await edgeErrorMessage(error));
+  if (!data?.ok) throw new Error(data?.error ?? 'Request failed');
+  return data as T;
+}
+
 export const customerDocumentsService = {
+  async listMyWarranties(opts: { limit: number; unitsOffset: number; reportsOffset: number; workspaceId: string | null }) {
+    const data = await invokeAccount<{
+      units: CustomerUnit[]; reports: CustomerProblemReport[]; paging: { units: { total: number }; reports: { total: number } };
+    }>({
+      action: 'warranties', limit: opts.limit, units_offset: opts.unitsOffset, reports_offset: opts.reportsOffset,
+      ...(opts.workspaceId ? { workspace_id: opts.workspaceId } : {}),
+    });
+    return { units: data.units, reports: data.reports, totals: { units: data.paging.units.total, reports: data.paging.reports.total } };
+  },
+
+  async warrantyCertificateUrl(warrantyId: string): Promise<string> {
+    return (await invokeAccount<{ url: string }>({ action: 'warranty_document', warranty_id: warrantyId })).url;
+  },
+
+  async reportProblem(input: { assetId: string; description: string; clientToken: string }): Promise<string> {
+    return (await invokeAccount<{ claim_id: string }>({
+      action: 'report_problem', asset_id: input.assetId, description: input.description, client_token: input.clientToken,
+    })).claim_id;
+  },
+
+  async addReportPhoto(input: { claimId: string; photoToken: string; file: File }): Promise<void> {
+    const { blob } = await downscaleToJpeg(input.file).catch(() => {
+      throw new Error(`${input.file.name} is not an image this browser can read. Use a JPEG, PNG or WebP photo.`);
+    });
+    await invokeAccount({ action: 'report_photo', claim_id: input.claimId, photo_token: input.photoToken, data_base64: await blobToBase64(blob) });
+  },
+
   /**
    * The signed-in customer's Client Portal payload: per-currency account summary,
    * sales orders, issued invoices / retail receipts, and payment receipts.

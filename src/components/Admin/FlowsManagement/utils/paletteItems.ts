@@ -578,6 +578,9 @@ export const paletteItems: NodePaletteItem[] = [
   { type: 'triggerNode', category: 'trigger', subType: 'asset.warranty_expiring', group: 'CRM',
     label: 'Warranty Expiring', description: 'A customer equipment warranty is approaching its end date', icon: 'ShieldCheck', color: 'emerald',
     defaultData: { label: 'Warranty Expiring', category: 'trigger', triggerType: 'asset.warranty_expiring', config: {} } as TriggerNodeData },
+  { type: 'triggerNode', category: 'trigger', subType: 'asset.problem_reported', group: 'CRM',
+    label: 'Customer Problem Reported', description: 'A customer reported a problem with one of their units from their account', icon: 'Wrench', color: 'emerald',
+    defaultData: { label: 'Customer Problem Reported', category: 'trigger', triggerType: 'asset.problem_reported', config: {} } as TriggerNodeData },
 
   // Upstream line-level RFQ between networked workspaces
   { type: 'triggerNode', category: 'trigger', subType: 'rfq_lines_requested', group: 'Quotes',

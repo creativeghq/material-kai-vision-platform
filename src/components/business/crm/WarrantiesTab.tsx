@@ -1,12 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { ordersService } from '@/modules/finance/services/ordersService';
 import {
-  AlarmClock, CheckCircle2, Download, History, Loader2, Paperclip, Plus, ShieldCheck,
+  AlarmClock, CheckCircle2, Download, FilePlus2, History, Loader2, Paperclip, Plus, ShieldCheck,
   Trash2, Wrench, SkipForward,
 } from 'lucide-react';
+import { VisitChargeCell, VisitChargeDialog } from '@/components/business/crm/ServiceVisitCharge';
 import { Card, CardContent } from '@/components/core/ui/card';
+import { Checkbox } from '@/components/core/ui/checkbox';
+import { usePermissions } from '@/hooks/usePermissions';
+import { serviceVisitBillingService } from '@/services/serviceVisitBillingService';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -30,7 +34,7 @@ import {
   type ServiceHistoryRow, type WarrantyKind,
 } from '@/services/customerAssetsService';
 import { todayLocalISO } from '@/utils/datetime';
-import { parseDecimal } from '@/utils/decimal';
+import { formatMoney, parseDecimal } from '@/utils/decimal';
 import { HubEmptyState } from '@/components/core/hub';
 import { WorkPanelError, WorkPanelHeader, WorkPanelLoading } from '@/modules/crm/components/WorkPanelHeader';
 
@@ -81,6 +85,10 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
   const [openAsset, setOpenAsset] = useState<AssetDetail | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  const { canOperateFinance } = usePermissions();
+  const [charging, setCharging] = useState<ServiceHistoryRow | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const scope = useMemo(() => ({
     ...(companyId ? { customer_company_id: companyId } : {}),
@@ -99,6 +107,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
       setAssets(a);
       setDue(d);
       setHistory(h);
+      setPicked(new Set());
       setFailed(false);
     } catch (err) {
       setFailed(true);
@@ -167,6 +176,20 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
       setBusy(false);
     }
   };
+
+  const invoiceVisits = async (visits: ServiceHistoryRow[]) => {
+    setBusy(true);
+    try {
+      const id = await serviceVisitBillingService.invoiceVisits(visits[0].workspace_id, visits.map((v) => v.event_id));
+      toast({ title: 'Draft invoice created', description: 'Check it, then issue it when you are ready.' });
+      navigate(`/finance/invoices/${id}`);
+    } catch (err) {
+      toast({ title: 'Could not invoice', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' });
+      await load();
+      setBusy(false);
+    }
+  };
+  const pickedVisits = history.filter((h) => picked.has(h.event_id));
 
   const overdueCount = due.filter((d) => d.is_overdue).length;
   const soonCount = due.filter((d) => !d.is_overdue && d.is_within_lead_time).length;
@@ -335,6 +358,12 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
             icon={History}
             title="Service history"
             description={projectId ? 'Every visit logged against units installed on this project, kept even after the schedule that produced them is removed.' : "Every visit logged against this customer's units, kept even after the schedule that produced them is removed."}
+            action={canOperateFinance && pickedVisits.length > 0 && (
+              <Button size="sm" disabled={busy} onClick={() => void invoiceVisits(pickedVisits)}>
+                {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FilePlus2 className="mr-1 h-3.5 w-3.5" />}
+                Invoice {pickedVisits.length} visit{pickedVisits.length === 1 ? '' : 's'}
+              </Button>
+            )}
           />
           <CardContent className="p-0">
             <Table>
@@ -345,7 +374,9 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
                   <TableHead>Service</TableHead>
                   <TableHead>Outcome</TableHead>
                   <TableHead>By</TableHead>
-                  <TableHead className="text-right">Cost</TableHead>
+                  <TableHead className="text-right">Our Cost</TableHead>
+                  <TableHead className="text-right">Customer Charge</TableHead>
+                  {canOperateFinance && <TableHead className="text-right"></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -369,8 +400,20 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
                     <TableCell className={statusTone(h.status)}>{h.status}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{h.performed_by_name || '—'}</TableCell>
                     <TableCell className="text-right text-xs">
-                      {h.cost != null ? Number(h.cost).toFixed(2) : '—'}
+                      {h.cost != null ? formatMoney(Number(h.cost)) : '—'}
                     </TableCell>
+                    <TableCell className="text-right text-xs"><VisitChargeCell visit={h} onEdit={() => setCharging(h)} /></TableCell>
+                    {canOperateFinance && (
+                      <TableCell className="whitespace-nowrap text-right">
+                        {h.billing_status === 'unbilled' && (
+                          <span className="inline-flex items-center gap-2">
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => void invoiceVisits([h])}>Invoice visit</Button>
+                            <Checkbox aria-label={`Select ${h.plan_title} on ${h.asset_name}`} disabled={busy} checked={picked.has(h.event_id)}
+                              onCheckedChange={() => setPicked((prev) => { const next = new Set(prev); if (!next.delete(h.event_id)) next.add(h.event_id); return next; })} />
+                          </span>
+                        )}
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>
@@ -388,6 +431,11 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
         takenLineIds={takenLineIds}
         onSaved={() => { setAddOpen(false); void load(); }}
       />
+
+      {charging && (
+        <VisitChargeDialog key={charging.event_id} visit={charging} onClose={() => setCharging(null)}
+          onSaved={() => { setCharging(null); void load(); }} />
+      )}
 
       {logging && (
         <LogServiceDialog
@@ -431,7 +479,7 @@ const LogServiceDialog: React.FC<{
           <FormField label="Done By" htmlFor="ls-by" optional>
             <Input id="ls-by" value={form.performed_by_name} onChange={(e) => setForm({ ...form, performed_by_name: e.target.value })} />
           </FormField>
-          <FormField label="Cost" htmlFor="ls-cost" optional>
+          <FormField label="Our Cost" htmlFor="ls-cost" optional hint="What the customer pays is set on the visit afterwards.">
             <Input id="ls-cost" inputMode="decimal" className="text-right tabular-nums" value={form.cost} aria-invalid={costInvalid}
               onChange={(e) => setForm({ ...form, cost: e.target.value })} />
           </FormField>
@@ -632,7 +680,7 @@ const AssetDetailDialog: React.FC<{
     kind: 'manufacturer' as WarrantyKind, starts_on: today(), ends_on: '', policy_number: '',
   });
   const [plan, setPlan] = useState({
-    title: '', interval_months: '12', lead_days: '14', notify_customer: false, instructions: '',
+    title: '', interval_months: '12', lead_days: '14', price_net: '', notify_customer: false, instructions: '',
   });
 
   if (!detail) return null;
@@ -669,7 +717,12 @@ const AssetDetailDialog: React.FC<{
   const addPlan = () => {
     const months = Number(plan.interval_months);
     const leadDays = plan.lead_days.trim() === '' ? 14 : Number(plan.lead_days);
+    const price = parseDecimal(plan.price_net);
     if (!plan.title.trim()) return;
+    if (plan.price_net.trim() !== '' && (price === null || price < 0)) {
+      toast({ title: 'The price must be a number, zero or more.', variant: 'destructive' });
+      return;
+    }
     if (!Number.isInteger(months) || months <= 0 || !Number.isInteger(leadDays) || leadDays < 0 || leadDays > 365) {
       toast({ title: 'Use whole months, and 0 to 365 days of notice.', variant: 'destructive' });
       return;
@@ -682,6 +735,7 @@ const AssetDetailDialog: React.FC<{
       interval_days: null,
       lead_days: leadDays,
       notify_customer: plan.notify_customer,
+      price_net: price,
       anchor_date: asset.installed_on ?? asset.delivered_on ?? asset.purchased_on ?? today(),
     }), 'Schedule added');
   };
@@ -800,6 +854,7 @@ const AssetDetailDialog: React.FC<{
                   <TableHead>How often</TableHead>
                   <TableHead>Next Due</TableHead>
                   <TableHead>Remind</TableHead>
+                  <TableHead className="text-right">Price per Visit</TableHead>
                   <TableHead className="text-right"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -814,6 +869,7 @@ const AssetDetailDialog: React.FC<{
                       <TableCell className="text-xs text-muted-foreground">
                         {p.lead_days}d before{p.notify_customer ? ' · customer too' : ''}
                       </TableCell>
+                      <TableCell className="text-right text-xs tabular-nums">{p.price_net == null ? '—' : formatMoney(Number(p.price_net))}</TableCell>
                       <TableCell className="text-right">
                         <Button size="sm" variant="ghost" disabled={busy}
                           onClick={() => void run(() => customerAssetsService.deletePlan(p.id), 'Schedule removed')}>
@@ -837,6 +893,10 @@ const AssetDetailDialog: React.FC<{
             <FormField label="Remind (days)" htmlFor="sp-lead" className="w-28">
               <Input id="sp-lead" type="number" min={0} value={plan.lead_days}
                 onChange={(e) => setPlan({ ...plan, lead_days: e.target.value })} />
+            </FormField>
+            <FormField label="Net Price" htmlFor="sp-price" optional className="w-28">
+              <Input id="sp-price" inputMode="decimal" className="text-right tabular-nums" value={plan.price_net}
+                onChange={(e) => setPlan({ ...plan, price_net: e.target.value })} />
             </FormField>
             <div className="flex items-center gap-2 pb-2">
               <Switch id="notify-customer" checked={plan.notify_customer}

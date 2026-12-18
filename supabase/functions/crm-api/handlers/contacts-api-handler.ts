@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate } from '../../_shared/auth.ts';
-import { getCrmScope, narrowScope, scopeAllows, rowInScope, type CrmScope } from './_scope.ts';
+import { refuseDelete, getCrmScope, narrowScope, scopeAllows, rowInScope, type CrmScope } from './_scope.ts';
 import { emitFlowEvent } from '../../_shared/flow-events.ts';
 import { runInBackground } from '../../_shared/background.ts';
 import { foldForSearch, escapeLike } from '../../_shared/searchFold.ts';
@@ -527,6 +527,9 @@ export async function handleContacts(req: Request): Promise<Response> {
           { status: 404, headers: corsHeaders },
         );
       }
+      const { data: owned } = await supabase.from('crm_contacts').select('workspace_id').eq('id', contactId).maybeSingle();
+      const refused = await refuseDelete(supabase, auth, owned?.workspace_id);
+      if (refused) return refused;
 
       await supabase
         .from('crm_contact_relationships')

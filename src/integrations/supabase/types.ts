@@ -6086,12 +6086,17 @@ export type Database = {
       customer_asset_service_events: {
         Row: {
           asset_id: string
+          billed_at: string | null
+          billed_invoice_id: string | null
+          charge_lines: Json | null
+          charge_net: number | null
           completed_on: string | null
           cost: number | null
           created_at: string
           due_on: string
           id: string
           linked_order_id: string | null
+          no_charge_reason: string | null
           notes: string | null
           overdue_reminded_at: string | null
           performed_by_name: string | null
@@ -6105,12 +6110,17 @@ export type Database = {
         }
         Insert: {
           asset_id: string
+          billed_at?: string | null
+          billed_invoice_id?: string | null
+          charge_lines?: Json | null
+          charge_net?: number | null
           completed_on?: string | null
           cost?: number | null
           created_at?: string
           due_on: string
           id?: string
           linked_order_id?: string | null
+          no_charge_reason?: string | null
           notes?: string | null
           overdue_reminded_at?: string | null
           performed_by_name?: string | null
@@ -6124,12 +6134,17 @@ export type Database = {
         }
         Update: {
           asset_id?: string
+          billed_at?: string | null
+          billed_invoice_id?: string | null
+          charge_lines?: Json | null
+          charge_net?: number | null
           completed_on?: string | null
           cost?: number | null
           created_at?: string
           due_on?: string
           id?: string
           linked_order_id?: string | null
+          no_charge_reason?: string | null
           notes?: string | null
           overdue_reminded_at?: string | null
           performed_by_name?: string | null
@@ -6142,6 +6157,13 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "customer_asset_service_events_billed_invoice_id_fkey"
+            columns: ["billed_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "customer_asset_service_events_asset_id_fkey"
             columns: ["asset_id"]
@@ -6207,6 +6229,7 @@ export type Database = {
           lead_days: number
           notify_customer: boolean
           notify_internal: boolean
+          price_net: number | null
           source_default_id: string | null
           title: string
           updated_at: string
@@ -6225,6 +6248,7 @@ export type Database = {
           lead_days?: number
           notify_customer?: boolean
           notify_internal?: boolean
+          price_net?: number | null
           source_default_id?: string | null
           title: string
           updated_at?: string
@@ -6243,6 +6267,7 @@ export type Database = {
           lead_days?: number
           notify_customer?: boolean
           notify_internal?: boolean
+          price_net?: number | null
           source_default_id?: string | null
           title?: string
           updated_at?: string
@@ -22318,6 +22343,7 @@ export type Database = {
           notify_customer: boolean
           notify_internal: boolean
           position: number
+          price_net: number | null
           product_category: string | null
           product_id: string | null
           title: string
@@ -22336,6 +22362,7 @@ export type Database = {
           notify_customer?: boolean
           notify_internal?: boolean
           position?: number
+          price_net?: number | null
           product_category?: string | null
           product_id?: string | null
           title: string
@@ -22354,6 +22381,7 @@ export type Database = {
           notify_customer?: boolean
           notify_internal?: boolean
           position?: number
+          price_net?: number | null
           product_category?: string | null
           product_id?: string | null
           title?: string
@@ -36268,20 +36296,31 @@ export type Database = {
         Row: {
           asset_id: string | null
           asset_name: string | null
+          billed_invoice_id: string | null
+          billed_invoice_number: string | null
+          billing_status: string | null
+          charge_lines: Json | null
+          charge_net: number | null
           completed_on: string | null
           cost: number | null
+          covered_by: string | null
+          covered_until: string | null
           customer_company_id: string | null
           customer_contact_id: string | null
           customer_name: string | null
           due_on: string | null
           event_id: string | null
           happened_on: string | null
+          insured_by: string | null
+          insured_until: string | null
           linked_order_id: string | null
           location_note: string | null
+          no_charge_reason: string | null
           notes: string | null
           performed_by_name: string | null
           performed_by_user_id: string | null
           plan_id: string | null
+          plan_price_net: number | null
           plan_removed: boolean | null
           plan_title: string | null
           project_id: string | null
@@ -37469,6 +37508,14 @@ export type Database = {
       backfill_pending_kb_embeddings: {
         Args: { limit_rows?: number }
         Returns: number
+      }
+      bill_service_visits_to_invoice: {
+        Args: {
+          p_event_ids: string[]
+          p_vat_rate?: number
+          p_workspace_id: string
+        }
+        Returns: string
       }
       bill_time_entries_to_invoice: {
         Args: {
@@ -41027,6 +41074,20 @@ export type Database = {
           workspace_id: string
         }[]
       }
+      my_customer_problem_reports: {
+        Args: { p_limit?: number; p_offset?: number; p_workspace_id?: string }
+        Returns: {
+          asset_id: string
+          description: string
+          id: string
+          photo_count: number
+          reported_on: string
+          status: string
+          total_count: number
+          unit_name: string
+          workspace_id: string
+        }[]
+      }
       my_customer_quotes: {
         Args: { p_limit?: number; p_offset?: number; p_workspace_id?: string }
         Returns: {
@@ -41046,11 +41107,39 @@ export type Database = {
           workspace_id: string
         }[]
       }
+      my_customer_report_problem: {
+        Args: {
+          p_asset_id: string
+          p_client_token: string
+          p_description: string
+        }
+        Returns: Json
+      }
       my_customer_scope: {
         Args: never
         Returns: {
           company_ids: string[]
           contact_ids: string[]
+        }[]
+      }
+      my_customer_warranties: {
+        Args: { p_limit?: number; p_offset?: number; p_workspace_id?: string }
+        Returns: {
+          brand: string
+          covers: Json
+          delivered_on: string
+          id: string
+          installed_on: string
+          model: string
+          name: string
+          next_service_on: string
+          next_service_title: string
+          order_number: string
+          quantity: number
+          serial_number: string
+          status: string
+          total_count: number
+          workspace_id: string
         }[]
       }
       my_supplier_claim_status: {
@@ -42421,6 +42510,10 @@ export type Database = {
         Args: { p_enabled: boolean; p_quote_id: string }
         Returns: Json
       }
+      set_service_visit_charge: {
+        Args: { p_event_id: string; p_lines?: Json; p_no_charge_reason?: string }
+        Returns: number
+      }
       set_workspace_entitlement: {
         Args: {
           p_enabled: boolean
@@ -42856,6 +42949,10 @@ export type Database = {
         Returns: {
           name: string
         }[]
+      }
+      warranty_cover_state: {
+        Args: { p_ends_on: string; p_start_source?: string; p_starts_on: string }
+        Returns: string
       }
       warranty_end_date: {
         Args: { p_months: number; p_start: string }

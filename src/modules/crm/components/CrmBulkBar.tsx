@@ -22,8 +22,7 @@ interface Props {
   actions: BulkSelectAction[];
   /** Apply a value for an action across the whole selection. Should resolve when done. */
   onApply: (actionKey: string, value: string) => Promise<void>;
-  /** Delete the whole selection. */
-  onDelete: () => Promise<void>;
+  onDelete?: () => Promise<void>;
   onClear: () => void;
   busy?: boolean;
   children?: React.ReactNode;
@@ -51,7 +50,7 @@ export const CrmBulkBar: React.FC<Props> = ({ count, actions, onApply, onDelete,
 
   const confirmDelete = async () => {
     if (!window.confirm(`Delete ${count} selected ${count === 1 ? 'record' : 'records'}? This cannot be undone.`)) return;
-    await onDelete();
+    await onDelete?.();
   };
 
   return (
@@ -71,9 +70,11 @@ export const CrmBulkBar: React.FC<Props> = ({ count, actions, onApply, onDelete,
           </Button>
         ))}
         {children}
-        <Button variant="outline" size="sm" disabled={busy} onClick={confirmDelete} className="text-red-500">
-          <Trash2 className="h-4 w-4 mr-1" /> Delete
-        </Button>
+        {onDelete && (
+          <Button variant="outline" size="sm" disabled={busy} onClick={confirmDelete} className="text-red-500">
+            <Trash2 className="h-4 w-4 mr-1" /> Delete
+          </Button>
+        )}
         <div className="flex-1" />
         {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         <Button variant="ghost" size="sm" onClick={onClear} disabled={busy} title="Clear selection">

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { corsHeaders } from '../_shared/cors.ts';
-import { authenticate, callerIsPlatformOperator, isServiceRoleRequest } from '../_shared/auth.ts';
+import { authenticate, callerIsPlatformOperator } from '../_shared/auth.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
 
@@ -369,34 +369,23 @@ Deno.serve(withApiLogging('reset-platform', async (req) => {
   try {
     // AUTHORIZATION (#362). This deletes every tenant's data, so the gate has to mean
     // "operates the platform" — and the previous one did not.
-    let authMode: 'service_role' | 'platform_operator';
-    let actorId: string | null = null;
-    let actorEmail: string | null = null;
-
-    if (isServiceRoleRequest(req)) {
-      authMode = 'service_role';
-    } else {
-      const auth = await authenticate(req);
-      if (!auth.success) {
-        return new Response(
-          JSON.stringify({ error: auth.error || 'Unauthorized' }),
-          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-        );
-      }
-      if (!(await callerIsPlatformOperator(auth))) {
-        // 403, not 404: there is no object being enumerated here, so the id-enumeration
-        // argument for masking does not apply — and an operator hitting a genuine
-        // misconfiguration needs to be able to tell it apart from a wrong URL.
-        console.warn(`🛑 reset-platform refused for non-operator ${auth.userId}`);
-        return new Response(
-          JSON.stringify({ error: 'Platform operator role required' }),
-          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-        );
-      }
-      authMode = 'platform_operator';
-      actorId = auth.userId ?? null;
-      actorEmail = auth.user?.email ?? null;
+    const authMode = 'platform_operator';
+    const auth = await authenticate(req);
+    if (!auth.success) {
+      return new Response(
+        JSON.stringify({ error: auth.error || 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
     }
+    if (!(await callerIsPlatformOperator(auth))) {
+      console.warn(`🛑 reset-platform refused for non-operator ${auth.userId}`);
+      return new Response(
+        JSON.stringify({ error: 'Platform operator role required' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+    const actorId = auth.userId ?? null;
+    const actorEmail = auth.user?.email ?? null;
 
     let body: Record<string, unknown>;
     try {

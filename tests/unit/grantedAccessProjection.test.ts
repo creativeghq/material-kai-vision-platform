@@ -111,7 +111,8 @@ describe('EX-2 — a storage path the service role acts on is derived, not suppl
     expect(src, 'the stored-object check is gone').toContain('warrantyObjectRef');
     // A row written before the fix still carries whatever was set then, so the read side has to
     // check too — the allowlist alone would leave existing rows exploitable.
-    const ref = src.slice(src.indexOf('function warrantyObjectRef'));
+    const shared = read('_shared/warranty-files.ts');
+    const ref = shared.slice(shared.indexOf('function warrantyObjectRef'));
     expect(ref.slice(0, ref.indexOf('\n}')), 'the bucket is no longer pinned to ours')
       .toContain('WARRANTY_BUCKET');
     expect(ref.slice(0, ref.indexOf('\n}')), 'the path is no longer pinned to this workspace\'s prefix')

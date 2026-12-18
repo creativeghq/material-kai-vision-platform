@@ -13,6 +13,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { authenticate } from '../_shared/auth.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
+import { WARRANTY_BUCKET, fileBytes, imageTypeOf, warrantyObjectRef } from '../_shared/warranty-files.ts';
 
 
 const APP_URL = (Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/$/, '');
@@ -24,6 +25,8 @@ const isReceiptDoc = (dt: string | null) => String(dt ?? '').startsWith('11');
 // Paging is PRESENTATION ONLY: it never touches the scoping, which the RPCs derive from
 // auth.uid() server-side (the caller's own crm_contacts + the companies those contacts link to).
 const MAX_PAGE_SIZE = 500;
+const REPORT_PHOTO_LIMIT = 6;
+const CERTIFICATE_URL_TTL_SECONDS = 300;
 const DEFAULT_PAGE_SIZE = 200; // == the previous hard cap, so a caller that sends nothing is unchanged
 const MAX_OFFSET = 1_000_000; // sanity bound only — the union is no longer capped
 
@@ -251,6 +254,117 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
       total, currency: src.currency,
       reprice: { applied: reprice, changed: changedCount, lines: repriced },
     });
+  }
+
+  const inScope = (row: { customer_contact_id: string | null; customer_company_id: string | null } | null | undefined) => !!row
+    && ((!!row.customer_contact_id && contactIds.includes(row.customer_contact_id))
+      || (!!row.customer_company_id && companyIds.includes(row.customer_company_id)));
+
+  if (action === 'warranties') {
+    const unitsOffset = clampInt(body?.units_offset, 0, MAX_OFFSET, 0);
+    const reportsOffset = clampInt(body?.reports_offset, 0, MAX_OFFSET, 0);
+    const [units, reports] = await Promise.all([
+      asUser.rpc('my_customer_warranties', { p_limit: pageSize, p_offset: unitsOffset, p_workspace_id: workspaceFilter }),
+      asUser.rpc('my_customer_problem_reports', { p_limit: pageSize, p_offset: reportsOffset, p_workspace_id: workspaceFilter }),
+    ]);
+    const readErr = units.error ?? reports.error;
+    if (readErr) throw new Error(`Could not read your warranties: ${readErr.message}`);
+    const strip = (rows: any[] | null) => (rows ?? []).map(({ total_count: _t, ...row }: any) => row);
+    return json({
+      ok: true, units: strip(units.data), reports: strip(reports.data),
+      paging: {
+        limit: pageSize,
+        units: { offset: unitsOffset, total: totalOf(units.data) },
+        reports: { offset: reportsOffset, total: totalOf(reports.data) },
+      },
+    });
+  }
+
+  if (action === 'warranty_document') {
+    const warrantyId = String(body?.warranty_id ?? '');
+    if (!UUID_RE.test(warrantyId)) return json({ error: 'warranty_id required' }, 400);
+    const { data: row, error } = await supabase.from('customer_asset_warranties')
+      .select('workspace_id, document_bucket, document_path, asset:customer_assets!inner(status, customer_contact_id, customer_company_id)')
+      .eq('id', warrantyId).maybeSingle();
+    if (error) throw new Error(`Could not read the certificate: ${error.message}`);
+    const asset = (row as any)?.asset;
+    const ref = row && asset?.status === 'active' && inScope(asset) ? warrantyObjectRef(row as any, (row as any).workspace_id) : null;
+    if (!ref) return json({ error: 'Not found' }, 404);
+    const { data: signed, error: signErr } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, CERTIFICATE_URL_TTL_SECONDS);
+    if (signErr || !signed?.signedUrl) return json({ error: 'The certificate could not be opened. Please try again.' }, 502);
+    return json({ ok: true, url: signed.signedUrl, expires_in: CERTIFICATE_URL_TTL_SECONDS });
+  }
+
+  if (action === 'report_problem') {
+    const assetId = String(body?.asset_id ?? '');
+    const clientToken = String(body?.client_token ?? '');
+    if (!UUID_RE.test(assetId) || !UUID_RE.test(clientToken)) return json({ error: 'asset_id and client_token are required' }, 400);
+    const { data: made, error: madeErr } = await asUser.rpc('my_customer_report_problem', {
+      p_asset_id: assetId, p_description: String(body?.description ?? ''), p_client_token: clientToken,
+    });
+    if (madeErr) {
+      if (madeErr.code === 'P0002') return json({ error: 'Not found' }, 404);
+      if (madeErr.code === '22023') return json({ error: madeErr.message }, 400);
+      if (madeErr.message.includes('rate_limited')) return json({ error: 'You have sent several reports in a short time. Please try again later.' }, 429);
+      console.error('[finance-customer-documents] report_problem:', madeErr.message);
+      return json({ error: 'Your report could not be sent right now. Please try again.' }, 503);
+    }
+    const claimId = (made as { claim_id: string }).claim_id;
+
+    const { data: claim, error: claimReadErr } = await supabase.from('warranty_claims')
+      .select('id, workspace_id, description, customer_company_id, customer_contact_id, team_notified_at, asset:customer_assets(name)')
+      .eq('id', claimId).maybeSingle();
+    if (claimReadErr) console.error('[finance-customer-documents] report not announced:', claimReadErr.message);
+    const c = claim as any;
+    if (c && !c.team_notified_at) {
+      const unitName = c.asset?.name ?? 'a unit';
+      const sent = await emitFlowEventToWorkspaceRoles(c.workspace_id, ['owner', 'admin', 'support'], 'asset.problem_reported', (uid) => ({
+        user_id: uid, type: 'asset.problem_reported', workspace_id: c.workspace_id,
+        claim_id: c.id, asset_id: assetId, asset_name: unitName,
+        customer_company_id: c.customer_company_id, customer_contact_id: c.customer_contact_id,
+        title: `A customer reported a problem: ${unitName}`,
+        body: c.description.length > 240 ? `${c.description.slice(0, 237)}...` : c.description,
+        action_url: c.customer_company_id ? `/crm/companies/${c.customer_company_id}?tab=warranties` : `/crm/contacts/${c.customer_contact_id}?tab=warranties`,
+      }));
+      if (sent.ok) {
+        const { error: stampErr } = await supabase.from('warranty_claims').update({ team_notified_at: new Date().toISOString() }).eq('id', c.id);
+        if (stampErr) console.error('[finance-customer-documents] report announced but not stamped:', stampErr.message);
+      }
+    }
+    return json({ ok: true, claim_id: claimId });
+  }
+
+  if (action === 'report_photo') {
+    const claimId = String(body?.claim_id ?? '');
+    const photoToken = String(body?.photo_token ?? '');
+    if (!UUID_RE.test(claimId) || !UUID_RE.test(photoToken)) return json({ error: 'claim_id and photo_token are required' }, 400);
+    const { data: claim, error: claimReadErr } = await supabase.from('warranty_claims')
+      .select('id, workspace_id, status, customer_contact_id, customer_company_id')
+      .eq('id', claimId).eq('created_by', auth.userId).eq('source', 'customer').maybeSingle();
+    if (claimReadErr) throw new Error(`Could not read your report: ${claimReadErr.message}`);
+    if (!claim || !inScope(claim as any)) return json({ error: 'Not found' }, 404);
+    if (claim.status !== 'reported') return json({ error: 'This report is already being handled, so photos can no longer be added here.' }, 409);
+
+    const { data: existing, error: photosErr } = await supabase.from('warranty_claim_photos').select('id').eq('claim_id', claimId);
+    if (photosErr) throw new Error(`Could not read your photos: ${photosErr.message}`);
+    if ((existing ?? []).some((p: any) => p.id === photoToken)) return json({ ok: true, photo_id: photoToken });
+    if ((existing ?? []).length >= REPORT_PHOTO_LIMIT) return json({ error: `A report can carry up to ${REPORT_PHOTO_LIMIT} photos.` }, 400);
+
+    const bytes = fileBytes(body);
+    const contentType = imageTypeOf(bytes);
+    if (!contentType) return json({ error: 'A photo must be a JPEG, PNG or WebP image.' }, 400);
+    const path = `warranties/${claim.workspace_id}/claims/${claimId}/${photoToken}-photo.${contentType === 'image/jpeg' ? 'jpg' : contentType.slice(6)}`;
+    const { error: upErr } = await supabase.storage.from(WARRANTY_BUCKET).upload(path, bytes, { contentType, upsert: false });
+    if (upErr && !/exists/i.test(upErr.message)) return json({ error: 'The photo could not be uploaded. Please try again.' }, 502);
+    const { error: rowErr } = await supabase.from('warranty_claim_photos').insert({
+      id: photoToken, workspace_id: claim.workspace_id, claim_id: claimId, kind: 'failure',
+      storage_bucket: WARRANTY_BUCKET, storage_object_path: path, uploaded_by: auth.userId,
+    });
+    if (rowErr && rowErr.code !== '23505') {
+      console.error('[finance-customer-documents] report_photo:', rowErr.message);
+      return json({ error: 'The photo could not be saved. Please try again.' }, 502);
+    }
+    return json({ ok: true, photo_id: photoToken });
   }
 
   const { error: claimErr } = await asUser.rpc('claim_my_trade_access');

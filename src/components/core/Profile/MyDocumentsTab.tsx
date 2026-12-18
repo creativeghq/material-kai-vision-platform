@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { TablePagination, TABLE_PAGE_SIZE } from '@/components/core/ui/table-pagination';
 import { statusTone } from '@/utils/statusTone';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { CustomerWarrantiesSection } from '@/components/core/Profile/CustomerWarrantiesSection';
 import { TradeAccountView } from '@/modules/crm/components/TradeAccountView';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -246,7 +247,8 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
         </div>
       )}
 
-      {/* ── Invoices & receipts ── */}
+      <CustomerWarrantiesSection key={workspaceId ?? ALL} workspaceId={workspaceId} supplierName={(ws) => (showSupplier ? supplierName(ws) : null)} />
+
       {totals.invoices > 0 && (
         <div className="space-y-2">
           <h3 className="text-base font-semibold">Invoices &amp; Receipts</h3>

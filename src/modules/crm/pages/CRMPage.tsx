@@ -21,6 +21,7 @@ import {
 } from '@/components/core/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/usePermissions';
 import { getErrorMessage } from '@/core/errors/utils';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { WorkspaceQuotaBadge } from '@/components/core/WorkspaceQuotaBadge';
@@ -107,6 +108,7 @@ function intersectIds(...sets: Array<Set<string> | null>): string[] | undefined 
 export const CRMManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
+  const canDeleteParties = usePermissions().can('workspace.manage');
   const { activeWorkspaceId, activeWorkspace, workspaceRole, isPlatformOperator } = useWorkspace();
   const defaultTab: TabValue = CRM_TAB.contacts;
   // Reps and above create/move cards; a `client` is read-only. RLS on crm_deals is the real
@@ -612,7 +614,7 @@ export const CRMManagement: React.FC = () => {
                   <CrmBulkBar
                     count={selContacts.size} actions={contactBulkActions} busy={bulkBusy}
                     onApply={applyContactBulk}
-                    onDelete={() => runBulk([...selContacts], (id) => contactsAPI.deleteContact(id), 'Deleted', loadContacts, () => setSelContacts(new Set()))}
+                    onDelete={canDeleteParties ? () => runBulk([...selContacts], (id) => contactsAPI.deleteContact(id), 'Deleted', loadContacts, () => setSelContacts(new Set())) : undefined}
                     onClear={() => setSelContacts(new Set())}
                   >
                     <MergeSelectedButton recordType="contact" rows={contacts.filter((c) => selContacts.has(c.id))}
@@ -692,7 +694,7 @@ export const CRMManagement: React.FC = () => {
                           <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">{professionalTypeLabel(contact.profession) || contact.profession || <HubCellEmpty />}</TableCell>
                           {contactCf.columns.map((d) => <TableCell key={d.id} className={contactCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{contactCf.cell(contact, d)}</TableCell>)}
                           <TableCell className="text-right">
-                            <Button variant="ghost" size="sm" onClick={() => handleDeleteContact(contact.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>
+                            {canDeleteParties && <Button variant="ghost" size="sm" aria-label="Delete contact" onClick={() => handleDeleteContact(contact.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -734,7 +736,7 @@ export const CRMManagement: React.FC = () => {
                   <CrmBulkBar
                     count={selCompanies.size} actions={companyBulkActions} busy={bulkBusy}
                     onApply={applyCompanyBulk}
-                    onDelete={() => runBulk([...selCompanies], (id) => companiesAPI.deleteCompany(id), 'Deleted', loadCompanies, () => setSelCompanies(new Set()))}
+                    onDelete={canDeleteParties ? () => runBulk([...selCompanies], (id) => companiesAPI.deleteCompany(id), 'Deleted', loadCompanies, () => setSelCompanies(new Set())) : undefined}
                     onClear={() => setSelCompanies(new Set())}
                   >
                     <MergeSelectedButton recordType="company" rows={companies.filter((c) => selCompanies.has(c.id))}
@@ -812,7 +814,7 @@ export const CRMManagement: React.FC = () => {
                           <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">{professionalTypeLabel(company.profession) || company.profession || company.industry || <HubCellEmpty />}</TableCell>
                           {companyCf.columns.map((d) => <TableCell key={d.id} className={companyCf.isNumeric(d) ? 'text-right tabular-nums' : 'max-w-[16rem]'}>{companyCf.cell(company, d)}</TableCell>)}
                           <TableCell className="text-right">
-                            <Button variant="ghost" size="sm" onClick={() => handleDeleteCompany(company.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>
+                            {canDeleteParties && <Button variant="ghost" size="sm" aria-label="Delete company" onClick={() => handleDeleteCompany(company.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>}
                           </TableCell>
                         </TableRow>
                       ))}
