@@ -17,7 +17,6 @@ export const API_KEY_ENDPOINTS: ReadonlySet<string> = new Set([
   'crm-api',
   'crm-lead-score',
   'customer-assets-api',
-  'dashboard-insights',
   'email-api',
   'finance-categorize-expenses',
   'finance-customer-documents',

@@ -519,7 +519,7 @@ export const CatalogBuilderPage: React.FC = () => {
                             <Badge variant="outline" className="text-[10px] py-0">{m.price_source.replace(/_/g, ' ')}</Badge>
                           )}
                           {!catalog.show_source_prices && isSourcePdfPrice(m) && (
-                            <Badge variant="warning" className="text-[10px] py-0">Hidden from readers</Badge>
+                            <Badge variant="warning" className="text-[10px] py-0">Hidden from Readers</Badge>
                           )}
                           {!m.image_url && <Badge variant="outline" className="text-[10px] py-0">needs image</Badge>}
                         </div>

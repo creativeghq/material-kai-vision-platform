@@ -56,7 +56,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 
 | Function | Auth | Summary |
 |---|---|---|
-| `dashboard-insights` | JWT / kai_* | Generate cached AI insights for the home dashboard |
+| `dashboard-insights` | JWT | Generate cached AI insights for the home dashboard |
 | `generate-interior-gemini` | JWT / kai_* | Multi-mode interior design image generation (Gemini, FLUX, Grok) |
 | `generate-interior-video-v2` | JWT / kai_* | Multi-model interior design video generation with async polling fallback |
 | `generate-region-edit` | JWT / kai_* | Edit only the painted area of a room image with Gemini |

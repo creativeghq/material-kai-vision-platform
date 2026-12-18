@@ -153,7 +153,7 @@ describe('email gets the same assistant as WhatsApp', () => {
   it('calls the reply chokepoint for any human mail, letting the thread state decide', () => {
     const src = code(EMAIL_WEBHOOKS);
     const call = src.indexOf("action: 'internal_agent_reply'");
-    const gate = src.lastIndexOf('if (!automated && !platformSender)', call);
+    const gate = src.lastIndexOf('if (!automated && !platformSender && !quarantined)', call);
     expect(gate, 'the agent call lost its automated/loop gate').toBeGreaterThan(-1);
   });
 

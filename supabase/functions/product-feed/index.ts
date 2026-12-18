@@ -182,10 +182,8 @@ Deno.serve(withApiLogging('product-feed', async (req) => {
       vat_percent: pct,
       currency: r.currency ?? feed.currency ?? 'EUR',
       in_stock: known.has(String(p.id)) && (onHand.get(String(p.id)) ?? 0) > 0,
-      // A stock count is in the stock row's unit, not in boxes or metres, so a converted offer states none.
-      quantity: !known.has(String(p.id)) ? null
-        : (onHand.get(String(p.id)) ?? 0) <= 0 ? 0
-          : offer.boxM2 || offer.unit_pricing ? null : Math.trunc(onHand.get(String(p.id)) ?? 0),
+      quantity: !known.has(String(p.id)) ? null : Math.max(0, Math.trunc(onHand.get(String(p.id)) ?? 0)),
+      quantity_hidden: !!(offer.boxM2 || offer.unit_pricing),
       weight_kg: p.net_mass_kg ?? null,
     }];
   });

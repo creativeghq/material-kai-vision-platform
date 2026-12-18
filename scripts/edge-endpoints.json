@@ -13647,8 +13647,7 @@
     "summary": "Generate cached AI insights for the home dashboard",
     "description": "User JWT; caller must be an active member of workspace_id. Gathers a live workspace snapshot (projects, AR/finance, tasks, inbox, quotes) and asks Claude Haiku for 2-5 friendly insights, cached 15 days per (user, workspace) in dashboard_insights_cache. Never errors: on LLM failure it returns a deterministic numbers-driven fallback cached with a short TTL.",
     "security": [
-      "supabaseJwt",
-      "apiKeyPartner"
+      "supabaseJwt"
     ],
     "docs": null,
     "methods": [

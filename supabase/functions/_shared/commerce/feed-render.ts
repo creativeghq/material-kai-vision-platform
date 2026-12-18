@@ -14,6 +14,8 @@ export interface FeedProduct {
   currency: string;
   in_stock: boolean;
   quantity: number | null;
+  /** The count is in another unit than the offer (pieces vs boxes/m²): state it, never print it. */
+  quantity_hidden?: boolean;
   weight_kg: number | null;
   /** Google `unit_pricing_measure` / `unit_pricing_base_measure`, e.g. `1.44 sqm` / `1 sqm`. */
   unit_pricing?: { measure: string; base: string } | null;
@@ -87,7 +89,7 @@ export type StockState = 'in_stock' | 'on_order' | 'out_of_stock';
  * the feed and reports the same 200 either way.
  */
 export function stockState(p: FeedProduct): StockState {
-  if (p.quantity === null) return p.in_stock ? 'in_stock' : 'on_order';
+  if (p.quantity === null) return 'on_order';
   return p.quantity > 0 ? 'in_stock' : 'out_of_stock';
 }
 
@@ -142,7 +144,7 @@ export function renderSkroutzFeed(products: readonly FeedProduct[], now: Date): 
       <mpn>${escapeXml(p.mpn ?? '')}</mpn>
       <ean>${escapeXml(p.barcode ?? '')}</ean>
       <availability>${availability(p)}</availability>
-${p.quantity === null ? '' : `      <quantity>${p.quantity}</quantity>\n`}      <description>${escapeXml(stripHtml(p.description, 10000))}</description>
+${p.quantity === null || p.quantity_hidden ? '' : `      <quantity>${p.quantity}</quantity>\n`}      <description>${escapeXml(stripHtml(p.description, 10000))}</description>
 ${p.weight_kg ? `      <weight>${money(p.weight_kg)}</weight>\n` : ''}    </product>`).join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>

@@ -24250,9 +24250,6 @@
         "security": [
           {
             "supabaseJwt": []
-          },
-          {
-            "apiKeyPartner": []
           }
         ],
         "responses": {
