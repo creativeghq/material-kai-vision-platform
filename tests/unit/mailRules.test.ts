@@ -64,7 +64,7 @@ describe('what a rule does', () => {
 
   it('reads back as a sentence', () => {
     const w = { kind: (k: string) => k, country: (c: string) => (c === 'GR' ? 'Greece' : c) };
-    expect(ruleConditions(foreignInvoices, w).map((c) => c.text)).toEqual(['brings invoice', 'is from outside Greece']);
+    expect(ruleConditions(foreignInvoices, w).map((c) => c.text)).toEqual(['brings an invoice', 'is from outside Greece']);
     expect(ruleSteps([copy])).toEqual([`send a copy to ${copy.to}`]);
   });
 });

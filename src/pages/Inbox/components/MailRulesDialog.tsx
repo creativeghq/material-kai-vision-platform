@@ -165,10 +165,14 @@ export const MailRulesDialog: React.FC<{
               <Button size="sm" variant={editing ? 'outline' : 'default'} disabled={said.trim().length < 8 || busy === 'draft'} onClick={() => { void draft(); }}>
                 {busy === 'draft' ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 mr-1.5" />}{editing ? 'Read it again' : 'Make the rule'}
               </Button>
-              {!said && !editing && EXAMPLES.map((x) => (
-                <button key={x} type="button" className="text-left text-xs text-muted-foreground hover:text-foreground hover:underline" onClick={() => setSaid(x)}>{x}</button>
-              ))}
             </div>
+            {!said && !editing && (
+              <div className="flex flex-col items-start gap-1">
+                {EXAMPLES.map((x) => (
+                  <button key={x} type="button" className="text-left text-xs text-muted-foreground hover:text-foreground hover:underline" onClick={() => setSaid(x)}>{x}</button>
+                ))}
+              </div>
+            )}
           </section>
         )}
 

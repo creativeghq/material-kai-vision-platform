@@ -183,12 +183,14 @@ export interface RuleWords { kind: (k: string) => string; country: (code: string
 
 const anyOf = (v: string[]) => (v.length > 1 ? `${v.slice(0, -1).join(', ')} or ${v[v.length - 1]}` : v[0] ?? '');
 
+const withArticle = (noun: string) => `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`;
+
 export function ruleConditions(rule: MailRuleSpec, w: RuleWords): Array<{ key: keyof MailRuleWhen; text: string }> {
   const c = rule.when ?? {};
   const out: Array<{ key: keyof MailRuleWhen; text: string }> = [];
   if (c.delivered_to?.length) out.push({ key: 'delivered_to', text: `is delivered to ${anyOf(c.delivered_to)}` });
   if (c.from?.length) out.push({ key: 'from', text: `is from ${anyOf(c.from)}` });
-  if (c.kinds?.length) out.push({ key: 'kinds', text: `brings ${anyOf(c.kinds.map((k) => w.kind(k).toLowerCase()))}` });
+  if (c.kinds?.length) out.push({ key: 'kinds', text: `brings ${anyOf(c.kinds.map((k) => withArticle(w.kind(k).toLowerCase())))}` });
   if (c.country?.codes?.length) out.push({ key: 'country', text: `${c.country.mode === 'outside' ? 'is from outside' : 'is from'} ${anyOf(c.country.codes.map(w.country))}` });
   if (c.keywords?.length) out.push({ key: 'keywords', text: `mentions ${anyOf(c.keywords.map((k) => `“${k}”`))}` });
   if (typeof c.has_attachment === 'boolean') out.push({ key: 'has_attachment', text: c.has_attachment ? 'has an attachment' : 'has no attachment' });
