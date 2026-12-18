@@ -156,7 +156,7 @@ describe('#485 C-8 — mail tools that change state ask first', () => {
   const src = blankedSource('supabase/functions/_shared/tools/mail-tools.ts');
   for (const [tool, from, to] of [
     ['mail_update', 'export const createMailUpdateTool', 'export const createMailSenderToCrmTool'],
-    ['mail_sender_to_crm', 'export const createMailSenderToCrmTool', 'export function createMailTools'],
+    ['mail_sender_to_crm', 'export const createMailSenderToCrmTool', 'export const createMailRulesTool'],
   ] as const) {
     it(tool, () => {
       const body = src.slice(src.indexOf(from), src.indexOf(to));

@@ -1,0 +1,202 @@
+/** An email rule: which arriving emails it is for. One matcher for the engine, the reader and the screen. */
+
+export interface MailRuleCountry { mode: 'outside' | 'inside'; codes: string[] }
+
+export interface MailRuleWhen {
+  /** A full address, a local part ending in `@`, or a domain. */
+  delivered_to?: string[];
+  from?: string[];
+  kinds?: string[];
+  country?: MailRuleCountry;
+  keywords?: string[];
+  has_attachment?: boolean;
+}
+
+export interface MailRuleSpec {
+  /** `inbox`, or a connected mailbox's id. */
+  sources: string[];
+  words?: string;
+  when: MailRuleWhen;
+  ask_first?: boolean;
+}
+
+export interface MailRuleDocument {
+  kind?: string | null;
+  confidence?: number | null;
+  issuer?: string | null;
+  issuer_vat?: string | null;
+  issuer_country?: string | null;
+  document_number?: string | null;
+  total?: number | null;
+  currency?: string | null;
+}
+
+export interface MailRuleEvent {
+  source_key: string;
+  to: string[];
+  from: string | null;
+  subject: string;
+  text: string;
+  attachment_count: number;
+  documents_read: boolean;
+  documents: MailRuleDocument[];
+  /** The sender's country on their CRM record, when there is one. */
+  sender_country?: string | null;
+}
+
+/** `unsure` waits for a person; `needs_documents` means the attachments must be read first. */
+export interface MailRuleVerdict { match: 'yes' | 'no' | 'unsure' | 'needs_documents'; reason?: string }
+
+const CONFIDENT = 0.6;
+
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
+
+export function addressMatches(pattern: string, address: string | null | undefined): boolean {
+  const p = pattern.trim().toLowerCase();
+  const a = (address ?? '').trim().toLowerCase();
+  if (!p || !a) return false;
+  if (p.endsWith('@')) return a.startsWith(p);
+  if (p.includes('@') && !p.startsWith('@')) return a === p;
+  const domain = a.split('@')[1] ?? '';
+  const wanted = p.replace(/^@/, '');
+  return domain === wanted || domain.endsWith(`.${wanted}`);
+}
+
+/** ISO alpha-2, with the EU's `EL` for Greece read as GR and `UK` as GB. */
+export function countryCode(raw: string | null | undefined): string | null {
+  const c = (raw ?? '').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c)) return null;
+  return c === 'EL' ? 'GR' : c === 'UK' ? 'GB' : c;
+}
+
+export function documentCountry(d: MailRuleDocument): string | null {
+  const stated = countryCode(d.issuer_country);
+  if (stated) return stated;
+  const prefix = /^\s*([A-Za-z]{2})\s?[0-9A-Za-z]{5,}/.exec(d.issuer_vat ?? '')?.[1];
+  return prefix ? countryCode(prefix) : null;
+}
+
+export function ruleNeedsDocuments(when: MailRuleWhen): boolean {
+  return !!when.kinds?.length || !!when.country?.codes?.length;
+}
+
+export function matchMailRule(rule: MailRuleSpec, ev: MailRuleEvent, forwardsTo: readonly string[] = []): MailRuleVerdict {
+  const no: MailRuleVerdict = { match: 'no' };
+  const w = rule.when ?? {};
+  if (!(rule.sources ?? []).includes(ev.source_key)) return no;
+  // A copy that comes back must not be copied again.
+  if (ev.from && forwardsTo.some((a) => a.trim().toLowerCase() === ev.from!.trim().toLowerCase())) return no;
+  if (w.delivered_to?.length && !w.delivered_to.some((p) => ev.to.some((a) => addressMatches(p, a)))) return no;
+  if (w.from?.length && !w.from.some((p) => addressMatches(p, ev.from))) return no;
+  if (typeof w.has_attachment === 'boolean' && w.has_attachment !== ev.attachment_count > 0) return no;
+  if (w.keywords?.length) {
+    const hay = fold(`${ev.subject}\n${ev.text}`);
+    if (!w.keywords.some((k) => k.trim() && hay.includes(fold(k.trim())))) return no;
+  }
+
+  let docs = ev.documents;
+  let unsure: string | null = null;
+  if (w.kinds?.length) {
+    if (ev.attachment_count === 0) return no;
+    if (!ev.documents_read) return { match: 'needs_documents' };
+    docs = docs.filter((d) => !!d.kind && w.kinds!.includes(d.kind));
+    if (!docs.length) return no;
+    if (!docs.some((d) => (d.confidence ?? 1) >= CONFIDENT)) unsure = 'The document could not be read clearly.';
+  }
+  if (w.country?.codes?.length) {
+    if (ev.attachment_count > 0 && !ev.documents_read) return { match: 'needs_documents' };
+    const country = docs.map(documentCountry).find((c): c is string => !!c) ?? countryCode(ev.sender_country);
+    if (!country) return { match: 'unsure', reason: 'The sender’s country is not stated anywhere.' };
+    const listed = w.country.codes.map(countryCode).includes(country);
+    if ((w.country.mode === 'outside') === listed) return no;
+  }
+  return unsure ? { match: 'unsure', reason: unsure } : { match: 'yes' };
+}
+
+export type MailRuleStep =
+  | { do: 'forward'; to: string; note?: string }
+  | { do: 'label'; label: string }
+  | { do: 'file_document' }
+  | { do: 'notify' };
+
+export const MAIL_RULE_STEPS = ['forward', 'label', 'file_document', 'notify'] as const;
+
+/** What one email costs when a rule acts on it: the base price of any automation run. */
+export const MAIL_RULE_RUN_CREDITS = 20;
+
+export interface FlowActionSpec { action_type: string; label: string; config: Record<string, unknown> }
+
+export function stepsToFlowActions(steps: readonly MailRuleStep[]): FlowActionSpec[] {
+  return steps.map((s): FlowActionSpec => {
+    if (s.do === 'forward') {
+      return { action_type: 'forward_message', label: `Send a Copy to ${s.to}`, config: { to: s.to, ...(s.note ? { note: s.note } : {}) } };
+    }
+    if (s.do === 'label') return { action_type: 'label_message', label: `Label: ${s.label}`, config: { label: s.label } };
+    if (s.do === 'file_document') return { action_type: 'file_supplier_document', label: 'File the Supplier Document', config: {} };
+    return {
+      action_type: 'create_notification', label: 'Notify Me',
+      config: {
+        user_id: '{{trigger.data.user_id}}', title: '{{trigger.data.title}}', body: '{{trigger.data.body}}',
+        action_url: '{{trigger.data.action_url}}', type: 'mail_rule',
+      },
+    };
+  });
+}
+
+/** Null when the automation was changed in the builder into something this screen cannot show. */
+export function flowActionsToSteps(graph: unknown): MailRuleStep[] | null {
+  const nodes = ((graph as { nodes?: unknown[] } | null)?.nodes ?? []) as Array<{ type?: string; data?: { actionType?: string; config?: Record<string, unknown> } }>;
+  const steps: MailRuleStep[] = [];
+  for (const n of nodes) {
+    if (n.type === 'triggerNode') continue;
+    const c = n.data?.config ?? {};
+    if (n.data?.actionType === 'forward_message') steps.push({ do: 'forward', to: String(c.to ?? ''), ...(c.note ? { note: String(c.note) } : {}) });
+    else if (n.data?.actionType === 'label_message') steps.push({ do: 'label', label: String(c.label ?? '') });
+    else if (n.data?.actionType === 'file_supplier_document') steps.push({ do: 'file_document' });
+    else if (n.data?.actionType === 'create_notification') steps.push({ do: 'notify' });
+    else return null;
+  }
+  return steps;
+}
+
+const ADDRESS = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+
+export function isFullAddress(v: string): boolean {
+  return ADDRESS.test(v.trim());
+}
+
+/** The one thing still missing before the rule can be saved, or null. */
+export function mailRuleProblem(rule: MailRuleSpec, steps: readonly MailRuleStep[]): string | null {
+  const w = rule.when ?? {};
+  if (!rule.sources?.length) return 'Pick a mailbox.';
+  const narrowed = !!(w.delivered_to?.length || w.from?.length || w.kinds?.length || w.country?.codes?.length || w.keywords?.length || typeof w.has_attachment === 'boolean');
+  if (!narrowed) return 'Say which emails the rule is for.';
+  if (!steps.length) return 'Say what the rule should do.';
+  for (const s of steps) {
+    if (s.do === 'forward' && !isFullAddress(s.to)) return 'Add the address the copy goes to.';
+    if (s.do === 'label' && !s.label.trim()) return 'Name the label.';
+  }
+  return null;
+}
+
+export interface RuleWords { kind: (k: string) => string; country: (code: string) => string; mailbox?: (source: string) => string }
+
+const anyOf = (v: string[]) => (v.length > 1 ? `${v.slice(0, -1).join(', ')} or ${v[v.length - 1]}` : v[0] ?? '');
+
+export function ruleConditions(rule: MailRuleSpec, w: RuleWords): Array<{ key: keyof MailRuleWhen; text: string }> {
+  const c = rule.when ?? {};
+  const out: Array<{ key: keyof MailRuleWhen; text: string }> = [];
+  if (c.delivered_to?.length) out.push({ key: 'delivered_to', text: `is delivered to ${anyOf(c.delivered_to)}` });
+  if (c.from?.length) out.push({ key: 'from', text: `is from ${anyOf(c.from)}` });
+  if (c.kinds?.length) out.push({ key: 'kinds', text: `brings ${anyOf(c.kinds.map((k) => w.kind(k).toLowerCase()))}` });
+  if (c.country?.codes?.length) out.push({ key: 'country', text: `${c.country.mode === 'outside' ? 'is from outside' : 'is from'} ${anyOf(c.country.codes.map(w.country))}` });
+  if (c.keywords?.length) out.push({ key: 'keywords', text: `mentions ${anyOf(c.keywords.map((k) => `“${k}”`))}` });
+  if (typeof c.has_attachment === 'boolean') out.push({ key: 'has_attachment', text: c.has_attachment ? 'has an attachment' : 'has no attachment' });
+  return out;
+}
+
+export function ruleSteps(steps: readonly MailRuleStep[]): string[] {
+  return steps.map((s) => (s.do === 'forward' ? `send a copy to ${s.to || '…'}`
+    : s.do === 'label' ? `add the label ${s.label || '…'}`
+    : s.do === 'file_document' ? 'file it in Supplier Documents' : 'notify me'));
+}

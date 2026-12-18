@@ -17,6 +17,11 @@ import { callClaudeMessages } from '../ai-client.ts';
 import { debitExternalServiceCredits } from '../credit-utils.ts';
 import { loadPrompt } from '../prompt-utils.ts';
 import { recordExpense } from './expense-tools.ts';
+import { callerDbClient } from '../caller-client.ts';
+import { INBOX_DOCUMENT_KIND_LABELS, type InboxDocumentKind } from '../inboxDocumentKinds.generated.ts';
+import {
+  flowActionsToSteps, MAIL_RULE_RUN_CREDITS, mailRuleProblem, ruleConditions, ruleSteps, stepsToFlowActions, type MailRuleSpec, type MailRuleStep,
+} from '../mailRules.generated.ts';
 
 const MODULE_SLUG = 'inbox';
 const GMAIL_ID = /^[0-9a-f]+$/i;
@@ -647,6 +652,105 @@ export const createMailSenderToCrmTool = (ctx: Ctx) =>
     }),
   });
 
+// ── mail_rules ───────────────────────────────────────────────────────────────────────
+
+function ruleInWords(rule: MailRuleSpec, steps: MailRuleStep[]): string {
+  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  const when = ruleConditions(rule, { kind: (k) => INBOX_DOCUMENT_KIND_LABELS[k as InboxDocumentKind] ?? k, country: (c) => names.of(c) ?? c });
+  return `When an email ${when.map((w) => w.text).join(' and ')}, ${ruleSteps(steps).join(' and ')}${rule.ask_first ? ', after you approve each one' : ''}.`;
+}
+
+export const createMailRulesTool = (ctx: Ctx) =>
+  tool(async (a: {
+    action: 'list' | 'create' | 'pause' | 'resume' | 'remove' | 'waiting' | 'approve' | 'dismiss';
+    words?: string; mailbox?: string; rule_id?: string; match_id?: string; saved_rule?: any; confirm?: boolean;
+  }) => {
+    const refused = await gate(ctx, 'inbox');
+    if (refused) return refused;
+    if (!ctx.jwt) return fail('Email rules are managed as you, and this session carries no sign-in.');
+    const db = callerDbClient(ctx.jwt, ctx.userId, ctx.workspaceId);
+
+    if (a.action === 'list') {
+      const { data, error } = await db.rpc('list_mail_rules', { p_workspace_id: ctx.workspaceId });
+      if (error) return fail(error.message);
+      return JSON.stringify({
+        success: true,
+        rules: ((data ?? []) as Array<Record<string, any>>).map((r) => {
+          const steps = flowActionsToSteps(r.graph);
+          return { rule_id: r.id, name: r.name, status: r.status, sentence: steps && r.rule ? ruleInWords(r.rule, steps) : 'Edited in Automations', emails_last_30_days: r.matched_30d, waiting_for_approval: r.awaiting };
+        }),
+      });
+    }
+
+    if (a.action === 'waiting') {
+      const { data, error } = await db.from('mail_rule_matches').select('id, title, from_label, reason, created_at, flows(name)')
+        .eq('workspace_id', ctx.workspaceId).eq('status', 'awaiting').order('created_at', { ascending: false }).limit(50);
+      if (error) return fail(error.message);
+      return ok({ waiting: ((data ?? []) as Array<Record<string, any>>).map((m) => ({ match_id: m.id, email: m.title, from: m.from_label, rule: m.flows?.name, why: m.reason, arrived: m.created_at })) });
+    }
+
+    if (a.action === 'approve' || a.action === 'dismiss') {
+      if (!UUID.test(a.match_id ?? '')) return fail('match_id is required; list them with action "waiting".');
+      if (a.confirm !== true) {
+        const { data: m } = await db.from('mail_rule_matches').select('title, flows(name)').eq('id', a.match_id).eq('status', 'awaiting').maybeSingle() as { data: any };
+        if (!m) return fail('That email is no longer waiting.');
+        return ask(ctx, 'mail_rules', { action: a.action, match_id: a.match_id }, a.action === 'approve' ? `Run "${m.flows?.name}" on this email?` : 'Skip this email?', m.title, a.action === 'approve');
+      }
+      const resp = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/flow-engine`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ctx.jwt}` },
+        body: JSON.stringify({ action: 'decide-match', match_id: a.match_id, approve: a.action === 'approve' }),
+      });
+      const out = await resp.json().catch(() => ({})) as { success?: boolean; error?: string; data?: { status?: string } };
+      return out.success ? JSON.stringify({ success: true, status: out.data?.status }) : fail(out.error ?? `The automation engine answered ${resp.status}`);
+    }
+
+    if (a.action === 'create') {
+      if (a.confirm === true && a.saved_rule) {
+        const { name, rule, steps } = a.saved_rule as { name: string; rule: MailRuleSpec; steps: MailRuleStep[] };
+        const problem = mailRuleProblem(rule, steps);
+        if (problem) return fail(problem);
+        const { data, error } = await db.rpc('save_mail_rule', { p_workspace_id: ctx.workspaceId, p_name: name, p_rule: rule, p_actions: stepsToFlowActions(steps) });
+        return error ? fail(error.message) : JSON.stringify({ success: true, rule_id: data, where: 'Inbox → Rules' });
+      }
+      if (!a.words?.trim()) return fail('Say in words what should happen and to which emails.');
+      const boxes = ctx.isOperator ? await gmailAccounts(ctx) : [];
+      const wanted = a.mailbox?.trim().toLowerCase();
+      const box = wanted && wanted !== 'inbox' ? boxes.find((b) => b.email.toLowerCase() === wanted || b.id === wanted) : null;
+      if (wanted && wanted !== 'inbox' && !box) return fail(`No connected mailbox "${a.mailbox}". Connected: ${['inbox', ...boxes.map((b) => b.email)].join(', ')}.`);
+      const r = await callFn('inbox-api', 'draft_mail_rule', { workspace_id: ctx.workspaceId, words: a.words, source: box?.id ?? 'inbox' }, ctx.jwt);
+      if (!r.ok) return fail(r.error ?? 'The rule could not be worked out.');
+      const d = r.data.draft as { understood: boolean; problem: string | null; name: string; rule: MailRuleSpec; steps: MailRuleStep[]; missing_address_for: string | null };
+      if (!d.understood) return fail(d.problem ?? 'That does not describe a rule about arriving email.');
+      if (d.missing_address_for) return fail(`Ask the user for the email address of: ${d.missing_address_for}. Then call again with the address in words.`);
+      const problem = mailRuleProblem(d.rule, d.steps);
+      if (problem) return fail(problem);
+      return ask(ctx, 'mail_rules', { action: 'create', saved_rule: { name: d.name, rule: d.rule, steps: d.steps } }, `Turn on the rule "${d.name}"?`,
+        `${ruleInWords(d.rule, d.steps)} Mailbox: ${box?.email ?? 'the workspace Inbox'}. Each email it acts on costs ${MAIL_RULE_RUN_CREDITS} credits.`);
+    }
+
+    if (!UUID.test(a.rule_id ?? '')) return fail('rule_id is required; find it with action "list".');
+    if (a.confirm !== true) {
+      return ask(ctx, 'mail_rules', { action: a.action, rule_id: a.rule_id }, a.action === 'remove' ? 'Delete this email rule?' : a.action === 'pause' ? 'Pause this email rule?' : 'Turn this email rule on?',
+        a.action === 'remove' ? 'Emails it has already handled stay as they are.' : 'You can change this at any time in Inbox → Rules.', a.action !== 'pause');
+    }
+    const { error } = a.action === 'remove'
+      ? await db.rpc('delete_simple_flow', { p_workspace_id: ctx.workspaceId, p_flow_id: a.rule_id })
+      : await db.rpc('toggle_simple_flow', { p_workspace_id: ctx.workspaceId, p_flow_id: a.rule_id, p_active: a.action === 'resume' });
+    return error ? fail(error.message) : JSON.stringify({ success: true, done: a.action });
+  }, {
+    name: 'mail_rules',
+    description: 'Email rules: what happens by itself when a certain email arrives, e.g. "when an invoice comes from outside Greece, send it to my accountant". A rule can match on the address it was delivered to, the sender, the kind of attached document (invoice, receipt, quote…), the sender\'s country, words and attachments; it can send a copy, add a label, file the supplier document or notify. action "create" takes the user\'s own sentence in `words` and shows the finished rule to Approve. "waiting" lists emails held for approval; "approve"/"dismiss" decides one.',
+    schema: z.object({
+      action: z.enum(['list', 'create', 'pause', 'resume', 'remove', 'waiting', 'approve', 'dismiss']),
+      words: z.string().optional().describe('create: the rule in the user\'s own words, with any email address they gave.'),
+      mailbox: z.string().optional().describe('create: "inbox" (default) or a connected Gmail address.'),
+      rule_id: z.string().optional().describe('pause / resume / remove: from action "list".'),
+      match_id: z.string().optional().describe('approve / dismiss: from action "waiting".'),
+      saved_rule: z.any().optional().describe('Do NOT set — carried by the Approve card.'),
+      confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
+    }),
+  });
+
 export function createMailTools(ctx: Ctx, wanted: string[]): any[] {
   const all: Record<string, (c: Ctx) => any> = {
     mail_search: createMailSearchTool,
@@ -656,6 +760,7 @@ export function createMailTools(ctx: Ctx, wanted: string[]): any[] {
     mail_reply: createMailReplyTool,
     mail_update: createMailUpdateTool,
     mail_sender_to_crm: createMailSenderToCrmTool,
+    mail_rules: createMailRulesTool,
   };
   return wanted.filter((n) => all[n]).map((n) => all[n](ctx));
 }

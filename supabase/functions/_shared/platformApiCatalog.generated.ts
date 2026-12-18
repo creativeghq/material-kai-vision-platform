@@ -1343,6 +1343,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "enum": [
           "execute-flow",
           "test-flow",
+          "decide-match",
           "trigger-event",
           "resume-waits"
         ],
@@ -1356,6 +1357,14 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "trigger_data": {
         "type": "object",
         "description": "Arbitrary payload passed as trigger context into the graph."
+      },
+      "match_id": {
+        "type": "string",
+        "description": "UUID of the waiting email."
+      },
+      "approve": {
+        "type": "boolean",
+        "description": "False dismisses it."
       },
       "event_type": {
         "type": "string",
@@ -2456,6 +2465,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "enum": [
           "create_thread",
+          "draft_mail_rule",
           "add_participant",
           "remove_participant",
           "react_message",
@@ -2556,6 +2566,14 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "metadata": {
         "type": "object"
+      },
+      "words": {
+        "type": "string",
+        "description": "What should happen, and to which emails"
+      },
+      "source": {
+        "type": "string",
+        "description": "'inbox' or a connected mailbox id"
       },
       "thread_id": {
         "type": "string",

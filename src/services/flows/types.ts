@@ -1,3 +1,4 @@
+import type { MailRuleSpec } from '@/modules/messaging/mailRules';
 import type { B2BCompanyType } from '@/config/b2bCompanyTypes';
 
 // =====================================================
@@ -81,6 +82,7 @@ export type TriggerType =
   // #342: an order was read out of a customer conversation and is waiting for approval
   | 'inbox.order_intake_ready'
   | 'mail.received'
+  | 'mail.arrived'
   // A review was left on a connected platform profile (Google Business). A low rating is the
   // one that needs somebody today, and nobody is watching a screen they do not know changed.
   | 'review_received'
@@ -420,6 +422,8 @@ export interface InboxThreadLabeledTriggerConfig {}
 export interface InboxFollowUpDueTriggerConfig {}
 export interface LeadFollowUpDueTriggerConfig {}
 export interface MailReceivedTriggerConfig {}
+/** Unset = every email that reaches the workspace's own addresses. */
+export interface MailArrivedTriggerConfig { rule?: MailRuleSpec }
 export interface InboxOrderIntakeReadyTriggerConfig {}
 export interface ReviewReceivedTriggerConfig {
   /**
@@ -648,6 +652,7 @@ export type TriggerConfigMap = {
   'inbox.follow_up_due': InboxFollowUpDueTriggerConfig;
   'crm.lead_follow_up_due': LeadFollowUpDueTriggerConfig;
   'mail.received': MailReceivedTriggerConfig;
+  'mail.arrived': MailArrivedTriggerConfig;
   'inbox.order_intake_ready': InboxOrderIntakeReadyTriggerConfig;
   review_received: ReviewReceivedTriggerConfig;
   marketplace_want_match: MarketplaceWantMatchTriggerConfig;
@@ -856,6 +861,9 @@ export type ActionType =
   | 'update_product'
   | 'create_task'
   | 'gmail_modify'
+  | 'forward_message'
+  | 'label_message'
+  | 'file_supplier_document'
   | 'comment_reply'
   | 'comment_private_reply'
   | 'advance_deal_stage'
@@ -1002,6 +1010,14 @@ export interface CommentReplyConfig {
   comment_id?: string;
   message?: string;
 }
+
+export interface ForwardMessageConfig {
+  to?: string;
+  note?: string;
+  with_attachments?: boolean;
+}
+
+export interface LabelMessageConfig { label?: string }
 
 export interface GmailModifyConfig {
   account_id?: string;

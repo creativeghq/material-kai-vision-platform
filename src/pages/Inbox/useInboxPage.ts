@@ -26,6 +26,7 @@ import { formatDate, formatTime } from '@/utils/datetime';
 import { useTrackOpens, type MailOpens } from './components/OpenTracking';
 import { encodeAttachments } from './composerAttachments';
 import { useComposerSettings } from './useComposerSettings';
+import { useMailRulesWaiting } from './components/MailRulesDialog';
 import { takeComposeEmailSeed, type ComposeEmailSeed } from './composeLink';
 
 
@@ -957,6 +958,8 @@ export function useInboxPage() {
   }, [activeId, send, loadThreads, toast, sendFollowUp]);
 
   const [showScheduled, setShowScheduled] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+  const { waiting: rulesWaiting, reload: reloadRulesWaiting } = useMailRulesWaiting(isMember ? activeWorkspaceId ?? null : null);
   const [showMessageSearch, setShowMessageSearch] = useState(false);
   useEffect(() => { setShowMessageSearch(false); }, [view, mode, labelIds.length, assignmentView]);
   const scheduleSend = useCallback(async (sendAt: Date) => {
@@ -1381,6 +1384,10 @@ export function useInboxPage() {
     scheduleSend,
     showScheduled,
     setShowScheduled,
+    showRules,
+    setShowRules,
+    rulesWaiting,
+    reloadRulesWaiting,
     showMessageSearch,
     setShowMessageSearch,
     emailPreview,

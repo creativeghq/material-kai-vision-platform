@@ -28,6 +28,7 @@ import { assertSafeUrl } from '../_shared/ssrf-guard.ts';
 import { ensureZernioSecrets, sendCommentPrivateReply, sendSocialCommentReply } from '../_shared/zernio.ts';
 import { assertSameWorkspace } from '../_shared/same-workspace.ts';
 import { FLOW_RUNNABLE_EDGE_FUNCTION_NAMES } from '../_shared/flowEdgeFunctions.generated.ts';
+import { fileSupplierDocument, forwardMessage, labelMessage, type MailActionScope } from '../_shared/mail-actions.ts';
 import { OFFERED_EMAIL_PROVIDER_NAMES } from '../_shared/emailProviders.generated.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
@@ -85,6 +86,8 @@ interface FlowScope {
   ownerUserId: string | null;
   /** flows.trigger_type: a raw {{{x}}} in an email body is honoured only when this is a server-only event. */
   triggerType?: string;
+  /** Set when the server raised the event: a person's own `trigger_data` may not point an action at somebody's mail. */
+  mail?: MailActionScope;
   /** Delivery channels the EVENT's workspace has muted on this (global) flow — see
    *  `workspace_flow_preferences`. Empty/absent means deliver everything, which is the
    *  platform default. Applied in executeAction, the one place every action passes through. */
@@ -1468,6 +1471,16 @@ async function executeAction(
 
     /** Put work on somebody's list (#378 Phase 4). */
     /** Label / archive / star / mark read the Gmail thread a mail.received event came from. */
+    case 'forward_message':
+    case 'label_message':
+    case 'file_supplier_document': {
+      if (!scope?.mail) return { output: { skipped: true, reason: 'runs_only_when_an_email_arrives' } };
+      const arrived = (context.trigger as { data?: Record<string, unknown> }).data ?? {};
+      if (actionType === 'forward_message') return { output: await forwardMessage(supabase, scope.mail, resolved, arrived) };
+      if (actionType === 'label_message') return { output: await labelMessage(supabase, scope.mail, resolved, arrived) };
+      return { output: await fileSupplierDocument(supabase, scope.mail, arrived) };
+    }
+
     case 'gmail_modify': {
       const accountId = String(resolved.account_id ?? '');
       const threadId = String(resolved.thread_id ?? '');
@@ -1983,6 +1996,11 @@ const LOG_EVENT_ALLOWED_TABLES = new Set<string>([]);
 
 const MAX_FLOW_RUNS_PER_MINUTE = 120;
 
+function mailScopeOf(flow: Record<string, any>): MailActionScope | undefined {
+  if (flow.trigger_type !== 'mail.arrived' || !flow.workspace_id) return undefined;
+  return { workspaceId: flow.workspace_id, privateTo: flow.private_to ?? null, ownerUserId: flow.created_by ?? null };
+}
+
 /** Runs per minute across ALL flows in one workspace — the chain breaker (#357 AE-3). */
 const MAX_WORKSPACE_FLOW_RUNS_PER_MINUTE = 200;
 
@@ -2021,7 +2039,7 @@ async function handleExecuteFlow(
       || (globalFlow
         ? !(await isPlatformAdmin(supabase, access.callerUserId))
         : !(await userHasWorkspaceCapability(supabase, access.callerUserId, flow.workspace_id as string, 'workspace.manage')));
-    if (denied) return jsonResponse({ success: false, error: 'Flow not found' }, 404);
+    if (denied || (flow.private_to && flow.private_to !== access.callerUserId)) return jsonResponse({ success: false, error: 'Flow not found' }, 404);
   }
 
   if (!isTestRun && flow.status !== 'active' && flow.status !== 'draft') {
@@ -2140,6 +2158,7 @@ async function handleExecuteFlow(
     isGlobal: flow.is_global === true,
     ownerUserId: (flow.created_by as string | null) ?? null,
     triggerType: (flow.trigger_type as string | null) ?? undefined,
+    mail: access ? undefined : mailScopeOf(flow),
     mutedActions: mutedActions && mutedActions.length ? new Set(mutedActions) : undefined,
   };
 
@@ -2266,6 +2285,8 @@ const SERVER_ONLY_EVENTS = new Set<string>([
   'inbox.thread_labeled', 'inbox.follow_up_due', 'inquiry_received', 'crm.lead_follow_up_due',
   'seo.ranking_movement', 'seo.backlink_movement', 'seo.site_health_changed',
   'seo.article_refresh_due', 'seo.refresh_ready',
+  // It points the mail actions at a message, so only the code that received the email may raise it.
+  'mail.arrived',
 ]);
 
 /** Queue this event for every active tenant endpoint that opted into its type (#330). */
@@ -2278,7 +2299,7 @@ async function handleResumeWaits(supabase: DbClient): Promise<Response> {
   for (const w of (waits ?? []) as Array<Record<string, any>>) {
     const [{ data: run }, { data: flow }] = await Promise.all([
       supabase.from('flow_runs').select('id, status, trigger_event_data, initiated_by, started_at').eq('id', w.flow_run_id).maybeSingle(),
-      supabase.from('flows').select('id, status, graph_definition, workspace_id, is_global, created_by, trigger_type').eq('id', w.flow_id).maybeSingle(),
+      supabase.from('flows').select('id, name, status, graph_definition, workspace_id, is_global, created_by, trigger_type, private_to').eq('id', w.flow_id).maybeSingle(),
     ]);
     if (!run || !flow) { results.push({ wait_id: w.id, outcome: 'run_or_flow_gone' }); continue; }
     const parkedStep = (status: 'completed' | 'skipped') => supabase.from('flow_run_steps').update({ status })
@@ -2307,6 +2328,7 @@ async function handleResumeWaits(supabase: DbClient): Promise<Response> {
       isGlobal: flow.is_global === true,
       ownerUserId: (flow.created_by as string | null) ?? null,
       triggerType: (flow.trigger_type as string | null) ?? undefined,
+      mail: run.initiated_by === 'system' ? mailScopeOf(flow) : undefined,
       mutedActions: Array.isArray(w.muted_actions) && w.muted_actions.length ? new Set(w.muted_actions as string[]) : undefined,
     };
     try {
@@ -2365,6 +2387,70 @@ async function enqueueTenantWebhooks(
   }
 }
 
+/** Run one matched email. The claim (`awaiting` → `running`) is the caller's; this records how it ended. */
+async function runMailMatch(supabase: DbClient, matchId: string, flowId: string, data: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
+  const res = await handleExecuteFlow(supabase, { flow_id: flowId, trigger_data: data }, false, 'system');
+  const out = await res.json().catch(() => ({})) as { success?: boolean; error?: string; data?: { id?: string; run_id?: string } };
+  const runId = out.data?.id ?? out.data?.run_id ?? null;
+  let problem = res.ok && out.success !== false ? null : String(out.error ?? `http_${res.status}`);
+  if (!problem && runId) {
+    const { data: skipped } = await supabase.from('flow_run_steps').select('node_label, output_data')
+      .eq('flow_run_id', runId).eq('status', 'skipped').limit(1).maybeSingle();
+    if (skipped) problem = `${skipped.node_label}: ${String((skipped.output_data as { reason?: string } | null)?.reason ?? 'skipped')}`;
+  }
+  const { error } = await supabase.from('mail_rule_matches')
+    .update({ status: problem ? 'failed' : 'done', error: problem, run_id: runId }).eq('id', matchId);
+  if (error) console.error('[flow-engine] email rule outcome not recorded', matchId, error.message);
+  return problem ? { ok: false, error: problem } : { ok: true };
+}
+
+/** One row per rule and email: it stops a second run, and holds the ones a person decides. */
+async function handleMailArrived(supabase: DbClient, workspaceId: string, raw: Record<string, unknown>): Promise<Response> {
+  const { rule_matches, ...data } = raw;
+  const matches = (Array.isArray(rule_matches) ? rule_matches : []) as Array<{ flow_id: string; match: string; reason?: string }>;
+  const key = String(data.message_key ?? '');
+  if (!matches.length || !key) return jsonResponse({ success: true, data: { triggered: 0 } });
+  const { data: flows, error } = await supabase.from('flows').select('id, private_to, trigger_config')
+    .in('id', matches.map((m) => m.flow_id)).eq('workspace_id', workspaceId).eq('trigger_type', 'mail.arrived').eq('status', 'active');
+  if (error) return jsonResponse({ success: false, error: error.message }, 500);
+  const privateTo = typeof data.private_to === 'string' ? data.private_to : null;
+  let succeeded = 0, failed = 0, waiting = 0;
+  for (const f of flows ?? []) {
+    if (privateTo && f.private_to !== privateTo) continue;
+    const m = matches.find((x) => x.flow_id === f.id)!;
+    const ask = m.match !== 'yes' || (f.trigger_config as { rule?: { ask_first?: boolean } } | null)?.rule?.ask_first === true;
+    const { data: row, error: claimErr } = await supabase.from('mail_rule_matches').insert({
+      flow_id: f.id, workspace_id: workspaceId, private_to: f.private_to, message_key: key, status: ask ? 'awaiting' : 'running',
+      reason: m.reason ?? null, title: String(data.subject || '(no subject)').slice(0, 300),
+      from_label: String(data.from_name || data.from_address || '').slice(0, 200) || null, event_data: data,
+    }).select('id').single();
+    if (claimErr) {
+      if (claimErr.code !== '23505') { failed++; console.error('[flow-engine] email rule match not recorded', f.id, claimErr.message); }
+      continue;
+    }
+    if (ask) { waiting++; continue; }
+    if ((await runMailMatch(supabase, row.id, f.id, data)).ok) succeeded++; else failed++;
+  }
+  return jsonResponse({ success: true, data: { triggered: succeeded + failed, succeeded, failed, waiting } });
+}
+
+async function handleDecideMatch(supabase: DbClient, body: { match_id?: string; approve?: boolean }, userId: string): Promise<Response> {
+  const notFound = () => jsonResponse({ success: false, error: 'That email is no longer waiting.' }, 404);
+  const matchId = String(body.match_id ?? '');
+  if (!UUID_RE.test(matchId)) return notFound();
+  const { data: m } = await supabase.from('mail_rule_matches').select('id, flow_id, workspace_id, private_to, event_data').eq('id', matchId).maybeSingle();
+  if (!m || (m.private_to && m.private_to !== userId)) return notFound();
+  if (!(await userHasWorkspaceCapability(supabase, userId, m.workspace_id, 'workspace.manage'))) return notFound();
+  const { data: claimed, error } = await supabase.from('mail_rule_matches')
+    .update({ status: body.approve === true ? 'running' : 'dismissed', decided_by: userId, decided_at: new Date().toISOString() })
+    .eq('id', matchId).eq('status', 'awaiting').select('id');
+  if (error) return jsonResponse({ success: false, error: error.message }, 500);
+  if (!claimed?.length) return notFound();
+  if (body.approve !== true) return jsonResponse({ success: true, data: { status: 'dismissed' } });
+  const r = await runMailMatch(supabase, matchId, m.flow_id, m.event_data as Record<string, unknown>);
+  return jsonResponse({ success: r.ok, error: r.error, data: { status: r.ok ? 'done' : 'failed' } });
+}
+
 async function handleTriggerEvent(
   supabase: DbClient,
   body: { event_type: string; data: Record<string, unknown> },
@@ -2405,6 +2491,10 @@ async function handleTriggerEvent(
     if (!allowed) {
       return jsonResponse({ success: false, error: 'user_id is not a member of this workspace' }, 403);
     }
+  }
+
+  if (event_type === 'mail.arrived') {
+    return workspaceId ? handleMailArrived(supabase, workspaceId, data) : jsonResponse({ success: true, data: { triggered: 0 } });
   }
 
   // ── Outbound tenant webhooks (#330) ────────────────────────────────────────────────────
@@ -2570,6 +2660,10 @@ Deno.serve(withApiLogging('flow-engine', async (req) => {
         // Allow both server-to-server (secret) and authenticated user calls. The workspace
         // scope is resolved authoritatively inside (never trusts a spoofable body id).
         return handleTriggerEvent(supabase, body, auth, req);
+
+      case 'decide-match':
+        if (!auth.userId) return jsonResponse({ success: false, error: 'User auth required' }, 401);
+        return handleDecideMatch(supabase, body, auth.userId);
 
       case 'resume-waits':
         if (!callerTrusted) return jsonResponse({ success: false, error: 'Forbidden' }, 403);

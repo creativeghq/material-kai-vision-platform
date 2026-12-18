@@ -36,6 +36,8 @@ import type {
   UpdateProductConfig,
   CreateTaskConfig,
   GmailModifyConfig,
+  ForwardMessageConfig,
+  LabelMessageConfig,
   CommentReplyConfig,
   AdvanceDealStageConfig,
   CreatePlannedPaymentConfig,
@@ -879,6 +881,41 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
         </div>
       );
     }
+
+    case 'forward_message': {
+      const cfg = config as ForwardMessageConfig;
+      return (
+        <div className="space-y-3">
+          <p className="text-[11px] text-muted-foreground">Works after an &ldquo;Email Arrived&rdquo; trigger.</p>
+          <div className="space-y-1.5">
+            <Label htmlFor={`${uid}-copy-to`} className="text-xs">Send To</Label>
+            <Input id={`${uid}-copy-to`} type="email" value={cfg.to || ''} onChange={(e) => onChange({ ...cfg, to: e.target.value })} placeholder="accounts@example.com" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`${uid}-copy-note`} className="text-xs">Note (optional)</Label>
+            <Textarea id={`${uid}-copy-note`} rows={2} value={cfg.note || ''} onChange={(e) => onChange({ ...cfg, note: e.target.value })} placeholder="A line above the forwarded email" />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={cfg.with_attachments !== false} onChange={(e) => onChange({ ...cfg, with_attachments: e.target.checked })} />
+            Include the attachments
+          </label>
+        </div>
+      );
+    }
+
+    case 'label_message': {
+      const cfg = config as LabelMessageConfig;
+      return (
+        <div className="space-y-1.5">
+          <Label htmlFor={`${uid}-message-label`} className="text-xs">Label</Label>
+          <Input id={`${uid}-message-label`} value={cfg.label || ''} onChange={(e) => onChange({ ...cfg, label: e.target.value })} placeholder="Accounting" />
+          <p className="text-[11px] text-muted-foreground">Works after an &ldquo;Email Arrived&rdquo; trigger. A label that does not exist yet is made.</p>
+        </div>
+      );
+    }
+
+    case 'file_supplier_document':
+      return <p className="text-xs text-muted-foreground">Files every PDF or photo on the email that started this flow. Nothing is booked until you review it.</p>;
 
     case 'gmail_modify': {
       const cfg = config as GmailModifyConfig;

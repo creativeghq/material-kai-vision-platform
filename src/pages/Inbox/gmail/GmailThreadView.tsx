@@ -5,7 +5,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/core/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { formatDate, formatTime } from '@/utils/datetime';
-import { gmailApi, type GmailAddress, type GmailMessage } from '@/services/gmailApi';
+import { gmailApi, type GmailAddress, type GmailAttachment, type GmailMessage } from '@/services/gmailApi';
 import { normalizeCid, referencedCids } from '@/utils/sanitizeEmailHtml';
 import { useInlineImages } from '../useInlineImages';
 import { useTrackOpens } from '../components/OpenTracking';
@@ -13,8 +13,13 @@ import { CopilotPanel } from '../components/AssistTools';
 import type { GmailMailboxState } from './useGmailMailbox';
 import { GmailThreadFacts } from './GmailThreadFacts';
 import { GmailTaskDialog } from './GmailTaskDialog';
-import { AttachmentCards, MailAvatar, base64ToBlob } from './mailParts';
+import { AttachmentCards, MailAvatar, base64ToBlob, gmailFile } from './mailParts';
 import { AttachmentActionsProvider } from '../components/AttachmentActions';
+import { DocumentCard } from '../components/DocumentCard';
+import { MailCardView } from '../components/MailCardView';
+import { isCardDocument } from '../documentPrefill';
+import { hasMailCard, mayHoldMailCard, type MailCard } from '@/modules/messaging/mailCards';
+import type { InboxAttachmentDocument } from '@/services/inboxApi';
 import { fileToAttachment } from '../composerAttachments';
 import { applyGmailPlan, describePlan, type SendFollowUpPlan } from '../components/FollowUpOnSend';
 import { MailMessageCard } from '../components/MailMessageCard';
@@ -31,6 +36,9 @@ const IconAction: React.FC<{ icon: React.ElementType; label: string; onClick: ()
     <Icon className={`w-4 h-4 ${active ? 'fill-current text-amber-700 dark:text-amber-300' : ''}`} />
   </Button>
 );
+
+/** An email this recent is read when it is opened; an older one waits to be asked. */
+const READ_ON_OPEN_MS = 30 * 86_400_000;
 
 const GmailMessageCard: React.FC<{
   m: GmailMessage; mine: boolean; accountId: string; collapsed: boolean; onToggle?: () => void;
@@ -50,6 +58,40 @@ const GmailMessageCard: React.FC<{
     return !(a.inline && cid && !cids.has(cid));
   });
   const text = m.text ?? m.snippet;
+  const [read, setRead] = useState<{ card: MailCard | null; documents: Map<string, InboxAttachmentDocument | null> } | null>(null);
+  const [reading, setReading] = useState(false);
+  const files = read ? listed.map((a) => ({ ...a, document: read.documents.get(`${a.filename}|${a.size}`) ?? a.document })) : listed;
+  const documents = mine ? [] : files.filter((a) => isCardDocument(a.document));
+  const card = read?.card ?? m.card;
+  const hasFiles = files.some((a) => a.mimeType === 'application/pdf');
+  const unread = !mine && !m.read && !read && (hasFiles || mayHoldMailCard(m.subject, text));
+  const recent = !!m.date && Date.now() - new Date(m.date).getTime() < READ_ON_OPEN_MS;
+  const readIt = async (force: boolean) => {
+    setReading(true);
+    try {
+      const r = await gmailApi.readMessage(accountId, m.id, force);
+      setRead({ card: r.card, documents: new Map(r.documents.map((d) => [`${d.filename}|${d.size}`, d.document])) });
+      const failed = r.documents.find((d) => d.document && d.document.status !== 'ok')?.document;
+      if (force && failed) toast({ title: 'Could not read it', description: failed.error ?? failed.skip_reason, variant: 'destructive' });
+    } catch (e) {
+      if (force) toast({ title: 'Could not read it', description: (e as Error).message, variant: 'destructive' });
+      else console.error('[gmail] read on open', (e as Error).message);
+    } finally { setReading(false); }
+  };
+  const openFile = async (a: GmailAttachment) => {
+    try {
+      const url = URL.createObjectURL(await gmailFile(accountId, m.id, a));
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) { toast({ title: `Could not open ${a.filename}`, description: (e as Error).message, variant: 'destructive' }); }
+  };
+  const asked = useRef(false);
+  useEffect(() => {
+    if (collapsed || !unread || !recent || asked.current) return;
+    asked.current = true;
+    void readIt(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collapsed, unread, recent]);
   return (
     <MailMessageCard
       name={who(m.from)}
@@ -66,8 +108,21 @@ const GmailMessageCard: React.FC<{
       onToggle={onToggle}
       plain={plain}
       onPlainChange={setPlain}
-      hasAttachments={listed.length > 0}
-      attachments={<AttachmentCards accountId={accountId} messageId={m.id} attachments={listed} />}
+      hasAttachments={files.length > 0}
+      card={!mine && documents.length === 0 && hasMailCard(card) ? <MailCardView card={card} /> : undefined}
+      documents={(
+        <>
+          {documents.map((a) => (
+            <DocumentCard key={a.attachmentId} document={a.document} name={a.filename} contentType={a.mimeType}
+              loadFile={() => gmailFile(accountId, m.id, a)} onOpen={() => { void openFile(a); }} />
+          ))}
+          {reading && <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="w-3.5 h-3.5 animate-spin" />Reading the details…</div>}
+          {!reading && !recent && unread && (
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { void readIt(true); }}><Sparkles className="w-3.5 h-3.5 mr-1.5" />Show the details</Button>
+          )}
+        </>
+      )}
+      attachments={<AttachmentCards accountId={accountId} messageId={m.id} attachments={files} />}
       opens={m.opens}
       actions={{
         ours: true,
@@ -394,7 +449,7 @@ export const GmailThreadView: React.FC<{ g: GmailMailboxState }> = ({ g }) => {
         />
       )}
 
-      <AttachmentActionsProvider value={account ? { workspaceId: account.workspace_id, customer: null, subject: threadSubject } : null}>
+      <AttachmentActionsProvider value={account ? { workspaceId: account.workspace_id, customer: null, subject: threadSubject, senderEmail: lastIncoming?.from.address ?? null } : null}>
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 md:p-4">
         <div className="space-y-3">
           {threadLabels.length > 0 && (

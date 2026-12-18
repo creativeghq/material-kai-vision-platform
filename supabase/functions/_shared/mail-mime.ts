@@ -12,6 +12,7 @@ export interface OutgoingMail {
   html?: string | null;
   inReplyTo?: string | null;
   references?: string | null;
+  headers?: Record<string, string>;
   attachments?: MimeAttachment[];
 }
 
@@ -71,6 +72,7 @@ export function buildMimeMessage(mail: OutgoingMail): string {
     `Subject: ${encodeHeaderWord(mail.subject)}`,
     ...(mail.inReplyTo ? [`In-Reply-To: ${headerSafe(mail.inReplyTo)}`] : []),
     ...(mail.references ? [`References: ${headerSafe(mail.references)}`] : []),
+    ...Object.entries(mail.headers ?? {}).map(([k, v]) => `${headerSafe(k)}: ${headerSafe(v)}`),
     'MIME-Version: 1.0',
   ];
   const body = mail.html

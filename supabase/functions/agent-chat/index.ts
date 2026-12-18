@@ -1178,7 +1178,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'manage_contracts',
       // Customer Inbox (module + entitlement gated; customer-facing reply is confirm-gated)
       'manage_inbox',
-      'mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm',
+      'mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm', 'mail_rules',
       // Reviews (module-gated; per-user via RLS; public reply is confirm-gated)
       'manage_reviews',
       'google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads',
@@ -1559,7 +1559,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'manage_messaging',
       // …and the customer Inbox — list conversations + reply (customer-facing reply is confirm-gated)
       'manage_inbox',
-      'mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm',
+      'mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm', 'mail_rules',
       // …and professional reviews — list + public reply (reply is confirm-gated)
       'manage_reviews',
     ],

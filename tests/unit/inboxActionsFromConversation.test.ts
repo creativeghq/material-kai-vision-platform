@@ -7,11 +7,18 @@ const read = (p: string) => stripComments(readFileSync(join(process.cwd(), p), '
 
 describe('a document in a conversation can become an order, a bill, a payment', () => {
   const menu = read('src/pages/Inbox/components/AttachmentActions.tsx');
-  it('offers Create order, Book as a bill and Pay through the platform\'s own dialogs', () => {
+  it('offers Create order, Add as expense and Pay through the platform\'s own dialogs', () => {
     expect(menu).toContain('<NewOrderDialog');
     expect(menu).toContain('<NewExpenseDialog');
-    expect(menu).toContain('<PayViaRevolutDialog');
+    expect(menu).toContain('<NewOrderModal');
+    expect(menu).toContain('<RecordPaymentDialog');
     expect(menu).toContain('receiptFile: expenseFile');
+  });
+
+  it('looks in the books before it opens an expense form, so one document is not booked twice', () => {
+    const book = menu.slice(menu.indexOf('const book ='), menu.indexOf('const createOrder ='));
+    expect(book.indexOf('existingBill(await loadContext())')).toBeGreaterThan(-1);
+    expect(book.indexOf('existingBill(')).toBeLessThan(book.indexOf('setExpense('));
   });
 
   it('shows nothing to a customer: the actions need a member scope', () => {

@@ -212,6 +212,9 @@ export const paletteItems: NodePaletteItem[] = [
   { type: 'triggerNode', category: 'trigger', subType: 'mail.received', group: 'Inbox',
     label: 'Email Received (Shared Gmail)', description: 'New mail arrived in a shared Gmail mailbox of this workspace', icon: 'Mail', color: 'green',
     defaultData: { label: 'Email Received (Shared Gmail)', category: 'trigger', triggerType: 'mail.received', config: {} } as TriggerNodeData },
+  { type: 'triggerNode', category: 'trigger', subType: 'mail.arrived', group: 'Inbox',
+    label: 'Email Arrived', description: 'An email reached one of your addresses and its attachments have been read. Set which emails in Inbox → Rules.', icon: 'Mail', color: 'green',
+    defaultData: { label: 'Email Arrived', category: 'trigger', triggerType: 'mail.arrived', config: {} } as TriggerNodeData },
   { type: 'triggerNode', category: 'trigger', subType: 'inbox.follow_up_due', group: 'Inbox',
     label: 'Inbox Follow-Up Due', icon: 'BellRing', color: 'emerald',
     description: 'A scheduled follow-up came due. Carries message_sent and error — condition on them to fire only when the chase could not be sent.',
@@ -722,6 +725,18 @@ export const paletteItems: NodePaletteItem[] = [
   { type: 'actionNode', category: 'action', subType: 'gmail_modify', group: 'Inbox',
     label: 'Label / Archive Email', description: 'Label, archive, star or mark read the Gmail thread that triggered this', icon: 'Mail', color: 'blue',
     defaultData: { label: 'Label / Archive Email', category: 'action', actionType: 'gmail_modify', config: { account_id: '{{trigger.data.account_id}}', thread_id: '{{trigger.data.gmail_thread_id}}' } } as ActionNodeData },
+
+  { type: 'actionNode', category: 'action', subType: 'forward_message', group: 'Inbox',
+    label: 'Send a Copy of the Email', description: 'Send the email that started this, with its attachments, to another address', icon: 'Mail', color: 'blue',
+    defaultData: { label: 'Send a Copy of the Email', category: 'action', actionType: 'forward_message', config: { to: '' } } as ActionNodeData },
+
+  { type: 'actionNode', category: 'action', subType: 'label_message', group: 'Inbox',
+    label: 'Label the Email', description: 'Put a label on the conversation the email belongs to', icon: 'Mail', color: 'blue',
+    defaultData: { label: 'Label the Email', category: 'action', actionType: 'label_message', config: { label: '' } } as ActionNodeData },
+
+  { type: 'actionNode', category: 'action', subType: 'file_supplier_document', group: 'Inbox',
+    label: 'File the Supplier Document', description: 'File the attached invoice in Finance → Supplier Documents, for review', icon: 'Mail', color: 'blue',
+    defaultData: { label: 'File the Supplier Document', category: 'action', actionType: 'file_supplier_document', config: {} } as ActionNodeData },
 
   { type: 'actionNode', category: 'action', subType: 'comment_reply', group: 'Social',
     label: 'Reply to Comment', description: 'Answer the comment that triggered this, publicly under the post', icon: 'MessageSquareReply', color: 'blue',

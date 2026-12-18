@@ -82,6 +82,7 @@ export const triggerIcons: Record<TriggerType, React.ElementType> = {
   'inbox.follow_up_due': BellRing,
   'crm.lead_follow_up_due': BellRing,
   'mail.received': Mail,
+  'mail.arrived': Mail,
   'inbox.order_intake_ready': ShoppingCart,
   review_received: Star,
   marketplace_want_match: Package,

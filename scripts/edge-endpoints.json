@@ -2928,6 +2928,25 @@
         "response": "{success: boolean, data: {id: string, status: string, results: object}}"
       },
       {
+        "name": "decide-match",
+        "summary": "Approve or dismiss an email that waits on an email rule; approving runs the rule on it.",
+        "params": [
+          {
+            "name": "match_id",
+            "type": "string",
+            "required": true,
+            "desc": "UUID of the waiting email."
+          },
+          {
+            "name": "approve",
+            "type": "boolean",
+            "required": true,
+            "desc": "False dismisses it."
+          }
+        ],
+        "response": "{success: boolean, data: {status: string}}"
+      },
+      {
         "name": "trigger-event",
         "summary": "Auto-dispatch flows whose trigger_type matches the event type; used by DB triggers and internal services.",
         "params": [
@@ -3890,6 +3909,7 @@
       "labels",
       "threads",
       "thread",
+      "read_message",
       "attachment",
       "message_attachments",
       "modify",
@@ -9538,6 +9558,30 @@
           }
         ],
         "response": "{data: thread}"
+      },
+      {
+        "name": "draft_mail_rule",
+        "summary": "Turn a sentence into an email rule to check; nothing is saved",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string (uuid)",
+            "required": true
+          },
+          {
+            "name": "words",
+            "type": "string",
+            "required": true,
+            "desc": "What should happen, and to which emails"
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "required": false,
+            "desc": "'inbox' or a connected mailbox id"
+          }
+        ],
+        "response": "{draft: {understood, problem, name, rule, steps, missing_address_for}}"
       },
       {
         "name": "add_participant",

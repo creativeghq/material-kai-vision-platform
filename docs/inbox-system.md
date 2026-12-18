@@ -446,7 +446,7 @@ A person connects their own Gmail with the platform's one Google OAuth client (`
 - **Automatic outreach** (`outreach_schedule`): a chain of up to 5 replies queued in `mail_scheduled_sends` with `if_no_reply`, the `gmail_thread_id` and one `sequence_id`, addressed to the other side of the thread's latest message. At send time `mail-scheduler` reads the thread and CANCELS the step and every later one if they wrote after it was set — our own sends carry Gmail's SENT label (any alias), and an out-of-office does not count. It re-checks sent steps for 30 days to stamp `replied_at`. A Gmail "remind if no reply" that fires also brings the thread back on top. `best_time` reads when that sender usually writes from their last 30 messages. Inbox → Follow up lists Boomerang / Outreach / Reminders.
 - **Shared mailboxes.** The owner marks a mailbox shared and picks active members of its workspace (`mail_account_members`). Members get it in their switcher, assign threads and filter All / Mine / Unassigned; settings and disconnect stay owner-only. Every RLS policy on the three mail tables goes through `mail_account_visible()`, so the policies cannot recurse into each other.
 - **Scheduled send** (Gmail replies, new Gmail emails, Inbox messages): `mail_scheduled_sends`, delivered by the `mail-scheduler` cron (every minute), which CLAIMS each row (`pending → sending`) before acting. Gmail sends replay the validated payload through `_shared/gmail-client.ts`; Inbox sends go through inbox-api `internal_scheduled_send`, which re-runs `send_message` as the person who scheduled it (access checked again, the row id as idempotency token). A row stuck in `sending` for 15 minutes is failed with "it may have gone", never resent. The owner can only cancel a pending row; the payload is not client-readable. Probe: `mail.scheduler_overdue` (critical).
-- **Rules are Flows.** For SHARED mailboxes only, `mail-scheduler` reads Gmail history and emits `mail.received` (sender, subject, snippet, thread, mailbox, CRM contact when known, the mailbox `workspace_id`). Personal mailboxes never emit: a workspace flow must not read one person's private mail. The tenant action `gmail_modify` ("Label / Archive Email") adds or removes labels by name (creating missing ones), archives, marks read or stars; flow-engine and gmail-api `internal_modify` both refuse anything but an active shared mailbox of the flow's own workspace. Default flow: the owner's bell rings when a known CRM contact writes; strangers stay quiet.
+- **Rules are Flows.** For SHARED mailboxes only, `mail-scheduler` reads Gmail history and emits `mail.received` (sender, subject, snippet, thread, mailbox, CRM contact when known, the mailbox `workspace_id`). Personal mailboxes never emit `mail.received`: a workspace flow must not read one person's private mail. Their owner's own email rules (§10c) are the one thing that reads them. The tenant action `gmail_modify` ("Label / Archive Email") adds or removes labels by name (creating missing ones), archives, marks read or stars; flow-engine and gmail-api `internal_modify` both refuse anything but an active shared mailbox of the flow's own workspace. Default flow: the owner's bell rings when a known CRM contact writes; strangers stay quiet.
 - **JARVIS on a thread**: Summarise, and Draft with AI (optional steer). One agent-chat turn as the `customer` audience (the mail is fenced as data, three safe tools), billed to the asker through agent-chat's metering (402 up front when they cannot pay). Instructions are the prompt rows `gmail_thread_summary` / `gmail_reply_draft`. The call is `_shared/agent-chat-once.ts`, which the Inbox draft path uses too.
 - **Labels and tasks** on an open thread: toggle the user's own Gmail labels; turn the email into a project task (project, title from the subject, details with the sender, snippet and a link back to the Gmail thread).
 
@@ -476,12 +476,40 @@ One surface over both mailboxes, so the internal Inbox and Gmail behave the same
 | `mail_reply` | Gmail send in the thread, or Inbox `send_message` on its channel | yes |
 | `mail_update` | archive / read / star / label / done / reopen / delete / restore; an Inbox "delete" archives | Gmail delete/restore |
 | `mail_sender_to_crm` | Gmail `create_contact` or Inbox `create_contact_from_thread` (reuses a contact by email/phone) | — |
+| `mail_rules` | List, create from a sentence, pause, resume and remove email rules; list, approve or dismiss the emails waiting (§10c) | every change |
 
 They chain into tools elsewhere: `pay_bill_via_revolut` (Expenses) prepares a Revolut **draft** for a bill. It is never a direct send; the money moves when someone approves it in Revolut, and the idempotency key derived from bill + amount makes a second approval replay rather than pay twice. `convert_quote_to_order` (Quotes) marks a quote accepted as the user, so `tg_quote_accepted_create_order` creates the order and pre-invoice exactly as Sales does. JARVIS's prompt row carries the chaining playbook (email → bill → payment, email → quote → order). Guarded by [tests/unit/agentMailToolkit.test.ts](../tests/unit/agentMailToolkit.test.ts).
 
 ---
 
-## 10c. Viber
+## 10c. Documents in the conversation, and email rules
+
+### The card
+
+An attached PDF or photo is read once by `inbox-attachment-intelligence.ts`: kind, issuer and its country, number, dates, net, VAT, total, lines, whether it is paid, bank details. Quotes, invoices, receipts, credit notes, orders, delivery notes and statements show as a `DocumentCard` above the message. An email with no such document, whose own text describes a parcel, a trip or a purchase, shows a `MailCardView` in place of the text, with **Show original email** under it (`_shared/mail-card.ts`; the model is asked only when `mayHoldMailCard` finds a cue).
+
+- The Inbox reads as mail arrives and keeps the result on the message (`attachments[].document`, `metadata.mail_card`). Gmail is never mirrored, so its reads are kept in `mail_message_reads`, keyed by account and message. A Gmail email up to 30 days old is read when it is opened; an older one has a **Show the details** button.
+- **What can be done with it** is one hook, `useDocumentActions`, behind the card and every file's menu: create a purchase or sales order with the lines filled in, create a quote, add as expense, pay, file in Supplier Documents, download. Finance actions need `finance.operate`.
+- Before an expense form opens, `mail_document_context` looks for the same document in the books. An existing bill is opened instead, and a document already received through myDATA is booked from there, so one invoice is never two costs. If the lookup fails, nothing opens.
+- Net and VAT are prefilled only when the document states the split. A total alone is named in the description, never entered as net.
+- **Pay** opens Record Payment on *send*. It pays from whichever connected account has a payout provider (Revolut or Viva); an unbooked invoice is booked first.
+
+### Email rules
+
+A rule is an automation with the trigger `mail.arrived`, made from one sentence in **Inbox → Rules** or by the agent. `inbox-api` `draft_mail_rule` turns the sentence into conditions and steps, the person checks them, and `save_mail_rule` stores the flow.
+
+- **Conditions**: address delivered to, sender, document kind, issuer's country (inside or outside a list), words, has an attachment. `src/modules/messaging/mailRules.ts` is the one matcher, mirrored to Deno.
+- **Steps**: send a copy to an address, add a label, file the supplier document, notify.
+- A country nobody states, or a document read with low confidence, is **unsure**: the email waits for a person rather than being sent or skipped.
+- **Ask me first**, and every unsure match, leaves a `mail_rule_matches` row at `awaiting`. Nothing runs and nothing is charged until someone with `workspace.manage` approves it (`flow-engine` `decide-match`, which claims the row). One row exists per rule and message, so an email is never acted on twice.
+- An address the person did not write and the workspace does not hold is dropped from the draft; the form asks for it.
+- A copy carries `X-MaterialsHub-Rule` and is never matched again. Mail from a rule's own recipient is skipped too.
+- **Private Gmail**: a rule on a personal mailbox has `flows.private_to` set to its owner. Nobody else can see, change or approve it, and its steps refuse any other mailbox. `mail-scheduler` reads a personal mailbox only while its owner has an active rule on it.
+- Each email a rule acts on is one automation run (20 credits). Rules apply to mail that arrives after they are made; old mail is never touched.
+
+Guarded by [tests/unit/mailRules.test.ts](../tests/unit/mailRules.test.ts).
+
+## 10d. Viber
 
 Viber has no API for a personal account, so the operator's Android phone forwards its Viber **notifications** to [`viber-ingest`](../supabase/functions/viber-ingest/index.ts) (MacroDroid: Notification Received → HTTP Request). Inbox → Viber → Phone mints the key and shows the steps.
 

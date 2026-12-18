@@ -1,3 +1,4 @@
+import type { MailCard } from '@/modules/messaging/mailCards';
 import type { WhatsAppFormField, WhatsAppFormPurpose } from '@/modules/messaging/whatsappForms';
 import { supabase } from '@/integrations/supabase/client';
 import type { ClassifierOutcomeClassifier, InboxConversationIntent } from '@/modules/messaging/inboxConversationIntents';
@@ -224,6 +225,15 @@ export interface InboxAttachmentDocument {
   document_date?: string;
   total?: number;
   currency?: string;
+  net?: number;
+  vat?: number;
+  issuer_vat?: string;
+  issuer_country?: string;
+  due_date?: string;
+  valid_until?: string;
+  is_paid?: boolean;
+  payment_method?: string;
+  lines?: Array<{ description: string; quantity?: number; unit?: string; unit_price?: number; net_amount?: number; vat_percent?: number }>;
   /**
    * Where the document says to pay it — the ISSUER's own account, absent when none is printed.
    *
@@ -749,7 +759,7 @@ export const inboxApi = {
   },
 
   enrichAttachments(input: { thread_id: string; message_id: string; force?: boolean }) {
-    return call<{ ok: boolean; results: InboxEnrichmentResult[]; attachments: InboxAttachment[] }>('enrich_attachments', input);
+    return call<{ ok: boolean; results: InboxEnrichmentResult[]; attachments: InboxAttachment[]; card: MailCard | null }>('enrich_attachments', input);
   },
   addParticipant(input: { thread_id: string } & NewParticipantInput) {
     return call<{ participant: InboxParticipant }>('add_participant', input as unknown as Record<string, unknown>);

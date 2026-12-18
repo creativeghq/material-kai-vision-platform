@@ -36,7 +36,6 @@ import { receiptScanService, splitForForm, RECEIPT_ACCEPT, ReceiptTooLargeError 
 import { parseDecimalOr } from '@/utils/decimal';
 import { todayLocalISO } from '@/utils/datetime';
 
-// A payee is a CRM company, a CRM person, or a one-off name.
 // type 'adhoc' → a one-off payee not saved in CRM; `id` is null and `label` holds the typed name.
 // `isSupplier` only sorts the search results — it is NOT a filter (see the search effect).
 interface Party { type: 'company' | 'contact' | 'adhoc'; id: string | null; label: string; isSupplier?: boolean }
@@ -68,6 +67,13 @@ interface Props {
     categoryId?: string;
     /** A document already in hand (an inbox attachment): read and attached as the receipt on open. */
     receiptFile?: File | null;
+    /** The file was already read into the fields here: attach it, do not pay to read it again. */
+    receiptRead?: boolean;
+    reference?: string;
+    currency?: string;
+    issuedAt?: string;
+    dueAt?: string;
+    paidNow?: boolean;
     /** Pre-select the payee: a CRM supplier company OR contact (+ display name), or a one-off name. */
     supplier?: { companyId?: string | null; contactId?: string | null; name?: string | null };
     /**
@@ -159,7 +165,6 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
   // one picked above. NOT `covers_order_id`, which is the demand side (see the picker's own note).
   const effectiveOrderId = orderId ?? (link.kind === 'cost_of_order' ? link.orderId : undefined);
 
-  // A supplier passed in from the party page — used so the shared draft can't clobber the prefill.
   const prefillParty: Party | null = prefill?.supplier?.companyId
     ? { type: 'company', id: prefill.supplier.companyId, label: prefill.supplier.name || 'Supplier' }
     : prefill?.supplier?.contactId
@@ -175,9 +180,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
   const total = parseDecimalOr(subtotalNet, 0) + parseDecimalOr(vatAmount, 0);
 
   // Draft persistence — survives navigating away + reopening; cleared on Save / Cancel.
-  // DISABLED in order mode: an order expense is seeded authoritatively from the line/order every
-  // open, so a shared draft (from a prior general "Add expense") must never restore stale values
-  // over the Order category / the line's supplier. Only the general expense form keeps a draft.
+  // DISABLED in order mode, where a stale draft would overwrite the line's own values.
   const clearDraft = useSessionDraft(
     `fin-expense:${workspaceId}`,
     open && !orderId,
@@ -197,13 +200,11 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       setBankAccountId(d?.bankAccountId ?? '');
       setMethod(d?.method ?? 'bank_transfer');
       setRepeat(d?.repeat ?? 'none');
-      // Prefilled supplier (party page) wins over any stale draft party.
       setParty(prefillParty ?? d?.party ?? null);
       setPartySearch('');
     },
   );
 
-  // Load expense categories + bank accounts when the dialog opens.
   useEffect(() => {
     if (!open || !workspaceId) return;
     void financeCategoriesService.list(workspaceId).then((cats) => {
@@ -216,19 +217,13 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
         setCategoryId(prefill?.categoryId || orderCat?.id || '');
       }
     }).catch(() => setCategories([]));
-    // Balances (not just names) so the picker can show what's left in each account.
     void financeService.getBankAccountBalances(workspaceId).then((accts) => {
       setBankAccounts(accts);
-      // Default to the workspace's default account when none picked yet.
       setBankAccountId((cur) => cur || accts.find((a) => a.is_default)?.bank_account_id || accts[0]?.bank_account_id || '');
     }).catch(() => setBankAccounts([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, workspaceId, orderId]);
 
-  // Seed when opened from an order's "Mark as paid" / "Add expense" (turning a line cost into a bill).
-  // In ORDER MODE this is AUTHORITATIVE + resets the form to a clean state every open (the dialog is
-  // persistent, so last-open values would otherwise linger): amount + supplier come straight from the
-  // line/order, everything else resets to defaults. The Order category is applied by the load effect.
   useEffect(() => {
     if (!open) return;
     // Before the mode branches below — both of them `return` early, so anything that must run on
@@ -246,7 +241,6 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       setReference(''); setNotes(''); setCurrency('EUR'); setRepeat('none');
       setPaidNow(true); setDueAt(''); setExcludeFromPnl(false);
       setIssuedAt(todayLocalISO());
-      // Supplier: set from the line/order, or CLEAR (so a prior line's supplier never carries over).
       if (prefill?.supplier?.companyId) setParty({ type: 'company', id: prefill.supplier.companyId, label: prefill.supplier.name || 'Supplier' });
       else if (prefill?.supplier?.contactId) setParty({ type: 'contact', id: prefill.supplier.contactId, label: prefill.supplier.name || 'Supplier' });
       else if (prefill?.supplier?.name) setParty({ type: 'adhoc', id: null, label: prefill.supplier.name });
@@ -262,6 +256,11 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     }
     if (prefill.description) setDescription(prefill.description);
     if (prefill.categoryId) setCategoryId(prefill.categoryId);
+    if (prefill.reference) setReference(prefill.reference);
+    if (prefill.currency) setCurrency(prefill.currency);
+    if (prefill.issuedAt) setIssuedAt(prefill.issuedAt);
+    if (prefill.dueAt) setDueAt(prefill.dueAt);
+    if (prefill.paidNow != null) setPaidNow(prefill.paidNow);
     if (prefill.bankLine) {
       setPaidNow(true); setRepeat('none');
       setIssuedAt(prefill.bankLine.bookedOn);
@@ -275,9 +274,8 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       setParty({ type: 'adhoc', id: null, label: prefill.supplier.name });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, orderId, prefill?.amount, prefill?.vatAmount, prefill?.description, prefill?.categoryId, prefill?.supplier?.companyId, prefill?.supplier?.contactId, prefill?.supplier?.name, prefill?.bankDetails?.bank?.iban, prefill?.bankDetails?.bank?.account_ref, prefill?.bankLine?.id]);
+  }, [open, orderId, prefill?.amount, prefill?.vatAmount, prefill?.description, prefill?.categoryId, prefill?.supplier?.companyId, prefill?.supplier?.contactId, prefill?.supplier?.name, prefill?.bankDetails?.bank?.iban, prefill?.bankDetails?.bank?.account_ref, prefill?.bankLine?.id, prefill?.reference, prefill?.currency, prefill?.issuedAt, prefill?.dueAt, prefill?.paidNow]);
 
-  // Load the picked payee's own bank accounts (for the Bank Payment "paid to their bank" selector).
   useEffect(() => {
     if (!open || !party || !party.id) { setPayeeBanks([]); return; }  // one-off payee has no CRM banks
     let cancelled = false;
@@ -646,6 +644,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     const file = prefill?.receiptFile;
     if (!open || !file || scannedPrefill.current === file) return;
     scannedPrefill.current = file;
+    if (prefill?.receiptRead) { setReceipt(file); return; }
     void scanReceipt(file);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, prefill?.receiptFile]);

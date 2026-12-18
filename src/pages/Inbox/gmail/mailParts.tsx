@@ -96,6 +96,11 @@ export function base64ToBlob(b64: string, type: string): Blob {
   return new Blob([bytes], { type });
 }
 
+export async function gmailFile(accountId: string, messageId: string, a: GmailAttachment): Promise<File> {
+  const { data_base64 } = await gmailApi.attachment(accountId, messageId, a.attachmentId);
+  return new File([base64ToBlob(data_base64, a.mimeType || 'application/octet-stream')], a.filename, { type: a.mimeType });
+}
+
 const PREVIEWABLE = /^(image\/(png|jpe?g|gif|webp)|application\/pdf)$/i;
 const THUMB_LIMIT = 4 * 1024 * 1024;
 
@@ -176,10 +181,8 @@ export const AttachmentCards: React.FC<{ accountId: string; messageId: string; a
                 <AttachmentActionsMenu
                   name={a.filename}
                   contentType={a.mimeType}
-                  loadFile={async () => {
-                    const { data_base64 } = await gmailApi.attachment(accountId, messageId, a.attachmentId);
-                    return new File([base64ToBlob(data_base64, a.mimeType || 'application/octet-stream')], a.filename, { type: a.mimeType });
-                  }}
+                  document={a.document}
+                  loadFile={() => gmailFile(accountId, messageId, a)}
                 />
               </div>
             </div>

@@ -94,6 +94,8 @@ const OPTIONS_EXEMPT = new Set([
   'create_purchase_order', 'read_document_section', 'attach_expense_document', 'manage_client_view',
   // A thread or attachment ref from mail_search / mail_read: the action and mode only mean something on one.
   'mail_update', 'mail_attachment',
+  // A rule or a waiting email named by `list` / `waiting`; a new rule is one sentence, asked for in the quick-start.
+  'mail_rules',
   // Driven by an attached image or a guided wizard, not by a field form.
   'visual_search', 'generate_presentation_sheet',
   // Same shape: its `room` / `furnitureStyle` enums are the VirtualStagingModal's two

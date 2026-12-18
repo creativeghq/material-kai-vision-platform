@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  documentCountry, flowActionsToSteps, mailRuleProblem, matchMailRule, ruleConditions, ruleSteps, stepsToFlowActions,
+  type MailRuleEvent, type MailRuleSpec, type MailRuleStep,
+} from '@/modules/messaging/mailRules';
+import { hasMailCard, mayHoldMailCard } from '@/modules/messaging/mailCards';
+import { documentOrderLines, documentSplit, isCardDocument, orderTypeFor } from '@/pages/Inbox/documentPrefill';
+import { stripComments } from '../helpers/stripComments';
+
+const read = (p: string) => stripComments(readFileSync(join(process.cwd(), p), 'utf8'));
+
+const email = (over: Partial<MailRuleEvent> = {}): MailRuleEvent => ({
+  source_key: 'inbox', to: ['billing@us.example'], from: 'sales@maker.example', subject: 'Invoice 2041', text: 'Please find attached',
+  attachment_count: 1, documents_read: true, documents: [{ kind: 'invoice', confidence: 0.95, issuer_vat: 'IT01234567890' }], ...over,
+});
+const foreignInvoices: MailRuleSpec = { sources: ['inbox'], when: { kinds: ['invoice'], country: { mode: 'outside', codes: ['GR'] } } };
+const copy: MailRuleStep = { do: 'forward', to: 'accountant@books.example' };
+
+describe('which emails a rule is for', () => {
+  it('an invoice from outside Greece matches; a Greek one does not', () => {
+    expect(matchMailRule(foreignInvoices, email()).match).toBe('yes');
+    expect(matchMailRule(foreignInvoices, email({ documents: [{ kind: 'invoice', issuer_vat: 'EL123456789' }] })).match).toBe('no');
+    expect(matchMailRule(foreignInvoices, email({ documents: [{ kind: 'invoice', issuer_country: 'GR' }] })).match).toBe('no');
+  });
+
+  it('an unknown country asks a person instead of guessing', () => {
+    expect(matchMailRule(foreignInvoices, email({ documents: [{ kind: 'invoice' }] })).match).toBe('unsure');
+    expect(matchMailRule(foreignInvoices, email({ documents: [{ kind: 'invoice' }], sender_country: 'DE' })).match).toBe('yes');
+  });
+
+  it('asks for the attachments to be read before deciding, and never matches another document', () => {
+    expect(matchMailRule(foreignInvoices, email({ documents_read: false, documents: [] })).match).toBe('needs_documents');
+    expect(matchMailRule(foreignInvoices, email({ documents: [{ kind: 'quote', issuer_country: 'IT' }] })).match).toBe('no');
+    expect(matchMailRule(foreignInvoices, email({ documents: [{ kind: 'invoice', confidence: 0.3, issuer_country: 'IT' }] })).match).toBe('unsure');
+  });
+
+  it('a rule works only on its own mailbox, and never on what its own recipient sends back', () => {
+    expect(matchMailRule(foreignInvoices, email({ source_key: 'other' })).match).toBe('no');
+    expect(matchMailRule(foreignInvoices, email({ from: copy.to }), [copy.to]).match).toBe('no');
+  });
+
+  it('reads the Greek VAT prefix as Greece', () => {
+    expect(documentCountry({ issuer_vat: 'EL123456789' })).toBe('GR');
+    expect(documentCountry({ issuer_vat: '123456789' })).toBeNull();
+  });
+});
+
+describe('what a rule does', () => {
+  it('survives the trip through the automation it is stored as', () => {
+    const steps: MailRuleStep[] = [copy, { do: 'label', label: 'Accounting' }, { do: 'file_document' }, { do: 'notify' }];
+    const graph = { nodes: [{ type: 'triggerNode' }, ...stepsToFlowActions(steps).map((a) => ({ type: 'actionNode', data: { actionType: a.action_type, config: a.config } }))] };
+    expect(flowActionsToSteps(graph)).toEqual(steps);
+    expect(flowActionsToSteps({ nodes: [{ type: 'actionNode', data: { actionType: 'http_request' } }] })).toBeNull();
+  });
+
+  it('cannot be saved without a full address, a condition and a step', () => {
+    expect(mailRuleProblem(foreignInvoices, [copy])).toBeNull();
+    expect(mailRuleProblem(foreignInvoices, [{ do: 'forward', to: '' }])).toMatch(/address/);
+    expect(mailRuleProblem({ sources: ['inbox'], when: {} }, [copy])).toMatch(/which emails/);
+    expect(mailRuleProblem(foreignInvoices, [])).toMatch(/should do/);
+  });
+
+  it('reads back as a sentence', () => {
+    const w = { kind: (k: string) => k, country: (c: string) => (c === 'GR' ? 'Greece' : c) };
+    expect(ruleConditions(foreignInvoices, w).map((c) => c.text)).toEqual(['brings invoice', 'is from outside Greece']);
+    expect(ruleSteps([copy])).toEqual([`send a copy to ${copy.to}`]);
+  });
+});
+
+describe('a document becomes an order or an expense without inventing a figure', () => {
+  it('splits net and VAT only when the document states enough', () => {
+    expect(documentSplit({ status: 'ok', net: 100, vat: 24, total: 124 })).toEqual({ net: 100, vat: 24 });
+    expect(documentSplit({ status: 'ok', net: 100, total: 124 })).toEqual({ net: 100, vat: 24 });
+    expect(documentSplit({ status: 'ok', total: 124 })).toBeNull();
+  });
+
+  it('prices a line from its net amount, so a printed discount is kept', () => {
+    const [l] = documentOrderLines({ status: 'ok', net: 90, vat: 21.6, lines: [{ description: 'Tile', quantity: 10, unit: 'm2', unit_price: 10, net_amount: 90 }] });
+    expect(l).toMatchObject({ quantity: 10, unit_price: 9, unit_code: 'm2', vat_percent: 24 });
+  });
+
+  it('buys from a quote, sells from a purchase order, and shows a card only for a read document', () => {
+    expect(orderTypeFor('quote')).toBe('purchase');
+    expect(orderTypeFor('purchase_order')).toBe('sales');
+    expect(isCardDocument({ status: 'ok', kind: 'quote' })).toBe(true);
+    expect(isCardDocument({ status: 'ok', kind: 'photo' })).toBe(false);
+    expect(isCardDocument({ status: 'failed', kind: 'invoice' })).toBe(false);
+  });
+});
+
+describe('the card an email text becomes', () => {
+  it('is only paid for when the text hints at one, and a failed read shows the email', () => {
+    expect(mayHoldMailCard('Your parcel is out for delivery', '')).toBe(true);
+    expect(mayHoldMailCard('Lunch on Friday?', 'See you there')).toBe(false);
+    expect(hasMailCard({ status: 'failed', type: 'delivery', read_at: '' })).toBe(false);
+    expect(hasMailCard({ status: 'ok', type: 'none', read_at: '' })).toBe(false);
+  });
+});
+
+describe('a rule acts once, and only as far as its owner may', () => {
+  const engine = read('supabase/functions/flow-engine/index.ts');
+  const actions = read('supabase/functions/_shared/mail-actions.ts');
+  it('the decision is a claim on the waiting row, taken before anything runs', () => {
+    const decide = engine.slice(engine.indexOf('async function handleDecideMatch'), engine.indexOf('async function handleTriggerEvent'));
+    expect(decide).toContain("userHasWorkspaceCapability(supabase, userId, m.workspace_id, 'workspace.manage')");
+    expect(decide).toContain(".eq('status', 'awaiting')");
+    expect(decide.indexOf(".eq('status', 'awaiting')")).toBeLessThan(decide.indexOf('runMailMatch('));
+  });
+  it('a browser cannot raise the arrival of an email, and a copy is marked so it cannot loop', () => {
+    expect(engine).toMatch(/SERVER_ONLY_EVENTS[\s\S]{0,1500}'mail\.arrived'/);
+    expect(actions).toContain('RULE_COPY_HEADER');
+  });
+});

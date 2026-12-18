@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bot, Forward, Paperclip, Pin, Star } from 'lucide-react';
+import { Bot, ChevronDown, Forward, Paperclip, Pin, Star } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { EmailHtmlView } from './EmailHtmlView';
@@ -31,6 +31,10 @@ export const MailMessageCard: React.FC<{
   onToggle?: () => void;
   hasAttachments: boolean;
   attachments?: React.ReactNode;
+  /** Stands in for the email's own text, which stays one click away. */
+  card?: React.ReactNode;
+  /** Documents laid out above the text; the text stays in view. */
+  documents?: React.ReactNode;
   opens?: MailOpens | null;
   pinned?: boolean;
   starred?: boolean;
@@ -41,12 +45,13 @@ export const MailMessageCard: React.FC<{
   actions: React.ComponentProps<typeof MessageActions>;
 }> = ({
   anchorId, name, address, photoUrl, isAgent, ours, oursTag = 'you', date, to, cc, html, text, renderText, inlineImages,
-  collapsed, onToggle, hasAttachments, attachments, opens, pinned, starred, forwarded, footer, actions,
+  collapsed, onToggle, hasAttachments, attachments, card, documents, opens, pinned, starred, forwarded, footer, actions,
   plain: plainProp, onPlainChange,
 }) => {
   const [plainOwn, setPlainOwn] = useState(false);
   const plain = plainProp ?? plainOwn;
   const setPlain = onPlainChange ?? setPlainOwn;
+  const [showOriginal, setShowOriginal] = useState(false);
   const shownName = isAgent ? 'KAI assistant' : name;
 
   if (collapsed) {
@@ -100,14 +105,21 @@ export const MailMessageCard: React.FC<{
           {starred && <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300"><Star className="w-3 h-3 fill-current" /> Starred</span>}
         </div>
       )}
-      {html && !plain
+      {documents}
+      {card}
+      {card && (
+        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground" onClick={() => setShowOriginal((v) => !v)} aria-expanded={showOriginal}>
+          {showOriginal ? 'Hide original email' : 'Show original email'}<ChevronDown className={`w-3.5 h-3.5 ml-1 ${showOriginal ? 'rotate-180' : ''}`} />
+        </Button>
+      )}
+      {(!card || showOriginal) && (html && !plain
         ? <EmailHtmlView html={html} sender={address} onShowText={text ? () => setPlain(true) : undefined} inlineImages={inlineImages} />
         : text && (
           <div className="space-y-1">
             {html && <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setPlain(false)}>Show formatted</Button>}
             {renderText ? renderText(text) : <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">{text}</div>}
           </div>
-        )}
+        ))}
       {attachments}
       {footer}
     </article>

@@ -34,7 +34,7 @@ const MAX_TRANSCRIPT_CHARS = 8_000;
  * ten-page PDF is ~15k Haiku input tokens.
  */
 const TRANSCRIPTION_CEILING = 5;
-const CLASSIFICATION_CEILING = 3;
+const CLASSIFICATION_CEILING = 8;
 const UPSTREAM_TIMEOUT_MS = 60_000;
 
 /** The image types the Messages API accepts inline. Anything else is skipped, with the reason. */
@@ -53,6 +53,15 @@ export interface AttachmentTranscript {
   reason?: string;
 }
 
+export interface DocumentLine {
+  description: string;
+  quantity?: number;
+  unit?: string;
+  unit_price?: number;
+  net_amount?: number;
+  vat_percent?: number;
+}
+
 export interface AttachmentDocument {
   status: EnrichmentStatus;
   kind?: InboxDocumentKind;
@@ -66,6 +75,16 @@ export interface AttachmentDocument {
   document_date?: string;
   total?: number;
   currency?: string;
+  issuer_vat?: string;
+  /** ISO 3166-1 alpha-2. */
+  issuer_country?: string;
+  net?: number;
+  vat?: number;
+  due_date?: string;
+  valid_until?: string;
+  is_paid?: boolean;
+  payment_method?: string;
+  lines?: DocumentLine[];
   /**
    * Where the document says to pay it. Absent when it prints no account — which is most photos
    * and plenty of receipts. Held here, on the document's own row, and NOT written to
@@ -168,7 +187,7 @@ async function downloadAttachment(db: Db, att: InboxAttachmentRecord): Promise<U
 }
 
 /** Who pays when the webhook runs: the workspace owner (or an admin), the same rule the agent reply bills by. */
-async function billingUser(db: Db, workspaceId: string): Promise<string | null> {
+export async function billingUser(db: Db, workspaceId: string): Promise<string | null> {
   const { data } = await db
     .from('workspace_members').select('user_id')
     .eq('workspace_id', workspaceId).in('role', ['owner', 'admin']).limit(1).maybeSingle();
@@ -270,6 +289,30 @@ const CLASSIFY_TOOL = {
       document_date: { type: 'string', description: 'YYYY-MM-DD. Omit if not printed.' },
       total: { type: 'number', description: 'The grand total as printed. Omit if not printed.' },
       currency: { type: 'string', description: 'ISO 4217 code of the total, e.g. EUR. Omit if not printed.' },
+      issuer_vat: { type: 'string', description: "The issuer's VAT number as printed. Omit if not printed." },
+      issuer_country: { type: 'string', description: "The issuer's country, ISO 3166-1 alpha-2. Omit if the document does not show it." },
+      net: { type: 'number', description: 'Total before VAT, as printed.' },
+      vat: { type: 'number', description: 'Total VAT, as printed.' },
+      due_date: { type: 'string', description: 'YYYY-MM-DD the payment is due. Omit if not printed.' },
+      valid_until: { type: 'string', description: 'YYYY-MM-DD an offer is valid until. Omit if not printed.' },
+      is_paid: { type: 'boolean', description: 'Only when the document itself states it is paid, or states an unpaid balance.' },
+      payment_method: { type: 'string', description: 'As printed. A card by its last four digits only.' },
+      lines: {
+        type: 'array',
+        maxItems: 40,
+        items: {
+          type: 'object',
+          properties: {
+            description: { type: 'string' },
+            quantity: { type: 'number' },
+            unit: { type: 'string', description: 'As printed, e.g. m2, pcs, kg' },
+            unit_price: { type: 'number', description: 'Before VAT when the document shows it that way.' },
+            net_amount: { type: 'number' },
+            vat_percent: { type: 'number' },
+          },
+          required: ['description'],
+        },
+      },
       // The payment block, from the same source `scan-receipt` declares it from. A supplier
       // invoice states where to pay it, and that is the fact we otherwise re-key by hand onto
       // the party. Recorded on the attachment; it becomes a payment destination only through
@@ -286,7 +329,29 @@ function cleanString(v: unknown, max: number): string | undefined {
   return s ? s.slice(0, max) : undefined;
 }
 
-async function classifyOne(
+const MAX_LINES = 40;
+const finite = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const isoDate = (v: unknown): string | undefined => {
+  const d = cleanString(v, 10);
+  return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined;
+};
+
+function readLines(raw: unknown): DocumentLine[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, MAX_LINES).flatMap((l): DocumentLine[] => {
+    const r = (l && typeof l === 'object' ? l : {}) as Record<string, unknown>;
+    const description = cleanString(r.description, 300);
+    if (!description) return [];
+    const line: DocumentLine = {
+      description, quantity: finite(r.quantity), unit: cleanString(r.unit, 20),
+      unit_price: finite(r.unit_price), net_amount: finite(r.net_amount), vat_percent: finite(r.vat_percent),
+    };
+    return [Object.fromEntries(Object.entries(line).filter(([, v]) => v !== undefined)) as unknown as DocumentLine];
+  });
+}
+
+/** Read one PDF or photo. The bytes come from storage or from Gmail; the verdict is the same. */
+export async function classifyOne(
   db: Db,
   att: InboxAttachmentRecord,
   family: 'pdf' | 'image',
@@ -319,7 +384,7 @@ async function classifyOne(
   try {
     res = await callClaudeMessages({
       model: CLASSIFICATION_MODEL,
-      max_tokens: 500,
+      max_tokens: 4000,
       system: prompt,
       messages: [{
         role: 'user',
@@ -378,14 +443,26 @@ async function classifyOne(
   if (issuer) out.issuer = issuer;
   const number = cleanString(input.document_number, 60);
   if (number) out.document_number = number;
-  const date = cleanString(input.document_date, 10);
-  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) out.document_date = date;
-  const total = Number(input.total);
-  if (typeof input.total === 'number' && Number.isFinite(total)) out.total = total;
+  const date = isoDate(input.document_date);
+  if (date) out.document_date = date;
+  const total = finite(input.total);
+  if (total !== undefined) out.total = total;
   const currency = cleanString(input.currency, 3);
   if (currency && /^[A-Za-z]{3}$/.test(currency)) out.currency = currency.toUpperCase();
   const bank = readDocumentBankDetails(input);
   if (bank) out.bank = bank;
+  const lines = readLines(input.lines);
+  const country = cleanString(input.issuer_country, 2);
+  const extra: Partial<AttachmentDocument> = {
+    issuer_vat: cleanString(input.issuer_vat, 30),
+    issuer_country: country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase().replace(/^EL$/, 'GR') : undefined,
+    net: finite(input.net), vat: finite(input.vat),
+    due_date: isoDate(input.due_date), valid_until: isoDate(input.valid_until),
+    is_paid: typeof input.is_paid === 'boolean' ? input.is_paid : undefined,
+    payment_method: cleanString(input.payment_method, 60),
+    lines: lines.length ? lines : undefined,
+  };
+  for (const [k, v] of Object.entries(extra)) if (v !== undefined) (out as unknown as Record<string, unknown>)[k] = v;
   return out;
 }
 

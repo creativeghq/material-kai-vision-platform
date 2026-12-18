@@ -369,13 +369,12 @@ export const MessageBubble: React.FC<{
   /** This message's own read mood, from the conversation analysis. Absent = never analysed. */
   mood?: string | null;
   /** The thread's workspace, for the expense a classified supplier invoice can become. */
-  workspaceId?: string;
   /** Offered on a handoff event when the caller does not already own the conversation. */
   onTakeOver?: () => void;
 }> = ({
   m, info, myUserId, isCustomerThread, onAttachmentsRepaired, onReplyTo, onReact,
   onPrivateReply, onToggleHidden, mood, onForward, onTogglePin, onToggleStar, starred,
-  onAddToNote, onDelete, workspaceId, onTakeOver,
+  onAddToNote, onDelete, onTakeOver,
 }) => {
   const { toast } = useToast();
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -607,7 +606,7 @@ export const MessageBubble: React.FC<{
             return (
               <AttachmentView
                 key={k || i} att={a} href={urls[k] || a.url} attachmentIndex={i}
-                messageId={m.id} threadId={m.thread_id} workspaceId={workspaceId}
+                messageId={m.id} threadId={m.thread_id}
                 onRepaired={onAttachmentsRepaired}
               />
             );

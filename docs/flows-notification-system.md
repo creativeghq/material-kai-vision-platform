@@ -293,6 +293,10 @@ say why to everyone else. `increment_flow_run_stats` and `flows.run_count` are g
 
 ---
 
+### `mail.arrived` and the email rules
+
+`mail.arrived` is raised only by the server, once per arriving email, after the matching rules are known (`rule_matches` in the payload). Its three actions are `forward_message`, `label_message` and `file_supplier_document`. A flow with `private_to` set belongs to one person: the row policies hide it, and a manual run answers 404 to anyone else. Full behaviour: [inbox-system.md](inbox-system.md) §10c.
+
 ## 4. Converted events -> default flows
 
 All default flows are tagged `system-default` and seeded **active**. Each source

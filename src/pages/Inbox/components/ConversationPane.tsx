@@ -256,6 +256,8 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                 ? { type: 'contact', id: context.contact.id, label: context.contact.name || context.contact.email || 'Contact', sub: context.contact.email ?? undefined }
                 : null,
               subject: activeThread.subject ?? null,
+              threadId: activeThread.id,
+              senderEmail: context?.contact?.email ?? null,
             } : null}>
             <div ref={contentRef} className="space-y-3">
             {olderCursor && !loadingThread && (
@@ -288,7 +290,6 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                   if (n.has(m.id)) n.delete(m.id); else n.add(m.id);
                   return n;
                 })}
-                workspaceId={activeThread.workspace_id}
                 starred={starredIds.has(m.id)}
                 opens={messageOpens[m.id]}
                 onAttachmentsRepaired={() => { void openThread(activeThread.id); }}
@@ -317,7 +318,6 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                 // wrong bubble, which looks like a working feature giving a wrong answer.
                 mood={messageMoods[m.id]}
                 isCustomerThread={activeThread.thread_type !== 'internal'}
-                workspaceId={activeThread.workspace_id}
                 onTakeOver={isMember && myUserId && !activeThread.assigned_user_id && m.id === lastHandoffId ? () => { void assignToMe(); } : undefined}
                 onAttachmentsRepaired={() => { void openThread(activeThread.id); }}
                 onReplyTo={(msg) => setReplyTo(msg)}
@@ -359,7 +359,6 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                   <EmailMessageCard
                     m={shown} info={info} collapsed={false} onToggle={() => undefined}
                     ours={activeThread.thread_type !== 'internal' ? (info?.kind === 'member' || info?.kind === 'agent') : (info?.userId != null && info.userId === myUserId)}
-                    workspaceId={activeThread.workspace_id}
                     onAddToNote={isMember ? addToNote : undefined}
                   />
                 );

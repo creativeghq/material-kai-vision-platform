@@ -330,6 +330,11 @@ const KAI_TOOLS: AgentToolEntry[] = [
     examples: ['Add the sender of that email to the CRM'],
   },
   {
+    id: 'mail_rules', name: 'Email rules', category: 'Mail', moduleSlug: 'inbox',
+    desc: 'Make a rule from a sentence, see and pause rules, and decide the emails waiting for approval.',
+    examples: ['When an invoice arrives from outside Greece, send it to my accountant', 'Which emails are waiting for my approval?'],
+  },
+  {
     id: 'manage_inbox', name: 'Inbox', category: 'Inbox',
     moduleSlug: 'inbox',
     desc: 'List customer conversations, reply to one (a customer-facing reply asks for Approve/Decline first), or ask a question of a spreadsheet a customer or supplier sent.',
@@ -2044,7 +2049,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     description: 'Work your mail end to end: find an email, read it and its attachments, then act — book the invoice and prepare its payment, build a quote and turn it into an order, add the sender to the CRM, reply or tidy up. Every write asks to Approve first. Gmail and Viber are for the platform operator only.',
     icon: 'Mail',
     moduleSlug: 'inbox',
-    tool_ids: ['mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm'],
+    tool_ids: ['mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm', 'mail_rules'],
     quick_starts: [
       {
         label: 'Find an email', description: 'Search the Inbox (and Gmail)', icon: 'Search',
@@ -2063,6 +2068,12 @@ export const TOOLKITS: ToolkitDefinition[] = [
       },
       { label: 'Book an emailed invoice', description: 'Invoice attachment → supplier bill → payment', icon: 'Receipt', prompt: 'Find the latest invoice emailed to us, book it as a supplier bill and prepare the payment.' },
       { label: 'Email → Order', description: 'Read an order from an email and make the quote and order', icon: 'ShoppingCart', prompt: 'Read the order in the latest customer email and turn it into a quote, then an order.' },
+      {
+        label: 'Make an Email Rule', description: 'Say what should happen when a certain email arrives', icon: 'Mail',
+        prompt: 'Help me make an email rule.',
+        promptTemplate: 'Make an email rule: {{words}}',
+        form: [{ key: 'words', label: 'What should happen, and to which emails', kind: 'text', required: true }],
+      },
       { label: 'Unread with Files', description: 'What arrived with attachments', icon: 'Inbox', prompt: 'Show my unread emails that have attachments.' },
     ],
   },

@@ -105,3 +105,6 @@ export function saleRegimeForCountry(country: string | null | undefined, isBusin
   if (!c || c === 'EL' || isBusiness === false) return 'domestic';
   return VAT_COUNTRY_OPTIONS.some((o) => o.eu && o.code === c) ? 'intra_community' : 'export';
 }
+
+export const countryName = (code: string | null | undefined): string | null =>
+  VAT_COUNTRY_OPTIONS.find((o) => o.code === toVatPrefix(code))?.name ?? null;

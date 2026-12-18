@@ -143,6 +143,14 @@ export const VOCABULARIES = [
     'supabase/functions/_shared/inboxDocumentKinds.generated.ts',
   ],
   [
+    'src/modules/messaging/mailRules.ts',
+    'supabase/functions/_shared/mailRules.generated.ts',
+  ],
+  [
+    'src/modules/messaging/mailCards.ts',
+    'supabase/functions/_shared/mailCards.generated.ts',
+  ],
+  [
     'src/modules/messaging/inboxConversationIntents.ts',
     'supabase/functions/_shared/inboxConversationIntents.generated.ts',
   ],

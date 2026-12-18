@@ -21,6 +21,8 @@ export const TENANT_TRIGGERS = [
   'inbox.thread_labeled', 'inbox.follow_up_due',
   // New mail in a SHARED Gmail mailbox (mail-scheduler). Personal mailboxes never emit.
   'mail.received',
+  // Any email a rule matches: Inbox addresses, shared Gmail, or a person's own Gmail for their private rules.
+  'mail.arrived',
   // CRM, deals & contracts
   'crm_contact_created', 'crm_company_created', 'contract_signed', 'review_received',
   'deal_won', 'deal_lost', 'deal_stage_changed', 'crm.lead_follow_up_due',
@@ -56,6 +58,7 @@ export const TENANT_ACTIONS = [
   'send_email', 'send_whatsapp', 'create_notification', 'send_agent_message', 'send_campaign',
   'create_task', 'advance_deal_stage', 'add_note', 'assign_user', 'gmail_modify',
   'comment_reply', 'comment_private_reply',
+  'forward_message', 'label_message', 'file_supplier_document',
 ] as const;
 
 /**

@@ -16,6 +16,7 @@ import { parseAddress, parseAddressList, parseGmailPayload, type GmailPart } fro
 import { stripTrackingPixels } from '../_shared/mail-tracking.ts';
 import { AUTO_REPLY_GMAIL_HEADERS, isAutoReplyFromHeaderList } from '../_shared/mail-auto-reply.ts';
 import { parseOutreachSteps } from '../_shared/outreach-steps.ts';
+import { cachedGmailReads, gmailAttachmentKey, readGmailMessage } from '../_shared/gmail-reads.ts';
 import { runAgentTurn } from '../_shared/agent-chat-once.ts';
 import { loadPrompt } from '../_shared/prompt-utils.ts';
 import { brandDraftCheck, loadBrandContext } from '../_shared/brand-context.ts';
@@ -407,8 +408,10 @@ Deno.serve(withApiLogging('gmail-api', async (req) => {
       if (trackErr) console.error('[gmail-api] open tracking read failed', trackErr.message);
       const opensById = new Map(((tracked ?? []) as Array<{ gmail_message_id: string; open_count: number; first_opened_at: string | null; last_opened_at: string | null }>)
         .map((r) => [r.gmail_message_id, { count: r.open_count, first_opened_at: r.first_opened_at, last_opened_at: r.last_opened_at }]));
+      const reads = await cachedGmailReads(db, account.id, raw.map(({ m }) => String(m.id)));
       const messages = raw.map(({ m, parsed }, i) => {
         const h = parsed.headers;
+        const read = reads.get(String(m.id));
         return {
           id: m.id,
           label_ids: m.labelIds ?? [],
@@ -421,7 +424,9 @@ Deno.serve(withApiLogging('gmail-api', async (req) => {
           message_id: h['message-id'] ?? null,
           text: parsed.text,
           html: parsed.html ? stripTrackingPixels(parsed.html) : null,
-          attachments: parsed.attachments,
+          attachments: parsed.attachments.map((a) => ({ ...a, document: read?.documents[gmailAttachmentKey(a)] ?? null })),
+          card: read?.card ?? null,
+          read: !!read,
           opens: opensById.get(String(m.id)) ?? null,
           snippet: m.snippet ?? '',
         };
@@ -450,6 +455,23 @@ Deno.serve(withApiLogging('gmail-api', async (req) => {
       if (!/^[0-9a-f]+$/i.test(messageId)) throw new HttpError(400, 'message_id is required');
       const m = await gmail(token, `/messages/${messageId}?format=full`);
       return json({ attachments: parseGmailPayload(m.payload as GmailPart).attachments.filter((a) => !a.inline) });
+    }
+
+    case 'read_message': {
+      const account = await accountFor(db, userId, String(body.account_id ?? ''));
+      const messageId = String(body.message_id ?? '');
+      if (!GMAIL_ID.test(messageId)) throw new HttpError(400, 'message_id is required');
+      const token = await accessTokenFor(db, account);
+      const m = await gmail(token, `/messages/${messageId}?format=full`);
+      const parsed = parseGmailPayload(m.payload as GmailPart);
+      const read = await readGmailMessage(db, token, {
+        accountId: account.id, workspaceId: account.workspace_id, payerUserId: userId, messageId, parsed, force: body.force === true,
+        sentAt: m.internalDate ? new Date(Number(m.internalDate)).toISOString() : null,
+      });
+      return json({
+        card: read.card,
+        documents: parsed.attachments.map((a) => ({ filename: a.filename, size: a.size, document: read.documents[gmailAttachmentKey(a)] ?? null })),
+      });
     }
 
     case 'modify': {

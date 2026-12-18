@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
-import { Loader2, Paperclip, Search, FileText, Wallet, Sparkles, AlertTriangle, ExternalLink, Download } from 'lucide-react';
+import { Loader2, Paperclip, Search, FileText, Sparkles, AlertTriangle, ExternalLink, Download } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { messagingService } from '@/modules/messaging/services/messagingService';
-import { INBOX_DOCUMENT_KINDS, INBOX_DOCUMENT_KIND_LABELS, INBOX_DOCUMENT_KINDS_BOOKABLE_AS_EXPENSE, INBOX_DOCUMENT_KIND_LOW_CONFIDENCE } from '@/modules/messaging/inboxDocumentKinds';
-import { NewExpenseDialog } from '@/modules/finance/components/NewExpenseDialog';
+import { INBOX_DOCUMENT_KINDS, INBOX_DOCUMENT_KIND_LABELS, INBOX_DOCUMENT_KIND_LOW_CONFIDENCE } from '@/modules/messaging/inboxDocumentKinds';
+import { DocumentCard } from './DocumentCard';
 import { AttachmentActionsMenu } from './AttachmentActions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
@@ -141,23 +141,17 @@ export const AttachmentTranscript: React.FC<{
 
 /**
  * What a PDF or photo IS, under its card: the kind the reader decided, how sure it was, the facts
- * printed on it — and, for a supplier invoice or receipt, the one action that follows from it.
- *
- * The expense opens with the supplier and a description PREFILLED and the amount EMPTY: the
- * document's total is gross and the form's amount is net, and guessing the VAT split books a
- * cost with its tax folded into the net. The total is named in the description instead.
+ * printed on it. What to do about it is on the DocumentCard and the file's menu.
  */
 export const AttachmentDocumentTag: React.FC<{
   att: InboxAttachment;
   family: 'pdf' | 'image';
   threadId?: string;
   messageId?: string;
-  workspaceId?: string;
   attachmentIndex?: number;
   onRefreshed?: () => void;
-}> = ({ att, family, threadId, messageId, workspaceId, attachmentIndex, onRefreshed }) => {
+}> = ({ att, family, threadId, messageId, attachmentIndex, onRefreshed }) => {
   const [running, setRunning] = useState(false);
-  const [expenseOpen, setExpenseOpen] = useState(false);
   const { toast } = useToast();
   const d = att.document;
   const canRun = !!threadId && !!messageId;
@@ -187,7 +181,6 @@ export const AttachmentDocumentTag: React.FC<{
     const label = INBOX_DOCUMENT_KIND_LABELS[d.kind] ?? d.kind;
     const pct = typeof d.confidence === 'number' ? Math.round(d.confidence * 100) : null;
     const unsure = typeof d.confidence === 'number' && d.confidence < INBOX_DOCUMENT_KIND_LOW_CONFIDENCE;
-    const bookable = INBOX_DOCUMENT_KINDS_BOOKABLE_AS_EXPENSE.includes(d.kind) && !!workspaceId;
     const money = typeof d.total === 'number' ? formatMoney(d.total, d.currency ?? 'EUR') : null;
     const facts = [d.issuer, d.document_number ? `no. ${d.document_number}` : null, d.document_date, money]
       .filter((x): x is string => !!x).join(' · ');
@@ -197,10 +190,6 @@ export const AttachmentDocumentTag: React.FC<{
     const bankWord = d.bank?.iban
       ? `bank details printed · IBAN ending ${d.bank.iban.slice(-4)}`
       : d.bank?.account_ref ? 'bank details printed' : null;
-    const description = `${label}${d.document_number ? ` ${d.document_number}` : ''}`
-      + `${d.issuer ? ` from ${d.issuer}` : ''}${d.document_date ? ` dated ${d.document_date}` : ''}`
-      + `${money ? ` — total on document ${money} (gross, VAT not split)` : ''}`
-      + ` · from Inbox attachment${att.name ? ` ${att.name}` : ''}`;
     return (
       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
         <Badge variant={unsure ? 'warning' : 'info'} title={d.reason}>
@@ -218,34 +207,6 @@ export const AttachmentDocumentTag: React.FC<{
               attachment_index: attachmentIndex, human_verdict: v,
             })}
           />
-        )}
-        {bookable && workspaceId && (
-          <>
-            <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => setExpenseOpen(true)}>
-              <Wallet className="mr-1 h-3 w-3" />Add as expense
-            </Button>
-            <NewExpenseDialog
-              workspaceId={workspaceId}
-              open={expenseOpen}
-              onOpenChange={setExpenseOpen}
-              onCreated={() => { setExpenseOpen(false); toast({ title: 'Expense recorded' }); }}
-              prefill={{
-                description,
-                supplier: d.issuer ? { name: d.issuer } : undefined,
-                // The account this document says to pay into, carried to the one screen that
-                // knows WHOSE it is. A checksum-valid IBAN is added to that party's bank accounts.
-                bankDetails: d.bank ? {
-                  bank: d.bank,
-                  source: 'inbox_attachment',
-                  sourceRef: { message_id: messageId, thread_id: threadId, attachment_name: att.name },
-                  documentLabel: `${label}${d.document_number ? ` ${d.document_number}` : ''}`
-                    + `${d.document_date ? ` dated ${d.document_date}` : ''} · from an Inbox attachment`,
-                  issuerName: d.issuer,
-                  confidence: d.confidence,
-                } : undefined,
-              }}
-            />
-          </>
         )}
       </div>
     );
@@ -275,13 +236,11 @@ export const AttachmentView: React.FC<{
   messageId?: string;
   /** For the attachment reader (transcribe / classify), which is scoped the same way. */
   threadId?: string;
-  /** The thread's workspace — the expense a supplier invoice becomes is booked there. */
-  workspaceId?: string;
   onRepaired?: () => void;
   /** Email layout: a fixed-size card with a thumbnail or icon, name and size, in a grid. */
   variant?: 'inline' | 'card';
   attachmentIndex?: number;
-}> = ({ att, href, messageId, threadId, workspaceId, onRepaired, variant = 'inline', attachmentIndex }) => {
+}> = ({ att, href, messageId, threadId, onRepaired, variant = 'inline', attachmentIndex }) => {
   const name = att.name || 'attachment';
   const ct = (att.content_type || '').toLowerCase();
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
@@ -366,12 +325,12 @@ export const AttachmentView: React.FC<{
         <div className="group/att flex items-center gap-1.5 px-2 py-1.5 text-xs">
           <span className="truncate flex-1" title={name}>{name}</span>
           {size && <span className="text-muted-foreground tabular-nums shrink-0">{size}</span>}
-          <AttachmentActionsMenu href={href} name={name} contentType={att.content_type} inboxMessageId={messageId} />
+          <AttachmentActionsMenu href={href} name={name} contentType={att.content_type} inboxMessageId={messageId} document={att.document} />
         </div>
         {kind !== 'file' && (
           <div className="px-2 pb-1.5">
             <AttachmentDocumentTag attachmentIndex={attachmentIndex}
-              att={att} family={kind} threadId={threadId} messageId={messageId} workspaceId={workspaceId} onRefreshed={onRepaired}
+              att={att} family={kind} threadId={threadId} messageId={messageId} onRefreshed={onRepaired}
             />
           </div>
         )}
@@ -387,7 +346,7 @@ export const AttachmentView: React.FC<{
             thumbnail is the message — a photo of the damaged tile IS what the customer said. */}
         <span className="relative block w-fit group/att">
         <span className="absolute top-2.5 right-1 z-10 rounded-sm bg-card/90 md:opacity-0 md:group-hover/att:opacity-100 transition-opacity">
-          <AttachmentActionsMenu href={href} name={name} contentType={att.content_type} inboxMessageId={messageId} />
+          <AttachmentActionsMenu href={href} name={name} contentType={att.content_type} inboxMessageId={messageId} document={att.document} />
         </span>
         <button type="button" onClick={() => setZoom(true)} className="block mt-1.5 group">
           <img
@@ -400,8 +359,11 @@ export const AttachmentView: React.FC<{
         </button>
         </span>
         <AttachmentDocumentTag attachmentIndex={attachmentIndex}
-          att={att} family="image" threadId={threadId} messageId={messageId} workspaceId={workspaceId} onRefreshed={onRepaired}
+          att={att} family="image" threadId={threadId} messageId={messageId} onRefreshed={onRepaired}
         />
+        {att.document && (
+          <div className="mt-1.5 min-w-0"><DocumentCard href={href} name={name} contentType={att.content_type} inboxMessageId={messageId} document={att.document} onOpen={() => setZoom(true)} /></div>
+        )}
         <AttachmentLightbox open={zoom} onOpenChange={setZoom} href={href} name={name} kind="image" att={att} />
       </>
     );
@@ -439,11 +401,14 @@ export const AttachmentView: React.FC<{
             </span>
           </span>
         </button>
-        <AttachmentActionsMenu href={href} name={name} contentType={att.content_type} inboxMessageId={messageId} />
+        <AttachmentActionsMenu href={href} name={name} contentType={att.content_type} inboxMessageId={messageId} document={att.document} />
         </div>
         <AttachmentDocumentTag attachmentIndex={attachmentIndex}
-          att={att} family="pdf" threadId={threadId} messageId={messageId} workspaceId={workspaceId} onRefreshed={onRepaired}
+          att={att} family="pdf" threadId={threadId} messageId={messageId} onRefreshed={onRepaired}
         />
+        {att.document && (
+          <div className="mt-1.5 min-w-0"><DocumentCard href={href} name={name} contentType={att.content_type} inboxMessageId={messageId} document={att.document} onOpen={() => setZoom(true)} /></div>
+        )}
         <AttachmentLightbox open={zoom} onOpenChange={setZoom} href={href} name={name} kind="pdf" att={att} />
       </>
     );
@@ -454,7 +419,7 @@ export const AttachmentView: React.FC<{
          className="flex items-center gap-1 text-xs underline text-primary min-w-0">
         <Paperclip className="w-3 h-3 shrink-0" /> <span className="truncate">{name}</span>
       </a>
-      <AttachmentActionsMenu href={href} name={name} contentType={att.content_type} inboxMessageId={messageId} />
+      <AttachmentActionsMenu href={href} name={name} contentType={att.content_type} inboxMessageId={messageId} document={att.document} />
     </span>
   );
 };

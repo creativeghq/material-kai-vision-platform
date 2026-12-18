@@ -17,16 +17,22 @@ import { GmailInbox } from './gmail/GmailInbox';
 import { ViberInbox } from './viber/ViberInbox';
 import { isExternalMode } from './inboxModes';
 import { ScheduledDialog } from './components/SendLater';
+import { MailRulesDialog } from './components/MailRulesDialog';
+import { usePermissions } from '@/hooks/usePermissions';
 import { MessageSearchPanel } from './components/MessageSearchPanel';
 
 const InboxPage: React.FC = () => {
   const s = useInboxPage();
+  const { can } = usePermissions();
   const {
     activeWorkspaceId,
     mode,
     setMode,
     showScheduled,
     setShowScheduled,
+    showRules,
+    setShowRules,
+    reloadRulesWaiting,
     showMessageSearch,
     setShowMessageSearch,
     wsLabels,
@@ -122,6 +128,10 @@ const InboxPage: React.FC = () => {
         </Sheet>
       )}
       {showScheduled && <ScheduledDialog onClose={() => setShowScheduled(false)} />}
+      {showRules && activeWorkspaceId && (
+        <MailRulesDialog workspaceId={activeWorkspaceId} source="inbox" sourceLabel="your Inbox" canManage={can('workspace.manage')}
+          onClose={() => setShowRules(false)} onWaitingChanged={reloadRulesWaiting} />
+      )}
       {showNew && activeWorkspaceId && (
         <NewThreadDialog
           workspaceId={activeWorkspaceId}

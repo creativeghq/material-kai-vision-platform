@@ -1,3 +1,5 @@
+import type { MailCard } from '@/modules/messaging/mailCards';
+import type { InboxAttachmentDocument } from '@/services/inboxApi';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
 import type { MailOpens } from '@/pages/Inbox/components/OpenTracking';
@@ -25,11 +27,14 @@ export interface GmailThreadRow {
   outreach?: GmailOutreach[];
 }
 export interface GmailOutreach { id: string; send_at: string; preview: string; sequence_id?: string | null; step?: number | null }
-export interface GmailAttachment { attachmentId: string; filename: string; mimeType: string; size: number; contentId?: string | null; inline?: boolean }
+export interface GmailAttachment { attachmentId: string; filename: string; mimeType: string; size: number; contentId?: string | null; inline?: boolean; document?: InboxAttachmentDocument | null }
 export interface GmailMessage {
   id: string; label_ids: string[]; date: string | null; from: GmailAddress; to: GmailAddress[]; cc: GmailAddress[]; reply_to: string | null;
   subject: string; message_id: string | null; text: string | null; html: string | null; attachments: GmailAttachment[]; snippet: string;
   opens?: MailOpens | null;
+  card?: MailCard | null;
+  /** Whether its files and text were read into details already. */
+  read?: boolean;
 }
 export type GmailSendInput = {
   account_id: string; to: string[]; cc?: string[]; bcc?: string[]; subject?: string; body: string;
@@ -57,6 +62,8 @@ export const gmailApi = {
     call<{ threads: GmailThreadRow[]; next_page_token: string | null; estimate: number | null }>('threads', input),
   thread: (account_id: string, thread_id: string, mark_read = true) =>
     call<{ id: string; account_email: string; messages: GmailMessage[] }>('thread', { account_id, thread_id, mark_read }),
+  readMessage: (account_id: string, message_id: string, force = false) =>
+    call<{ card: MailCard | null; documents: Array<{ filename: string; size: number; document: InboxAttachmentDocument | null }> }>('read_message', { account_id, message_id, force }),
   attachment: (account_id: string, message_id: string, attachment_id: string) =>
     call<{ data_base64: string; size: number | null }>('attachment', { account_id, message_id, attachment_id }),
   modify: (input: { account_id: string; thread_id: string; add?: string[]; remove?: string[]; trash?: boolean; untrash?: boolean }) =>

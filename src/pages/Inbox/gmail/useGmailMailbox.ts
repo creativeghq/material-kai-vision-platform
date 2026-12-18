@@ -77,6 +77,15 @@ export function useGmailMailbox() {
     if (result === 'connected') void loadAccounts();
   }, [searchParams, setSearchParams, toast, loadAccounts]);
 
+  useEffect(() => {
+    const thread = searchParams.get('gmailThread');
+    if (!thread || !accounts?.length) return;
+    const wanted = searchParams.get('account');
+    if (wanted && wanted !== accountId && accounts.some((a) => a.id === wanted)) { setAccountId(wanted); return; }
+    setOpenId(thread);
+    setSearchParams((p) => { p.delete('gmailThread'); p.delete('account'); return p; }, { replace: true });
+  }, [searchParams, setSearchParams, accounts, accountId, setAccountId]);
+
   const connect = useCallback(async () => {
     if (!workspaceId) return;
     try {

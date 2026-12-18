@@ -10476,6 +10476,7 @@ export type Database = {
           is_locked: boolean
           last_run_at: string | null
           name: string
+          private_to: string | null
           status: Database["public"]["Enums"]["automation_flow_status"]
           tags: string[] | null
           trigger_config: Json
@@ -10495,6 +10496,7 @@ export type Database = {
           is_locked?: boolean
           last_run_at?: string | null
           name: string
+          private_to?: string | null
           status?: Database["public"]["Enums"]["automation_flow_status"]
           tags?: string[] | null
           trigger_config?: Json
@@ -10514,6 +10516,7 @@ export type Database = {
           is_locked?: boolean
           last_run_at?: string | null
           name?: string
+          private_to?: string | null
           status?: Database["public"]["Enums"]["automation_flow_status"]
           tags?: string[] | null
           trigger_config?: Json
@@ -16741,6 +16744,92 @@ export type Database = {
             columns: ["saved_search_id"]
             isOneToOne: false
             referencedRelation: "saved_searches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mail_message_reads: {
+        Row: {
+          account_id: string
+          card: Json | null
+          documents: Json
+          gmail_message_id: string
+          read_at: string
+        }
+        Insert: {
+          account_id: string
+          card?: Json | null
+          documents?: Json
+          gmail_message_id: string
+          read_at?: string
+        }
+        Update: {
+          account_id?: string
+          card?: Json | null
+          documents?: Json
+          gmail_message_id?: string
+          read_at?: string
+        }
+        Relationships: []
+      }
+      mail_rule_matches: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          error: string | null
+          event_data: Json
+          flow_id: string
+          from_label: string | null
+          id: string
+          message_key: string
+          private_to: string | null
+          reason: string | null
+          run_id: string | null
+          status: string
+          title: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          error?: string | null
+          event_data?: Json
+          flow_id: string
+          from_label?: string | null
+          id?: string
+          message_key: string
+          private_to?: string | null
+          reason?: string | null
+          run_id?: string | null
+          status: string
+          title: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          error?: string | null
+          event_data?: Json
+          flow_id?: string
+          from_label?: string | null
+          id?: string
+          message_key?: string
+          private_to?: string | null
+          reason?: string | null
+          run_id?: string | null
+          status?: string
+          title?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_rule_matches_flow_id_fkey"
+            columns: ["flow_id"]
+            isOneToOne: false
+            referencedRelation: "flows"
             referencedColumns: ["id"]
           },
         ]
@@ -40551,6 +40640,31 @@ export type Database = {
         }[]
       }
       list_pending_freight_quotes: { Args: never; Returns: Json }
+      list_mail_rules: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          awaiting: number
+          created_at: string
+          graph: Json
+          id: string
+          is_private: boolean
+          matched_30d: number
+          name: string
+          rule: Json
+          status: string
+        }[]
+      }
+      mail_document_context: {
+        Args: {
+          p_document_number?: string
+          p_issuer_name?: string
+          p_issuer_vat?: string
+          p_sender_email?: string
+          p_thread_id?: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       list_workspace_expense_assignees: {
         Args: { p_workspace_id: string }
         Returns: {
@@ -41981,6 +42095,17 @@ export type Database = {
           p_pdf_idle_days?: number
         }
         Returns: Json
+      }
+      save_mail_rule: {
+        Args: {
+          p_actions: Json
+          p_active?: boolean
+          p_flow_id?: string
+          p_name: string
+          p_rule: Json
+          p_workspace_id: string
+        }
+        Returns: string
       }
       save_searates_credentials: {
         Args: {

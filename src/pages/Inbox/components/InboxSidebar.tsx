@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlarmClock, Inbox as InboxIcon, Plus, Mail, Tag, Archive, Star, Send, FilePen, CalendarClock, TextSearch, UserRound, UserX, Copy, FileText, Phone, Globe } from 'lucide-react';
+import { AlarmClock, Inbox as InboxIcon, Plus, Mail, Tag, Archive, Star, Send, FilePen, CalendarClock, TextSearch, UserRound, UserX, Copy, FileText, Phone, Globe, Workflow } from 'lucide-react';
 import { whatsAppNumberLabel } from '@/modules/messaging/services/messagingService';
 import { threadWhatsAppAccount } from '../inboxFilters';
 import { useToast } from '@/hooks/use-toast';
@@ -30,6 +30,9 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
     assignmentView,
     setAssignmentView,
     setShowScheduled,
+    showRules,
+    setShowRules,
+    rulesWaiting,
     showMessageSearch,
     setShowMessageSearch,
     threads,
@@ -148,6 +151,9 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
           <NavRow icon={<FilePen className="w-4 h-4 shrink-0" />} label="Drafts" active={view === 'drafts'} onClick={() => goToView('drafts')} />
           <NavRow icon={<Send className="w-4 h-4 shrink-0" />} label="Sent" active={view === 'sent'} onClick={() => goToView('sent')} />
           <NavRow icon={<CalendarClock className="w-4 h-4 shrink-0" />} label="Scheduled" active={false} onClick={thenClose(() => setShowScheduled(true))} />
+          {isMember && mode !== 'whatsapp' && (
+            <NavRow icon={<Workflow className="w-4 h-4 shrink-0" />} label="Rules" active={showRules} count={rulesWaiting ? String(rulesWaiting) : null} emphasiseCount onClick={thenClose(() => setShowRules(true))} />
+          )}
           <NavRow icon={<TextSearch className="w-4 h-4 shrink-0" />} label="Search messages" active={showMessageSearch} onClick={() => setShowMessageSearch(!showMessageSearch)} />
           <NavRow icon={<Archive className="w-4 h-4 shrink-0" />} label="Archived" active={view === 'archived'} onClick={() => goToView('archived')} />
         </nav>

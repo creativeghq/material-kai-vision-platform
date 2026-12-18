@@ -229,6 +229,8 @@ describe('notification action_url', () => {
     const offenders: string[] = [];
     // Any `action_url:` followed by a string/template literal that does NOT open with `/`.
     for (const [value, sites] of scan(/action_url:\s*[`'"]([^`'"/][^`'"]*)[`'"]/g)) {
+      // The event's own link passed on unchanged; the emitter writes the path.
+      if (value === '{{trigger.data.action_url}}') continue;
       offenders.push(`${value} — ${show(sites)}`);
     }
     expect(

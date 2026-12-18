@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { MobileFullScreen } from '../components/MobileFullScreen';
-import { AlarmClock, AlertTriangle, Archive, BellRing, CalendarClock, Users, FilePen, Inbox as InboxIcon, Loader2, Mail, Paperclip, Plus, Search, Send, ShieldAlert, Star, Tag, Trash2, X } from 'lucide-react';
+import { AlarmClock, AlertTriangle, Archive, BellRing, CalendarClock, Users, FilePen, Inbox as InboxIcon, Loader2, Mail, Paperclip, Plus, Search, Send, ShieldAlert, Star, Tag, Trash2, Workflow, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -29,6 +29,8 @@ const FOLLOW_UP_TABS = [
 ];
 import { GmailShareDialog } from './GmailShareDialog';
 import { MailAvatar, RecipientInput } from './mailParts';
+import { MailRulesDialog, useMailRulesWaiting } from '../components/MailRulesDialog';
+import { usePermissions } from '@/hooks/usePermissions';
 import { ScheduledDialog, SendLaterMenu } from '../components/SendLater';
 import { FollowUpOnSend, applyGmailPlan, describePlan, remindAt, type SendFollowUpPlan } from '../components/FollowUpOnSend';
 import { WritingScore } from '../components/WritingScore';
@@ -155,9 +157,12 @@ const ComposeGmailDialog: React.FC<{ g: GmailMailboxState; onClose: () => void }
 
 export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => void }> = ({ mode, setMode }) => {
   const g = useGmailMailbox();
+  const { can } = usePermissions();
   const [composing, setComposing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [showScheduled, setShowScheduled] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+  const { waiting, reload: reloadWaiting } = useMailRulesWaiting(g.account?.workspace_id ?? null);
   const { accounts, account, configured } = g;
   const labelById = new Map(g.labels.map((l) => [l.id, l]));
   const userLabels = g.labels.filter((l) => l.type === 'user').sort((a, b) => a.name.localeCompare(b.name));
@@ -266,6 +271,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
               );
             })}
             <NavRow icon={<CalendarClock className="w-4 h-4 shrink-0" />} label="Scheduled" active={false} onClick={() => setShowScheduled(true)} />
+            <NavRow icon={<Workflow className="w-4 h-4 shrink-0" />} label="Rules" active={showRules} count={waiting ? String(waiting) : null} emphasiseCount onClick={() => setShowRules(true)} />
             <NavRow icon={<Archive className="w-4 h-4 shrink-0" />} label="All Mail" active={!g.appliedQuery && g.labelId === ''}
               onClick={() => { g.setQuery(''); g.setLabelId(''); }} />
           </nav>
@@ -400,6 +406,10 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
       <GmailThreadPane g={g} />
       {composing && <ComposeGmailDialog g={g} onClose={() => setComposing(false)} />}
       {showScheduled && <ScheduledDialog onClose={() => setShowScheduled(false)} />}
+      {showRules && account && (
+        <MailRulesDialog workspaceId={account.workspace_id} source={account.id} sourceLabel={account.email} canManage={can('workspace.manage')}
+          onClose={() => setShowRules(false)} onWaitingChanged={reloadWaiting} />
+      )}
       {sharing && account && <GmailShareDialog account={account} onClose={() => setSharing(false)} onSaved={() => { setSharing(false); void g.reloadAccounts(); }} />}
     </>
   );

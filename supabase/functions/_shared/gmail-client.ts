@@ -91,12 +91,25 @@ export function cleanAddresses(raw: unknown, field: string, max = 50): string[] 
   return out;
 }
 
+/** The id of a label by its name; made when `create` says so. */
+export async function gmailLabelId(token: string, name: string, create: boolean): Promise<string | null> {
+  const labels = ((await gmailFetch(token, '/labels')).labels ?? []) as Array<{ id: string; name: string }>;
+  const hit = labels.find((l) => l.name.toLowerCase() === name.trim().toLowerCase());
+  if (hit || !create) return hit?.id ?? null;
+  const made = await gmailFetch(token, '/labels', {
+    method: 'POST', body: JSON.stringify({ name: name.trim(), labelListVisibility: 'labelShow', messageListVisibility: 'show' }),
+  });
+  return String(made.id);
+}
+
 /** A send, validated and normalised — what the scheduler stores and replays. */
 export interface PreparedGmailSend {
   to: string[]; cc: string[]; bcc: string[]; subject: string; text: string;
   thread_id: string | null; reply_to_message_id: string | null; attachments: MimeAttachment[];
   track_id?: string | null;
   signature?: { text: string; html: string } | null;
+  /** Set by the server only; `prepareGmailSend` never takes one from a caller. */
+  headers?: Record<string, string>;
 }
 
 export interface GmailSender { user_id: string; workspace_id: string }
@@ -156,7 +169,7 @@ export async function sendPreparedGmail(
   const raw = buildMimeMessage({
     from, to: p.to, cc: p.cc, bcc: p.bcc, subject, text,
     html: trackId ? withTrackingPixel(markup, text, trackId) : markup,
-    inReplyTo, references, attachments: p.attachments,
+    inReplyTo, references, headers: p.headers, attachments: p.attachments,
   });
   const sent = await gmailFetch(token, '/messages/send', {
     method: 'POST',

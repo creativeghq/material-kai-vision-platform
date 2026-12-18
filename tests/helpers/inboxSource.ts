@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 
 const ROOT = process.cwd();
 const INBOX_DIR = join(ROOT, 'src', 'pages', 'Inbox');
-const NOT_UI = new Set(['inboxFilters.ts', 'inboxSource.ts', 'inboxSlashCommands.ts']);
+const NOT_UI = new Set(['inboxFilters.ts', 'inboxSource.ts', 'inboxSlashCommands.ts', 'documentPrefill.ts']);
 
 function walk(dir: string): string[] {
   return readdirSync(dir).sort().flatMap((name) => {

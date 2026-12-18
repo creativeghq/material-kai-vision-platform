@@ -29,7 +29,11 @@ describe('a DMARC-failed email is filed, not silently discarded', () => {
     expect(inboundBranch).toMatch(/!automated && !platformSender && !quarantined\) \{\s*await fetch/);
     expect(inboundBranch).toMatch(/autoReplyAllowed = [^;]*!quarantined;/);
     expect(inbound).toMatch(/args\.quarantined \? \{ threadId: null, matchedBy: null \} : await resolveThread/);
-    expect(inbound).toMatch(/attachments\.length && insertedMsg\?\.id && !args\.quarantined/);
+    const reader = inbound.slice(inbound.indexOf('if (insertedMsg?.id && !args.quarantined) {'), inbound.indexOf('`inbound-email-reader:'));
+    for (const call of ['enrichInboundAttachments(db,', 'readCardAndRunRules(db,']) {
+      expect(reader, `${call} sits inside the quarantine gate`).toContain(call);
+      expect(inbound.split(call), `${call} is called once`).toHaveLength(2);
+    }
   });
 
   it('a retry of a quarantined message is a duplicate, like a routed one', () => {

@@ -7,7 +7,11 @@ import PostalMime from 'postal-mime';
 import type { DbClient } from './supabase-client.ts';
 import { emitFlowEvent, emitFlowEventToWorkspaceRoles, emitInboxMessageEvent } from './flow-events.ts';
 import { inboxAutopilotSettings } from './inbox-autopilot.ts';
-import { enrichInboundAttachments } from './inbox-attachment-intelligence.ts';
+import { billingUser, enrichInboundAttachments } from './inbox-attachment-intelligence.ts';
+import { readMailCard } from './mail-card.ts';
+import { activeMailRules, RULE_COPY_HEADER, runMailRules } from './mail-rules.ts';
+import type { MailRuleDocument } from './mailRules.generated.ts';
+import { htmlToText } from './crm/leadCapture.ts';
 import { runInBackground } from './background.ts';
 import { isAutoReply } from './mail-auto-reply.ts';
 import { escapeLike } from './searchFold.ts';
@@ -865,14 +869,17 @@ export async function deliverToInbox(
   // saying it "cannot open" a supplier bill. Each attachment ends with a status on the row; a
   // failure here never loses the email. Off the response path: the mail worker is waiting on
   // this call, and a classification is a model round-trip, not a database write.
-  if (attachments.length && insertedMsg?.id && !args.quarantined) {
+  if (insertedMsg?.id && !args.quarantined) {
     const messageId = String(insertedMsg.id);
     runInBackground((async () => {
+      let documents: MailRuleDocument[] = [];
       try {
-        await enrichInboundAttachments(db, { messageId, threadId, workspaceId, attachments });
+        const read = await enrichInboundAttachments(db, { messageId, threadId, workspaceId, attachments });
+        documents = read.flatMap((r) => (r.document?.status === 'ok' ? [r.document] : []));
       } catch (err) {
         console.warn('[inbound-email] attachment enrichment failed:', err instanceof Error ? err.message : String(err));
       }
+      await readCardAndRunRules(db, { messageId, threadId, workspaceId, ownerUserId: address.user_id, parsed, from: args.fromAddress, to: args.toAddress, attachmentCount: attachments.length, documents });
     })(), `inbound-email-reader:${messageId}`);
   }
 
@@ -895,6 +902,41 @@ export async function deliverToInbox(
   }
 
   return { threadId, created, senderUnverified };
+}
+
+async function readCardAndRunRules(
+  db: DbClient,
+  m: {
+    messageId: string; threadId: string; workspaceId: string; ownerUserId: string; parsed: ParsedInbound;
+    from: string; to: string; attachmentCount: number; documents: MailRuleDocument[];
+  },
+): Promise<void> {
+  const text = m.parsed.text || (m.parsed.html ? htmlToText(m.parsed.html) : '');
+  try {
+    const payer = await billingUser(db, m.workspaceId);
+    const card = payer
+      ? await readMailCard(db, { subject: m.parsed.subject || '', text, html: null, sentAt: new Date().toISOString() },
+        { userId: payer, workspaceId: m.workspaceId, meta: { message_id: m.messageId, thread_id: m.threadId } })
+      : null;
+    if (card) {
+      const { error } = await db.rpc('inbox_message_merge_metadata', { p_message_id: m.messageId, p_patch: { mail_card: card } });
+      if (error) console.warn('[inbound-email] card not kept:', error.message);
+    }
+  } catch (err) {
+    console.warn('[inbound-email] card read failed:', err instanceof Error ? err.message : String(err));
+  }
+  if (m.parsed.headers.get(RULE_COPY_HEADER.toLowerCase())) return;
+  try {
+    await runMailRules(db, await activeMailRules(db, m.workspaceId), {
+      source: 'inbox', source_key: 'inbox', workspaceId: m.workspaceId, privateTo: null, notifyUserId: m.ownerUserId,
+      messageKey: `inbox:${m.messageId}`, from: m.from, fromName: m.parsed.from.name || null,
+      to: [...new Set([m.to, ...m.parsed.to, ...m.parsed.cc])], subject: m.parsed.subject || '', text,
+      attachmentCount: m.attachmentCount, documents: m.documents,
+      ref: { message_id: m.messageId, thread_id: m.threadId }, actionUrl: `/inbox?thread=${m.threadId}`,
+    });
+  } catch (err) {
+    console.error('[inbound-email] email rules did not run:', err instanceof Error ? err.message : String(err));
+  }
 }
 
 /** Is this sender already on the thread — its recorded counterparty, an earlier sender, or a linked contact? */

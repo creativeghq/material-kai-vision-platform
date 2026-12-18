@@ -176,12 +176,13 @@ describe('tenant flow vocabulary', () => {
     'expense.booked', 'expense.settled_outside', 'credit_note.received',
     'plan.due_tomorrow', 'vat.return_ready',
     // mail-scheduler, shared Gmail mailboxes only; stamps the mailbox workspace_id.
-    'mail.received',
+    'mail.received', 'mail.arrived',
     'custom_field_changed',
   ];
   const RPC_ACTIONS = [
     'send_email', 'send_whatsapp', 'create_notification', 'send_agent_message', 'send_campaign',
     'create_task', 'advance_deal_stage', 'add_note', 'assign_user', 'gmail_modify',
+    'forward_message', 'label_message', 'file_supplier_document',
     'comment_reply', 'comment_private_reply',
   ];
 

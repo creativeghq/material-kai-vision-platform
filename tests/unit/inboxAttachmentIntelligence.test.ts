@@ -171,13 +171,12 @@ describe('inbox document kinds — the vocabulary is complete on the client side
     expect(INBOX_DOCUMENT_KINDS_BOOKABLE_AS_EXPENSE).toContain('invoice');
   });
 
-  it('the inbox page links a bookable document to the expense form with the amount left EMPTY', () => {
+  it('an expense is prefilled only with a split the document states; otherwise the total is named, not booked', () => {
     const page = stripComments(inboxUiSource());
     expect(page).toContain('INBOX_DOCUMENT_KINDS_BOOKABLE_AS_EXPENSE.includes(d.kind)');
-    // The document's total is gross and the form's amount is net; passing it would book the VAT
-    // into the cost. The prefill names it in the description instead.
-    const prefill = page.slice(page.indexOf('prefill={{ description'), page.indexOf('prefill={{ description') + 200);
-    expect(prefill).not.toContain('amount:');
+    expect(page).toContain('amount: split?.net');
+    expect(page).toContain('vatAmount: split?.vat');
+    expect(page).not.toMatch(/amount: (read|d|doc)\??\.total/);
     expect(page).toContain('gross, VAT not split');
   });
 });

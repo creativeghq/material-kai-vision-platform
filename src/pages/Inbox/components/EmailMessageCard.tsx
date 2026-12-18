@@ -11,6 +11,10 @@ import { DeliveryState, type ParticipantLabel } from './InboxPrimitives';
 import { emailRecipientsOf } from '../emailRecipients';
 import type { MailOpens } from './OpenTracking';
 import { MailMessageCard } from './MailMessageCard';
+import { DocumentCard } from './DocumentCard';
+import { MailCardView } from './MailCardView';
+import { isCardDocument } from '../documentPrefill';
+import { hasMailCard, type MailCard } from '@/modules/messaging/mailCards';
 
 export const EmailMessageCard: React.FC<{
   m: InboxMessage;
@@ -18,7 +22,6 @@ export const EmailMessageCard: React.FC<{
   ours: boolean;
   collapsed: boolean;
   onToggle: () => void;
-  workspaceId?: string;
   starred?: boolean;
   opens?: MailOpens;
   onAttachmentsRepaired?: () => void;
@@ -29,7 +32,7 @@ export const EmailMessageCard: React.FC<{
   onToggleStar?: (m: InboxMessage, starred: boolean) => void;
   onAddToNote?: (m: InboxMessage) => void;
   onDelete?: (m: InboxMessage) => void;
-}> = ({ m, info, ours, collapsed, onToggle, workspaceId, starred, opens, onAttachmentsRepaired, onReplyTo, onReact, onForward, onTogglePin, onToggleStar, onAddToNote, onDelete }) => {
+}> = ({ m, info, ours, collapsed, onToggle, starred, opens, onAttachmentsRepaired, onReplyTo, onReact, onForward, onTogglePin, onToggleStar, onAddToNote, onDelete }) => {
   const { toast } = useToast();
   const meta = (m.metadata ?? {}) as Record<string, unknown>;
   const fromAddress = typeof meta.email_from === 'string' && meta.direction === 'incoming' ? meta.email_from : null;
@@ -65,6 +68,9 @@ export const EmailMessageCard: React.FC<{
     return () => { alive = false; };
   }, [m, collapsed]);
 
+  const documents = ours ? [] : attachments.filter((a) => isCardDocument(a.document));
+  const card = !ours && documents.length === 0 ? (meta.mail_card as MailCard | undefined) : undefined;
+
   return (
     <MailMessageCard
       anchorId={`inbox-msg-${m.id}`}
@@ -87,6 +93,15 @@ export const EmailMessageCard: React.FC<{
       onPlainChange={setPlain}
       hasAttachments={attachments.length > 0}
       opens={opens}
+      card={hasMailCard(card) ? <MailCardView card={card} /> : undefined}
+      documents={documents.length > 0 && documents.map((a) => {
+        const k = a.storage_object_path || a.url || '';
+        const href = urls[k];
+        return (
+          <DocumentCard key={k || a.name} document={a.document} name={a.name || 'attachment'} contentType={a.content_type}
+            href={href} inboxMessageId={m.id} onOpen={href ? () => window.open(href, '_blank', 'noopener,noreferrer') : undefined} />
+        );
+      })}
       pinned={isPinned}
       starred={starred}
       forwarded={!!meta.forwarded_from}
@@ -98,7 +113,7 @@ export const EmailMessageCard: React.FC<{
               const k = a.storage_object_path || a.url || '';
               return (
                 <AttachmentView key={k || i} att={a} href={urls[k] || a.url} variant="card" attachmentIndex={(m.attachments || []).indexOf(a)}
-                  messageId={m.id} threadId={m.thread_id} workspaceId={workspaceId} onRepaired={onAttachmentsRepaired} />
+                  messageId={m.id} threadId={m.thread_id} onRepaired={onAttachmentsRepaired} />
               );
             })}
           </div>

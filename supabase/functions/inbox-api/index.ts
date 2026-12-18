@@ -25,12 +25,14 @@ import {
   verifySenderProof,
   SENDER_PROOF_TTL_HOURS,
 } from '../_shared/thread-sender-proof.ts';
-import { authenticate } from '../_shared/auth.ts';
+import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { draftMailRule } from '../_shared/mail-rule-builder.ts';
 import { emitFlowEvent, emitFlowEventToWorkspaceRoles, emitInboxMessageEvent } from '../_shared/flow-events.ts';
 import { inboxAutopilotSettings } from '../_shared/inbox-autopilot.ts';
 import { runInBackground } from '../_shared/background.ts';
 import { loadEmailSignature, signEmail } from '../_shared/email-signature.ts';
 import { emailAddressOf, mailIdentityImages } from '../_shared/mail-identity.ts';
+import { operatorInboxFrom } from '../_shared/operator-inbox-from.ts';
 import { formatBusinessIdentityForPrompt, resolveBusinessIdentity } from '../_shared/business-identity.ts';
 import { brandDraftCheck, loadBrandContext } from '../_shared/brand-context.ts';
 import {
@@ -90,6 +92,8 @@ import {
 import { vatPctForCat } from '../_shared/vatVocabulary.generated.ts';
 import { CRM_VAT_COLUMN, normalizeVat } from '../_shared/crm/vatNormalize.generated.ts';
 import { describeAttachmentForAssistant, enrichInboundAttachments } from '../_shared/inbox-attachment-intelligence.ts';
+import { readMailCard } from '../_shared/mail-card.ts';
+import type { MailCard } from '../_shared/mailCards.generated.ts';
 import { reserveCredits, refundCredits, settleCredits } from '../_shared/credit-reserve.ts';
 import { resolveTokenPrice, usageCostUsd, type UsageLike } from '../_shared/ai-logger.ts';
 import { tool } from 'npm:ai@6';
@@ -1720,25 +1724,6 @@ async function relaySocialMessage(
 }
 
 /** Relay a stored message by email; records `delivery_status` and throws 502 on failure. */
-/** Operator-only: send Inbox replies FROM `<handle>@<email_settings.inbox_from_domain>`; unset = platform From. */
-async function operatorInboxFrom(
-  db: DbClient, workspaceId: string, ourMailbox: string,
-): Promise<{ from: string; fromName: string | null } | null> {
-  const [{ data: ws }, { data: setting }] = await Promise.all([
-    db.from('workspaces').select('is_root').eq('id', workspaceId).maybeSingle(),
-    db.from('email_settings').select('setting_value').eq('setting_key', 'inbox_from_domain').maybeSingle(),
-  ]);
-  const domain = String((setting as { setting_value?: unknown } | null)?.setting_value ?? '').trim().toLowerCase();
-  const local = ourMailbox.split('@')[0];
-  if ((ws as { is_root?: boolean } | null)?.is_root !== true || !domain || !local) return null;
-  const { data: addr } = await db.from('user_email_addresses').select('user_id').eq('full_address', ourMailbox).maybeSingle();
-  const userId = (addr as { user_id?: string } | null)?.user_id;
-  const { data: profile } = userId
-    ? await db.from('user_profiles').select('full_name').eq('user_id', userId).maybeSingle()
-    : { data: null };
-  return { from: `${local}@${domain}`, fromName: (profile as { full_name?: string } | null)?.full_name?.trim() || null };
-}
-
 async function relayEmailMessage(
   db: DbClient,
   thread: Record<string, unknown>,
@@ -4337,23 +4322,52 @@ async function handleJwtAction(
       if (!access.isMember) throw new HttpError(403, 'Only members may run the attachment reader');
 
       const { data: target } = await db.from('inbox_messages')
-        .select('id, attachments').eq('id', messageId).eq('thread_id', threadId).is('deleted_at', null).maybeSingle();
+        .select('id, body, attachments, metadata, created_at').eq('id', messageId).eq('thread_id', threadId).is('deleted_at', null).maybeSingle();
       if (!target) throw new HttpError(404, 'Message not found');
       const list = Array.isArray((target as { attachments?: unknown }).attachments)
         ? (target as { attachments: Array<Record<string, unknown>> }).attachments
         : [];
-      if (!list.length) throw new HttpError(400, 'This message has no attachments');
+      const targetMeta = ((target as { metadata?: Record<string, unknown> }).metadata ?? {}) as Record<string, unknown>;
+      const isEmail = thread.channel === 'email' && targetMeta.direction === 'incoming';
+      if (!list.length && !isEmail) throw new HttpError(400, 'This message has no attachments');
 
       const results = await enrichInboundAttachments(db, {
         messageId, threadId, workspaceId: String(thread.workspace_id),
         attachments: list, force: payload.force === true, billedUserId: userId,
       });
+      const had = targetMeta.mail_card as MailCard | undefined;
+      let card: MailCard | null = had ?? null;
+      if (isEmail && (payload.force === true || had?.status !== 'ok')) {
+        card = await readMailCard(db, {
+          subject: String(targetMeta.email_subject ?? ''), text: (target as { body?: string | null }).body ?? null,
+          html: (targetMeta.email_html as string | null) ?? null, sentAt: String((target as { created_at: string }).created_at),
+        }, { userId, workspaceId: String(thread.workspace_id), meta: { message_id: messageId, thread_id: threadId } });
+        if (card) {
+          const { error: cardErr } = await db.rpc('inbox_message_merge_metadata', { p_message_id: messageId, p_patch: { mail_card: card } });
+          if (cardErr) throw new HttpError(500, `The email was read but not kept: ${cardErr.message}`);
+        }
+      }
       const { data: after } = await db.from('inbox_messages').select('attachments').eq('id', messageId).maybeSingle();
       return json({
         ok: true,
         results,
+        card,
         attachments: (after as { attachments?: unknown } | null)?.attachments ?? [],
       });
+    }
+
+    /* draft_mail_rule — the person's sentence as an email rule, for them to check. Saving is `save_mail_rule` (SQL). */
+    case 'draft_mail_rule': {
+      const workspaceId = String(payload.workspace_id || '');
+      const words = String(payload.words || '').trim();
+      const source = String(payload.source || 'inbox');
+      if (!(await userHasWorkspaceCapability(db, userId, workspaceId, 'workspace.manage'))) {
+        throw new HttpError(403, 'Only workspace owners and admins can make email rules.');
+      }
+      if (words.length < 8) throw new HttpError(400, 'Say what should happen, and to which emails.');
+      const r = await draftMailRule(db, { words, workspaceId, userId, source });
+      if (!r.ok) throw new HttpError(r.status, r.error);
+      return json({ draft: r.draft });
     }
 
     /* get_attachment — one stored attachment's bytes, for members (the agent's mail toolkit reads it). */

@@ -5,10 +5,12 @@ import { isCronAuthorized } from '../_shared/auth.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { gmailAccessToken, gmailFetch, gmailHeader, sendPreparedGmail, type PreparedGmailSend } from '../_shared/gmail-client.ts';
-import { parseAddress, parseGmailPayload, type GmailPart } from '../_shared/mail-mime.ts';
+import { parseAddress, parseAddressList, parseGmailPayload, type GmailPart } from '../_shared/mail-mime.ts';
 import { loadInquirySources, reportInquiry } from '../_shared/crm/captureLead.ts';
 import { firstMatchingSource, htmlToText, leadFromEmail, type InquirySource } from '../_shared/crm/leadCapture.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
+import { activeMailRules, RULE_COPY_HEADER, rulesForSource, runMailRules, type MailRuleFlow } from '../_shared/mail-rules.ts';
+import { readGmailMessage } from '../_shared/gmail-reads.ts';
 import { AUTO_REPLY_GMAIL_HEADERS, isAutoReplyFromHeaderList } from '../_shared/mail-auto-reply.ts';
 
 // deno-lint-ignore no-explicit-any
@@ -179,12 +181,17 @@ async function deliverScheduled(db: Db): Promise<{ sent: number; failed: number;
 }
 
 const SYNC_ACCOUNTS = 20;
+const ACCOUNT_ID = /^[0-9a-f-]{36}$/i;
 const SYNC_MESSAGES = 25;
 
 /** SHARED mailboxes emit `mail.received`; a personal one is read only for its Inquiry Received flows' matches. */
 async function syncHistory(db: Db): Promise<{ accounts: number; events: number; inquiries: number; failed: number }> {
   const emailRules = await loadInquirySources(db, { channel: 'email' });
-  const ruleAccountIds = [...new Set(emailRules.map((r) => r.mail_account_id).filter((v): v is string => !!v))];
+  const mailRules = await activeMailRules(db);
+  const ruleAccountIds = [...new Set([
+    ...emailRules.map((r) => r.mail_account_id).filter((v): v is string => !!v),
+    ...mailRules.flatMap((r) => r.rule.sources).filter((s) => ACCOUNT_ID.test(s)),
+  ])];
   const { data: accounts, error } = await db.from('mail_accounts')
     .select('id, user_id, workspace_id, email, display_name, status, history_id, is_shared')
     .eq('status', 'active')
@@ -196,6 +203,8 @@ async function syncHistory(db: Db): Promise<{ accounts: number; events: number; 
   let failed = 0;
   for (const account of accounts ?? []) {
     const rules = emailRules.filter((r) => r.mail_account_id === account.id && (account.is_shared || r.created_by === account.user_id));
+    const arriving = rulesForSource(mailRules, { key: account.id, workspaceId: account.workspace_id, privateTo: account.is_shared ? null : account.user_id });
+    if (!account.is_shared && !rules.length && !arriving.length) continue;
     try {
       const token = await gmailAccessToken(db, account);
       if (!account.history_id) {
@@ -228,6 +237,13 @@ async function syncHistory(db: Db): Promise<{ accounts: number; events: number; 
             if (await captureFromGmail(db, token, rules, m, subject, from)) inquiries++;
           } catch (e) {
             console.error('[mail-scheduler] lead capture failed', account.id, m.id, (e as Error).message);
+          }
+        }
+        if (arriving.length) {
+          try {
+            if (await ruleOnGmail(db, token, arriving, account, m, subject, from)) events++;
+          } catch (e) {
+            console.error('[mail-scheduler] email rules did not run', account.id, m.id, (e as Error).message);
           }
         }
         if (!account.is_shared) continue;
@@ -291,6 +307,31 @@ async function captureFromGmail(
   const receivedAt = full.internalDate ? new Date(Number(full.internalDate)).toISOString() : new Date().toISOString();
   await reportInquiry(rule, `gmail:${m.threadId}`, fields, receivedAt);
   return true;
+}
+
+interface SyncedAccount { id: string; user_id: string; workspace_id: string; email: string; is_shared: boolean }
+
+async function ruleOnGmail(
+  db: Db, token: string, rules: MailRuleFlow[], account: SyncedAccount, m: AddedMessage, subject: string,
+  from: { name: string | null; address: string | null },
+): Promise<boolean> {
+  const full = await gmailFetch(token, `/messages/${m.id}?format=full`);
+  const parsed = parseGmailPayload((full.payload ?? {}) as GmailPart);
+  if (parsed.headers[RULE_COPY_HEADER.toLowerCase()]) return false;
+  const addresses = (h: string | undefined) => parseAddressList(h).map((a) => a.address).filter((a): a is string => !!a);
+  return await runMailRules(db, rules, {
+    source: 'gmail', source_key: account.id, workspaceId: account.workspace_id, privateTo: account.is_shared ? null : account.user_id,
+    notifyUserId: account.user_id, messageKey: `gmail:${account.id}:${m.id}`, from: from.address, fromName: from.name,
+    to: [...new Set([account.email.toLowerCase(), ...addresses(parsed.headers['delivered-to']), ...addresses(parsed.headers.to), ...addresses(parsed.headers.cc)])],
+    subject, text: parsed.text ?? (parsed.html ? htmlToText(parsed.html) : ''),
+    attachmentCount: parsed.attachments.filter((a) => !a.inline).length, documents: null,
+    ref: { account_id: account.id, gmail_message_id: m.id, gmail_thread_id: m.threadId },
+    actionUrl: `/inbox?src=gmail&account=${account.id}&gmailThread=${m.threadId}`,
+    readDocuments: async () => Object.values((await readGmailMessage(db, token, {
+      accountId: account.id, workspaceId: account.workspace_id, payerUserId: account.user_id, messageId: m.id,
+      sentAt: full.internalDate ? new Date(Number(full.internalDate)).toISOString() : null, parsed, card: false,
+    })).documents).filter((d) => d.status === 'ok'),
+  });
 }
 
 async function markRepliedLeads(db: Db, token: string, account: { workspace_id: string; history_id: string }) {
