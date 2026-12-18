@@ -58,6 +58,10 @@ function largestOf(srcset: string | undefined): string | undefined {
 
 const LOGO = /(?<!cata|dia|ana)logo|brand(?!s)|marchio/i;
 const FOREIGN = /partner|client|customer|payment|visa|mastercard|paypal|maestro|iso[-_ ]?\d|cert|espa|ε\.?σ\.?π\.?α|nsrf|award|facebook|instagram|linkedin|youtube|pinterest|twitter|whatsapp|cookie|iubenda|flag|sprite|loader|spinner|placeholder|avatar|gruppo-|group-logo/i;
+/** Around a logo of a brand they sell, not their own. */
+const SHOWCASE = /brands|partners|clients|carousel|slider|swiper|slick|owl-|marquee|splide/i;
+/** Around a menu, search, account or close icon. */
+const CONTROL = /<button|burger|toggle|\bmenu|search|account|login|user|wishlist|cart|basket|close|phone|360/i;
 const FOR_DARK = /white|negativ|[-_]neg\b|light|bianc|blanc|invert|weiss/i;
 
 /** Every image on the page that could be the company's own logo, best first. */
@@ -70,26 +74,32 @@ export function logoCandidates(html: string, base: string): LogoCandidate[] {
   };
   const host = new URL(base).hostname.replace(/^www\./, '');
   const word = host.split('.').slice(0, -1).sort((a, b) => b.length - a.length)[0]?.replace(/[^a-z0-9]/g, '') ?? '';
-  const home = new RegExp(`href\\s*=\\s*["']?(?:/|\\./|/[a-z]{2}(?:-[a-z]{2})?/?|(?:https?:)?//(?:www\\.)?${host.replace(/[.]/g, '\\.')}/?(?:[a-z]{2}(?:-[a-z]{2})?/?)?|index\\.\\w+)["'\\s>]`, 'i');
+  const home = new RegExp(`href\\s*=\\s*["']?(?:/|\\./|/[a-z]{2}(?:[-/][a-z]{2})?/?|(?:https?:)?//(?:www\\.)?${host.replace(/[.]/g, '\\.')}/?(?:[a-z]{2}(?:-[a-z]{2})?/?)?|index\\.\\w+)["'\\s>]`, 'i');
   const header = [html.search(/<header[\s>]/i), html.search(/<\/header>/i)];
   const footer = html.search(/<footer[\s>]/i);
 
-  const place = (at: number): number => {
+  let linked = false;
+  const place = (at: number, named: boolean): number => {
     let s = 0;
     const before = html.slice(Math.max(0, at - 450), at);
     const link = before.lastIndexOf('<a ');
     const open = link > before.lastIndexOf('</a>') ? before.slice(link) : '';
-    if (open && home.test(open.slice(0, open.indexOf('>') + 1))) s += 25;
+    linked = !!open && home.test(open.slice(0, open.indexOf('>') + 1));
+    if (linked) s += 25;
+    else if (SHOWCASE.test(before)) s -= 40;
     if (LOGO.test(before.slice(-260).replace(/<\/[^>]*>|<img[^>]*>/gi, ''))) s += 18;
-    if (header[0] >= 0 && at > header[0] && at < header[1]) s += 18;
+    const inHeader = header[0] >= 0 && at > header[0] && at < header[1];
+    if (inHeader) s += 18;
+    if (!linked && !inHeader && !named && !/(?:id|class)\s*=\s*["']logo["'\s]/i.test(before.slice(-120))) s -= 25;
     if (footer >= 0 && at > footer) s -= 25;
     return s;
   };
+  const namesThem = (text: string) => word.length > 3 && text.toLowerCase().replace(/[^a-z0-9]/g, '').includes(word);
   const judge = (text: string, file: string): number => {
     let s = 0;
     if (LOGO.test(file)) s += 35;
     if (LOGO.test(text)) s += 22;
-    if (word.length > 3 && `${file} ${text}`.toLowerCase().replace(/[^a-z0-9]/g, '').includes(word)) s += 15;
+    if (namesThem(`${file} ${text}`)) s += 15;
     if (FOREIGN.test(`${file} ${text}`)) s -= 60;
     if (FOR_DARK.test(`${file} ${text}`)) s -= 9;
     if (/\.svg(\?|$)/i.test(file)) s += 10;
@@ -102,14 +112,19 @@ export function logoCandidates(html: string, base: string): LogoCandidate[] {
     const src = absolute(largestOf(a.srcset ?? a['data-srcset']) ?? a['data-src'] ?? a['data-lazy-src'] ?? a['data-original'] ?? a.src, base) ?? absolute(a.src, base);
     if (!src) continue;
     const file = decodeURIComponentSafe(new URL(src).pathname.split('/').slice(-2).join('/'));
-    add({ url: src, svg: null, kind: 'logo', score: place(m.index!) + judge(`${a.class ?? ''} ${a.id ?? ''} ${a.alt ?? ''} ${a.title ?? ''}`, file) });
+    add({ url: src, svg: null, kind: 'logo', score: place(m.index!, namesThem(`${file} ${a.alt ?? ''}`)) + judge(`${a.class ?? ''} ${a.id ?? ''} ${a.alt ?? ''} ${a.title ?? ''}`, file) });
   }
   for (const m of html.matchAll(/<svg\b[^>]*>[\s\S]{80,120000}?<\/svg>/gi)) {
     if (/<use\b/i.test(m[0]) && !/<path\b/i.test(m[0])) continue;
     const a = attrs(m[0].slice(0, m[0].indexOf('>') + 1));
     const box = (a.viewbox ?? '').split(/[\s,]+/).map(Number);
     if (box[2] && box[3] && box[2] / box[3] < 1.3 && box[2] <= 32) continue;
-    const score = place(m.index!) + judge(`${a.class ?? ''} ${a.id ?? ''} ${a['aria-label'] ?? ''} ${/<title[^>]*>([^<]*)/i.exec(m[0])?.[1] ?? ''}`, '') + 22;
+    const label = `${a.class ?? ''} ${a.id ?? ''} ${a['aria-label'] ?? ''} ${/<title[^>]*>([^<]*)/i.exec(m[0])?.[1] ?? ''}`;
+    let score = place(m.index!, namesThem(label) || LOGO.test(label)) + judge(label, '') + 22;
+    if (!LOGO.test(label) && !namesThem(label)) {
+      if (!linked && CONTROL.test(`${html.slice(Math.max(0, m.index! - 200), m.index!)} ${label}`)) score -= 45;
+      if (!box[2] || !box[3] || box[2] / box[3] < 1.6) score -= 20;
+    }
     add({ url: null, svg: m[0], kind: 'logo', score });
   }
   for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
@@ -263,20 +278,50 @@ function isPhoto({ data }: Pixels): boolean {
   return shades.size > 600;
 }
 
+/** The three full-width bars of a menu button. */
+function isMenuIcon({ data, width: w, height: h }: Pixels): boolean {
+  const ink = Array.from({ length: h }, (_, y) => {
+    let n = 0;
+    for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 127) n++;
+    return n;
+  });
+  const widest = Math.max(...ink);
+  const bars = ink.filter((n, y) => n > 0 && !(ink[y - 1] > 0)).length;
+  const uneven = ink.filter((n) => n > 0 && n < widest * 0.8).length;
+  return bars === 3 && widest > 0 && uneven < h * 0.12 && ink.filter((n) => n === 0).length > h * 0.2;
+}
+
 /** Any image a person or a website gives us, made into the one form every document can print. */
-export async function prepareLogo(bytes: Uint8Array, type = '', refusePhotos = false): Promise<{ png: Uint8Array; width: number; height: number; vector: boolean } | null> {
+export async function prepareLogo(bytes: Uint8Array, type = '', fromWebsite = false): Promise<{ png: Uint8Array; width: number; height: number; vector: boolean } | null> {
   const p = await pixelsOf(bytes, type);
   if (!p) return null;
   removeBackground(p);
-  if (refusePhotos && isPhoto(p)) return null;
+  if (fromWebsite && (isPhoto(p) || isMenuIcon(p))) return null;
   const readable = readableOnWhite(p);
   const out = readable && trimAndEncode(readable);
   return out ? { ...out, vector: p.vector } : null;
 }
 
+/** Many small sites answer on only one of www / bare, or have no working certificate. */
+async function readHomePage(url: string) {
+  const u = new URL(url);
+  const other = u.hostname.startsWith('www.') ? u.hostname.slice(4) : `www.${u.hostname}`;
+  const tries = [url, `${u.protocol}//${other}${u.pathname}`, `http://${u.hostname}${u.pathname}`];
+  let first: unknown = null;
+  for (const t of tries) {
+    try {
+      return await readCapped(t, MAX_HTML, 'text/html,*/*;q=0.5');
+    } catch (e) {
+      first ??= e;
+      if (/^HTTP |timeout|too /.test(e instanceof Error ? e.message : '')) break;
+    }
+  }
+  throw first;
+}
+
 /** Null when the site has no logo that could be used; throws when the site itself could not be read. */
 export async function findLogo(website: string): Promise<FoundLogo | null> {
-  const page = await readCapped(/^https?:\/\//i.test(website) ? website : `https://${website}`, MAX_HTML, 'text/html,*/*;q=0.5');
+  const page = await readHomePage(/^https?:\/\//i.test(website) ? website : `https://${website}`);
   const html = new TextDecoder('utf-8', { fatal: false }).decode(page.bytes).replace(/<!--[\s\S]*?-->/g, '');
   const base = absolute(attrs(/<base\b[^>]*>/i.exec(html)?.[0] ?? '').href, page.url) ?? page.url;
   let best: { found: FoundLogo; worth: number } | null = null;

@@ -53,6 +53,8 @@ export async function findCompanyLogo(admin: DbClient, company: LogoCompany, ask
     found = await findLogo(company.website);
   } catch (e) {
     console.warn(`[company-logo] ${domain} could not be read:`, e instanceof Error ? e.message : e);
+    const { error } = await admin.from('crm_companies').update({ logo_checked_at: new Date().toISOString() }).eq('id', company.id).eq('workspace_id', company.workspace_id);
+    if (error) throw new Error(`crm_companies logo write failed: ${error.message}`);
     return { outcome: 'unreadable', logo_path: company.logo_path, message: `${domain} could not be read, so its logo is not known. Upload it instead.` };
   }
   if (!found) {
