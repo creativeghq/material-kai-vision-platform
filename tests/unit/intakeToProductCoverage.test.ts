@@ -27,6 +27,7 @@ const COVERAGE: Record<string, { file: string | null; token?: string; why?: stri
   matching: { file: null, why: 'loading flag' },
   unitReason: { file: null, why: 'tooltip explaining the unit guess' },
   uploading: { file: null, why: 'loading flag' },
+  billedQty: { file: null, why: 'divisor for the unit cost when the count differs from the bill — the bill line keeps the figure' },
 
   // ── Product identity ──────────────────────────────────────────────────────────────────
   name: { file: MODAL, token: 'product.name' },
