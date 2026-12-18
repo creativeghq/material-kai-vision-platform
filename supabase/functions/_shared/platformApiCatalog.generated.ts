@@ -760,7 +760,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "POST"
     ],
     "summary": "Embed rows whose Voyage vector is missing or stale — one backlog per task",
-    "description": "Sequential, small-batch, idempotent embedding drains through MIVAA /api/embeddings/clip-text. `?task=kb-docs` embeds kb_docs with no vector (pending or failed); `?task=crm-companies` drains crm_companies_embedding_backlog so lookalike search has something to rank, recording an empty company as 'skipped' rather than leaving it pending. Logged per task. Auth: service-role bearer (cron / internal), s",
+    "description": "Sequential, small-batch, idempotent embedding drains through MIVAA /api/embeddings/clip-text. `?task=kb-docs` is the operator's manual re-embed of kb_docs with no vector (pending or failed; the scheduled drain is kb_docs_embed_drain → kb-generate-embedding); `?task=crm-companies` drains crm_companies_embedding_backlog so lookalike search has something to rank, recording an empty company as 'skippe",
     "fields": {
       "limit": {
         "type": "integer",

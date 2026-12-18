@@ -228,6 +228,13 @@ const ADMIN_ONLY_ACTIONS = new Set([
   'admin_system_metrics',
 ]);
 
+/** Liveness and API docs: the only actions a `kai_` key may call, since MIVAA cannot see the key's owner. */
+const PUBLIC_ACTIONS = new Set([
+  'health_check', 'kb_health', 'rag_health', 'documents_health', 'products_health', 'images_health',
+  'embeddings_health', 'ai_services_health', 'monitoring_health', 'pdf_health', 'search_health',
+  'docs', 'redoc', 'openapi_json',
+]);
+
 /** True when the RESOLVED path lands anywhere under MIVAA's admin subtree. */
 function isAdminPath(path: string): boolean {
   return normalizePath(path).startsWith('/api/admin');
@@ -616,6 +623,7 @@ serve(withApiLogging('mivaa-gateway', async (req) => {
     }
 
     const endpoint = MIVAA_ENDPOINTS[action as keyof typeof MIVAA_ENDPOINTS];
+    if (viaApiKey && !PUBLIC_ACTIONS.has(action)) return keyRefusal();
 
     // Resolve path parameters BEFORE the authorization gate below. The gate used to test
     // `endpoint.path` — the TEMPLATE — while substitution happened afterwards, unencoded, so
@@ -743,24 +751,27 @@ serve(withApiLogging('mivaa-gateway', async (req) => {
     const mivaaUrl = `${MIVAA_SERVICE_URL()}${finalPath}`;
     console.log(`📡 Calling MIVAA: ${endpoint.method} ${mivaaUrl}`);
 
-    // Forward the real end-user JWT (not the platform service key) so MIVAA resolves the actual
-    // user and enforces workspace ownership/scoping on its side (e.g. authorize_rag_workspace and
-    // the /api/rag resource-ownership dependency). Forwarding the service key made MIVAA see the
-    // trusted `service=mivaa` identity and trust the client-supplied workspace_id / skip ownership
-    // → cross-tenant reads. Admin-secret + cron/no-JWT callers keep the MIVAA service key. Mirrors
-    // the upload path's forwarding.
+    // The platform key reaches MIVAA as `service=mivaa` with `admin:all`, so it is forwarded only
+    // for a secret caller or an admin action the operator gate above just passed. Every other
+    // caller is a person and MIVAA must see them as that person, on every path, not only /api/rag.
     const callerAuthHeader = req.headers.get('authorization');
-    const isRagPath = typeof endpoint.path === 'string' && endpoint.path.startsWith('/api/rag');
-    if (viaApiKey && isRagPath) return keyRefusal();
-    const forwardedAuthHeader = (!isAdmin && isRagPath && callerAuthHeader && callerAuthHeader.startsWith('Bearer '))
-      ? callerAuthHeader
-      : `Bearer ${MIVAA_API_KEY()}`;
+    const usesPlatformKey = isAdmin || isAdminAction(action, finalPath) || PUBLIC_ACTIONS.has(action);
+    if (!usesPlatformKey && !(callerAuthHeader && callerAuthHeader.startsWith('Bearer '))) {
+      return new Response(
+        JSON.stringify({ error: 'Authentication required' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+    const forwardedHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Authorization': usesPlatformKey ? `Bearer ${MIVAA_API_KEY()}` : callerAuthHeader!,
+    };
+    if (!usesPlatformKey && payload && typeof payload.workspace_id === 'string' && payload.workspace_id) {
+      forwardedHeaders['X-Workspace-Id'] = payload.workspace_id;
+    }
     const fetchOptions: RequestInit = {
       method: endpoint.method,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': forwardedAuthHeader,
-      },
+      headers: forwardedHeaders,
     };
 
     if (bodyPayload) {

@@ -91,6 +91,11 @@ Deno.serve(withApiLogging('kb-generate-embedding', async (req: Request) => {
       .join('\n\n');
 
     if (!textToEmbed.trim()) {
+      await supabaseAdmin
+        .from('kb_docs')
+        .update({ embedding_status: 'failed', embedding_error_message: 'Document has no content to embed' })
+        .eq('id', doc_id)
+        .is('text_embedding', null);
       return new Response(
         JSON.stringify({ error: 'Document has no content to embed' }),
         { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

@@ -92,7 +92,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   if (req.method !== 'POST') return jsonResponse({ error: 'POST only' }, 405);
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-  const { token, event, session_id, signer_name, signer_email, values } = await req.json().catch(() => ({}));
+  const { token, event, session_id, signer_name, signer_email, values, version_hash: body_version_hash } = await req.json().catch(() => ({}));
 
   if (!token || typeof token !== 'string' || token.length < 32) {
     return jsonResponse({ error: 'Invalid token' }, 400);
@@ -130,7 +130,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   // Fetch items (catalog + custom).
   const { data: rawItems } = await supabase
     .from('quote_items')
-    .select('id, product_id, quantity, selected_size, selected_color, selected_attributes, unit_price, discounted_price, line_total, gross_unit_price, line_total_gross, custom_product_name, custom_unit, custom_image_url, room, dimensions, products ( name, sku )')
+    .select('id, product_id, quantity, selected_size, selected_color, selected_attributes, unit_price, discounted_price, line_total, gross_unit_price, line_total_gross, custom_product_name, custom_unit, custom_image_url, room, dimensions, products ( name, sku, unit:metadata->>unit )')
     .eq('quote_id', quote.id)
     .order('added_at', { ascending: true });
 
@@ -211,7 +211,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       name: lineNames[it.id] || (isCustom ? (it.custom_product_name || 'Custom Item') : (product?.name || 'Product')),
       sku: isCustom ? null : (product?.sku ?? null),
       image_url: it.custom_image_url || lineImages[it.id] || null,
-      unit: it.custom_unit ?? null,
+      unit: it.custom_unit || (isCustom ? null : (it.selected_attributes?.piece_type ? '—' : (product?.unit || null))),
       quantity: it.quantity,
       selected_size: it.selected_size ?? null,
       selected_color: it.selected_color ?? null,
@@ -225,6 +225,22 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       }),
     };
   });
+
+  // #374 — the signed content pins WHICH VARIANT, not just the money.
+  //
+  // This covered [line id, line total] only, so a customer could sign for "Nero 60x60" and
+  // the line could later be changed to Bianco at the same price with the signature still
+  // verifying. An e-signature whose subject can be swapped underneath it is not evidence of
+  // what was agreed. The variant KEY is hashed rather than the rendered label, so an admin
+  // editing a field's display name in the registry cannot invalidate signatures already given.
+  const canonical = JSON.stringify({
+    id: quote.id,
+    grand_total: totals?.grand_total ?? null,
+    subtotal: totals?.subtotal ?? null,
+    items: (rawItems ?? []).map((it: any) => [it.id, it.line_total, variantKeys[it.id] ?? null]),
+  });
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+  const version_hash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
 
   // ── Sign & Accept (e-sign + immutable audit trail) ──
   // The client signs the estimate on the public page. We capture signer + IP + UA
@@ -258,21 +274,9 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
         return jsonResponse({ error: 'This quote has optional extra(s) still to be decided. Please contact the sender.' }, 409);
       }
     }
-    // #374 — the signed content pins WHICH VARIANT, not just the money.
-    //
-    // This covered [line id, line total] only, so a customer could sign for "Nero 60x60" and
-    // the line could later be changed to Bianco at the same price with the signature still
-    // verifying. An e-signature whose subject can be swapped underneath it is not evidence of
-    // what was agreed. The variant KEY is hashed rather than the rendered label, so an admin
-    // editing a field's display name in the registry cannot invalidate signatures already given.
-    const canonical = JSON.stringify({
-      id: quote.id,
-      grand_total: totals?.grand_total ?? null,
-      subtotal: totals?.subtotal ?? null,
-      items: (rawItems ?? []).map((it: any) => [it.id, it.line_total, variantKeys[it.id] ?? null]),
-    });
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
-    const version_hash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (String(body_version_hash ?? '') !== version_hash) {
+      return jsonResponse({ error: 'This quote changed after you opened it. Reload the page to review the current version before accepting.', code: 'quote_changed' }, 409);
+    }
     const ip = getTrustedClientIp(req);
 
     // link the originating plan, if any
@@ -551,6 +555,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       notes: quote.notes ?? null,
       terms: quote.terms ?? null,
       items,
+      version_hash,
     },
     seller,
     pdf_url,

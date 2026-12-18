@@ -180,6 +180,18 @@ describe('#363 EE-9 — a run_id is bound to the agent that was named', () => {
     const agent = read('supabase/functions/_shared/agents/kai-task-agent.ts');
     expect(agent).toContain('actingUserId ?? agentConfig.created_by');
   });
+
+  it('holds a credential caller to workspace.manage, refuses run_id, and drops routing fields', () => {
+    // `dispatched_by` and `conversation_id` decide who a run acts and reports for, so a body
+    // that sets them would post into, and bill, someone else.
+    const code = stripComments(src);
+    const gate = code.slice(code.indexOf('if (!isServiceRole) {'), code.indexOf('const gated = await getRunnerGated'));
+    expect(gate).toContain("userHasWorkspaceCapability(supabase, authedUserId, agentConfig.workspace_id, 'workspace.manage')");
+    expect(gate).toMatch(/!canRun \|\| run_id/);
+    for (const key of ['conversation_id', 'dispatched_by', 'parent_run_id', 'chain_depth']) {
+      expect(gate).toContain(`'${key}'`);
+    }
+  });
 });
 
 describe('#363 EE-10/EE-12 — XML recovery judges liveness by heartbeat', () => {

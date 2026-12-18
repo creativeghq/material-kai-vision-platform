@@ -60,6 +60,14 @@ describe('PQ-2 — the cost basis is not a column on a customer-readable row', (
     }
   });
 
+  it('a plan schedule line reaches the quote at its SELL rate, never its raw material_cost', () => {
+    const src = read(PLAN_ENGINE);
+    const block = src.slice(src.indexOf('function buildQuoteItems'), src.indexOf('async function loadPlan'));
+    expect(block).toContain('is_schedule');
+    expect(block, 'buildQuoteItems prices a schedule line from material_cost — that is the cost basis, before margin')
+      .not.toMatch(/Number\(it\.material_cost\)/);
+  });
+
   it('the quote row is never written with a margin_pct', () => {
     for (const rel of [QUOTES_SERVICE, TEMPLATE_ADAPTERS, TEMPLATE_SCHEMA]) {
       // `p_margin_pct` is the generate_client_quote RPC argument — the markup is chosen by the

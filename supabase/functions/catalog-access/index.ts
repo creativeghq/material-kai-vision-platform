@@ -8,6 +8,7 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
 import { fetchBrandingConfig } from '../_shared/pdf/branding.ts';
 import { escapeLike } from '../_shared/searchFold.ts';
+import { hasSourcePdfMoney, readerVisiblePrice, readerVisibleSpecs } from '../_shared/catalogSourcePrices.generated.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -83,6 +84,7 @@ async function resolveTemplateArt(supabase: any, workspaceId: string | null): Pr
 /** What an email-gated VIEWER may see of a catalog (#364 EX-4). */
 function projectCatalogForViewer(catalog: Record<string, any>, pdfUrl: string | null, art: TemplateArt) {
   const sections = Array.isArray(catalog.body_data?.sections) ? catalog.body_data.sections : [];
+  const showSourcePrices = catalog.show_source_prices === true;
   const specTables = Array.isArray(catalog.body_data?.spec_tables) ? catalog.body_data.spec_tables : [];
   return {
     // The template the PDF renders with, so the page reads as the same document.
@@ -108,11 +110,11 @@ function projectCatalogForViewer(catalog: Record<string, any>, pdfUrl: string | 
           name: m?.name ?? null,
           description: m?.description ?? null,
           image_url: m?.image_url ?? null,
-          price: m?.price ?? null,
+          price: readerVisiblePrice(m, showSourcePrices),
           currency: m?.currency ?? null,
           // `specs` IS the spec block the card prints. `specs_raw` — the unparsed extraction
           // output it was derived from — is not.
-          specs: m?.specs ?? {},
+          specs: readerVisibleSpecs(m, showSourcePrices),
         })),
       })),
       // Technical-specification tables. Same allowlist discipline as the materials
@@ -147,7 +149,11 @@ function projectCatalogForViewer(catalog: Record<string, any>, pdfUrl: string | 
  */
 async function resolveCatalogPdfUrl(supabase: any, catalog: any): Promise<string | null> {
   let path: string | null = catalog.pdf_storage_path;
-  if (!path) {
+  const wantSourcePrices = catalog.show_source_prices === true;
+  const priceSensitive = hasSourcePdfMoney(catalog.body_data?.sections);
+  const pdfMatches = (rendered: boolean | null | undefined) => !priceSensitive || rendered === wantSourcePrices;
+  if (!path || !pdfMatches(catalog.pdf_shows_source_prices)) {
+    path = null;
     try {
       // The renderer accepts the service-role key (cross-tenant 'secret' level); credit-free.
       await fetch(`${supabaseUrl}/functions/v1/generate-catalog-pdf`, {
@@ -156,15 +162,15 @@ async function resolveCatalogPdfUrl(supabase: any, catalog: any): Promise<string
         body: JSON.stringify({ catalog_id: catalog.id, regenerate: true }),
       });
       const { data: fresh } = await supabase
-        .from('presentation_catalogs').select('pdf_storage_path').eq('id', catalog.id).maybeSingle();
-      path = fresh?.pdf_storage_path ?? null;
+        .from('presentation_catalogs').select('pdf_storage_path, pdf_shows_source_prices').eq('id', catalog.id).maybeSingle();
+      path = fresh && pdfMatches(fresh.pdf_shows_source_prices) ? fresh.pdf_storage_path ?? null : null;
     } catch (_) {
       /* best-effort */
     }
   }
-  if (!path) return catalog.pdf_url ?? null;
+  if (!path) return null;
   const signed = await supabase.storage.from('pdf-documents').createSignedUrl(path, 604800);
-  return signed?.data?.signedUrl ?? catalog.pdf_url ?? null;
+  return signed?.data?.signedUrl ?? null;
 }
 
 /**
@@ -301,7 +307,7 @@ Deno.serve(withApiLogging('catalog-access', async (req) => {
       const { catalog } = await resolveCatalog(
         supabase, handle, slug,
         'id, owner_user_id, workspace_id, slug, title, subtitle, description, cover_data, '
-        + 'body_data, back_cover_data, status, pdf_url, pdf_storage_path, access_mode');
+        + 'body_data, back_cover_data, status, pdf_url, pdf_storage_path, access_mode, show_source_prices, pdf_shows_source_prices');
       if (!catalog || catalog.status !== 'published') return jsonResponse({ error: 'Not found' }, 404);
       if (catalog.access_mode !== 'open') {
         // Not 403: a catalog that is not open should look, to an unauthenticated caller, exactly
@@ -523,7 +529,7 @@ Deno.serve(withApiLogging('catalog-access', async (req) => {
 
       const { data: catalog } = await supabase
         .from('presentation_catalogs')
-        .select('id, owner_user_id, workspace_id, slug, title, subtitle, description, cover_data, body_data, back_cover_data, status, pdf_url, pdf_storage_path, access_mode')
+        .select('id, owner_user_id, workspace_id, slug, title, subtitle, description, cover_data, body_data, back_cover_data, status, pdf_url, pdf_storage_path, access_mode, show_source_prices, pdf_shows_source_prices')
         .eq('id', log.catalog_id)
         .maybeSingle();
       if (!catalog || catalog.status !== 'published' || catalog.slug !== slug) {

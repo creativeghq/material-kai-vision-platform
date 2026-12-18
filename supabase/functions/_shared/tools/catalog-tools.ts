@@ -22,6 +22,7 @@ import { scaleToTargetNet } from '../catalog-repricing.ts';
 import { catalogPublicPath, catalogPublicUrl } from '../catalogPublicUrl.generated.ts';
 import { moduleGate } from './module-gate.ts';
 import { stageApproval } from './approval-gate.ts';
+import { SOURCE_PDF_PRICE_SOURCE } from '../catalogSourcePrices.generated.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -440,7 +441,7 @@ export const createExtractFromCatalogPdfsTool = (userId: string, workspaceId: st
               image_source_ref: c.source_pdf_id ? `${c.source_pdf_id}#${c.page_no}` : null,
               price: c.price ?? null,
               currency: c.currency || null,
-              price_source: c.price != null ? 'manual' : null,
+              price_source: c.price == null ? null : c.source_pdf_id ? SOURCE_PDF_PRICE_SOURCE : 'manual',
               specs: c.specs || {},
               ...(c.specs_raw ? { specs_raw: c.specs_raw } : {}),
               provenance: {

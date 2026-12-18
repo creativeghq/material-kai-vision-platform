@@ -110,6 +110,8 @@ export interface ModuleTypeDef {
   /** `per_piece` only. */
   unit_price?: number;
   margin_pct?: number;
+  /** Anonymous payload only: per-metre sell price by rate-choice id, this module's margin already applied. */
+  sell_rates?: Record<string, number>;
   options?: ModuleOptionDef[];
   /** What one piece of this module is made of. Feeds the hardware schedule. */
   yields?: Yields;
@@ -160,6 +162,8 @@ export interface ApplianceTypeDef {
   /** …or a model list to pick from, ABSORBED exactly like a zone global's price list. */
   option_group?: string;
   margin_pct?: number;
+  /** Anonymous payload only: sell price by model id, this appliance's margin already applied. */
+  model_sell_prices?: Record<string, number>;
   /** Aperture the cabinetry has to leave, for the housing it is placed in. */
   width_cm?: number;
   /**
@@ -459,6 +463,16 @@ const num = (v: unknown, fallback = 0): number => {
   return Number.isFinite(n) ? n : fallback;
 };
 
+/** The anonymous wire item (one sell `unit_price`) in the shape the local pricer reads. */
+export function liftAnonItems<T extends { unit_price?: number | null }>(items: T[]): Array<T & { material_cost: number | null; labor_rate: number | null; margin_pct: number }> {
+  return items.map((it) => ({
+    ...it,
+    material_cost: it.unit_price ?? null,
+    labor_rate: it.unit_price == null ? null : 0,
+    margin_pct: 0,
+  }));
+}
+
 /** Every member of an option_group, with the per-unit price the zone would charge for it. */
 export function rateChoices(items: RateItemLike[], optionGroup: string | null | undefined): RateChoice[] {
   if (!optionGroup) return [];
@@ -492,6 +506,13 @@ function resolveRateChoice(
   if (!choices.length) return null;
   const wanted = typeof chosenId === 'string' ? choices.find((c) => c.id === chosenId) : undefined;
   return wanted ?? choices.find((c) => c.tier === 'good') ?? choices[0];
+}
+
+/** A per-metre module's rate and margin; a folded anonymous schema carries the sell rate itself. */
+function perMetreRate(mod: ModuleTypeDef, rateChoice: RateChoice | null, factor: number): [number, number] {
+  const sold = rateChoice ? mod.sell_rates?.[rateChoice.id] : undefined;
+  if (sold != null) return [round2(num(sold) * factor), 0];
+  return [round2(num(rateChoice?.unit_price) * factor), num(mod.margin_pct)];
 }
 
 /** Whatever a zone's globals currently hold. Widened once, here, rather than at every reader. */
@@ -815,7 +836,7 @@ export function deriveComposition(
             unit: 'm',
             quantity: metres,
             line_kind: 'materials',
-          }, round2(num(rateChoice?.unit_price) * factor), num(mod.margin_pct));
+          }, ...perMetreRate(mod, rateChoice, factor));
         }
 
         if (zone.construction) {
@@ -972,7 +993,8 @@ export function deriveComposition(
           if (!def.option_group && def.unit_price == null) {
             issues.push(`${def.label}: we are supplying it and it has no price — it counts as 0.`);
           }
-          const price = model ? model.unit_price : num(def.unit_price);
+          const soldAt = model ? def.model_sell_prices?.[model.id] : undefined;
+          const price = soldAt != null ? num(soldAt) : model ? model.unit_price : num(def.unit_price);
           if (price > 0) {
             rowTotal += emit({
               key: `${zone.key}:${row.id}`,
@@ -982,7 +1004,7 @@ export function deriveComposition(
               unit: 'pcs',
               quantity: qty,
               line_kind: 'materials',
-            }, price, num(def.margin_pct));
+            }, price, soldAt != null ? 0 : num(def.margin_pct));
           }
         }
 

@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { corsHeaders } from '../_shared/cors.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
+import { escapeHtml } from '../_shared/html.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -81,7 +82,7 @@ async function validateVatLive(countryCode: string | null, vatNumber: string | n
       vat_validation_source: 'vies',
       status_text: data.valid ? `verified via VIES${name ? ` as ${name}` : ''}` : 'VIES says invalid',
       status_html: data.valid
-        ? `<span style="color:#15803d">[✓ verified via VIES${name ? ` as <strong>${name}</strong>` : ''}]</span>`
+        ? `<span style="color:#15803d">[✓ verified via VIES${name ? ` as <strong>${escapeHtml(name)}</strong>` : ''}]</span>`
         : '<span style="color:#b91c1c">[✗ VIES says invalid]</span>',
     };
   } catch (err) {
@@ -277,7 +278,7 @@ Deno.serve(withApiLogging('role-upgrade-requests', async (req: Request) => {
           vat_validated_name: business!.vat_validated_name ?? null,
           vat_validation_source: 'vies',
           status_text: `verified via VIES${business!.vat_validated_name ? ` as ${business!.vat_validated_name}` : ''} (cached)`,
-          status_html: `<span style="color:#15803d">[✓ verified via VIES${business!.vat_validated_name ? ` as <strong>${business!.vat_validated_name}</strong>` : ''}]</span>`,
+          status_html: `<span style="color:#15803d">[✓ verified via VIES${business!.vat_validated_name ? ` as <strong>${escapeHtml(business!.vat_validated_name)}</strong>` : ''}]</span>`,
         };
       } else {
         viesSnapshot = await validateVatLive(

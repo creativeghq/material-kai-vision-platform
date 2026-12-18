@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { jsonResponse } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { SOURCE_PDF_PRICE_SOURCE } from '../_shared/catalogSourcePrices.generated.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { getGenerationPrompt, renderPromptTemplate } from '../_shared/prompt-utils.ts';
@@ -133,7 +134,7 @@ Deno.serve(withApiLogging('catalog-translate-pdf', async (req) => {
       .from('catalog_source_pdfs')
       // `workspace_id` is selected for cost attribution — the AI usage row for this run had
       // no tenant on it, so it was invisible to every per-workspace cost view.
-      .select('id, original_filename, manufacturer_name, storage_path, page_count, workspace_id')
+      .select('id, original_filename, manufacturer_name, storage_path, page_count, workspace_id, uploaded_by')
       .eq('id', body.source_pdf_id)
       .single();
     if (pdfErr || !pdf) return jsonResponse({ success: false, error: 'Source PDF not found' }, 404);
@@ -153,12 +154,17 @@ Deno.serve(withApiLogging('catalog-translate-pdf', async (req) => {
       return jsonResponse({ success: false, error: 'Target catalog not found' }, 404);
     }
 
-    if (auth.level !== 'secret') {
-      const [ownsSource, ownsTarget] = await Promise.all([
-        userHasWorkspaceCapability(supabase, auth.userId, (pdf as { workspace_id?: string | null }).workspace_id, 'pricing.manage'),
-        userHasWorkspaceCapability(supabase, auth.userId, targetCatalog.workspace_id, 'pricing.manage'),
+    const actingUserId = auth.level === 'secret' ? (body.caller_user_id ?? null) : auth.userId;
+    if (auth.level !== 'secret' || actingUserId) {
+      const source = pdf as { workspace_id?: string | null; uploaded_by?: string | null };
+      const [ownsSourceByWorkspace, ownsTarget] = await Promise.all([
+        source.workspace_id
+          ? userHasWorkspaceCapability(supabase, actingUserId, source.workspace_id, 'pricing.manage')
+          : Promise.resolve(false),
+        userHasWorkspaceCapability(supabase, actingUserId, targetCatalog.workspace_id, 'pricing.manage'),
       ]);
-      if (!ownsSource || !ownsTarget) {
+      const ownsSource = ownsSourceByWorkspace || (!!source.uploaded_by && source.uploaded_by === actingUserId);
+      if (!actingUserId || !ownsSource || !ownsTarget) {
         return jsonResponse({ success: false, error: 'Source PDF not found' }, 404);
       }
     }
@@ -181,7 +187,7 @@ Deno.serve(withApiLogging('catalog-translate-pdf', async (req) => {
     // ── Credit metering: debit before the paid Sonnet vision pass ──────────
     // "Act on behalf of": agent-chat invokes server-to-server (secret level)
     // with the real user in body.caller_user_id; a direct call binds to the JWT.
-    const effectiveUserId = auth.level === 'secret' && body.caller_user_id ? body.caller_user_id : auth.userId;
+    const effectiveUserId = actingUserId;
     if (effectiveUserId) {
       refundMeta = { catalog_id: body.target_catalog_id, source_pdf_id: pdf.id };
       const { data: dd, error: de } = await supabase.rpc('debit_credits', {
@@ -229,7 +235,11 @@ Deno.serve(withApiLogging('catalog-translate-pdf', async (req) => {
 
     const data = await resp.json();
     const toolUse = data?.content?.find((c: any) => c.type === 'tool_use');
-    const sectionsRaw: any[] = toolUse?.input?.sections || [];
+    if (data?.stop_reason === 'refusal' || !Array.isArray(toolUse?.input?.sections)) {
+      await refundTranslate(data?.stop_reason === 'refusal' ? 'refusal' : 'no_tool_use');
+      return jsonResponse({ success: false, error: 'The model returned no catalog body; nothing was changed and the credits were refunded.' }, 502);
+    }
+    const sectionsRaw: any[] = toolUse.input.sections;
 
     let materialsCount = 0;
     const sections = sectionsRaw.map((s) => {
@@ -245,7 +255,7 @@ Deno.serve(withApiLogging('catalog-translate-pdf', async (req) => {
           image_source_ref: null,
           price: typeof m.price === 'number' ? m.price : null,
           currency: m.currency ?? null,
-          price_source: typeof m.price === 'number' ? 'manual' : null,
+          price_source: typeof m.price === 'number' ? SOURCE_PDF_PRICE_SOURCE : null,
           price_source_ref: null,
           specs: m.specs ?? {},
           provenance: {

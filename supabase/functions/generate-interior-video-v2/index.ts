@@ -197,14 +197,59 @@ async function pollReplicate(
 }
 
 
+/** The inline poll owns a job for its first minute; collecting earlier finishes it twice. */
+const COLLECT_AFTER_MS = 2 * 60_000;
+
+/**
+ * The failed status is the claim and the refund follows it, so a job is refunded at most once
+ * whichever path (inline catch, collector) reaches it first.
+ */
+async function failAndRefund(
+  db: DbClient,
+  job: { id: string; user_id: string; workspace_id: string | null; model: string; credits_used: number | null; video_type?: string | null },
+  failure: string,
+  actionUrl: string,
+): Promise<boolean> {
+  const { data: marked, error } = await db.from('generation_videos')
+    .update({ status: 'failed', error_message: failure, completed_at: new Date().toISOString() })
+    .eq('id', job.id).eq('status', 'processing').select('id');
+  if (error) {
+    console.error(`[generate-interior-video-v2] job ${job.id} could not be marked failed; not refunded yet`, error);
+    return false;
+  }
+  if (!marked?.length) return false;
+  const { error: refundErr } = await db.rpc('refund_credits', {
+    p_user_id: job.user_id, p_amount: job.credits_used ?? 0,
+    p_operation_type: 'interior_video_generation_v2_refund',
+    p_description: `Refund: ${job.model} generation failed`, p_workspace_id: job.workspace_id ?? null,
+  });
+  if (refundErr) {
+    await captureException(new Error(`video job ${job.id} failed but its refund did not land: ${refundErr.message}`), {
+      tags: { area: 'billing', operation: 'interior_video_generation_v2_refund' },
+      extra: { job_id: job.id, workspace_id: job.workspace_id, credits: job.credits_used },
+    });
+  }
+  emitFlowEvent('video_generation_failed', {
+    user_id: job.user_id, workspace_id: job.workspace_id, type: 'video_failed', action_url: actionUrl,
+    title: 'Video generation failed',
+    body: refundErr
+      ? 'Something went wrong generating your video. The refund could not be applied automatically; support has been alerted.'
+      : 'Something went wrong generating your video. Any credits used have been refunded.',
+    job_id: job.id, video_type: job.video_type,
+  }).catch(() => {});
+  return true;
+}
+
 /** Finish Replicate jobs that outran the inline poll. Runs from pg_cron; the claim makes it single-shot per job. */
 async function collectReplicateJobs(db: DbClient): Promise<Record<string, number>> {
   const counts = { checked: 0, completed: 0, failed: 0, pending: 0 };
+
   const { data: jobs, error } = await db.from('generation_videos')
     .select('id, user_id, workspace_id, model, video_type, duration_s, credits_used, replicate_prediction_id, social_post_id, collect_claimed_at')
     .eq('status', 'processing')
     .not('replicate_prediction_id', 'is', null)
     .in('model', Object.keys(REPLICATE_MODELS))
+    .lt('created_at', new Date(Date.now() - COLLECT_AFTER_MS).toISOString())
     .limit(20);
   if (error) throw error;
   const token = await replicateToken();
@@ -213,7 +258,13 @@ async function collectReplicateJobs(db: DbClient): Promise<Record<string, number
     const res = await fetch(`https://api.replicate.com/v1/predictions/${job.replicate_prediction_id}`, {
       headers: { 'Authorization': `Token ${token}` },
     });
-    if (!res.ok) { counts.pending++; continue; }
+    // Replicate no longer knows the prediction: it will never finish, so waiting holds the credits forever.
+    if (res.status === 404) {
+      await res.body?.cancel();
+      if (await failAndRefund(db, job as any, 'The provider no longer has this generation.', '/agent-hub')) counts.failed++;
+      continue;
+    }
+    if (!res.ok) { await res.body?.cancel(); counts.pending++; continue; }
     const pred = await res.json() as { status: string; output?: string | string[]; error?: string };
     if (pred.status !== 'succeeded' && pred.status !== 'failed' && pred.status !== 'canceled') { counts.pending++; continue; }
 
@@ -240,20 +291,7 @@ async function collectReplicateJobs(db: DbClient): Promise<Record<string, number
     }
 
     if (!videoUrl) {
-      await db.rpc('refund_credits', {
-        p_user_id: job.user_id, p_amount: job.credits_used ?? 0,
-        p_operation_type: 'interior_video_generation_v2_refund',
-        p_description: `Refund: ${job.model} generation failed`, p_workspace_id: job.workspace_id ?? null,
-      });
-      const { error: failErr } = await db.from('generation_videos')
-        .update({ status: 'failed', error_message: failure, completed_at: new Date().toISOString() }).eq('id', job.id);
-      if (failErr) console.error(`[generate-interior-video-v2] collect: job ${job.id} refunded but not marked failed`, failErr);
-      emitFlowEvent('video_generation_failed', {
-        user_id: job.user_id, workspace_id: job.workspace_id, type: 'video_failed', action_url: '/agent-hub',
-        title: 'Video generation failed', body: 'Something went wrong generating your video. Any credits used have been refunded.',
-        job_id: job.id, video_type: job.video_type,
-      }).catch(() => {});
-      counts.failed++;
+      if (await failAndRefund(db, job as any, failure ?? 'The model returned no usable video', '/agent-hub')) counts.failed++;
       continue;
     }
 
@@ -279,9 +317,13 @@ async function collectReplicateJobs(db: DbClient): Promise<Record<string, number
       });
     }
 
-    const { error: doneErr } = await db.from('generation_videos')
-      .update({ status: 'completed', video_url: videoUrl, completed_at: new Date().toISOString() }).eq('id', job.id);
-    if (doneErr) { console.error(`[generate-interior-video-v2] collect: job ${job.id} stored but not marked completed`, doneErr); continue; }
+    const { data: done, error: doneErr } = await db.from('generation_videos')
+      .update({ status: 'completed', video_url: videoUrl, completed_at: new Date().toISOString() })
+      .eq('id', job.id).eq('status', 'processing').select('id');
+    if (doneErr || !done?.length) {
+      if (doneErr) console.error(`[generate-interior-video-v2] collect: job ${job.id} stored but not marked completed`, doneErr);
+      continue;
+    }
 
     if (job.social_post_id) {
       const { data: post } = await db.from('social_posts').select('credits_used, credits_breakdown').eq('id', job.social_post_id).maybeSingle();
@@ -922,36 +964,11 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
     }
 
   } catch (err) {
-    // Refund and mark failed
-    await supabase.rpc('refund_credits', {
-      p_user_id: userId,
-      p_amount: creditCost,
-      p_operation_type: 'interior_video_generation_v2_refund',
-      p_description: `Refund: ${resolvedModel} generation failed`,
-      p_workspace_id: workspace_id ?? null,
-    });
-
-    // The refund has already gone through, so this must not throw — but it must not vanish
-    // either: if the terminal write fails the row stays on `processing` forever, and a stuck
-    // row that was actually refunded is exactly the state nobody can reconstruct later.
-    const { error: failErr } = await supabase.from('generation_videos').update({
-      status: 'failed',
-      error_message: String(err),
-    }).eq('id', jobId);
-    if (failErr) {
-      console.error(`[generate-interior-video-v2] job ${jobId} refunded but could NOT be marked failed`, failErr);
-    }
-
-    emitFlowEvent('video_generation_failed', {
-      user_id: userId,
-      workspace_id,
-      type: 'video_failed',
-      action_url: conversationUrl,
-      title: 'Video generation failed',
-      body: 'Something went wrong generating your video. Any credits used have been refunded.',
-      job_id: jobId,
-      video_type,
-    }).catch(() => {});
+    // An unmarked row stays `processing`; reconcile_stuck_generation_videos fails and refunds it later, once.
+    await failAndRefund(supabase, {
+      id: jobId, user_id: userId, workspace_id: workspace_id ?? null, model: resolvedModel,
+      credits_used: creditCost, video_type,
+    }, String(err), conversationUrl);
 
     console.error('[generate-interior-video-v2] Error:', err);
     return jsonResponse({ success: false, error: String(err) }, 500);

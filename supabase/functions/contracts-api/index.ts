@@ -95,9 +95,13 @@ Deno.serve(withApiLogging('contracts-api', async (req: Request) => {
           title: c.title,
           body_markdown: c.body_markdown,
           counterparty_name: c.counterparty_name,
+          contract_type: c.contract_type,
+          value: c.value,
+          currency: c.currency,
           effective_date: c.effective_date,
           expiry_date: c.expiry_date,
         },
+        content_hash: await contractContentHash(c as unknown as Record<string, unknown>),
       });
     }
 
@@ -120,6 +124,10 @@ Deno.serve(withApiLogging('contracts-api', async (req: Request) => {
     // (#356 `RC-1`). Without this the signature row said who and when and nothing about WHAT, so
     // a later edit to `value` reattached this signature to different terms with no way to tell.
     const signedHash = await contractContentHash(c as unknown as Record<string, unknown>);
+    // The signer binds to the terms they were SHOWN, never to whatever the row holds at submit.
+    if (String(body?.content_hash ?? '') !== signedHash) {
+      return json({ error: 'The terms of this contract changed after you opened it. Reload the page to read the current version before signing.', code: 'terms_changed' }, 409);
+    }
 
     // ONE TRANSACTION, with the status flip as the CLAIM.
     const { data: signResult, error: signErr } = await service.rpc('sign_contract', {
@@ -188,6 +196,16 @@ Deno.serve(withApiLogging('contracts-api', async (req: Request) => {
     ?? createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } });
 
   if (action === 'create') {
+    const subjectTables: Record<(typeof SUBJECT_COLS)[number], string> = {
+      hr_employee_id: 'hr_employees', customer_company_id: 'crm_companies', supplier_company_id: 'crm_companies',
+      order_id: 'orders', quote_id: 'quotes', project_id: 'projects', property_id: 'properties',
+    };
+    for (const col of SUBJECT_COLS) {
+      const ref = body?.[col];
+      if (ref === undefined || ref === null || ref === '') continue;
+      const { data: row } = await service.from(subjectTables[col]).select('workspace_id').eq('id', String(ref)).maybeSingle();
+      if ((row as { workspace_id?: string } | null)?.workspace_id !== workspaceId) return json({ error: `${col} not found` }, 404);
+    }
     const context = String(body?.context ?? '');
     if (!isContractContext(context)) return json({ error: 'context must be hr | finance | project | realestate' }, 400);
     if (!String(body?.title ?? '').trim()) return json({ error: 'title is required' }, 400);
@@ -253,6 +271,14 @@ Deno.serve(withApiLogging('contracts-api', async (req: Request) => {
     // a window in which the counterparty signs between the read and the update, which is exactly
     // the case that matters. 0 rows back then means "not found OR already settled", and the
     // follow-up read below is what tells those apart for the error message only.
+    // Changing the terms of a SENT contract withdraws its signing link: the counterparty may be
+    // reading the old version, and a signature must bind to what was shown.
+    const sentEdit = await asUser.from('contracts')
+      .update({ ...patch, status: 'draft', sign_token: null, sign_token_expires_at: null })
+      .eq('id', id).eq('workspace_id', workspaceId).eq('status', 'sent')
+      .select().maybeSingle();
+    if (sentEdit.error) return json({ error: sentEdit.error.message }, sentEdit.error.code === '42501' ? 403 : 400);
+    if (sentEdit.data) return json({ contract: sentEdit.data, signing_link_withdrawn: true });
     let uq = asUser.from('contracts').update(patch).eq('id', id).eq('workspace_id', workspaceId);
     for (const st of IMMUTABLE_STATUSES) uq = uq.neq('status', st);
     const { data, error } = await uq.select().maybeSingle();

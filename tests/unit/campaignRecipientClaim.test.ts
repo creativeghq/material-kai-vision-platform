@@ -86,3 +86,28 @@ describe('#357 AE-4 — the send cannot happen twice', () => {
     expect(inFlight < markSent, 'the campaign is marked complete before the in-flight check').toBe(true);
   });
 });
+
+describe('a campaign finishes exactly once, and an abandoned claim cannot hold it open', () => {
+  const done = src.slice(src.indexOf('if (!recipients || recipients.length === 0) {'), src.indexOf('for (const recipient of recipients)'));
+
+  it('stale `sending` rows are FAILED (outcome unknown), never re-queued to pending', () => {
+    const stale = done.slice(0, done.indexOf('const { count: inFlight }'));
+    expect(stale).toMatch(/status: 'failed'/);
+    expect(stale).toMatch(/\.eq\('status', 'sending'\)[\s\S]*\.lt\('updated_at'/);
+    expect(stale).not.toMatch(/status: 'pending'/);
+  });
+
+  it('the completion flip is conditional on `sending`, and campaign_sent fires only for the run that flipped it', () => {
+    const flip = done.indexOf("const finalStatus");
+    const emit = done.indexOf("emitFlowEvent('campaign_sent'");
+    const claim = done.slice(flip, emit);
+    expect(claim).toMatch(/\.eq\('status', 'sending'\)\s*\.select\('id'\)/);
+    expect(claim).toMatch(/if \(completeErr \|\| !completed\?\.length\)[\s\S]{0,200}continue;/);
+  });
+
+  it('a 5xx re-queue is bounded by retry_count', () => {
+    const upstream = src.slice(src.indexOf('else if (emailResponse.status >= 500)'), src.indexOf('} catch (error)'));
+    expect(upstream).toMatch(/MAX_UPSTREAM_RETRIES/);
+    expect(upstream).toMatch(/retry_count: retries/);
+  });
+});

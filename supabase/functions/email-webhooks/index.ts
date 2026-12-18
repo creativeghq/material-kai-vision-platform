@@ -246,15 +246,13 @@ async function handleInbound(
   };
 
   /**
-   * Spoofing gate. DMARC fail means the sender is not who they claim, so the message is stored
-   * and visible but never auto-replied to.
+   * Spoofing gate. A DMARC fail is filed into a quarantined thread of its own: shown to the team,
+   * never linked to a CRM party, never read for documents, never answered by the assistant.
    */
   const dkimVouchesForSender = dkimAlignedWith(fromAddress, auth);
-  const dmarcFailed = auth.dmarc === 'fail' && !dkimVouchesForSender;
-  if (dmarcFailed) {
-    await logInbound(db, { ...logBase, outcome: 'quarantined_auth_fail' });
-    return inboundJson({ ok: true, outcome: 'quarantined_auth_fail' });
-  }
+  const quarantined = auth.dmarc === 'fail' && !dkimVouchesForSender;
+  const senderAuthenticated = dkimVouchesForSender || auth.dmarc === 'pass';
+  const outcome = quarantined ? 'quarantined_auth_fail' as const : 'routed_inbox' as const;
 
   // Loop gate: never auto-reply to an autoresponder, a mailing list, a bounce, or ourselves.
   const platformSender = await isPlatformAddress(db, fromAddress);
@@ -264,7 +262,7 @@ async function handleInbound(
   // message whatever the toggle said, and the column DEFAULTS to false — so an address replied to
   // strangers, unattended and on credit, from the moment it was created. It is also the
   // human-in-the-loop control for invariant 9, which makes it the last switch that may be inert.
-  const autoReplyAllowed = address.auto_reply_enabled === true && !automated && !platformSender;
+  const autoReplyAllowed = address.auto_reply_enabled === true && !automated && !platformSender && !quarantined;
 
   const claim = await claimInbound(db, {
     workspaceId: address.workspace_id, envelope: logBase.envelope, matchedAddressId: address.id,
@@ -277,24 +275,24 @@ async function handleInbound(
 
   try {
     const owner = await workspaceOwner(db, address.workspace_id);
-    const customer = await resolveCustomer(
-      db, address.workspace_id, fromAddress, parsed.from.name, owner ?? address.user_id,
-    );
+    const customer = quarantined
+      ? { contactId: null, companyId: null, platformUserId: null, created: false }
+      : await resolveCustomer(db, address.workspace_id, fromAddress, parsed.from.name, owner ?? address.user_id);
     const { threadId } = await deliverToInbox(db, {
       address, parsed, customer, toAddress, fromAddress,
-      storagePath: envelope.storage_path, autoReplyAllowed,
+      storagePath: envelope.storage_path, autoReplyAllowed, quarantined, senderAuthenticated,
     });
 
     if (claim.kind === 'claimed') {
-      await settleInboundClaim(db, claim.id, { outcome: 'routed_inbox', threadId, auth });
+      await settleInboundClaim(db, claim.id, { outcome, threadId, auth });
     } else {
-      await logInbound(db, { ...logBase, outcome: 'routed_inbox', threadId });
+      await logInbound(db, { ...logBase, outcome, threadId });
     }
 
     // Hand off to the single agent/intake chokepoint, exactly as zernio-webhook-handler does. The
     // THREAD's agent_state decides, so a conversation a member handed to the assistant is answered
     // even when the address does not auto-engage new mail. Automated mail never reaches it.
-    if (!automated && !platformSender) {
+    if (!automated && !platformSender && !quarantined) {
       await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/inbox-api`, {
         method: 'POST',
         headers: {
@@ -305,7 +303,7 @@ async function handleInbound(
       }).catch(() => {});
     }
 
-    return inboundJson({ ok: true, outcome: 'routed_inbox', thread_id: threadId });
+    return inboundJson({ ok: true, outcome, thread_id: threadId });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (claim.kind === 'claimed') {
@@ -340,6 +338,7 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
 
     // Read raw body (needed for signature verification)
     const rawBody = await req.text();
+    let deliveryId = '';
 
     // Resend and send.io both sign with Svix; a delivery is genuine if ANY configured secret verifies.
     const webhookSecrets = (await Promise.all(
@@ -347,6 +346,7 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
     )).map((r) => (r.value ?? '').trim()).filter(Boolean);
     if (webhookSecrets.length) {
       const svixId = req.headers.get('svix-id') ?? '';
+      deliveryId = svixId;
       const svixTimestamp = req.headers.get('svix-timestamp') ?? '';
       const svixSignature = req.headers.get('svix-signature') ?? '';
 
@@ -431,6 +431,7 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
       event_type: eventType,
       timestamp: event.created_at,
       raw_event: event,
+      provider_event_id: deliveryId || null,
     };
 
     if (event.type === 'email.bounced' && event.data.bounce) {
@@ -446,6 +447,12 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
 
     // Insert event record
     const { error: insertError } = await supabaseClient.from('email_events').insert(eventRecord);
+    if (insertError?.code === '23505') {
+      // A provider retry of a delivery already recorded: its suppression and notifications ran then.
+      return new Response(JSON.stringify({ success: true, duplicate: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
     if (insertError) {
       // Transient DB fault — return 500 so Resend retries (4xx is treated as permanent).
       console.error('Failed to insert email_events row:', insertError);
@@ -455,34 +462,7 @@ Deno.serve(withApiLogging('email-webhooks', async (req) => {
       );
     }
 
-    // The DB trigger automatically updates email_logs status based on email_events inserts.
-    // For delivery events we also update delivered_at directly as a safety net.
-    if (event.type === 'email.delivered') {
-      await supabaseClient
-        .from('email_logs')
-        .update({ status: 'delivered', delivered_at: event.created_at })
-        .eq('id', emailLog.id);
-    } else if (event.type === 'email.bounced') {
-      await supabaseClient
-        .from('email_logs')
-        .update({ status: 'bounced' })
-        .eq('id', emailLog.id);
-    } else if (event.type === 'email.complained') {
-      await supabaseClient
-        .from('email_logs')
-        .update({ status: 'complained' })
-        .eq('id', emailLog.id);
-    } else if (event.type === 'email.opened') {
-      await supabaseClient
-        .from('email_logs')
-        .update({ opened_at: event.created_at })
-        .eq('id', emailLog.id);
-    } else if (event.type === 'email.clicked') {
-      await supabaseClient
-        .from('email_logs')
-        .update({ clicked_at: event.created_at })
-        .eq('id', emailLog.id);
-    }
+    // email_logs status and timestamps are derived from this insert by update_email_log_from_event.
 
     // Fan the provider event out to the document's delivery trail, so the
     // invoice/quote/contract list can show "delivered, opened 10:02" without a

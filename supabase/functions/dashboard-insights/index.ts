@@ -1,6 +1,7 @@
 /** dashboard-insights */
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from '@supabase/supabase-js';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { formatMoney } from '../_shared/money.ts';
 import { corsHeaders } from '../_shared/cors.ts';
@@ -56,7 +57,7 @@ interface Snapshot {
 // ── Stats gathering ─────────────────────────────────────────────────
 
 async function gatherSnapshot(
-  admin: SB,
+  userDb: SB,
   userId: string,
   workspaceId: string,
 ): Promise<{ snapshot: Snapshot; degraded: boolean }> {
@@ -71,7 +72,7 @@ async function gatherSnapshot(
   };
 
   try {
-    const { data, error } = await admin.rpc('dashboard_workspace_snapshot', {
+    const { data, error } = await userDb.rpc('dashboard_workspace_snapshot', {
       p_workspace_id: workspaceId,
       p_user_id: userId,
     });
@@ -180,6 +181,17 @@ function buildFallbackInsights(snap: Snapshot): Insights {
   return { headline, insights: out.slice(0, 5) };
 }
 
+/** What the panel says when the numbers could not be read: unknown, never an empty workspace. */
+function buildDegradedInsights(): Insights {
+  return {
+    headline: 'Your workspace figures could not be read right now.',
+    insights: [
+      { title: 'Figures unavailable', body: 'The dashboard could not load your projects, invoices and tasks. Nothing here reflects your actual numbers.', tone: 'warning' },
+      { title: 'Try again shortly', body: 'Refresh the insights in a few minutes; no credits were charged for this attempt.', tone: 'info' },
+    ],
+  };
+}
+
 // ── Handler ─────────────────────────────────────────────────────────────────
 serve(
   withApiLogging('dashboard-insights', async (req: Request) => {
@@ -223,7 +235,15 @@ serve(
       }
     }
 
-    const { snapshot, degraded } = await gatherSnapshot(admin, userId, workspaceId);
+    // The caller's own JWT, so RLS decides which figures a role may see (a warehouse or client login reads no finance).
+    const userDb = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
+      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+    });
+    const { snapshot, degraded } = await gatherSnapshot(userDb, userId, workspaceId);
+    if (degraded) {
+      const now = new Date().toISOString();
+      return json({ insights: buildDegradedInsights(), model: null, source: 'fallback', degraded: true, generated_at: now, expires_at: now, cached: false });
+    }
 
     // ── Credit metering: debit before the Haiku call (only reached on a cache
     // miss — a warm cache returned above). If the caller is out of credits we
@@ -246,26 +266,7 @@ serve(
     let insights: Insights;
     let model: string | null = null;
     let source: 'ai' | 'fallback' = 'ai';
-    if (degraded) {
-      // Do not narrate numbers we could not read. The deterministic builder's empty-state copy
-      // ("add materials to your catalog...") is honest about knowing nothing; an LLM handed a
-      // wall of zeros writes a confident, wrong summary instead. Refund the debit — nothing
-      // was generated.
-      if (charged) {
-        try {
-          await admin.rpc('refund_credits', {
-            p_user_id: userId,
-            p_amount: INSIGHTS_CREDIT_COST,
-            p_operation_type: 'dashboard_insights_refund',
-            p_description: 'Dashboard AI insights refund (snapshot unavailable)',
-            p_metadata: { workspace_id: workspaceId },
-            p_workspace_id: workspaceId,
-          });
-        } catch (e) { console.warn('[dashboard-insights] refund failed:', e); }
-      }
-      insights = buildFallbackInsights(snapshot);
-      source = 'fallback';
-    } else if (!charged) {
+    if (!charged) {
       // No credits (or debit failed) → deterministic fallback, no charge.
       insights = buildFallbackInsights(snapshot);
       source = 'fallback';
@@ -300,8 +301,6 @@ serve(
       }
     }
 
-    // A degraded panel is cached at the SHORT TTL like any other fallback, so the next visit
-    // re-reads instead of showing a stale set of zeros for a fortnight (#364 EX-10).
     const ttlMs = source === 'ai' ? CACHE_TTL_DAYS * 864e5 : FALLBACK_TTL_HOURS * 36e5;
     const generatedAt = new Date().toISOString();
     const expiresAt = new Date(Date.now() + ttlMs).toISOString();
@@ -325,6 +324,6 @@ serve(
       console.error('[dashboard-insights] cache upsert failed:', err);
     }
 
-    return json({ insights, model, source, degraded, generated_at: generatedAt, expires_at: expiresAt, cached: false });
+    return json({ insights, model, source, degraded: false, generated_at: generatedAt, expires_at: expiresAt, cached: false });
   }),
 );

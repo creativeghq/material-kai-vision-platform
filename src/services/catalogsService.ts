@@ -3,6 +3,7 @@ import { EmailSendError } from '@/modules/email/services/emailService';
 import { unwrapEmailSendError } from '@/modules/email/lib/emailSenderGate';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
 import { catalogPublicPath, catalogPublicUrl, normalizeWorkspaceHandle } from '@/config/catalogPublicUrl';
+import { SOURCE_PDF_PRICE_SOURCE } from '@/modules/presentation-catalogs/sourcePrices';
 
 export type CatalogStatus = 'draft' | 'generating' | 'ready' | 'published' | 'archived' | 'failed';
 
@@ -26,6 +27,7 @@ export interface CatalogMaterial {
   currency: string | null;
   price_source: string | null;
   price_source_ref: string | null;
+  price_edited_at?: string | null;
   specs: Record<string, any>;
   provenance?: Record<string, any>;
 }
@@ -66,6 +68,8 @@ export interface PresentationCatalog {
   /** Its workspace's public handle — the first segment of the public URL. Joined, not stored. */
   public_handle?: string | null;
   access_mode: CatalogAccessMode;
+  show_source_prices: boolean;
+  pdf_shows_source_prices: boolean | null;
 }
 
 export interface CatalogSourcePdf {
@@ -175,6 +179,7 @@ export interface DispatchSendResponse {
   recipients_count: number;
   sent_count: number;
   failed_count: number;
+  replayed?: boolean;
 }
 
 /**
@@ -541,7 +546,7 @@ class CatalogsService {
         image_source_ref: c.source_pdf_id ? `${c.source_pdf_id}#${c.page_no ?? ''}` : null,
         price: c.price ?? null,
         currency: c.currency ?? null,
-        price_source: c.price != null ? 'manual' : null,
+        price_source: c.price == null ? null : c.source_pdf_id ? SOURCE_PDF_PRICE_SOURCE : 'manual',
         price_source_ref: null,
         specs: c.specs ?? {},
         ...(c.specs_raw ? { specs_raw: c.specs_raw } : {}),
@@ -653,6 +658,14 @@ class CatalogsService {
     return data as unknown as CatalogAccessMode;
   }
 
+  async setShowSourcePrices(catalogId: string, show: boolean): Promise<boolean> {
+    const { data, error } = await supabase.rpc('set_catalog_show_source_prices' as any, {
+      p_catalog_id: catalogId, p_show: show,
+    } as any);
+    if (error) throw error;
+    return data as unknown as boolean;
+  }
+
   async setPublicHandle(workspaceId: string, handle: string): Promise<string> {
     const { data, error } = await supabase.rpc('set_workspace_public_handle' as any, {
       p_workspace_id: workspaceId, p_handle: normalizeWorkspaceHandle(handle),
@@ -722,6 +735,7 @@ class CatalogsService {
     subject?: string;
     messageBody?: string;
     ensureGrants?: boolean;
+    clientToken: string;
   }): Promise<DispatchSendResponse> {
     const { data, error } = await supabase.functions.invoke('catalog-send-to-customers', {
       body: {
@@ -731,6 +745,7 @@ class CatalogsService {
         subject: input.subject,
         message_body: input.messageBody,
         ensure_grants: input.ensureGrants ?? true,
+        client_token: input.clientToken,
       },
     });
     // Typed error so UI can open the Connect-email gate on `workspace_sender_required`.

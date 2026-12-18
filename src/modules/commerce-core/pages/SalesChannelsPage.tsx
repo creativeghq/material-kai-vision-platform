@@ -78,6 +78,13 @@ const LOG_FIELDS: HubTableField<StoreSyncLogRow>[] = [
   { id: 'detail', searchText: (e) => e.message },
 ];
 
+const FEED_GAP_LABEL: Record<string, string> = {
+  price: 'withheld: no price',
+  unit_not_stated: 'withheld: unit of sale not stated',
+  unit_no_box: 'withheld: sold per m² and the box size is not confirmed',
+  unit_per_measure: 'withheld: sold per measure this listing cannot express',
+};
+
 export default function SalesChannelsPage() {
   const uid = useId();
   const { activeWorkspaceId, loading: wsLoading } = useWorkspace();
@@ -525,7 +532,7 @@ export default function SalesChannelsPage() {
                       <span>
                         {f.last_gap_count} of {f.last_item_count ?? 0} are missing from the listing —{' '}
                         {Object.entries(f.last_gaps ?? {}).sort((a, b) => b[1] - a[1])
-                          .map(([k, n]) => (k === 'price' ? `withheld: no price (${n})` : `${k} (${n})`)).join(', ')}.
+                          .map(([k, n]) => `${FEED_GAP_LABEL[k] ?? k} (${n})`).join(', ')}.
                         The feed still returns 200, so the listing is simply short.
                       </span>
                     </p>

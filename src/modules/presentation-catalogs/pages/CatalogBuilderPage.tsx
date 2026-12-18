@@ -30,6 +30,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
+import { Switch } from '@/components/core/ui/switch';
+import { isSourcePdfPrice } from '@/modules/presentation-catalogs/sourcePrices';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -236,6 +238,18 @@ export const CatalogBuilderPage: React.FC = () => {
       await catalogsService.setAccessMode(catalog.id, mode);
       setCatalog((prev) => (prev ? { ...prev, access_mode: mode } : prev));
       toast({ title: 'Access updated', description: ACCESS_MODES.find((m) => m.id === mode)?.label });
+    } catch (err) {
+      toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
+    } finally { setBusyAction(null); }
+  };
+
+  const handleSetShowSourcePrices = async (show: boolean) => {
+    if (!catalog || show === catalog.show_source_prices) return;
+    setBusyAction('source-prices');
+    try {
+      await catalogsService.setShowSourcePrices(catalog.id, show);
+      setCatalog((prev) => (prev ? { ...prev, show_source_prices: show } : prev));
+      toast({ title: show ? 'Source PDF prices shown to readers' : 'Source PDF prices hidden from readers' });
     } catch (err) {
       toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
     } finally { setBusyAction(null); }
@@ -504,6 +518,9 @@ export const CatalogBuilderPage: React.FC = () => {
                           {m.price_source && m.price_source !== 'manual' && (
                             <Badge variant="outline" className="text-[10px] py-0">{m.price_source.replace(/_/g, ' ')}</Badge>
                           )}
+                          {!catalog.show_source_prices && isSourcePdfPrice(m) && (
+                            <Badge variant="warning" className="text-[10px] py-0">Hidden from readers</Badge>
+                          )}
                           {!m.image_url && <Badge variant="outline" className="text-[10px] py-0">needs image</Badge>}
                         </div>
                       </div>
@@ -629,6 +646,28 @@ export const CatalogBuilderPage: React.FC = () => {
                   It stays out of search engines either way.
                 </p>
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Prices From Source PDFs</CardTitle>
+              <CardDescription>
+                Prices read off an uploaded supplier PDF may be what you pay the supplier, not what you sell at.
+                They are hidden from readers, on the page and in the PDF, until you switch this on. A price you
+                typed yourself is always shown.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-3">
+                <Switch
+                  id={`${uid}-show-source-prices`}
+                  checked={catalog.show_source_prices === true}
+                  disabled={busyAction === 'source-prices'}
+                  onCheckedChange={(v) => handleSetShowSourcePrices(v === true)}
+                />
+                <Label htmlFor={`${uid}-show-source-prices`}>Show the prices from the source PDF</Label>
+              </div>
             </CardContent>
           </Card>
 

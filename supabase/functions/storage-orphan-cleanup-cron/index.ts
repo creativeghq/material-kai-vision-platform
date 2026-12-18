@@ -6,7 +6,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { corsHeaders } from '../_shared/cors.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
-import { isServiceRoleRequest } from '../_shared/auth.ts';
+import { isCronAuthorized } from '../_shared/auth.ts';
 
 interface BucketStat {
   bucket: string;
@@ -190,23 +190,11 @@ serve(withApiLogging('storage-orphan-cleanup-cron', async (req) => {
   const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const sb = createClient(supabaseUrl, supabaseKey);
 
-  // Auth: pg_cron calls this with the platform service-role bearer, so accept
-  // that (mirrors agent-scheduler/flow-scheduler). Fall back to x-cron-secret
-  // for any external caller. Previously this gated ONLY on x-cron-secret, so
-  // once the secrets-bootstrap started injecting CRON_SECRET the nightly cron
-  // (which sends no x-cron-secret) 401'd and stopped cleaning storage entirely.
-  const cronSecret = () => Deno.env.get('CRON_SECRET') || '';
-  // Fail CLOSED. The nightly cron authenticates as service-role; any other
-  // caller MUST present a matching x-cron-secret. Previously the secret check was
-  // skipped when CRON_SECRET was unset, leaving the endpoint open to anyone.
-  if (!isServiceRoleRequest(req)) {
-    const provided = req.headers.get('x-cron-secret');
-    if (!cronSecret() || provided !== cronSecret()) {
-      return new Response(JSON.stringify({ error: 'unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
+  if (!isCronAuthorized(req)) {
+    return new Response(JSON.stringify({ error: 'unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   }
 
   // Parse body — admins can override grace_seconds and dry_run for one-off runs.

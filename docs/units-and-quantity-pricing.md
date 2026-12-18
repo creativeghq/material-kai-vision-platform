@@ -247,6 +247,24 @@ m² when its unit is not stated), `catalog.special_piece_unit_not_stated` (warni
 `catalog.special_pieces_untyped` (info — the product's own SKU list names special pieces its Piece
 Type does not). Guarded by [tests/unit/unitOfSale.test.ts](../tests/unit/unitOfSale.test.ts).
 
+## Product feeds never sell a square metre as an item
+
+`product-feed` asks `product_feed_unit_facts(workspace, rows)` for each row's
+`product_sale_unit` and its `product_pack_coverage`, and `feedOffer` (`_shared/commerce/feed-render.ts`)
+decides what may be advertised:
+
+- **Counted units** (pcs, box, set, pallet) are listed at their own price everywhere.
+- **Google** gets the price with `unit_pricing_measure` / `unit_pricing_base_measure`: per m² as
+  `1 sqm`, or per box as `<m² per box> sqm` when the box size is confirmed.
+- **Skroutz / BestPrice** have no unit field, so an m² product is listed at its **box** price, and
+  only when the box size is confirmed (an estimated box size does not count). Otherwise the product
+  is withheld, never listed at a guessed box size.
+- A row with no stated unit is withheld from every feed.
+
+Withheld rows are counted in `product_feeds.last_gaps` under `unit_not_stated`, `unit_no_box` and
+`unit_per_measure`. The feed card on Sales Channels shows them by name. Guarded by
+[tests/unit/feedUnitOfSale.test.ts](../tests/unit/feedUnitOfSale.test.ts).
+
 ## A caution about the resolver's caller gate
 
 `get_product_price_for_workspace` is SECURITY DEFINER and distinguishes a *buyer* payload from a

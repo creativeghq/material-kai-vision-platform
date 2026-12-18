@@ -184,3 +184,24 @@ describe('the one model turn is capped in money and cannot reach anything', () =
     expect(ask).toContain('embed_spend_record');
   });
 });
+
+describe('one visitor cannot spend a merchant\'s daily cap', () => {
+  const src = blankComments(read('supabase/functions/embed-agent/index.ts'));
+
+  it('limits per trusted client IP, hashed, with limits read from system_settings', () => {
+    expect(src).toContain("eq('setting_key', 'embed_visitor_rate_limit')");
+    expect(src).toContain("rpc('consume_ip_rate_limit'");
+    expect(src).toMatch(/digest\('SHA-256'[\s\S]{0,120}clientIp\(req\)/);
+  });
+
+  it('gates run and ask before any tool or model call', () => {
+    const run = src.indexOf("if (action === 'run')");
+    const ask = src.indexOf("if (action === 'ask')");
+    const runGate = src.indexOf('await visitorGate(', run);
+    expect(runGate).toBeGreaterThan(run);
+    expect(runGate).toBeLessThan(src.indexOf('tool.invoke(args)', run));
+    const askGate = src.indexOf('await visitorGate(', ask);
+    expect(askGate).toBeGreaterThan(ask);
+    expect(askGate).toBeLessThan(src.indexOf('generateWithClaude(', ask));
+  });
+});

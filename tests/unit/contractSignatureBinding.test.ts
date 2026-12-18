@@ -185,3 +185,35 @@ describe('RC-2 — lifecycle transitions are state-gated', () => {
       .toMatch(/for \(const st of IMMUTABLE_STATUSES\) vq = vq\.neq\('status', st\)/);
   });
 });
+
+describe('a signature binds to the terms the signer was SHOWN', () => {
+  const api = read('contracts-api/index.ts');
+  const page = stripComments(readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'PublicContractSignPage.tsx'), 'utf8'));
+  const quote = read('quote-public-share/index.ts');
+  const quotePage = stripComments(readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'PublicQuotePage.tsx'), 'utf8'));
+
+  it('the signer page receives the hash and sends it back', () => {
+    expect(api, 'resolve_token no longer returns the content hash').toMatch(/content_hash: await contractContentHash/);
+    expect(page, 'the sign page no longer echoes the hash it was shown').toMatch(/content_hash: state\.contentHash/);
+  });
+
+  it('sign refuses when the terms moved since the page loaded', () => {
+    const at = api.indexOf('const signedHash');
+    const rpc = api.indexOf("rpc('sign_contract'");
+    expect(api.slice(at, rpc), 'the shown-vs-current comparison is gone or moved after the write')
+      .toMatch(/body\?\.content_hash[^\n]*!== signedHash/);
+  });
+
+  it('editing a SENT contract withdraws its signing link', () => {
+    expect(api).toMatch(/status: 'draft', sign_token: null, sign_token_expires_at: null[\s\S]{0,120}\.eq\('status', 'sent'\)/);
+  });
+
+  it('a public quote is accepted only at the version the customer saw', () => {
+    expect(quote, 'the view no longer carries version_hash').toMatch(/^\s*version_hash,\s*$/m);
+    const at = quote.indexOf("if (event === 'accept')");
+    const insert = quote.indexOf("from('quote_approvals').insert");
+    expect(quote.slice(at, insert), 'accept no longer compares the shown version before recording approval')
+      .toMatch(/body_version_hash[^\n]*!== version_hash/);
+    expect(quotePage, 'the quote page no longer echoes the version it rendered').toMatch(/version_hash: quote\?\.version_hash/);
+  });
+});

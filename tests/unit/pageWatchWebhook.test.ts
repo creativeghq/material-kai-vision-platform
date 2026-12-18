@@ -288,3 +288,33 @@ describe('page_watch_changed is registered everywhere a trigger must be', () => 
     }
   });
 });
+
+describe('a watch the customer turned off stops running and stops billing', () => {
+  const crud = code(read(CRUD));
+  const hook = code(read(WEBHOOK));
+
+  it('update changes Firecrawl BEFORE saving the row, and refuses when Firecrawl refuses', () => {
+    const update = crud.slice(crud.indexOf("case 'update':"), crud.indexOf("case 'remove':"));
+    const patchCall = update.indexOf("method: 'PATCH'");
+    const finalSave = update.lastIndexOf('await saveLocal()');
+    expect(patchCall).toBeGreaterThan(-1);
+    expect(finalSave).toBeGreaterThan(patchCall);
+    const failure = update.slice(patchCall, finalSave);
+    expect(failure).toMatch(/if \(!remote\.ok\)[\s\S]*throw new HttpError/);
+  });
+
+  it('a paused watch with no upstream monitor is saved without creating one', () => {
+    const update = crud.slice(crud.indexOf("case 'update':"), crud.indexOf("case 'remove':"));
+    const pausedGuard = update.indexOf('if (!monitorId && !next.is_active)');
+    expect(pausedGuard).toBeGreaterThan(-1);
+    expect(pausedGuard).toBeLessThan(update.indexOf("'/v2/monitor'"));
+  });
+
+  it('a scheduled check for an inactive watch re-pauses upstream and is never debited', () => {
+    const paid = hook.slice(hook.indexOf('async function ensureCheckPaid'), hook.indexOf('function notificationCopy'));
+    const inactive = paid.indexOf('if (!watch.is_active)');
+    expect(inactive).toBeGreaterThan(-1);
+    expect(inactive).toBeLessThan(paid.indexOf('debitExternalServiceCredits('));
+    expect(paid.slice(inactive, paid.indexOf('return false;', inactive))).toContain('pauseUpstream(');
+  });
+});

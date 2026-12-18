@@ -348,6 +348,8 @@ async function classifyOne(
         systemPrompt: await loadPrompt(supabase, 'tool', 'taric_fact_extraction'),
         temperature: 0,
         task: 'taric_fact_extraction',
+        userId: userId ?? undefined,
+        workspaceId: product.workspace_id,
       });
 
       const patch: Record<string, unknown> = {};
@@ -425,6 +427,8 @@ async function classifyOne(
         systemPrompt: await loadPrompt(supabase, 'tool', 'taric_classification'),
         temperature: 0,
         task: 'taric_classification',
+        userId: userId ?? undefined,
+        workspaceId: product.workspace_id,
       },
     );
     verdict = result.output;

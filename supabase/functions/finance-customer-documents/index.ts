@@ -192,9 +192,22 @@ Deno.serve(withApiLogging('finance-customer-documents', async (req) => {
       });
     }
 
-    // Born as a DRAFT (= Pre-order) so the business confirms/re-prices before it becomes live. The
-    // customer never writes a live order into someone else's workspace; identity fields are copied
-    // from the SOURCE order (server-side), never taken from the request body.
+    const { data: limitCfg, error: limitCfgErr } = await supabase.from('system_settings')
+      .select('setting_value').eq('setting_key', 'customer_reorder_rate_limit').maybeSingle();
+    const perWindow = Number(limitCfg?.setting_value?.per_window);
+    const windowSeconds = Number(limitCfg?.setting_value?.window_seconds);
+    if (limitCfgErr || !(perWindow > 0) || !(windowSeconds > 0)) {
+      return json({ ok: false, error: 'Order again is unavailable right now.' }, 503);
+    }
+    const { data: withinLimit, error: limitErr } = await supabase.rpc('consume_user_rate_limit', {
+      p_user_id: auth.userId, p_bucket: 'customer-reorder', p_limit: perWindow, p_window_seconds: windowSeconds,
+    });
+    if (limitErr) return json({ ok: false, error: 'Order again is unavailable right now.' }, 503);
+    if (withinLimit !== true) {
+      return json({ ok: false, error: 'You have placed several reorders in a short time. Please try again later.' }, 429);
+    }
+
+    // Born as a DRAFT; identity fields come from the SOURCE order, never the request body.
     const { data: created, error: cErr } = await supabase
       .from('orders')
       .insert({

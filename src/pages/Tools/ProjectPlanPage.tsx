@@ -14,9 +14,10 @@ import { SectionLibraryPicker } from '@/components/features/blueprint/SectionLib
 import type { DimensionDef } from '@/services/blueprintsService';
 import type { ProjectPlanItem } from '@/services/projectPlansService';
 import { seedPlanItems, repriceItems, subtotalOf } from '@/utils/blueprintCompute';
+import { liftAnonItems } from '@/utils/blueprintComposition';
 import { ToolsShell } from './toolsShared';
 
-interface Item { id: string; parent_id: string | null; sort_order: number; kind: 'section' | 'task'; label: string; unit: string | null; quantity_formula: string | null; default_quantity: number; line_kind: string; material_cost: number | null; labor_rate: number | null; margin_pct: number; is_allowance: boolean; allowance_amount: number | null; option_group: string | null; tier: string | null }
+interface Item { id: string; parent_id: string | null; sort_order: number; kind: 'section' | 'task'; label: string; unit: string | null; quantity_formula: string | null; default_quantity: number; line_kind: string; material_cost: number | null; labor_rate: number | null; margin_pct: number; is_allowance: boolean; allowance_amount: number | null; option_group: string | null; tier: string | null; unit_price?: number | null }
 interface Starter { id: string; title: string; description: string | null; project_type: string | null; dimensions_schema: DimensionDef[]; source_currency: string; items: Item[] }
 
 const isFreeTemplate = (s: Starter) => s.project_type === 'full_home_renovation';
@@ -43,7 +44,7 @@ export default function ProjectPlanPage() {
     supabase.functions.invoke('public-project-plan', { body: { action: 'starters' } })
       .then(({ data, error }) => {
         if (error) { setLoadError('We could not load the project templates. Please refresh to try again.'); return; }
-        const list = (data?.starters ?? []) as Starter[];
+        const list = ((data?.starters ?? []) as Starter[]).map((s) => ({ ...s, items: liftAnonItems(s.items ?? []) }));
         list.sort((a, b) => (isFreeTemplate(a) ? 0 : 1) - (isFreeTemplate(b) ? 0 : 1));
         setStarters(list);
         const preferred = list.find(isFreeTemplate) ?? list[0];

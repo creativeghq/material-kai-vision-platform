@@ -15,6 +15,49 @@ export interface FeedProduct {
   in_stock: boolean;
   quantity: number | null;
   weight_kg: number | null;
+  /** Google `unit_pricing_measure` / `unit_pricing_base_measure`, e.g. `1.44 sqm` / `1 sqm`. */
+  unit_pricing?: { measure: string; base: string } | null;
+}
+
+export interface FeedUnitFacts {
+  sale_unit: string | null;
+  m2_per_box: number | null;
+  box_estimated: boolean;
+}
+
+/** Why a priced row is withheld from a feed. Keys are what `last_gaps` records and the UI labels. */
+export type FeedUnitSkip = 'unit_not_stated' | 'unit_no_box' | 'unit_per_measure';
+
+const COUNT_UNITS = new Set(['pcs', 'pcs_other', 'box', 'set', 'pallet']);
+const GOOGLE_MEASURE: Record<string, string> = { m2: 'sqm', m: 'm', kg: 'kg', lt: 'l', m3: 'cbm' };
+
+function measure(n: number): string {
+  return String(Math.round(n * 10000) / 10000);
+}
+
+/**
+ * What one feed row may advertise. A per-m² price is never shown as a per-item price: Google gets
+ * it with unit pricing, the comparison sites get the confirmed box price or nothing.
+ */
+export function feedOffer(
+  format: string,
+  facts: FeedUnitFacts | undefined,
+  net: number,
+): { ok: true; net: number; boxM2: number | null; unit_pricing: { measure: string; base: string } | null } | { ok: false; skip: FeedUnitSkip } {
+  const unit = facts?.sale_unit ?? null;
+  if (!unit) return { ok: false, skip: 'unit_not_stated' };
+  if (COUNT_UNITS.has(unit)) return { ok: true, net, boxM2: null, unit_pricing: null };
+  const box = unit === 'm2' && facts && !facts.box_estimated && Number(facts.m2_per_box) > 0 ? Number(facts.m2_per_box) : null;
+  if (format !== 'skroutz' && format !== 'bestprice') {
+    const g = GOOGLE_MEASURE[unit];
+    if (!g) return { ok: false, skip: 'unit_per_measure' };
+    return box
+      ? { ok: true, net: Math.round(net * box * 10000) / 10000, boxM2: box, unit_pricing: { measure: `${measure(box)} ${g}`, base: `1 ${g}` } }
+      : { ok: true, net, boxM2: null, unit_pricing: { measure: `1 ${g}`, base: `1 ${g}` } };
+  }
+  if (unit !== 'm2') return { ok: false, skip: 'unit_per_measure' };
+  if (!box) return { ok: false, skip: 'unit_no_box' };
+  return { ok: true, net: Math.round(net * box * 10000) / 10000, boxM2: box, unit_pricing: null };
 }
 
 export function escapeXml(v: unknown): string {
@@ -44,7 +87,7 @@ export type StockState = 'in_stock' | 'on_order' | 'out_of_stock';
  * the feed and reports the same 200 either way.
  */
 export function stockState(p: FeedProduct): StockState {
-  if (p.quantity === null) return 'on_order';
+  if (p.quantity === null) return p.in_stock ? 'in_stock' : 'on_order';
   return p.quantity > 0 ? 'in_stock' : 'out_of_stock';
 }
 
@@ -65,6 +108,7 @@ export function renderGoogleFeed(products: readonly FeedProduct[], meta: { title
       ${p.image ? `<g:image_link>${escapeXml(p.image)}</g:image_link>` : ''}
       <g:availability>${GOOGLE_AVAILABILITY[stockState(p)]}</g:availability>
       <g:price>${money(p.price_gross)} ${escapeXml(p.currency)}</g:price>
+      ${p.unit_pricing ? `<g:unit_pricing_measure>${escapeXml(p.unit_pricing.measure)}</g:unit_pricing_measure>\n      <g:unit_pricing_base_measure>${escapeXml(p.unit_pricing.base)}</g:unit_pricing_base_measure>` : ''}
       ${p.brand ? `<g:brand>${escapeXml(p.brand)}</g:brand>` : ''}
       ${p.mpn ? `<g:mpn>${escapeXml(p.mpn)}</g:mpn>` : ''}
       ${p.barcode ? `<g:gtin>${escapeXml(p.barcode)}</g:gtin>` : ''}

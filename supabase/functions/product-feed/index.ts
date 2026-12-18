@@ -6,8 +6,8 @@ import {
   PUBLIC_PRODUCT_STATUS, loadDefaultVatRate, productVatPct, variantAttrsFromKey,
 } from '../_shared/commerce/public-catalogue.ts';
 import {
-  renderGoogleFeed, renderSkroutzFeed, renderBestPriceFeed, gapSummary, stockState, escapeXml,
-  type FeedProduct,
+  renderGoogleFeed, renderSkroutzFeed, renderBestPriceFeed, gapSummary, stockState, escapeXml, feedOffer,
+  type FeedProduct, type FeedUnitFacts, type FeedUnitSkip,
 } from '../_shared/commerce/feed-render.ts';
 
 const publicAppUrl = () => Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr';
@@ -142,17 +142,35 @@ Deno.serve(withApiLogging('product-feed', async (req) => {
 
   const storeUrl = `${publicAppUrl().replace(/\/$/, '')}/store/${ws?.slug ?? ''}`;
 
-  const products: FeedProduct[] = rows.map((r: Record<string, any>) => {
+  const unitFacts = new Map<string, FeedUnitFacts>();
+  for (let i = 0; i < rows.length; i += 500) {
+    const { data, error } = await supabase.rpc('product_feed_unit_facts', {
+      p_workspace_id: feed.workspace_id,
+      p_rows: rows.slice(i, i + 500).map((r) => ({ key: r.id, product_id: r.product_id, variant_key: r.variant_key ?? null })),
+    });
+    if (error) throw new HttpError(500, `product feed unit read failed: ${error.message}`, error);
+    for (const f of (data ?? []) as Array<FeedUnitFacts & { row_key: string }>) unitFacts.set(String(f.row_key), f);
+  }
+  const unitSkips: Partial<Record<FeedUnitSkip, number>> = {};
+
+  const products: FeedProduct[] = rows.flatMap((r: Record<string, any>) => {
     const p = r.product;
     const variantKey: string | null = r.variant_key ?? null;
     const pct = productVatPct(p.mydata_vat_category, fallbackVat);
-    const net = Number(r.list_price);
+    const offer = feedOffer(feed.format, unitFacts.get(String(r.id)), Number(r.list_price));
+    if (!offer.ok) {
+      unitSkips[offer.skip] = (unitSkips[offer.skip] ?? 0) + 1;
+      return [];
+    }
+    const net = offer.net;
     const link = `${storeUrl}?product=${encodeURIComponent(p.id)}`
       + (variantKey ? `&variant=${encodeURIComponent(variantKey)}` : '');
-    return {
+    return [{
       id: variantKey ? String(r.id) : String(p.id),
       sku: p.external_sku ?? p.sku ?? null,
-      name: String(p.name ?? '') + (variantLabels.has(r.id) ? ` — ${variantLabels.get(r.id)}` : ''),
+      name: String(p.name ?? '') + (variantLabels.has(r.id) ? ` — ${variantLabels.get(r.id)}` : '')
+        + (offer.boxM2 ? ` (box ${offer.boxM2} m²)` : ''),
+      unit_pricing: offer.unit_pricing,
       description: p.description ?? null,
       link,
       image: productImages(images.get(String(p.id)), p.metadata, variantKey)[0] ?? null,
@@ -164,9 +182,12 @@ Deno.serve(withApiLogging('product-feed', async (req) => {
       vat_percent: pct,
       currency: r.currency ?? feed.currency ?? 'EUR',
       in_stock: known.has(String(p.id)) && (onHand.get(String(p.id)) ?? 0) > 0,
-      quantity: known.has(String(p.id)) ? Math.max(0, Math.trunc(onHand.get(String(p.id)) ?? 0)) : null,
+      // A stock count is in the stock row's unit, not in boxes or metres, so a converted offer states none.
+      quantity: !known.has(String(p.id)) ? null
+        : (onHand.get(String(p.id)) ?? 0) <= 0 ? 0
+          : offer.boxM2 || offer.unit_pricing ? null : Math.trunc(onHand.get(String(p.id)) ?? 0),
       weight_kg: p.net_mass_kg ?? null,
-    };
+    }];
   });
 
   // Only a COUNTED zero is withheld. A product nobody has stocked is on order, not absent —
@@ -187,10 +208,15 @@ Deno.serve(withApiLogging('product-feed', async (req) => {
 
   const gaps = gapSummary(feed.format, listed);
   if (unpriced > 0) gaps.byAttribute.price = (gaps.byAttribute.price ?? 0) + unpriced;
+  let unitWithheld = 0;
+  for (const [k, n] of Object.entries(unitSkips)) {
+    gaps.byAttribute[k] = (gaps.byAttribute[k] ?? 0) + (n ?? 0);
+    unitWithheld += n ?? 0;
+  }
   await supabase.rpc('bump_product_feed_fetch', {
     p_feed_id: feed.id,
     p_item_count: listed.length,
-    p_gap_count: gaps.count + unpriced,
+    p_gap_count: gaps.count + unpriced + unitWithheld,
     p_gaps: gaps.byAttribute,
   });
 

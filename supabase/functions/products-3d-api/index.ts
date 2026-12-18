@@ -20,7 +20,8 @@ import { grossFromNet } from '../_shared/money.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
 import { findOrCreateParty, normalizeEmail } from '../_shared/crm-party.ts';
 // Shared with public-project-plan so both anonymous surfaces answer identically (#382 Phase 1).
-import { ANON_BLUEPRINT_ITEM_COLUMNS, foldItemPricingForAnon } from '../_shared/blueprint/anon-pricing.ts';
+import { ANON_BLUEPRINT_ITEM_COLUMNS, foldCompositionForAnon, foldItemPricingForAnon } from '../_shared/blueprint/anon-pricing.ts';
+import type { RateItemLike } from '../_shared/blueprint/composition.ts';
 // ONE answer to "whose workspace is this", for the two paths a stranger can trigger: the AI
 // impression that spends credits, and the plan a configurator lead becomes (#382 Phase 4).
 import { resolveWorkspacePrincipal } from '../_shared/workspace-principal.ts';
@@ -34,6 +35,8 @@ import { normalizeShopOrigin, storeExternalIds } from '../_shared/shop-origin.ts
 const MAX_LIMIT = 60;
 
 const PLACE_SPACE_MODEL = 'claude-opus-5-5';
+const PLACE_SPACE_MAX_TOKENS = 6000;
+const PLACE_SPACE_INPUT_CEILING = 8000;
 const PLACE_IMAGE_MAX_B64 = 2_000_000;
 
 /** Ceiling on the id list used to pre-filter `only_3d` requests. See the comment at its use. */
@@ -674,6 +677,7 @@ Deno.serve(withApiLogging((req) => {
         .catch(() => ({ value: null })))?.value ?? null,
       blueprint: {
         ...bp,
+        composition_schema: foldCompositionForAnon(bp.composition_schema, (items ?? []) as unknown as RateItemLike[]),
         // Through `unknown`: PostgREST types a select() row as a union that includes
         // GenericStringError, which does not overlap Record<string, unknown>. The itemsErr
         // guard above has already ruled that arm out.
@@ -1176,23 +1180,64 @@ Deno.serve(withApiLogging((req) => {
       return embedJson({ error: 'Send one JPEG photo under 1.5 MB' }, 400, cors);
     }
 
-    const { data: headroom, error: capErr } = await supabase.rpc('embed_spend_has_headroom', {
-      p_key_id: auth.ctx.keyId, p_cap: keyRow.daily_usd_cap ?? 1,
+    const price = await resolveTokenPrice(supabase, PLACE_SPACE_MODEL);
+    if (!price) return embedJson({ ok: true, available: false, reason: 'not_configured' }, 200, cors);
+    const ceilingUsd = usageCostUsd(price, { input_tokens: PLACE_SPACE_INPUT_CEILING, output_tokens: PLACE_SPACE_MAX_TOKENS });
+    const creditsFor = (usd: number) => Math.round(usd * price.markup * 100 * 100) / 100;
+    const ceilingCredits = creditsFor(ceilingUsd);
+
+    const { data: reserved, error: capErr } = await supabase.rpc('embed_spend_reserve', {
+      p_key_id: auth.ctx.keyId, p_cap: keyRow.daily_usd_cap ?? 1, p_usd: ceilingUsd,
     });
-    if (capErr || headroom !== true) return embedJson({ ok: true, available: false, reason: 'daily_cap' }, 200, cors);
+    if (capErr || reserved !== true) return embedJson({ ok: true, available: false, reason: 'daily_cap' }, 200, cors);
+    const releaseSpend = (actualUsd: number) => supabase.rpc('embed_spend_settle', {
+      p_key_id: auth.ctx.keyId, p_reserved: ceilingUsd, p_actual: actualUsd,
+    }).then(() => undefined, () => undefined);
+
+    const principal = await resolveWorkspacePrincipal(supabase, workspaceId);
+    if (!principal) {
+      await releaseSpend(0);
+      return embedJson({ ok: true, available: false, reason: 'no_billable_owner' }, 200, cors);
+    }
 
     let systemPrompt: string;
     try {
       systemPrompt = await loadPrompt(supabase, 'embed', 'embed_place_space');
     } catch (e) {
       console.error('[products-3d-api] place prompt unavailable', e instanceof Error ? e.message : e);
+      await releaseSpend(0);
       return embedJson({ ok: true, available: false, reason: 'not_configured' }, 200, cors);
     }
 
+    const { data: debitData, error: debitErr } = await supabase.rpc('debit_credits', {
+      p_user_id: principal,
+      p_amount: ceilingCredits,
+      p_operation_type: 'embed_place_space_reserve',
+      p_description: 'Product in Place room reading (reserve)',
+      p_metadata: { embed_key_id: auth.ctx.keyId, reserve: true },
+      p_workspace_id: workspaceId,
+    });
+    const debit = Array.isArray(debitData) ? debitData[0] : debitData;
+    if (debitErr || !debit || debit.success === false) {
+      await releaseSpend(0);
+      return embedJson({ ok: true, available: false, reason: 'no_credits' }, 200, cors);
+    }
+    const refund = (credits: number, why: string) => credits > 0
+      ? supabase.rpc('refund_credits', {
+        p_user_id: principal,
+        p_amount: credits,
+        p_operation_type: 'embed_place_space_refund',
+        p_description: `Product in Place room reading — ${why}`,
+        p_metadata: { embed_key_id: auth.ctx.keyId },
+        p_workspace_id: workspaceId,
+      }).then(() => undefined, () => undefined)
+      : Promise.resolve();
+
+    let response: Awaited<ReturnType<typeof callClaudeMessages>>;
     try {
-      const response = await callClaudeMessages({
+      response = await callClaudeMessages({
         model: PLACE_SPACE_MODEL,
-        max_tokens: 6000,
+        max_tokens: PLACE_SPACE_MAX_TOKENS,
         system: systemPrompt,
         output_config: { effort: 'low', format: { type: 'json_schema', schema: PLACE_SPACE_SCHEMA } },
         messages: [{
@@ -1202,32 +1247,35 @@ Deno.serve(withApiLogging((req) => {
             { type: 'text', text: 'Measure the room in this photo.' },
           ],
         }],
-      }, { task: 'embed_place_space', workspaceId, timeoutMs: 90_000 });
-
-      const price = await resolveTokenPrice(supabase, PLACE_SPACE_MODEL);
-      const usd = price
-        ? usageCostUsd(price, response.usage)
-        : Number(keyRow.daily_usd_cap ?? 1);
-      await supabase.rpc('embed_spend_record', { p_key_id: auth.ctx.keyId, p_usd: usd });
-
-      if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
-        return embedJson({ ok: true, available: false, reason: 'analysis_failed' }, 200, cors);
-      }
-      const text = (response.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('');
-      let parsed: unknown = null;
-      try { parsed = JSON.parse(text); } catch { parsed = null; }
-      const space = validatePlaceSpace(parsed);
-      if (!space) return embedJson({ ok: true, available: false, reason: 'no_floor' }, 200, cors);
-      return embedJson({ ok: true, available: true, space }, 200, cors);
+      }, { task: 'embed_place_space', workspaceId, userId: principal, timeoutMs: 90_000 });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       console.error('[products-3d-api] analyze_space failed', message);
+      await refund(ceilingCredits, 'failed');
+      await releaseSpend(0);
       void captureException(e instanceof Error ? e : new Error(message), {
         tags: { function_name: 'products-3d-api', action: 'analyze_space' },
         extra: { workspace_id: workspaceId, embed_key_id: auth.ctx.keyId },
       });
       return embedJson({ ok: true, available: false, reason: 'analysis_failed' }, 200, cors);
     }
+
+    const usd = usageCostUsd(price, response.usage);
+    await releaseSpend(usd);
+
+    const text = (response.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('');
+    let parsed: unknown = null;
+    try { parsed = JSON.parse(text); } catch { parsed = null; }
+    const space = response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens' ? null : validatePlaceSpace(parsed);
+    if (!space) {
+      await refund(ceilingCredits, 'no result');
+      return embedJson({
+        ok: true, available: false,
+        reason: response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens' || parsed === null ? 'analysis_failed' : 'no_floor',
+      }, 200, cors);
+    }
+    await refund(Math.round((ceilingCredits - Math.min(ceilingCredits, creditsFor(usd))) * 100) / 100, 'settled');
+    return embedJson({ ok: true, available: true, space }, 200, cors);
   }
 
   if (action === 'scenes') {

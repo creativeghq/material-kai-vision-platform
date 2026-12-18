@@ -1547,6 +1547,10 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       if (result && typeof result === 'object' && (result as { success?: boolean }).success === false) {
         return { ok: false, error: (result as { error?: string }).error || 'The action failed.', result };
       }
+      // The approved run staged ANOTHER approval instead of acting: nothing happened, so it is not "Done".
+      if (result && typeof result === 'object' && (result as { awaiting_confirmation?: boolean }).awaiting_confirmation === true) {
+        return { ok: false, error: 'The action asked for approval again and did not run.', result };
+      }
       return { ok: true, result };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : 'The action failed.' };

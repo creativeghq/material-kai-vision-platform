@@ -117,11 +117,11 @@ export const contractsService = {
   },
 
   // ── Public (signer page) ──
-  async resolveToken(token: string): Promise<{ contract?: { title: string; body_markdown: string | null; counterparty_name: string | null; effective_date: string | null; expiry_date: string | null }; not_found?: boolean; signed?: boolean }> {
+  async resolveToken(token: string): Promise<{ contract?: { title: string; body_markdown: string | null; counterparty_name: string | null; contract_type?: string | null; value?: number | string | null; currency?: string | null; effective_date: string | null; expiry_date: string | null }; content_hash?: string; not_found?: boolean; signed?: boolean }> {
     return call({ action: 'resolve_token', token });
   },
 
-  async sign(token: string, input: { signer_name: string; signer_email?: string; signature_image?: string }): Promise<{ success: boolean; contract_id: string }> {
+  async sign(token: string, input: { signer_name: string; signer_email?: string; signature_image?: string; content_hash: string }): Promise<{ success: boolean; contract_id: string }> {
     return call<{ success: boolean; contract_id: string }>({ action: 'sign', token, ...input });
   },
 };

@@ -101,7 +101,8 @@ describe('a receipt is evidence, never a payment', () => {
   it('confirming a receipt books through recordInvoicePayment keyed on the proof, so a retry replays', () => {
     const confirm = pay.slice(pay.indexOf('async function handleProofAction'));
     expect(confirm).toMatch(/recordInvoicePayment\(supabase, inv\.id, \{[\s\S]{0,120}provider: 'bank_proof',\s*providerRef: proof\.id/);
-    expect(confirm.indexOf("from('workspace_members')")).toBeGreaterThan(-1);
-    expect(confirm.indexOf("from('workspace_members')")).toBeLessThan(confirm.indexOf('recordInvoicePayment('));
+    const gate = confirm.indexOf("userHasWorkspaceCapability(supabase, auth.userId, proof.workspace_id, 'finance.operate')");
+    expect(gate, 'confirming a receipt is no longer gated on finance.operate').toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(confirm.indexOf('recordInvoicePayment('));
   });
 });

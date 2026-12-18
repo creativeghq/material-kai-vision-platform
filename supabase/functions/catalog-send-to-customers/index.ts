@@ -26,6 +26,7 @@ interface SendRequest {
   // before send. Lets the admin add one-off guests via the categories without
   // pre-staging them in users/contacts.
   ensure_grants?: boolean;
+  client_token?: string;
 }
 
 interface RecipientRow {
@@ -122,8 +123,13 @@ Deno.serve(withApiLogging('catalog-send-to-customers', async (req) => {
     if (recipients.length === 0) {
       return jsonResponse({ success: false, error: 'No recipients matched the selected categories.' }, 400);
     }
+    const clientToken = typeof body.client_token === 'string' && UUID_RE.test(body.client_token)
+      ? body.client_token.toLowerCase() : null;
+    if (!clientToken) {
+      return jsonResponse({ success: false, error: 'client_token (uuid) is required to send' }, 400);
+    }
 
-    const sendBatchId = crypto.randomUUID();
+    let sendBatchId: string = crypto.randomUUID();
     const subject = body.subject?.trim() || `${catalog.title} — new catalog`;
     // The link a CUSTOMER receives. A handle-less workspace would otherwise mail out
     // `/c/undefined/<slug>` — a dead link, in a message that cannot be unsent.
@@ -194,10 +200,22 @@ Deno.serve(withApiLogging('catalog-send-to-customers', async (req) => {
       }
     }
 
-    let sent = 0;
-    let failed = 0;
+    const claim = await claimSend(supabase, clientToken, catalog.id, auth.userId ?? null, sendBatchId);
+    if (claim.kind === 'replay') return jsonResponse({ ...claim.result, replayed: true });
+    if (claim.kind === 'busy') {
+      return jsonResponse({ success: false, code: 'send_in_progress', error: 'This send is already running. Its result will appear in the send history.' }, 409);
+    }
+    if (claim.kind === 'foreign') return jsonResponse({ success: false, error: 'client_token belongs to another send' }, 409);
+    sendBatchId = claim.sendBatchId;
 
+    const { data: alreadyRecorded, error: recordedErr } = await supabase
+      .from('catalog_email_sends').select('recipient_email').eq('send_batch_id', sendBatchId);
+    if (recordedErr) return jsonResponse({ success: false, error: recordedErr.message }, 500);
+    const done = new Set((alreadyRecorded ?? []).map((r: { recipient_email: string }) => r.recipient_email.toLowerCase()));
+
+    let unrecorded = 0;
     for (const recipient of recipients) {
+      if (done.has(recipient.email.toLowerCase())) continue;
       const variables: Record<string, string> = {
         catalog_title: catalog.title,
         catalog_subtitle: catalog.subtitle || '',
@@ -266,17 +284,17 @@ Deno.serve(withApiLogging('catalog-send-to-customers', async (req) => {
         sent_by: auth.userId || catalog.owner_user_id,
       });
 
-      // If the audit row failed to persist, the send is unaccounted-for — count it as
-      // failed rather than reporting a "sent" the operator can't see/trace.
       if (auditErr) {
         console.error(`[catalog-send-to-customers] audit insert failed for ${recipient.email}:`, auditErr);
-        failed++;
-      } else if (status === 'sent') {
-        sent++;
-      } else {
-        failed++;
+        unrecorded++;
       }
     }
+
+    const { data: batchRows, error: batchErr } = await supabase
+      .from('catalog_email_sends').select('status').eq('send_batch_id', sendBatchId);
+    if (batchErr) return jsonResponse({ success: false, error: batchErr.message }, 500);
+    const sent = (batchRows ?? []).filter((r: { status: string }) => r.status === 'sent').length;
+    const failed = (batchRows ?? []).length - sent + unrecorded;
 
     // Flows — a catalog was emailed to a batch of customers. Best-effort.
     try {
@@ -296,18 +314,57 @@ Deno.serve(withApiLogging('catalog-send-to-customers', async (req) => {
       });
     } catch { /* best-effort */ }
 
-    return jsonResponse({
+    const result = {
       success: true,
       send_batch_id: sendBatchId,
       recipients_count: recipients.length,
       sent_count: sent,
       failed_count: failed,
-    });
+    };
+    const { error: closeErr } = await supabase.from('catalog_send_claims')
+      .update({ status: 'done', result, completed_at: new Date().toISOString() })
+      .eq('client_token', clientToken);
+    if (closeErr) console.error('[catalog-send-to-customers] claim close failed:', closeErr.message);
+    return jsonResponse(result);
   } catch (err) {
     console.error('[catalog-send-to-customers] error:', err);
     return jsonResponse({ success: false, error: err instanceof Error ? err.message : 'Send failed' }, 500);
   }
 }));
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STALE_CLAIM_MS = 10 * 60_000;
+
+type SendClaim =
+  | { kind: 'claimed'; sendBatchId: string }
+  | { kind: 'replay'; result: Record<string, unknown> }
+  | { kind: 'busy' }
+  | { kind: 'foreign' };
+
+/** A stale `sending` claim is RESUMED on its own batch: recipients already recorded are skipped. */
+async function claimSend(
+  supabase: any, token: string, catalogId: string, userId: string | null, batchId: string,
+): Promise<SendClaim> {
+  const { error: insErr } = await supabase.from('catalog_send_claims').insert({
+    client_token: token, catalog_id: catalogId, claimed_by: userId, send_batch_id: batchId,
+  });
+  if (!insErr) return { kind: 'claimed', sendBatchId: batchId };
+  if (insErr.code !== '23505') throw new Error(`Could not claim the send: ${insErr.message}`);
+
+  const { data: row, error: readErr } = await supabase.from('catalog_send_claims')
+    .select('catalog_id, send_batch_id, status, result, created_at').eq('client_token', token).maybeSingle();
+  if (readErr || !row) throw new Error(`Could not read the send claim: ${readErr?.message ?? 'missing'}`);
+  if (row.catalog_id !== catalogId) return { kind: 'foreign' };
+  if (row.status === 'done' && row.result) return { kind: 'replay', result: row.result };
+  if (Date.now() - new Date(row.created_at).getTime() < STALE_CLAIM_MS) return { kind: 'busy' };
+
+  const { data: taken, error: takeErr } = await supabase.from('catalog_send_claims')
+    .update({ created_at: new Date().toISOString() })
+    .eq('client_token', token).eq('status', 'sending').eq('created_at', row.created_at)
+    .select('send_batch_id');
+  if (takeErr) throw new Error(`Could not resume the send: ${takeErr.message}`);
+  return (taken ?? []).length === 1 ? { kind: 'claimed', sendBatchId: row.send_batch_id } : { kind: 'busy' };
+}
 
 function firstNameFor(r: RecipientRow): string {
   if (r.display_name) {

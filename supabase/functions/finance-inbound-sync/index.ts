@@ -11,6 +11,7 @@ import { authenticate, listWorkspaceIdsWithCapability } from '../_shared/auth.ts
 import { isWorkspaceEntitled } from '../_shared/entitlement.ts';
 import { pickTag, pickAllTagBlocks } from '../_shared/aade/soap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
+import { secretMatches } from '../_shared/timing-safe.ts';
 import { extractProductsFromLines } from '../_shared/finance/extract-products.ts';
 import { resolveInboundIssuerNames } from '../_shared/finance/resolve-issuer-names.ts';
 import { unitFromMydataCode } from '../_shared/fiscal/types.ts';
@@ -115,7 +116,7 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
 
   // Auth: cron secret OR a signed-in finance manager (the "Sync now" button).
   const cronSecret = (await resolveSecret(supabase, 'CRON_SECRET')).value;
-  const cronOk = !!cronSecret && req.headers.get('x-cron-secret') === cronSecret;
+  const cronOk = secretMatches(req.headers.get('x-cron-secret'), cronSecret);
   // On the manual ("Sync now") path, restrict the all-workspace fan-out below to the
   // caller's own workspaces — without this, one tenant's finance user triggers (and reads
   // the results of) an inbound myDATA pull for EVERY workspace on the platform.

@@ -19,6 +19,10 @@ import { markContentOutcome } from '../_shared/content-outputs.ts';
 import { OFFERED_EMAIL_PROVIDER_NAMES } from '../_shared/emailProviders.generated.ts';
 
 const SEND_RATE_PER_MINUTE = 8; // ~500 per hour
+/** A row claimed longer ago than this was abandoned by a killed run; its outcome is unknown, so it is failed, never re-sent. */
+const STALE_CLAIM_MS = 15 * 60_000;
+/** Upstream 5xx re-queues are bounded, or one unreachable provider keeps a campaign `sending` forever. */
+const MAX_UPSTREAM_RETRIES = 5;
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -213,6 +217,14 @@ serve(withApiLogging('campaign-processor', async (req) => {
       }
 
       if (!recipients || recipients.length === 0) {
+        const { error: staleErr } = await supabase
+          .from('campaign_recipients')
+          .update({ status: 'failed', error_message: 'Interrupted mid-send: the email may or may not have gone out.' })
+          .eq('campaign_id', campaign.id)
+          .eq('status', 'sending')
+          .lt('updated_at', new Date(Date.now() - STALE_CLAIM_MS).toISOString());
+        if (staleErr) console.error(`[campaign-processor] could not release stale claims for ${campaign.id}:`, staleErr.message);
+
         /**
          * A campaign is not finished while rows are still IN FLIGHT (#357 AE-4).
          *
@@ -238,14 +250,21 @@ serve(withApiLogging('campaign-processor', async (req) => {
           .eq('status', 'failed');
 
         const finalStatus = (failedCount ?? 0) > 0 ? 'partial_failure' : 'sent';
-        await supabase
+        // The status flip is the claim: a concurrent tick that also saw an empty queue finds no row and stays silent.
+        const { data: completed, error: completeErr } = await supabase
           .from('campaigns')
           .update({
             status: finalStatus,
             sent_at: new Date().toISOString(),
             ...(failedCount ? { metadata: { ...(campaign.metadata || {}), failed_recipients: failedCount } } : {}),
           })
-          .eq('id', campaign.id);
+          .eq('id', campaign.id)
+          .eq('status', 'sending')
+          .select('id');
+        if (completeErr || !completed?.length) {
+          if (completeErr) console.error(`[campaign-processor] could not complete campaign ${campaign.id}:`, completeErr.message);
+          continue;
+        }
 
         console.log(`Completed campaign: ${campaign.id} (${finalStatus}, ${failedCount ?? 0} failed)`);
         // Flows — the campaign finished sending. Fires once (this block only runs when no
@@ -370,10 +389,12 @@ serve(withApiLogging('campaign-processor', async (req) => {
             );
             break;
           } else if (emailResponse.status >= 500) {
-            // Upstream is unwell, not the address. Same reasoning as the 429: a 502 from the
-            // provider is not evidence that this recipient can never be mailed. Re-queue and move
-            // on — the batch is bounded by the send budget, so this cannot spin.
-            await supabase.from('campaign_recipients').update({ status: 'pending' }).eq('id', recipient.id);
+            // Upstream is unwell, not the address: re-queue, but only a bounded number of times.
+            const retries = (recipient.retry_count || 0) + 1;
+            if (retries >= MAX_UPSTREAM_RETRIES) {
+              throw new Error(result?.error || `Email API error ${emailResponse.status} on ${retries} attempts`);
+            }
+            await supabase.from('campaign_recipients').update({ status: 'pending', retry_count: retries }).eq('id', recipient.id);
             console.warn(
               `[campaign-processor] campaign ${campaign.id} upstream ${emailResponse.status} for `
               + `recipient ${recipient.id} — re-queued.`,

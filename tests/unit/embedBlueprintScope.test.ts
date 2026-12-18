@@ -9,13 +9,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { foldItemPricingForAnon, ANON_BLUEPRINT_ITEM_COLUMNS } from '../../supabase/functions/_shared/blueprint/anon-pricing.ts';
+import { foldItemPricingForAnon, foldCompositionForAnon, ANON_BLUEPRINT_ITEM_COLUMNS, ANON_FORBIDDEN_KEYS } from '../../supabase/functions/_shared/blueprint/anon-pricing.ts';
+import { deriveComposition, liftAnonItems } from '../../supabase/functions/_shared/blueprint/composition.ts';
+import type { Composition, ZoneDef } from '../../supabase/functions/_shared/blueprint/composition.ts';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 describe('the anonymous blueprint payload never carries a cost basis', () => {
-  it('folds material + labour + margin into one price and zeroes the inputs', () => {
+  it('folds material + labour + margin into one sell price and drops the inputs', () => {
     const folded = foldItemPricingForAnon({
       label: 'Base unit 600',
       material_cost: 100,
@@ -24,23 +26,17 @@ describe('the anonymous blueprint payload never carries a cost basis', () => {
       is_allowance: false,
       allowance_amount: null,
     });
-    // (100 + 20) x 1.5 = 180. The visitor sees the number they would be charged; the three
-    // figures that produced it — supplier cost, labour rate, margin — do not leave the server.
-    expect(folded.material_cost).toBe(180);
-    expect(folded.labor_rate).toBe(0);
-    expect(folded.margin_pct).toBe(0);
+    expect(folded.unit_price).toBe(180);
+    for (const k of ANON_FORBIDDEN_KEYS) expect(folded).not.toHaveProperty(k);
   });
 
   it('leaves an unpriced line NULL rather than folding it to zero', () => {
-    // A schedule line (hinges, legs, doors) is a COUNT the workshop still has to price. Zero would
-    // state a price nobody set — the blueprint rule that `material_cost` NULL means "not priced
-    // yet", never 0.
     const folded = foldItemPricingForAnon({
       label: 'Hinges', material_cost: null, labor_rate: null, margin_pct: null,
       is_allowance: false, allowance_amount: null, is_schedule: true,
     });
-    expect(folded.material_cost).toBeNull();
-    expect(folded.labor_rate).toBeNull();
+    expect(folded.unit_price).toBeNull();
+    expect(liftAnonItems([folded as { unit_price: null }])[0].material_cost).toBeNull();
   });
 
   it('keeps an allowance amount, which is already the customer-facing figure', () => {
@@ -49,9 +45,75 @@ describe('the anonymous blueprint payload never carries a cost basis', () => {
       material_cost: 900, labor_rate: 100, margin_pct: 30,
     });
     expect(folded.allowance_amount).toBe(1200);
-    // Still no cost basis, even on an allowance line.
-    expect(folded.material_cost).toBeNull();
-    expect(folded.margin_pct).toBe(0);
+    for (const k of ANON_FORBIDDEN_KEYS) expect(folded).not.toHaveProperty(k);
+  });
+
+  const rawItems = [
+    { id: 'oak', kind: 'task', label: 'Oak', option_group: 'door', sort_order: 0, unit: 'm', material_cost: 300, labor_rate: 0, margin_pct: 20, tier: 'good' },
+    { id: 'lac', kind: 'task', label: 'Lacquer', option_group: 'door', sort_order: 1, unit: 'm', material_cost: 410, labor_rate: 0, margin_pct: 15 },
+    { id: 'ov1', kind: 'task', label: 'Oven A', option_group: 'oven', sort_order: 0, unit: 'pcs', material_cost: 500, labor_rate: 0, margin_pct: 10 },
+  ];
+  const schema: ZoneDef[] = [
+    {
+      key: 'base', label: 'Base', kind: 'units',
+      globals: [{ key: 'door', label: 'Door', type: 'option', option_group: 'door', is_rate_source: true }],
+      modules: [
+        { key: 'unit', label: 'Unit', default_width_cm: 60, price_mode: 'per_m', margin_pct: 25,
+          options: [{ key: 'run', label: 'Runners', default: 'blum', choices: [{ value: 'blum', label: 'Blum', price: 40 }] }] },
+        { key: 'sink', label: 'Sink unit', default_width_cm: 80, price_mode: 'per_piece', unit_price: 220, margin_pct: 30 },
+      ],
+    },
+    {
+      key: 'app', label: 'Appliances', kind: 'appliances', globals: [], modules: [],
+      appliances: [
+        { key: 'oven', label: 'Oven', option_group: 'oven', margin_pct: 12,
+          placements: [{ value: 'tall', label: 'Tall unit', price: 90 }] },
+        { key: 'hob', label: 'Hob', unit_price: 350, margin_pct: 8 },
+      ],
+    },
+  ];
+  const config: Composition = {
+    base: { enabled: true, globals: { door: 'lac' }, modules: [
+      { id: 'a', type: 'unit', width_cm: 60, qty: 3 }, { id: 'b', type: 'sink', width_cm: 80, qty: 1 },
+    ] },
+    app: { enabled: true, appliances: [
+      { id: 'o', type: 'oven', supply: 'ours', qty: 1, placement: 'tall', model: 'ov1' },
+      { id: 'h', type: 'hob', supply: 'ours', qty: 1 },
+    ] },
+  };
+
+  it('the folded schema carries no cost or margin key anywhere, at any depth', () => {
+    const payload = JSON.stringify({ schema: foldCompositionForAnon(schema, rawItems), items: rawItems.map(foldItemPricingForAnon) });
+    for (const k of ANON_FORBIDDEN_KEYS) expect(payload, `"${k}" reaches an anonymous caller`).not.toContain(`"${k}"`);
+  });
+
+  it('prices the same kitchen to within a cent per line from the folded payload as from the raw one', () => {
+    const raw = deriveComposition(schema, config, rawItems);
+    const folded = deriveComposition(
+      foldCompositionForAnon(schema, rawItems),
+      config,
+      liftAnonItems(rawItems.map(foldItemPricingForAnon) as Array<{ unit_price?: number | null }>) as never,
+    );
+    expect(folded.lines.length).toBe(raw.lines.length);
+    for (let i = 0; i < raw.lines.length; i++) {
+      expect(Math.abs(folded.lines[i].line_total - raw.lines[i].line_total), raw.lines[i].label)
+        .toBeLessThanOrEqual(0.01 * Math.max(1, raw.lines[i].quantity));
+    }
+    expect(raw.total).toBeGreaterThan(0);
+  });
+
+  it('the kitchen lead is priced from the folded payload, so the recorded estimate is the shown one', () => {
+    const src = read('supabase/functions/public-project-plan/index.ts');
+    const lead = src.slice(src.indexOf("action === 'kitchen_lead'"));
+    expect(lead).toMatch(/computeBlueprint\(liftAnonItems\(/);
+    expect(lead).toContain('foldCompositionForAnon(');
+    expect(lead).not.toMatch(/from\('blueprint_items'\)\.select\('\*'\)/);
+  });
+
+  it('both anonymous surfaces fold the zone schema too', () => {
+    for (const fn of ['public-project-plan', 'products-3d-api']) {
+      expect(read(`supabase/functions/${fn}/index.ts`)).toMatch(/composition_schema: foldCompositionForAnon\(/);
+    }
   });
 
   // NOTE: "carries every column the client reads" is NOT asserted here. That guard lives in

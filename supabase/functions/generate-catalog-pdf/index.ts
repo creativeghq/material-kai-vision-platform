@@ -13,9 +13,9 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
 import { round2 } from '../_shared/money.ts';
+import { readerVisiblePrice, readerVisibleSpecs } from '../_shared/catalogSourcePrices.generated.ts';
 // Cap embedded product images so a huge catalog can't blow the request budget.
 const MAX_ITEM_IMAGES = 60;
-// (redeploy nudge — prior deploy hit a transient Supabase 502 during upload)
 
 async function authenticate(req: Request): Promise<{ ok: boolean; userId?: string; isService?: boolean; keyWorkspaceId?: string | null; error?: string }> {
   const authHeader = req.headers.get('Authorization') || '';
@@ -46,6 +46,7 @@ Deno.serve(withApiLogging('generate-catalog-pdf', async (req: Request) => {
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
   let catalogId = '';
+  let wasPublished = false;
 
   try {
     const body: CatalogPDFRequest = await req.json();
@@ -53,6 +54,7 @@ Deno.serve(withApiLogging('generate-catalog-pdf', async (req: Request) => {
     if (!catalogId) return jsonResponse({ success: false, error: 'Missing catalog_id' }, 400);
 
     const catalog = await fetchCatalog(supabase, catalogId);
+    wasPublished = catalog.status === 'published';
     if (auth.keyWorkspaceId !== undefined && catalog.workspace_id !== auth.keyWorkspaceId) {
       return jsonResponse({ success: false, error: 'Catalog not found' }, 404);
     }
@@ -70,14 +72,18 @@ Deno.serve(withApiLogging('generate-catalog-pdf', async (req: Request) => {
     const totalMaterials = sections.reduce((acc, s) => acc + (s.materials?.length || 0), 0);
     if (totalMaterials === 0) {
       await supabase.from('presentation_catalogs')
-        .update({ status: 'failed', status_message: 'No materials in catalog body' })
+        .update(wasPublished
+          ? { status_message: 'No materials in catalog body' }
+          : { status: 'failed', status_message: 'No materials in catalog body' })
         .eq('id', catalogId);
       return jsonResponse({ success: false, error: 'Catalog has no materials' }, 422);
     }
 
-    await supabase.from('presentation_catalogs')
-      .update({ status: 'generating', status_message: null })
-      .eq('id', catalogId);
+    if (!wasPublished) {
+      await supabase.from('presentation_catalogs')
+        .update({ status: 'generating', status_message: null })
+        .eq('id', catalogId);
+    }
 
     // Layout + proforma resolution: request param wins, else the catalog's own body_data
     // hint, else defaults. "list" (quote-style table) is the default; "grid" keeps cards.
@@ -86,6 +92,7 @@ Deno.serve(withApiLogging('generate-catalog-pdf', async (req: Request) => {
     const isProforma = body.proforma === true || bodyMeta.proforma === true;
     const currency = (bodyMeta.currency as string) || firstMaterialCurrency(sections) || 'EUR';
     const pricesIncludeVat = bodyMeta.prices_include_vat === true;
+    const showSourcePrices = catalog.show_source_prices === true;
     let grossPayable = 0;
 
     // Workspace-defined branding (finance_settings) — the same source quotes use.
@@ -116,8 +123,9 @@ Deno.serve(withApiLogging('generate-catalog-pdf', async (req: Request) => {
     for (const s of sections) {
       const items = [];
       for (const mat of (s.materials || [])) {
-        const specs = (mat.specs ?? {}) as Record<string, any>;
-        const unitPrice = mat.price != null ? Number(mat.price)
+        const specs = readerVisibleSpecs(mat, showSourcePrices) as Record<string, any>;
+        const visiblePrice = readerVisiblePrice(mat, showSourcePrices);
+        const unitPrice = visiblePrice != null ? Number(visiblePrice)
           : specs.unit_price != null ? Number(specs.unit_price) : null;
         const qty = specs.quantity_tmet != null ? Number(specs.quantity_tmet)
           : specs.quantity_tem != null ? Number(specs.quantity_tem)
@@ -258,9 +266,10 @@ Deno.serve(withApiLogging('generate-catalog-pdf', async (req: Request) => {
 
     await supabase.from('presentation_catalogs')
       .update({
-        status: catalog.status === 'published' ? 'published' : 'ready',
+        status: wasPublished ? 'published' : 'ready',
         status_message: null,
         pdf_storage_path: storagePath,
+        pdf_shows_source_prices: showSourcePrices,
         // Invariant #8: do NOT persist the signed URL on a private bucket — it expires. Store only the
         // storage path; both readers (builder page + catalog-access) re-sign fresh on demand.
         pdf_generated_at: new Date().toISOString(),
@@ -272,8 +281,9 @@ Deno.serve(withApiLogging('generate-catalog-pdf', async (req: Request) => {
   } catch (err) {
     console.error('[generate-catalog-pdf] error:', err);
     if (catalogId) {
+      const message = err instanceof Error ? err.message : String(err);
       await supabase.from('presentation_catalogs')
-        .update({ status: 'failed', status_message: err instanceof Error ? err.message : String(err) })
+        .update(wasPublished ? { status_message: message } : { status: 'failed', status_message: message })
         .eq('id', catalogId);
     }
     return jsonResponse({ success: false, error: err instanceof Error ? err.message : 'PDF generation failed' }, 500);

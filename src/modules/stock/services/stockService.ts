@@ -11,9 +11,9 @@ export interface StockOverview {
   items: number;
   total_on_hand: number;
   total_reserved: number;
-  total_value: number;
-  items_missing_cost: number;
-  valuation_status?: 'complete' | 'partial' | 'no_stock';
+  total_value: number | null;
+  items_missing_cost: number | null;
+  valuation_status?: 'complete' | 'partial' | 'no_stock' | 'withheld';
   valuation_reason?: string;
   low_stock: number;
   out_of_stock: number;

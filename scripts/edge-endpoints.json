@@ -2770,7 +2770,7 @@
       },
       {
         "name": "analyze_space",
-        "summary": "Product in Place (#474): POST one visitor room photo (image_base64, JPEG, under ~1.5 MB) and get back an AI reading of the floor — horizon row, real floor span at one row, the floor outline and free spots — so the widget can stand products on the floor at real size. Only for keys with paid tools enabled; spends against the key's daily USD budget, checked before the model call. The photo is processed in memory and never stored. Refusals answer 200 with available:false and a reason.",
+        "summary": "Product in Place (#474): POST one visitor room photo (image_base64, JPEG, under ~1.5 MB) and get back an AI reading of the floor — horizon row, real floor span at one row, the floor outline and free spots — so the widget can stand products on the floor at real size. Only for keys with paid tools enabled; reserves its worst-case cost against the key's daily USD budget atomically and debits the merchant's credits before the model call, refunding when no reading comes back. The photo is processed in memory and never stored. Refusals answer 200 with available:false and a reason.",
         "params": [
           {
             "name": "image_base64",
@@ -13349,7 +13349,7 @@
     "name": "embedding-drain",
     "tag": "Knowledge Base",
     "summary": "Embed rows whose Voyage vector is missing or stale — one backlog per task",
-    "description": "Sequential, small-batch, idempotent embedding drains through MIVAA /api/embeddings/clip-text. `?task=kb-docs` embeds kb_docs with no vector (pending or failed); `?task=crm-companies` drains crm_companies_embedding_backlog so lookalike search has something to rank, recording an empty company as 'skipped' rather than leaving it pending. Logged per task. Auth: service-role bearer (cron / internal), shared cron secret, or an admin JWT.",
+    "description": "Sequential, small-batch, idempotent embedding drains through MIVAA /api/embeddings/clip-text. `?task=kb-docs` is the operator's manual re-embed of kb_docs with no vector (pending or failed; the scheduled drain is kb_docs_embed_drain → kb-generate-embedding); `?task=crm-companies` drains crm_companies_embedding_backlog so lookalike search has something to rank, recording an empty company as 'skipped' rather than leaving it pending. Logged per task. Auth: service-role bearer (cron / internal), shared cron secret, or an admin JWT.",
     "security": [
       "apiKeySecret",
       "cronSecret",

@@ -121,6 +121,12 @@ describe('a finished answer always reaches the user', () => {
     expect(HUB).toMatch(/mode: 'direct_tool',[\s\S]{0,160}recover_reply: false/);
   });
 
+  it('an approved run that staged another approval is not reported as done', () => {
+    const fn = HUB.slice(HUB.indexOf('const runApprovedAction = useCallback'));
+    const body = fn.slice(0, fn.indexOf('return { ok: true, result };'));
+    expect(body).toContain('awaiting_confirmation === true');
+  });
+
   it('a turn proposing several actions gets ONE approval card', () => {
     const at = HUB.indexOf("chunk.type === 'action_confirmation'");
     const branch = HUB.slice(at, HUB.indexOf('} else if', at + 1));

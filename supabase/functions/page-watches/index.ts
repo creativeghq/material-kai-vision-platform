@@ -370,13 +370,22 @@ Deno.serve(withApiLogging('page-watches', async (req) => {
       }
       if (CATEGORIES.has(String(body.category))) patch.category = String(body.category);
 
-      const { data: updated } = await supabase
-        .from('page_watches').update(patch).eq('id', watch.id as string).select('*').single();
-      const next = (updated ?? watch) as Record<string, unknown>;
-
+      const next = { ...watch, ...patch } as Record<string, unknown>;
       const monitorId = next.firecrawl_monitor_id as string | null;
+      const saveLocal = async (): Promise<Record<string, unknown>> => {
+        const { data: updated, error: upErr } = await supabase
+          .from('page_watches').update(patch).eq('id', watch.id as string).select('*').single();
+        if (upErr || !updated) throw new HttpError(500, `The watch could not be saved: ${upErr?.message ?? 'no row'}`);
+        return updated as Record<string, unknown>;
+      };
+
+      // A paused watch with no upstream monitor needs none: creating one here would start an ACTIVE schedule.
+      if (!monitorId && !next.is_active) {
+        return json({ success: true, data: await saveLocal() });
+      }
 
       if (!monitorId) {
+        await saveLocal();
         // No upstream monitor: either the create call failed (rate limit, outage) or
         // it was removed at Firecrawl. The local row is the source of truth, so
         // reconcile the remote toward it rather than leaving a watch that looks live
@@ -399,7 +408,7 @@ Deno.serve(withApiLogging('page-watches', async (req) => {
           .from('page_watches')
           .update(created
             ? { firecrawl_monitor_id: created, cache_status: 'ok', last_error: null }
-            : { cache_status: 'failed', last_error: `Firecrawl would not create the monitor (HTTP ${remote.status})` })
+            : { cache_status: 'failed', is_active: false, last_error: `Firecrawl would not create the monitor (HTTP ${remote.status})` })
           .eq('id', next.id as string)
           .select('*')
           .single();
@@ -412,8 +421,8 @@ Deno.serve(withApiLogging('page-watches', async (req) => {
         return json({ success: true, data: relinked ?? next });
       }
 
-      // Pausing locally must pause upstream too, or a deactivated watch keeps
-      // billing Firecrawl credits on its schedule for a page nobody reads.
+      // Upstream FIRST: a pause saved locally while Firecrawl keeps the schedule is a watch the
+      // operator turned off that still runs and bills.
       const remote = await firecrawl(apiKey, `/v2/monitor/${monitorId}`, {
         method: 'PATCH',
         body: {
@@ -429,13 +438,13 @@ Deno.serve(withApiLogging('page-watches', async (req) => {
       if (!remote.ok) {
         const { error: markErr } = await supabase.from('page_watches').update({
           last_error: `Firecrawl update failed (HTTP ${remote.status})`,
-        }).eq('id', next.id as string);
-        // This branch already returns `success: true` below, so the recorded error is the
-        // only trace that the upstream update failed. Losing it silently leaves the watch
-        // looking healthy while Firecrawl is out of sync (#347 audit).
+        }).eq('id', watch.id as string);
         if (markErr) console.error('[page-watches] could not record the upstream update failure', markErr);
+        throw new HttpError(remote.status === 429 ? 429 : 502, remote.status === 429
+          ? 'Firecrawl is rate-limiting monitor changes (about 3 a minute). Nothing was changed; try again in a moment.'
+          : `Firecrawl would not apply the change (HTTP ${remote.status}); nothing was changed.`);
       }
-      return json({ success: true, data: next });
+      return json({ success: true, data: await saveLocal() });
     }
 
     case 'remove': {
@@ -444,7 +453,8 @@ Deno.serve(withApiLogging('page-watches', async (req) => {
 
       // Remote first. Deleting our row while the monitor lives on would leave an
       // orphan billing us forever with no row left to point at it.
-      if (monitorId && apiKeySecret.value) {
+      if (monitorId) {
+        if (!apiKeySecret.value) throw new HttpError(503, 'FIRECRAWL_API_KEY is not configured, so the upstream monitor cannot be removed; the watch was kept so it is not orphaned.');
         const remote = await firecrawl(apiKeySecret.value, `/v2/monitor/${monitorId}`, { method: 'DELETE' });
         if (!remote.ok && remote.status !== 404) {
           throw new HttpError(502, `Firecrawl would not delete the monitor (HTTP ${remote.status}); the watch was kept so it is not orphaned.`);

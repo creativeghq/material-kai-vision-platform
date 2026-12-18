@@ -115,4 +115,14 @@ describe('#362 — a platform-wide wipe requires a platform operator', () => {
         'an audit trail',
     ).toContain('platform_reset_log');
   });
+
+  it('refuses to run when a cleared table CASCADEs into a protected one, before deleting', () => {
+    const src = stripComments(read(RESET));
+    const reachAt = src.indexOf("rpc('reset_cascade_reach'");
+    const deleteAt = src.indexOf('STEP 1: Clear database tables');
+    expect(reachAt, 'the cascade check is gone — NEVER_CLEAR then only guards against a direct listing, ' +
+      'while products/documents cascade into tracked_queries, tracked_mentions and supplier_products').toBeGreaterThan(-1);
+    expect(reachAt, 'the cascade check runs after the deletion has started').toBeLessThan(deleteAt);
+    expect(src).toMatch(/p_protected:\s*\[\.\.\.NEVER_CLEAR\]/);
+  });
 });

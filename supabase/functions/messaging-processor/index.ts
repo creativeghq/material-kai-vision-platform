@@ -12,12 +12,14 @@ import { zernioKey, ensureZernioSecrets, sendWhatsAppMessage } from '../_shared/
 import { sendDelayMs } from '../_shared/messaging-rate.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { debitExternalServiceCredits } from '../_shared/credit-utils.ts';
+import { refundCredits } from '../_shared/credit-reserve.ts';
 import { priceWhatsAppMessage } from '../_shared/whatsapp-rates.ts';
 import { isFixtureWorkspace } from '../_shared/fixture-guard.ts';
 import { orderedTemplateParams, renderTemplate } from '../_shared/whatsapp-templates.ts';
 
 const BATCH_SIZE = 10;
 const MAX_RETRIES = 3;
+const STALE_CLAIM_MS = 15 * 60_000;
 
 serve(withApiLogging('messaging-processor', async (req) => {
   await bootstrapForFunction();
@@ -53,6 +55,11 @@ serve(withApiLogging('messaging-processor', async (req) => {
     }
 
     const now = new Date().toISOString();
+
+    const { error: reapErr } = await supabase.from('messaging_campaign_recipients')
+      .update({ status: 'failed', failed_at: now, error_message: 'Stopped part-way through sending. It may have gone, so it was not sent again.' })
+      .eq('status', 'sending').lt('claimed_at', new Date(Date.now() - STALE_CLAIM_MS).toISOString());
+    if (reapErr) console.error('[messaging-processor] stale send claims not reaped:', reapErr.message);
 
     // 1. Start scheduled WhatsApp campaigns that are due
     const { data: scheduled } = await supabase
@@ -152,6 +159,12 @@ serve(withApiLogging('messaging-processor', async (req) => {
       }
 
       for (const recipient of pending) {
+        // The claim is what stops an overlapping tick sending (and billing) the same recipient twice.
+        const { data: claimedRows, error: claimErr } = await supabase.from('messaging_campaign_recipients')
+          .update({ status: 'sending', claimed_at: new Date().toISOString() })
+          .eq('id', recipient.id).eq('status', 'pending').select('id');
+        if (claimErr || !claimedRows?.length) continue;
+
         const { data: optedOut, error: optErr } = await supabase.rpc('messaging_number_is_opted_out', {
           p_workspace_id: channel.workspace_id,
           p_phone: recipient.phone_number,
@@ -162,13 +175,20 @@ serve(withApiLogging('messaging-processor', async (req) => {
         // recipient is still sendable once the check works again.
         if (optErr) {
           await supabase.from('messaging_campaign_recipients')
-            .update({ status: 'pending', error_message: 'Opt-out check unavailable — not sent' })
+            .update({ status: 'pending', claimed_at: null, error_message: 'Opt-out check unavailable — not sent' })
             .eq('id', recipient.id);
           continue;
         }
         if (optedOut === true) {
           await supabase.from('messaging_campaign_recipients')
             .update({ status: 'opted_out', error_message: 'Recipient has opted out' })
+            .eq('id', recipient.id);
+          continue;
+        }
+
+        if (await isFixtureWorkspace(supabase, channel.workspace_id)) {
+          await supabase.from('messaging_campaign_recipients')
+            .update({ status: 'skipped', error_message: 'Fixture workspace - send suppressed' })
             .eq('id', recipient.id);
           continue;
         }
@@ -198,23 +218,14 @@ serve(withApiLogging('messaging-processor', async (req) => {
             priced.costPerUnit,
           );
           if (!debit.success) {
-            await supabase.from('messaging_campaign_recipients').update({ status: 'pending' }).eq('id', recipient.id);
+            await supabase.from('messaging_campaign_recipients').update({ status: 'pending', claimed_at: null }).eq('id', recipient.id);
             await supabase.from('campaigns').update({ status: 'paused', metadata: { blocked_reason: 'insufficient_credits', blocked_message: 'Paused — the workspace owner is out of credits. Resumes automatically once credits are added.' } }).eq('id', campaign.id);
             break;
           }
           debitedCredits = debit.credits_debited ?? 1;
         }
 
-        await supabase.from('messaging_campaign_recipients').update({ status: 'sending' }).eq('id', recipient.id);
-
-        // Fixture tenants never reach a provider. (#292 item 1)
-        if (await isFixtureWorkspace(supabase, channel.workspace_id)) {
-          await supabase.from('messaging_campaign_recipients')
-            .update({ status: 'skipped', error_message: 'Fixture workspace - send suppressed' })
-            .eq('id', recipient.id);
-          continue;
-        }
-
+        let providerAccepted = false;
         try {
           const variables = { name: recipient.contact_name || '', phone: recipient.phone_number, ...(recipient.variables || {}) };
           const content = renderTemplate(template.content, variables);
@@ -229,6 +240,7 @@ serve(withApiLogging('messaging-processor', async (req) => {
           });
 
           if (!result.success) throw new Error(result.error || 'Failed to send message');
+          providerAccepted = true;
 
           // The error MUST be checked. Discarding it left `messageLog` undefined, and the very
           // next statement wrote status:'sent' with message_log_id: undefined — three cascading
@@ -264,16 +276,26 @@ serve(withApiLogging('messaging-processor', async (req) => {
           stats.messagesSent++;
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          if (providerAccepted) {
+            // It left: never re-queue (that is a second paid message to the same person) and keep the charge.
+            await supabase.from('messaging_campaign_recipients').update({
+              status: 'sent', sent_at: new Date().toISOString(), error_message: errorMessage,
+            }).eq('id', recipient.id);
+            stats.messagesSent++;
+            console.error(`Sent to ${recipient.phone_number} but not recorded:`, errorMessage);
+            continue;
+          }
           // Refund the credit for this failed attempt — the next retry tick re-debits, so a message
           // is only ever billed for a send that actually left.
           if (ownerId && debitedCredits > 0) {
-            await supabase.rpc('refund_credits', {
-              p_user_id: ownerId, p_amount: debitedCredits, p_operation_type: 'messaging_campaign_whatsapp_refund',
-              p_description: 'Refund: WhatsApp campaign send failed', p_metadata: { to: recipient.phone_number }, p_workspace_id: null,
-            }).then(() => {}, () => {});
+            await refundCredits(
+              supabase, ownerId, (campaign as { workspace_id?: string | null }).workspace_id ?? undefined,
+              debitedCredits, 'messaging_campaign_whatsapp', { to: recipient.phone_number },
+            );
           }
           await supabase.from('messaging_campaign_recipients').update({
             status: 'pending',
+            claimed_at: null,
             error_message: errorMessage,
             retry_count: recipient.retry_count + 1,
           }).eq('id', recipient.id);

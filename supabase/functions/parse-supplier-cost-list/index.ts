@@ -110,10 +110,16 @@ function parseMarkdownTable(content: string): { rows: ParsedRow[]; errors: strin
       continue;
     }
 
+    const ccy = currency.trim() === '€' || currency.trim() === '' ? 'EUR' : currency.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(ccy)) {
+      errors.push(`Row ${i + 1}: currency "${currency}" for SKU "${sku}" is not an ISO code`);
+      continue;
+    }
+
     rows.push({
       sku,
       cost,
-      currency: currency.toUpperCase() || 'EUR',
+      currency: ccy,
       raw_line: line,
     });
   }
@@ -186,16 +192,27 @@ Deno.serve(withApiLogging('parse-supplier-cost-list', async (req) => {
 
     // 3. Bulk-lookup products by SKU within the doc's workspace
     const skus = Array.from(new Set(rows.map((r) => r.sku))).filter(Boolean);
-    const { data: products, error: prodErr } = await supabase
-      .from('products')
-      .select('id, sku, external_sku, workspace_id')
-      .eq('workspace_id', doc.workspace_id)
-      .or(`sku.in.(${skus.map(quoteSql).join(',')}),external_sku.in.(${skus.map(quoteSql).join(',')})`);
+    const products: Array<{ id: string; sku: string | null; external_sku: string | null }> = [];
+    for (let i = 0; i < skus.length; i += 100) {
+      const chunk = skus.slice(i, i + 100).map(quoteSql).join(',');
+      const { data, error: prodErr } = await supabase
+        .from('products')
+        .select('id, sku, external_sku, workspace_id')
+        .eq('workspace_id', doc.workspace_id)
+        .or(`sku.in.(${chunk}),external_sku.in.(${chunk})`);
+      if (prodErr) return json({ error: `Product lookup failed: ${prodErr.message}` }, 500);
+      products.push(...(data ?? []));
+    }
 
-    if (prodErr) return json({ error: `Product lookup failed: ${prodErr.message}` }, 500);
+    const costsBySku = new Map<string, Set<string>>();
+    for (const r of rows) {
+      const seen = costsBySku.get(r.sku) ?? new Set<string>();
+      seen.add(`${r.cost} ${r.currency}`);
+      costsBySku.set(r.sku, seen);
+    }
 
     const bySku = new Map<string, { id: string }>();
-    for (const p of products || []) {
+    for (const p of products) {
       if (p.sku) bySku.set(p.sku, { id: p.id });
       if (p.external_sku && !bySku.has(p.external_sku)) bySku.set(p.external_sku, { id: p.id });
     }
@@ -222,6 +239,19 @@ Deno.serve(withApiLogging('parse-supplier-cost-list', async (req) => {
         continue;
       }
       matchedCount += 1;
+
+      if ((costsBySku.get(row.sku)?.size ?? 0) > 1) {
+        outcomes.push({
+          sku: row.sku,
+          cost: row.cost,
+          currency: row.currency,
+          matched: true,
+          updated: false,
+          product_id: product.id,
+          reason: 'The list states more than one cost for this SKU; none was applied.',
+        });
+        continue;
+      }
 
       if (dryRun) {
         outcomes.push({

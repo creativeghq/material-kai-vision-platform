@@ -108,7 +108,8 @@ describe('#357 AE-5 — the gate actually uses it', () => {
   });
 
   it('a DMARC fail with no aligned signature is still quarantined', () => {
-    const gate = src.slice(src.indexOf('const dmarcFailed'), src.indexOf('// Loop gate'));
+    const gate = src.slice(src.indexOf('const quarantined'), src.indexOf('// Loop gate'));
+    expect(gate).toMatch(/const quarantined = auth\.dmarc === 'fail' && !dkimVouchesForSender/);
     expect(gate).toContain('quarantined_auth_fail');
   });
 });

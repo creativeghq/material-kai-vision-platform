@@ -8,16 +8,10 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { captureException } from '../_shared/sentry.ts';
 import { getStripe, getPlatformBillingStripe, getSupabase, stripeWebhookSecret, platformBillingWebhookSecret } from '../_shared/stripe-clients.ts';
 import { moduleTierRank } from '../_shared/module-tiers.ts';
-// provider-neutral commerce-payment ingestion. Used ONLY by the
-// invoice_payment / statement_payment branches; platform billing (credits, subscriptions,
-// module add-ons) settles to the operator and deliberately does NOT route through here.
+// Only the invoice/statement branches; platform billing settles to the operator, not through here.
 import { recordInvoicePayment, recordStatementPayment } from '../_shared/payments/record-payment.ts';
 
-// Module-level handles re-assigned per-request from the memoised shared
-// factories. The downstream `handle*` functions reference these by name to
-// avoid threading clients through 9 handler signatures. After the first
-// successful request, the factories return the same singleton — these
-// references just stay in scope.
+// Re-assigned per request from the memoised factories, so handlers need not thread clients.
 let stripe!: Stripe;
 let supabase!: DbClient;
 // True when THIS event was signed by the dedicated platform-billing account (verified
@@ -136,6 +130,13 @@ Deno.serve(withApiLogging('stripe-webhooks', async (req) => {
 
       // Payment Events
       case 'payment_intent.succeeded':
+        // Our invoice/statement charges are destination charges on the PLATFORM account. One that
+        // arrives from a connected account was created by that tenant, metadata included.
+        if (event.account && ['invoice_payment', 'statement_payment'].includes(
+          String((event.data.object as Stripe.PaymentIntent).metadata?.type ?? ''))) {
+          console.error(`[stripe-webhooks] refused ${event.id}: settlement metadata on a connected-account charge (${event.account})`);
+          break;
+        }
         await handlePaymentSucceeded(event.data.object as Stripe.PaymentIntent);
         break;
 
@@ -588,6 +589,7 @@ async function handleInvoicePaymentSucceeded(paymentIntent: Stripe.PaymentIntent
     amount,
     currency: (paymentIntent.currency || 'eur').toUpperCase(),
     method: 'card',
+    expectedWorkspaceId: paymentIntent.metadata?.workspace_id ?? null,
     // notes/reference default to "Inv <number> via Stripe" in the shared helper — parity.
   });
 

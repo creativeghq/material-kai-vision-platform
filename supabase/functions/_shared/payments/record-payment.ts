@@ -37,6 +37,8 @@ export interface PaymentSource {
   bankAccountId?: string | null;
   /** When the money moved, if the source knows (a confirmed transfer receipt). Defaults to now. */
   paidAt?: string | null;
+  /** The workspace the charge was minted for; a mismatch with the invoice's is refused, never booked. */
+  expectedWorkspaceId?: string | null;
 }
 
 export interface RecordResult {
@@ -81,10 +83,8 @@ async function providerBankAccountId(
   // would double-count the running balance.
   const slug = provider === 'revolut' ? 'revolut_merchant' : provider;
 
-  // Stripe (audit F2): the 'Stripe' treasury account represents the tenant's OWN
-  // connected balance. A charge that ran platform-collect (never onboarded, or Connect
-  // later disabled) lands on the OPERATOR's Stripe — attributing it to the tenant row
-  // would show operator-held money as tenant cash. Attribute only while Connect is live.
+  // The 'Stripe' account is the tenant's CONNECTED balance; a platform-collect charge sits with the
+  // operator, so it is attributed only while Connect is live.
   if (slug === 'stripe') {
     const { data: pc } = await supabase
       .from('workspace_payment_config')
@@ -174,6 +174,11 @@ export async function recordInvoicePayment(
     return { ok: false, error: `invoice ${invoiceId} not found` };
   }
 
+  if (src.expectedWorkspaceId && src.expectedWorkspaceId !== inv.workspace_id) {
+    console.error(`[payments] ${src.provider} ${src.providerRef} was minted for workspace ${src.expectedWorkspaceId}, invoice ${invoiceId} is not in it`);
+    return { ok: false, error: 'invoice does not belong to the charging workspace' };
+  }
+
   const currency = (src.currency || inv.currency || 'eur').toUpperCase();
 
   // Healing an earlier delivery: the payment already exists, only its allocation is missing.
@@ -217,7 +222,9 @@ export async function recordInvoicePayment(
   }
 
   // Cap the allocation at what is still owed RIGHT NOW.
-  const due = Number(inv.amount_due ?? 0);
+  // Money in one currency never settles a document in another; it waits on account for a human.
+  const sameCurrency = currency === String(inv.currency || 'EUR').toUpperCase();
+  const due = sameCurrency ? Number(inv.amount_due ?? 0) : 0;
   const applied = Math.max(0, Math.min(due, src.amount));
   const unallocated = Number((src.amount - applied).toFixed(2));
   const invNo = invoiceDisplayNumber(inv);
@@ -371,6 +378,7 @@ export async function recordStatementPayment(
     .from('invoices')
     .select('id, amount_due, issued_at, status')
     .eq('workspace_id', party.workspaceId)
+    .eq('currency', currency)
     .eq(isCompany ? 'customer_company_id' : 'customer_contact_id', party.partyId)
     .order('issued_at', { ascending: true });
 

@@ -84,6 +84,22 @@ async function refundStockOp(svc: any, userId: string, workspaceId: string, op: 
   }).then(() => {}, () => {});
 }
 
+type Caps = Extract<Parameters<typeof userHasWorkspaceCapability>[3], readonly unknown[]>;
+const STOCK_WRITE: Caps = ['warehouse.manage', 'finance.operate'];
+const FINANCE_READ: Caps = ['finance.operate', 'finance.manage'];
+const ACTION_CAPABILITIES: Record<string, Caps> = {
+  'valuation': FINANCE_READ,
+  'reorder': ['finance.operate'],
+  'shipping-quote': ['finance.operate'],
+  'ai-forecast': STOCK_WRITE,
+  ...Object.fromEntries([
+    'ensure-default-warehouse', 'create-warehouse', 'create-item', 'update-item', 'delete-item',
+    'adjust-stock', 'transfer', 'import-opening-stock', 'create-count', 'update-count-line', 'post-count',
+    'cancel-count', 'shipment-add', 'shipment-refresh', 'shipment-remove', 'shipment-close', 'shipment-receive',
+    'approve-pending', 'dismiss-pending',
+  ].map((a) => [a, STOCK_WRITE])),
+};
+
 const TRACKING_TYPES = ['container', 'bl', 'booking'];
 
 /** ShipsGo is per-workspace BYOK — the tenant's OWN enabled key from workspace_shipping_credentials.
@@ -193,13 +209,18 @@ Deno.serve(withApiLogging('stock-api', async (req) => {
   if (!workspaceId) return json({ error: 'workspace_id is required' }, 400);
 
   // Gate chain (evaluate in strict priority order: access 404 → module 404 → entitlement 402).
-  const accessP = userHasWorkspaceCapability(svc, userId, workspaceId, ['warehouse.manage', 'invoice.issue', 'quotes.use']);
+  const accessP = userHasWorkspaceCapability(svc, userId, workspaceId, ['warehouse.manage', 'movement.record', 'finance.operate', 'finance.manage', 'invoice.issue', 'quotes.use']);
   const moduleP = isModuleEnabled(svc, 'stock');
   const entP = assertEntitled(svc, workspaceId, 'stock');
   if (!(await accessP)) return json({ error: 'not found' }, 404); // 404 (not 403) — no ws-id enumeration
   if (!(await moduleP)) throw new HttpError(404, 'Stock module is not available');
   const ent = await entP;
   if (!ent.ok) return ent.response;
+
+  const required = ACTION_CAPABILITIES[action];
+  if (required && !(await userHasWorkspaceCapability(svc, userId, workspaceId, required))) {
+    return json({ error: 'Your role in this workspace cannot do this.' }, 403);
+  }
 
   // Helper: surface a Postgres RLS/guard denial as 403 (not a 500) so the client can react cleanly.
   const denied = (e: any) => /not authorized|permission denied|row-level security|violates row-level/i.test(String(e?.message ?? ''));
@@ -529,6 +550,7 @@ Deno.serve(withApiLogging('stock-api', async (req) => {
         if (!TRACKING_TYPES.includes(trackingType)) return json({ error: `tracking_type must be one of ${TRACKING_TYPES.join(', ')}` }, 400);
         const orderId = body?.order_id ? String(body.order_id) : null;
         const carrier = body?.carrier ? String(body.carrier) : null;
+        await assertSameWorkspace(svc, 'orders', orderId, workspaceId, 'order');
 
         // BYOK: the tenant tracks on their OWN ShipsGo account, so there is no platform credit charge.
         const creds = await resolveShippingCreds(svc, workspaceId);
@@ -589,6 +611,7 @@ Deno.serve(withApiLogging('stock-api', async (req) => {
           readyDate: body?.ready_date ? String(body.ready_date) : null,
         };
         const quoteId = body?.quote_id ? String(body.quote_id) : null; // optional link to a customer quote
+        await assertSameWorkspace(svc, 'quotes', quoteId, workspaceId, 'quote');
         const creds = await resolveSearatesCreds(svc, workspaceId);
 
         // No BYOK key → the request goes to the OPERATOR, who fulfils it and the answer flows back.

@@ -1,4 +1,4 @@
-import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Send, Mail, Users, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -37,6 +37,11 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
 
   const [sending, setSending] = useState(false);
   const [sentResult, setSentResult] = useState<{ sent: number; failed: number; batchId: string } | null>(null);
+  const sendTokenRef = useRef<string>(crypto.randomUUID());
+
+  useEffect(() => {
+    sendTokenRef.current = crypto.randomUUID();
+  }, [open, selectedIds, subject, messageBody, ensureGrants]);
 
   useEffect(() => {
     if (!open) return;
@@ -103,7 +108,9 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
         subject: subject.trim(),
         messageBody: messageBody.trim() || undefined,
         ensureGrants,
+        clientToken: sendTokenRef.current,
       });
+      sendTokenRef.current = crypto.randomUUID();
       setSentResult({ sent: res.sent_count, failed: res.failed_count, batchId: res.send_batch_id });
       toast({ title: `Sent to ${res.sent_count} recipients`, description: res.failed_count > 0 ? `${res.failed_count} failed.` : undefined });
       if (onSent) onSent(res.send_batch_id);

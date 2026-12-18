@@ -24,7 +24,7 @@ const STATUS_LABEL: Record<string, string> = { ok: 'Rendered', claimed: 'Renderi
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-const ProductPicker: React.FC<{ open: boolean; onClose: () => void; onAdd: (ids: string[]) => Promise<void> }> = ({ open, onClose, onAdd }) => {
+const ProductPicker: React.FC<{ open: boolean; workspaceId: string; onClose: () => void; onAdd: (ids: string[]) => Promise<void> }> = ({ open, workspaceId, onClose, onAdd }) => {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<ProductChip[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -33,9 +33,9 @@ const ProductPicker: React.FC<{ open: boolean; onClose: () => void; onAdd: (ids:
   useEffect(() => { if (!open) { setQ(''); setHits([]); setPicked(new Set()); } }, [open]);
   useEffect(() => {
     if (!open || !q.trim()) { setHits([]); return; }
-    const t = setTimeout(() => { searchProducts(q).then(setHits).catch(() => setHits([])); }, 300);
+    const t = setTimeout(() => { searchProducts(workspaceId, q).then(setHits).catch(() => setHits([])); }, 300);
     return () => clearTimeout(t);
-  }, [q, open]);
+  }, [q, open, workspaceId]);
 
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
@@ -191,6 +191,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
           )}
           <ProductPicker
             open={!!pickerZone}
+            workspaceId={scene.workspace_id}
             onClose={() => setPickerZone(null)}
             onAdd={async (ids) => { if (pickerZone) await run(() => addVariants(scene, pickerZone.id, ids), 'Could not add products'); }}
           />

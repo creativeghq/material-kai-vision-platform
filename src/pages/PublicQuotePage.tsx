@@ -67,6 +67,7 @@ interface PublicQuote {
   notes?: string | null;
   terms?: string | null;
   items: PublicQuoteItem[];
+  version_hash?: string;
 }
 
 interface QuoteSeller {
@@ -305,7 +306,7 @@ export default function PublicQuotePage() {
     setAcceptError(null);
     try {
       const { data, error } = await supabase.functions.invoke('quote-public-share', {
-        body: { token, event: 'accept', signer_name: signerName.trim(), signer_email: signerEmail.trim() || undefined },
+        body: { token, event: 'accept', signer_name: signerName.trim(), signer_email: signerEmail.trim() || undefined, version_hash: quote?.version_hash },
       });
       if (error) throw new Error((await parseEdgeError(error, 'Could not accept the quote.')).message);
       if (data?.error) throw new Error(data.error);

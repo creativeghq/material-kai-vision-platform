@@ -12,8 +12,8 @@ import { computeBlueprint } from '../_shared/blueprint/compute.ts';
 // The anonymous payload shape is SHARED with products-3d-api's blueprint action (#382 Phase 1) —
 // same column list, same cost-basis fold. Both used to live in this file; a second public surface
 // is what made a private copy untenable.
-import { ANON_BLUEPRINT_ITEM_COLUMNS, foldItemPricingForAnon } from '../_shared/blueprint/anon-pricing.ts';
-import { SERVICE_YIELD_KEYS } from '../_shared/blueprint/composition.ts';
+import { ANON_BLUEPRINT_ITEM_COLUMNS, foldCompositionForAnon, foldItemPricingForAnon } from '../_shared/blueprint/anon-pricing.ts';
+import { liftAnonItems, SERVICE_YIELD_KEYS } from '../_shared/blueprint/composition.ts';
 import type { Composition, ZoneDef } from '../_shared/blueprint/composition.ts';
 import { getTrustedClientIp } from '../_shared/client-ip.ts';
 import { verifyTurnstile as verifyTurnstileShared } from '../_shared/turnstile.ts';
@@ -66,6 +66,7 @@ const handler = withApiLogging('public-project-plan', async (req: Request): Prom
     }
     const starters = (bps ?? []).map((b: any) => ({
       ...b,
+      composition_schema: foldCompositionForAnon(b.composition_schema, itemsByBp[b.id] ?? []),
       items: (itemsByBp[b.id] ?? []).map(foldItemPricingForAnon),
     }));
     return json({ starters });
@@ -124,13 +125,13 @@ const handler = withApiLogging('public-project-plan', async (req: Request): Prom
 
     const { data: bp, error: bpErr } = await supabase
       .from('blueprints')
-      .select('id, title, source_currency, dimensions_schema, composition_schema, is_platform_starter')
+      .select('id, title, source_currency, dimensions_schema, composition_schema, is_platform_starter, status')
       .eq('id', blueprint_id).maybeSingle();
     if (bpErr) throw new HttpError(400, bpErr.message);
-    if (!bp || !bp.is_platform_starter) throw new HttpError(404, 'Starter blueprint not found');
+    if (!bp || !bp.is_platform_starter || bp.status !== 'active') throw new HttpError(404, 'Starter blueprint not found');
 
     const { data: items, error: itErr } = await supabase
-      .from('blueprint_items').select('*').eq('blueprint_id', blueprint_id).order('sort_order');
+      .from('blueprint_items').select(ANON_BLUEPRINT_ITEM_COLUMNS).eq('blueprint_id', blueprint_id).order('sort_order');
     if (itErr) throw new HttpError(400, itErr.message);
 
     const schema = (bp.dimensions_schema ?? []) as { key: string; label?: string; unit?: string; default?: number }[];
@@ -142,8 +143,10 @@ const handler = withApiLogging('public-project-plan', async (req: Request): Prom
     }
 
     const chosen = Array.isArray(selected_item_ids) ? new Set(selected_item_ids.map(String)) : null;
-    const computed = computeBlueprint((items ?? []) as any[], dims, chosen, {
-      schema: (bp.composition_schema ?? []) as ZoneDef[],
+    // Priced from the SAME folded payload the page priced from, so the recorded estimate is the shown one.
+    const rawItems = (items ?? []) as any[];
+    const computed = computeBlueprint(liftAnonItems(rawItems.map(foldItemPricingForAnon) as any[]), dims, chosen, {
+      schema: foldCompositionForAnon(bp.composition_schema, rawItems) as ZoneDef[],
       config: (composition ?? null) as Composition | null,
     });
     const derivedLineKeys = new Set((computed.composition?.lines ?? []).map((l) => l.key));

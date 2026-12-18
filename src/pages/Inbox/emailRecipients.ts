@@ -7,7 +7,8 @@ export function emailReplyRecipients(messages: MessageLike[], threadMeta: Record
   const ourMailbox = String(threadMeta?.email_to ?? '').toLowerCase();
   const last = [...messages].reverse().find((m) => m.metadata?.direction === 'incoming');
   const meta = last?.metadata ?? {};
-  const to = list(meta.email_reply_to)[0] || String(meta.email_from ?? threadMeta?.email_from ?? '').toLowerCase();
+  const replyTo = meta.sender_authenticated === false ? undefined : list(meta.email_reply_to)[0];
+  const to = replyTo || String(meta.email_from ?? threadMeta?.email_from ?? '').toLowerCase();
   const sender = String(meta.email_from ?? '').toLowerCase();
   const skip = new Set([ourMailbox, to, sender].filter(Boolean));
   const [local, domain] = ourMailbox.split('@');

@@ -65,6 +65,15 @@ export async function handleZernioPublish(req: Request, body: any): Promise<Resp
   const ent = await assertEntitled(supabase, post.workspace_id, 'social-media');
   if (!ent.ok) return ent.response;
 
+  // Zernio's idempotency key lapses after 5 minutes, so a sent post is refused here, not there.
+  if (post.zernio_post_id && (post.status === 'published' || post.status === 'scheduled')) {
+    return jsonResponse({
+      success: false,
+      error: `This post was already ${post.status === 'published' ? 'published' : 'scheduled'} through Zernio; sending it again would post it twice.`,
+      zernio_post_id: post.zernio_post_id,
+    }, 409);
+  }
+
   let sent = false;
   try {
     // Build Zernio createPost payload (POST /v1/posts).

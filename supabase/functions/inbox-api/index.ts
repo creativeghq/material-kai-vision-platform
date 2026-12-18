@@ -1795,7 +1795,9 @@ async function relayEmailMessage(
       .maybeSingle();
     const inboundMeta = (lastInbound as { metadata?: Record<string, unknown> } | null)?.metadata ?? {};
     const inboundId = (inboundMeta.email_message_id ?? null) as string | null;
-    const replyTo = Array.isArray(inboundMeta.email_reply_to) ? String(inboundMeta.email_reply_to[0] ?? '') : '';
+    // An unauthenticated From can be anyone's, so its Reply-To must not redirect a reply carrying that customer's account.
+    const replyTo = Array.isArray(inboundMeta.email_reply_to) && inboundMeta.sender_authenticated !== false
+      ? String(inboundMeta.email_reply_to[0] ?? '') : '';
     if (replyTo) toAddress = replyTo;
     const copies = cleanEmailCopies(opts.emailCopies, [toAddress, ourMailbox]);
 

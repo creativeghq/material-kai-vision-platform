@@ -109,7 +109,9 @@ describe('EX-12/EX-13 — a failed write is never reported as a finished job', (
     const collector = src.slice(src.indexOf('async function collectReplicateJobs'));
     const noVideo = collector.indexOf('if (!videoUrl) {');
     expect(noVideo, 'the collector no longer handles a finished job with no stored video').toBeGreaterThan(-1);
-    expect(collector.slice(noVideo, noVideo + 600)).toContain('refund_credits');
+    expect(collector.slice(noVideo, noVideo + 600)).toContain('failAndRefund(');
+    const refunder = src.slice(src.indexOf('async function failAndRefund'), src.indexOf('async function collectReplicateJobs'));
+    expect(refunder).toContain("rpc('refund_credits'");
     expect(noVideo, 'the empty-output check moved after the completion write').toBeLessThan(collector.indexOf("status: 'completed'"));
   });
 });

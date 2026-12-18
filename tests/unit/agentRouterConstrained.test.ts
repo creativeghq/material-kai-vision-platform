@@ -32,3 +32,37 @@ describe('#463 — routeToSpecialist is constrained by the server and logged (in
     expect(body).toMatch(/Number\.isFinite\(minConfidence\)/);
   });
 });
+
+describe('a routed turn runs only a specialist the caller may open', () => {
+  const exec = src.slice(src.indexOf('async function executeAgent('));
+  const routing = exec.slice(exec.indexOf('else if (ORCHESTRATOR_IDS.has(agentId))'), exec.indexOf('let config = AGENT_CONFIGS[agentId];'));
+
+  it('re-checks the role against the specialist BEFORE announcing or adopting it', () => {
+    const check = routing.indexOf('checkAgentAccess(userRole, routed.slug).allowed');
+    expect(check).toBeGreaterThan(-1);
+    expect(check).toBeLessThan(routing.indexOf("type: 'agent_routed', to: routed.slug"));
+    expect(check).toBeLessThan(routing.indexOf('agentId = routed.slug'));
+  });
+
+  it('applies the same check to the image-first Vision bias, and falls back to the generalist', () => {
+    expect(routing).toContain("checkAgentAccess(userRole, 'interior-designer').allowed");
+    expect(routing).toMatch(/else \{\s*agentId = 'kai';/);
+  });
+});
+
+describe('a model turn is gated on a realistic credit minimum from the database', () => {
+  const handler = src.slice(src.indexOf("Deno.serve(withApiLogging('agent-chat'"));
+
+  it('reads the minimum from system_settings and refuses when it is missing', () => {
+    expect(src).toContain("eq('setting_key', 'agent_turn_preflight')");
+    expect(handler).toMatch(/minimum === null\)[\s\S]{0,300}status: 503/);
+  });
+
+  it('passes that minimum to preflight_credits and refuses with the 402 credits shape before the stream opens', () => {
+    const pf = handler.indexOf("rpc('preflight_credits'");
+    expect(handler.slice(pf, pf + 200)).toContain('p_amount: requiredCredits');
+    expect(handler.slice(pf, pf + 700)).toMatch(/error: 'insufficient_credits',\s*required_credits: requiredCredits/);
+    expect(pf).toBeLessThan(handler.indexOf('new ReadableStream('));
+    expect(handler).not.toMatch(/p_amount: 1,/);
+  });
+});

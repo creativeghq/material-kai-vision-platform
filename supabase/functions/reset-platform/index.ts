@@ -435,6 +435,24 @@ Deno.serve(withApiLogging('reset-platform', async (req) => {
       );
     }
 
+    // A protected table is just as gone when a cleared parent CASCADEs into it.
+    const { data: cascadeHits, error: cascadeErr } = await supabase.rpc('reset_cascade_reach', {
+      p_clear: TABLES_TO_CLEAR,
+      p_protected: [...NEVER_CLEAR],
+    });
+    if (cascadeErr || (Array.isArray(cascadeHits) && cascadeHits.length > 0)) {
+      console.error('🛑 Reset aborted — a cleared table cascades into a protected one:', cascadeErr?.message ?? cascadeHits);
+      return new Response(
+        JSON.stringify({
+          error: cascadeErr
+            ? `Reset aborted: could not verify cascades (${cascadeErr.message})`
+            : 'Reset aborted: deleting the clear list would cascade into protected tables',
+          cascades: cascadeHits ?? [],
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
     // Record WHO before deleting anything (#362). Written up front on purpose: a reset
     // that dies half way still leaves the actor behind, which is the one thing anyone
     // will want afterwards. platform_reset_log is never in TABLES_TO_CLEAR — an audit

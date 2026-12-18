@@ -10,12 +10,13 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { contractsService } from '@/services/contractsService';
 import { formatDate } from '@/utils/datetime';
+import { formatMoney } from '@/utils/decimal';
 
 type Resolved =
   | { kind: 'loading' }
   | { kind: 'not_found' }
   | { kind: 'signed_already'; title?: string }
-  | { kind: 'ready'; title: string; body: string | null; counterparty: string | null; effective: string | null; expiry: string | null };
+  | { kind: 'ready'; title: string; body: string | null; counterparty: string | null; effective: string | null; expiry: string | null; value: number | null; currency: string | null; contentHash: string };
 
 export default function PublicContractSignPage() {
   const uid = useId();
@@ -34,7 +35,7 @@ export default function PublicContractSignPage() {
       try {
         const r = await contractsService.resolveToken(token);
         if (r.signed) setState({ kind: 'signed_already', title: r.contract?.title });
-        else if (r.not_found || !r.contract) setState({ kind: 'not_found' });
+        else if (r.not_found || !r.contract || !r.content_hash) setState({ kind: 'not_found' });
         else setState({
           kind: 'ready',
           title: r.contract.title,
@@ -42,6 +43,9 @@ export default function PublicContractSignPage() {
           counterparty: r.contract.counterparty_name,
           effective: r.contract.effective_date,
           expiry: r.contract.expiry_date,
+          value: r.contract.value === null || r.contract.value === undefined || r.contract.value === '' ? null : Number(r.contract.value),
+          currency: r.contract.currency ?? null,
+          contentHash: r.content_hash,
         });
       } catch {
         setState({ kind: 'not_found' });
@@ -50,7 +54,7 @@ export default function PublicContractSignPage() {
   }, [token]);
 
   const submit = async () => {
-    if (!token || !name.trim() || !consent) return;
+    if (!token || !name.trim() || !consent || state.kind !== 'ready') return;
     setSubmitting(true);
     setError(null);
     try {
@@ -59,6 +63,7 @@ export default function PublicContractSignPage() {
         signer_email: email.trim() || undefined,
         // Typed legal signature captured as a lightweight marker alongside the server-side audit.
         signature_image: `typed:${name.trim()}`,
+        content_hash: state.contentHash,
       });
       setDone(true);
     } catch (e) {
@@ -96,6 +101,12 @@ export default function PublicContractSignPage() {
           {state.effective && <>Effective {formatDate(state.effective)}</>}
           {state.effective && state.expiry && ' · '}
           {state.expiry && <>Expires {formatDate(state.expiry)}</>}
+        </p>
+      )}
+
+      {state.value !== null && Number.isFinite(state.value) && (
+        <p className="text-sm mb-4">
+          Contract value: <span className="font-semibold tabular-nums">{formatMoney(state.value, state.currency || 'EUR')}</span>
         </p>
       )}
 

@@ -5,7 +5,7 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const MIVAA_GATEWAY_URL        = Deno.env.get('MIVAA_GATEWAY_URL') || 'https://v1api.materialshub.gr';
 
 import { corsHeaders }        from '../_shared/cors.ts';
-import { authenticate }       from '../_shared/auth.ts';
+import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { emitFlowEvent }      from '../_shared/flow-events.ts';
 import { emitBackgroundResult } from '../_shared/background-result.ts';
 import { createLogHelper, createHeartbeatHelper } from '../_shared/agents/base-agent.ts';
@@ -117,18 +117,19 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
   // callers (scheduler cron / event / chain / agent-chat dispatch) are exempt. Without this,
   // any authenticated user could force-run ANOTHER tenant's agent (forced execution + credit/
   // resource burn on that tenant) by passing its agent_id.
+  // A credential caller is held to what `dispatch_background_task` requires, may not resume a run
+  // (only the service-role dispatcher does), and may not name where the result is posted.
   if (!isServiceRole) {
-    const { data: membership } = await supabase
-      .from('workspace_members')
-      .select('user_id')
-      .eq('workspace_id', agentConfig.workspace_id)
-      .eq('user_id', authedUserId)
-      .eq('status', 'active')
-      .maybeSingle();
-    if (!membership) {
-      return new Response(JSON.stringify({ error: "You are not a member of this agent's workspace" }), {
-        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    const canRun = await userHasWorkspaceCapability(supabase, authedUserId, agentConfig.workspace_id, 'workspace.manage');
+    if (!canRun || run_id) {
+      return new Response(JSON.stringify({ error: 'Agent not found' }), {
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
+    }
+    if (input_data && typeof input_data === 'object') {
+      for (const key of ['conversation_id', 'dispatched_by', 'parent_run_id', 'chain_depth']) {
+        delete (input_data as Record<string, unknown>)[key];
+      }
     }
   }
 
@@ -415,7 +416,7 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
     if (err instanceof DelegateToMivaaError) {
       await log('info', `Delegating to Python backend: ${err.message}`, err.payload);
 
-      const delegated = await delegateToMivaa(run.id, agentConfig, input_data || {}, err.payload);
+      const delegated = await delegateToMivaa(run.id, agentConfig, (run.input_data as Record<string, unknown> | null) ?? input_data ?? {}, err.payload);
 
       if (delegated) {
         await supabase

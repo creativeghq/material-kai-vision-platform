@@ -61,6 +61,7 @@ export interface CatalogRow {
   body_data: { sections: CatalogSection[] };
   back_cover_data: CatalogBackCoverData;
   status: string;
+  show_source_prices?: boolean | null;
 }
 
 export interface CatalogTemplateRow {

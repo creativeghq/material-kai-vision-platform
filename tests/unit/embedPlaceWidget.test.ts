@@ -180,9 +180,24 @@ describe('the room reading Claude returns is checked before anything is placed w
     const action = api.slice(api.indexOf("if (action === 'analyze_space')"), api.indexOf("if (action === 'scenes')"));
     expect(action).toMatch(/format: \{ type: 'json_schema', schema: PLACE_SPACE_SCHEMA \}/);
     expect(action.indexOf('paid_tools_enabled')).toBeLessThan(action.indexOf('callClaudeMessages'));
-    expect(action.indexOf('embed_spend_has_headroom')).toBeLessThan(action.indexOf('callClaudeMessages'));
+    expect(action.indexOf("rpc('embed_spend_reserve'")).toBeGreaterThan(-1);
+    expect(action.indexOf("rpc('embed_spend_reserve'")).toBeLessThan(action.indexOf('callClaudeMessages'));
+    expect(action).not.toContain('embed_spend_has_headroom');
     expect(action).toMatch(/stop_reason === 'refusal'/);
     expect(action).toMatch(/loadPrompt\(supabase, 'embed', 'embed_place_space'\)/);
+  });
+
+  it('debits the merchant before the model call and refunds when nothing usable comes back', () => {
+    const api = read('supabase/functions/products-3d-api/index.ts');
+    const action = api.slice(api.indexOf("if (action === 'analyze_space')"), api.indexOf("if (action === 'scenes')"));
+    const call = action.indexOf('callClaudeMessages(');
+    expect(action.indexOf("rpc('debit_credits'")).toBeGreaterThan(-1);
+    expect(action.indexOf("rpc('debit_credits'")).toBeLessThan(call);
+    expect(action.indexOf("reason: 'no_credits'")).toBeLessThan(call);
+    const afterCall = action.slice(call);
+    expect(afterCall).toMatch(/catch \(e\) \{[\s\S]*?await refund\(ceilingCredits, 'failed'\)/);
+    expect(afterCall).toMatch(/if \(!space\) \{\s*await refund\(ceilingCredits, 'no result'\)/);
+    expect(afterCall).toContain('releaseSpend(usd)');
   });
 });
 

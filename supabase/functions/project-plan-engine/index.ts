@@ -272,7 +272,7 @@ function buildQuoteItems(quoteId: string, items: ItemRow[]) {
   return leaf.map((it) => {
     const qty = Number(it.quantity ?? 1);
     if (it.is_schedule) {
-      const rate = it.material_cost != null ? Number(it.material_cost) : null;
+      const rate = it.material_cost != null ? Number(it.unit_price ?? 0) : null;
       return {
         quote_id: quoteId,
         product_id: null,
@@ -304,6 +304,19 @@ function buildQuoteItems(quoteId: string, items: ItemRow[]) {
       added_from: 'manual',
     };
   });
+}
+
+/** Caller-supplied measurements: only finite, non-negative numbers survive. */
+function mergeDims(base: Record<string, unknown>, input: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(base ?? {})) { const n = Number(v); if (Number.isFinite(n)) out[k] = n; }
+  if (input && typeof input === 'object' && !Array.isArray(input)) {
+    for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n >= 0) out[k] = n;
+    }
+  }
+  return out;
 }
 
 async function loadPlan(supabase: DbClient, planId: string) {
@@ -482,7 +495,7 @@ const handler = withApiLogging('project-plan-engine', async (req: Request): Prom
       for (const d of (bp.dimensions_schema ?? []) as { key: string; default?: number }[]) {
         dims[d.key] = Number(d.default ?? 0);
       }
-      Object.assign(dims, dimensions ?? {});
+      Object.assign(dims, mergeDims({}, dimensions));
 
       // build plan item tree from the blueprint (with sub-blueprint expansion)
       const tree: ItemRow[] = [];
@@ -655,7 +668,7 @@ const handler = withApiLogging('project-plan-engine', async (req: Request): Prom
       const plan = await loadPlan(supabase, plan_id);
       await requireWorkspace(supabase, userId, plan.workspace_id, isService, plan.project_id);
       const dims: Record<string, number> = action === 'rescale'
-        ? { ...(plan.dimensions ?? {}), ...(body.dimensions ?? {}) }
+        ? mergeDims(plan.dimensions ?? {}, body.dimensions)
         : (plan.dimensions ?? {});
       // The schema and the frozen rate tables stay the plan's; only the CONFIG is caller-supplied,
       // so a client can move a cabinet or change a door model but never re-write its own prices.

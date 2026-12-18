@@ -601,7 +601,7 @@ export async function alreadyProcessed(
     .from('agent_email_inbound_log')
     .select('id')
     .eq('message_id', messageId)
-    .eq('outcome', 'routed_inbox');
+    .in('outcome', ['routed_inbox', 'quarantined_auth_fail']);
   if (matchedAddressId) q = q.eq('matched_address_id', matchedAddressId);
   const { data, error } = await q.limit(1).maybeSingle();
   if (error) throw new Error(`inbound dedupe read failed: ${error.message}`);
@@ -655,7 +655,7 @@ export async function claimInbound(
 export async function settleInboundClaim(
   db: DbClient,
   claimId: string,
-  result: { outcome: 'routed_inbox' | 'error'; threadId?: string | null; auth?: AuthResults | null; error?: string | null },
+  result: { outcome: 'routed_inbox' | 'quarantined_auth_fail' | 'error'; threadId?: string | null; auth?: AuthResults | null; error?: string | null },
 ): Promise<void> {
   const { error } = await db.from('agent_email_inbound_log').update({
     outcome: result.outcome,
@@ -683,12 +683,16 @@ export async function deliverToInbox(
     fromAddress: string;
     storagePath: string | null;
     autoReplyAllowed: boolean;
+    /** Failed DMARC: a thread of its own, no CRM link, no document intake. */
+    quarantined?: boolean;
+    /** DMARC pass or a DKIM signature aligned with From. Only then may Reply-To redirect our reply. */
+    senderAuthenticated?: boolean;
   },
 ): Promise<{ threadId: string; created: boolean; senderUnverified: boolean }> {
   const { address, parsed, customer } = args;
   const workspaceId = address.workspace_id;
 
-  const found = await resolveThread(db, {
+  const found = args.quarantined ? { threadId: null, matchedBy: null } : await resolveThread(db, {
     workspaceId,
     toAddress: args.toAddress,
     fromAddress: args.fromAddress,
@@ -705,6 +709,7 @@ export async function deliverToInbox(
     email_address_id: address.id,
     raw_storage_bucket: RAW_EMAIL_BUCKET,
     raw_storage_path: args.storagePath,
+    ...(args.quarantined ? { auth_failed: true } : {}),
   };
 
   let threadId = found.threadId;
@@ -741,6 +746,17 @@ export async function deliverToInbox(
     if (error) throw new Error(`inbox_threads insert failed: ${error.message}`);
     threadId = (thread as { id: string }).id;
     created = true;
+
+    if (args.quarantined) {
+      const { error: warnErr } = await db.from('inbox_messages').insert({
+        thread_id: threadId, message_type: 'system',
+        body: `This email failed sender authentication (DMARC), so it may not be from ${args.fromAddress}. `
+          + 'It is not linked to any contact, its attachments were not read, and the assistant will not answer it. '
+          + 'Check with the sender another way before acting on it, especially on payment or bank details.',
+        metadata: { event: { kind: 'email_auth_failed' } },
+      });
+      if (warnErr) throw new Error(`inbox_messages (auth warning) insert failed: ${warnErr.message}`);
+    }
 
     if (autoRespond) {
       await db.from('inbox_participants').insert({
@@ -831,6 +847,8 @@ export async function deliverToInbox(
       email_reply_to: parsed.replyTo,
       email_html: parsed.html,
       thread_matched_by: found.matchedBy,
+      sender_authenticated: args.senderAuthenticated === true,
+      ...(args.quarantined ? { auth_failed: true } : {}),
       ...(senderUnverified ? { sender_unverified: true } : {}),
       ...(isAutoReply({
         autoSubmitted: parsed.headers.get('auto-submitted'), precedence: parsed.headers.get('precedence'),
@@ -845,7 +863,7 @@ export async function deliverToInbox(
   // saying it "cannot open" a supplier bill. Each attachment ends with a status on the row; a
   // failure here never loses the email. Off the response path: the mail worker is waiting on
   // this call, and a classification is a model round-trip, not a database write.
-  if (attachments.length && insertedMsg?.id) {
+  if (attachments.length && insertedMsg?.id && !args.quarantined) {
     const messageId = String(insertedMsg.id);
     runInBackground((async () => {
       try {

@@ -657,8 +657,8 @@ function createAgentGraph(
                   score: r.score || r.similarity_score,
                 },
                 pricing: {
-                  retail: r.price || r.metadata?.price || 0,
-                  wholesale: r.cost ?? 0,
+                  retail: r.price ?? r.metadata?.price ?? null,
+                  wholesale: null,
                   currency: r.cost_currency || r.currency || 'EUR',
                 },
                 stock: { quantity: r.stock || 0, status: 'available', unit: r.unit || 'piece' },
@@ -1759,11 +1759,13 @@ async function executeAgent(
     agentId = 'kai';
   } else if (ORCHESTRATOR_IDS.has(agentId)) {
     const routed = await routeToSpecialist(supabase, userInput, { userId, workspaceId });
-    if (routed && AGENT_CONFIGS[routed.slug]) {
+    // The handler admitted the ORCHESTRATOR; a specialist this role may not open is not run, the generalist is.
+    if (routed && AGENT_CONFIGS[routed.slug] && checkAgentAccess(userRole, routed.slug).allowed) {
       onChunk?.({ type: 'agent_routed', to: routed.slug, name: routed.name, timestamp: Date.now() });
       console.log(`[agent-chat] routed ${requestedAgentId} → ${routed.slug} (${routed.name})`);
       agentId = routed.slug;
-    } else if (images.length > 0 && userInput.trim().length < 20 && AGENT_CONFIGS['interior-designer']) {
+    } else if (images.length > 0 && userInput.trim().length < 20 && AGENT_CONFIGS['interior-designer']
+      && checkAgentAccess(userRole, 'interior-designer').allowed) {
       // Image-first turn with thin/empty text: the classifier only sees text, so a dropped room
       // photo would fall to the generalist. Bias to Vision (interior-designer), the image specialist.
       onChunk?.({ type: 'agent_routed', to: 'interior-designer', name: 'Vision', timestamp: Date.now() });
@@ -4382,28 +4384,48 @@ async function logAgentUsage(
         p_latency_ms: attribution.latencyMs ?? null,
       });
 
-      if (error) {
-        console.error(`❌ Error logging agent usage (attempt ${attempt}):`, error);
+      // The RPC swallows its own exceptions into `{success:false}` with a 200, so that is a failure too.
+      if (error || data?.success === false) {
+        console.error(`❌ Error logging agent usage (attempt ${attempt}):`, error ?? data?.error);
         if (attempt < MAX_RETRIES) {
           await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS * attempt));
           continue;
         }
-        console.error('❌ All retry attempts exhausted for agent usage logging');
+        reportUnbilledTurn(agentType, userId, workspaceId, error?.message ?? data?.error);
         return;
       }
-
-      if (data) {
-      }
-      return; // Success - exit retry loop
+      return;
     } catch (error) {
       console.error(`❌ Failed to log agent usage (attempt ${attempt}):`, error);
       if (attempt < MAX_RETRIES) {
         await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS * attempt));
         continue;
       }
-      console.error('❌ All retry attempts exhausted for agent usage logging');
+      reportUnbilledTurn(agentType, userId, workspaceId, error instanceof Error ? error.message : String(error));
     }
   }
+}
+
+/** `null` when the setting is missing or not a positive number — the caller refuses rather than guessing. */
+async function agentTurnPreflightMinimum(db: any): Promise<number | null> {
+  const { data, error } = await db.from('system_settings').select('setting_value')
+    .eq('setting_key', 'agent_turn_preflight').maybeSingle();
+  const min = Number(data?.setting_value?.min_credits);
+  if (error || !Number.isFinite(min) || min <= 0) {
+    console.error('[agent-chat] system_settings.agent_turn_preflight.min_credits is missing or invalid:', error?.message);
+    return null;
+  }
+  return min;
+}
+
+/** A turn that ran and could not be booked is unbilled spend; it must reach Sentry, not only a log line. */
+function reportUnbilledTurn(agentType: string, userId: string, workspaceId: string, reason: unknown) {
+  console.error('❌ All retry attempts exhausted for agent usage logging');
+  void captureException(new Error(`agent usage not booked: ${String(reason ?? 'unknown')}`), {
+    tags: { function_name: 'agent-chat', area: 'agent-billing', agent_type: agentType },
+    extra: { user_id: userId, workspace_id: workspaceId },
+    fingerprint: ['agent-chat', 'usage-not-booked'],
+  }).catch(() => {});
 }
 
 /**
@@ -4629,21 +4651,32 @@ Deno.serve(withApiLogging('agent-chat', async (req) => {
       }
     }
 
-    // ── Internal-user credit floor gate (#1) ─────────────────────────────
-    // Partners are gated above against a fixed per-turn cost. Internal (session-JWT and
-    // admin-on-behalf) turns are billed POST-HOC by log_agent_usage — it computes a token-based
-    // credit charge and routes it through debit_credits (workspace pool if funded, else personal).
-    // Without a pre-turn gate a user at zero/negative balance could keep sending Opus turns
-    // indefinitely: each turn burns real Anthropic $ and is never blocked.
+    // Internal turns are billed after the fact, so the gate asks for what a turn typically costs
+    // (`system_settings.agent_turn_preflight`); a direct run has no model call and its tool debits itself.
     if (!isPartner) {
+      let requiredCredits = 1;
+      if (!isDirectTool) {
+        const minimum = await agentTurnPreflightMinimum(auth.supabase);
+        if (minimum === null) {
+          return new Response(
+            JSON.stringify({ error: 'The agent credit minimum is not configured (system_settings.agent_turn_preflight).' }),
+            { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+          );
+        }
+        requiredCredits = minimum;
+      }
       try {
         const { data: pf, error: pfErr } = await auth.supabase.rpc('preflight_credits', {
-          p_user_id: userId!, p_amount: 1, p_workspace_id: workspaceId,
+          p_user_id: userId!, p_amount: requiredCredits, p_workspace_id: workspaceId,
         });
         const row = Array.isArray(pf) ? pf[0] : pf;
         if (!pfErr && row && row.sufficient === false) {
           return new Response(
-            JSON.stringify({ error: 'insufficient_credits', current_balance: Number(row.balance ?? 0) }),
+            JSON.stringify({
+              error: 'insufficient_credits',
+              required_credits: requiredCredits,
+              current_balance: Number(row.balance ?? 0),
+            }),
             { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
           );
         }

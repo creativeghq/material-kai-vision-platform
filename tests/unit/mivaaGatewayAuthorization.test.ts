@@ -144,3 +144,20 @@ describe('the multipart path is bound to a tenant and bounded in size', () => {
     expect(capAt, 'the size check runs after the body has already been parsed').toBeLessThan(parseAt);
   });
 });
+
+describe('the platform key reaches MIVAA only for a secret caller or a gated admin action', () => {
+  it('forwards the caller JWT on every other path, not only /api/rag', () => {
+    expect(src, 'the platform-key decision no longer reads isAdmin / isAdminAction')
+      .toMatch(/const usesPlatformKey = isAdmin \|\| isAdminAction\(action, finalPath\)/);
+    expect(src, 'forwarding is path-scoped again — a non-rag action runs as service=mivaa with admin:all')
+      .not.toMatch(/isRagPath/);
+    expect(src).toMatch(/usesPlatformKey \? `Bearer \$\{MIVAA_API_KEY\(\)\}` : callerAuthHeader/);
+  });
+
+  it('refuses a kai_ key before the debit, except for liveness and docs', () => {
+    const refusalAt = src.indexOf('if (viaApiKey && !PUBLIC_ACTIONS.has(action)) return keyRefusal()');
+    const debitAt = src.indexOf("rpc('debit_credits'");
+    expect(refusalAt, 'the API-key refusal for non-public actions is gone').toBeGreaterThan(-1);
+    expect(refusalAt, 'a kai_ key is debited before it is refused').toBeLessThan(debitAt);
+  });
+});

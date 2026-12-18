@@ -16,6 +16,8 @@ export interface CanonicalOrder {
   currency: string;
   payment_status: string | null;
   event_type: string | null;
+  /** The channel's own last-modified time; an event at or before the stored one is a replay. */
+  upstream_updated_at?: string | null;
   document_request: 'receipt' | 'invoice' | 'invoice_39a' | 'invoice_vies' | null;
   document_request_reason: string;
   customer: { name: string | null; email: string | null; vat_number: string | null; phone: string | null };
@@ -23,6 +25,13 @@ export interface CanonicalOrder {
   totals: { net: number; vat: number; total: number; shipping_cost: number };
   reconciles: boolean;
   raw: unknown;
+}
+
+function upstreamTime(v: unknown, assumeUtc = false): string | null {
+  if (typeof v !== 'string' || !v.trim()) return null;
+  const t = assumeUtc && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(v.trim()) ? `${v.trim()}Z` : v.trim();
+  const ms = Date.parse(t);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -113,7 +122,9 @@ export function fromShopify(payload: any, conn: AdapterConnection, eventType: st
   return finish({
     external_order_id: String(payload?.id ?? ''),
     external_order_number: payload?.name ?? null,
-    external_state: payload?.financial_status ?? null,
+    external_state: payload?.cancelled_at && !['refunded', 'partially_refunded', 'voided'].includes(payload?.financial_status)
+      ? 'cancelled' : payload?.financial_status ?? null,
+    upstream_updated_at: upstreamTime(payload?.updated_at),
     currency: String(payload?.currency ?? 'EUR'),
     payment_status: payload?.financial_status ?? null,
     event_type: eventType,
@@ -163,6 +174,7 @@ export function fromWooCommerce(payload: any, conn: AdapterConnection, eventType
     external_order_id: String(payload?.id ?? ''),
     external_order_number: payload?.number != null ? String(payload.number) : null,
     external_state: payload?.status ?? null,
+    upstream_updated_at: upstreamTime(payload?.date_modified_gmt, true),
     currency: String(payload?.currency ?? 'EUR'),
     payment_status: payload?.status ?? null,
     event_type: eventType,

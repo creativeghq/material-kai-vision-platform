@@ -76,6 +76,7 @@ interface WatchRow {
   created_by: string | null;
   name: string;
   category: string;
+  is_active: boolean;
 }
 
 const CONFIDENCE = new Set(['high', 'medium', 'low']);
@@ -97,7 +98,7 @@ async function findWatch(
   if (!monitorId) return null;
   const { data } = await supabase
     .from('page_watches')
-    .select('id, workspace_id, created_by, name, category')
+    .select('id, workspace_id, created_by, name, category, is_active')
     .eq('firecrawl_monitor_id', monitorId)
     .maybeSingle();
   return (data as WatchRow | null) ?? null;
@@ -109,6 +110,10 @@ async function pauseWatch(supabase: DbClient, watch: WatchRow, monitorId: string
   await supabase.from('page_watches').update({
     is_active: false, cache_status: 'failed', last_error: reason, updated_at: new Date().toISOString(),
   }).eq('id', watch.id);
+  await pauseUpstream(supabase, monitorId);
+}
+
+async function pauseUpstream(supabase: DbClient, monitorId: string): Promise<void> {
   const apiKey = await resolveSecret(supabase, 'FIRECRAWL_API_KEY');
   if (!apiKey.value) return;
   const res = await fetch(`https://api.firecrawl.dev/v2/monitor/${encodeURIComponent(monitorId)}`, {
@@ -150,6 +155,12 @@ async function ensureCheckPaid(
     if (claimed?.length) return true;
   }
 
+  // A scheduled check for a watch the customer turned off is the upstream pause that did not land: re-pause, never bill.
+  if (!watch.is_active) {
+    console.warn(`[page-watch-webhook] check ${checkId} arrived for paused watch ${watch.id}; re-pausing upstream, not billing`);
+    await pauseUpstream(supabase, monitorId);
+    return false;
+  }
   if (!watch.created_by) {
     await pauseWatch(supabase, watch, monitorId, 'Paused: this watch has no owner to bill its checks to.');
     return false;

@@ -182,7 +182,7 @@ Deno.serve(withApiLogging('quotes-api', async (req) => {
       const body = await parseJsonBody(req);
       const { status } = body;
 
-      if (!status || !['pending', 'updated', 'approved', 'rejected'].includes(status)) {
+      if (!status || !['pending', 'updated', 'rejected'].includes(status)) {
         return new Response(
           JSON.stringify({ error: 'Invalid status' }),
           { status: 400, headers: corsHeaders },

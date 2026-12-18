@@ -82,11 +82,11 @@ export async function getScene(sceneId: string): Promise<SceneDetail | null> {
   return { scene, zones: zones.data ?? [], variants: variants.data ?? [], products };
 }
 
-export async function searchProducts(term: string): Promise<ProductChip[]> {
+export async function searchProducts(workspaceId: string, term: string): Promise<ProductChip[]> {
   const q = term.trim();
   if (!q) return [];
   const escaped = q.replace(/[%_]/g, (m) => `\\${m}`);
-  const { data, error } = await supabase.from('products').select(`id, name, metadata, ${PRODUCT_IMAGE_SELECT}`).ilike('name', `%${escaped}%`).limit(30);
+  const { data, error } = await supabase.from('products').select(`id, name, metadata, ${PRODUCT_IMAGE_SELECT}`).eq('workspace_id', workspaceId).ilike('name', `%${escaped}%`).limit(30);
   if (error) throw error;
   return ((data ?? []) as unknown as Array<{ id: string; name: string | null }>)
     .map((p) => ({ id: p.id, name: p.name ?? 'Untitled product', imageUrl: getProductImageUrl(p as never) }));

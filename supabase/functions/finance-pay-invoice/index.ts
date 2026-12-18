@@ -141,10 +141,9 @@ async function handleProofAction(req: Request, supabase: any, body: ProofActionB
   if (!proof) return json({ error: 'not found' }, 404);
   const { data: booked } = await supabase.from('payments').select('id')
     .eq('provider', 'bank_proof').eq('provider_ref', proof.id).maybeSingle();
-  // authenticate() hands back the SERVICE-ROLE client, so the manager test is explicit (owner/admin).
-  const { data: mem } = await supabase.from('workspace_members').select('role')
-    .eq('workspace_id', proof.workspace_id).eq('user_id', auth.userId).eq('status', 'active').maybeSingle();
-  const isManager = ['owner', 'admin'].includes(String((mem as any)?.role ?? '')) || await callerIsPlatformOperator(auth);
+  // authenticate() hands back the SERVICE-ROLE client, so the capability test is explicit.
+  const isManager = await userHasWorkspaceCapability(supabase, auth.userId, proof.workspace_id, 'finance.operate')
+    || await callerIsPlatformOperator(auth);
   if (!isManager) return json({ error: 'not found' }, 404);
 
   if (body.recheck_proof) {
@@ -253,6 +252,8 @@ Deno.serve(withApiLogging('finance-pay-invoice', async (req) => {
         .select('invoice_id, status, method')
         .eq('provider', orb.provider || 'viva')
         .eq('provider_order_code', String(orb.order_code))
+        // The return leg follows a checkout within minutes; an old code is an enumeration, not a return.
+        .gte('created_at', new Date(Date.now() - 48 * 3600 * 1000).toISOString())
         .maybeSingle();
 
       if (!intent) return json({ error: 'unknown order' }, 404);

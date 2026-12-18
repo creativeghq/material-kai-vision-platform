@@ -20,7 +20,7 @@ import { ZoneConfigurator } from '@/components/features/blueprint/ZoneConfigurat
 import type { DimensionDef } from '@/services/blueprintsService';
 import type { ProjectPlanItem } from '@/services/projectPlansService';
 import { composeEstimate, repriceItems, seedPlanItems, subtotalOf, withOptionFlags } from '@/utils/blueprintCompute';
-import { absorbedGroups, defaultComposition, deriveComposition, hasComposition } from '@/utils/blueprintComposition';
+import { absorbedGroups, defaultComposition, deriveComposition, hasComposition, liftAnonItems } from '@/utils/blueprintComposition';
 import { evaluateFormula } from '@/utils/blueprintFormula';
 import type { Composition, ZoneDef } from '@/utils/blueprintComposition';
 import { formatMoney, parseDecimalOr } from '@/utils/decimal';
@@ -45,7 +45,7 @@ interface RawItem {
   label: string; unit: string | null; quantity_formula: string | null; default_quantity: number;
   line_kind: string; material_cost: number | null; labor_rate: number | null; margin_pct: number;
   is_allowance: boolean; allowance_amount: number | null;
-  option_group: string | null; tier: string | null; default_selected?: boolean;
+  option_group: string | null; tier: string | null; default_selected?: boolean; unit_price?: number | null;
 }
 interface Starter {
   id: string; title: string; description: string | null; project_type: string | null;
@@ -104,7 +104,7 @@ export default function KitchenCostPage() {
       .invoke('public-project-plan', { body: { action: 'starters' } })
       .then(({ data, error }) => {
         if (error) return;
-        const list = (data?.starters ?? []) as Starter[];
+        const list = ((data?.starters ?? []) as Starter[]).map((s) => ({ ...s, items: liftAnonItems(s.items ?? []) }));
         const kitchen = list.find((s) => s.project_type === KITCHEN_PROJECT_TYPE) ?? null;
         setStarter(kitchen);
         if (kitchen) {

@@ -1,6 +1,6 @@
 /** `<materialkai-configurator>` — the tenant's own blueprint, on the tenant's own website (#382). */
 import type { Composition, RateItemLike, ZoneDef, ZoneConfig, ZoneGlobalDef } from '@/utils/blueprintComposition';
-import { defaultComposition, hasComposition, rateChoices } from '@/utils/blueprintComposition';
+import { defaultComposition, hasComposition, liftAnonItems, rateChoices } from '@/utils/blueprintComposition';
 // The pricing SEQUENCE lives in its own module — it is order-sensitive in a way that is invisible
 // at the call site, and it is guarded by tests/unit/configuratorPricing.test.ts.
 import { computeConfiguratorEstimate } from './configuratorPricing';
@@ -132,7 +132,7 @@ export class MaterialKaiConfigurator extends HTMLElement {
         return;
       }
       const body = await res.json();
-      this.bp = body?.blueprint ?? null;
+      this.bp = body?.blueprint ? { ...body.blueprint, items: liftAnonItems(body.blueprint.items ?? []) } : null;
       // Null when the platform has no Turnstile configured, in which case no challenge renders and
       // the server rules on the submission — the same fail-open every public form here follows.
       this.siteKey = typeof body?.turnstile_site_key === 'string' ? body.turnstile_site_key : null;

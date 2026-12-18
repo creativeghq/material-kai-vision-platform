@@ -107,15 +107,19 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
     );
   }
   const mixedCurrencies = (val?.currencies?.length ?? 0) > 1;
+  const valueWithheld = ov.valuation_status === 'withheld';
+  const missingCost = ov.items_missing_cost ?? 0;
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         <KPI
           icon={Coins}
-          label={`Stock Value${ov.items_missing_cost > 0 ? ` · ${ov.items_missing_cost} missing cost` : ''}${mixedCurrencies ? ' · mixed currencies, not converted' : ''}`}
-          value={failed.valuation ? '—' : fmtMoney(ov.total_value, val?.currencies?.[0])}
-          tone={mixedCurrencies || failed.valuation || ov.valuation_status === 'partial' ? 'amber' : 'default'}
+          label={valueWithheld
+            ? 'Stock Value · shown to finance roles only'
+            : `Stock Value${missingCost > 0 ? ` · ${missingCost} missing cost` : ''}${mixedCurrencies ? ' · mixed currencies, not converted' : ''}`}
+          value={valueWithheld || failed.valuation || ov.total_value == null ? '—' : fmtMoney(ov.total_value, val?.currencies?.[0])}
+          tone={!valueWithheld && (mixedCurrencies || failed.valuation || ov.valuation_status === 'partial') ? 'amber' : 'default'}
         />
         <KPI icon={Package} label="Stock Items" value={ov.items} />
         <KPI icon={WarehouseIcon} label="Warehouses" value={ov.warehouses} />

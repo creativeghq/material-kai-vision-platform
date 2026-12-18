@@ -356,15 +356,19 @@ async function settlePlanStatus(svc: any, planId: string): Promise<void> {
   await svc.from('creative_plans').update({ status: next }).eq('id', planId).not('status', 'in', '("draft","cancelled")');
 }
 
+const RUNNABLE_PLAN = ['approved', 'running', 'partially_failed', 'completed'];
+
 async function runPlan(svc: any, jwt: string, userId: string, ws: string, planId: string, onChunk?: Chunk): Promise<string> {
   const started = Date.now();
   await releaseStale(svc, planId);
   let loaded = await readPlan(svc, ws, planId);
   if ('error' in loaded) return fail(loaded.error!);
-  if (!['approved', 'running', 'partially_failed', 'completed'].includes(loaded.plan.status)) {
+  if (!RUNNABLE_PLAN.includes(loaded.plan.status)) {
     return fail(`This plan is ${CREATIVE_PLAN_STATUS_LABELS[loaded.plan.status as CreativePlanStatus] ?? loaded.plan.status}; only an approved plan runs.`);
   }
-  await svc.from('creative_plans').update({ status: 'running' }).eq('id', planId);
+  const { data: claimedPlan } = await svc.from('creative_plans').update({ status: 'running' })
+    .eq('id', planId).in('status', RUNNABLE_PLAN).select('id');
+  if (!claimedPlan?.length) return fail('The plan was cancelled or changed while starting; nothing was generated.');
   await collectRendering(svc, jwt, loaded.assets);
   let stopped: string | null = null;
 
