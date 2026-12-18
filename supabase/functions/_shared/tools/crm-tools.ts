@@ -819,7 +819,7 @@ export const createManageCounterpartyBankAccountTool = (
   onChunk?: (chunk: AnyRow) => void,
 ) => {
   // RLS is the boundary here, not an `.eq()` somebody remembered: every policy on
-  // crm_bank_accounts is `is_workspace_member(workspace_id)`, so the caller's own token is what
+  // crm_bank_accounts asks for `crm.view` or a finance role, so the caller's own token is what
   // scopes these. The service-role client this file uses elsewhere satisfies all four
   // unconditionally, which is exactly wrong for a payment destination.
   const sb = () => callerDbClient(jwt, userId, workspaceId);

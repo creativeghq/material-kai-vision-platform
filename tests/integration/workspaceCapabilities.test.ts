@@ -58,6 +58,12 @@ suite('workspace capabilities · TS table vs. the live database', () => {
     expect(await sees(warehouse), 'workspace.read — a warehouse login still reads the parties it ships to').toBe(1);
     expect(await sees(client), 'a client is an outsider: membership alone must not open the CRM').toBe(0);
 
+    const bank = await svc.from('crm_bank_accounts').insert({ workspace_id: ws, company_id: id, bank_name: `Bank-${rid}`, iban: 'GB82WEST12345698765432' }).select('id').single();
+    expect(bank.error).toBeNull();
+    const seesBank = async (u: TestUser) => ((await u.client.from('crm_bank_accounts').select('id').eq('id', bank.data!.id)).data ?? []).length;
+    expect(await seesBank(owner)).toBe(1);
+    expect(await seesBank(warehouse), 'a party IBAN needs crm.view or a finance role').toBe(0);
+
     const write = await warehouse.client.from('crm_companies').update({ name: `Renamed-${rid}` }).eq('id', id).select('id');
     expect(write.data ?? [], 'crm writes need crm.view or finance.operate').toEqual([]);
   });

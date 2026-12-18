@@ -115,6 +115,9 @@ matrix = TS table; row policies answered as warehouse / client fixtures).
 
 ---
 
+**Customer and supplier IBANs** (`crm_bank_accounts`, `crm_bank_account_suggestions`) are readable only with
+`crm.view` or a finance capability. HR, warehouse and marketing logins read none of them.
+
 ## 5. Public (no auth) surfaces
 `/tools` (IP-quota), `/knowledge-base`, `/brand/:slug`, `/u/:userId`, and token-gated links (`/board/:id`, `/q/:token`, `/c/:slug`, `/cv/:token`, `/pay/:token`).
 
