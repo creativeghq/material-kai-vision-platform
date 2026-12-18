@@ -1,5 +1,5 @@
 /** The units of one kitchen run, edited through the placement engine (#604 phase 3): every change is built or refused with its reason. */
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2, Wand2 } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -21,6 +21,7 @@ export const KitchenRunEditor: React.FC<{
   openings: PlanOpening[];
   onChange(layout: KitchenLayout): void;
 }> = ({ obj, walls, openings, onChange }) => {
+  const uid = useId();
   const ctx = useMemo(
     () => runContext(obj, spansBehind(obj, walls, openings)),
     [obj, walls, openings],
@@ -56,7 +57,7 @@ export const KitchenRunEditor: React.FC<{
         </div>
       )}
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Units, Left to Right</Label>
+        <span className="font-semibold text-foreground text-xs">Units, Left to Right</span>
         <Button size="sm" variant="ghost" className="h-7 gap-1 text-xs" onClick={() => apply(autoLayout(obj.kind, ctx))}>
           <Wand2 className="h-3.5 w-3.5" />Auto Layout
         </Button>
@@ -119,8 +120,8 @@ export const KitchenRunEditor: React.FC<{
       </div>
       {ctx.zone === 'island' && (
         <div className="space-y-1">
-          <Label className="text-xs">Seating Overhang (cm, optional)</Label>
-          <Input
+          <Label htmlFor={`${uid}-seating-overhang-cm-optional`} className="text-xs">Seating Overhang (cm, optional)</Label>
+          <Input id={`${uid}-seating-overhang-cm-optional`}
             className="h-8 text-xs"
             inputMode="numeric"
             defaultValue={obj.kitchen_layout?.seating_mm ? String(obj.kitchen_layout.seating_mm / 10) : ''}

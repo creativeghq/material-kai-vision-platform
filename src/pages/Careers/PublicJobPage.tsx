@@ -1,7 +1,7 @@
 // PUBLIC job detail + application at /careers/:slug/:job. Anonymous.
 // Layout mirrors a modern ATS posting: sticky facts rail on the left, Overview / Application
 // tabs on the right. Emits JobPosting JSON-LD so the role is indexable by job search engines.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -177,6 +177,7 @@ export default function PublicJobPage() {
 function ApplicationForm({ slug, job, siteKey, onDone }: {
   slug: string; job: CareersJobDetail; siteKey: string | null; onDone: (msg: string) => void;
 }) {
+  const uid = useId();
   const cfg = job.apply_config;
   const [f, setF] = useState({ name: '', email: '', phone: '', headline: '', location: '', links: '', cover_letter: '' });
   const [resume, setResume] = useState<File | null>(null);
@@ -221,16 +222,16 @@ function ApplicationForm({ slug, job, siteKey, onDone }: {
   return (
     <div className="space-y-4">
       <div className="grid sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5"><Label>Name *</Label><Input value={f.name} onChange={(e) => upd('name', e.target.value)} placeholder="Type here..." /></div>
-        <div className="space-y-1.5"><Label>Email *</Label><Input type="email" value={f.email} onChange={(e) => upd('email', e.target.value)} placeholder="hello@example.com" /></div>
+        <div className="space-y-1.5"><Label htmlFor={`${uid}-name`}>Name *</Label><Input id={`${uid}-name`} value={f.name} onChange={(e) => upd('name', e.target.value)} placeholder="Type here..." /></div>
+        <div className="space-y-1.5"><Label htmlFor={`${uid}-email`}>Email *</Label><Input id={`${uid}-email`} type="email" value={f.email} onChange={(e) => upd('email', e.target.value)} placeholder="hello@example.com" /></div>
       </div>
       <div className="grid sm:grid-cols-2 gap-4">
-        {cfg.ask_phone && <div className="space-y-1.5"><Label>Phone</Label><Input value={f.phone} onChange={(e) => upd('phone', e.target.value)} /></div>}
-        {cfg.ask_location && <div className="space-y-1.5"><Label>Location</Label><Input value={f.location} onChange={(e) => upd('location', e.target.value)} placeholder="City, Country" /></div>}
+        {cfg.ask_phone && <div className="space-y-1.5"><Label htmlFor={`${uid}-phone`}>Phone</Label><Input id={`${uid}-phone`} value={f.phone} onChange={(e) => upd('phone', e.target.value)} /></div>}
+        {cfg.ask_location && <div className="space-y-1.5"><Label htmlFor={`${uid}-location`}>Location</Label><Input id={`${uid}-location`} value={f.location} onChange={(e) => upd('location', e.target.value)} placeholder="City, Country" /></div>}
       </div>
       <div className="space-y-1.5">
-        <Label>Current Role</Label>
-        <Input value={f.headline} onChange={(e) => upd('headline', e.target.value)} placeholder="e.g. Senior Product Manager @ Acme" />
+        <Label htmlFor={`${uid}-headline`}>Current Role</Label>
+        <Input id={`${uid}-headline`} value={f.headline} onChange={(e) => upd('headline', e.target.value)} placeholder="e.g. Senior Product Manager @ Acme" />
       </div>
 
       <div className="space-y-1.5">
@@ -264,14 +265,14 @@ function ApplicationForm({ slug, job, siteKey, onDone }: {
 
       {cfg.ask_links && (
         <div className="space-y-1.5">
-          <Label>Links to your GitHub, portfolio, website, LinkedIn, etc.</Label>
-          <Input value={f.links} onChange={(e) => upd('links', e.target.value)} placeholder="Type here..." />
+          <Label htmlFor={`${uid}-links`}>Links to your GitHub, portfolio, website, LinkedIn, etc.</Label>
+          <Input id={`${uid}-links`} value={f.links} onChange={(e) => upd('links', e.target.value)} placeholder="Type here..." />
         </div>
       )}
       {cfg.ask_cover_letter && (
         <div className="space-y-1.5">
-          <Label>Cover Letter</Label>
-          <Textarea rows={5} value={f.cover_letter} onChange={(e) => upd('cover_letter', e.target.value)} placeholder="Why you’re a great fit (optional)" />
+          <Label htmlFor={`${uid}-cover-letter`}>Cover Letter</Label>
+          <Textarea id={`${uid}-cover-letter`} rows={5} value={f.cover_letter} onChange={(e) => upd('cover_letter', e.target.value)} placeholder="Why you’re a great fit (optional)" />
         </div>
       )}
 

@@ -154,9 +154,9 @@ export const StatementActions: React.FC<StatementActionsProps> = ({
       </DropdownMenu>
       {crmHref && (
         iconMode ? (
-          <Link to={crmHref}><Button type="button" variant="outline" size="icon" className="h-9 w-9" title="View in CRM"><ExternalLink className="h-4 w-4" /></Button></Link>
+          <Button asChild variant="outline" size="icon" className="h-9 w-9" title="View in CRM"><Link to={crmHref}><ExternalLink className="h-4 w-4" /></Link></Button>
         ) : (
-          <Link to={crmHref}><Button type="button" variant="outline" size="sm" title="View in CRM"><ExternalLink className="h-4 w-4 mr-2" /> View in CRM</Button></Link>
+          <Button asChild variant="outline" size="sm" title="View in CRM"><Link to={crmHref}><ExternalLink className="h-4 w-4 mr-2" /> View in CRM</Link></Button>
         )
       )}
       {connectEmailGate}

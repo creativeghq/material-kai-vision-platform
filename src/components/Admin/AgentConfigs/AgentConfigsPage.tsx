@@ -6,7 +6,6 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
-import { Label } from '@/components/core/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/core/ui/tooltip';
 import { Tabs, TabsContent } from '@/components/core/ui/tabs';
@@ -451,13 +450,13 @@ export const AgentConfigsPage: React.FC = () => {
                           <CardContent>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div>
-                                <Label className="text-xs text-muted-foreground">Previous</Label>
+                                <span className="font-semibold text-xs text-muted-foreground">Previous</span>
                                 <div className="mt-1 p-2 rounded-sm border border-hairline bg-surface-sunken text-xs font-mono line-clamp-4">
                                   {before || '—'}
                                 </div>
                               </div>
                               <div>
-                                <Label className="text-xs text-muted-foreground">Updated</Label>
+                                <span className="font-semibold text-xs text-muted-foreground">Updated</span>
                                 <div className="mt-1 p-2 rounded-sm border border-hairline bg-surface-sunken text-xs font-mono line-clamp-4">
                                   {after || '—'}
                                 </div>

@@ -12335,6 +12335,12 @@
         "description": "Upsert the workspace payroll rules (rates, brackets, tax credits). Requires hr.manage.",
         "params": [
           {
+            "name": "hourly_base_weeks_per_month",
+            "type": "number",
+            "required": false,
+            "desc": "Hourly base of a monthly salary = salary / (weekly_hours x this). null = not set"
+          },
+          {
             "name": "country_code",
             "type": "string",
             "required": false,
@@ -12348,6 +12354,19 @@
           }
         ],
         "response": "{ settings }"
+      },
+      {
+        "action": "update-overtime-rates",
+        "description": "Set the workspace's overtime pay premium (% over the hourly base) per kind. A null premium is 'not set' and a payroll run with approved overtime of that kind is refused. Requires hr.manage.",
+        "params": [
+          {
+            "name": "rates",
+            "type": "array",
+            "required": true,
+            "desc": "[{ kind: additional_work|overtime|night|sunday_holiday, premium_pct: number|null }]"
+          }
+        ],
+        "response": "{ overtime_rates }"
       },
       {
         "action": "set-payroll-status",
@@ -13035,6 +13054,18 @@
         "description": "Record an overtime block. hours is a generated column and is never accepted from the body; end_time must be after start_time (Ergani files overtime within one work date). Requires hr.manage.",
         "params": [
           {
+            "name": "kind",
+            "type": "string",
+            "required": true,
+            "desc": "additional_work (υπερεργασία) | overtime (υπερωρία)"
+          },
+          {
+            "name": "on_public_holiday",
+            "type": "boolean",
+            "required": false,
+            "desc": "Worked on a public holiday (Sunday is derived from the date)"
+          },
+          {
             "name": "employee_id",
             "type": "string",
             "required": true,
@@ -13077,6 +13108,18 @@
         "action": "update-overtime",
         "description": "Patch an overtime entry. 409 once it has been filed to Ergani. Requires hr.manage.",
         "params": [
+          {
+            "name": "kind",
+            "type": "string",
+            "required": false,
+            "desc": "additional_work | overtime"
+          },
+          {
+            "name": "on_public_holiday",
+            "type": "boolean",
+            "required": false,
+            "desc": "Worked on a public holiday"
+          },
           {
             "name": "id",
             "type": "string",
@@ -13128,6 +13171,25 @@
           }
         ],
         "response": "{ ok }"
+      },
+      {
+        "action": "approve-overtime",
+        "description": "Approve an overtime entry for payroll (or withdraw approval with approved:false). Only approved overtime is paid. Refused once the period's payroll run is approved or paid. Requires hr.manage.",
+        "params": [
+          {
+            "name": "id",
+            "type": "string",
+            "required": true,
+            "desc": "Overtime id"
+          },
+          {
+            "name": "approved",
+            "type": "boolean",
+            "required": false,
+            "desc": "false withdraws the approval (default true)"
+          }
+        ],
+        "response": "{ overtime, payroll_run_exists }"
       },
       {
         "action": "list-schedules",
@@ -17701,6 +17763,12 @@
             "type": "boolean",
             "required": false,
             "desc": "Default true"
+          },
+          {
+            "name": "reason",
+            "type": "string",
+            "required": false,
+            "desc": "Why the line is not an expense (max 300 chars). Cleared on un-park."
           }
         ],
         "response": "{ok}"

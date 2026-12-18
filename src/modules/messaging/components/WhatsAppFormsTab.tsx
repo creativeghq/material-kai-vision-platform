@@ -1,5 +1,5 @@
 /** WhatsApp forms: build a one-screen form, publish it, send it from a conversation, read what came back. */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardList, Eye, Loader2, Plus, Send, Trash2, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -64,6 +64,7 @@ function toFields(d: Draft): WhatsAppFormField[] {
 }
 
 export const WhatsAppFormsTab: React.FC = () => {
+  const uid = useId();
   const { toast } = useToast();
   const { activeWorkspaceId } = useWorkspace();
   const { definitions: leadDefinitions } = useRecordCustomFields('lead');
@@ -273,13 +274,13 @@ export const WhatsAppFormsTab: React.FC = () => {
             </DialogHeader>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Title</Label>
-                <Input value={draft.name} maxLength={WHATSAPP_FORM_LIMITS.title} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Order request" />
+                <Label htmlFor={`${uid}-name`}>Title</Label>
+                <Input id={`${uid}-name`} value={draft.name} maxLength={WHATSAPP_FORM_LIMITS.title} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Order request" />
               </div>
               <div className="space-y-1.5">
-                <Label>Purpose</Label>
+                <Label htmlFor={`${uid}-purpose`}>Purpose</Label>
                 <Select value={draft.purpose} onValueChange={(v) => setDraft({ ...draft, purpose: v as WhatsAppFormPurpose })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-purpose`}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {WHATSAPP_FORM_PURPOSES.map((p) => <SelectItem key={p} value={p}>{WHATSAPP_FORM_PURPOSE_LABELS[p]}</SelectItem>)}
                   </SelectContent>
@@ -287,9 +288,9 @@ export const WhatsAppFormsTab: React.FC = () => {
               </div>
               {!draft.id && channels.length > 1 && (
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label>WhatsApp Number</Label>
+                  <Label htmlFor={`${uid}-channel-id`}>WhatsApp Number</Label>
                   <Select value={draft.channelId} onValueChange={(v) => setDraft({ ...draft, channelId: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-channel-id`}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {channels.map((c) => <SelectItem key={c.id} value={c.id}>{c.display_name || c.sender_id}</SelectItem>)}
                     </SelectContent>
@@ -297,21 +298,21 @@ export const WhatsAppFormsTab: React.FC = () => {
                 </div>
               )}
               <div className="space-y-1.5 sm:col-span-2">
-                <Label>Message Sent with the Form</Label>
-                <Textarea rows={2} value={draft.intro} onChange={(e) => setDraft({ ...draft, intro: e.target.value })} placeholder="Tell us what you need and we will confirm the order." />
+                <Label htmlFor={`${uid}-intro`}>Message Sent with the Form</Label>
+                <Textarea id={`${uid}-intro`} rows={2} value={draft.intro} onChange={(e) => setDraft({ ...draft, intro: e.target.value })} placeholder="Tell us what you need and we will confirm the order." />
               </div>
               <div className="space-y-1.5">
-                <Label>Button Text</Label>
-                <Input value={draft.cta} maxLength={WHATSAPP_FORM_LIMITS.cta} onChange={(e) => setDraft({ ...draft, cta: e.target.value })} />
+                <Label htmlFor={`${uid}-cta`}>Button Text</Label>
+                <Input id={`${uid}-cta`} value={draft.cta} maxLength={WHATSAPP_FORM_LIMITS.cta} onChange={(e) => setDraft({ ...draft, cta: e.target.value })} />
               </div>
               <div className="space-y-1.5">
-                <Label>Submit button</Label>
-                <Input value={draft.submitLabel} maxLength={WHATSAPP_FORM_LIMITS.submit} onChange={(e) => setDraft({ ...draft, submitLabel: e.target.value })} />
+                <Label htmlFor={`${uid}-submit-label`}>Submit button</Label>
+                <Input id={`${uid}-submit-label`} value={draft.submitLabel} maxLength={WHATSAPP_FORM_LIMITS.submit} onChange={(e) => setDraft({ ...draft, submitLabel: e.target.value })} />
               </div>
             </div>
 
             <div className="space-y-2 pt-2">
-              <Label>Fields</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">Fields</span>
               {draft.fields.map((f, i) => (
                 <div key={i} className="rounded-sm border border-hairline p-3 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">

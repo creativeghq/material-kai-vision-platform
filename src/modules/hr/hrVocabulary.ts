@@ -72,3 +72,25 @@ export function isAppStage(v: unknown): v is AppStage {
 export function isHrDocType(v: unknown): v is DocType {
   return typeof v === 'string' && (DOC_TYPES as readonly string[]).includes(v);
 }
+
+/** `hr_overtime_kind_check` — additional_work = υπερεργασία, overtime = υπερωρία. */
+export const OVERTIME_KINDS = ['additional_work', 'overtime'] as const;
+export type OvertimeKind = (typeof OVERTIME_KINDS)[number];
+
+/** `hr_overtime_rates.kind` — the row kinds plus the premia that stack on top of them. */
+export const OVERTIME_RATE_KINDS = [...OVERTIME_KINDS, 'night', 'sunday_holiday'] as const;
+export type OvertimeRateKind = (typeof OVERTIME_RATE_KINDS)[number];
+
+export const OVERTIME_KIND_LABELS: Record<OvertimeKind, string> = {
+  additional_work: 'Additional Work (Υπερεργασία)', overtime: 'Overtime (Υπερωρία)',
+};
+export const OVERTIME_RATE_LABELS: Record<OvertimeRateKind, string> = {
+  ...OVERTIME_KIND_LABELS, night: 'Night Work', sunday_holiday: 'Sunday / Public Holiday',
+};
+
+export function isOvertimeKind(v: unknown): v is OvertimeKind {
+  return typeof v === 'string' && (OVERTIME_KINDS as readonly string[]).includes(v);
+}
+export function isOvertimeRateKind(v: unknown): v is OvertimeRateKind {
+  return typeof v === 'string' && (OVERTIME_RATE_KINDS as readonly string[]).includes(v);
+}

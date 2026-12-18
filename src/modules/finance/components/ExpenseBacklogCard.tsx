@@ -219,9 +219,7 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
                   : `${booked?.docs ?? 0} booked. Everything else is a document type that is not an expense — see the breakdown below.`
             }
             action={
-              <Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)}>
-                <Button variant="outline">Open the expenses inbox</Button>
-              </Link>
+              <Button asChild variant="outline"><Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)}>Open the expenses inbox</Link></Button>
             }
           />
         ) : (

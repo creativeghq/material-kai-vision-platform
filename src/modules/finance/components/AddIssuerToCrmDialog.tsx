@@ -1,5 +1,5 @@
 /** Add a myDATA issuer to the platform as a CRM supplier. */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Loader2, ExternalLink, Sparkles } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/core/ui/dialog';
@@ -27,6 +27,7 @@ export const AddIssuerToCrmDialog: React.FC<{
   /** The company now exists. The caller decides whether to open it or stay put and refresh. */
   onCreated?: (companyId: string | null) => void;
 }> = ({ workspaceId, issuerVat, issuerName, open, onOpenChange, onCreated }) => {
+  const uid = useId();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [name, setName] = useState(issuerName ?? '');
@@ -143,12 +144,12 @@ export const AddIssuerToCrmDialog: React.FC<{
         ) : (
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Supplier Name</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={isGreekVat(issuerVat) ? 'Leave blank to fetch from ΑΑΔΕ' : 'Supplier Name'} />
+              <Label htmlFor={`${uid}-name`} className="text-xs">Supplier Name</Label>
+              <Input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder={isGreekVat(issuerVat) ? 'Leave blank to fetch from ΑΑΔΕ' : 'Supplier Name'} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">VAT number</Label>
-              <Input value={issuerVat ?? ''} disabled className="font-mono text-xs" />
+              <Label htmlFor={`${uid}-issuer-vat`} className="text-xs">VAT number</Label>
+              <Input id={`${uid}-issuer-vat`} value={issuerVat ?? ''} disabled className="font-mono text-xs" />
             </div>
             <label className="flex items-start gap-2 cursor-pointer rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs">
               <Checkbox className="mt-0.5 h-3.5 w-3.5 rounded" checked={enrich} onCheckedChange={(v) => setEnrich(v === true)} />

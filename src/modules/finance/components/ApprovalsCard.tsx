@@ -5,7 +5,7 @@
  * are the same three questions. Entersoft's κλίμακες ποσού is the shape: a band, and a named
  * approver per band — not a single yes/no anyone with the setting can flip.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2, AlertTriangle, ShieldCheck, Plus, Trash2, Check, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -54,6 +54,7 @@ const blankPolicy = (workspaceId: string): Partial<ApprovalPolicy> & { workspace
 });
 
 export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [policies, setPolicies] = useState<ApprovalPolicy[]>([]);
   const [requests, setRequests] = useState<ApprovalRequest[]>([]);
@@ -232,24 +233,24 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
         {draft && (
           <div className="grid gap-2 rounded-md border border-hairline p-3 sm:grid-cols-3">
             <div>
-              <Label className="text-xs">Subject</Label>
+              <Label htmlFor={`${uid}-subject`} className="text-xs">Subject</Label>
               <Select
                 value={draft.subject}
                 onValueChange={(v) => setDraft((d) => (d ? { ...d, subject: v as ApprovalSubject } : d))}
               >
-                <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-subject`} className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {SUBJECTS.map((s) => <SelectItem key={s} value={s}>{SUBJECT_LABEL[s]}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Applies to Role</Label>
+              <Label htmlFor={`${uid}-workspace-role`} className="text-xs">Applies to Role</Label>
               <Select
                 value={draft.workspace_role ?? '__all'}
                 onValueChange={(v) => setDraft((d) => (d ? { ...d, workspace_role: v === '__all' ? null : v } : d))}
               >
-                <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-workspace-role`} className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__all">Every Role</SelectItem>
                   {roleOptions().map((r) => <SelectItem key={r} value={r}>{workspaceRoleLabel(r)}</SelectItem>)}
@@ -257,12 +258,12 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Approver Role</Label>
+              <Label htmlFor={`${uid}-approver-role`} className="text-xs">Approver Role</Label>
               <Select
                 value={draft.approver_role ?? '__none'}
                 onValueChange={(v) => setDraft((d) => (d ? { ...d, approver_role: v === '__none' ? null : v } : d))}
               >
-                <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-approver-role`} className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none">Nobody</SelectItem>
                   {roleOptions().map((r) => <SelectItem key={r} value={r}>{workspaceRoleLabel(r)}</SelectItem>)}
@@ -270,26 +271,26 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Band From</Label>
-              <Input
+              <Label htmlFor={`${uid}-band-from`} className="text-xs">Band From</Label>
+              <Input id={`${uid}-band-from`}
                 type="number" className="mt-1 h-8 text-xs" value={String(draft.band_from ?? 0)}
                 onChange={(e) => setDraft((d) => (d ? { ...d, band_from: Number(e.target.value) } : d))}
               />
             </div>
             <div>
-              <Label className="text-xs">Band to (blank = no ceiling)</Label>
-              <Input
+              <Label htmlFor={`${uid}-band-to-blank-no-ceiling`} className="text-xs">Band to (blank = no ceiling)</Label>
+              <Input id={`${uid}-band-to-blank-no-ceiling`}
                 type="number" className="mt-1 h-8 text-xs" value={draft.band_to == null ? '' : String(draft.band_to)}
                 onChange={(e) => setDraft((d) => (d ? { ...d, band_to: e.target.value === '' ? null : Number(e.target.value) } : d))}
               />
             </div>
             <div>
-              <Label className="text-xs">Action</Label>
+              <Label htmlFor={`${uid}-action`} className="text-xs">Action</Label>
               <Select
                 value={draft.action ?? 'warn'}
                 onValueChange={(v) => setDraft((d) => (d ? { ...d, action: v as ApprovalAction } : d))}
               >
-                <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-action`} className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {ACTIONS.map((a) => <SelectItem key={a} value={a}>{a} — {ACTION_HELP[a]}</SelectItem>)}
                 </SelectContent>
@@ -299,16 +300,16 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
             {draft.subject === 'margin_floor' && (
               <>
                 <div>
-                  <Label className="text-xs">Minimum Margin %</Label>
-                  <Input
+                  <Label htmlFor={`${uid}-minimum-margin`} className="text-xs">Minimum Margin %</Label>
+                  <Input id={`${uid}-minimum-margin`}
                     type="number" className="mt-1 h-8 text-xs"
                     value={draft.min_margin_percent == null ? '' : String(draft.min_margin_percent)}
                     onChange={(e) => setDraft((d) => (d ? { ...d, min_margin_percent: e.target.value === '' ? null : Number(e.target.value) } : d))}
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">Maximum Discount %</Label>
-                  <Input
+                  <Label htmlFor={`${uid}-maximum-discount`} className="text-xs">Maximum Discount %</Label>
+                  <Input id={`${uid}-maximum-discount`}
                     type="number" className="mt-1 h-8 text-xs"
                     value={draft.max_discount_percent == null ? '' : String(draft.max_discount_percent)}
                     onChange={(e) => setDraft((d) => (d ? { ...d, max_discount_percent: e.target.value === '' ? null : Number(e.target.value) } : d))}
@@ -320,19 +321,19 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
             {draft.subject === 'credit_hold' && (
               <>
                 <div>
-                  <Label className="text-xs">Grace Days</Label>
-                  <Input
+                  <Label htmlFor={`${uid}-grace-days`} className="text-xs">Grace Days</Label>
+                  <Input id={`${uid}-grace-days`}
                     type="number" className="mt-1 h-8 text-xs" value={String(draft.grace_days ?? 0)}
                     onChange={(e) => setDraft((d) => (d ? { ...d, grace_days: Number(e.target.value) } : d))}
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">Counted As</Label>
+                  <Label htmlFor={`${uid}-grace-basis`} className="text-xs">Counted As</Label>
                   <Select
                     value={draft.grace_basis ?? 'calendar'}
                     onValueChange={(v) => setDraft((d) => (d ? { ...d, grace_basis: v as 'calendar' | 'working' } : d))}
                   >
-                    <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-grace-basis`} className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="calendar">Calendar Days</SelectItem>
                       <SelectItem value="working">Working Days</SelectItem>

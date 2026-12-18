@@ -315,6 +315,31 @@ export async function settleTransaction(
   return { ok: true };
 }
 
+/** Lines whose counterparty the workspace marked as owner / related-party capital (Finance → Settings). */
+export async function loadCapitalLines(service: any, workspaceId: string, txIds: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (let i = 0; i < txIds.length; i += 200) {
+    const { data, error } = await service.rpc('bank_lines_capital_party', {
+      p_workspace_id: workspaceId, p_tx_ids: txIds.slice(i, i + 200),
+    });
+    if (error) throw new Error(`capital-party load failed: ${error.message}`);
+    for (const r of (data ?? []) as Array<{ tx_id: string }>) out.add(String(r.tx_id));
+  }
+  return out;
+}
+
+/** Capital in or out: off the review queue, never matched, never alerted, still in the feed. */
+async function stampCapital(service: any, tx: any): Promise<string | null> {
+  const { error } = await service
+    .from('revolut_bank_transactions')
+    .update({
+      match_status: 'ignored', match_method: 'owner_capital', suggested_invoice_ids: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', tx.id);
+  return error ? `${tx.provider_ref}: capital stamp failed: ${error.message}` : null;
+}
+
 /**
  * OUTGOING side (#315): match completed outgoing transfers to supplier bills, so a
  * drafted bill run (whose payment references carry the bill number) marks its bills
@@ -338,6 +363,9 @@ export async function reconcileOutgoingRevolut(service: any, workspaceId: string
   if (!txs?.length) return out;
 
   const shapes = await loadLegShapes(service, workspaceId, [...new Set<string>(txs.map((t: any) => String(t.transaction_id)))]);
+  let capital: Set<string>;
+  try { capital = await loadCapitalLines(service, workspaceId, txs.map((t: any) => String(t.id))); }
+  catch (err) { out.errors.push(err instanceof Error ? err.message : String(err)); return out; }
   const recipientId = await financeNotifyRecipient(service, workspaceId);
 
   const { data: billRows, error: billErr } = await service
@@ -354,6 +382,11 @@ export async function reconcileOutgoingRevolut(service: any, workspaceId: string
   })).filter((b: any) => b.numberKey.length > 0 || b.nameKeyed.length > 0);
 
   for (const tx of txs as any[]) {
+    if (capital.has(String(tx.id))) {
+      const err = await stampCapital(service, tx);
+      if (err) out.errors.push(err);
+      continue;
+    }
     const shape = shapes.get(String(tx.transaction_id));
     // Same fail-closed rule as the incoming side (#359 CM-12): an incomplete picture is not
     // "external", it is unknown. The default here was `{ inLegs: 0, outLegs: 1 }`, so a pocket
@@ -598,12 +631,23 @@ export async function reconcileWorkspaceRevolut(service: any, workspaceId: strin
   let proofs = new Map<string, Array<{ amount: number; currency: string | null; payer: string }>>();
   try { proofs = await loadProofClaims(service, workspaceId, invoices.map((i) => i.id)); }
   catch (err) { result.errors.push(err instanceof Error ? err.message : String(err)); }
+  let capital: Set<string>;
+  try { capital = await loadCapitalLines(service, workspaceId, lines.map((l: any) => String(l.id))); }
+  catch (err) {
+    result.errors.push(err instanceof Error ? err.message : String(err));
+    return result;
+  }
   const recipientId = await financeNotifyRecipient(service, workspaceId);
   if (!recipientId) {
     console.warn(`[revolut/reconcile] ${workspaceId}: no active member — unmatched-payment alerts cannot be delivered`);
   }
 
   for (const tx of lines) {
+    if (capital.has(String(tx.id))) {
+      const err = await stampCapital(service, tx);
+      if (err) result.errors.push(err); else result.internal++;
+      continue;
+    }
     // A single-row provider is one transaction, one leg, by construction — NOT the `{inLegs: 1,
     // outLegs: 0}` default that #359 CM-12 removed. That default was a GUESS about a Revolut
     // transaction whose sibling leg had not arrived; this is a fact about a format that has no

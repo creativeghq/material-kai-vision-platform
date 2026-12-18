@@ -1,6 +1,6 @@
 /** Inline editor for the "Job Research Sites" KB doc. */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useId, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -47,6 +47,7 @@ const SITE_TYPES: Array<{ key: JobSiteType; label: string; description: string; 
 ];
 
 export function JobResearchSitesEditor() {
+  const uid = useId();
   const { toast } = useToast();
   const [tab, setTab] = useState<JobSiteType>('perplexity_domain');
   const [sites, setSites] = useState<JobSite[]>([]);
@@ -331,21 +332,21 @@ export function JobResearchSitesEditor() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs">Display Name (optional)</Label>
-                <Input value={draft.display_name} onChange={(e) => setDraft(d => ({ ...d, display_name: e.target.value }))} placeholder="Kariera.gr" />
+                <Label htmlFor={`${uid}-display-name`} className="text-xs">Display Name (optional)</Label>
+                <Input id={`${uid}-display-name`} value={draft.display_name} onChange={(e) => setDraft(d => ({ ...d, display_name: e.target.value }))} placeholder="Kariera.gr" />
               </div>
               <div>
-                <Label className="text-xs">Country (ISO-2, optional)</Label>
-                <Input value={draft.country_code} onChange={(e) => setDraft(d => ({ ...d, country_code: e.target.value.toUpperCase() }))} placeholder="GR" maxLength={3} />
+                <Label htmlFor={`${uid}-country-code`} className="text-xs">Country (ISO-2, optional)</Label>
+                <Input id={`${uid}-country-code`} value={draft.country_code} onChange={(e) => setDraft(d => ({ ...d, country_code: e.target.value.toUpperCase() }))} placeholder="GR" maxLength={3} />
               </div>
             </div>
             <div>
-              <Label className="text-xs">Category (optional)</Label>
-              <Input value={draft.category} onChange={(e) => setDraft(d => ({ ...d, category: e.target.value }))} placeholder="general | tech | remote | ..." />
+              <Label htmlFor={`${uid}-category`} className="text-xs">Category (optional)</Label>
+              <Input id={`${uid}-category`} value={draft.category} onChange={(e) => setDraft(d => ({ ...d, category: e.target.value }))} placeholder="general | tech | remote | ..." />
             </div>
             <div>
-              <Label className="text-xs">Notes (optional)</Label>
-              <Input value={draft.notes} onChange={(e) => setDraft(d => ({ ...d, notes: e.target.value }))} placeholder="Why added, who curated, etc." />
+              <Label htmlFor={`${uid}-notes`} className="text-xs">Notes (optional)</Label>
+              <Input id={`${uid}-notes`} value={draft.notes} onChange={(e) => setDraft(d => ({ ...d, notes: e.target.value }))} placeholder="Why added, who curated, etc." />
             </div>
           </div>
           <DialogFooter>
@@ -376,21 +377,21 @@ export function JobResearchSitesEditor() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs">Display Name (optional)</Label>
-                <Input value={editDraft.display_name} onChange={(e) => setEditDraft(d => ({ ...d, display_name: e.target.value }))} placeholder="Kariera.gr" />
+                <Label htmlFor={`${uid}-display-name-2`} className="text-xs">Display Name (optional)</Label>
+                <Input id={`${uid}-display-name-2`} value={editDraft.display_name} onChange={(e) => setEditDraft(d => ({ ...d, display_name: e.target.value }))} placeholder="Kariera.gr" />
               </div>
               <div>
-                <Label className="text-xs">Country (ISO-2, optional)</Label>
-                <Input value={editDraft.country_code} onChange={(e) => setEditDraft(d => ({ ...d, country_code: e.target.value.toUpperCase() }))} placeholder="GR" maxLength={3} />
+                <Label htmlFor={`${uid}-country-code-2`} className="text-xs">Country (ISO-2, optional)</Label>
+                <Input id={`${uid}-country-code-2`} value={editDraft.country_code} onChange={(e) => setEditDraft(d => ({ ...d, country_code: e.target.value.toUpperCase() }))} placeholder="GR" maxLength={3} />
               </div>
             </div>
             <div>
-              <Label className="text-xs">Category (optional)</Label>
-              <Input value={editDraft.category} onChange={(e) => setEditDraft(d => ({ ...d, category: e.target.value }))} placeholder="general | tech | remote | ..." />
+              <Label htmlFor={`${uid}-category-2`} className="text-xs">Category (optional)</Label>
+              <Input id={`${uid}-category-2`} value={editDraft.category} onChange={(e) => setEditDraft(d => ({ ...d, category: e.target.value }))} placeholder="general | tech | remote | ..." />
             </div>
             <div>
-              <Label className="text-xs">Notes (optional)</Label>
-              <Input value={editDraft.notes} onChange={(e) => setEditDraft(d => ({ ...d, notes: e.target.value }))} placeholder="Why added, who curated, etc." />
+              <Label htmlFor={`${uid}-notes-2`} className="text-xs">Notes (optional)</Label>
+              <Input id={`${uid}-notes-2`} value={editDraft.notes} onChange={(e) => setEditDraft(d => ({ ...d, notes: e.target.value }))} placeholder="Why added, who curated, etc." />
             </div>
           </div>
           <DialogFooter>
@@ -410,8 +411,8 @@ export function JobResearchSitesEditor() {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label className="text-xs">Resources (One per Line)</Label>
-              <Textarea
+              <Label htmlFor={`${uid}-bulk-urls`} className="text-xs">Resources (One per Line)</Label>
+              <Textarea id={`${uid}-bulk-urls`}
                 value={bulkUrls}
                 onChange={(e) => setBulkUrls(e.target.value)}
                 placeholder={
@@ -430,17 +431,17 @@ export function JobResearchSitesEditor() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs">Country (optional, applied to all)</Label>
-                <Input value={bulkCountry} onChange={(e) => setBulkCountry(e.target.value.toUpperCase())} maxLength={3} placeholder="GR" />
+                <Label htmlFor={`${uid}-bulk-country`} className="text-xs">Country (optional, applied to all)</Label>
+                <Input id={`${uid}-bulk-country`} value={bulkCountry} onChange={(e) => setBulkCountry(e.target.value.toUpperCase())} maxLength={3} placeholder="GR" />
               </div>
               <div>
-                <Label className="text-xs">Category (optional, applied to all)</Label>
-                <Input value={bulkCategory} onChange={(e) => setBulkCategory(e.target.value)} placeholder="general | tech | ..." />
+                <Label htmlFor={`${uid}-bulk-category`} className="text-xs">Category (optional, applied to all)</Label>
+                <Input id={`${uid}-bulk-category`} value={bulkCategory} onChange={(e) => setBulkCategory(e.target.value)} placeholder="general | tech | ..." />
               </div>
             </div>
             <div>
-              <Label className="text-xs">Notes (optional, applied to all)</Label>
-              <Input value={bulkNotes} onChange={(e) => setBulkNotes(e.target.value)} placeholder="Imported from operator's list…" />
+              <Label htmlFor={`${uid}-bulk-notes`} className="text-xs">Notes (optional, applied to all)</Label>
+              <Input id={`${uid}-bulk-notes`} value={bulkNotes} onChange={(e) => setBulkNotes(e.target.value)} placeholder="Imported from operator's list…" />
             </div>
           </div>
           <DialogFooter>

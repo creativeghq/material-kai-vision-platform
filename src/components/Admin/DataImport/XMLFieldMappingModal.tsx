@@ -1,6 +1,6 @@
 /** XML Field Mapping Modal — "Fill the Gaps" */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -217,6 +217,7 @@ const XMLFieldMappingModal: React.FC<XMLFieldMappingModalProps> = ({
   rowPath,
   onMappingConfirmed,
 }) => {
+  const uid = useId();
   const { activeWorkspaceId: workspaceId } = useWorkspace();
   const [fieldMappings, setFieldMappings] = useState<Record<string, string>>({});
   const [manualValues, setManualValues] = useState<Record<string, string>>({});
@@ -583,9 +584,9 @@ const XMLFieldMappingModal: React.FC<XMLFieldMappingModalProps> = ({
 
         {templates.length > 0 && (
           <div className="flex items-center gap-3">
-            <Label className="text-sm">Mapping Template</Label>
+            <Label htmlFor={`${uid}-template-id`} className="text-sm">Mapping Template</Label>
             <Select value={templateId} onValueChange={handleTemplatePick}>
-              <SelectTrigger className="w-[280px]">
+              <SelectTrigger id={`${uid}-template-id`} className="w-[280px]">
                 <SelectValue placeholder="Apply a saved template" />
               </SelectTrigger>
               <SelectContent>

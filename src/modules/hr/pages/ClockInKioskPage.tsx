@@ -6,7 +6,7 @@
  * device or a phone in the field. The workspace must have enabled the kiosk (HR → Attendance →
  * Settings); otherwise this shows a disabled notice.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Clock, LogIn, LogOut, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -18,6 +18,7 @@ import { QrScanButton } from '@/components/shared/QrScanButton';
 type Phase = 'loading' | 'disabled' | 'entry' | 'confirm' | 'done';
 
 export default function ClockInKioskPage() {
+  const uid = useId();
   const { slug = '' } = useParams();
   const [phase, setPhase] = useState<Phase>('loading');
   const [meta, setMeta] = useState<KioskResolve | null>(null);
@@ -96,15 +97,15 @@ export default function ClockInKioskPage() {
           <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-4">
             <h1 className="text-lg font-semibold text-center">Enter your VAT number</h1>
             <div className="space-y-2">
-              <Label className="text-xs">VAT number</Label>
-              <Input value={vat} onChange={(e) => setVat(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoFocus maxLength={9}
+              <Label htmlFor={`${uid}-vat`} className="text-xs">VAT number</Label>
+              <Input id={`${uid}-vat`} value={vat} onChange={(e) => setVat(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoFocus maxLength={9}
                 className="h-14 text-center text-2xl font-mono tracking-widest" placeholder="•••••••••"
                 onKeyDown={(e) => { if (e.key === 'Enter' && !meta?.require_pin) lookup(); }} />
             </div>
             {meta?.require_pin && (
               <div className="space-y-2">
-                <Label className="text-xs">PIN</Label>
-                <Input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} inputMode="numeric" type="password" maxLength={8}
+                <Label htmlFor={`${uid}-pin`} className="text-xs">PIN</Label>
+                <Input id={`${uid}-pin`} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} inputMode="numeric" type="password" maxLength={8}
                   className="h-14 text-center text-2xl font-mono tracking-widest" placeholder="••••"
                   onKeyDown={(e) => { if (e.key === 'Enter') lookup(); }} />
               </div>

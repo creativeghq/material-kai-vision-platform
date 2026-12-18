@@ -1,5 +1,5 @@
 /** Import + health for the EU TARIC nomenclature. */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useId, useEffect, useRef, useState } from 'react';
 import { Loader2, Upload, Ship, CheckCircle2, AlertTriangle, Link2, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -16,6 +16,7 @@ import { formatNumber } from '@/utils/decimal';
 const MAX_FILE_BYTES = 40 * 1024 * 1024;
 
 export const TaricReferencePanel: React.FC = () => {
+  const uid = useId();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [stats, setStats] = useState<{ total: number; declarable: number; last_import: string | null } | null>(null);
@@ -105,9 +106,9 @@ export const TaricReferencePanel: React.FC = () => {
         </div>
         <div className="flex items-end gap-2 shrink-0">
           <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Source</Label>
+            <Label htmlFor={`${uid}-source`} className="text-xs text-muted-foreground">Source</Label>
             <Select value={source} onValueChange={(v) => setSource(v as 'taric_eu' | 'gr_national')}>
-              <SelectTrigger className="h-9 text-xs w-[190px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-source`} className="h-9 text-xs w-[190px]"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="gr_national">Greek National Extract</SelectItem>
                 <SelectItem value="taric_eu">EU TARIC extract</SelectItem>

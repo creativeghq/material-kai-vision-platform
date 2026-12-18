@@ -150,6 +150,7 @@ interface ActionConfigFormProps {
 }
 
 export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
+  const uid = React.useId();
   const config = data.config;
 
   switch (data.actionType) {
@@ -158,8 +159,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">To (Phone Number)</Label>
-            <Input
+            <Label htmlFor={`${uid}-to`} className="text-xs">To (Phone Number)</Label>
+            <Input id={`${uid}-to`}
               value={cfg.to || ''}
               onChange={(e) => onChange({ ...cfg, to: e.target.value })}
               placeholder="{{trigger.data.phone}}"
@@ -167,8 +168,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Message</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-message`} className="text-xs">Message</Label>
+            <Textarea id={`${uid}-message`}
               value={cfg.message || ''}
               onChange={(e) => onChange({ ...cfg, message: e.target.value })}
               placeholder="Hello {{trigger.data.name}}!"
@@ -189,8 +190,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             24h window require a Meta-approved template name.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">To (Phone Number)</Label>
-            <Input
+            <Label htmlFor={`${uid}-to-2`} className="text-xs">To (Phone Number)</Label>
+            <Input id={`${uid}-to-2`}
               value={cfg.to || ''}
               onChange={(e) => onChange({ ...cfg, to: e.target.value })}
               placeholder="{{trigger.data.phone}}"
@@ -198,8 +199,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Message</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-message-2`} className="text-xs">Message</Label>
+            <Textarea id={`${uid}-message-2`}
               value={cfg.message || ''}
               onChange={(e) => onChange({ ...cfg, message: e.target.value })}
               placeholder="Hi {{trigger.data.name}}, ..."
@@ -208,8 +209,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Template Name (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-template-id`} className="text-xs">Template Name (optional)</Label>
+            <Input id={`${uid}-template-id`}
               value={cfg.template_id || ''}
               onChange={(e) => onChange({ ...cfg, template_id: e.target.value })}
               placeholder="order_update"
@@ -225,8 +226,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">To (Email)</Label>
-            <Input
+            <Label htmlFor={`${uid}-to-3`} className="text-xs">To (Email)</Label>
+            <Input id={`${uid}-to-3`}
               value={cfg.to || ''}
               onChange={(e) => onChange({ ...cfg, to: e.target.value })}
               placeholder="{{trigger.data.email}}"
@@ -234,8 +235,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">From (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-from`} className="text-xs">From (optional)</Label>
+            <Input id={`${uid}-from`}
               value={cfg.from || ''}
               onChange={(e) => onChange({ ...cfg, from: e.target.value })}
               placeholder="noreply@example.com"
@@ -243,8 +244,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Subject</Label>
-            <Input
+            <Label htmlFor={`${uid}-subject`} className="text-xs">Subject</Label>
+            <Input id={`${uid}-subject`}
               value={cfg.subject || ''}
               onChange={(e) => onChange({ ...cfg, subject: e.target.value })}
               placeholder="Welcome to our platform!"
@@ -252,8 +253,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Body</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-body`} className="text-xs">Body</Label>
+            <Textarea id={`${uid}-body`}
               value={cfg.body || ''}
               onChange={(e) => onChange({ ...cfg, body: e.target.value })}
               placeholder="Hello {{trigger.data.name}}..."
@@ -265,8 +266,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             <OutboundVariableWarning text={`${cfg.subject || ''}\n${cfg.body || ''}`} />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Template (optional)</Label>
-            <EmailTemplateSelect
+            <Label htmlFor={`${uid}-template-id-2`} className="text-xs">Template (optional)</Label>
+            <EmailTemplateSelect id={`${uid}-template-id-2`}
               value={cfg.template_id || ''}
               onChange={(slug) => onChange({ ...cfg, template_id: slug })}
             />
@@ -276,8 +277,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Template variables (JSON, optional)</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-variables`} className="text-xs">Template variables (JSON, optional)</Label>
+            <Textarea id={`${uid}-variables`}
               value={cfg.variables || ''}
               onChange={(e) => onChange({ ...cfg, variables: e.target.value })}
               placeholder={'{ "firstName": "{{trigger.data.client_name}}" }'}
@@ -301,8 +302,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">User</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-user-id`} className="text-xs">User</Label>
+            <EntityPicker id={`${uid}-user-id`}
               entityType="user"
               value={cfg.user_id || ''}
               onSelect={(id) => onChange({ ...cfg, user_id: id })}
@@ -310,8 +311,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Title</Label>
-            <Input
+            <Label htmlFor={`${uid}-title`} className="text-xs">Title</Label>
+            <Input id={`${uid}-title`}
               value={cfg.title || ''}
               onChange={(e) => onChange({ ...cfg, title: e.target.value })}
               placeholder="New update!"
@@ -319,8 +320,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Body</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-body-2`} className="text-xs">Body</Label>
+            <Textarea id={`${uid}-body-2`}
               value={cfg.body || ''}
               onChange={(e) => onChange({ ...cfg, body: e.target.value })}
               placeholder="Push notification message..."
@@ -337,8 +338,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Quote</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-quote-id`} className="text-xs">Quote</Label>
+            <EntityPicker id={`${uid}-quote-id`}
               entityType="quote"
               value={cfg.quote_id || ''}
               onSelect={(id) => onChange({ ...cfg, quote_id: id })}
@@ -346,15 +347,15 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="flex items-center justify-between">
-            <Label className="text-xs">Send via Email</Label>
-            <Switch
+            <Label htmlFor={`${uid}-send-email`} className="text-xs">Send via Email</Label>
+            <Switch id={`${uid}-send-email`}
               checked={cfg.send_email ?? true}
               onCheckedChange={(val) => onChange({ ...cfg, send_email: val })}
             />
           </div>
           <div className="flex items-center justify-between">
-            <Label className="text-xs">Send via SMS</Label>
-            <Switch
+            <Label htmlFor={`${uid}-send-sms`} className="text-xs">Send via SMS</Label>
+            <Switch id={`${uid}-send-sms`}
               checked={cfg.send_sms ?? false}
               onCheckedChange={(val) => onChange({ ...cfg, send_sms: val })}
             />
@@ -368,8 +369,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">User</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-user-id-2`} className="text-xs">User</Label>
+            <EntityPicker id={`${uid}-user-id-2`}
               entityType="user"
               value={cfg.user_id || ''}
               onSelect={(id) => onChange({ ...cfg, user_id: id })}
@@ -377,8 +378,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Quote Name</Label>
-            <Input
+            <Label htmlFor={`${uid}-name`} className="text-xs">Quote Name</Label>
+            <Input id={`${uid}-name`}
               value={cfg.name || ''}
               onChange={(e) => onChange({ ...cfg, name: e.target.value })}
               placeholder="Auto-generated Quote"
@@ -386,8 +387,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Items (JSON Path)</Label>
-            <Input
+            <Label htmlFor={`${uid}-items`} className="text-xs">Items (JSON Path)</Label>
+            <Input id={`${uid}-items`}
               value={cfg.items || ''}
               onChange={(e) => onChange({ ...cfg, items: e.target.value })}
               placeholder="{{trigger.data.items}}"
@@ -403,8 +404,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Quote</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-quote-id-2`} className="text-xs">Quote</Label>
+            <EntityPicker id={`${uid}-quote-id-2`}
               entityType="quote"
               value={cfg.quote_id || ''}
               onSelect={(id) => onChange({ ...cfg, quote_id: id })}
@@ -420,8 +421,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">URL</Label>
-            <Input
+            <Label htmlFor={`${uid}-url`} className="text-xs">URL</Label>
+            <Input id={`${uid}-url`}
               value={cfg.url || ''}
               onChange={(e) => onChange({ ...cfg, url: e.target.value })}
               placeholder="https://api.example.com/webhook"
@@ -442,12 +443,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Method</Label>
+            <Label htmlFor={`${uid}-method`} className="text-xs">Method</Label>
             <Select
               value={cfg.method || 'POST'}
               onValueChange={(val) => onChange({ ...cfg, method: val })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-method`} className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -460,8 +461,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Body (JSON)</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-body-3`} className="text-xs">Body (JSON)</Label>
+            <Textarea id={`${uid}-body-3`}
               value={cfg.body || ''}
               onChange={(e) => onChange({ ...cfg, body: e.target.value })}
               placeholder='{"key": "{{trigger.data.value}}"}'
@@ -470,8 +471,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Timeout (ms)</Label>
-            <Input
+            <Label htmlFor={`${uid}-timeout-ms`} className="text-xs">Timeout (ms)</Label>
+            <Input id={`${uid}-timeout-ms`}
               type="number"
               value={cfg.timeout_ms || 30000}
               onChange={(e) => onChange({ ...cfg, timeout_ms: parseInt(e.target.value) || 30000 })}
@@ -487,8 +488,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">User</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-user-id-3`} className="text-xs">User</Label>
+            <EntityPicker id={`${uid}-user-id-3`}
               entityType="user"
               value={cfg.user_id || ''}
               onSelect={(id) => onChange({ ...cfg, user_id: id })}
@@ -496,8 +497,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Title</Label>
-            <Input
+            <Label htmlFor={`${uid}-title-2`} className="text-xs">Title</Label>
+            <Input id={`${uid}-title-2`}
               value={cfg.title || ''}
               onChange={(e) => onChange({ ...cfg, title: e.target.value })}
               placeholder="Notification title"
@@ -505,8 +506,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Body</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-body-4`} className="text-xs">Body</Label>
+            <Textarea id={`${uid}-body-4`}
               value={cfg.body || ''}
               onChange={(e) => onChange({ ...cfg, body: e.target.value })}
               placeholder="Notification message..."
@@ -515,12 +516,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Type</Label>
+            <Label htmlFor={`${uid}-type`} className="text-xs">Type</Label>
             <Select
               value={cfg.type || 'info'}
               onValueChange={(val) => onChange({ ...cfg, type: val })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-type`} className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -543,12 +544,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Entity Type</Label>
+            <Label htmlFor={`${uid}-entity-type`} className="text-xs">Entity Type</Label>
             <Select
               value={cfg.entity_type || 'contact'}
               onValueChange={(val) => onChange({ ...cfg, entity_type: val, entity_id: '' })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-entity-type`} className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -559,8 +560,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Entity</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-entity-id`} className="text-xs">Entity</Label>
+            <EntityPicker id={`${uid}-entity-id`}
               entityType={entityPickerType}
               value={cfg.entity_id || ''}
               onSelect={(id) => onChange({ ...cfg, entity_id: id })}
@@ -568,8 +569,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Assign To (Team Member)</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-assign-to`} className="text-xs">Assign To (Team Member)</Label>
+            <EntityPicker id={`${uid}-assign-to`}
               entityType="user"
               value={cfg.assign_to || ''}
               onSelect={(id) => onChange({ ...cfg, assign_to: id })}
@@ -588,12 +589,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Entity Type</Label>
+            <Label htmlFor={`${uid}-entity-type-2`} className="text-xs">Entity Type</Label>
             <Select
               value={cfg.entity_type || 'contact'}
               onValueChange={(val) => onChange({ ...cfg, entity_type: val, entity_id: '' })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-entity-type-2`} className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -604,8 +605,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Entity</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-entity-id-2`} className="text-xs">Entity</Label>
+            <EntityPicker id={`${uid}-entity-id-2`}
               entityType={tagEntityType}
               value={cfg.entity_id || ''}
               onSelect={(id) => onChange({ ...cfg, entity_id: id })}
@@ -613,8 +614,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Tag</Label>
-            <Input
+            <Label htmlFor={`${uid}-tag`} className="text-xs">Tag</Label>
+            <Input id={`${uid}-tag`}
               value={cfg.tag || ''}
               onChange={(e) => onChange({ ...cfg, tag: e.target.value })}
               placeholder="e.g., vip, priority"
@@ -632,12 +633,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Entity Type</Label>
+            <Label htmlFor={`${uid}-entity-type-3`} className="text-xs">Entity Type</Label>
             <Select
               value={cfg.entity_type || 'contact'}
               onValueChange={(val) => onChange({ ...cfg, entity_type: val, entity_id: '' })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-entity-type-3`} className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -647,8 +648,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Entity</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-entity-id-3`} className="text-xs">Entity</Label>
+            <EntityPicker id={`${uid}-entity-id-3`}
               entityType={noteEntityType}
               value={cfg.entity_id || ''}
               onSelect={(id) => onChange({ ...cfg, entity_id: id })}
@@ -656,8 +657,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Note</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-note`} className="text-xs">Note</Label>
+            <Textarea id={`${uid}-note`}
               value={cfg.note || ''}
               onChange={(e) => onChange({ ...cfg, note: e.target.value })}
               placeholder="Auto-generated note..."
@@ -695,8 +696,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Contact</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-contact-id`} className="text-xs">Contact</Label>
+            <EntityPicker id={`${uid}-contact-id`}
               entityType="contact"
               value={cfg.contact_id || ''}
               onSelect={(id) => onChange({ ...cfg, contact_id: id })}
@@ -719,12 +720,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Document</Label>
+              <Label htmlFor={`${uid}-document-kind`} className="text-xs">Document</Label>
               <Select
                 value={cfg.document_kind || 'invoice'}
                 onValueChange={(v) => onChange({ ...cfg, document_kind: v as LinkDocumentConfig['document_kind'] })}
               >
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-document-kind`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="invoice">Invoice</SelectItem>
                   <SelectItem value="order">Order</SelectItem>
@@ -734,12 +735,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Attach to</Label>
+              <Label htmlFor={`${uid}-target-kind`} className="text-xs">Attach to</Label>
               <Select
                 value={cfg.target_kind || 'deal'}
                 onValueChange={(v) => onChange({ ...cfg, target_kind: v as LinkDocumentConfig['target_kind'] })}
               >
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-target-kind`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="deal">A deal</SelectItem>
                   <SelectItem value="project">A project</SelectItem>
@@ -748,16 +749,16 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Document Id</Label>
-            <Input
+            <Label htmlFor={`${uid}-document-id`} className="text-xs">Document Id</Label>
+            <Input id={`${uid}-document-id`}
               value={cfg.document_id || ''}
               onChange={(e) => onChange({ ...cfg, document_id: e.target.value })}
               placeholder="{{trigger.data.invoice_id}}"
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Target Id</Label>
-            <Input
+            <Label htmlFor={`${uid}-target-id`} className="text-xs">Target Id</Label>
+            <Input id={`${uid}-target-id`}
               value={cfg.target_id || ''}
               onChange={(e) => onChange({ ...cfg, target_id: e.target.value })}
               placeholder="{{trigger.data.deal_id}} — leave blank to detach"
@@ -776,8 +777,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">What it is for</Label>
-            <Input
+            <Label htmlFor={`${uid}-title-3`} className="text-xs">What it is for</Label>
+            <Input id={`${uid}-title-3`}
               value={cfg.title || ''}
               onChange={(e) => onChange({ ...cfg, title: e.target.value })}
               placeholder="e.g. Chase {{trigger.data.invoice_number}}"
@@ -785,20 +786,20 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Amount</Label>
-              <MoneyInput
+              <Label htmlFor={`${uid}-amount`} className="text-xs">Amount</Label>
+              <MoneyInput id={`${uid}-amount`}
                 value={cfg.amount}
                 onValueChange={(v) => onChange({ ...cfg, amount: v ?? undefined })}
                 placeholder="0.00"
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Direction</Label>
+              <Label htmlFor={`${uid}-direction`} className="text-xs">Direction</Label>
               <Select
                 value={cfg.direction || 'out'}
                 onValueChange={(v) => onChange({ ...cfg, direction: v as 'in' | 'out' })}
               >
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-direction`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="in">Money In</SelectItem>
                   <SelectItem value="out">Money Out</SelectItem>
@@ -806,8 +807,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Currency</Label>
-              <Input
+              <Label htmlFor={`${uid}-currency`} className="text-xs">Currency</Label>
+              <Input id={`${uid}-currency`}
                 value={cfg.currency || ''}
                 onChange={(e) => onChange({ ...cfg, currency: e.target.value })}
                 placeholder="EUR"
@@ -815,8 +816,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Scheduled For</Label>
-            <Input
+            <Label htmlFor={`${uid}-scheduled-for`} className="text-xs">Scheduled For</Label>
+            <Input id={`${uid}-scheduled-for`}
               type="date"
               value={cfg.scheduled_for || ''}
               onChange={(e) => onChange({ ...cfg, scheduled_for: e.target.value })}
@@ -837,16 +838,16 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Deal</Label>
-            <Input
+            <Label htmlFor={`${uid}-deal-id`} className="text-xs">Deal</Label>
+            <Input id={`${uid}-deal-id`}
               value={cfg.deal_id || ''}
               onChange={(e) => onChange({ ...cfg, deal_id: e.target.value })}
               placeholder="Deal id, or {{trigger.data.deal_id}}"
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Move to stage</Label>
-            <Input
+            <Label htmlFor={`${uid}-stage`} className="text-xs">Move to stage</Label>
+            <Input id={`${uid}-stage`}
               value={cfg.stage || ''}
               onChange={(e) => onChange({ ...cfg, stage: e.target.value })}
               placeholder="Stage key, e.g. won"
@@ -872,8 +873,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             {' '}Use it after a &ldquo;Social Comment Received&rdquo; trigger, with a condition on the comment text for keywords.
           </p>
           <div className="space-y-1.5">
-            <Label className="text-xs">Message</Label>
-            <Textarea rows={3} value={cfg.message || ''} onChange={(e) => onChange({ ...cfg, message: e.target.value })} placeholder="Thanks! We've sent you the details by message." />
+            <Label htmlFor={`${uid}-message-3`} className="text-xs">Message</Label>
+            <Textarea id={`${uid}-message-3`} rows={3} value={cfg.message || ''} onChange={(e) => onChange({ ...cfg, message: e.target.value })} placeholder="Thanks! We've sent you the details by message." />
           </div>
         </div>
       );
@@ -894,12 +895,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             refuses any mailbox that is not a shared one of this workspace.
           </p>
           <div className="space-y-1.5">
-            <Label className="text-xs">Add labels</Label>
-            <Input value={cfg.add_labels || ''} onChange={(e) => onChange({ ...cfg, add_labels: e.target.value })} placeholder="Suppliers, Orders" />
+            <Label htmlFor={`${uid}-add-labels`} className="text-xs">Add labels</Label>
+            <Input id={`${uid}-add-labels`} value={cfg.add_labels || ''} onChange={(e) => onChange({ ...cfg, add_labels: e.target.value })} placeholder="Suppliers, Orders" />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Remove labels (optional)</Label>
-            <Input value={cfg.remove_labels || ''} onChange={(e) => onChange({ ...cfg, remove_labels: e.target.value })} placeholder="Inbox, Unread" />
+            <Label htmlFor={`${uid}-remove-labels`} className="text-xs">Remove labels (optional)</Label>
+            <Input id={`${uid}-remove-labels`} value={cfg.remove_labels || ''} onChange={(e) => onChange({ ...cfg, remove_labels: e.target.value })} placeholder="Inbox, Unread" />
           </div>
           {flag('archive', 'Archive (skip the inbox)')}
           {flag('mark_read', 'Mark as read')}
@@ -913,8 +914,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Project</Label>
-            <Input
+            <Label htmlFor={`${uid}-project-id`} className="text-xs">Project</Label>
+            <Input id={`${uid}-project-id`}
               value={cfg.project_id || ''}
               onChange={(e) => onChange({ ...cfg, project_id: e.target.value })}
               placeholder="Project id, or {{trigger.data.project_id}}"
@@ -925,16 +926,16 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Title</Label>
-            <Input
+            <Label htmlFor={`${uid}-title-4`} className="text-xs">Title</Label>
+            <Input id={`${uid}-title-4`}
               value={cfg.title || ''}
               onChange={(e) => onChange({ ...cfg, title: e.target.value })}
               placeholder="What needs doing. May use {{trigger.data.x}}."
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Description (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-description`} className="text-xs">Description (optional)</Label>
+            <Input id={`${uid}-description`}
               value={cfg.description || ''}
               onChange={(e) => onChange({ ...cfg, description: e.target.value })}
               placeholder="Details for whoever picks it up"
@@ -942,8 +943,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Due Date</Label>
-              <Input
+              <Label htmlFor={`${uid}-due-date`} className="text-xs">Due Date</Label>
+              <Input id={`${uid}-due-date`}
                 type="date"
                 value={cfg.due_date || ''}
                 onChange={(e) => onChange({ ...cfg, due_date: e.target.value })}
@@ -951,12 +952,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
               <p className="text-[11px] text-muted-foreground">Left blank = no due date.</p>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Visible To</Label>
+              <Label htmlFor={`${uid}-visibility`} className="text-xs">Visible To</Label>
               <Select
                 value={cfg.visibility || 'internal'}
                 onValueChange={(v) => onChange({ ...cfg, visibility: v as 'internal' | 'client_visible' })}
               >
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-visibility`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="internal">The Team Only</SelectItem>
                   <SelectItem value="client_visible">The Client Too</SelectItem>
@@ -973,8 +974,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Product</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-product-id`} className="text-xs">Product</Label>
+            <EntityPicker id={`${uid}-product-id`}
               entityType="product"
               value={cfg.product_id || ''}
               onSelect={(id) => onChange({ ...cfg, product_id: id })}
@@ -996,8 +997,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Function</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-function-name`} className="text-xs">Function</Label>
+            <EntityPicker id={`${uid}-function-name`}
               entityType="edge_function"
               value={cfg.function_name || ''}
               onSelect={(id) => onChange({ ...cfg, function_name: id })}
@@ -1006,8 +1007,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Payload (JSON)</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-payload`} className="text-xs">Payload (JSON)</Label>
+            <Textarea id={`${uid}-payload`}
               value={cfg.payload || '{}'}
               onChange={(e) => onChange({ ...cfg, payload: e.target.value })}
               placeholder='{"key": "value"}'
@@ -1024,8 +1025,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Table</Label>
-            <Input
+            <Label htmlFor={`${uid}-table`} className="text-xs">Table</Label>
+            <Input id={`${uid}-table`}
               value={cfg.table || ''}
               onChange={(e) => onChange({ ...cfg, table: e.target.value })}
               placeholder="e.g., quote_activities"
@@ -1036,8 +1037,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Row (JSON)</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-row`} className="text-xs">Row (JSON)</Label>
+            <Textarea id={`${uid}-row`}
               value={cfg.row || ''}
               onChange={(e) => onChange({ ...cfg, row: e.target.value })}
               placeholder='{"quote_id": "{{trigger.data.quote_id}}", "type": "reminder_sent"}'
@@ -1054,16 +1055,16 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <Label className="text-xs">Use Active Conversation</Label>
-            <Switch
+            <Label htmlFor={`${uid}-use-active-conversation`} className="text-xs">Use Active Conversation</Label>
+            <Switch id={`${uid}-use-active-conversation`}
               checked={cfg.use_active_conversation ?? false}
               onCheckedChange={(val) => onChange({ ...cfg, use_active_conversation: val, conversation_id: '', target_user_id: '' })}
             />
           </div>
           {cfg.use_active_conversation ? (
             <div className="space-y-1.5">
-              <Label className="text-xs">Target User</Label>
-              <EntityPicker
+              <Label htmlFor={`${uid}-target-user-id`} className="text-xs">Target User</Label>
+              <EntityPicker id={`${uid}-target-user-id`}
                 entityType="user"
                 value={cfg.target_user_id || ''}
                 onSelect={(id) => onChange({ ...cfg, target_user_id: id })}
@@ -1075,8 +1076,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </div>
           ) : (
             <div className="space-y-1.5">
-              <Label className="text-xs">Conversation</Label>
-              <EntityPicker
+              <Label htmlFor={`${uid}-conversation-id`} className="text-xs">Conversation</Label>
+              <EntityPicker id={`${uid}-conversation-id`}
                 entityType="conversation"
                 value={cfg.conversation_id || ''}
                 onSelect={(id) => onChange({ ...cfg, conversation_id: id })}
@@ -1085,12 +1086,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </div>
           )}
           <div className="space-y-1.5">
-            <Label className="text-xs">Message Role</Label>
+            <Label htmlFor={`${uid}-role`} className="text-xs">Message Role</Label>
             <Select
               value={cfg.role || 'user'}
               onValueChange={(val) => onChange({ ...cfg, role: val })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-role`} className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1100,8 +1101,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Message</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-message-4`} className="text-xs">Message</Label>
+            <Textarea id={`${uid}-message-4`}
               value={cfg.message || ''}
               onChange={(e) => onChange({ ...cfg, message: e.target.value })}
               placeholder="Message to inject into the conversation..."
@@ -1110,12 +1111,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Agent</Label>
+            <Label htmlFor={`${uid}-agent-id`} className="text-xs">Agent</Label>
             <Select
               value={cfg.agent_id || ''}
               onValueChange={(val) => onChange({ ...cfg, agent_id: val })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-agent-id`} className="h-8 text-sm">
                 <SelectValue placeholder="Select agent (optional)" />
               </SelectTrigger>
               <SelectContent>
@@ -1126,8 +1127,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </Select>
           </div>
           <div className="flex items-center justify-between">
-            <Label className="text-xs">Trigger Agent Response</Label>
-            <Switch
+            <Label htmlFor={`${uid}-trigger-agent-response`} className="text-xs">Trigger Agent Response</Label>
+            <Switch id={`${uid}-trigger-agent-response`}
               checked={cfg.trigger_agent_response ?? false}
               onCheckedChange={(val) => onChange({ ...cfg, trigger_agent_response: val })}
             />
@@ -1141,8 +1142,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Title</Label>
-            <Input
+            <Label htmlFor={`${uid}-title-5`} className="text-xs">Title</Label>
+            <Input id={`${uid}-title-5`}
               value={cfg.title || ''}
               onChange={(e) => onChange({ ...cfg, title: e.target.value })}
               placeholder="My Moodboard"
@@ -1150,8 +1151,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Description (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-description-2`} className="text-xs">Description (optional)</Label>
+            <Input id={`${uid}-description-2`}
               value={cfg.description || ''}
               onChange={(e) => onChange({ ...cfg, description: e.target.value })}
               placeholder="Collection of materials..."
@@ -1159,8 +1160,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Owner</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-user-id-4`} className="text-xs">Owner</Label>
+            <EntityPicker id={`${uid}-user-id-4`}
               entityType="user"
               value={cfg.user_id || ''}
               onSelect={(id) => onChange({ ...cfg, user_id: id })}
@@ -1168,8 +1169,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="flex items-center justify-between">
-            <Label className="text-xs">Public</Label>
-            <Switch
+            <Label htmlFor={`${uid}-is-public`} className="text-xs">Public</Label>
+            <Switch id={`${uid}-is-public`}
               checked={cfg.is_public ?? false}
               onCheckedChange={(val) => onChange({ ...cfg, is_public: val })}
             />
@@ -1183,8 +1184,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Moodboard</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-moodboard-id`} className="text-xs">Moodboard</Label>
+            <EntityPicker id={`${uid}-moodboard-id`}
               entityType="moodboard"
               value={cfg.moodboard_id || ''}
               onSelect={(id) => onChange({ ...cfg, moodboard_id: id })}
@@ -1192,8 +1193,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Product</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-product-id-2`} className="text-xs">Product</Label>
+            <EntityPicker id={`${uid}-product-id-2`}
               entityType="product"
               value={cfg.product_id || ''}
               onSelect={(id) => onChange({ ...cfg, product_id: id })}
@@ -1201,8 +1202,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Notes (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-notes`} className="text-xs">Notes (optional)</Label>
+            <Input id={`${uid}-notes`}
               value={cfg.notes || ''}
               onChange={(e) => onChange({ ...cfg, notes: e.target.value })}
               placeholder="Material notes..."
@@ -1221,8 +1222,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             AI-powered B2B company search using Claude web search. Pick the kind of company to find; specify a country for focused results or leave blank for a broad global search.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Product Category</Label>
-            <Input
+            <Label htmlFor={`${uid}-category`} className="text-xs">Product Category</Label>
+            <Input id={`${uid}-category`}
               value={cfg.category || ''}
               onChange={(e) => onChange({ ...cfg, category: e.target.value })}
               placeholder="e.g., ceramic tiles, bathroom furniture"
@@ -1230,7 +1231,7 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Company Types</Label>
+            <span className="font-semibold text-foreground text-xs">Company Types</span>
             <div className="grid grid-cols-2 gap-1.5">
               {B2B_COMPANY_TYPES.map((type) => {
                 const selected = cfg.company_types?.length ? cfg.company_types : ['manufacturer'];
@@ -1250,8 +1251,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Keywords (optional, comma-separated)</Label>
-            <Input
+            <Label htmlFor={`${uid}-keywords-optional-comma-separate`} className="text-xs">Keywords (optional, comma-separated)</Label>
+            <Input id={`${uid}-keywords-optional-comma-separate`}
               defaultValue={(cfg.keywords ?? []).join(', ')}
               onBlur={(e) => onChange({ ...cfg, keywords: e.target.value.split(',').map((k) => k.trim()).filter(Boolean) })}
               placeholder="e.g., outlet, stock lots, container export"
@@ -1259,12 +1260,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Region (optional)</Label>
+            <Label htmlFor={`${uid}-region`} className="text-xs">Region (optional)</Label>
             <Select
               value={cfg.region || ''}
               onValueChange={(val) => onChange({ ...cfg, region: val || undefined, country: val ? undefined : cfg.country })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-region`} className="h-8 text-sm">
                 <SelectValue placeholder="All Markets (30 Countries)" />
               </SelectTrigger>
               <SelectContent>
@@ -1281,8 +1282,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Country (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-country`} className="text-xs">Country (optional)</Label>
+            <Input id={`${uid}-country`}
               value={cfg.country || ''}
               onChange={(e) => onChange({ ...cfg, country: e.target.value, region: e.target.value ? undefined : cfg.region })}
               placeholder="Leave empty for all markets"
@@ -1293,8 +1294,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Max Results</Label>
-            <Input
+            <Label htmlFor={`${uid}-limit`} className="text-xs">Max Results</Label>
+            <Input id={`${uid}-limit`}
               type="number"
               value={cfg.limit ?? 30}
               onChange={(e) => onChange({ ...cfg, limit: parseInt(e.target.value) || 30 })}
@@ -1315,8 +1316,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             Scrape a company website and extract structured data (about, products, contact info, certifications).
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Website URL</Label>
-            <Input
+            <Label htmlFor={`${uid}-url-2`} className="text-xs">Website URL</Label>
+            <Input id={`${uid}-url-2`}
               value={cfg.url || ''}
               onChange={(e) => onChange({ ...cfg, url: e.target.value })}
               placeholder="https://company-website.com"
@@ -1324,8 +1325,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Sections to Extract (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-extract`} className="text-xs">Sections to Extract (optional)</Label>
+            <Input id={`${uid}-extract`}
               value={cfg.extract || ''}
               onChange={(e) => onChange({ ...cfg, extract: e.target.value })}
               placeholder="about, products, contact, certifications"
@@ -1347,8 +1348,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             Enrich company data via Apollo.io. Returns industry, employee count, HQ, technologies, revenue, and more.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Company Name</Label>
-            <Input
+            <Label htmlFor={`${uid}-company-name`} className="text-xs">Company Name</Label>
+            <Input id={`${uid}-company-name`}
               value={cfg.company_name || ''}
               onChange={(e) => onChange({ ...cfg, company_name: e.target.value })}
               placeholder="{{trigger.data.company_name}}"
@@ -1356,8 +1357,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Domain (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-domain`} className="text-xs">Domain (optional)</Label>
+            <Input id={`${uid}-domain`}
               value={cfg.domain || ''}
               onChange={(e) => onChange({ ...cfg, domain: e.target.value })}
               placeholder="e.g., paradyz.com"
@@ -1365,8 +1366,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Country (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-country-2`} className="text-xs">Country (optional)</Label>
+            <Input id={`${uid}-country-2`}
               value={cfg.country || ''}
               onChange={(e) => onChange({ ...cfg, country: e.target.value })}
               placeholder="e.g., Poland"
@@ -1385,8 +1386,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             Find email contacts via Hunter.io with Apollo.io fallback and ZeroBounce validation.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Domain</Label>
-            <Input
+            <Label htmlFor={`${uid}-domain-2`} className="text-xs">Domain</Label>
+            <Input id={`${uid}-domain-2`}
               value={cfg.domain || ''}
               onChange={(e) => onChange({ ...cfg, domain: e.target.value })}
               placeholder="e.g., company.com"
@@ -1394,8 +1395,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Company Name (If No Domain)</Label>
-            <Input
+            <Label htmlFor={`${uid}-company-name-2`} className="text-xs">Company Name (If No Domain)</Label>
+            <Input id={`${uid}-company-name-2`}
               value={cfg.company_name || ''}
               onChange={(e) => onChange({ ...cfg, company_name: e.target.value })}
               placeholder="{{trigger.data.company_name}}"
@@ -1403,8 +1404,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">First Name (optional, for specific person)</Label>
-            <Input
+            <Label htmlFor={`${uid}-first-name`} className="text-xs">First Name (optional, for specific person)</Label>
+            <Input id={`${uid}-first-name`}
               value={cfg.first_name || ''}
               onChange={(e) => onChange({ ...cfg, first_name: e.target.value })}
               placeholder="John"
@@ -1412,8 +1413,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Last Name (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-last-name`} className="text-xs">Last Name (optional)</Label>
+            <Input id={`${uid}-last-name`}
               value={cfg.last_name || ''}
               onChange={(e) => onChange({ ...cfg, last_name: e.target.value })}
               placeholder="Smith"
@@ -1421,8 +1422,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Priority Roles (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-roles`} className="text-xs">Priority Roles (optional)</Label>
+            <Input id={`${uid}-roles`}
               value={cfg.roles || ''}
               onChange={(e) => onChange({ ...cfg, roles: e.target.value })}
               placeholder="export, sales, director, manager"
@@ -1444,8 +1445,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             Validate an email address via ZeroBounce. Returns validity status, free email check, MX record info.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Email Address</Label>
-            <Input
+            <Label htmlFor={`${uid}-email`} className="text-xs">Email Address</Label>
+            <Input id={`${uid}-email`}
               value={cfg.email || ''}
               onChange={(e) => onChange({ ...cfg, email: e.target.value })}
               placeholder="{{trigger.data.email}}"
@@ -1465,8 +1466,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             flow's workspace to <em>sending</em>. Tenant-scoped flows only.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Campaign Id</Label>
-            <Input
+            <Label htmlFor={`${uid}-campaign-id`} className="text-xs">Campaign Id</Label>
+            <Input id={`${uid}-campaign-id`}
               value={cfg.campaign_id || ''}
               onChange={(e) => onChange({ ...cfg, campaign_id: e.target.value })}
               placeholder="UUID of an existing email campaign"
@@ -1486,8 +1487,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             <code>price_alert_log</code> audit row. Identify the subject with a product or tracked-query id.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Recipient User Id</Label>
-            <Input
+            <Label htmlFor={`${uid}-user-id-5`} className="text-xs">Recipient User Id</Label>
+            <Input id={`${uid}-user-id-5`}
               value={cfg.user_id || ''}
               onChange={(e) => onChange({ ...cfg, user_id: e.target.value })}
               placeholder="{{trigger.data.user_id}}"
@@ -1495,12 +1496,12 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Alert Type</Label>
+            <Label htmlFor={`${uid}-alert-type`} className="text-xs">Alert Type</Label>
             <Select
               value={cfg.alert_type || 'price_drop'}
               onValueChange={(v) => onChange({ ...cfg, alert_type: v })}
             >
-              <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-alert-type`} className="h-8 text-sm"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="price_drop">Price Drop</SelectItem>
                 <SelectItem value="new_retailer">New retailer</SelectItem>
@@ -1510,8 +1511,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Title</Label>
-            <Input
+            <Label htmlFor={`${uid}-title-6`} className="text-xs">Title</Label>
+            <Input id={`${uid}-title-6`}
               value={cfg.title || ''}
               onChange={(e) => onChange({ ...cfg, title: e.target.value })}
               placeholder="Price dropped on {{trigger.data.product_name}}"
@@ -1519,8 +1520,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Body</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-body-5`} className="text-xs">Body</Label>
+            <Textarea id={`${uid}-body-5`}
               value={cfg.body || ''}
               onChange={(e) => onChange({ ...cfg, body: e.target.value })}
               placeholder="Now {{trigger.data.new_price}} at {{trigger.data.retailer_name}}"
@@ -1530,8 +1531,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1.5">
-              <Label className="text-xs">Product Id (optional)</Label>
-              <Input
+              <Label htmlFor={`${uid}-product-id-3`} className="text-xs">Product Id (optional)</Label>
+              <Input id={`${uid}-product-id-3`}
                 value={cfg.product_id || ''}
                 onChange={(e) => onChange({ ...cfg, product_id: e.target.value })}
                 placeholder="{{trigger.data.product_id}}"
@@ -1539,8 +1540,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Tracked-Query Id (optional)</Label>
-              <Input
+              <Label htmlFor={`${uid}-tracked-query-id`} className="text-xs">Tracked-Query Id (optional)</Label>
+              <Input id={`${uid}-tracked-query-id`}
                 value={cfg.tracked_query_id || ''}
                 onChange={(e) => onChange({ ...cfg, tracked_query_id: e.target.value })}
                 placeholder="{{trigger.data.tracked_query_id}}"
@@ -1549,8 +1550,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Action URL (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-action-url`} className="text-xs">Action URL (optional)</Label>
+            <Input id={`${uid}-action-url`}
               value={cfg.action_url || ''}
               onChange={(e) => onChange({ ...cfg, action_url: e.target.value })}
               placeholder="/monitoring/{{trigger.data.product_id}}"

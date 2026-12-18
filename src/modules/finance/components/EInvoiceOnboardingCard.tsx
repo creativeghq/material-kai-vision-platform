@@ -275,7 +275,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
             </div>
 
             <div className="space-y-2">
-              <Label>What this business issues</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">What this business issues</span>
               <div className="flex gap-4">
                 {(['B2B', 'B2C'] as const).map((t) => (
                   <label key={t} className="flex items-center gap-2 text-sm">

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Loader2, ChevronLeft, Save, LayoutTemplate, Copy } from 'lucide-react';
 
@@ -19,6 +19,7 @@ import type { ZoneDef } from '@/utils/blueprintComposition';
 type EditItem = Partial<BlueprintItem> & { id: string; kind: 'section' | 'task'; label: string };
 
 export const BlueprintEditorPage: React.FC = () => {
+  const uid = useId();
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -128,8 +129,8 @@ export const BlueprintEditorPage: React.FC = () => {
 
       <Card className="dashboard-card"><CardContent className="p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1"><Label className="text-xs text-muted-foreground">Title</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-          <div className="space-y-1"><Label className="text-xs text-muted-foreground">Description</Label><Input value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-title`} className="text-xs text-muted-foreground">Title</Label><Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-description`} className="text-xs text-muted-foreground">Description</Label><Input id={`${uid}-description`} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
         </div>
         {/*
           Publishing to the web (#382 Phase 1). Two switches have to be on before a stranger sees

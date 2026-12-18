@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import {
   Tags, Plus, Trash2, Loader2, RefreshCw, Lock, Search, X, Package, Pencil,
 } from 'lucide-react';
@@ -74,6 +74,7 @@ interface FormState {
 }
 
 export const CategoriesPanel: React.FC = () => {
+  const uid = useId();
   const { toast } = useToast();
   const { activeWorkspaceId, activeWorkspace, workspaceRole, isPlatformOperator } = useWorkspace();
   const canManageOwn = !!activeWorkspaceId && (workspaceRole === 'owner' || workspaceRole === 'admin');
@@ -356,9 +357,9 @@ export const CategoriesPanel: React.FC = () => {
             <div className="space-y-4">
               {!form.id && isOperator && (
                 <div className="space-y-1">
-                  <Label>Type</Label>
+                  <Label htmlFor={`${uid}-kind`}>Type</Label>
                   <Select value={form.kind} onValueChange={(v) => setForm({ ...form, kind: v as NewKind })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-kind`}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {canManageOwn && <SelectItem value="workspace">Custom — private to {activeWorkspace?.name ?? 'this workspace'}</SelectItem>}
                       <SelectItem value="industry">Industry — Shared</SelectItem>
@@ -369,8 +370,8 @@ export const CategoriesPanel: React.FC = () => {
                 </div>
               )}
               <div className="space-y-1">
-                <Label>Name *</Label>
-                <Input
+                <Label htmlFor={`${uid}-name`}>Name *</Label>
+                <Input id={`${uid}-name`}
                   autoFocus
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -379,12 +380,12 @@ export const CategoriesPanel: React.FC = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Colour</Label>
+                <span className="text-sm font-semibold leading-none text-foreground">Colour</span>
                 <CategoryColorPicker value={form.color} onChange={(color) => setForm({ ...form, color })} />
               </div>
               <div className="space-y-1">
-                <Label>Description</Label>
-                <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="What this category is for" />
+                <Label htmlFor={`${uid}-description`}>Description</Label>
+                <Textarea id={`${uid}-description`} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="What this category is for" />
               </div>
               {form.id && (
                 <div className="flex items-center gap-2">
@@ -394,9 +395,9 @@ export const CategoriesPanel: React.FC = () => {
               )}
               {form.kind === 'workspace' && (
                 <div className="space-y-1 border-t border-hairline pt-3">
-                  <Label>Part of Industry (optional)</Label>
+                  <Label htmlFor={`${uid}-parent-id`}>Part of Industry (optional)</Label>
                   <Select value={form.parentId ?? '__none'} onValueChange={(v) => setForm({ ...form, parentId: v === '__none' ? null : v })}>
-                    <SelectTrigger><SelectValue placeholder="Standalone" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-parent-id`}><SelectValue placeholder="Standalone" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none">Standalone</SelectItem>
                       {categories.filter((c) => c.kind === 'industry' && !c.workspace_id)
@@ -410,9 +411,9 @@ export const CategoriesPanel: React.FC = () => {
               )}
               {editing?.kind === 'industry' && (
                 <div className="space-y-1 border-t border-hairline pt-3">
-                  <Label>Product Category</Label>
+                  <Label htmlFor={`${uid}-material-id`}>Product Category</Label>
                   <Select value={form.materialId ?? '__none'} onValueChange={(v) => setForm({ ...form, materialId: v === '__none' ? null : v })}>
-                    <SelectTrigger><SelectValue placeholder="Not matched" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-material-id`}><SelectValue placeholder="Not matched" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none">Not matched</SelectItem>
                       {materialCats

@@ -645,7 +645,7 @@ const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({ template, o
 
           {template.variables.length > 0 && (
             <div className="space-y-2">
-              <Label>Variables</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">Variables</span>
               <div className="grid grid-cols-2 gap-2">
                 {template.variables.map(v => (
                   <div key={v}>
@@ -663,7 +663,7 @@ const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({ template, o
           )}
 
           <div className="space-y-2">
-            <Label>Preview</Label>
+            <span className="text-sm font-semibold leading-none text-foreground">Preview</span>
             <div className="bg-muted p-4 rounded-lg">
               <p className="whitespace-pre-wrap">{renderedContent}</p>
             </div>
@@ -671,7 +671,7 @@ const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({ template, o
 
           {template.media_url && (
             <div className="space-y-2">
-              <Label>Media</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">Media</span>
               <img
                 src={template.media_url}
                 alt="Media preview"

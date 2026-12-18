@@ -581,6 +581,7 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
       const rowId = String(body?.transaction_row_id ?? '');
       if (!rowId) throw new HttpError(400, 'transaction_row_id is required');
       const ignore = body?.ignore !== false;
+      const reason = ignore && typeof body?.reason === 'string' ? body.reason.trim().slice(0, 300) || null : null;
       const { data: tx } = await service
         .from('revolut_bank_transactions')
         .select('id, match_status')
@@ -593,6 +594,8 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
         .from('revolut_bank_transactions')
         .update({
           match_status: ignore ? 'ignored' : 'unmatched',
+          match_method: null,
+          ignored_reason: reason,
           suggested_invoice_ids: null,
           updated_at: new Date().toISOString(),
         })

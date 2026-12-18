@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Building2, Loader2, Search, User, UserPlus } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -21,6 +21,7 @@ export const NewOrderDialog: React.FC<{
   initialCustomer?: CustomerOption | null;
   initialName?: string;
 }> = ({ open, onOpenChange, workspaceId, onCreated, initialCustomer, initialName }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [term, setTerm] = useState('');
   const [results, setResults] = useState<CustomerOption[]>([]);
@@ -126,7 +127,7 @@ export const NewOrderDialog: React.FC<{
           {/* Customer */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Customer</Label>
+              <span className="font-semibold text-xs uppercase tracking-wide text-muted-foreground">Customer</span>
               {!addingContact && (
                 <button type="button" className="text-xs text-primary hover:underline inline-flex items-center gap-1" onClick={() => { setAddingContact(true); setCustomer(null); }}>
                   <UserPlus className="h-3 w-3" /> Quick add
@@ -196,8 +197,8 @@ export const NewOrderDialog: React.FC<{
 
           {/* Order name */}
           <div className="space-y-1">
-            <Label className="text-xs">Order Name *</Label>
-            <Input className="h-8 text-xs" placeholder="e.g. Kitchen renovation — materials" value={orderName} onChange={(e) => setOrderName(e.target.value)} />
+            <Label htmlFor={`${uid}-order-name`} className="text-xs">Order Name *</Label>
+            <Input id={`${uid}-order-name`} className="h-8 text-xs" placeholder="e.g. Kitchen renovation — materials" value={orderName} onChange={(e) => setOrderName(e.target.value)} />
           </div>
         </div>
 

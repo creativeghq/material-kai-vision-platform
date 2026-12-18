@@ -7,7 +7,6 @@ import { Card, CardContent } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
-import { Label } from '@/components/core/ui/label';
 import {
   Select,
   SelectContent,
@@ -141,7 +140,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
       {isOwner && (
       <Card className="dashboard-card">
         <CardContent className="p-4 space-y-3">
-          <Label className="text-sm">Add a room</Label>
+          <span className="font-semibold text-foreground text-sm">Add a room</span>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
             <Input
               ref={nameRef}

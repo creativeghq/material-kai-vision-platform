@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useId, useCallback, useEffect, useState } from 'react';
 import { Clock, Loader2, History, CalendarRange, Trash2, Plus, Download } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -73,7 +73,7 @@ export function PunchHistoryDialog({ workspaceId, employeeId, name, onChanged }:
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{name} — punch history (30 days)</DialogTitle></DialogHeader>
         <div className="rounded-md border border-border/60 p-3 space-y-2">
-          <Label className="text-xs">Add a manual punch (correction — not filed to Ergani)</Label>
+          <span className="font-semibold text-foreground text-xs">Add a manual punch (correction — not filed to Ergani)</span>
           <div className="flex gap-2 items-end">
             <Select value={add.type} onValueChange={(v) => setAdd((a) => ({ ...a, type: v as 'arrival' | 'departure' }))}>
               <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
@@ -110,6 +110,7 @@ export function PunchHistoryDialog({ workspaceId, employeeId, name, onChanged }:
 
 // ── Timesheet: worked hours per employee over a date range + CSV export ──
 export function TimesheetDialog({ workspaceId }: { workspaceId: string }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState(daysAgoISO(14));
@@ -152,8 +153,8 @@ export function TimesheetDialog({ workspaceId }: { workspaceId: string }) {
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Timesheet</DialogTitle></DialogHeader>
         <div className="flex items-end gap-2">
-          <div className="space-y-1"><Label className="text-xs">From</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div className="space-y-1"><Label className="text-xs">To</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-from`} className="text-xs">From</Label><Input id={`${uid}-from`} type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-to`} className="text-xs">To</Label><Input id={`${uid}-to`} type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           <Button onClick={run} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Run'}</Button>
           <Button variant="outline" className="ml-auto" onClick={exportCsv} disabled={!rows.length || !!loadError}><Download className="h-4 w-4 mr-1" />CSV</Button>
         </div>

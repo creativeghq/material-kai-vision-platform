@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Loader2, Download, AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -113,6 +113,7 @@ function rangeForPeriod(p: Period): { from: string; to: string } {
 interface Props { workspaceId: string }
 
 export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [report, setReport] = useState<ReportKind>('cashflow_per_day');
   const [period, setPeriod] = useState<Period>('this_month');
@@ -278,9 +279,9 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
       <Card>
         <CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
           <div className="space-y-1">
-            <Label className="text-xs">Report</Label>
+            <Label htmlFor={`${uid}-report`} className="text-xs">Report</Label>
             <Select value={report} onValueChange={(v) => setReport(v as ReportKind)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-report`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 {(['overview', 'sales', 'pipeline', 'purchases', 'payments', 'vat', 'customs', 'outstanding', 'tasks'] as ReportGroup[]).map((g) => {
                   const inGroup = REPORTS.filter((r) => r.group === g);
@@ -299,9 +300,9 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
           </div>
           {!isSnapshot && (
             <div className="space-y-1">
-              <Label className="text-xs">Period</Label>
+              <Label htmlFor={`${uid}-period`} className="text-xs">Period</Label>
               <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-period`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="this_month">This month</SelectItem>
                   <SelectItem value="last_month">Last Month</SelectItem>
@@ -316,20 +317,20 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
           {period === 'custom' && (
             <>
               <div className="space-y-1">
-                <Label className="text-xs">From</Label>
-                <Input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
+                <Label htmlFor={`${uid}-custom-from`} className="text-xs">From</Label>
+                <Input id={`${uid}-custom-from`} type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">To</Label>
-                <Input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
+                <Label htmlFor={`${uid}-custom-to`} className="text-xs">To</Label>
+                <Input id={`${uid}-custom-to`} type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
               </div>
             </>
           )}
           {period !== 'custom' && (
             <div className="space-y-1">
-              <Label className="text-xs">Sort</Label>
+              <Label htmlFor={`${uid}-sort-dir`} className="text-xs">Sort</Label>
               <Select value={sortDir} onValueChange={(v) => setSortDir(v as SortDir)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-sort-dir`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="desc">Descending</SelectItem>
                   <SelectItem value="asc">Ascending</SelectItem>

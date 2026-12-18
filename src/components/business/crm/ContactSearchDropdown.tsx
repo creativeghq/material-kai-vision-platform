@@ -30,6 +30,7 @@ interface ContactSearchDropdownProps {
    *  back empty, because the same customer entered twice (once in Greek, once in Latin) is the
    *  failure a CRM never recovers from. Reaching create THROUGH the search proves the miss. */
   allowCreate?: boolean;
+  id?: string;
 }
 
 interface Contact {
@@ -47,6 +48,7 @@ export function ContactSearchDropdown({
   placeholder = 'Search contacts by name...',
   selectedContactId,
   allowCreate = false,
+  id,
 }: ContactSearchDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -116,6 +118,7 @@ export function ContactSearchDropdown({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           variant="outline"
           role="combobox"
           aria-expanded={open}

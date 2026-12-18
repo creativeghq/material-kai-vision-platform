@@ -3,7 +3,7 @@
  * (multiplicative).
  *   • category_extra — a blanket extra % off a category, any customer
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2, SlidersHorizontal } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -39,6 +39,7 @@ const LINE_LEVEL = new Set(['category_extra', 'date_window']);
 const NEEDS_CATEGORY = LINE_LEVEL;
 
 export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rules, setRules] = useState<Rule[]>([]);
   const [categories, setCategories] = useState<Array<{ key: string; label: string }>>([]);
@@ -152,9 +153,9 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
 
         <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-[1fr_1fr_auto_auto_auto] sm:items-end">
           <div className="space-y-1">
-            <Label className="text-xs">Type</Label>
+            <Label htmlFor={`${uid}-type`} className="text-xs">Type</Label>
             <Select value={type} onValueChange={(v) => setType(v as any)}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-type`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="category_extra">Category Extra</SelectItem>
                 <SelectItem value="date_window">Seasonal Window</SelectItem>
@@ -167,9 +168,9 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
           </div>
           {NEEDS_CATEGORY.has(type) && (
             <div className="space-y-1">
-              <Label className="text-xs">Category</Label>
+              <Label htmlFor={`${uid}-cat`} className="text-xs">Category</Label>
               <Select value={cat} onValueChange={setCat} disabled={categories.length === 0}>
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger id={`${uid}-cat`} className="h-8 text-xs">
                   <SelectValue placeholder={categories.length === 0 ? 'No categories' : 'Category'} />
                 </SelectTrigger>
                 <SelectContent>
@@ -181,26 +182,26 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
           {type === 'date_window' && (
             <>
               <div className="space-y-1">
-                <Label className="text-xs">From</Label>
-                <Input className="h-8 w-36 text-xs" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+                <Label htmlFor={`${uid}-from`} className="text-xs">From</Label>
+                <Input id={`${uid}-from`} className="h-8 w-36 text-xs" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">To</Label>
-                <Input className="h-8 w-36 text-xs" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+                <Label htmlFor={`${uid}-to`} className="text-xs">To</Label>
+                <Input id={`${uid}-to`} className="h-8 w-36 text-xs" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
               </div>
             </>
           )}
           {type === 'payment_terms' && (
             <div className="space-y-1">
-              <Label className="text-xs">Terms</Label>
-              <Input className="h-8 w-32 text-xs" value={terms} onChange={(e) => setTerms(e.target.value)} placeholder="net_7" />
+              <Label htmlFor={`${uid}-terms`} className="text-xs">Terms</Label>
+              <Input id={`${uid}-terms`} className="h-8 w-32 text-xs" value={terms} onChange={(e) => setTerms(e.target.value)} placeholder="net_7" />
             </div>
           )}
           {type === 'bundle' && (
             <div className="space-y-1">
-              <Label className="text-xs">Bought Together</Label>
+              <Label htmlFor={`${uid}-bought-together`} className="text-xs">Bought Together</Label>
               <Select value="" onValueChange={(v) => setBundleCats((prev) => (prev.includes(v) ? prev : [...prev, v]))}>
-                <SelectTrigger className="h-8 w-44 text-xs">
+                <SelectTrigger id={`${uid}-bought-together`} className="h-8 w-44 text-xs">
                   <SelectValue placeholder={bundleCats.length ? bundleCats.join(' + ') : 'Add categories'} />
                 </SelectTrigger>
                 <SelectContent>
@@ -210,8 +211,8 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
             </div>
           )}
           <div className="space-y-1">
-            <Label className="text-xs">% off</Label>
-            <Input className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="0" />
+            <Label htmlFor={`${uid}-pct`} className="text-xs">% off</Label>
+            <Input id={`${uid}-pct`} className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="0" />
           </div>
           <Button size="sm" variant="outline" onClick={add} disabled={busy || (type !== 'cash_payment' && !cat)}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}

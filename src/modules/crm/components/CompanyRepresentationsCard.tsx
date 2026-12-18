@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { HubCellLink } from '@/components/core/hub';
@@ -132,6 +132,7 @@ function AddRepresentationDialog({ open, onOpenChange, side, companyId, workspac
   workspaceId: string;
   onSaved: () => void;
 }) {
+  const uid = useId();
   const { toast } = useToast();
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<PartyRef[]>([]);
@@ -237,16 +238,16 @@ function AddRepresentationDialog({ open, onOpenChange, side, companyId, workspac
             )}
           </div>
           <div className="space-y-2">
-            <Label>Arrangement</Label>
+            <Label htmlFor={`${uid}-kind`}>Arrangement</Label>
             <Select value={kind} onValueChange={(v) => setKind(v as RepresentationKind)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-kind`}><SelectValue /></SelectTrigger>
               <SelectContent>{REPRESENTATION_KINDS.map((k) => <SelectItem key={k.value} value={k.value}>{k.label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Range Covered</Label>
+            <Label htmlFor={`${uid}-category-id`}>Range Covered</Label>
             <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-category-id`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={WHOLE_RANGE}>Whole Range</SelectItem>
                 {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
@@ -256,12 +257,12 @@ function AddRepresentationDialog({ open, onOpenChange, side, companyId, workspac
           </div>
           {agencyId && (
             <div className="space-y-2">
-              <Label>Person at the Agency</Label>
+              <Label htmlFor={`${uid}-contact-id`}>Person at the Agency</Label>
               {people.length === 0 ? (
                 <p className="text-xs text-muted-foreground">The agency has no contacts yet. Add one on its Contacts tab.</p>
               ) : (
                 <Select value={contactId} onValueChange={setContactId}>
-                  <SelectTrigger><SelectValue placeholder="Choose a person" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-contact-id`}><SelectValue placeholder="Choose a person" /></SelectTrigger>
                   <SelectContent>{people.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
                 </Select>
               )}

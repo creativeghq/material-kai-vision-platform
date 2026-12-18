@@ -5,7 +5,7 @@
  *   • Record a new payment for it — the SAME RecordPaymentDialog used everywhere else, opened with
  *     this expense preset. There is deliberately no bespoke "pay this bill" form here.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { HubCellEmpty } from '@/components/core/hub';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
@@ -35,6 +35,7 @@ export const ExpensePaymentsDialog: React.FC<{
   /** Fired whenever something settled, so the calling list can refresh. */
   onChanged?: () => void;
 }> = ({ workspaceId, expenseId, open, onOpenChange, onChanged }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [expense, setExpense] = useState<PayableExpense | null>(null);
   const [settlements, setSettlements] = useState<ExpenseSettlement[]>([]);
@@ -224,9 +225,9 @@ export const ExpensePaymentsDialog: React.FC<{
                     <>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_9rem]">
                         <div className="space-y-1">
-                          <Label className="text-xs">Payment</Label>
+                          <Label htmlFor={`${uid}-picked-payment-id`} className="text-xs">Payment</Label>
                           <Select value={pickedPaymentId} onValueChange={pickPayment}>
-                            <SelectTrigger><SelectValue placeholder="Pick a recorded payment…" /></SelectTrigger>
+                            <SelectTrigger id={`${uid}-picked-payment-id`}><SelectValue placeholder="Pick a recorded payment…" /></SelectTrigger>
                             <SelectContent>
                               {attachable.map((p) => (
                                 <SelectItem key={p.id} value={p.id}>
@@ -241,8 +242,8 @@ export const ExpensePaymentsDialog: React.FC<{
                           </Select>
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs">Amount</Label>
-                          <Input type="text" inputMode="decimal" value={attachAmount} onChange={(e) => setAttachAmount(e.target.value)} />
+                          <Label htmlFor={`${uid}-attach-amount`} className="text-xs">Amount</Label>
+                          <Input id={`${uid}-attach-amount`} type="text" inputMode="decimal" value={attachAmount} onChange={(e) => setAttachAmount(e.target.value)} />
                         </div>
                       </div>
                       {picked && (

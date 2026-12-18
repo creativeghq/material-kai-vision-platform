@@ -201,7 +201,7 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
         const netValue = priced.net;
         lines.push({
           description: pr.product?.name ?? 'Item', quantity: qty,
-          unit_price: unitNet, net_value: netValue, line_total: netValue,
+          unit_price: unitNet, net_value: netValue,
           vat_amount: priced.vat,
           vat_category: pr.product?.mydata_vat_category ?? null,
           income_classification_type: pr.product?.mydata_income_classification_type ?? null,
@@ -236,63 +236,42 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
       }
       const contactId: string = party.id;
 
-      // Draft number (no legal-counter advance — abandoned carts can't gap the series).
-      const { data: draftNumber, error: numErr } = await supabase.rpc('next_invoice_number', { p_workspace_id: ws.id });
-      if (numErr) return json({ error: `numbering failed: ${numErr.message}` }, 500);
-
       // Optional note the shopper typed at checkout (pickup/delivery instructions, etc.).
       const shopperNote = typeof (body?.note ?? customer?.note) === 'string'
         ? String(body?.note ?? customer?.note).trim().slice(0, 500) : '';
       const orderNotes = `Online store order — ${String(customer.name).slice(0, 120)} <${String(customer.email).slice(0, 160)}>`
         + (shopperNote ? `\nCustomer note: ${shopperNote}` : '');
 
+      // Header, lines and draft number in ONE transaction; SQL re-checks the lines sum to the header.
       const payToken = crypto.randomUUID().replace(/-/g, '');
-      const { data: invoice, error: insErr } = await supabase.from('invoices').insert({
-        workspace_id: ws.id,
-        customer_contact_id: contactId,
-        internal_number: draftNumber as string,
-        status: 'draft',
-        document_type: '11.1',
-        currency,
-        subtotal_net: totalNet, vat_rate: vatRate, vat_amount: totalVat, total: totalGross,
-        prices_include_vat: true,
-        // AADE 8.12 — POS / e-POS. Named, not the literal 7: the same table is spelled out
-        // elsewhere in a rotated form where 7 means a domestic bank account.
-        payment_method_code: MYDATA_PAYMENT_CODE.pos,
-        // Online store sells physical goods → the paid invoice must land on the dispatch board
-        // (listDispatchQueue filters has_shipping=true AND status='paid'), where issuing the
-        // dispatch note moves stock. Without this the order was a dead end after payment.
-        has_shipping: true,
-        notes: orderNotes,
-        pay_token: payToken,
-        pay_token_expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
-        issued_at: null, due_at: null,
-      }).select('id').single();
-      if (insErr) return json({ error: `could not create order: ${insErr.message}` }, 500);
-
-      const itemsPayload = lines.map((l) => ({
-        description: l.description, quantity: l.quantity, unit_price: l.unit_price,
-        net_value: l.net_value, line_total: l.line_total, vat_amount: l.vat_amount,
-        vat_category: l.vat_category, income_classification_type: l.income_classification_type,
-        income_classification_category: l.income_classification_category,
-        product_id: l.product_id, selected_attributes: l.selected_attributes,
-        invoice_id: (invoice as any).id,
-      }));
-      const { error: itErr } = await supabase.from('invoice_items').insert(itemsPayload);
-      if (itErr) {
-        // A header without its lines is a payable document for nothing; take it back.
-        const { error: undoErr } = await supabase.from('invoices').delete()
-          .eq('id', (invoice as any).id).eq('status', 'draft');
-        if (undoErr) console.error('finance-storefront: orphan draft left behind', (invoice as any).id, undoErr.message);
-        return json({ error: `could not add items: ${itErr.message}` }, 500);
+      const { data: draft, error: draftErr } = await supabase.rpc('storefront_create_checkout_draft', {
+        p_workspace_id: ws.id,
+        p_contact_id: contactId,
+        p_currency: currency,
+        p_subtotal_net: totalNet, p_vat_amount: totalVat, p_total: totalGross, p_vat_rate: vatRate,
+        p_payment_method_code: MYDATA_PAYMENT_CODE.pos,
+        p_notes: orderNotes,
+        p_pay_token: payToken,
+        p_pay_token_expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
+        p_lines: lines.map((l) => ({
+          description: l.description, quantity: l.quantity, unit_price: l.unit_price,
+          net_value: l.net_value, vat_amount: l.vat_amount, vat_pct: l.vat_pct,
+          vat_category: l.vat_category, income_classification_type: l.income_classification_type,
+          income_classification_category: l.income_classification_category,
+          product_id: l.product_id, selected_attributes: l.selected_attributes,
+        })),
+      });
+      if (draftErr || !draft?.invoice_id) {
+        return json({ error: `could not create order: ${draftErr?.message ?? 'no draft returned'}` }, 500);
       }
+      const invoice = { id: draft.invoice_id as string };
 
       // If the visitor never pays, no later event fires — this is the only moment the business
       // hears about the order. Best-effort: it must not fail a checkout already completed.
       try {
         await emitFlowEventToWorkspaceRoles(ws.id, ['owner', 'admin'], 'order_created', (uid) => ({
           user_id: uid, type: 'order_created', workspace_id: ws.id,
-          invoice_id: (invoice as any).id, order_type: 'sales', status: 'draft',
+          invoice_id: invoice.id, order_type: 'sales', status: 'draft',
           source: 'storefront', total: totalGross, currency,
           title: 'New order from your online store',
           body: `${customer.name} placed an order for ${totalGross.toFixed(2)} ${currency}, awaiting payment.`,
@@ -302,7 +281,7 @@ Deno.serve(withApiLogging('finance-storefront', async (req) => {
 
       return json({
         ok: true,
-        invoice_id: (invoice as any).id,
+        invoice_id: invoice.id,
         pay_token: payToken,
         pay_url: `${publicAppUrl().replace(/\/$/, '')}/pay/${payToken}`,
         total: totalGross, currency,

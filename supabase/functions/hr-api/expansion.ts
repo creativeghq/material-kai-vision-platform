@@ -13,11 +13,13 @@ import { jsonResponse as json } from '../_shared/http.ts';
 import { HttpError } from '../_shared/api-logger.ts';
 import { findOrCreateParty, normalizeEmail } from '../_shared/crm-party.ts';
 import { userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { assertSameWorkspace } from '../_shared/same-workspace.ts';
 import { fileWorkcardPunch } from '../_shared/ergani/workcard.ts';
 import { hashPin } from '../_shared/hr/pin-hash.ts';
 import { emitApplicantStage } from '../_shared/hr/applicant-events.ts';
 import { callClaudeTool, meterHrAi, creditBalance, reserveHrCredits, refundHrCredits, base64FromBytes } from './ai-meter.ts';
 import { businessDaysInclusive } from './hr-util.ts';
+import { priceOvertime, type OvertimeProblem, type OvertimeRates } from './overtime-pay.ts';
 import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 // payslip.ts (→ pdf-lib + fontkit, heavy) is imported LAZILY inside the generate-payslips
 // case so the common read paths (analytics, lists) don't pay its cold-start cost on every call.
@@ -97,7 +99,7 @@ function normalizeJobPostingFields(fields: Record<string, unknown>): string | nu
 // One source (#391) — the generated mirror. `DOC_TYPES` keeps its local name: the
 // real-estate edge function has a variable of the same name holding listing paperwork,
 // and these are HR document types.
-import { isAppStage, isHrDocType } from '../_shared/hrVocabulary.generated.ts';
+import { isAppStage, isHrDocType, isOvertimeRateKind, OVERTIME_RATE_KINDS } from '../_shared/hrVocabulary.generated.ts';
 const HR_DOC_BUCKET = 'pdf-documents';
 
 /**
@@ -344,6 +346,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       requireManage();
       const fields = pick(body, ['name', 'description', 'head_contact_id']);
       if (!fields.name) return json({ error: 'name is required' }, 400);
+      await assertSameWorkspace(supabase, 'crm_contacts', fields.head_contact_id as string | null, workspaceId, 'department head');
       const { data, error } = await supabase.from('hr_departments')
         .insert({ ...fields, workspace_id: workspaceId }).select('*').single();
       if (error) { if ((error as any).code === '23505') return json({ error: 'A department with that name already exists.' }, 409); throw new HttpError(400, error.message); }
@@ -353,8 +356,10 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       requireManage();
       const id = String(body?.department_id ?? '');
       if (!id) return json({ error: 'department_id is required' }, 400);
+      const deptPatch = pick(body, ['name', 'description', 'head_contact_id']);
+      await assertSameWorkspace(supabase, 'crm_contacts', deptPatch.head_contact_id as string | null, workspaceId, 'department head');
       const { data, error } = await supabase.from('hr_departments')
-        .update(pick(body, ['name', 'description', 'head_contact_id'])).eq('id', id).eq('workspace_id', workspaceId)
+        .update(deptPatch).eq('id', id).eq('workspace_id', workspaceId)
         .select('*').maybeSingle();
       if (error) throw new HttpError(400, error.message);
       if (!data) return json({ error: 'not found' }, 404);
@@ -713,6 +718,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       if (!employeeId || !body?.title) return json({ error: 'employee_id and title are required' }, 400);
       const { data: emp } = await supabase.from('hr_employees').select('id').eq('id', employeeId).eq('workspace_id', workspaceId).maybeSingle();
       if (!emp) return json({ error: 'employee not found in this workspace' }, 404);
+      await assertSameWorkspace(supabase, 'crm_contacts', body?.assignee_contact_id, workspaceId, 'assignee');
       const { data, error } = await supabase.from('hr_onboarding_tasks')
         .insert({ workspace_id: workspaceId, employee_id: employeeId, ...pick(body, ['title', 'description', 'due_date', 'assignee_contact_id', 'sort_order']) })
         .select('*').single();
@@ -820,7 +826,7 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       const periodEnd = `${period}-${String(new Date(Date.UTC(py, pm, 0)).getUTCDate()).padStart(2, '0')}`;
       const settings = await getPayrollSettings(supabase, workspaceId);
       const { data: emps, error: empErr } = await supabase.from('hr_employees')
-        .select('id, status, monthly_salary, salary_currency, pay_basis, hourly_rate, weekly_hours, dependent_children, start_date, end_date, contact:crm_contacts!hr_employees_crm_contact_id_fkey ( date_of_birth )')
+        .select('id, status, monthly_salary, salary_currency, pay_basis, hourly_rate, weekly_hours, dependent_children, start_date, end_date, contact:crm_contacts!hr_employees_crm_contact_id_fkey ( name, date_of_birth )')
         .eq('workspace_id', workspaceId)
         .or(`start_date.is.null,start_date.lte.${periodEnd}`)
         .or(`end_date.is.null,end_date.gte.${periodStart}`);
@@ -836,20 +842,43 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
         const to = a.end_date < periodEnd ? a.end_date : periodEnd;
         unpaidDays.set(a.employee_id, (unpaidDays.get(a.employee_id) ?? 0) + businessDaysInclusive(from, to));
       }
+      const { data: otRows, error: otErr } = await supabase.from('hr_overtime')
+        .select('id, employee_id, work_date, start_time, end_time, hours, kind, on_public_holiday, approved_at')
+        .eq('workspace_id', workspaceId).not('approved_at', 'is', null)
+        .gte('work_date', periodStart).lte('work_date', periodEnd);
+      if (otErr) throw new HttpError(503, `Could not read overtime for ${period}: ${otErr.message}`);
+      const { data: rateRows, error: rateErr } = await supabase.from('hr_overtime_rates')
+        .select('kind, premium_pct').eq('workspace_id', workspaceId);
+      if (rateErr) throw new HttpError(503, `Could not read overtime rates: ${rateErr.message}`);
+      const otRates: OvertimeRates = Object.fromEntries((rateRows ?? []).map((r: any) => [r.kind, r.premium_pct]));
+      const problems: Array<OvertimeProblem & { employee_id: string; employee_name: string }> = [];
       const items = (emps ?? [])
         .filter((e: any) => e.status !== 'terminated' || e.end_date)
         .map((e: any) => ({ e, d: derivePayrollBasis(e, period, unpaidDays.get(e.id) ?? 0) }))
         .filter((x: { e: any; d: PayrollBasis }) => x.d.daysWorked > 0)
         .map(({ e, d }: { e: any; d: PayrollBasis }) => {
-        const b = computePayroll(d.gross, Number(e.dependent_children ?? 0), settings, ageFromDob(e.contact?.date_of_birth));
+        const ot = priceOvertime(e, (otRows ?? []).filter((o: any) => o.employee_id === e.id), otRates, settings.hourly_base_weeks_per_month);
+        if (!ot.ok) {
+          for (const p of ot.problems) problems.push({ ...p, employee_id: e.id, employee_name: e.contact?.name ?? 'Employee' });
+          return null;
+        }
+        const gross = round2(d.gross + ot.pay);
+        const b = computePayroll(gross, Number(e.dependent_children ?? 0), settings, ageFromDob(e.contact?.date_of_birth));
         return {
-          employee_id: e.id, gross: d.gross,
+          employee_id: e.id, gross,
           deductions: b.deductions, net: b.net, employee_contributions: b.employee_contributions,
           income_tax: b.income_tax, employer_contributions: b.employer_contributions, employer_cost: b.employer_cost,
           currency: e.salary_currency ?? runCurrency, basis: d.basis, days_worked: d.daysWorked,
           hours_per_day: d.hoursPerDay, rate: d.rate,
+          overtime_hours: ot.hours, overtime_pay: ot.pay, overtime_lines: ot.lines,
         };
       });
+      if (problems.length) {
+        return json({
+          error: `Approved overtime in ${period} cannot be priced: ${problems.map((p) => `${p.employee_name} — ${p.reason}`).join('; ')}.`,
+          code: 'overtime_unpriced', problems,
+        }, 409);
+      }
       const { data: created, error } = await supabase.rpc('hr_create_payroll_run', {
         p_workspace_id: workspaceId, p_period: period, p_currency: runCurrency, p_created_by: userId, p_items: items,
       });
@@ -925,18 +954,45 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
     }
     case 'get-payroll-settings': {
       const s = await getPayrollSettings(supabase, workspaceId);
+      const { data: overtimeRates, error: ratesErr } = await supabase.from('hr_overtime_rates')
+        .select('kind, premium_pct, updated_at').eq('workspace_id', workspaceId);
+      if (ratesErr) throw new HttpError(503, `Could not read overtime rates: ${ratesErr.message}`);
       // Surface the GR-2026 young-worker/family reform preset so the UI can offer a one-click load
       // (never auto-applied — the operator opts in after validating against the enacted law).
-      return json({ settings: s, presets: { greek_2026_bracket_reductions: GREEK_2026_BRACKET_REDUCTIONS } });
+      return json({ settings: s, overtime_rates: overtimeRates ?? [], presets: { greek_2026_bracket_reductions: GREEK_2026_BRACKET_REDUCTIONS } });
     }
     case 'update-payroll-settings': {
       requireManage();
-      const fields = pick(body, ['country_code', 'currency', 'salaries_per_year', 'employee_contribution_rate', 'employer_contribution_rate', 'contribution_monthly_ceiling', 'income_tax_brackets', 'tax_credit_base', 'tax_credit_per_child', 'tax_credit_taper_per_1000', 'tax_credit_taper_floor', 'bracket_reductions']);
+      const fields = pick(body, ['country_code', 'currency', 'salaries_per_year', 'employee_contribution_rate', 'employer_contribution_rate', 'contribution_monthly_ceiling', 'income_tax_brackets', 'tax_credit_base', 'tax_credit_per_child', 'tax_credit_taper_per_1000', 'tax_credit_taper_floor', 'bracket_reductions', 'hourly_base_weeks_per_month']);
+      if (fields.hourly_base_weeks_per_month !== undefined) {
+        const w = fields.hourly_base_weeks_per_month;
+        if (w === null || w === '') fields.hourly_base_weeks_per_month = null;
+        else if (!(Number(w) > 0 && Number(w) <= 6)) return json({ error: 'hourly_base_weeks_per_month must be between 0 and 6' }, 400);
+        else fields.hourly_base_weeks_per_month = Number(w);
+      }
       const { data, error } = await supabase.from('hr_payroll_settings')
         .upsert({ workspace_id: workspaceId, ...fields, updated_at: new Date().toISOString() }, { onConflict: 'workspace_id' })
         .select('*').single();
       if (error) throw new HttpError(400, error.message);
       return json({ settings: data });
+    }
+    case 'update-overtime-rates': {
+      requireManage();
+      const input = Array.isArray(body?.rates) ? body.rates : [];
+      const rows: Array<{ workspace_id: string; kind: string; premium_pct: number | null; updated_by: string; updated_at: string }> = [];
+      for (const r of input) {
+        const kind = String(r?.kind ?? '');
+        if (!isOvertimeRateKind(kind)) return json({ error: `kind must be one of ${OVERTIME_RATE_KINDS.join(', ')}` }, 400);
+        const raw = r?.premium_pct;
+        const pct = raw === null || raw === undefined || raw === '' ? null : Number(raw);
+        if (pct !== null && !(Number.isFinite(pct) && pct >= 0 && pct <= 500)) return json({ error: 'premium_pct must be between 0 and 500' }, 400);
+        rows.push({ workspace_id: workspaceId, kind, premium_pct: pct, updated_by: userId, updated_at: new Date().toISOString() });
+      }
+      if (!rows.length) return json({ error: 'rates is required' }, 400);
+      const { data, error } = await supabase.from('hr_overtime_rates')
+        .upsert(rows, { onConflict: 'workspace_id,kind' }).select('kind, premium_pct, updated_at');
+      if (error) throw new HttpError(400, error.message);
+      return json({ overtime_rates: data ?? [] });
     }
     case 'set-payroll-status': {
       requireManage();
@@ -1016,10 +1072,6 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       }
       return json({ ok: true, invited: true, role_note: null });
     }
-
-    // The former `analytics` edge action was removed — it re-implemented the
-    // `hr_overview_analytics` RPC that the Overview page (hrService.analytics) already calls
-    // directly, so it was dead code that would silently drift from the RPC.
 
     // ── Attendance: admin clock, PIN, today's board, settings ─────────────────
     case 'clock-employee': {

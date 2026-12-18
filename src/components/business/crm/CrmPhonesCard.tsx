@@ -29,6 +29,7 @@ const EMPTY: CrmPhoneInput = { label: '', phone: '', phone_type: 'other', is_pri
  * one invoices, PDFs and the fiscal party builder read); these are extras, each with a name.
  */
 export const CrmPhonesCard: React.FC<Props> = ({ workspaceId, companyId, contactId }) => {
+  const uid = React.useId();
   const { toast } = useToast();
   const [rows, setRows] = React.useState<CrmPhone[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -94,25 +95,25 @@ export const CrmPhonesCard: React.FC<Props> = ({ workspaceId, companyId, contact
     <div className="rounded-md border border-border/60 p-3 space-y-3 bg-muted/20">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs">Name *</Label>
-          <Input value={form.label ?? ''} onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))} placeholder="e.g. Reception" />
+          <Label htmlFor={`${uid}-label`} className="text-xs">Name *</Label>
+          <Input id={`${uid}-label`} value={form.label ?? ''} onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))} placeholder="e.g. Reception" />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs">Phone Number *</Label>
-          <Input type="tel" value={form.phone ?? ''} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} placeholder="+30 210 123 4567" />
+          <Label htmlFor={`${uid}-phone`} className="text-xs">Phone Number *</Label>
+          <Input id={`${uid}-phone`} type="tel" value={form.phone ?? ''} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} placeholder="+30 210 123 4567" />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs">Type</Label>
+          <Label htmlFor={`${uid}-phone-type`} className="text-xs">Type</Label>
           <Select value={form.phone_type ?? 'other'} onValueChange={(v) => setForm((f) => ({ ...f, phone_type: v as CrmPhoneInput['phone_type'] }))}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${uid}-phone-type`}><SelectValue /></SelectTrigger>
             <SelectContent>
               {CRM_PHONE_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs">Notes</Label>
-          <Input value={form.notes ?? ''} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} placeholder="Optional — e.g. Mon–Fri 9–5" />
+          <Label htmlFor={`${uid}-notes`} className="text-xs">Notes</Label>
+          <Input id={`${uid}-notes`} value={form.notes ?? ''} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} placeholder="Optional — e.g. Mon–Fri 9–5" />
         </div>
       </div>
       <div className="flex items-center justify-end gap-2">

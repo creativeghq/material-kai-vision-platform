@@ -2,7 +2,7 @@
  * Compose a room view (#560): pick a room, lay a product on each of its surfaces, save it on the
  * moodboard as a `room_view` sheet. Drawn in the browser by the deterministic renderer.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Save, ShoppingCart, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -77,6 +77,7 @@ interface Props {
 export const RoomViewEditor: React.FC<Props> = ({
   workspaceId, moodboardId, moodboardRoomId, moodboardProductIds, existing, initialProductId, onSaved, onCancel,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scenes, setScenes] = useState<VisualizerScene[]>([]);
@@ -277,13 +278,13 @@ export const RoomViewEditor: React.FC<Props> = ({
 
       <div className="grid content-start gap-3">
         <div>
-          <Label className="text-xs">Title</Label>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} className="h-8 text-xs" />
+          <Label htmlFor={`${uid}-title`} className="text-xs">Title</Label>
+          <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} className="h-8 text-xs" />
         </div>
         <div>
-          <Label className="text-xs">Room</Label>
+          <Label htmlFor={`${uid}-scene-id`} className="text-xs">Room</Label>
           <Select value={sceneId ?? ''} onValueChange={(v) => { setSceneId(v); setLayers({}); }} disabled={!!existing}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Pick a room" /></SelectTrigger>
+            <SelectTrigger id={`${uid}-scene-id`} className="h-8 text-xs"><SelectValue placeholder="Pick a room" /></SelectTrigger>
             <SelectContent>
               {scenes.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}{s.workspace_id ? '' : ' · Library'}</SelectItem>)}
             </SelectContent>

@@ -5,7 +5,7 @@
  * category, mark-as-paid and the supplier's myDATA MARK for reconciliation. The supplier
  * issues + transmits to myDATA; on our side we RECORD it so AP is reduced.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -41,6 +41,7 @@ export const NewSupplierCreditNoteDialog: React.FC<{
   initialSupplier?: Supplier;
   initialCategoryId?: string;
 }> = ({ workspaceId, open, onOpenChange, onCreated, supplierBillId, initialSupplier, initialCategoryId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [bills, setBills] = useState<SupplierBill[]>([]);
   const [billId, setBillId] = useState('');
@@ -219,8 +220,8 @@ export const NewSupplierCreditNoteDialog: React.FC<{
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="space-y-1">
-              <Label>Issue date</Label>
-              <Input type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} />
+              <Label htmlFor={`${uid}-issue-date`}>Issue date</Label>
+              <Input id={`${uid}-issue-date`} type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} />
             </div>
             <FormField label="Category" optional>
               <Select value={categoryId || '__none'} onValueChange={(v) => setCategoryId(v === '__none' ? '' : v)}>
@@ -239,7 +240,7 @@ export const NewSupplierCreditNoteDialog: React.FC<{
           {/* Line items */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <Label>Lines</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">Lines</span>
               <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={addLine}><Plus className="h-3.5 w-3.5 mr-1" /> Add line</Button>
             </div>
             <div className="rounded-md border border-border/60">
@@ -275,8 +276,8 @@ export const NewSupplierCreditNoteDialog: React.FC<{
           </div>
 
           <div className="space-y-1">
-            <Label>Reason / Notes</Label>
-            <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Returned goods / Pricing correction" />
+            <Label htmlFor={`${uid}-reason`}>Reason / Notes</Label>
+            <Textarea id={`${uid}-reason`} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Returned goods / Pricing correction" />
           </div>
 
           <label className="flex cursor-pointer items-center justify-between rounded-md border border-border/60 px-3 py-2">

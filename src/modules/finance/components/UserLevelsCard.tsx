@@ -3,7 +3,7 @@
  * price (ex-VAT). The default level applies to customers with no level set. Assign a
  * level per customer in CRM. Read by the pricing resolver (get_product_price_for_workspace).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2, Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -19,6 +19,7 @@ interface Level {
 }
 
 export const UserLevelsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [levels, setLevels] = useState<Level[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,12 +111,12 @@ export const UserLevelsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
 
         <div className="grid grid-cols-[1fr_auto_auto] items-end gap-2 pt-1">
           <div className="space-y-1">
-            <Label className="text-xs">New level</Label>
-            <Input className="h-8 text-xs" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="e.g. Importer" />
+            <Label htmlFor={`${uid}-new-label`} className="text-xs">New level</Label>
+            <Input id={`${uid}-new-label`} className="h-8 text-xs" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="e.g. Importer" />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">% off</Label>
-            <Input className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={newPct} onChange={(e) => setNewPct(e.target.value)} placeholder="0" />
+            <Label htmlFor={`${uid}-new-pct`} className="text-xs">% off</Label>
+            <Input id={`${uid}-new-pct`} className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={newPct} onChange={(e) => setNewPct(e.target.value)} placeholder="0" />
           </div>
           <Button size="sm" variant="outline" onClick={add} disabled={busy || !newLabel.trim()}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}

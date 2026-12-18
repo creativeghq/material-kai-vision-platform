@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Banknote, Plus, Trash2, Wand2, Check, AlertTriangle } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
@@ -25,6 +25,7 @@ const TONE: Record<string, 'success' | 'warning' | 'error' | 'info' | 'neutral'>
 export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConnection[] }> = ({
   workspaceId, connections,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rows, setRows] = useState<StorePayout[]>([]);
   const [lines, setLines] = useState<Record<string, PayoutOrderLine[]>>({});
@@ -138,41 +139,41 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
         {adding && (
           <div className="grid gap-3 rounded-sm border border-hairline p-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <Label>Channel</Label>
+              <Label htmlFor={`${uid}-connection-id`}>Channel</Label>
               <Select value={form.connection_id} onValueChange={(v) => setForm((f) => ({ ...f, connection_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Pick one" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-connection-id`}><SelectValue placeholder="Pick one" /></SelectTrigger>
                 <SelectContent>
                   {connections.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Their Reference</Label>
-              <Input value={form.external_payout_id} onChange={(e) => setForm((f) => ({ ...f, external_payout_id: e.target.value }))} placeholder="Payout id" />
+              <Label htmlFor={`${uid}-external-payout-id`}>Their Reference</Label>
+              <Input id={`${uid}-external-payout-id`} value={form.external_payout_id} onChange={(e) => setForm((f) => ({ ...f, external_payout_id: e.target.value }))} placeholder="Payout id" />
             </div>
             <div className="space-y-1">
-              <Label>Paid On</Label>
-              <Input type="date" value={form.paid_on} onChange={(e) => setForm((f) => ({ ...f, paid_on: e.target.value }))} />
+              <Label htmlFor={`${uid}-paid-on`}>Paid On</Label>
+              <Input id={`${uid}-paid-on`} type="date" value={form.paid_on} onChange={(e) => setForm((f) => ({ ...f, paid_on: e.target.value }))} />
             </div>
             <div className="space-y-1">
-              <Label>Period From</Label>
-              <Input type="date" value={form.period_start} onChange={(e) => setForm((f) => ({ ...f, period_start: e.target.value }))} />
+              <Label htmlFor={`${uid}-period-start`}>Period From</Label>
+              <Input id={`${uid}-period-start`} type="date" value={form.period_start} onChange={(e) => setForm((f) => ({ ...f, period_start: e.target.value }))} />
             </div>
             <div className="space-y-1">
-              <Label>Period To</Label>
-              <Input type="date" value={form.period_end} onChange={(e) => setForm((f) => ({ ...f, period_end: e.target.value }))} />
+              <Label htmlFor={`${uid}-period-end`}>Period To</Label>
+              <Input id={`${uid}-period-end`} type="date" value={form.period_end} onChange={(e) => setForm((f) => ({ ...f, period_end: e.target.value }))} />
             </div>
             <div className="space-y-1">
-              <Label>Gross Collected</Label>
-              <Input type="number" step="0.01" value={form.gross} onChange={(e) => setForm((f) => ({ ...f, gross: e.target.value }))} />
+              <Label htmlFor={`${uid}-gross`}>Gross Collected</Label>
+              <Input id={`${uid}-gross`} type="number" step="0.01" value={form.gross} onChange={(e) => setForm((f) => ({ ...f, gross: e.target.value }))} />
             </div>
             <div className="space-y-1">
-              <Label>Commission and Fees</Label>
-              <Input type="number" step="0.01" value={form.fees} onChange={(e) => setForm((f) => ({ ...f, fees: e.target.value }))} />
+              <Label htmlFor={`${uid}-fees`}>Commission and Fees</Label>
+              <Input id={`${uid}-fees`} type="number" step="0.01" value={form.fees} onChange={(e) => setForm((f) => ({ ...f, fees: e.target.value }))} />
             </div>
             <div className="space-y-1">
-              <Label>Net Received</Label>
-              <Input type="number" step="0.01" value={form.net} onChange={(e) => setForm((f) => ({ ...f, net: e.target.value }))} placeholder="gross − fees" />
+              <Label htmlFor={`${uid}-net`}>Net Received</Label>
+              <Input id={`${uid}-net`} type="number" step="0.01" value={form.net} onChange={(e) => setForm((f) => ({ ...f, net: e.target.value }))} placeholder="gross − fees" />
             </div>
             <div className="flex items-end gap-2">
               <Button size="sm" onClick={submit}>Save and match</Button>

@@ -7,7 +7,7 @@
  * and is equally explicit about what is preserved — the invoices stay, and stay readable, which is
  * usually the thing someone is actually worried about when they hesitate here.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -23,6 +23,7 @@ import { workspaceLifecycleService } from '@/services/workspaceLifecycleService'
 import { formatDate } from '@/utils/datetime';
 
 export const AccountStatusCard: React.FC = () => {
+  const uid = useId();
   const { activeWorkspaceId, activeWorkspace } = useWorkspace();
   const { toast } = useToast();
 
@@ -128,8 +129,8 @@ export const AccountStatusCard: React.FC = () => {
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label className="text-xs">Reason (optional)</Label>
-              <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)}
+              <Label htmlFor={`${uid}-reason`} className="text-xs">Reason (optional)</Label>
+              <Textarea id={`${uid}-reason`} rows={2} value={reason} onChange={(e) => setReason(e.target.value)}
                 placeholder="e.g. closing the business" />
             </div>
             <div className="space-y-1">

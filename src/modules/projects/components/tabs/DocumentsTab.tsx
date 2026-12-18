@@ -1,5 +1,5 @@
 /** Drawings / documents register (WS6 #285). */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { projectSectionPath } from '../../projectSections';
 import {
@@ -292,6 +292,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
 const NewDocumentDialog: React.FC<{ projectId: string; onClose: () => void; onSaved: () => void }> = ({
   projectId, onClose, onSaved,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [title, setTitle] = useState('');
   const [drawingNumber, setDrawingNumber] = useState('');
@@ -437,29 +438,29 @@ const NewDocumentDialog: React.FC<{ projectId: string; onClose: () => void; onSa
 
           <div className="grid grid-cols-3 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs">Number</Label>
-              <Input value={drawingNumber} onChange={(e) => setDrawingNumber(e.target.value)} placeholder="A-101" />
+              <Label htmlFor={`${uid}-drawing-number`} className="text-xs">Number</Label>
+              <Input id={`${uid}-drawing-number`} value={drawingNumber} onChange={(e) => setDrawingNumber(e.target.value)} placeholder="A-101" />
             </div>
             <div className="col-span-2 space-y-1">
-              <Label className="text-xs">Title</Label>
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Ground Floor Plan" />
+              <Label htmlFor={`${uid}-title`} className="text-xs">Title</Label>
+              <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Ground Floor Plan" />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs">Kind</Label>
+              <Label htmlFor={`${uid}-kind`} className="text-xs">Kind</Label>
               <Select value={kind} onValueChange={(v) => setKind(v as DocumentKind)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-kind`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {DOCUMENT_KINDS.map((k) => <SelectItem key={k} value={k}>{humanizeLabel(k)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Discipline</Label>
+              <Label htmlFor={`${uid}-discipline`} className="text-xs">Discipline</Label>
               <Select value={discipline || 'none'} onValueChange={(v) => setDiscipline(v === 'none' ? '' : v)}>
-                <SelectTrigger><SelectValue placeholder="Not stated" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-discipline`}><SelectValue placeholder="Not stated" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Not stated</SelectItem>
                   {DISCIPLINES.map((d) => <SelectItem key={d} value={d}>{humanizeLabel(d)}</SelectItem>)}
@@ -470,12 +471,12 @@ const NewDocumentDialog: React.FC<{ projectId: string; onClose: () => void; onSa
 
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs">Scale</Label>
-              <Input value={scale} onChange={(e) => setScale(e.target.value)} placeholder="1:50 (optional)" />
+              <Label htmlFor={`${uid}-scale`} className="text-xs">Scale</Label>
+              <Input id={`${uid}-scale`} value={scale} onChange={(e) => setScale(e.target.value)} placeholder="1:50 (optional)" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Sheet Size</Label>
-              <Input value={sheetSize} onChange={(e) => setSheetSize(e.target.value)} placeholder="A1 (optional)" />
+              <Label htmlFor={`${uid}-sheet-size`} className="text-xs">Sheet Size</Label>
+              <Input id={`${uid}-sheet-size`} value={sheetSize} onChange={(e) => setSheetSize(e.target.value)} placeholder="A1 (optional)" />
             </div>
           </div>
 
@@ -595,6 +596,7 @@ export default DocumentsTab;
 const EditDocumentDialog: React.FC<{
   doc: ProjectDocumentWithRevisions; onClose: () => void; onSaved: () => void;
 }> = ({ doc, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [title, setTitle] = useState(doc.title ?? '');
   const [drawingNumber, setDrawingNumber] = useState(doc.drawing_number ?? '');
@@ -630,28 +632,28 @@ const EditDocumentDialog: React.FC<{
         <div className="space-y-3">
           <div className="grid grid-cols-3 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs">Number</Label>
-              <Input value={drawingNumber} onChange={(e) => setDrawingNumber(e.target.value)} placeholder="A-101" />
+              <Label htmlFor={`${uid}-drawing-number`} className="text-xs">Number</Label>
+              <Input id={`${uid}-drawing-number`} value={drawingNumber} onChange={(e) => setDrawingNumber(e.target.value)} placeholder="A-101" />
             </div>
             <div className="col-span-2 space-y-1">
-              <Label className="text-xs">Title</Label>
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Ground Floor Plan" />
+              <Label htmlFor={`${uid}-title`} className="text-xs">Title</Label>
+              <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Ground Floor Plan" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs">Kind</Label>
+              <Label htmlFor={`${uid}-kind`} className="text-xs">Kind</Label>
               <Select value={kind} onValueChange={(v) => setKind(v as DocumentKind)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-kind`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {DOCUMENT_KINDS.map((k) => <SelectItem key={k} value={k}>{humanizeLabel(k)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Discipline</Label>
+              <Label htmlFor={`${uid}-discipline`} className="text-xs">Discipline</Label>
               <Select value={discipline || 'none'} onValueChange={(v) => setDiscipline(v === 'none' ? '' : v)}>
-                <SelectTrigger><SelectValue placeholder="Not stated" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-discipline`}><SelectValue placeholder="Not stated" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Not stated</SelectItem>
                   {DISCIPLINES.map((d) => <SelectItem key={d} value={d}>{humanizeLabel(d)}</SelectItem>)}
@@ -661,12 +663,12 @@ const EditDocumentDialog: React.FC<{
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs">Scale</Label>
-              <Input value={scale} onChange={(e) => setScale(e.target.value)} placeholder="1:50 (optional)" />
+              <Label htmlFor={`${uid}-scale`} className="text-xs">Scale</Label>
+              <Input id={`${uid}-scale`} value={scale} onChange={(e) => setScale(e.target.value)} placeholder="1:50 (optional)" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Sheet Size</Label>
-              <Input value={sheetSize} onChange={(e) => setSheetSize(e.target.value)} placeholder="A1 (optional)" />
+              <Label htmlFor={`${uid}-sheet-size`} className="text-xs">Sheet Size</Label>
+              <Input id={`${uid}-sheet-size`} value={sheetSize} onChange={(e) => setSheetSize(e.target.value)} placeholder="A1 (optional)" />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-1">

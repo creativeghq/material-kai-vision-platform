@@ -4,7 +4,7 @@
  * own SeaRates account, or enters offers manually) and the answer flows back to the tenant. Operator-
  * only — the RPCs self-gate on is_platform_operator().
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Ship, Send, XCircle, Plus, Trash2, Sparkles } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
@@ -101,6 +101,7 @@ export function FreightQuoteRequestsPanel() {
 }
 
 const AnswerDialog: React.FC<{ request: PendingQuoteRequest | null; onOpenChange: (v: boolean) => void; onAnswered: () => void }> = ({ request, onOpenChange, onAnswered }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { activeWorkspaceId } = useWorkspace();
   const [offers, setOffers] = useState<OfferRow[]>([emptyRow()]);
@@ -160,16 +161,16 @@ const AnswerDialog: React.FC<{ request: PendingQuoteRequest | null; onOpenChange
           <div className="space-y-2">
             {offers.map((o, i) => (
               <div key={i} className="grid grid-cols-12 gap-2 items-end">
-                <div className="col-span-5 space-y-1"><Label className="text-xs">Carrier / Forwarder</Label><Input value={o.carrier} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, carrier: e.target.value } : x))} /></div>
-                <div className="col-span-3 space-y-1"><Label className="text-xs">Price</Label><Input value={o.amount} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} inputMode="decimal" /></div>
-                <div className="col-span-2 space-y-1"><Label className="text-xs">Ccy</Label><Input value={o.currency} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, currency: e.target.value } : x))} /></div>
-                <div className="col-span-1 space-y-1"><Label className="text-xs">Days</Label><Input value={o.transit} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, transit: e.target.value } : x))} inputMode="numeric" /></div>
+                <div className="col-span-5 space-y-1"><Label htmlFor={`${uid}-carrier-${i}`} className="text-xs">Carrier / Forwarder</Label><Input id={`${uid}-carrier-${i}`} value={o.carrier} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, carrier: e.target.value } : x))} /></div>
+                <div className="col-span-3 space-y-1"><Label htmlFor={`${uid}-amount-${i}`} className="text-xs">Price</Label><Input id={`${uid}-amount-${i}`} value={o.amount} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} inputMode="decimal" /></div>
+                <div className="col-span-2 space-y-1"><Label htmlFor={`${uid}-currency-${i}`} className="text-xs">Ccy</Label><Input id={`${uid}-currency-${i}`} value={o.currency} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, currency: e.target.value } : x))} /></div>
+                <div className="col-span-1 space-y-1"><Label htmlFor={`${uid}-transit-${i}`} className="text-xs">Days</Label><Input id={`${uid}-transit-${i}`} value={o.transit} onChange={(e) => setOffers((r) => r.map((x, j) => j === i ? { ...x, transit: e.target.value } : x))} inputMode="numeric" /></div>
                 <div className="col-span-1"><Button size="sm" variant="ghost" onClick={() => setOffers((r) => r.length > 1 ? r.filter((_, j) => j !== i) : r)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>
               </div>
             ))}
             <Button size="sm" variant="outline" onClick={() => setOffers((r) => [...r, emptyRow()])}><Plus className="h-4 w-4 mr-1" /> Add offer</Button>
           </div>
-          <div className="space-y-1"><Label className="text-xs">Note to the Tenant (optional)</Label><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. rates valid 7 days, incl. THC" /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-note`} className="text-xs">Note to the Tenant (optional)</Label><Input id={`${uid}-note`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. rates valid 7 days, incl. THC" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>

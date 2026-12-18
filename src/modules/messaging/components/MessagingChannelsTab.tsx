@@ -4,7 +4,7 @@
  * A channel = a connected Zernio WhatsApp account (WABA phone number).
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import { Plus, MessageCircle, Check, Trash2, Edit2, RefreshCw, Download, Loader2, KeyRound, AlertTriangle, Webhook, HeartPulse, History } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -602,6 +602,7 @@ const OnboardingPickerModal: React.FC<{
 
 // ── Connect WhatsApp (Meta credentials → Zernio account) ───────────────
 const ConnectWhatsAppModal: React.FC<{ onClose: () => void; onSuccess: () => void }> = ({ onClose, onSuccess }) => {
+  const uid = useId();
   const [form, setForm] = useState({ accessToken: '', wabaId: '', phoneNumberId: '', displayName: '' });
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
@@ -638,20 +639,20 @@ const ConnectWhatsAppModal: React.FC<{ onClose: () => void; onSuccess: () => voi
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label>Permanent Access Token</Label>
-            <Input value={form.accessToken} onChange={(e) => setForm({ ...form, accessToken: e.target.value })} placeholder="EAAB..." />
+            <Label htmlFor={`${uid}-access-token`}>Permanent Access Token</Label>
+            <Input id={`${uid}-access-token`} value={form.accessToken} onChange={(e) => setForm({ ...form, accessToken: e.target.value })} placeholder="EAAB..." />
           </div>
           <div className="space-y-2">
-            <Label>WABA ID</Label>
-            <Input value={form.wabaId} onChange={(e) => setForm({ ...form, wabaId: e.target.value })} placeholder="123456789012345" />
+            <Label htmlFor={`${uid}-waba-id`}>WABA ID</Label>
+            <Input id={`${uid}-waba-id`} value={form.wabaId} onChange={(e) => setForm({ ...form, wabaId: e.target.value })} placeholder="123456789012345" />
           </div>
           <div className="space-y-2">
-            <Label>Phone Number ID</Label>
-            <Input value={form.phoneNumberId} onChange={(e) => setForm({ ...form, phoneNumberId: e.target.value })} placeholder="987654321098765" />
+            <Label htmlFor={`${uid}-phone-number-id`}>Phone Number ID</Label>
+            <Input id={`${uid}-phone-number-id`} value={form.phoneNumberId} onChange={(e) => setForm({ ...form, phoneNumberId: e.target.value })} placeholder="987654321098765" />
           </div>
           <div className="space-y-2">
-            <Label>Display Name (optional)</Label>
-            <Input value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} placeholder="Support line" />
+            <Label htmlFor={`${uid}-display-name`}>Display Name (optional)</Label>
+            <Input id={`${uid}-display-name`} value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} placeholder="Support line" />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
@@ -665,6 +666,7 @@ const ConnectWhatsAppModal: React.FC<{ onClose: () => void; onSuccess: () => voi
 
 // ── Edit a connected channel (display name / quota / rate) ──────────────
 const EditChannelModal: React.FC<{ channel: MessagingChannel; onClose: () => void; onSuccess: () => void }> = ({ channel, onClose, onSuccess }) => {
+  const uid = useId();
   const [form, setForm] = useState({
     display_name: channel.display_name || '',
     daily_quota: channel.daily_quota || 10000,
@@ -699,27 +701,27 @@ const EditChannelModal: React.FC<{ channel: MessagingChannel; onClose: () => voi
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label>Display Name</Label>
-            <Input value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} placeholder="Support line" />
+            <Label htmlFor={`${uid}-display-name`}>Display Name</Label>
+            <Input id={`${uid}-display-name`} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} placeholder="Support line" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Daily Quota</Label>
-              <Input type="number" value={form.daily_quota} onChange={(e) => setForm({ ...form, daily_quota: parseInt(e.target.value) || 0 })} />
+              <Label htmlFor={`${uid}-daily-quota`}>Daily Quota</Label>
+              <Input id={`${uid}-daily-quota`} type="number" value={form.daily_quota} onChange={(e) => setForm({ ...form, daily_quota: parseInt(e.target.value) || 0 })} />
             </div>
             <div className="space-y-2">
-              <Label>Rate Limit (Per Min)</Label>
-              <Input type="number" value={form.max_send_rate} onChange={(e) => setForm({ ...form, max_send_rate: parseInt(e.target.value) || 0 })} />
+              <Label htmlFor={`${uid}-max-send-rate`}>Rate Limit (Per Min)</Label>
+              <Input id={`${uid}-max-send-rate`} type="number" value={form.max_send_rate} onChange={(e) => setForm({ ...form, max_send_rate: parseInt(e.target.value) || 0 })} />
             </div>
           </div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Switch checked={form.is_active} onCheckedChange={(c) => setForm({ ...form, is_active: c })} />
-              <Label>Active</Label>
+              <Switch id={`${uid}-is-active`} checked={form.is_active} onCheckedChange={(c) => setForm({ ...form, is_active: c })} />
+              <Label htmlFor={`${uid}-is-active`}>Active</Label>
             </div>
             <div className="flex items-center gap-2">
-              <Switch checked={form.is_default} onCheckedChange={(c) => setForm({ ...form, is_default: c })} />
-              <Label>Set as default</Label>
+              <Switch id={`${uid}-is-default`} checked={form.is_default} onCheckedChange={(c) => setForm({ ...form, is_default: c })} />
+              <Label htmlFor={`${uid}-is-default`}>Set as default</Label>
             </div>
           </div>
           <DialogFooter>

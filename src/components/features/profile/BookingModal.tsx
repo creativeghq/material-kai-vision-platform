@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Calendar, Clock } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -30,6 +30,7 @@ export const BookingModal: React.FC<{
   services?: { id: string; name: string }[];
   onBooked: () => void;
 }> = ({ open, onOpenChange, professionalUserId, professionalName, date, timeSlot, services = [], onBooked }) => {
+  const uid = useId();
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -111,16 +112,16 @@ export const BookingModal: React.FC<{
         <div className="space-y-4 pt-1">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Your name <span className="text-destructive">*</span></Label>
-              <Input
+              <Label htmlFor={`${uid}-name`}>Your name <span className="text-destructive">*</span></Label>
+              <Input id={`${uid}-name`}
                 placeholder="Full Name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Email <span className="text-destructive">*</span></Label>
-              <Input
+              <Label htmlFor={`${uid}-email`}>Email <span className="text-destructive">*</span></Label>
+              <Input id={`${uid}-email`}
                 type="email"
                 placeholder="you@example.com"
                 value={email}
@@ -131,9 +132,9 @@ export const BookingModal: React.FC<{
 
           {services.length > 0 && (
             <div className="space-y-1.5">
-              <Label>Service (optional)</Label>
+              <Label htmlFor={`${uid}-service-id`}>Service (optional)</Label>
               <Select value={serviceId || '__none__'} onValueChange={(v) => setServiceId(v === '__none__' ? '' : v)}>
-                <SelectTrigger><SelectValue placeholder="— Select a service —" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-service-id`}><SelectValue placeholder="— Select a service —" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">— Select a service —</SelectItem>
                   {services.map((s) => (
@@ -145,8 +146,8 @@ export const BookingModal: React.FC<{
           )}
 
           <div className="space-y-1.5">
-            <Label>Message (optional)</Label>
-            <textarea
+            <Label htmlFor={`${uid}-message`}>Message (optional)</Label>
+            <textarea id={`${uid}-message`}
               className="w-full rounded-lg border bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
               rows={3}
               placeholder="Briefly describe what you'd like to discuss..."

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useId, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Plus, Loader2, Wallet, ChevronLeft, CheckCircle2, Banknote, ArrowUpRight, Settings2, FileText } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { InfoHint } from '@/components/core/ui/info-hint';
@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Switch } from '@/components/core/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { hrService, type PayrollRun, type PayrollItem, type PayrollStatus, type PayrollSummary, type PayrollSettings, type BracketReductions } from '../services/hrService';
+import { hrService, OVERTIME_RATE_KINDS, OVERTIME_RATE_LABELS, PayrollRunRefusedError, type PayrollRun, type PayrollItem, type PayrollStatus, type PayrollSummary, type PayrollSettings, type BracketReductions, type OvertimePayProblem, type OvertimeRateKind } from '../services/hrService';
 import { SectionHeader, EmptyState, hrMoney } from './_shared';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { parseDecimal, parseDecimalOr } from '@/utils/decimal';
@@ -77,6 +77,7 @@ export function PayrollSection({ workspaceId, canManage }: { workspaceId: string
   const [runs, setRuns] = useState<PayrollRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [openRun, setOpenRun] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [page, setPage] = useState(1);
   const t = useHubTable(runs, RUN_FIELDS);
   useEffect(() => { setPage(1); }, [t.search, t.filters]);
@@ -102,8 +103,8 @@ export function PayrollSection({ workspaceId, canManage }: { workspaceId: string
         subtitle="Runs compute EFKA + income tax; posting fans out to Finance (net → employees, tax → AADE, EFKA → EFKA)"
         actions={canManage ? (
           <div className="flex items-center gap-2">
-            <PayrollSettingsDialog workspaceId={workspaceId} />
-            <NewRunDialog workspaceId={workspaceId} onDone={load} />
+            <PayrollSettingsDialog workspaceId={workspaceId} open={settingsOpen} onOpenChange={setSettingsOpen} />
+            <NewRunDialog workspaceId={workspaceId} onDone={load} onOpenSettings={() => setSettingsOpen(true)} />
           </div>
         ) : undefined}
       />
@@ -128,7 +129,7 @@ export function PayrollSection({ workspaceId, canManage }: { workspaceId: string
               icon={Wallet}
               title="No payroll runs yet"
               hint={canManage ? 'A run pulls active employees, computes EFKA and income tax, and fills gross from salary.' : undefined}
-              action={canManage ? <NewRunDialog workspaceId={workspaceId} onDone={load} /> : undefined}
+              action={canManage ? <NewRunDialog workspaceId={workspaceId} onDone={load} onOpenSettings={() => setSettingsOpen(true)} /> : undefined}
             />
           ) : (
             <Table>
@@ -317,9 +318,10 @@ function SummaryTile({ label, value, strong, help }: { label: string; value: str
 function PayrollItemRow({ item, editable, currency, onSaveGross }: { item: PayrollItem; editable: boolean; currency: string; onSaveGross: (i: PayrollItem, gross: number) => void }) {
   const [gross, setGross] = useState(String(item.gross));
   const commit = () => { const g = parseDecimal(gross); if (g !== null && g !== item.gross) onSaveGross(item, g); };
-  const basisLabel = item.basis === 'hourly'
+  const basisLabel = (item.basis === 'hourly'
     ? `${money(item.rate ?? 0, currency)}/h × ${item.hours_per_day ?? 8}h × ${item.days_worked ?? 0}d`
-    : 'Monthly';
+    : 'Monthly')
+    + (Number(item.overtime_pay) > 0 ? ` · Overtime ${Number(item.overtime_hours)}h = ${money(item.overtime_pay, currency)}` : '');
   return (
     <TableRow>
       <TableCell className="font-medium">
@@ -337,9 +339,11 @@ function PayrollItemRow({ item, editable, currency, onSaveGross }: { item: Payro
   );
 }
 
-function NewRunDialog({ workspaceId, onDone }: { workspaceId: string; onDone: () => void }) {
+function NewRunDialog({ workspaceId, onDone, onOpenSettings }: { workspaceId: string; onDone: () => void; onOpenSettings: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [problems, setProblems] = useState<OvertimePayProblem[]>([]);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [period, setPeriod] = useState('');
@@ -351,19 +355,24 @@ function NewRunDialog({ workspaceId, onDone }: { workspaceId: string; onDone: ()
     if (savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
+    setProblems([]);
     try { const r = await hrService.createPayrollRun(workspaceId, { period }); toast({ title: 'Payroll run created', description: `${r.items} employee item(s), deductions computed.` }); setOpen(false); setPeriod(''); onDone(); }
-    catch (e) { toast({ title: 'Could not create', description: (e as Error).message, variant: 'destructive' }); }
+    catch (e) {
+      if (e instanceof PayrollRunRefusedError) setProblems(e.problems);
+      else toast({ title: 'Could not create', description: (e as Error).message, variant: 'destructive' });
+    }
     finally { savingRef.current = false; setSaving(false); }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setProblems([]); }}>
       <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />New run</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>New Payroll Run</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1"><Label>Month *</Label><Input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} /></div>
-          <p className="text-xs text-muted-foreground">Pulls all active employees, fills gross from their salary, and computes EFKA + income tax from your payroll settings. Adjust each line before approving.</p>
+          <div className="space-y-1"><Label htmlFor={`${uid}-period`}>Month *</Label><Input id={`${uid}-period`} type="month" value={period} onChange={(e) => setPeriod(e.target.value)} /></div>
+          <p className="text-xs text-muted-foreground">Pulls all active employees, fills gross from their salary plus approved overtime, and computes EFKA + income tax from your payroll settings. Adjust each line before approving.</p>
+          {problems.length > 0 && <OvertimeProblems problems={problems} onOpenSettings={() => { setOpen(false); setProblems([]); onOpenSettings(); }} />}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
@@ -374,25 +383,47 @@ function NewRunDialog({ workspaceId, onDone }: { workspaceId: string; onDone: ()
   );
 }
 
-function PayrollSettingsDialog({ workspaceId }: { workspaceId: string }) {
+function OvertimeProblems({ problems, onOpenSettings }: { problems: OvertimePayProblem[]; onOpenSettings: () => void }) {
+  const needsSettings = problems.some((p) => p.setting === 'overtime_rate' || p.setting === 'hourly_base_weeks_per_month');
+  return (
+    <div role="alert" className="space-y-2 rounded-sm border border-hairline bg-surface-sunken p-3 text-xs">
+      <p className="font-medium">Approved overtime in this month cannot be priced yet:</p>
+      <ul className="list-disc space-y-1 pl-4">
+        {problems.map((p, i) => (
+          <li key={`${p.employee_id}-${p.reason}-${i}`}>
+            {p.employee_name} — {p.reason}
+            {p.setting === 'overtime_entry' && <> (<HubCellLink to="/hr?tab=overtime">open Overtime</HubCellLink>)</>}
+            {p.setting === 'employee' && <> (<HubCellLink to="/hr?tab=employees">open Employees</HubCellLink>)</>}
+          </li>
+        ))}
+      </ul>
+      {needsSettings && <Button size="sm" variant="outline" onClick={onOpenSettings}><Settings2 className="h-4 w-4 mr-2" />Open payroll settings</Button>}
+    </div>
+  );
+}
+
+function PayrollSettingsDialog({ workspaceId, open, onOpenChange: setOpen }: { workspaceId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const uid = useId();
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [s, setS] = useState<PayrollSettings | null>(null);
   const [gr2026Preset, setGr2026Preset] = useState<BracketReductions | null>(null);
+  const [rates, setRates] = useState<Record<OvertimeRateKind, number | null>>({ additional_work: null, overtime: null, night: null, sunday_holiday: null });
   const upd = (k: keyof PayrollSettings, v: unknown) => setS((p) => (p ? { ...p, [k]: v } : p));
 
-  const loadSettings = async () => {
+  const loadSettings = useCallback(async () => {
     setLoading(true);
     try {
       const res = await hrService.getPayrollSettings(workspaceId);
       setS(res.settings);
+      setRates(Object.fromEntries(OVERTIME_RATE_KINDS.map((k) => [k, res.overtime_rates.find((r) => r.kind === k)?.premium_pct ?? null])) as Record<OvertimeRateKind, number | null>);
       setGr2026Preset(res.presets?.greek_2026_bracket_reductions ?? null);
     }
     catch (e) { toast({ title: 'Failed to load settings', description: (e as Error).message, variant: 'destructive' }); }
     finally { setLoading(false); }
-  };
+  }, [workspaceId, toast]);
+  useEffect(() => { if (open) void loadSettings(); }, [open, loadSettings]);
 
   // Young-worker / family band reductions are ON when any age/child band is configured.
   const reliefsOn = !!(s?.bracket_reductions && (
@@ -410,7 +441,9 @@ function PayrollSettingsDialog({ workspaceId }: { workspaceId: string }) {
         income_tax_brackets: s.income_tax_brackets, tax_credit_base: parseDecimalOr(s.tax_credit_base, 0),
         tax_credit_per_child: s.tax_credit_per_child, tax_credit_taper_per_1000: parseDecimalOr(s.tax_credit_taper_per_1000, 0), tax_credit_taper_floor: parseDecimalOr(s.tax_credit_taper_floor, 0),
         bracket_reductions: s.bracket_reductions ?? {},
+        hourly_base_weeks_per_month: s.hourly_base_weeks_per_month ?? null,
       });
+      await hrService.updateOvertimeRates(workspaceId, OVERTIME_RATE_KINDS.map((kind) => ({ kind, premium_pct: rates[kind] })));
       toast({ title: 'Payroll settings saved' }); setOpen(false);
     } catch (e) { toast({ title: 'Save failed', description: (e as Error).message, variant: 'destructive' }); }
     finally { setSaving(false); }
@@ -418,7 +451,7 @@ function PayrollSettingsDialog({ workspaceId }: { workspaceId: string }) {
 
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) loadSettings(); }}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button size="sm" variant="outline"><Settings2 className="h-4 w-4 mr-2" />Settings</Button></DialogTrigger>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Payroll Settings</DialogTitle></DialogHeader>
@@ -465,10 +498,10 @@ function PayrollSettingsDialog({ workspaceId }: { workspaceId: string }) {
                 <div className="space-y-2 rounded-md border border-input p-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <Label className="text-sm">Young-worker &amp; family tax reliefs</Label>
+                      <Label htmlFor={`${uid}-reliefs-on`} className="text-sm">Young-worker &amp; family tax reliefs</Label>
                       <p className="text-[11px] text-muted-foreground">GR 2026 reform: under-25 → 0% up to €20k · 26–30 → 9% on the 10–20k band · reduced band by children. Age is read from each employee’s date of birth.</p>
                     </div>
-                    <Switch
+                    <Switch id={`${uid}-reliefs-on`}
                       checked={reliefsOn}
                       disabled={!gr2026Preset}
                       onCheckedChange={(on) => upd('bracket_reductions', on ? (gr2026Preset ?? {}) : {})}
@@ -486,6 +519,22 @@ function PayrollSettingsDialog({ workspaceId }: { workspaceId: string }) {
                   )}
                 </div>
               )}
+            </FormSection>
+            <FormSection title="Overtime Pay" description="Overtime is paid at the hourly base × (1 + premium). A premium left empty is not set — a payroll run with approved overtime of that kind is refused until you set it.">
+              <FormGrid cols={2}>
+                <FormField
+                  label="Hourly Base — Weeks per Month"
+                  hint="Hourly base of a monthly salary = salary ÷ (weekly hours × this number). Hourly employees use their hourly rate."
+                  className="sm:col-span-2"
+                >
+                  <NumField allowNull decimals={null} value={s.hourly_base_weeks_per_month ?? null} onChange={(n) => upd('hourly_base_weeks_per_month', n)} placeholder="Not set" />
+                </FormField>
+                {OVERTIME_RATE_KINDS.map((k) => (
+                  <FormField key={k} label={`${OVERTIME_RATE_LABELS[k]} — Premium %`}>
+                    <NumField allowNull decimals={null} value={rates[k]} onChange={(n) => setRates((p) => ({ ...p, [k]: n }))} placeholder="Not set" />
+                  </FormField>
+                ))}
+              </FormGrid>
             </FormSection>
           </div>
         )}

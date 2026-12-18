@@ -4,7 +4,7 @@
  * category only. "All categories" is handled by the level's default (Customer Pricing
  * Levels card), so this card is category-specific overrides only.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Trash2, Layers } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -19,6 +19,7 @@ interface Disc { id: string; level_key: string; category_key: string | null; dis
 interface Lvl { id: string; level_key: string; label: string; }
 
 export const LevelCategoryDiscountsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [levels, setLevels] = useState<Lvl[]>([]);
   const [categories, setCategories] = useState<Array<{ key: string; label: string }>>([]);
@@ -103,18 +104,18 @@ export const LevelCategoryDiscountsCard: React.FC<{ workspaceId: string }> = ({ 
 
         <div className="grid grid-cols-[1fr_1fr_auto_auto] items-end gap-2 pt-1">
           <div className="space-y-1">
-            <Label className="text-xs">Level</Label>
+            <Label htmlFor={`${uid}-new-level`} className="text-xs">Level</Label>
             <Select value={newLevel} onValueChange={setNewLevel}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Level" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-new-level`} className="h-8 text-xs"><SelectValue placeholder="Level" /></SelectTrigger>
               <SelectContent>
                 {levels.map((l) => <SelectItem key={l.level_key} value={l.level_key}>{l.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Category</Label>
+            <Label htmlFor={`${uid}-new-cat`} className="text-xs">Category</Label>
             <Select value={newCat} onValueChange={setNewCat} disabled={categories.length === 0}>
-              <SelectTrigger className="h-8 text-xs">
+              <SelectTrigger id={`${uid}-new-cat`} className="h-8 text-xs">
                 <SelectValue placeholder={categories.length === 0 ? 'No categories yet' : 'Category'} />
               </SelectTrigger>
               <SelectContent>
@@ -123,8 +124,8 @@ export const LevelCategoryDiscountsCard: React.FC<{ workspaceId: string }> = ({ 
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">% off</Label>
-            <Input className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={newPct} onChange={(e) => setNewPct(e.target.value)} placeholder="0" />
+            <Label htmlFor={`${uid}-new-pct`} className="text-xs">% off</Label>
+            <Input id={`${uid}-new-pct`} className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={newPct} onChange={(e) => setNewPct(e.target.value)} placeholder="0" />
           </div>
           <Button size="sm" variant="outline" onClick={add} disabled={busy || !newLevel || !newCat}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}

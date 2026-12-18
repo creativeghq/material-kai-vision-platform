@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import {
   Mail,
   Loader2,
@@ -42,6 +42,7 @@ export const InviteCollaboratorsModal: React.FC<InviteCollaboratorsModalProps> =
   open,
   onClose,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [collaborators, setCollaborators] = useState<ProjectCollaborator[]>([]);
   const [loading, setLoading] = useState(true);
@@ -143,8 +144,8 @@ export const InviteCollaboratorsModal: React.FC<InviteCollaboratorsModalProps> =
           {/* Send form */}
           <div className="space-y-3 p-3 rounded-lg border border-border bg-muted/30">
             <div>
-              <Label className="text-xs">Email Address</Label>
-              <Input
+              <Label htmlFor={`${uid}-email`} className="text-xs">Email Address</Label>
+              <Input id={`${uid}-email`}
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
@@ -154,9 +155,9 @@ export const InviteCollaboratorsModal: React.FC<InviteCollaboratorsModalProps> =
               />
             </div>
             <div>
-              <Label className="text-xs">Role</Label>
+              <Label htmlFor={`${uid}-role`} className="text-xs">Role</Label>
               <Select value={role} onValueChange={(v) => setRole(v as CollaboratorRole)} disabled={sending}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-role`} className="mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {ROLE_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                 </SelectContent>
@@ -164,8 +165,8 @@ export const InviteCollaboratorsModal: React.FC<InviteCollaboratorsModalProps> =
               <p className="mt-1 text-xs text-muted-foreground">{ROLE_OPTIONS.find((o) => o.value === role)?.hint}</p>
             </div>
             <div>
-              <Label className="text-xs">Personal Message (optional)</Label>
-              <Textarea
+              <Label htmlFor={`${uid}-message`} className="text-xs">Personal Message (optional)</Label>
+              <Textarea id={`${uid}-message`}
                 value={message}
                 onChange={e => setMessage(e.target.value)}
                 placeholder={`Hi! Here's the latest on "${projectName}" — take a look when you have a moment.`}

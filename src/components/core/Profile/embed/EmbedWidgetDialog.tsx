@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useId, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Copy, Loader2, Search, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -61,6 +61,7 @@ const emptyForm = () => ({
 });
 
 export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspaceId, existingKey, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { workspaceRole } = useWorkspace();
   const appOrigin = window.location.origin;
@@ -347,8 +348,8 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
 
   const renderBuilderScope = () => (
     <div className="space-y-2">
-      <Label>Which products it may show</Label>
-      <RadioGroup
+      <span id={`${uid}-scope`} className="text-sm font-semibold leading-none text-foreground">Which products it may show</span>
+      <RadioGroup aria-labelledby={`${uid}-scope`}
         className="space-y-1.5"
         value={form.scopeType}
         onValueChange={(v) => setForm((f) => ({ ...f, scopeType: v as EmbedScopeType, scopeValues: [] }))}
@@ -400,7 +401,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
 
   const renderScenes = () => (
     <div className="space-y-2">
-      <Label>Room Photo</Label>
+      <span className="text-sm font-semibold leading-none text-foreground">Room Photo</span>
       {scenes === null ? <p className="text-sm text-muted-foreground">Loading room photos…</p> : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <button
@@ -447,7 +448,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
 
   const renderBlueprints = () => (
     <div className="space-y-2">
-      <Label>Blueprint</Label>
+      <span className="text-sm font-semibold leading-none text-foreground">Blueprint</span>
       {scopedBlueprints === null ? <p className="text-sm text-muted-foreground">Loading blueprints…</p>
         : scopedBlueprints.length === 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -482,17 +483,17 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
       case 'builder':
         return (
           <div className="space-y-5">
-            <div className="space-y-2"><Label>Products on your website</Label>{renderProductList('publish')}</div>
+            <div className="space-y-2"><span className="text-sm font-semibold leading-none text-foreground">Products on your website</span>{renderProductList('publish')}</div>
             {renderBuilderScope()}
           </div>
         );
       case 'product':
-        return <div className="space-y-2"><Label>The product it shows</Label>{renderProductList('pick-one')}</div>;
+        return <div className="space-y-2"><span className="text-sm font-semibold leading-none text-foreground">The product it shows</span>{renderProductList('pick-one')}</div>;
       case 'place':
         return (
           <div className="space-y-2">
-            <Label>Products From</Label>
-            <RadioGroup
+            <span id={`${uid}-from`} className="text-sm font-semibold leading-none text-foreground">Products From</span>
+            <RadioGroup aria-labelledby={`${uid}-from`}
               className="space-y-1.5"
               value={options.fromStore ? 'store' : 'catalogue'}
               onValueChange={(v) => setOptions((o) => ({ ...o, fromStore: v === 'store', productIds: [] }))}
@@ -512,7 +513,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
             </RadioGroup>
             {!options.fromStore && (
               <>
-            <Label>Products visitors can place</Label>
+            <span className="text-sm font-semibold leading-none text-foreground">Products visitors can place</span>
             <p className="text-xs text-muted-foreground">
               Tick the ones to offer, or tick none to offer every published product with a picture. Products photographed
               on a plain background are cut out automatically; others are shown as they are.
@@ -520,7 +521,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
             {renderProductList('pick-many')}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline p-3">
               <div className="space-y-0.5">
-                <Label>Clean Cut-Outs</Label>
+                <span className="text-sm font-semibold leading-none text-foreground">Clean Cut-Outs</span>
                 <p className="text-xs text-muted-foreground">
                   {cutoutTargets.length === 0
                     ? 'Publish or pick products first.'
@@ -574,7 +575,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
           <div className="space-y-5">
             {renderScenes()}
             <div className="space-y-2">
-              <Label>Products visitors can lay</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">Products visitors can lay</span>
               <p className="text-xs text-muted-foreground">Every published product with a size and a photo. Pick one to open the widget on it.</p>
               {renderProductList('pick-optional')}
             </div>
@@ -693,12 +694,12 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
         {widget === 'assistant' && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Calculator</Label>
+              <Label htmlFor={`${uid}-tool`}>Calculator</Label>
               <Select
                 value={options.tool ?? 'all'}
                 onValueChange={(v) => setOptions((o) => ({ ...o, tool: v === 'all' ? null : (v as typeof ASSISTANT_TOOLS[number]['name']) }))}
               >
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-tool`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Calculators</SelectItem>
                   {ASSISTANT_TOOLS.map((t) => <SelectItem key={t.name} value={t.name}>{t.title}</SelectItem>)}
@@ -706,12 +707,12 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Language</Label>
+              <Label htmlFor={`${uid}-lang`}>Language</Label>
               <Select
                 value={options.lang ?? 'page'}
                 onValueChange={(v) => setOptions((o) => ({ ...o, lang: v === 'page' ? null : (v as 'en' | 'el') }))}
               >
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-lang`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="page">Same as the Page</SelectItem>
                   <SelectItem value="en">English</SelectItem>
@@ -722,7 +723,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
           </div>
         )}
         <div className="space-y-2">
-          <Label>Preview</Label>
+          <span className="text-sm font-semibold leading-none text-foreground">Preview</span>
           {previewAllowed ? (
             <EmbedWidgetPreview apiKey={key.api_key} widget={widget} options={options} />
           ) : (

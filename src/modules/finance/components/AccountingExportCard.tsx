@@ -3,7 +3,7 @@
  * purchases journals + a myDATA-classification summary as CSV for the accountant to import.
  * Reads RLS-scoped finance tables directly; works for the invited `accountant` persona.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -32,6 +32,7 @@ function rangeFor(p: Period): { from: string; to: string } {
 }
 
 export const AccountingExportCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [period, setPeriod] = useState<Period>('last_month');
   const [customFrom, setCustomFrom] = useState(() => rangeFor('last_month').from);
@@ -87,9 +88,9 @@ export const AccountingExportCard: React.FC<{ workspaceId: string }> = ({ worksp
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div className="space-y-1">
-            <Label className="text-xs">Period</Label>
+            <Label htmlFor={`${uid}-period`} className="text-xs">Period</Label>
             <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-period`} className="h-9"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="this_month">This month</SelectItem>
                 <SelectItem value="last_month">Last Month</SelectItem>
@@ -103,12 +104,12 @@ export const AccountingExportCard: React.FC<{ workspaceId: string }> = ({ worksp
           {period === 'custom' && (
             <>
               <div className="space-y-1">
-                <Label className="text-xs">From</Label>
-                <Input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
+                <Label htmlFor={`${uid}-custom-from`} className="text-xs">From</Label>
+                <Input id={`${uid}-custom-from`} type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">To</Label>
-                <Input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
+                <Label htmlFor={`${uid}-custom-to`} className="text-xs">To</Label>
+                <Input id={`${uid}-custom-to`} type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
               </div>
             </>
           )}

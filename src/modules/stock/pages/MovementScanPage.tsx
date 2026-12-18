@@ -280,7 +280,7 @@ export default function MovementScanPage() {
                   </label>
                   {outcome === 'PARTIAL' && (
                     <div className="space-y-2">
-                      <Label className="text-xs">Packages Delivered</Label>
+                      <span className="font-semibold text-foreground text-xs">Packages Delivered</span>
                       {packaging.map((p, i) => (
                         <div key={i} className="space-y-1 rounded-sm border border-hairline p-2">
                           <div className="flex gap-2">

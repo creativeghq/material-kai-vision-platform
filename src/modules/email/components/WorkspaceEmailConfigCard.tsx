@@ -3,7 +3,7 @@
  * key + verified sender. Keys are never returned to the browser, only whether one is set; each
  * provider keeps its own key, so switching back does not ask for it again.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -21,6 +21,7 @@ import { DEFAULT_EMAIL_PROVIDER, EMAIL_PROVIDERS, OFFERED_EMAIL_PROVIDER_IDS, OF
 import type { EmailProviderId } from '@/modules/email/emailProviders';
 
 export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?: () => void }> = ({ workspaceId, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   // The operator edits the PLATFORM sender itself (email_settings) at
   // /admin/modules/email/settings. Everyone else can only bring their own Resend.
@@ -172,9 +173,9 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {OFFERED_EMAIL_PROVIDER_IDS.length > 1 && (
           <div className="space-y-1">
-            <Label className="text-xs">Provider</Label>
+            <Label htmlFor={`${uid}-provider`} className="text-xs">Provider</Label>
             <Select value={provider} onValueChange={(v) => { setProvider(v as EmailProviderId); setApiKey(''); }}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-provider`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 {OFFERED_EMAIL_PROVIDER_IDS.map((id) => (
                   <SelectItem key={id} value={id}>
@@ -210,17 +211,17 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
               a "sender configured" banner reads as broken; the same field showing the address that
               is actually in use reads as "inherited, override if you want" — which is the truth. */}
           <div className="space-y-1">
-            <Label className="text-xs">From Email</Label>
-            <Input value={fromEmail} onChange={(e) => setFromEmail(e.target.value)} placeholder={platformSender?.email || 'billing@yourdomain.com'} />
+            <Label htmlFor={`${uid}-from-email`} className="text-xs">From Email</Label>
+            <Input id={`${uid}-from-email`} value={fromEmail} onChange={(e) => setFromEmail(e.target.value)} placeholder={platformSender?.email || 'billing@yourdomain.com'} />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">From name <span className="text-muted-foreground">(optional)</span></Label>
-            <Input value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder={platformSender?.name || 'Your Company'} />
+            <Label htmlFor={`${uid}-from-name`} className="text-xs">From name <span className="text-muted-foreground">(optional)</span></Label>
+            <Input id={`${uid}-from-name`} value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder={platformSender?.name || 'Your Company'} />
           </div>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Reply-to <span className="text-muted-foreground">(optional)</span></Label>
-          <Input value={replyTo} onChange={(e) => setReplyTo(e.target.value)} placeholder={platformReplyTo || 'Same as From email'} type="email" />
+          <Label htmlFor={`${uid}-reply-to`} className="text-xs">Reply-to <span className="text-muted-foreground">(optional)</span></Label>
+          <Input id={`${uid}-reply-to`} value={replyTo} onChange={(e) => setReplyTo(e.target.value)} placeholder={platformReplyTo || 'Same as From email'} type="email" />
           <p className="text-[11px] text-muted-foreground">
             Where customer replies go. Leave blank to reply to the From email. Applied to every email
             you send — quotes, invoices, statements, catalog and campaigns.
@@ -258,9 +259,9 @@ export const WorkspaceEmailConfigCard: React.FC<{ workspaceId: string; onSaved?:
 
         {/* Test send — verifies the saved sender end-to-end (uses BYOK when configured). */}
         <div className="border-t border-border/60 pt-3 space-y-1.5">
-          <Label className="text-xs">Send a test email</Label>
+          <Label htmlFor={`${uid}-test-to`} className="text-xs">Send a test email</Label>
           <div className="flex items-center gap-2">
-            <Input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="you@example.com" type="email" className="flex-1" />
+            <Input id={`${uid}-test-to`} value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="you@example.com" type="email" className="flex-1" />
             <Button size="sm" variant="outline" onClick={sendTest} disabled={testing} className="shrink-0">
               {testing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />} Send test
             </Button>

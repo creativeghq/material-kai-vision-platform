@@ -5,7 +5,7 @@
  * 36(2) mandates seven elements and forbids the softeners that make a reader think the hazard is
  * optional. Both are enforced at the write; this shows them before the write refuses.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Loader2, AlertTriangle, Megaphone, Users, Link as LinkIcon, Plus, Save,
 } from 'lucide-react';
@@ -63,6 +63,7 @@ const affectedLink = (a: RecallAffectedCustomer) =>
 const NO_AFFECTED: RecallAffectedCustomer[] = [];
 
 export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [recalls, setRecalls] = useState<ProductRecall[]>([]);
   const [phrases, setPhrases] = useState<BannedPhrase[]>([]);
@@ -274,8 +275,8 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
             ))}
 
             <div>
-              <Label className="text-xs">Safety Business Gateway Reference (art. 20)</Label>
-              <Input
+              <Label htmlFor={`${uid}-gateway-reference`} className="text-xs">Safety Business Gateway Reference (art. 20)</Label>
+              <Input id={`${uid}-gateway-reference`}
                 className="mt-1 h-8 text-xs" value={editing.gateway_reference ?? ''}
                 onChange={(e) => setEditing((r) => ({ ...r, gateway_reference: e.target.value || null }))}
                 placeholder="recorded so “we notified” is a fact, not a memory"

@@ -6,7 +6,7 @@
  * rather than applied silently: "answered against rev B, now rev C" is what causes rework, and
  * whoever answers next has to be able to read it.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -27,6 +27,7 @@ export const AmendRequestDialog: React.FC<{
   onClose: () => void;
   onSaved: () => void;
 }> = ({ request, projectId, assignees, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [assigneeId, setAssigneeId] = useState(request.assignee_id ?? '');
   const [dueAt, setDueAt] = useState(request.due_at ?? '');
@@ -92,8 +93,8 @@ export const AmendRequestDialog: React.FC<{
         <div className="space-y-3">
           {assignees.length > 0 && (
             <div className="space-y-1">
-              <Label className="text-xs">Owner</Label>
-              <select
+              <Label htmlFor={`${uid}-assignee-id`} className="text-xs">Owner</Label>
+              <select id={`${uid}-assignee-id`}
                 className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
                 value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}
               >
@@ -103,13 +104,13 @@ export const AmendRequestDialog: React.FC<{
             </div>
           )}
           <div className="space-y-1">
-            <Label className="text-xs">Answer Needed By</Label>
-            <Input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+            <Label htmlFor={`${uid}-due-at`} className="text-xs">Answer Needed By</Label>
+            <Input id={`${uid}-due-at`} type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
           </div>
           {docs.length > 0 && (
             <div className="space-y-1">
-              <Label className="text-xs">About which drawing</Label>
-              <select
+              <Label htmlFor={`${uid}-revision-id`} className="text-xs">About which drawing</Label>
+              <select id={`${uid}-revision-id`}
                 className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
                 value={revisionId} onChange={(e) => setRevisionId(e.target.value)}
               >

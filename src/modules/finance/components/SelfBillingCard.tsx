@@ -4,7 +4,7 @@
  * authorized on the e-invoicing provider account — so both are recorded here and
  * `self_billing_blocks()` refuses issuance until they are.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -77,6 +77,7 @@ const SortHead: React.FC<{
 );
 
 export const SelfBillingCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rows, setRows] = useState<AgreementRow[]>([]);
   const [suppliers, setSuppliers] = useState<{ id: string; name: string; vat_number: string | null }[]>([]);
@@ -283,9 +284,9 @@ export const SelfBillingCard: React.FC<{ workspaceId: string }> = ({ workspaceId
               <div className="space-y-3 rounded-sm border border-hairline bg-surface-sunken p-3">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="space-y-1">
-                    <Label className="text-xs">Supplier</Label>
+                    <Label htmlFor={`${uid}-supplier-id`} className="text-xs">Supplier</Label>
                     <Select value={form.supplier_id} onValueChange={(v) => setForm((f) => ({ ...f, supplier_id: v }))}>
-                      <SelectTrigger className="h-9"><SelectValue placeholder="Pick a supplier…" /></SelectTrigger>
+                      <SelectTrigger id={`${uid}-supplier-id`} className="h-9"><SelectValue placeholder="Pick a supplier…" /></SelectTrigger>
                       <SelectContent>
                         {suppliers.map((s) => (
                           <SelectItem key={s.id} value={s.id}>
@@ -296,22 +297,22 @@ export const SelfBillingCard: React.FC<{ workspaceId: string }> = ({ workspaceId
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Written Agreement Signed</Label>
-                    <Input
+                    <Label htmlFor={`${uid}-signed-on`} className="text-xs">Written Agreement Signed</Label>
+                    <Input id={`${uid}-signed-on`}
                       className="h-9" type="date" value={form.signed_on}
                       onChange={(e) => setForm((f) => ({ ...f, signed_on: e.target.value }))}
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Numbering Series</Label>
-                    <Input
+                    <Label htmlFor={`${uid}-series`} className="text-xs">Numbering Series</Label>
+                    <Input id={`${uid}-series`}
                       className="h-9" value={form.series} maxLength={20}
                       onChange={(e) => setForm((f) => ({ ...f, series: e.target.value }))}
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">ΑΦΜ authorized with the provider</Label>
-                    <Input
+                    <Label htmlFor={`${uid}-authorized-on`} className="text-xs">ΑΦΜ authorized with the provider</Label>
+                    <Input id={`${uid}-authorized-on`}
                       className="h-9" type="date" value={form.authorized_on}
                       onChange={(e) => setForm((f) => ({ ...f, authorized_on: e.target.value }))}
                     />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -271,6 +271,7 @@ interface LinkedContact {
  * Full page view for managing a platform user with comprehensive information
  */
 export const UserDetailPage: React.FC = () => {
+  const uid = useId();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -585,7 +586,7 @@ export const UserDetailPage: React.FC = () => {
               {/* User Information — open by default */}
               <CollapsibleCard title="User Information" icon={User} defaultOpen contentClassName="space-y-4">
                   <div>
-                    <Label>Email</Label>
+                    <span className="text-sm font-semibold leading-none text-foreground">Email</span>
                     <div className="flex items-center gap-2 mt-1 p-2 bg-muted/30 rounded-lg">
                       <Mail className="h-4 w-4 text-muted-foreground" />
                       <span className="font-medium">{user.email}</span>
@@ -593,7 +594,7 @@ export const UserDetailPage: React.FC = () => {
                   </div>
                   {user.user_profiles?.full_name && (
                     <div>
-                      <Label>Full Name</Label>
+                      <span className="text-sm font-semibold leading-none text-foreground">Full Name</span>
                       <div className="flex items-center gap-2 mt-1 p-2 bg-muted/30 rounded-lg">
                         <UserAvatar
                           userId={user.user_id}
@@ -607,16 +608,16 @@ export const UserDetailPage: React.FC = () => {
                     </div>
                   )}
                   <div>
-                    <Label>User ID</Label>
+                    <span className="text-sm font-semibold leading-none text-foreground">User ID</span>
                     <div className="mt-1 p-2 bg-muted/30 rounded-lg overflow-x-auto">
                       <code className="text-xs break-all">{user.user_id}</code>
                     </div>
                   </div>
                   <div>
-                    <Label>Status</Label>
+                    <Label htmlFor={`${uid}-status`}>Status</Label>
                     {editing ? (
                       <Select value={status || 'active'} onValueChange={setStatus}>
-                        <SelectTrigger className="mt-1">
+                        <SelectTrigger id={`${uid}-status`} className="mt-1">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -630,7 +631,7 @@ export const UserDetailPage: React.FC = () => {
                     )}
                   </div>
                   <div>
-                    <Label>Created</Label>
+                    <span className="text-sm font-semibold leading-none text-foreground">Created</span>
                     <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                       <Calendar className="h-4 w-4" />
                       {formatDate(user.created_at, { withTime: true })}
@@ -765,10 +766,10 @@ export const UserDetailPage: React.FC = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <Label>Subscription Tier</Label>
+                    <Label htmlFor={`${uid}-subscription-tier`}>Subscription Tier</Label>
                     {editing ? (
                       <Select value={subscriptionTier || 'free'} onValueChange={setSubscriptionTier}>
-                        <SelectTrigger className="mt-1">
+                        <SelectTrigger id={`${uid}-subscription-tier`} className="mt-1">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -798,9 +799,9 @@ export const UserDetailPage: React.FC = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <Label>Current Balance</Label>
+                    <Label htmlFor={`${uid}-credits`}>Current Balance</Label>
                     {editing ? (
-                      <Input
+                      <Input id={`${uid}-credits`}
                         type="number"
                         value={credits}
                         onChange={(e) => setCredits(parseInt(e.target.value) || 0)}

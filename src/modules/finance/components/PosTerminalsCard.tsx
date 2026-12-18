@@ -5,7 +5,7 @@
  * the terminal charge succeeds. `terminal_id` + `pos_nsp_id` are sent to Novus as the
  * paymentMethod's `terminalId`/`posNspId` so the provider can bind the signature to the device.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -18,6 +18,7 @@ import { invoicingSetupService, type FinanceBranch } from '@/services/invoicingS
 import { posTerminalService, POS_NSP_PROVIDERS, type PosTerminal } from '@/services/fiscalConnectorService';
 
 export const PosTerminalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rows, setRows] = useState<PosTerminal[]>([]);
   const [branches, setBranches] = useState<FinanceBranch[]>([]);
@@ -115,27 +116,27 @@ export const PosTerminalsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
         {adding && (
           <div className="grid grid-cols-2 gap-2 rounded-md border border-border/60 p-3">
             <div className="space-y-1 col-span-2">
-              <Label className="text-xs">Label</Label>
-              <Input className="h-8 text-xs" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Front counter — Viva" />
+              <Label htmlFor={`${uid}-label`} className="text-xs">Label</Label>
+              <Input id={`${uid}-label`} className="h-8 text-xs" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Front counter — Viva" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Provider (NSP)</Label>
+              <Label htmlFor={`${uid}-pos-nsp-id`} className="text-xs">Provider (NSP)</Label>
               <Select value={form.pos_nsp_id} onValueChange={(v) => setForm({ ...form, pos_nsp_id: v })}>
-                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-pos-nsp-id`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {POS_NSP_PROVIDERS.map((p) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Terminal ID</Label>
-              <Input className="h-8 text-xs font-mono" value={form.terminal_id} onChange={(e) => setForm({ ...form, terminal_id: e.target.value })} placeholder="123456789" />
+              <Label htmlFor={`${uid}-terminal-id`} className="text-xs">Terminal ID</Label>
+              <Input id={`${uid}-terminal-id`} className="h-8 text-xs font-mono" value={form.terminal_id} onChange={(e) => setForm({ ...form, terminal_id: e.target.value })} placeholder="123456789" />
             </div>
             {branches.length > 1 && (
               <div className="space-y-1 col-span-2">
-                <Label className="text-xs">Establishment</Label>
+                <Label htmlFor={`${uid}-branch-code`} className="text-xs">Establishment</Label>
                 <Select value={form.branch_code} onValueChange={(v) => setForm({ ...form, branch_code: v })}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-branch-code`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={String(b.branch_code)}>#{b.branch_code} {b.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>

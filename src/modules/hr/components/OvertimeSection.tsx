@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Loader2, Timer, Send, Trash2, Pencil } from 'lucide-react';
+import { useId, useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, Loader2, Timer, Send, Trash2, Pencil, CheckCircle2, Undo2 } from 'lucide-react';
 import { EditOvertimeDialog } from './EditOvertimeDialog';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
+import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Skeleton } from '@/components/core/ui/skeleton';
@@ -12,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/core/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { hrService, type Employee, type Overtime } from '../services/hrService';
+import { hrService, OVERTIME_KINDS, OVERTIME_KIND_LABELS, type Employee, type Overtime, type OvertimeKind } from '../services/hrService';
 import { SectionHeader, EmptyState, FILING_STATUS_LABELS } from './_shared';
 import { Badge } from '@/components/core/ui/badge';
 import { statusBadgeVariant } from '@/utils/recordDisplay';
@@ -61,6 +62,8 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
       { id: 'date', sortValue: (o) => o.work_date },
       { id: 'hours', sortValue: (o) => Number(o.hours ?? 0) },
       { id: 'reason', searchText: (o) => o.reason },
+      { id: 'kind', filterValue: (o) => o.kind ?? 'unset', filterLabel: 'Kind', filterOptionLabel: (v) => OVERTIME_KIND_LABELS[v as OvertimeKind] ?? 'Not Set' },
+      { id: 'payroll', filterValue: (o) => (o.approved_at ? 'approved' : 'pending'), filterLabel: 'Payroll', filterOptionLabel: (v) => (v === 'approved' ? 'Approved' : 'Not Approved') },
       { id: 'status', sortValue: (o) => o.status, filterValue: (o) => o.status, filterLabel: 'Status', filterOptionLabel: (v) => FILING_STATUS_LABELS[v] ?? v },
     ];
   }, [nameById]);
@@ -87,6 +90,20 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
     setBusyId(id);
     try { await hrService.deleteOvertime(workspaceId, id); toast({ title: 'Overtime deleted' }); load(); }
     catch (e) { toast({ title: 'Could not delete', description: (e as Error).message, variant: 'destructive' }); }
+    finally { setBusyId(null); }
+  };
+
+  const setApproval = async (o: Overtime, approved: boolean) => {
+    if (!workspaceId) return;
+    setBusyId(o.id);
+    try {
+      const r = await hrService.approveOvertime(workspaceId, o.id, approved);
+      toast({
+        title: approved ? 'Overtime approved for payroll' : 'Approval withdrawn',
+        description: r.payroll_run_exists ? `A ${o.work_date.slice(0, 7)} payroll run already exists — recreate it to pick this change up.` : undefined,
+      });
+      load();
+    } catch (e) { toast({ title: 'Could not change approval', description: (e as Error).message, variant: 'destructive' }); }
     finally { setBusyId(null); }
   };
 
@@ -124,6 +141,8 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
               searchPlaceholder="Search employee or reason"
               filters={<>
                 <HubFilterSelect label="Employee" value={t.filters.employee ?? HUB_FILTER_ALL} options={t.filterOptions.employee} onChange={(v) => t.setFilter('employee', v)} />
+                <HubFilterSelect label="Kind" value={t.filters.kind ?? HUB_FILTER_ALL} options={t.filterOptions.kind} onChange={(v) => t.setFilter('kind', v)} />
+                <HubFilterSelect label="Payroll" value={t.filters.payroll ?? HUB_FILTER_ALL} options={t.filterOptions.payroll} onChange={(v) => t.setFilter('payroll', v)} />
                 <HubFilterSelect label="Status" value={t.filters.status ?? HUB_FILTER_ALL} options={t.filterOptions.status} onChange={(v) => t.setFilter('status', v)} />
                 <HubResetFilters count={t.activeFilterCount} onReset={t.reset} />
               </>}
@@ -156,7 +175,9 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
                 <TableHead aria-sort={ariaSort('date')}>{sortHead('date', 'Date')}</TableHead>
                 <TableHead className="hidden md:table-cell">From</TableHead><TableHead className="hidden md:table-cell">To</TableHead>
                 <TableHead className="text-right" aria-sort={ariaSort('hours')}>{sortHead('hours', 'Hours', 'right')}</TableHead>
+                <TableHead className="hidden sm:table-cell">Kind</TableHead>
                 <TableHead className="hidden lg:table-cell">Reason</TableHead>
+                <TableHead>Payroll</TableHead>
                 <TableHead aria-sort={ariaSort('status')}>{sortHead('status', 'Status')}</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow></TableHeader>
@@ -179,18 +200,30 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
                     <TableCell className="hidden md:table-cell tabular-nums">{o.start_time?.slice(0, 5)}</TableCell>
                     <TableCell className="hidden md:table-cell tabular-nums">{o.end_time?.slice(0, 5)}</TableCell>
                     <TableCell className="text-right tabular-nums">{Number(o.hours ?? 0).toFixed(2)}</TableCell>
+                    <TableCell className="hidden sm:table-cell text-sm">{o.kind ? OVERTIME_KIND_LABELS[o.kind] : <Badge variant="warning">Not Set</Badge>}{o.on_public_holiday && <span className="block text-xs text-muted-foreground">Public holiday</span>}</TableCell>
                     <TableCell className="hidden lg:table-cell text-sm text-muted-foreground"><span className="block max-w-[220px] truncate" title={o.reason}>{o.reason}</span></TableCell>
+                    <TableCell>{o.approved_at ? <Badge variant="success">Approved</Badge> : <Badge variant="neutral">Not Approved</Badge>}</TableCell>
                     <TableCell>
                       <Badge variant={filingVariant(o.status)}>{FILING_STATUS_LABELS[o.status] ?? o.status}</Badge>
                       {o.ergani_protocol && <span className="block text-xs text-muted-foreground font-mono">{o.ergani_protocol}</span>}
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      {canManage && o.status !== 'submitted' && (
+                      {canManage && !o.approved_at && o.kind && (
+                        <Button size="sm" variant="ghost" disabled={busyId === o.id} onClick={() => setApproval(o, true)} title="Approve for payroll" aria-label="Approve for payroll">
+                          <CheckCircle2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                      {canManage && o.approved_at && (
+                        <Button size="sm" variant="ghost" disabled={busyId === o.id} onClick={() => setApproval(o, false)} title="Withdraw approval" aria-label="Withdraw approval">
+                          <Undo2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                      {canManage && o.status !== 'submitted' && !o.approved_at && (
                         <Button size="sm" variant="ghost" disabled={busyId === o.id} onClick={() => setEditing(o)} title="Edit">
                           <Pencil className="h-4 w-4" />
                         </Button>
                       )}
-                      {canManage && o.status !== 'submitted' && (
+                      {canManage && o.status !== 'submitted' && !o.approved_at && (
                         <Button size="sm" variant="ghost" disabled={busyId === o.id} onClick={() => remove(o.id)} title="Delete">
                           {busyId === o.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 text-destructive" />}
                         </Button>
@@ -217,12 +250,14 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
 }
 
 function OvertimeDialog({ workspaceId, employees, onDone }: { workspaceId: string; employees: Employee[]; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [f, setF] = useState({ employeeId: '', date: '', start: '', end: '', reason: '', note: '' });
+  const [f, setF] = useState({ employeeId: '', date: '', start: '', end: '', reason: '', note: '', kind: '' });
+  const [holiday, setHoliday] = useState(false);
   const upd = (k: string, v: string) => setF((p) => ({ ...p, [k]: v }));
-  const reset = () => setF({ employeeId: '', date: '', start: '', end: '', reason: '', note: '' });
+  const reset = () => { setF({ employeeId: '', date: '', start: '', end: '', reason: '', note: '', kind: '' }); setHoliday(false); };
 
   // Mirrors the SQL generated column so the operator sees the same number the row will carry.
   const hours = useMemo(() => {
@@ -236,12 +271,14 @@ function OvertimeDialog({ workspaceId, employees, onDone }: { workspaceId: strin
     if (!f.employeeId) { toast({ title: 'Pick an employee', variant: 'destructive' }); return; }
     if (!f.date) { toast({ title: 'Date is required', variant: 'destructive' }); return; }
     if (!f.start || !f.end || f.end <= f.start) { toast({ title: 'End time must be after start time', variant: 'destructive' }); return; }
+    if (!f.kind) { toast({ title: 'Pick additional work or overtime', variant: 'destructive' }); return; }
     if (!f.reason.trim()) { toast({ title: 'Reason is required', description: 'Ergani rejects an overtime declaration without a justification.', variant: 'destructive' }); return; }
     setSaving(true);
     try {
       await hrService.createOvertime(workspaceId, {
         employee_id: f.employeeId, work_date: f.date, start_time: f.start, end_time: f.end,
         reason: f.reason.trim(), note: f.note.trim() || null,
+        kind: f.kind as OvertimeKind, on_public_holiday: holiday,
       });
       toast({ title: 'Overtime recorded' });
       setOpen(false); reset(); onDone();
@@ -255,27 +292,40 @@ function OvertimeDialog({ workspaceId, employees, onDone }: { workspaceId: strin
       <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-2" />Log overtime</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Log Overtime</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <Label>Employee *</Label>
-            <Select value={f.employeeId} onValueChange={(v) => upd('employeeId', v)}>
-              <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
-              <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-1"><Label>Date *</Label><Input type="date" value={f.date} onChange={(e) => upd('date', e.target.value)} /></div>
-            <div className="space-y-1"><Label>From *</Label><Input type="time" value={f.start} onChange={(e) => upd('start', e.target.value)} /></div>
-            <div className="space-y-1"><Label>To *</Label><Input type="time" value={f.end} onChange={(e) => upd('end', e.target.value)} /></div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {hours == null ? 'Overtime is declared within a single work date.' : `${hours.toFixed(2)} hours.`}
-          </p>
-          <div className="space-y-1">
-            <Label>Reason *</Label>
-            <Input value={f.reason} onChange={(e) => upd('reason', e.target.value)} placeholder="e.g. Urgent customer delivery" />
-          </div>
-          <div className="space-y-1"><Label>Note</Label><Textarea rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></div>
+        <div className="space-y-5">
+          <FormSection title="When" description={hours == null ? 'Overtime is declared within a single work date.' : `${hours.toFixed(2)} hours.`}>
+            <FormGrid cols={1}>
+              <FormField label="Employee" htmlFor={`${uid}-employee-id`}>
+                <Select value={f.employeeId} onValueChange={(v) => upd('employeeId', v)}>
+                  <SelectTrigger id={`${uid}-employee-id`}><SelectValue placeholder="Select employee" /></SelectTrigger>
+                  <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
+                </Select>
+              </FormField>
+            </FormGrid>
+            <FormGrid cols={3}>
+              <FormField label="Date"><Input type="date" value={f.date} onChange={(e) => upd('date', e.target.value)} /></FormField>
+              <FormField label="From"><Input type="time" value={f.start} onChange={(e) => upd('start', e.target.value)} /></FormField>
+              <FormField label="To"><Input type="time" value={f.end} onChange={(e) => upd('end', e.target.value)} /></FormField>
+            </FormGrid>
+          </FormSection>
+          <FormSection title="Classification">
+            <FormGrid cols={2}>
+              <FormField label="Kind" htmlFor={`${uid}-kind`} hint="Decides the pay premium set in Payroll Settings.">
+                <Select value={f.kind} onValueChange={(v) => upd('kind', v)}>
+                  <SelectTrigger id={`${uid}-kind`}><SelectValue placeholder="Select kind" /></SelectTrigger>
+                  <SelectContent>{OVERTIME_KINDS.map((k) => <SelectItem key={k} value={k}>{OVERTIME_KIND_LABELS[k]}</SelectItem>)}</SelectContent>
+                </Select>
+              </FormField>
+              <div className="flex items-center gap-2 sm:pt-6">
+                <Checkbox id={`${uid}-holiday`} checked={holiday} onCheckedChange={(v) => setHoliday(v === true)} />
+                <Label htmlFor={`${uid}-holiday`} className="text-xs">Public Holiday</Label>
+              </div>
+              <FormField label="Reason" className="sm:col-span-2">
+                <Input value={f.reason} onChange={(e) => upd('reason', e.target.value)} placeholder="e.g. Urgent customer delivery" />
+              </FormField>
+              <FormField label="Note" optional className="sm:col-span-2"><Textarea rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></FormField>
+            </FormGrid>
+          </FormSection>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>

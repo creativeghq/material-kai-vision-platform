@@ -687,7 +687,7 @@ function AmbassadorshipEditor({
       </div>
 
       <div className="space-y-2">
-        <Label>Categories you promote it in</Label>
+        <span className="text-sm font-semibold leading-none text-foreground">Categories you promote it in</span>
         <p className="text-xs text-muted-foreground">
           A visitor browses your profile by category. A brand with none is listed under “Other brands”.
         </p>

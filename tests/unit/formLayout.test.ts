@@ -14,7 +14,6 @@ const UNSECTIONED: Record<string, { dialogs: number; reason: string }> = {
   'src/components/business/crm/WarrantiesTab.tsx': { dialogs: 1, reason: 'the asset DETAIL dialog is a record view: tables, each with a short inline add-row' },
   'src/components/features/ai/JobSitesFormModal.tsx': { dialogs: 1, reason: 'two tabs in one dialog, each under 8 fields' },
   'src/components/features/sheets/SheetWizardModal.tsx': { dialogs: 1, reason: 'a step wizard; each step is under 8 fields and is its own titled screen' },
-  'src/modules/email-marketing/components/CreateMarketingCampaignModal.tsx': { dialogs: 1, reason: 'three tabs in one dialog, each under 8 fields' },
   'src/modules/finance/components/OrdersPanel.tsx': { dialogs: 1, reason: 'the order DETAIL dialog is a record view with inline toolbar editors, not an entry form' },
 };
 

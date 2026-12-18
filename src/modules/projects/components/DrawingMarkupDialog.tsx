@@ -1,5 +1,5 @@
 /** Mark up a drawing: cloud the bit that is wrong, say why, measure it, raise it as an RFI. */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import jsPDF from 'jspdf';
@@ -51,6 +51,7 @@ interface Props {
 export const DrawingMarkupDialog: React.FC<Props> = ({
   revisionId, fileUrl, drawingLabel, revLabel, isOwner, onClose, onRfiRaised,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
@@ -415,15 +416,15 @@ export const DrawingMarkupDialog: React.FC<Props> = ({
         {calibrating && (
           <div className="flex flex-wrap items-end gap-2 rounded-sm border border-hairline bg-surface-sunken p-3">
             <div className="space-y-1">
-              <Label className="text-xs">How long is that line, really?</Label>
-              <Input
+              <Label htmlFor={`${uid}-known-length`} className="text-xs">How long is that line, really?</Label>
+              <Input id={`${uid}-known-length`}
                 className="h-8 w-32" inputMode="decimal" placeholder="10"
                 value={knownLength} onChange={(e) => setKnownLength(e.target.value)}
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Unit</Label>
-              <Input
+              <Label htmlFor={`${uid}-known-unit`} className="text-xs">Unit</Label>
+              <Input id={`${uid}-known-unit`}
                 className="h-8 w-20" placeholder="m"
                 value={knownUnit} onChange={(e) => setKnownUnit(e.target.value)}
               />

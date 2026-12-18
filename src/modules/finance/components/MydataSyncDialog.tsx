@@ -4,7 +4,7 @@
  * number. This dialog makes the operator state the period ("From … To …") before the pull,
  * so a sync fetches the months they actually care about.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Loader2, Wallet } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -34,6 +34,7 @@ export const MydataSyncDialog: React.FC<{
   syncing?: boolean;
   onConfirm: (range: { dateFrom: string; dateTo: string }) => void;
 }> = ({ open, onOpenChange, syncing, onConfirm }) => {
+  const uid = useId();
   const [period, setPeriod] = useState<Period>('last_7_days');
   const [customFrom, setCustomFrom] = useState(() => rangeFor('last_7_days').from);
   const [customTo, setCustomTo] = useState(() => rangeFor('last_7_days').to);
@@ -60,9 +61,9 @@ export const MydataSyncDialog: React.FC<{
 
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Period</Label>
+            <Label htmlFor={`${uid}-period`} className="text-xs">Period</Label>
             <Select value={period} onValueChange={(v) => pickPeriod(v as Period)}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-period`} className="h-9"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="last_7_days">Last 7 Days</SelectItem>
                 <SelectItem value="this_month">This month</SelectItem>
@@ -76,15 +77,15 @@ export const MydataSyncDialog: React.FC<{
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs">From</Label>
-              <Input
+              <Label htmlFor={`${uid}-from`} className="text-xs">From</Label>
+              <Input id={`${uid}-from`}
                 type="date" className="h-9" value={range.from}
                 onChange={(e) => { setPeriod('custom'); setCustomFrom(e.target.value); }}
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">To</Label>
-              <Input
+              <Label htmlFor={`${uid}-to`} className="text-xs">To</Label>
+              <Input id={`${uid}-to`}
                 type="date" className="h-9" value={range.to}
                 onChange={(e) => { setPeriod('custom'); setCustomTo(e.target.value); }}
               />

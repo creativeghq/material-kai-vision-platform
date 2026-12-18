@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Building2, User as UserIcon, X, Search, Plus, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -38,6 +38,7 @@ interface ClientPickerProps {
 }
 
 export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, disabled, mode = 'admin' }) => {
+  const uid = useId();
   const { toast } = useToast();
   const handleQuotaError = useQuotaErrorHandler();
   const [search, setSearch] = useState('');
@@ -236,8 +237,8 @@ export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, dis
           <div className="space-y-2 p-3 rounded-lg border border-border bg-muted/30">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label className="text-xs">First Name</Label>
-                <Input
+                <Label htmlFor={`${uid}-new-first-name`} className="text-xs">First Name</Label>
+                <Input id={`${uid}-new-first-name`}
                   value={newFirstName}
                   onChange={e => setNewFirstName(e.target.value)}
                   disabled={savingNew || disabled}
@@ -245,8 +246,8 @@ export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, dis
                 />
               </div>
               <div>
-                <Label className="text-xs">Last Name</Label>
-                <Input
+                <Label htmlFor={`${uid}-new-last-name`} className="text-xs">Last Name</Label>
+                <Input id={`${uid}-new-last-name`}
                   value={newLastName}
                   onChange={e => setNewLastName(e.target.value)}
                   disabled={savingNew || disabled}
@@ -255,8 +256,8 @@ export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, dis
               </div>
             </div>
             <div>
-              <Label className="text-xs">Email</Label>
-              <Input
+              <Label htmlFor={`${uid}-new-email`} className="text-xs">Email</Label>
+              <Input id={`${uid}-new-email`}
                 type="email"
                 value={newEmail}
                 onChange={e => setNewEmail(e.target.value)}
@@ -265,8 +266,8 @@ export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, dis
               />
             </div>
             <div>
-              <Label className="text-xs">Phone</Label>
-              <Input
+              <Label htmlFor={`${uid}-new-phone`} className="text-xs">Phone</Label>
+              <Input id={`${uid}-new-phone`}
                 type="tel"
                 value={newPhone}
                 onChange={e => setNewPhone(e.target.value)}

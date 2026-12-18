@@ -264,7 +264,7 @@ export const OfferDisclosureCard: React.FC<{
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-xs">Warnings and safety information, in Greek (d)</Label>
+        <span className="font-semibold text-foreground text-xs">Warnings and safety information, in Greek (d)</span>
         {el.length === 0 && (
           <p className="text-[11px] text-muted-foreground">
             None recorded. Art 19(d) wants these on the offer itself — the carton is read after the

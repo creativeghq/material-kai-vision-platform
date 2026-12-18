@@ -200,7 +200,7 @@ export const AddProductToMonitoring: React.FC<AddProductToMonitoringProps> = ({
 
           {/* Refresh cadence — fixed 24h, surfaced for transparency. */}
           <div className="space-y-2">
-            <Label>Refresh cadence</Label>
+            <span className="text-sm font-semibold leading-none text-foreground">Refresh cadence</span>
             <p className="text-sm">Every 24h, measured from the last refresh.</p>
             <p className="text-xs text-muted-foreground">
               Products refresh once per day. The cron picks up each product whose

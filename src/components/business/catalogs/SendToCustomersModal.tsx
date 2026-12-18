@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Send, Mail, Users, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -21,6 +21,7 @@ interface Props {
 }
 
 export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, onSent }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { handleEmailSendError, connectEmailGate } = useConnectEmailGate();
   const [categories, setCategories] = useState<CrmCategorySummary[]>([]);
@@ -155,7 +156,7 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
             <div className="overflow-y-auto pr-1 space-y-4 flex-1">
               {/* Categories picker */}
               <div className="space-y-2">
-                <Label className="flex items-center gap-1"><Users className="h-3 w-3" /> Pick categories</Label>
+                <span className="text-sm font-semibold leading-none text-foreground flex items-center gap-1"><Users className="h-3 w-3" /> Pick categories</span>
                 {loadingCats ? (
                   <div className="flex items-center gap-2 py-4 text-muted-foreground text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Loading categories…</div>
                 ) : (
@@ -225,12 +226,12 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
 
               {/* Subject + message */}
               <div className="space-y-2">
-                <Label>Subject</Label>
-                <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
+                <Label htmlFor={`${uid}-subject`}>Subject</Label>
+                <Input id={`${uid}-subject`} value={subject} onChange={(e) => setSubject(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Personal Message (optional)</Label>
-                <Textarea
+                <Label htmlFor={`${uid}-message-body`}>Personal Message (optional)</Label>
+                <Textarea id={`${uid}-message-body`}
                   value={messageBody}
                   onChange={(e) => setMessageBody(e.target.value)}
                   rows={3}

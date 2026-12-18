@@ -5,7 +5,7 @@
  * owed under a container commitment, who a hold is for and when it lapses, what a cut cost and what
  * came back, and whether a supplier has actually been measured.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2, AlertTriangle, CheckCircle2, Boxes, Timer, Scissors, Gauge, Plus } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
@@ -33,6 +33,7 @@ import {
 } from '@/modules/stock/services/verticalGapService';
 
 export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [blankets, setBlankets] = useState<BlanketOrderRow[]>([]);
   const [openBlanket, setOpenBlanket] = useState<BlanketPosition | null>(null);
@@ -155,9 +156,9 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
 
             {blankets.length > 1 && (
               <div className="flex items-center gap-2">
-                <Label className="text-xs">Contract</Label>
+                <Label htmlFor={`${uid}-blanket-id`} className="text-xs">Contract</Label>
                 <Select value={blanketId ?? ''} onValueChange={(v) => void openContract(v)}>
-                  <SelectTrigger className="h-8 w-72 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-blanket-id`} className="h-8 w-72 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {blankets.map((b) => (
                       <SelectItem key={b.id} value={b.id}>

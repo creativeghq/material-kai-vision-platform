@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useId, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Merge, Home, Package, ListPlus } from 'lucide-react';
@@ -149,6 +149,7 @@ interface Contact {
  * Supports creating new contacts when id is "new"
  */
 export const ContactDetailPage: React.FC = () => {
+  const fieldUid = useId();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [openingWhatsApp, setOpeningWhatsApp] = useState(false);
@@ -918,7 +919,7 @@ export const ContactDetailPage: React.FC = () => {
                         </CardHeader>
                         <CardContent className="space-y-4">
                         <div>
-                          <Label className="flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5" /> Company</Label>
+                          <Label htmlFor={`${fieldUid}-company`} className="flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5" /> Company</Label>
                           <div className="mt-1.5 space-y-2">
                             {(contact.companies ?? []).length > 0 ? (
                               <div className="flex flex-wrap gap-1.5">
@@ -936,7 +937,7 @@ export const ContactDetailPage: React.FC = () => {
                               </div>
                             ) : (
                               <>
-                                <CompanySearchDropdown
+                                <CompanySearchDropdown id={`${fieldUid}-company`}
                                   onSelect={attachCompanyById}
                                   excludeCompanyIds={(contact.companies ?? []).map((c: any) => c.company_id)}
                                   placeholder="Search & attach a company…"
@@ -977,7 +978,7 @@ export const ContactDetailPage: React.FC = () => {
                         )}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
                           <div>
-                            <Label className="text-xs text-muted-foreground">Lifecycle Stage</Label>
+                            <Label htmlFor={`${fieldUid}-lifecycle-stage`} className="text-xs text-muted-foreground">Lifecycle Stage</Label>
                             <Select
                               value={contact.lifecycle_stage ?? UNSET}
                               onValueChange={(v) => {
@@ -986,7 +987,7 @@ export const ContactDetailPage: React.FC = () => {
                                 if (next) logActivity('lifecycle_stage_changed', `Lifecycle stage set to "${next}"`);
                               }}
                             >
-                              <SelectTrigger className="mt-1 h-8 text-sm"><SelectValue placeholder="Not set" /></SelectTrigger>
+                              <SelectTrigger id={`${fieldUid}-lifecycle-stage`} className="mt-1 h-8 text-sm"><SelectValue placeholder="Not set" /></SelectTrigger>
                               <SelectContent>
                                 <SelectItem value={UNSET} className="text-sm">Not set</SelectItem>
                                 {LIFECYCLE_STAGE_OPTIONS.map((o) => (

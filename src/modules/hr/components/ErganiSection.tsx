@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useId, useCallback, useEffect, useState } from 'react';
 import { FileText, Loader2, RefreshCw, Download, Plug, Send, AlertTriangle, CheckCircle2, Ban } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -266,6 +266,7 @@ export function ErganiSection({ workspaceId, canManage }: { workspaceId: string 
  * POST it — no fabricated field names.
  */
 function NewSubmissionDialog({ workspaceId, onDone }: { workspaceId: string; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [types, setTypes] = useState<ErganiSubmissionType[]>([]);
@@ -313,9 +314,9 @@ function NewSubmissionDialog({ workspaceId, onDone }: { workspaceId: string; onD
           </p>
           <div className="flex gap-2 items-end">
             <div className="flex-1 space-y-1">
-              <Label className="text-xs">Document Type</Label>
+              <Label htmlFor={`${uid}-code`} className="text-xs">Document Type</Label>
               <Select value={code} onValueChange={setCode}>
-                <SelectTrigger><SelectValue placeholder="Select an Ergani submission type" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-code`}><SelectValue placeholder="Select an Ergani submission type" /></SelectTrigger>
                 <SelectContent>{types.map((t) => <SelectItem key={t.code} value={t.code}>{t.code} · {t.description}</SelectItem>)}</SelectContent>
               </Select>
             </div>
@@ -324,8 +325,8 @@ function NewSubmissionDialog({ workspaceId, onDone }: { workspaceId: string; onD
             </Button>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Document (JSON)</Label>
-            <Textarea value={doc} onChange={(e) => setDoc(e.target.value)} rows={14} className="font-mono text-xs" placeholder="Load the schema, then fill in the values…" />
+            <Label htmlFor={`${uid}-doc`} className="text-xs">Document (JSON)</Label>
+            <Textarea id={`${uid}-doc`} value={doc} onChange={(e) => setDoc(e.target.value)} rows={14} className="font-mono text-xs" placeholder="Load the schema, then fill in the values…" />
           </div>
         </div>
         <DialogFooter>

@@ -7,7 +7,7 @@
  *
  * Mounted as a settingsPanel on /admin/modules/payments/settings → Business.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2, Save, Building2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -46,6 +46,7 @@ const EMPTY: BusinessFields = {
 };
 
 export const BusinessDetailsPanel: React.FC<Props> = (_props) => {
+  const uid = useId();
   const { toast } = useToast();
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [fields, setFields] = useState<BusinessFields>(EMPTY);
@@ -136,8 +137,8 @@ export const BusinessDetailsPanel: React.FC<Props> = (_props) => {
         </div>
 
         <div className="space-y-2">
-          <Label className="text-sm">Address</Label>
-          <Input value={fields.business_address} onChange={update('business_address')} disabled={saving} placeholder="Street + number" />
+          <Label htmlFor={`${uid}-business-address`} className="text-sm">Address</Label>
+          <Input id={`${uid}-business-address`} value={fields.business_address} onChange={update('business_address')} disabled={saving} placeholder="Street + number" />
           <div className="grid grid-cols-3 gap-2">
             <Input value={fields.business_postal_code} onChange={update('business_postal_code')} disabled={saving} placeholder="Postal Code" />
             <Input value={fields.business_city} onChange={update('business_city')} disabled={saving} placeholder="City" className="col-span-1" />

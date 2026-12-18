@@ -1,5 +1,5 @@
 /** Inspections — the checklist somebody walks the site with. */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, Check, ClipboardCheck, Loader2, Minus, Plus, Trash2, X,
 } from 'lucide-react';
@@ -296,6 +296,7 @@ interface DraftItem { title: string; guidance: string; costCodeId: string | null
 const NewInspectionDialog: React.FC<{
   projectId: string; onClose: () => void; onSaved: (id: string) => void;
 }> = ({ projectId, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(() => todayLocalISO());
@@ -341,17 +342,17 @@ const NewInspectionDialog: React.FC<{
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs">Name</Label>
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Pre-plaster — Plot 4" />
+              <Label htmlFor={`${uid}-title`} className="text-xs">Name</Label>
+              <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Pre-plaster — Plot 4" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Date</Label>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Label htmlFor={`${uid}-date`} className="text-xs">Date</Label>
+              <Input id={`${uid}-date`} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs">Things to Check</Label>
+            <span className="font-semibold text-foreground text-xs">Things to Check</span>
             <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
               {items.map((it, i) => (
                 <div key={i} className="space-y-1.5 rounded-md border border-hairline p-2">

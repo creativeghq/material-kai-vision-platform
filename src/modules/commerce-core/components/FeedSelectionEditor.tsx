@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Label } from '@/components/core/ui/label';
@@ -16,6 +16,7 @@ const MODES: { value: FeedSelectionMode; label: string; hint: string }[] = [
 ];
 
 export const FeedSelectionEditor: React.FC<{ feed: ProductFeed; onSaved: () => void }> = ({ feed, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const mode = feed.selection?.mode ?? 'all_published';
@@ -47,9 +48,9 @@ export const FeedSelectionEditor: React.FC<{ feed: ProductFeed; onSaved: () => v
   return (
     <div className="space-y-3 rounded-sm border border-hairline p-3">
       <div className="space-y-1">
-        <Label>What goes in this feed</Label>
+        <Label htmlFor={`${uid}-mode`}>What goes in this feed</Label>
         <Select value={mode} onValueChange={(v) => save({ mode: v as FeedSelectionMode, ids: v === 'all_published' ? [] : ids })}>
-          <SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger>
+          <SelectTrigger id={`${uid}-mode`} className="max-w-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
             {MODES.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
           </SelectContent>
@@ -59,7 +60,7 @@ export const FeedSelectionEditor: React.FC<{ feed: ProductFeed; onSaved: () => v
 
       {mode === 'category' && (
         <div className="space-y-1">
-          <Label>Categories</Label>
+          <span className="text-sm font-semibold leading-none text-foreground">Categories</span>
           {categories.length === 0 ? (
             <p className="text-xs text-muted-foreground">No categories to pick from yet.</p>
           ) : (

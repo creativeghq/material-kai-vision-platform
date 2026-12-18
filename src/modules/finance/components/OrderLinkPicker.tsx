@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Search, ChevronRight, ChevronDown, Plus, FolderOpen, Building2, User, GitMerge, Link2, Loader2, Plane, Home, Receipt } from 'lucide-react';
 
 import { Label } from '@/components/core/ui/label';
@@ -87,12 +87,15 @@ export const OrderLinkPicker: React.FC<{
   disabled?: boolean;
   /** Rendered under the field when set — used to warn about lines that could not be priced. */
   hint?: React.ReactNode;
+  id?: string;
 }> = ({
   workspaceId, value, onChange, orderType, partyCompanyId, partyContactId, currency,
   allowCustomer = true, allowProject = true, allowRaiseCustomerOrder = true, allowMerge = true, allowCostOf = false,
   allowTrip = false, allowProperty = false, allowOrder = false,
-  compact = false, label = 'What is this for?', disabled, hint,
+  compact = false, label = 'What is this for?', disabled, hint, id,
 }) => {
+  const autoId = useId();
+  const inputId = id ?? autoId;
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -204,10 +207,11 @@ export const OrderLinkPicker: React.FC<{
 
   return (
     <div className={compact ? 'relative' : 'space-y-1'} ref={boxRef}>
-      {!compact && <Label>{label}</Label>}
+      {!compact && <Label htmlFor={inputId}>{label}</Label>}
       <div className="relative">
         <Search className={`absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground ${compact ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
         <Input
+          id={inputId}
           className={compact ? 'h-8 w-48 pl-6 text-xs' : 'pl-7'}
           placeholder={placeholder}
           value={query}

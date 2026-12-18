@@ -1,7 +1,7 @@
 // Comparative Market Analysis: a client-facing listing-pitch report built from the
 // agency's own comparable stock (active + sold). In-app preview + a self-contained print/PDF
 // (opens a styled window → browser "Save as PDF"), so no server-side pdf-lib build needed.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { FileText, Loader2, Printer } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
@@ -19,6 +19,7 @@ const money = (n: number | null | undefined, ccy = 'EUR') => formatMoney(n, ccy 
 const perSqm = (n: number | null, ccy = 'EUR') => (n == null ? '—' : `${money(n, ccy)}/m²`);
 
 export const CmaReportDialog: React.FC<{ ws: string; propertyId?: string; open: boolean; onOpenChange: (o: boolean) => void }> = ({ ws, propertyId, open, onOpenChange }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [report, setReport] = useState<CmaReport | null>(null);
   const [loading, setLoading] = useState(false);
@@ -54,14 +55,14 @@ export const CmaReportDialog: React.FC<{ ws: string; propertyId?: string; open: 
         {!propertyId && !report && (
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <Label className="text-xs">Type</Label>
+              <Label htmlFor={`${uid}-property-type`} className="text-xs">Type</Label>
               <Select value={f.property_type} onValueChange={(v) => setF((p) => ({ ...p, property_type: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-property-type`}><SelectValue /></SelectTrigger>
                 <SelectContent>{PROPERTY_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div><Label className="text-xs">Town</Label><Input value={f.town} onChange={(e) => setF((p) => ({ ...p, town: e.target.value }))} placeholder="e.g. Athens" /></div>
-            <div><Label className="text-xs">Area m²</Label><Input type="number" value={f.area} onChange={(e) => setF((p) => ({ ...p, area: e.target.value }))} /></div>
+            <div><Label htmlFor={`${uid}-town`} className="text-xs">Town</Label><Input id={`${uid}-town`} value={f.town} onChange={(e) => setF((p) => ({ ...p, town: e.target.value }))} placeholder="e.g. Athens" /></div>
+            <div><Label htmlFor={`${uid}-area`} className="text-xs">Area m²</Label><Input id={`${uid}-area`} type="number" value={f.area} onChange={(e) => setF((p) => ({ ...p, area: e.target.value }))} /></div>
             <div className="col-span-3"><Button disabled={loading} onClick={() => run({ property_type: f.property_type, town: f.town || undefined, area: f.area ? Number(f.area) : undefined })}>Generate report</Button></div>
           </div>
         )}

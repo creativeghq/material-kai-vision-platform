@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Plug, Plus, Trash2, KeyRound, AlertTriangle, Rss, Copy, RefreshCw } from 'lucide-react';
 
@@ -79,6 +79,7 @@ const LOG_FIELDS: HubTableField<StoreSyncLogRow>[] = [
 ];
 
 export default function SalesChannelsPage() {
+  const uid = useId();
   const { activeWorkspaceId, loading: wsLoading } = useWorkspace();
   const ws = activeWorkspaceId ?? '';
   const { toast } = useToast();
@@ -270,21 +271,21 @@ export default function SalesChannelsPage() {
               <CardContent className="space-y-3">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <Label>Platform</Label>
+                    <Label htmlFor={`${uid}-new-platform`}>Platform</Label>
                     <Select value={newPlatform} onValueChange={(v) => { setNewPlatform(v as CommercePlatform); setCreds({}); }}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger id={`${uid}-new-platform`}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {COMMERCE_PLATFORMS.map((p) => <SelectItem key={p} value={p}>{PLATFORM_LABEL[p]}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label>Name</Label>
-                    <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Our Shopify store" />
+                    <Label htmlFor={`${uid}-new-name`}>Name</Label>
+                    <Input id={`${uid}-new-name`} value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Our Shopify store" />
                   </div>
                   <div className="space-y-1 sm:col-span-2">
-                    <Label>Store URL</Label>
-                    <Input value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://example.myshopify.com" />
+                    <Label htmlFor={`${uid}-new-url`}>Store URL</Label>
+                    <Input id={`${uid}-new-url`} value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://example.myshopify.com" />
                   </div>
                   {CREDENTIAL_FIELDS[newPlatform].map((f) => (
                     <div key={f.key} className="space-y-1 sm:col-span-2">
@@ -294,9 +295,9 @@ export default function SalesChannelsPage() {
                     </div>
                   ))}
                   <div className="space-y-1 sm:col-span-2">
-                    <Label>Webhook Secret</Label>
+                    <Label htmlFor={`${uid}-secret`}>Webhook Secret</Label>
                     <div className="flex gap-2">
-                      <Input value={secret} onChange={(e) => setSecret(e.target.value)} className="font-mono text-xs" />
+                      <Input id={`${uid}-secret`} value={secret} onChange={(e) => setSecret(e.target.value)} className="font-mono text-xs" />
                       <Button type="button" variant="outline" onClick={() => setSecret(generateWebhookSecret())}>Regenerate</Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
@@ -324,7 +325,7 @@ export default function SalesChannelsPage() {
                 />
               </CardContent>
             </Card>
-          ) : visible.map((row) => (
+          ) : visible.map((row, fieldIdx) => (
             <Card key={row.id}>
               <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                 <div className="min-w-0">
@@ -392,9 +393,9 @@ export default function SalesChannelsPage() {
                       </div>
                     ))}
                     <div className="space-y-1">
-                      <Label>Webhook Secret</Label>
+                      <Label htmlFor={`${uid}-rotate-secret-${fieldIdx}`}>Webhook Secret</Label>
                       <div className="flex gap-2">
-                        <Input value={rotateSecret} onChange={(e) => setRotateSecret(e.target.value)} className="font-mono text-xs" placeholder="Leave blank to keep the current one" />
+                        <Input id={`${uid}-rotate-secret-${fieldIdx}`} value={rotateSecret} onChange={(e) => setRotateSecret(e.target.value)} className="font-mono text-xs" placeholder="Leave blank to keep the current one" />
                         <Button type="button" variant="outline" onClick={() => setRotateSecret(generateWebhookSecret())}>Generate</Button>
                       </div>
                     </div>
@@ -463,13 +464,13 @@ export default function SalesChannelsPage() {
               {addingFeed && (
                 <div className="grid gap-3 rounded-sm border border-hairline p-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <Label>Name</Label>
-                    <Input value={feedName} onChange={(e) => setFeedName(e.target.value)} placeholder="Skroutz listing" />
+                    <Label htmlFor={`${uid}-feed-name`}>Name</Label>
+                    <Input id={`${uid}-feed-name`} value={feedName} onChange={(e) => setFeedName(e.target.value)} placeholder="Skroutz listing" />
                   </div>
                   <div className="space-y-1">
-                    <Label>Dialect</Label>
+                    <Label htmlFor={`${uid}-feed-format`}>Dialect</Label>
                     <Select value={feedFormat} onValueChange={(v) => setFeedFormat(v as FeedFormat)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger id={`${uid}-feed-format`}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {FEED_FORMATS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
                       </SelectContent>

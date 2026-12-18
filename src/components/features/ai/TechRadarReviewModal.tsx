@@ -8,7 +8,7 @@
  * then collapses back into the chat-tool flow on submit.
  */
 
-import { useEffect, useState } from 'react';
+import { useId, useEffect, useState } from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/core/ui/dialog';
@@ -50,6 +50,7 @@ const cadenceFor = (hours?: number): string =>
   !hours ? 'once' : hours <= 24 ? '24' : hours <= 168 ? '168' : '720';
 
 export function TechRadarReviewModal({ state, onClose, onSubmit }: Props) {
+  const uid = useId();
   const open = !!state;
   const [title, setTitle] = useState(state?.prefill?.title || '');
   const [component, setComponent] = useState(state?.prefill?.component || '');
@@ -96,22 +97,22 @@ export function TechRadarReviewModal({ state, onClose, onSubmit }: Props) {
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label className="text-xs">What are we reviewing?</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="PDF OCR pipeline" />
+            <Label htmlFor={`${uid}-title`} className="text-xs">What are we reviewing?</Label>
+            <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="PDF OCR pipeline" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs">Component / Area (optional)</Label>
-              <Input value={component} onChange={(e) => setComponent(e.target.value)} placeholder="ocr" />
+              <Label htmlFor={`${uid}-component`} className="text-xs">Component / Area (optional)</Label>
+              <Input id={`${uid}-component`} value={component} onChange={(e) => setComponent(e.target.value)} placeholder="ocr" />
             </div>
             <div>
-              <Label className="text-xs">Repo (optional)</Label>
-              <Input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/repo" />
+              <Label htmlFor={`${uid}-repo`} className="text-xs">Repo (optional)</Label>
+              <Input id={`${uid}-repo`} value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/repo" />
             </div>
           </div>
           <div>
-            <Label className="text-xs">How does it work today?</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-current-approach`} className="text-xs">How does it work today?</Label>
+            <Textarea id={`${uid}-current-approach`}
               value={currentApproach}
               onChange={(e) => setCurrentApproach(e.target.value)}
               placeholder="PaddleOCR-VL structural pass on Modal (PP-DocLayoutV2 detector + 0.9B VLM); layout regions + OCR text + figure boxes per page; bbox normalized 0..1; metrics in paddleocr_metrics."
@@ -119,8 +120,8 @@ export function TechRadarReviewModal({ state, onClose, onSubmit }: Props) {
             />
           </div>
           <div>
-            <Label className="text-xs">Constraints to Respect (optional)</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-constraints`} className="text-xs">Constraints to Respect (optional)</Label>
+            <Textarea id={`${uid}-constraints`}
               value={constraints}
               onChange={(e) => setConstraints(e.target.value)}
               placeholder="Must run on our HF endpoints, &lt; $0.02/page, no new SaaS vendor."
@@ -128,9 +129,9 @@ export function TechRadarReviewModal({ state, onClose, onSubmit }: Props) {
             />
           </div>
           <div>
-            <Label className="text-xs">Cadence</Label>
+            <Label htmlFor={`${uid}-cadence`} className="text-xs">Cadence</Label>
             <Select value={cadence} onValueChange={setCadence}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-cadence`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 {CADENCE_OPTIONS.map(o => (
                   <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>

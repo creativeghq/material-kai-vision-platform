@@ -7,7 +7,7 @@
  * History / myDATA details + characterizations) load what they need by invoiceId, so the
  * menu drops into any list row without extra props.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { saveTextFile } from '@/utils/saveTextFile';
@@ -55,6 +55,7 @@ interface Props {
 }
 
 export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fiscalStatus, fiscalMark, status, onChanged, record }) => {
+  const uid = useId();
   const { toast } = useToast();
   const navigate = useNavigate();
   const { isAccountant, canOperateFinance } = usePermissions();
@@ -479,9 +480,9 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
       <DialogContent className="sm:max-w-md" onClick={(e) => e.stopPropagation()}>
         <DialogHeader><DialogTitle>Change Category</DialogTitle><DialogDescription className="sr-only">Confirm this invoice action.</DialogDescription></DialogHeader>
         <div className="space-y-2">
-          <Label>Category</Label>
+          <Label htmlFor={`${uid}-cat-value`}>Category</Label>
           <Select value={catValue} onValueChange={setCatValue}>
-            <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+            <SelectTrigger id={`${uid}-cat-value`}><SelectValue placeholder="Select a category" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="none">— No category —</SelectItem>
               {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}

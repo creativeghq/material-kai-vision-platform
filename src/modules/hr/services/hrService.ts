@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { edgeError } from '@/utils/edgeError';
+import { edgeError, parseEdgeError } from '@/utils/edgeError';
 
 // Client for the `hr-api` edge function. Every call passes the active workspace_id; the
 // edge function re-derives access from the caller (JWT) and enforces entitlement + hr.view/hr.manage.
@@ -10,19 +10,20 @@ import { edgeError } from '@/utils/edgeError';
 // enforcer and the source now equals them exactly.
 export {
   EMPLOYMENT_TYPES, EMPLOYEE_STATUSES, ABSENCE_TYPES,
-  POSTING_STATUSES, LOCATION_TYPES, SEPARATION_TYPES,
+  POSTING_STATUSES, LOCATION_TYPES, SEPARATION_TYPES, OVERTIME_KINDS, OVERTIME_RATE_KINDS,
+  OVERTIME_KIND_LABELS, OVERTIME_RATE_LABELS,
 } from '../hrVocabulary';
 export type {
   EmploymentType, EmployeeStatus, AbsenceType,
   PostingStatus, LocationType, SeparationType,
-  AppStage, DocType,
+  AppStage, DocType, OvertimeKind, OvertimeRateKind,
 } from '../hrVocabulary';
 
 // Also imported for use WITHIN this file — a re-export does not bind the names locally.
 import type {
   EmploymentType, EmployeeStatus, AbsenceType,
   PostingStatus, LocationType, SeparationType,
-  AppStage, DocType,
+  AppStage, DocType, OvertimeKind, OvertimeRateKind,
 } from '../hrVocabulary';
 export type PayBasis = 'monthly' | 'hourly';
 export const PAY_BASIS_LABELS: Record<PayBasis, string> = { monthly: 'Monthly Salary', hourly: 'Hourly Rate' };
@@ -209,7 +210,7 @@ export interface HrDocument {
 }
 export type PayrollStatus = 'draft' | 'approved' | 'paid';
 export interface PayrollRun { id: string; period: string; status: PayrollStatus; currency: string; total_gross: number; total_net: number; notes: string | null; posted_finance_ref: unknown | null; created_at: string; approved_at: string | null; paid_at: string | null; }
-export interface PayrollItem { id: string; run_id: string; employee_id: string; gross: number; deductions: number; net: number; employee_contributions: number; income_tax: number; employer_contributions: number; employer_cost: number; currency: string; note: string | null; basis: PayBasis | null; days_worked: number | null; hours_per_day: number | null; rate: number | null; employee?: { id: string; contact: { id: string; name: string } | null } | null; }
+export interface PayrollItem { id: string; run_id: string; employee_id: string; gross: number; deductions: number; net: number; employee_contributions: number; income_tax: number; employer_contributions: number; employer_cost: number; currency: string; note: string | null; basis: PayBasis | null; days_worked: number | null; hours_per_day: number | null; rate: number | null; overtime_hours: number; overtime_pay: number; overtime_lines: OvertimeLine[]; employee?: { id: string; contact: { id: string; name: string } | null } | null; }
 export interface PayrollSummary { currency?: string; total_gross: number; total_net: number; total_income_tax: number; total_employee_contributions: number; total_employer_contributions: number; total_employer_cost: number; }
 export interface TaxBracket { up_to: number | null; rate: number; }
 /** Young-worker (age) + family (children) income-tax band reductions. {} = none (default). */
@@ -222,6 +223,19 @@ export interface PayrollSettings {
   employee_contribution_rate: number; employer_contribution_rate: number; contribution_monthly_ceiling: number | null;
   income_tax_brackets: TaxBracket[]; tax_credit_base: number; tax_credit_per_child: Record<string, number>;
   tax_credit_taper_per_1000: number; tax_credit_taper_floor: number; bracket_reductions?: BracketReductions; is_default?: boolean;
+  hourly_base_weeks_per_month?: number | null;
+}
+export interface OvertimeRate { kind: OvertimeRateKind; premium_pct: number | null; updated_at?: string }
+export interface OvertimeLine {
+  overtime_id: string; work_date: string; kind: OvertimeKind; hours: number; night_hours: number; sunday_holiday: boolean;
+  hourly_base: number; premium_pct: number; night_premium_pct: number | null; sunday_holiday_premium_pct: number | null; amount: number;
+}
+export interface OvertimePayProblem {
+  reason: string; setting: 'overtime_rate' | 'hourly_base_weeks_per_month' | 'employee' | 'overtime_entry';
+  kind?: OvertimeRateKind; overtime_id?: string; employee_id: string; employee_name: string;
+}
+export class PayrollRunRefusedError extends Error {
+  constructor(message: string, readonly problems: OvertimePayProblem[]) { super(message); }
 }
 export interface HrAnalytics {
   headcount: number; active: number; on_leave_today: number; total_absence_days: number;
@@ -346,11 +360,13 @@ export interface Overtime {
   /** Generated in SQL from start/end — never sent by the client. */
   hours: number;
   reason: string; note: string | null;
+  kind: OvertimeKind | null; on_public_holiday: boolean; approved_at: string | null; approved_by: string | null;
   status: FilingStatus; ergani_protocol: string | null; created_at: string; updated_at: string;
   employee?: LabourEmployeeRef | null;
 }
 export interface OvertimeInput {
   work_date: string; start_time: string; end_time: string; reason: string; note?: string | null;
+  kind: OvertimeKind; on_public_holiday?: boolean;
 }
 
 export type ScheduleType = 'weekly' | 'daily';
@@ -539,7 +555,15 @@ class HrService {
     if (error) throw error;
     return { runs: (data ?? []) as PayrollRun[] };
   }
-  createPayrollRun(ws: string, input: { period: string; currency?: string }): Promise<{ run: PayrollRun; items: number }> { return call(ws, 'create-payroll-run', input); }
+  async createPayrollRun(ws: string, input: { period: string; currency?: string }): Promise<{ run: PayrollRun; items: number }> {
+    const { data, error } = await supabase.functions.invoke('hr-api', { body: { action: 'create-payroll-run', workspace_id: ws, ...input } });
+    if (!error) return data as { run: PayrollRun; items: number };
+    const parsed = await parseEdgeError(error);
+    if (parsed.code === 'overtime_unpriced' && Array.isArray(parsed.body?.problems)) {
+      throw new PayrollRunRefusedError(parsed.message, parsed.body.problems as OvertimePayProblem[]);
+    }
+    throw new Error(parsed.message);
+  }
   getPayrollRun(ws: string, run_id: string): Promise<{ run: PayrollRun; items: PayrollItem[]; summary: PayrollSummary; other_currencies?: PayrollSummary[] }> { return call(ws, 'get-payroll-run', { run_id }); }
   updatePayrollItem(ws: string, item_id: string, input: { gross: number; deductions?: number; note?: string }): Promise<{ ok: boolean; total_gross: number; total_net: number }> { return call(ws, 'update-payroll-item', { item_id, ...input }); }
   setPayrollStatus(ws: string, run_id: string, status: PayrollStatus): Promise<{ run: PayrollRun }> { return call(ws, 'set-payroll-status', { run_id, status }); }
@@ -553,8 +577,9 @@ class HrService {
   signAccountingDoc(ws: string, document_id: string): Promise<{ url: string }> { return call(ws, 'sign-accounting-doc', { document_id }); }
   deleteAccountingDoc(ws: string, document_id: string): Promise<{ ok: boolean }> { return call(ws, 'delete-accounting-doc', { document_id }); }
   prepareAccountingPeriod(ws: string, period: string): Promise<{ reconciliation: Reconciliation; stamped_finance_lines: number; credits_used: number }> { return call(ws, 'prepare-accounting-period', { period }); }
-  getPayrollSettings(ws: string): Promise<{ settings: PayrollSettings; presets?: { greek_2026_bracket_reductions: BracketReductions } }> { return call(ws, 'get-payroll-settings'); }
+  getPayrollSettings(ws: string): Promise<{ settings: PayrollSettings; overtime_rates: OvertimeRate[]; presets?: { greek_2026_bracket_reductions: BracketReductions } }> { return call(ws, 'get-payroll-settings'); }
   updatePayrollSettings(ws: string, input: Partial<PayrollSettings>): Promise<{ settings: PayrollSettings }> { return call(ws, 'update-payroll-settings', input as Record<string, unknown>); }
+  updateOvertimeRates(ws: string, rates: Array<{ kind: OvertimeRateKind; premium_pct: number | null }>): Promise<{ overtime_rates: OvertimeRate[] }> { return call(ws, 'update-overtime-rates', { rates }); }
 
   // ── Employee portal invite (admin) ──
   inviteEmployee(ws: string, employee_id: string, email: string): Promise<{ ok: boolean; invited?: boolean; role_note?: string | null; requires_invite?: boolean; crm_contact_id?: string | null }> { return call(ws, 'invite-employee', { employee_id, email }); }
@@ -656,6 +681,7 @@ class HrService {
   createOvertime(ws: string, input: OvertimeInput & { employee_id: string }): Promise<{ overtime: Overtime }> { return call(ws, 'create-overtime', input as unknown as Record<string, unknown>); }
   updateOvertime(ws: string, input: Partial<OvertimeInput> & { id: string }): Promise<{ overtime: Overtime }> { return call(ws, 'update-overtime', input as unknown as Record<string, unknown>); }
   deleteOvertime(ws: string, id: string): Promise<{ ok: boolean }> { return call(ws, 'delete-overtime', { id }); }
+  approveOvertime(ws: string, id: string, approved: boolean): Promise<{ overtime: Overtime; payroll_run_exists: boolean }> { return call(ws, 'approve-overtime', { id, approved }); }
 
   // ── Work schedules (Ε4) ──
   listSchedules(ws: string, filters: { employee_id?: string } = {}): Promise<{ schedules: WorkSchedule[] }> { return call(ws, 'list-schedules', filters); }

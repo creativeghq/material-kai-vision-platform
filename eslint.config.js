@@ -134,11 +134,15 @@ export default [
       'jsx-a11y/anchor-is-valid': 'error',
       'jsx-a11y/click-events-have-key-events': 'error',
       'jsx-a11y/no-static-element-interactions': 'error',
-      // `controlComponents` names the custom components that ARE form controls. Without it the
-      // rule cannot see through <Checkbox>/<Switch>/<Slider>/<RadioGroup> and reports every
-      // `<label><span>Text</span><Switch/></label>` as unlabelled — 37 of them here.
+      // A `Label` names its control by `htmlFor` or wraps one; a caption over a group or a value
+      // is a <span>. `controlComponents` lets the rule see through the wrapped primitives.
       'jsx-a11y/label-has-associated-control': ['error', {
-        controlComponents: ['Checkbox', 'Switch', 'Slider', 'RadioGroup', 'Toggle'],
+        labelComponents: ['Label'],
+        controlComponents: [
+          'Input', 'Textarea', 'MoneyInput', 'SelectTrigger',
+          'Checkbox', 'Switch', 'Slider', 'RadioGroup', 'RadioGroupItem', 'Toggle',
+        ],
+        assert: 'either',
         depth: 4,
       }],
       // Configured with the ignore lists from the rule's OWN documentation, which the bare
@@ -158,6 +162,10 @@ export default [
           'tablist', 'toolbar', 'tree', 'treegrid',
         ],
         depth: 5,
+      }],
+      'no-restricted-syntax': ['error', {
+        selector: "JSXElement[openingElement.name.name=/^(Link|NavLink|a)$/] > JSXElement > JSXOpeningElement[name.name='Button']:not(:has(JSXAttribute[name.name='asChild']))",
+        message: 'A <Button> inside a link is a button inside an anchor. Write <Button asChild><Link …>…</Link></Button>.',
       }],
       'jsx-a11y/aria-props': 'error',
       'jsx-a11y/role-has-required-aria-props': 'error',

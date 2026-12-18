@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { round2 as r2 } from '@/utils/decimal';
 import { vatOf } from '@/modules/finance/lib/vatMath';
@@ -1767,6 +1767,7 @@ const MenuGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 /** Exported so the dedicated order page (`/finance/orders/:orderId`) renders the SAME detail
  *  surface as the list's row click — one order form, two entry points, no second copy. */
 export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: FinanceCategory[]; open: boolean; onClose: () => void; onChanged: () => void; onOpenOrder?: (id: string) => void }> = ({ orderId, categories, open, onClose, onChanged, onOpenOrder }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { isModuleAvailable } = useEntitlements();
   const realEstate = isModuleAvailable('real-estate');
@@ -3092,8 +3093,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 {/* Which project this order belongs to — inline, ahead of Status. Only projects are
                     offered: the order already knows its party, so re-picking one here would just be
                     a second way to say something the order header states above. */}
-                <Label className="text-xs text-muted-foreground">Project</Label>
-                <OrderLinkPicker
+                <Label htmlFor={`${uid}-project-value`} className="text-xs text-muted-foreground">Project</Label>
+                <OrderLinkPicker id={`${uid}-project-value`}
                   workspaceId={order.workspace_id}
                   value={projectValue}
                   onChange={(v) => {
@@ -3114,8 +3115,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   * questions, and the one control that tried to do two things printed a
                   * customer's order number under the word "Project".
                   */}
-                <Label className="text-xs text-muted-foreground">Trip</Label>
-                <OrderLinkPicker
+                <Label htmlFor={`${uid}-trip-value`} className="text-xs text-muted-foreground">Trip</Label>
+                <OrderLinkPicker id={`${uid}-trip-value`}
                   workspaceId={order.workspace_id}
                   value={tripValue}
                   onChange={(v) => {
@@ -3137,8 +3138,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     empty search — which reads as broken, not as scoped. */}
                 {realEstate && (
                   <>
-                    <Label className="text-xs text-muted-foreground">Property</Label>
-                    <OrderLinkPicker
+                    <Label htmlFor={`${uid}-property-value`} className="text-xs text-muted-foreground">Property</Label>
+                    <OrderLinkPicker id={`${uid}-property-value`}
                       workspaceId={order.workspace_id}
                       value={propertyValue}
                       onChange={(v) => {
@@ -3165,8 +3166,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     another one would invert the direction the whole link is defined by. */}
                 {order.order_type === 'purchase' && (
                   <>
-                    <Label className="text-xs text-muted-foreground">For Customer</Label>
-                    <OrderLinkPicker
+                    <Label htmlFor={`${uid}-covers-value`} className="text-xs text-muted-foreground">For Customer</Label>
+                    <OrderLinkPicker id={`${uid}-covers-value`}
                       workspaceId={order.workspace_id}
                       value={coversValue}
                       onChange={(v) => void linkToCustomer(v)}
@@ -3181,7 +3182,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     />
                   </>
                 )}
-                <Label className="text-xs text-muted-foreground">Status</Label>
+                <Label htmlFor={`${uid}-status`} className="text-xs text-muted-foreground">Status</Label>
                 {/* Only the statuses a human actually owns. `partially_fulfilled` and `fulfilled`
                     are DERIVED from the delivered quantities — deliver_order_line and
                     receive_order_into_warehouse recompute them on every delivery edit — so setting
@@ -3189,7 +3190,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                     'Completed' with 0/10 delivered. Cancel is blocked once a document or settled
                     cash exists, because cancelling then leaves an issued invoice behind it. */}
                 <Select value={order.status} onValueChange={(v: any) => changeStatus(v)}>
-                  <SelectTrigger className="h-8 w-44 text-xs" disabled={saving}><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-status`} className="h-8 w-44 text-xs" disabled={saving}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {(Object.keys(ORDER_STATUS_LABEL) as OrderStatus[])
                       .filter((st) => st === order.status || !DERIVED_ORDER_STATUSES.has(st))
@@ -3373,9 +3374,9 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 a category and ages in Receivables/Payables (both carry onto the invoice/bill). */}
             <div className="flex flex-wrap items-end gap-4 rounded-md border border-border/60 bg-muted/20 px-3 py-2">
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Category</Label>
+                <Label htmlFor={`${uid}-category-id`} className="text-xs text-muted-foreground">Category</Label>
                 <Select value={order.category_id ?? 'none'} onValueChange={(v) => void saveMeta({ categoryId: v === 'none' ? null : v })} disabled={saving}>
-                  <SelectTrigger className="h-8 w-52 text-xs"><SelectValue placeholder="No category" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-category-id`} className="h-8 w-52 text-xs"><SelectValue placeholder="No category" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">No category</SelectItem>
                     {/* Keep a since-deactivated category selectable so its value doesn't render blank. */}
@@ -3389,8 +3390,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Expected Payment Date</Label>
-                <Input type="date" className="h-8 w-44 text-xs" value={order.expected_payment_date ?? ''} disabled={saving}
+                <Label htmlFor={`${uid}-expected-payment-date`} className="text-xs text-muted-foreground">Expected Payment Date</Label>
+                <Input id={`${uid}-expected-payment-date`} type="date" className="h-8 w-44 text-xs" value={order.expected_payment_date ?? ''} disabled={saving}
                   onChange={(e) => void saveMeta({ expectedPaymentDate: e.target.value || null })} />
               </div>
               {/* A pre-order (draft) only surfaces in Receivables/Payables once real cash has moved on
@@ -3977,8 +3978,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 else — a field belonging to the record reading as one belonging to whichever tab you
                 were on. Captured when the order is placed; prints on the invoice and the receipt. */}
             <div className="space-y-1 rounded-md border border-border/60 bg-muted/20 px-3 py-2">
-              <Label className="text-xs text-muted-foreground">Order Note</Label>
-              <Textarea
+              <Label htmlFor={`${uid}-notes`} className="text-xs text-muted-foreground">Order Note</Label>
+              <Textarea id={`${uid}-notes`}
                 key={order.id}
                 rows={2}
                 defaultValue={order.notes ?? ''}

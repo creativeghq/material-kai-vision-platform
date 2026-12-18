@@ -4,7 +4,7 @@
  * a chosen offer is added to the quote as a shipping line item (quotesService.addCustomItem). Freight
  * quotes are linked to this quote so they show here regardless of BYOK-vs-operator timing.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { Loader2, Ship, Calculator, Plus } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -128,6 +128,7 @@ export const QuoteShippingCard: React.FC<{ quoteId: string; editable: boolean; o
 };
 
 const GetQuoteModal: React.FC<{ open: boolean; onOpenChange: (v: boolean) => void; workspaceId: string; quoteId: string; onDone: () => void }> = ({ open, onOpenChange, workspaceId, quoteId, onDone }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
@@ -162,27 +163,27 @@ const GetQuoteModal: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
         <DialogHeader><DialogTitle className="flex items-center gap-2"><Ship className="h-4 w-4" /> Get a shipping quote</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1"><Label>From (Origin)</Label><Input autoFocus value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="e.g. Shanghai, CN" /></div>
-            <div className="space-y-1"><Label>To (Destination)</Label><Input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="e.g. Piraeus, GR" /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-origin`}>From (Origin)</Label><Input id={`${uid}-origin`} autoFocus value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="e.g. Shanghai, CN" /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-destination`}>To (Destination)</Label><Input id={`${uid}-destination`} value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="e.g. Piraeus, GR" /></div>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1">
-              <Label>Mode</Label>
+              <Label htmlFor={`${uid}-mode`}>Mode</Label>
               <Select value={mode} onValueChange={setMode}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-mode`}><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="fcl">Ocean FCL</SelectItem><SelectItem value="lcl">Ocean LCL</SelectItem><SelectItem value="air">Air</SelectItem></SelectContent>
               </Select>
             </div>
             {mode === 'fcl' && (
               <div className="space-y-1">
-                <Label>Container</Label>
+                <Label htmlFor={`${uid}-container`}>Container</Label>
                 <Select value={container} onValueChange={setContainer}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-container`}><SelectValue /></SelectTrigger>
                   <SelectContent>{CONTAINERS.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             )}
-            <div className="space-y-1"><Label>Ready Date</Label><Input type="date" value={readyDate} onChange={(e) => setReadyDate(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-ready-date`}>Ready Date</Label><Input id={`${uid}-ready-date`} type="date" value={readyDate} onChange={(e) => setReadyDate(e.target.value)} /></div>
           </div>
           <p className="text-[11px] text-muted-foreground">Your shipping request is sent for pricing — offers appear under Shipping once ready, then add one to the quote.</p>
         </div>

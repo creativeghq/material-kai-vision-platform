@@ -1,5 +1,5 @@
 /** Applications for payment. */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Receipt, Trash2, Check, FileText, Pencil, Percent } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -355,6 +355,7 @@ const NewApplicationDialog: React.FC<{
   projectId: string; workspaceId: string; currency: string; lastGross: number;
   onClose: () => void; onSaved: () => void;
 }> = ({ projectId, workspaceId, currency, lastGross, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [periodTo, setPeriodTo] = useState(todayLocalISO());
   const [gross, setGross] = useState('');
@@ -390,8 +391,8 @@ const NewApplicationDialog: React.FC<{
         <DialogHeader><DialogTitle>New application</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Valued To</Label>
-            <Input type="date" value={periodTo} onChange={(e) => setPeriodTo(e.target.value)} />
+            <Label htmlFor={`${uid}-period-to`} className="text-xs">Valued To</Label>
+            <Input id={`${uid}-period-to`} type="date" value={periodTo} onChange={(e) => setPeriodTo(e.target.value)} />
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Cumulative value of work done ({currency})</Label>
@@ -403,8 +404,8 @@ const NewApplicationDialog: React.FC<{
             </p>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Payment Due By</Label>
-            <Input type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
+            <Label htmlFor={`${uid}-due-on`} className="text-xs">Payment Due By</Label>
+            <Input id={`${uid}-due-on`} type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
           </div>
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>

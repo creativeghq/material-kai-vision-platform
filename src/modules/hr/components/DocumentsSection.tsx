@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { Plus, Loader2, FolderOpen, FileText, Download, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -127,6 +127,7 @@ export function DocumentsSection({ workspaceId, canManage }: { workspaceId: stri
 }
 
 function UploadDialog({ workspaceId, employees, onDone }: { workspaceId: string; employees: Employee[]; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -155,21 +156,21 @@ function UploadDialog({ workspaceId, employees, onDone }: { workspaceId: string;
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Employee</Label>
+              <Label htmlFor={`${uid}-employee-id`}>Employee</Label>
               <Select value={employeeId || 'none'} onValueChange={(v) => setEmployeeId(v === 'none' ? '' : v)}>
-                <SelectTrigger><SelectValue placeholder="General" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-employee-id`}><SelectValue placeholder="General" /></SelectTrigger>
                 <SelectContent><SelectItem value="none">General (No Employee)</SelectItem>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Type</Label>
+              <Label htmlFor={`${uid}-doc-type`}>Type</Label>
               <Select value={docType} onValueChange={(v) => setDocType(v as DocType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-doc-type`}><SelectValue /></SelectTrigger>
                 <SelectContent>{(Object.keys(DOC_TYPE_LABELS) as DocType[]).map((t) => <SelectItem key={t} value={t}>{DOC_TYPE_LABELS[t]}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           </div>
-          <div className="space-y-1"><Label>File *</Label><input ref={fileRef} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-primary-foreground file:cursor-pointer" /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-file`}>File *</Label><input id={`${uid}-file`} ref={fileRef} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-primary-foreground file:cursor-pointer" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>

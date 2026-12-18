@@ -24,13 +24,14 @@ export interface LineIdentityPickerProps {
   disabled?: boolean;
   className?: string;
   text?: string | null;
+  id?: string;
 }
 
 /** Sentinel for "no choice made" — Radix Select cannot hold an empty string as a value. */
 const NONE = '__none__';
 
 export const LineIdentityPicker: React.FC<LineIdentityPickerProps> = ({
-  productId, value, onChange, disabled, className, text,
+  productId, value, onChange, disabled, className, text, id,
 }) => {
   const [opts, setOpts] = useState<LineIdentityOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -80,6 +81,7 @@ export const LineIdentityPicker: React.FC<LineIdentityPickerProps> = ({
     <Popover>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           type="button"
           variant="ghost"
           size="sm"

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import { Plus, ShoppingCart, Loader2, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 
 import {
@@ -48,6 +48,7 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const takeSample = async (): Promise<{ sample_render?: QuoteSampleRender }> => {
     if (!sampleRender) return {};
@@ -221,8 +222,8 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
             </FormField>
 
             <div className="flex items-center gap-2">
-              <Label className="text-xs text-muted-foreground">Variant</Label>
-              <LineIdentityPicker
+              <Label htmlFor={`${uid}-selected-attributes`} className="text-xs text-muted-foreground">Variant</Label>
+              <LineIdentityPicker id={`${uid}-selected-attributes`}
                 productId={productId}
                 value={identity.selected_attributes}
                 onChange={setIdentity}
@@ -291,7 +292,7 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
                 {/* Existing quotes list */}
                 {quotes.length > 0 && (
                   <>
-                    <Label>Select Quote</Label>
+                    <span className="text-sm font-semibold leading-none text-foreground">Select Quote</span>
                     <div className="space-y-2 max-h-40 overflow-y-auto">
                       {quotes.map((quote) => (
                         <button
@@ -340,8 +341,8 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
                   </button>
                 ) : (
                   <div className="space-y-2 p-3 rounded-lg border border-border bg-muted/30">
-                    <Label className="text-sm font-medium">New quote name</Label>
-                    <Input
+                    <Label htmlFor={`${uid}-new-quote-name`} className="text-sm font-medium">New quote name</Label>
+                    <Input id={`${uid}-new-quote-name`}
                       value={newQuoteName}
                       onChange={e => setNewQuoteName(e.target.value)}
                       placeholder="e.g. Living Room Renovation"

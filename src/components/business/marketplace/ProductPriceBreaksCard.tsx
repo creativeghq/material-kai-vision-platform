@@ -1,5 +1,5 @@
 /** Quantity discounts — "5 pallets is cheaper than 5 boards". */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2, Percent, Tag } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -23,6 +23,7 @@ type Kind = 'percent' | 'price';
 export const ProductPriceBreaksCard: React.FC<{ productId: string; workspaceId: string }> = ({
   productId, workspaceId,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rows, setRows] = useState<PriceBreak[]>([]);
   const [uom, setUom] = useState<ProductUom | null>(null);
@@ -118,8 +119,8 @@ export const ProductPriceBreaksCard: React.FC<{ productId: string; workspaceId: 
       </div>
 
       <div className="space-y-1">
-        <Label className="text-xs">Applies To</Label>
-        <LineIdentityPicker
+        <Label htmlFor={`${uid}-variant-attrs`} className="text-xs">Applies To</Label>
+        <LineIdentityPicker id={`${uid}-variant-attrs`}
           productId={productId}
           value={variantAttrs}
           onChange={(next) => setVariantAttrs(next.selected_attributes)}
@@ -173,21 +174,21 @@ export const ProductPriceBreaksCard: React.FC<{ productId: string; workspaceId: 
 
       <div className="grid grid-cols-2 gap-x-2 gap-y-2 sm:grid-cols-5 items-end">
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">From Quantity</Label>
-          <Input className="h-8 text-xs" inputMode="decimal" value={qty}
+          <Label htmlFor={`${uid}-qty`} className="text-xs text-muted-foreground">From Quantity</Label>
+          <Input id={`${uid}-qty`} className="h-8 text-xs" inputMode="decimal" value={qty}
             onChange={(e) => setQty(e.target.value)} placeholder="5" />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Unit</Label>
+          <Label htmlFor={`${uid}-unit`} className="text-xs text-muted-foreground">Unit</Label>
           <Select value={unit} onValueChange={setUnit}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${uid}-unit`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>{units.map((u) => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Gives</Label>
+          <Label htmlFor={`${uid}-kind`} className="text-xs text-muted-foreground">Gives</Label>
           <Select value={kind} onValueChange={(v) => setKind(v as Kind)}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${uid}-kind`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="percent">Discount %</SelectItem>
               <SelectItem value="price">Fixed Price per Unit</SelectItem>

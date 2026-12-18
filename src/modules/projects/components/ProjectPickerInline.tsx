@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { FolderKanban, Check, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -30,6 +30,7 @@ export const ProjectPickerInline: React.FC<ProjectPickerInlineProps> = ({
   disabled,
   label = 'Project (Optional)',
 }) => {
+  const uid = useId();
   const [projects, setProjects] = useState<ProjectWithClient[]>([]);
   const [rooms, setRooms] = useState<ProjectRoom[]>([]);
   const [open, setOpen] = useState(false);
@@ -119,8 +120,8 @@ export const ProjectPickerInline: React.FC<ProjectPickerInlineProps> = ({
 
       {!hideRoomPicker && projectId && rooms.length > 0 && (
         <div className="pl-4 border-l-2 border-primary/30">
-          <Label className="text-xs text-muted-foreground">Room (Optional)</Label>
-          <select
+          <Label htmlFor={`${uid}-room-id`} className="text-xs text-muted-foreground">Room (Optional)</Label>
+          <select id={`${uid}-room-id`}
             value={roomId || ''}
             onChange={e => onChange({ project_id: projectId, room_id: e.target.value || null })}
             disabled={disabled}

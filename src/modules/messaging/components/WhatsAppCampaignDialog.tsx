@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Loader2, Users } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/core/ui/button';
@@ -21,6 +21,7 @@ interface AudienceFilter { inbox_label_ids: string[]; crm_category_ids: string[]
 const NON_AUDIENCE_KINDS = new Set(['role']);
 
 export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: () => void; onCreated: () => void }> = ({ workspaceId, onClose, onCreated }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [name, setName] = useState('');
   const [channels, setChannels] = useState<Option[] | null>(null);
@@ -140,16 +141,16 @@ export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: ()
                 <Input id="wa-campaign-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="October tile offer" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Send from</Label>
+                <Label htmlFor={`${uid}-channel-id`} className="text-xs font-semibold">Send from</Label>
                 <Select value={channelId} onValueChange={setChannelId}>
-                  <SelectTrigger><SelectValue placeholder={channels === null ? 'Loading…' : 'Pick a number'} /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-channel-id`}><SelectValue placeholder={channels === null ? 'Loading…' : 'Pick a number'} /></SelectTrigger>
                   <SelectContent>{(channels ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Template</Label>
+                <Label htmlFor={`${uid}-template-id`} className="text-xs font-semibold">Template</Label>
                 <Select value={templateId} onValueChange={setTemplateId}>
-                  <SelectTrigger><SelectValue placeholder={templates === null ? 'Loading…' : 'Pick an approved template'} /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-template-id`}><SelectValue placeholder={templates === null ? 'Loading…' : 'Pick an approved template'} /></SelectTrigger>
                   <SelectContent>{(templates ?? []).map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>

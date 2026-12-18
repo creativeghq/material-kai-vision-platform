@@ -1,5 +1,5 @@
 /** Cost code management — the workspace's own cost breakdown structure. */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Plus, Trash2, Loader2, Archive, ArchiveRestore, Pencil, Check, X, Ruler, Download,
 } from 'lucide-react';
@@ -101,11 +101,13 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
       });
     });
 
-  const DraftRow: React.FC<{ depth: number }> = ({ depth }) => (
+  const DraftRow: React.FC<{ depth: number }> = ({ depth }) => {
+    const uid = useId();
+    return (
     <div className="flex items-end gap-2 py-2" style={{ paddingLeft: `${depth * 20}px` }}>
       <div className="w-28">
-        <Label className="text-xs text-muted-foreground">Number</Label>
-        <Input
+        <Label htmlFor={`${uid}-code`} className="text-xs text-muted-foreground">Number</Label>
+        <Input id={`${uid}-code`}
           autoFocus
           value={draft?.code ?? ''}
           onChange={(e) => setDraft((d) => (d ? { ...d, code: e.target.value } : d))}
@@ -114,8 +116,8 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
         />
       </div>
       <div className="flex-1">
-        <Label className="text-xs text-muted-foreground">Name</Label>
-        <Input
+        <Label htmlFor={`${uid}-name`} className="text-xs text-muted-foreground">Name</Label>
+        <Input id={`${uid}-name`}
           value={draft?.name ?? ''}
           onChange={(e) => setDraft((d) => (d ? { ...d, name: e.target.value } : d))}
           placeholder="Plumbing & drainage"
@@ -132,6 +134,7 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
       </Button>
     </div>
   );
+  };
 
   return (
     <Card>

@@ -1,5 +1,5 @@
 /** The kitchen priced from a supplier's ready-made line (#604 phase 7): each unit matched to a code, priced in a front series, by SQL. */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Loader2, Tags } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -11,6 +11,7 @@ import { sceneStudioService, type LinePricing, type ReadyMadeLine, type SceneObj
 import { formatMoney } from '@/utils/decimal';
 
 export const ReadyMadeLinePrice: React.FC<{ objects: SceneObject[] }> = ({ objects }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [lines, setLines] = useState<ReadyMadeLine[] | null>(null);
   const [lineKey, setLineKey] = useState<string | null>(null);
@@ -39,9 +40,9 @@ export const ReadyMadeLinePrice: React.FC<{ objects: SceneObject[] }> = ({ objec
 
   return (
     <div className="space-y-2 border-t border-hairline pt-3">
-      <Label className="text-xs">Ready-Made Line</Label>
+      <Label htmlFor={`${uid}-line-key`} className="text-xs">Ready-Made Line</Label>
       <Select value={lineKey ?? undefined} onValueChange={(v) => { setLineKey(v); setSeries(null); setResult(null); }}>
-        <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Choose a cabinet line" /></SelectTrigger>
+        <SelectTrigger id={`${uid}-line-key`} className="h-8 text-xs"><SelectValue placeholder="Choose a cabinet line" /></SelectTrigger>
         <SelectContent>
           {lines.map((l) => <SelectItem key={`${l.supplier}|${l.product_line}`} value={`${l.supplier}|${l.product_line}`} className="text-xs">{l.supplier} · {l.product_line}</SelectItem>)}
         </SelectContent>

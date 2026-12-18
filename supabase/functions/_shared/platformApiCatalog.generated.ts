@@ -2004,6 +2004,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
           "generate-payslips",
           "get-payroll-settings",
           "update-payroll-settings",
+          "update-overtime-rates",
           "set-payroll-status",
           "post-payroll-to-finance",
           "invite-employee",
@@ -2042,6 +2043,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
           "create-overtime",
           "update-overtime",
           "delete-overtime",
+          "approve-overtime",
           "list-schedules",
           "create-schedule",
           "update-schedule",
@@ -2247,6 +2249,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "description": "Note"
       },
+      "hourly_base_weeks_per_month": {
+        "type": "number",
+        "description": "Hourly base of a monthly salary = salary / (weekly_hours x this). null = not set"
+      },
       "country_code": {
         "type": "string",
         "description": "e.g. GR"
@@ -2254,6 +2260,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "income_tax_brackets": {
         "type": "object",
         "description": "Bracket array"
+      },
+      "rates": {
+        "type": "array",
+        "description": "[{ kind: additional_work|overtime|night|sunday_holiday, premium_pct: number|null }]"
       },
       "email": {
         "type": "string",
@@ -2359,6 +2369,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "description": "Separation id"
       },
+      "on_public_holiday": {
+        "type": "boolean",
+        "description": "Worked on a public holiday (Sunday is derived from the date)"
+      },
       "work_date": {
         "type": "string",
         "description": "YYYY-MM-DD"
@@ -2370,6 +2384,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "end_time": {
         "type": "string",
         "description": "HH:MM"
+      },
+      "approved": {
+        "type": "boolean",
+        "description": "false withdraws the approval (default true)"
       },
       "schedule_type": {
         "type": "string",
@@ -4272,6 +4290,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "ignore": {
         "type": "boolean",
         "description": "Default true"
+      },
+      "reason": {
+        "type": "string",
+        "description": "Why the line is not an expense (max 300 chars). Cleared on un-park."
       },
       "name": {
         "type": "string",

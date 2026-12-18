@@ -5,7 +5,7 @@
 // build on drift.
 export { SEPARATION_TYPES } from '../_shared/hrVocabulary.generated.ts';
 // Also imported: a re-export does not bind the name locally.
-import { SEPARATION_TYPES, isSeparationType } from '../_shared/hrVocabulary.generated.ts';
+import { SEPARATION_TYPES, isSeparationType, OVERTIME_KINDS, isOvertimeKind } from '../_shared/hrVocabulary.generated.ts';
 import type { SeparationType } from '../_shared/hrVocabulary.generated.ts';
 // deno-lint-ignore-file no-explicit-any
 // Labour records that back the Ergani Ε-documents: separations (Ε5/Ε6/Ε7), overtime (Ε8) and
@@ -24,8 +24,18 @@ const SEPARATION_WRITABLE = [
   'separation_type', 'effective_date', 'notice_date', 'reason', 'severance_amount', 'note',
 ] as const;
 const OVERTIME_WRITABLE = [
-  'work_date', 'start_time', 'end_time', 'reason', 'note',
+  'work_date', 'start_time', 'end_time', 'reason', 'note', 'kind', 'on_public_holiday',
 ] as const;
+
+function normalizeOvertimeKind(payload: Record<string, unknown>, required: boolean): void {
+  if (payload.on_public_holiday !== undefined) payload.on_public_holiday = payload.on_public_holiday === true;
+  if (payload.kind === undefined && !required) return;
+  if (!isOvertimeKind(payload.kind)) throw new HttpError(400, `kind must be one of ${OVERTIME_KINDS.join(', ')}`);
+}
+
+function assertNotApproved(row: any): void {
+  if (row?.approved_at) throw new HttpError(409, 'This overtime entry is approved for payroll. Withdraw the approval before changing it.');
+}
 const SCHEDULE_WRITABLE = [
   'name', 'schedule_type', 'effective_from', 'effective_to', 'details',
 ] as const;
@@ -224,6 +234,7 @@ export async function handleLabour(action: string, ctx: Ctx): Promise<Response |
       if (!employeeId) return json({ error: 'employee_id is required' }, 400);
       await assertEmployee(ctx, employeeId);
       const payload = pick(body, OVERTIME_WRITABLE);
+      normalizeOvertimeKind(payload, true);
       payload.work_date = assertDate(payload.work_date, 'work_date');
       payload.start_time = assertTime(payload.start_time, 'start_time');
       payload.end_time = assertTime(payload.end_time, 'end_time');
@@ -258,10 +269,12 @@ export async function handleLabour(action: string, ctx: Ctx): Promise<Response |
       const id = String(body?.id ?? '');
       if (!id) return json({ error: 'id is required' }, 400);
       const { data: existing } = await supabase
-        .from('hr_overtime').select('id, status, start_time, end_time').eq('id', id).eq('workspace_id', workspaceId).maybeSingle();
+        .from('hr_overtime').select('id, status, start_time, end_time, approved_at').eq('id', id).eq('workspace_id', workspaceId).maybeSingle();
       if (!existing) return json({ error: 'overtime entry not found' }, 404);
       assertDraft(existing, 'overtime entry');
+      assertNotApproved(existing);
       const payload = pick(body, OVERTIME_WRITABLE);
+      normalizeOvertimeKind(payload, false);
       if (payload.work_date !== undefined) payload.work_date = assertDate(payload.work_date, 'work_date');
       if (payload.start_time !== undefined) payload.start_time = assertTime(payload.start_time, 'start_time');
       if (payload.end_time !== undefined) payload.end_time = assertTime(payload.end_time, 'end_time');
@@ -280,12 +293,37 @@ export async function handleLabour(action: string, ctx: Ctx): Promise<Response |
       const id = String(body?.id ?? '');
       if (!id) return json({ error: 'id is required' }, 400);
       const { data: existing } = await supabase
-        .from('hr_overtime').select('id, status').eq('id', id).eq('workspace_id', workspaceId).maybeSingle();
+        .from('hr_overtime').select('id, status, approved_at').eq('id', id).eq('workspace_id', workspaceId).maybeSingle();
       if (!existing) return json({ error: 'overtime entry not found' }, 404);
       assertDraft(existing, 'overtime entry');
+      assertNotApproved(existing);
       const { error } = await supabase.from('hr_overtime').delete().eq('id', id).eq('workspace_id', workspaceId);
       if (error) throw new HttpError(400, error.message);
       return json({ ok: true });
+    }
+
+    case 'approve-overtime': {
+      requireManage();
+      const id = String(body?.id ?? '');
+      if (!id) return json({ error: 'id is required' }, 400);
+      const approve = body?.approved !== false;
+      const { data: existing } = await supabase
+        .from('hr_overtime').select('id, work_date, kind, approved_at').eq('id', id).eq('workspace_id', workspaceId).maybeSingle();
+      if (!existing) return json({ error: 'overtime entry not found' }, 404);
+      if (approve && !isOvertimeKind(existing.kind)) {
+        return json({ error: 'Set whether this is additional work or overtime before approving it.' }, 400);
+      }
+      const period = String(existing.work_date).slice(0, 7);
+      const { data: run } = await supabase.from('hr_payroll_runs').select('id, status')
+        .eq('workspace_id', workspaceId).eq('period', period).maybeSingle();
+      if (run && run.status !== 'draft') {
+        return json({ error: `The ${period} payroll run is ${run.status}. Approval cannot change for a period that has been approved or paid.` }, 409);
+      }
+      const { data, error } = await supabase.from('hr_overtime')
+        .update(approve ? { approved_at: new Date().toISOString(), approved_by: userId } : { approved_at: null, approved_by: null })
+        .eq('id', id).eq('workspace_id', workspaceId).select(`*, ${EMPLOYEE_JOIN}`).single();
+      if (error) throw new HttpError(400, error.message);
+      return json({ overtime: data, payroll_run_exists: !!run });
     }
 
     // ── Work schedules — Ε4 (WTOWeek / WTODaily) ───────────────────────────────

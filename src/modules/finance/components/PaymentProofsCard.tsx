@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Check, ExternalLink, Landmark, Loader2, Minus, Paperclip, RefreshCw, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -60,6 +60,7 @@ const ConfirmProofDialog: React.FC<{
   onClose: () => void;
   onConfirmed: () => void;
 }> = ({ proof, workspaceId, currency, outstanding, onClose, onConfirmed }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
   const [amount, setAmount] = useState<number | null>(null);
@@ -118,13 +119,13 @@ const ConfirmProofDialog: React.FC<{
             <p className="text-[11px] text-muted-foreground">Outstanding: {formatMoney(outstanding, currency)}</p>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Date Received</Label>
-            <Input type="date" className="h-9 text-sm" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
+            <Label htmlFor={`${uid}-paid-on`} className="text-xs">Date Received</Label>
+            <Input id={`${uid}-paid-on`} type="date" className="h-9 text-sm" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Into Account</Label>
+            <Label htmlFor={`${uid}-account-id`} className="text-xs">Into Account</Label>
             <Select value={accountId || 'none'} onValueChange={(v) => setAccountId(v === 'none' ? '' : v)}>
-              <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-account-id`} className="h-9 text-sm"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Not specified</SelectItem>
                 {accounts.map((a) => (

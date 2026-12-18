@@ -1,5 +1,5 @@
 /** Invoicing settings — built-in invoice provider configuration. */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Loader2,
@@ -48,6 +48,7 @@ const COVER_OBJECT = 'invoice-cover.png';
 const FOOTER_OBJECT = 'invoice-footer.png';
 
 export const InvoicingPanel: React.FC<Props> = (_props) => {
+  const uid = useId();
   const { toast } = useToast();
   const provider = useInvoiceProvider();
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
@@ -249,8 +250,8 @@ export const InvoicingPanel: React.FC<Props> = (_props) => {
         <CardContent className="space-y-4">
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <Label className="text-xs">Prefix</Label>
-              <Input
+              <Label htmlFor={`${uid}-invoice-number-prefix`} className="text-xs">Prefix</Label>
+              <Input id={`${uid}-invoice-number-prefix`}
                 value={fields.invoice_number_prefix}
                 onChange={e => setFields({ ...fields, invoice_number_prefix: e.target.value })}
                 disabled={saving}
@@ -258,8 +259,8 @@ export const InvoicingPanel: React.FC<Props> = (_props) => {
               />
             </div>
             <div>
-              <Label className="text-xs">Next Number</Label>
-              <Input
+              <Label htmlFor={`${uid}-invoice-next-number`} className="text-xs">Next Number</Label>
+              <Input id={`${uid}-invoice-next-number`}
                 type="number"
                 min={1}
                 value={fields.invoice_next_number}
@@ -268,8 +269,8 @@ export const InvoicingPanel: React.FC<Props> = (_props) => {
               />
             </div>
             <div>
-              <Label className="text-xs">Zero Padding</Label>
-              <Input
+              <Label htmlFor={`${uid}-invoice-number-pad`} className="text-xs">Zero Padding</Label>
+              <Input id={`${uid}-invoice-number-pad`}
                 type="number"
                 min={0}
                 max={12}
@@ -287,8 +288,8 @@ export const InvoicingPanel: React.FC<Props> = (_props) => {
 
           <div className="grid grid-cols-2 gap-4 pt-2 border-t border-hairline">
             <div>
-              <Label className="text-xs">Default Payment Terms (Days)</Label>
-              <Input
+              <Label htmlFor={`${uid}-default-payment-terms-days`} className="text-xs">Default Payment Terms (Days)</Label>
+              <Input id={`${uid}-default-payment-terms-days`}
                 type="number"
                 min={0}
                 max={365}
@@ -299,8 +300,8 @@ export const InvoicingPanel: React.FC<Props> = (_props) => {
               <p className="text-xs text-muted-foreground mt-1">Stamped as <code>due_at</code> when an invoice is issued.</p>
             </div>
             <div>
-              <Label className="text-xs">Default VAT Rate (%)</Label>
-              <MoneyInput
+              <Label htmlFor={`${uid}-default-vat-rate`} className="text-xs">Default VAT Rate (%)</Label>
+              <MoneyInput id={`${uid}-default-vat-rate`}
                 value={fields.default_vat_rate}
                 displayDecimals={null}
                 onValueChange={v => setFields({ ...fields, default_vat_rate: Math.max(0, Math.min(100, v ?? 0)) })}

@@ -3,7 +3,7 @@
 // catalog product (price via get_product_price_for_workspace; color/size/unit prefilled
 // from product metadata) and carries full myDATA detail — measurement unit, VAT category,
 // income classification — set per line OR via the GLOBAL defaults bar above the rows.
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, Loader2, ChevronDown, ChevronRight, ChevronLeft, Search, Package, MapPin, Eye, Wrench } from 'lucide-react';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { issuableDocTypeCodes } from '../issuableDocTypes';
@@ -293,6 +293,7 @@ function pickFromMeta(meta: any): { color?: string; size?: string } {
 }
 
 export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenChange, onCreated, initialCustomer, initialItems, initialDocType, initialNotes, initialCustomFields, initialCategoryId, editInvoiceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   /** Out of credits is an offer, not a wall — see CreditTopUpDialog. */
   const [topUpRequest, setTopUpRequest] = useState<CreditTopUpRequest | null>(null);
@@ -2298,23 +2299,23 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                       </div>
                       {l.expanded && (
                         <div className="grid grid-cols-2 gap-2 border-t border-border/40 bg-muted/20 p-3 sm:grid-cols-3">
-                          <div className="space-y-1"><Label className="text-xs text-muted-foreground">SKU</Label><Input className="h-7 text-xs" value={l.sku} onChange={(e) => update(idx, { sku: e.target.value })} /></div>
+                          <div className="space-y-1"><Label htmlFor={`${uid}-sku-${idx}`} className="text-xs text-muted-foreground">SKU</Label><Input id={`${uid}-sku-${idx}`} className="h-7 text-xs" value={l.sku} onChange={(e) => update(idx, { sku: e.target.value })} /></div>
                           {/* A catalog line picks its variant on the row itself; only a hand-typed line keeps free text. */}
                           {l.product_id ? null : (
                             <>
-                              <div className="space-y-1"><Label className="text-xs text-muted-foreground">Color</Label><Input className="h-7 text-xs" value={l.color} onChange={(e) => update(idx, { color: e.target.value })} /></div>
-                              <div className="space-y-1"><Label className="text-xs text-muted-foreground">Size / Format</Label><Input className="h-7 text-xs" value={l.size} onChange={(e) => update(idx, { size: e.target.value })} /></div>
+                              <div className="space-y-1"><Label htmlFor={`${uid}-color-${idx}`} className="text-xs text-muted-foreground">Color</Label><Input id={`${uid}-color-${idx}`} className="h-7 text-xs" value={l.color} onChange={(e) => update(idx, { color: e.target.value })} /></div>
+                              <div className="space-y-1"><Label htmlFor={`${uid}-size-${idx}`} className="text-xs text-muted-foreground">Size / Format</Label><Input id={`${uid}-size-${idx}`} className="h-7 text-xs" value={l.size} onChange={(e) => update(idx, { size: e.target.value })} /></div>
                             </>
                           )}
                           <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">VAT category</Label>
+                            <Label htmlFor={`${uid}-vat-category-${idx}`} className="text-xs text-muted-foreground">VAT category</Label>
                             <Select value={l.vat_category || 'none'} onValueChange={(v) => update(idx, { vat_category: v === 'none' ? '' : v, vat_pinned: true })}>
-                              <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Default" /></SelectTrigger>
+                              <SelectTrigger id={`${uid}-vat-category-${idx}`} className="h-7 text-xs"><SelectValue placeholder="Default" /></SelectTrigger>
                               <SelectContent><SelectItem value="none">Default ({vatRate}%)</SelectItem>{VAT_CATEGORIES.map((v) => <SelectItem key={v.code} value={v.code}>{v.label}</SelectItem>)}</SelectContent>
                             </Select>
                           </div>
                           <div className="space-y-1"><Label className="text-xs text-muted-foreground">Discount ({currency})</Label><Input className="h-7 text-xs text-right" type="text" inputMode="decimal" value={l.discount} onChange={(e) => update(idx, { discount: e.target.value })} placeholder="0.00" /></div>
-                          <div className="space-y-1"><Label className="text-xs text-muted-foreground">Unit Cost (COGS)</Label><Input className="h-7 text-xs text-right" type="text" inputMode="decimal" value={l.unit_cost} onChange={(e) => update(idx, { unit_cost: e.target.value })} placeholder="—" /></div>
+                          <div className="space-y-1"><Label htmlFor={`${uid}-unit-cost-${idx}`} className="text-xs text-muted-foreground">Unit Cost (COGS)</Label><Input id={`${uid}-unit-cost-${idx}`} className="h-7 text-xs text-right" type="text" inputMode="decimal" value={l.unit_cost} onChange={(e) => update(idx, { unit_cost: e.target.value })} placeholder="—" /></div>
                           <div className="space-y-1 sm:col-span-2">
                             {(() => {
                               const inc = incomeOf(l);
@@ -2343,8 +2344,8 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                           </div>
                           {vatPctForCat(l.vat_category || undefined, parseDecimalOr(vatRate, 0)) === 0 && (
                             <div className="space-y-1">
-                              <Label className="text-xs text-muted-foreground">VAT exemption category (1–31)</Label>
-                              <Input className="h-7 text-xs" type="number" min="1" max="31" value={l.vat_exemption} onChange={(e) => update(idx, { vat_exemption: e.target.value })} placeholder="e.g. 14" />
+                              <Label htmlFor={`${uid}-vat-exemption-${idx}`} className="text-xs text-muted-foreground">VAT exemption category (1–31)</Label>
+                              <Input id={`${uid}-vat-exemption-${idx}`} className="h-7 text-xs" type="number" min="1" max="31" value={l.vat_exemption} onChange={(e) => update(idx, { vat_exemption: e.target.value })} placeholder="e.g. 14" />
                               <p className="text-xs text-muted-foreground">Required on a 0% line.</p>
                             </div>
                           )}
@@ -2353,9 +2354,9 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                               only type that accepts invoiceDetailType. */}
                           {DETAIL_TYPE_DOC_CODES.has(documentType) && (
                             <div className="space-y-1">
-                              <Label className="text-xs text-muted-foreground">Line Kind (Third-Party Sales)</Label>
+                              <Label htmlFor={`${uid}-invoice-detail-type-${idx}`} className="text-xs text-muted-foreground">Line Kind (Third-Party Sales)</Label>
                               <Select value={l.invoice_detail_type || 'none'} onValueChange={(v) => update(idx, { invoice_detail_type: v === 'none' ? '' : v })}>
-                                <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="—" /></SelectTrigger>
+                                <SelectTrigger id={`${uid}-invoice-detail-type-${idx}`} className="h-7 text-xs"><SelectValue placeholder="—" /></SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="none">—</SelectItem>
                                   {INVOICE_DETAIL_TYPES.map(([code, label]) => <SelectItem key={code} value={code}>{label}</SelectItem>)}
@@ -2364,8 +2365,8 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                             </div>
                           )}
                           <div className="space-y-1 sm:col-span-2">
-                            <Label className="text-xs text-muted-foreground">Line Comments</Label>
-                            <Input className="h-7 text-xs" value={l.line_comments} onChange={(e) => update(idx, { line_comments: e.target.value })} placeholder="Shown on this line of the invoice" />
+                            <Label htmlFor={`${uid}-line-comments-${idx}`} className="text-xs text-muted-foreground">Line Comments</Label>
+                            <Input id={`${uid}-line-comments-${idx}`} className="h-7 text-xs" value={l.line_comments} onChange={(e) => update(idx, { line_comments: e.target.value })} placeholder="Shown on this line of the invoice" />
                           </div>
                           <div className="sm:col-span-3">
                             <button type="button" className="text-[11px] text-primary hover:underline" onClick={() => update(idx, { advancedOpen: !l.advancedOpen })}>
@@ -2403,7 +2404,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                                   );
                                 })}
                                 <div className="grid grid-cols-[1fr_7rem] gap-2">
-                                  <div className="space-y-1"><Label className="text-xs text-muted-foreground">Deductions</Label><p className="pt-1.5 text-[10px] text-muted-foreground">Retained amount (no myDATA category).</p></div>
+                                  <div className="space-y-1"><span className="font-semibold text-xs text-muted-foreground">Deductions</span><p className="pt-1.5 text-[10px] text-muted-foreground">Retained amount (no myDATA category).</p></div>
                                   <div className="space-y-1"><Label className="text-xs text-muted-foreground">Amount ({currency})</Label><Input className="h-7 text-xs text-right" type="text" inputMode="decimal" value={l.deductions} onChange={(e) => update(idx, { deductions: e.target.value })} placeholder="0.00" /></div>
                                 </div>
                                 {/* AADE recType 3. A levy billed on to the customer as its own
@@ -2505,7 +2506,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                       return (
                         <div key={i} className="grid grid-cols-1 gap-2 rounded-sm border border-hairline p-2 sm:grid-cols-[8rem_1fr_1fr_7rem_auto]">
                           <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">Bucket</Label>
+                            <Label htmlFor={`${uid}-tax-type-${i}`} className="text-xs text-muted-foreground">Bucket</Label>
                             <Select
                               value={r.tax_type}
                               onValueChange={(v) => patch({
@@ -2515,7 +2516,7 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                                 reduces_payable: defaultReducesPayable(parseInt(v, 10)),
                               })}
                             >
-                              <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectTrigger id={`${uid}-tax-type-${i}`} className="h-7 text-xs"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 {[1, 2, 3, 4, 5].map((t) => (
                                   <SelectItem key={t} value={String(t)}>{MYDATA_TAX_TYPE_LABEL[t]}</SelectItem>
@@ -2524,12 +2525,12 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                             </Select>
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">AADE category</Label>
+                            <Label htmlFor={`${uid}-tax-category-${i}`} className="text-xs text-muted-foreground">AADE category</Label>
                             {MYDATA_TAX_TYPE_REF_CATEGORY[parseInt(r.tax_type, 10)] === null ? (
                               <p className="pt-1.5 text-[10px] text-muted-foreground">AADE publishes no table for deductions.</p>
                             ) : (
                               <Select value={r.tax_category || 'none'} onValueChange={(v) => patch({ tax_category: v === 'none' ? '' : v, units: '', amount: '' })}>
-                                <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="None" /></SelectTrigger>
+                                <SelectTrigger id={`${uid}-tax-category-${i}`} className="h-7 text-xs"><SelectValue placeholder="None" /></SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="none">None</SelectItem>
                                   {refs.map((x) => <SelectItem key={x.code} value={x.code}>{taxOptionLabel(x)}</SelectItem>)}
@@ -2538,8 +2539,8 @@ export const NewInvoiceDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                             )}
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">Label on the Document</Label>
-                            <Input
+                            <Label htmlFor={`${uid}-label-${i}`} className="text-xs text-muted-foreground">Label on the Document</Label>
+                            <Input id={`${uid}-label-${i}`}
                               className="h-7 text-xs" value={r.label}
                               onChange={(e) => patch({ label: e.target.value })}
                               placeholder={ref?.description ?? 'e.g. Recycling fee AHHE-5G01'}

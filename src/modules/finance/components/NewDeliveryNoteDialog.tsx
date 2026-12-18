@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { MoneyInput } from '@/components/core/ui/money-input';
-import { Label } from '@/components/core/ui/label';
 import { FormField, FormGrid, FormSection, OptionalTag } from '@/components/core/ui/form-layout';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -377,7 +376,7 @@ export const NewDeliveryNoteDialog: React.FC<{
           {kind === 'dispatch' ? (
           <div className="space-y-2 rounded-md border border-border/60 p-3">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-medium">Packaging<OptionalTag /></Label>
+              <span className="text-foreground text-xs font-medium">Packaging<OptionalTag /></span>
               <Button
                 type="button"
                 variant="outline"
@@ -447,11 +446,11 @@ export const NewDeliveryNoteDialog: React.FC<{
           {/* Structured from/to addresses (myDATA 9.3) */}
           <div className="grid gap-3 md:grid-cols-2">
             <div className="space-y-1 rounded-md border border-border/60 p-3">
-              <Label className="text-xs font-medium">Loading Place (From)</Label>
+              <span className="text-foreground text-xs font-medium">Loading Place (From)</span>
               <ShipAddressFields value={fromAddr} onChange={setFromAddr} />
             </div>
             <div className="space-y-1 rounded-md border border-border/60 p-3">
-              <Label className="text-xs font-medium">Delivery Place (To)</Label>
+              <span className="text-foreground text-xs font-medium">Delivery Place (To)</span>
               <ShipAddressFields value={toAddr} onChange={setToAddr} />
             </div>
           </div>
@@ -465,7 +464,7 @@ export const NewDeliveryNoteDialog: React.FC<{
           <FormSection title="Items">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>Items</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">Items</span>
               {!isReturn && addItemSelect}
             </div>
             {lines.length === 0 ? (

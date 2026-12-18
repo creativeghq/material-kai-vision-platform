@@ -1,5 +1,5 @@
 /** The subcontractor's pricing page — `/bid/:token`. */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, Send, CheckCircle2 } from 'lucide-react';
 
@@ -40,6 +40,7 @@ type State =
   | { kind: 'ready'; pkg: PackageInfo; items: Item[]; lines: Line[]; submitted: boolean; notes: string | null };
 
 export const PublicBidPage: React.FC = () => {
+  const uid = useId();
   const { token } = useParams<{ token: string }>();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -257,8 +258,8 @@ export const PublicBidPage: React.FC = () => {
       </section>
 
       <section className="border-t border-hairline py-5">
-        <Label className="text-xs">Anything we should know</Label>
-        <textarea
+        <Label htmlFor={`${uid}-notes`} className="text-xs">Anything we should know</Label>
+        <textarea id={`${uid}-notes`}
           className="mt-1 min-h-24 w-full rounded-sm border border-hairline bg-background p-2 text-sm"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}

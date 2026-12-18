@@ -288,7 +288,7 @@ export const InvitePartyDialog: React.FC<Props> = ({
 
           {dest === 'records' && (
             <div className="space-y-2">
-              <Label>What may they see?</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">What may they see?</span>
               {recordsError ? (
                 <p role="alert" className="text-xs text-destructive">
                   Your projects and properties could not be loaded ({recordsError}). Close and try again.

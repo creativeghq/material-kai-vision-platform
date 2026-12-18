@@ -5,7 +5,7 @@
  * project tab bar already carries 14. Snags marked `client_visible` are the handover list the
  * client sees; the site log is internal only and has no collaborator read policy at all.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CostCodePicker } from '@/components/business/costCodes/CostCodePicker';
 import { useCostCodes } from '@/hooks/useCostCodes';
 import { costCodeLabel } from '@/services/costCodesService';
@@ -382,6 +382,7 @@ const AddSnagDialog: React.FC<{
   projectId: string; rooms: ProjectRoom[]; initialRoomId?: string; initialCostCodeId?: string;
   onClose: () => void; onSaved: () => void;
 }> = ({ projectId, rooms, initialRoomId, initialCostCodeId, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -420,24 +421,24 @@ const AddSnagDialog: React.FC<{
         <DialogHeader><DialogTitle>Raise a snag</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Scratch on the worktop" />
+            <Label htmlFor={`${uid}-title`} className="text-xs">Title</Label>
+            <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Scratch on the worktop" />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Description</Label>
-            <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Where exactly, and what needs doing" />
+            <Label htmlFor={`${uid}-description`} className="text-xs">Description</Label>
+            <Input id={`${uid}-description`} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Where exactly, and what needs doing" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs">Severity</Label>
-              <select className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
+              <Label htmlFor={`${uid}-severity`} className="text-xs">Severity</Label>
+              <select id={`${uid}-severity`} className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
                 value={severity} onChange={(e) => setSeverity(e.target.value as SnagSeverity)}>
                 {SNAG_SEVERITIES.map((s) => <option key={s} value={s}>{humanizeLabel(s)}</option>)}
               </select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Room</Label>
-              <select className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
+              <Label htmlFor={`${uid}-room-id`} className="text-xs">Room</Label>
+              <select id={`${uid}-room-id`} className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
                 value={roomId} onChange={(e) => setRoomId(e.target.value)}>
                 <option value="">No room</option>
                 {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -449,16 +450,16 @@ const AddSnagDialog: React.FC<{
               what makes "what has rework cost us on plastering" answerable from the cost report
               rather than from a figure typed on a defect. */}
           <div className="space-y-1">
-            <Label className="text-xs">Trade</Label>
-            <CostCodePicker value={costCodeId} onChange={setCostCodeId} placeholder="No trade" />
+            <Label htmlFor={`${uid}-cost-code-id`} className="text-xs">Trade</Label>
+            <CostCodePicker id={`${uid}-cost-code-id`} value={costCodeId} onChange={setCostCodeId} placeholder="No trade" />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Due Date</Label>
-            <Input type="date" className="h-9" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            <Label htmlFor={`${uid}-due-date`} className="text-xs">Due Date</Label>
+            <Input id={`${uid}-due-date`} type="date" className="h-9" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs flex items-center gap-1"><ImagePlus className="h-3 w-3" /> Photos</Label>
-            <input type="file" accept="image/*" multiple
+            <Label htmlFor={`${uid}-photos`} className="text-xs flex items-center gap-1"><ImagePlus className="h-3 w-3" /> Photos</Label>
+            <input id={`${uid}-photos`} type="file" accept="image/*" multiple
               className="text-xs"
               onChange={(e) => setPhotos(Array.from(e.target.files ?? []))} />
             {photos.length > 0 && <p className="text-[11px] text-muted-foreground">{photos.length} selected</p>}
@@ -567,6 +568,7 @@ const SiteLogView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projec
 const AddSiteLogDialog: React.FC<{ projectId: string; onClose: () => void; onSaved: () => void }> = ({
   projectId, onClose, onSaved,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [logDate, setLogDate] = useState(() => todayLocalISO());
   const [notes, setNotes] = useState('');
@@ -620,8 +622,8 @@ const AddSiteLogDialog: React.FC<{ projectId: string; onClose: () => void; onSav
             </FormField>
           </FormGrid>
           <div className="space-y-1">
-            <Label className="text-xs flex items-center gap-1"><ImagePlus className="h-3 w-3" /> Photos</Label>
-            <input type="file" accept="image/*" multiple className="text-xs"
+            <Label htmlFor={`${uid}-photos`} className="text-xs flex items-center gap-1"><ImagePlus className="h-3 w-3" /> Photos</Label>
+            <input id={`${uid}-photos`} type="file" accept="image/*" multiple className="text-xs"
               onChange={(e) => setPhotos(Array.from(e.target.files ?? []))} />
             {photos.length > 0 && <p className="text-[11px] text-muted-foreground">{photos.length} selected</p>}
           </div>

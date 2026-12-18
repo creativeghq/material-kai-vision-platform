@@ -116,6 +116,21 @@ enforces `end_time > start_time` (Ergani declares overtime within one `work_date
 required because Ergani rejects a declaration without a justification. Entries are selected in the
 table and filed as **one batched Ε8**. UI: [OvertimeSection.tsx](../src/modules/hr/components/OvertimeSection.tsx).
 
+**Overtime pay.** Each entry carries a `kind` — `additional_work` (υπερεργασία) or `overtime` (υπερωρία), required
+on create, never defaulted — and an `on_public_holiday` flag. Only entries a manager **approves** (`approve-overtime`,
+which stamps `approved_at`/`approved_by`) are paid; approval is independent of the Ε8 filing so a workspace without
+Ergani credentials still pays overtime, and it is frozen once that month's run is approved or paid. `create-payroll-run`
+prices the month's approved entries with [overtime-pay.ts](../supabase/functions/hr-api/overtime-pay.ts):
+`hours × hourly base × (1 + premium%)`, plus the night premium on the hours inside 22:00–06:00 and the Sunday/holiday
+premium when the date is a Sunday or flagged a holiday. The hourly base is `hourly_rate`, or for a monthly employee
+`monthly_salary ÷ (weekly_hours × hr_payroll_settings.hourly_base_weeks_per_month)`. **No percentage lives in code:**
+premiums are per-workspace rows in `hr_overtime_rates` (one per kind: `additional_work`, `overtime`, `night`,
+`sunday_holiday`), edited in Payroll → Settings → Overtime Pay, and both they and the divisor start unset. A run whose
+approved overtime needs a premium, divisor, kind or employee rate that is missing is **refused** with `409
+overtime_unpriced` naming each gap — never priced at 0. The priced overtime is added to gross before the statutory
+breakdown, stored on the item (`overtime_hours`, `overtime_pay`, `overtime_lines`), printed on the payslip as its own
+lines, and reaches Finance through the net/tax/EFKA totals. Guarded by [overtimePay.test.ts](../tests/unit/overtimePay.test.ts).
+
 ### Departures (Ε5 / Ε6 / Ε7)
 `list/create/update/delete-separation` over `hr_separations`. `separation_type` is 1:1 with the
 Ergani document — `voluntary` → **Ε5**, `termination` → **Ε6**, `expiry` → **Ε7** — so the code is
@@ -213,13 +228,14 @@ All tables are workspace-scoped with RLS `is_workspace_admin(workspace_id) OR is
 | `hr_onboarding_tasks` | Per-employee onboarding checklist (sort order, done/pending). |
 | `hr_documents` | Employee/general documents stored in `pdf-documents` (`storage_bucket` + `storage_object_path`, doc type, size). |
 | `hr_payroll_runs` | One run per `YYYY-MM` period (status, currency, totals, `posted_finance_ref`). |
-| `hr_payroll_items` | Per-employee line for a run: gross, statutory breakdown, net, employer cost, basis, days/hours/rate. |
+| `hr_payroll_items` | Per-employee line for a run: gross (includes `overtime_pay`), statutory breakdown, net, employer cost, basis, days/hours/rate, `overtime_hours`/`overtime_lines`. |
 | `hr_payroll_settings` | Per-workspace payroll rules (contribution rates, tax brackets, tax credits); Greek 2026 defaults when absent. |
 | `hr_settings` | Attendance/kiosk config: timezone, kiosk toggles, late-alert thresholds, notification recipients. |
 | `hr_time_punches` | Clock arrival/departure punches (source, `is_late`, status, `ergani_protocol`, `reference_date`). |
 | `hr_work_schedules` | Working-time rosters (Ε4). `details` jsonb holds the shift rows; `name` + `ergani_protocol` on the row. |
 | `hr_separations` | Departures (Ε5/Ε6/Ε7): type, effective/notice dates, reason, severance, filing status + protocol. |
-| `hr_overtime` | Overtime blocks (Ε8): work date, start/end time, **generated** `hours`, required reason, filing status + protocol. |
+| `hr_overtime` | Overtime blocks (Ε8): work date, start/end time, **generated** `hours`, `kind`, `on_public_holiday`, required reason, filing status + protocol, payroll approval (`approved_at`/`approved_by`). |
+| `hr_overtime_rates` | Per-workspace overtime pay premium (% over the hourly base) per kind; no row / NULL = not set. |
 | `hr_accounting_documents` | Uploaded statutory docs + Claude-OCR extraction (`kind_group`, `doc_kind`, `extracted`, confidence, `credits_spent`). |
 | `hr_ergani_submissions` | Ergani submission audit log (request/response, protocol, status, environment). |
 | `hr_kiosk_attempts` | Public kiosk lookup/clock attempts. |

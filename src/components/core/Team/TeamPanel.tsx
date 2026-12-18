@@ -1,5 +1,5 @@
 /** Team & Portals — the ONE surface for "who is on this team and what do they see". */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Users, Loader2, Copy, Link2, Mail, X, Trash2, ShieldCheck, Clock,
 } from 'lucide-react';
@@ -42,6 +42,7 @@ const OWNER_MANAGED_ROLES = new Set(['owner', 'admin']);
 export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string }> = ({
   workspaceId, workspaceName,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const viewerRole = useViewerWorkspaceRole(workspaceId);
   const viewerIsOwner = viewerRole === 'owner';
@@ -190,9 +191,9 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string }
         <CardContent className="space-y-4 p-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Role &amp; portal</Label>
+              <Label htmlFor={`${uid}-role`}>Role &amp; portal</Label>
               <Select value={role} onValueChange={(v: WorkspaceInviteRole) => { setRole(v); setLink(null); }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-role`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {offerableRoles.map((r) => (
                     <SelectItem key={r} value={r}>
@@ -203,8 +204,8 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string }
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Email (optional)</Label>
-              <Input
+              <Label htmlFor={`${uid}-email`}>Email (optional)</Label>
+              <Input id={`${uid}-email`}
                 type="email" value={email} placeholder="colleague@company.com"
                 onChange={(e) => { setEmail(e.target.value); setLink(null); }}
                 onKeyDown={(e) => e.key === 'Enter' && sendEmailInvite()}
@@ -214,9 +215,9 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string }
 
           {role === 'support' && (
             <div className="space-y-1 sm:max-w-xs">
-              <Label>Access Lasts</Label>
+              <Label htmlFor={`${uid}-access-lasts`}>Access Lasts</Label>
               <Select value={String(accessMinutes)} onValueChange={(v) => { setAccessMinutes(Number(v)); setLink(null); }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-access-lasts`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {SUPPORT_ACCESS_DURATIONS.map((d) => (
                     <SelectItem key={d.minutes} value={String(d.minutes)}>{d.label}</SelectItem>
@@ -245,9 +246,9 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string }
 
           {link && (
             <div className="space-y-1">
-              <Label className="text-xs">Invite link (valid 30 days)</Label>
+              <Label htmlFor={`${uid}-link`} className="text-xs">Invite link (valid 30 days)</Label>
               <div className="flex gap-2">
-                <Input readOnly value={link} className="text-xs" onFocus={(e) => e.currentTarget.select()} />
+                <Input id={`${uid}-link`} readOnly value={link} className="text-xs" onFocus={(e) => e.currentTarget.select()} />
                 <Button
                   variant="outline" size="icon" aria-label="Copy invite link" title="Copy invite link"
                   onClick={() => { navigator.clipboard.writeText(link); toast({ title: 'Copied' }); }}

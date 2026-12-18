@@ -1,5 +1,5 @@
 /** `/embed/planner?key=…&product=…` — a merchant's visitor tries pieces in a 3D room at their real size (#341, #656). Nothing is saved. */
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { useId, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Hand, Loader2, Plus, RotateCw, Trash2 } from 'lucide-react';
 
@@ -30,6 +30,7 @@ const webgl2 = () => {
 };
 
 export default function EmbedPlannerPage() {
+  const uid = useId();
   const [params] = useSearchParams();
   const apiKey = params.get('key') ?? '';
   const initialProduct = params.get('product');
@@ -119,9 +120,9 @@ export default function EmbedPlannerPage() {
       {failure && <p className="text-sm text-destructive">{failure}</p>}
 
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-28"><Label className="text-xs">Room Width (m)</Label><MoneyInput displayDecimals={null} value={room.widthM} onValueChange={(v) => setSize('widthM', v, 1)} /></div>
-        <div className="w-28"><Label className="text-xs">Room Depth (m)</Label><MoneyInput displayDecimals={null} value={room.depthM} onValueChange={(v) => setSize('depthM', v, 1)} /></div>
-        <div className="w-28"><Label className="text-xs">Ceiling Height (m)</Label><MoneyInput displayDecimals={null} value={room.heightM} onValueChange={(v) => setSize('heightM', v, 2)} /></div>
+        <div className="w-28"><Label htmlFor={`${uid}-width-m`} className="text-xs">Room Width (m)</Label><MoneyInput id={`${uid}-width-m`} displayDecimals={null} value={room.widthM} onValueChange={(v) => setSize('widthM', v, 1)} /></div>
+        <div className="w-28"><Label htmlFor={`${uid}-depth-m`} className="text-xs">Room Depth (m)</Label><MoneyInput id={`${uid}-depth-m`} displayDecimals={null} value={room.depthM} onValueChange={(v) => setSize('depthM', v, 1)} /></div>
+        <div className="w-28"><Label htmlFor={`${uid}-height-m`} className="text-xs">Ceiling Height (m)</Label><MoneyInput id={`${uid}-height-m`} displayDecimals={null} value={room.heightM} onValueChange={(v) => setSize('heightM', v, 2)} /></div>
         <div className="flex gap-1">
           <Button variant={tool === 'move' ? 'secondary' : 'outline'} className="gap-1" onClick={() => setTool('move')}><Hand className="h-3.5 w-3.5" />Move</Button>
           <Button variant={tool === 'turn' ? 'secondary' : 'outline'} className="gap-1" onClick={() => setTool('turn')}><RotateCw className="h-3.5 w-3.5" />Turn</Button>
@@ -166,7 +167,7 @@ export default function EmbedPlannerPage() {
       </p>
 
       <div>
-        <Label className="text-xs">Add a Piece</Label>
+        <span className="font-semibold text-foreground text-xs">Add a Piece</span>
         <div className="mt-1 flex flex-wrap gap-2">
           {products.map((p) => (
             <Button key={p.product_id} size="sm" variant="outline" className="text-xs" onClick={() => place(p)}>

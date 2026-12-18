@@ -106,9 +106,7 @@ export const PartyProjectsCard: React.FC<{
                     <td className="px-4 py-2 text-right tabular-nums" title="Job cost: actual plus committed, net of VAT">{p.spend?.spent == null ? '—' : money(p.spend.spent, p.budget_currency)}</td>
                     <td className="px-4 py-2 text-right text-muted-foreground">{formatDate(p.last_activity_at)}</td>
                     <td className="px-4 py-2 text-right">
-                      <Link to={`/projects/${p.id}`} title="Open project">
-                        <Button size="icon" variant="ghost" className="h-8 w-8"><ExternalLink className="h-3.5 w-3.5" /></Button>
-                      </Link>
+                      <Button asChild size="icon" variant="ghost" className="h-8 w-8"><Link to={`/projects/${p.id}`} title="Open project"><ExternalLink className="h-3.5 w-3.5" /></Link></Button>
                     </td>
                   </tr>
                 ))}

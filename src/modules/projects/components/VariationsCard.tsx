@@ -1,5 +1,5 @@
 /** The variation register — every agreed change to the scope, both directions. */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, Plus, Trash2, Check, X, GitPullRequestArrow, Undo2 } from 'lucide-react';
 
@@ -262,6 +262,7 @@ const NewVariationDialog: React.FC<{
   onClose: () => void;
   onSaved: () => void;
 }> = ({ projectId, workspaceId, direction, currency, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -308,12 +309,12 @@ const NewVariationDialog: React.FC<{
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Extra radiators to the landing" />
+            <Label htmlFor={`${uid}-title`} className="text-xs">Title</Label>
+            <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Extra radiators to the landing" />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Detail</Label>
-            <textarea
+            <Label htmlFor={`${uid}-description`} className="text-xs">Detail</Label>
+            <textarea id={`${uid}-description`}
               className="min-h-20 w-full rounded-sm border border-hairline bg-background p-2 text-sm"
               value={description} onChange={(e) => setDescription(e.target.value)}
             />
@@ -327,8 +328,8 @@ const NewVariationDialog: React.FC<{
               </p>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Extra Days</Label>
-              <Input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} placeholder="0" />
+              <Label htmlFor={`${uid}-days`} className="text-xs">Extra Days</Label>
+              <Input id={`${uid}-days`} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} placeholder="0" />
               <p className="text-[11px] text-muted-foreground">
                 The programme claim, lost if it only lives in an email.
               </p>
@@ -336,9 +337,9 @@ const NewVariationDialog: React.FC<{
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-xs">Why</Label>
+              <Label htmlFor={`${uid}-origin`} className="text-xs">Why</Label>
               <Select value={origin} onValueChange={(v) => setOrigin(v as VariationOrigin)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-origin`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {VARIATION_ORIGINS.map((o) => (
                     <SelectItem key={o} value={o}>{humanizeLabel(o)}</SelectItem>
@@ -347,13 +348,13 @@ const NewVariationDialog: React.FC<{
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Raised On</Label>
-              <Input type="date" value={raisedOn} onChange={(e) => setRaisedOn(e.target.value)} />
+              <Label htmlFor={`${uid}-raised-on`} className="text-xs">Raised On</Label>
+              <Input id={`${uid}-raised-on`} type="date" value={raisedOn} onChange={(e) => setRaisedOn(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Cost Code</Label>
-            <CostCodePicker value={costCodeId} onChange={setCostCodeId} />
+            <Label htmlFor={`${uid}-cost-code-id`} className="text-xs">Cost Code</Label>
+            <CostCodePicker id={`${uid}-cost-code-id`} value={costCodeId} onChange={setCostCodeId} />
           </div>
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>

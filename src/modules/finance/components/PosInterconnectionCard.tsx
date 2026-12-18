@@ -10,7 +10,6 @@ import { Loader2, AlertTriangle, CheckCircle2, CreditCard } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Label } from '@/components/core/ui/label';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
@@ -205,7 +204,7 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
             )}
 
             <div className="rounded-md border border-hairline bg-surface-sunken p-2 text-[11px] text-muted-foreground">
-              <Label className="text-xs font-medium">Establishment Code</Label>
+              <span className="text-foreground text-xs font-medium">Establishment Code</span>
               <p className="mt-1">{BRANCH_IS_IDENTITY}</p>
             </div>
           </>

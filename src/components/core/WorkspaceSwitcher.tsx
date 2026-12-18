@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Check, ChevronsUpDown, Plus, Loader2, Network } from 'lucide-react';
 import {
@@ -100,6 +100,7 @@ const CreateWorkspaceDialog: React.FC<{
   parentRank: string | null;
   onCreated: () => void;
 }> = ({ open, onOpenChange, parentId, parentRank, onCreated }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [name, setName] = useState('');
   // A dealer can only create architects; an operator can create either.
@@ -136,14 +137,14 @@ const CreateWorkspaceDialog: React.FC<{
         <DialogHeader><DialogTitle>New Workspace</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label>Name</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Tiles (dealer)" />
+            <Label htmlFor={`${uid}-name`}>Name</Label>
+            <Input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Tiles (dealer)" />
           </div>
           {parentRank === 'operator' && (
             <div className="space-y-1">
-              <Label>Type</Label>
+              <Label htmlFor={`${uid}-type`}>Type</Label>
               <Select value={type} onValueChange={(v: any) => setType(v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-type`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="dealer">Supplier (can add own products)</SelectItem>
                   <SelectItem value="architect">Architect (Catalog Only)</SelectItem>
@@ -152,9 +153,9 @@ const CreateWorkspaceDialog: React.FC<{
             </div>
           )}
           <div className="space-y-1">
-            <Label>Catalog Access</Label>
+            <Label htmlFor={`${uid}-catalog-access`}>Catalog Access</Label>
             <Select value={catalogAccess} onValueChange={(v: any) => setCatalogAccess(v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-catalog-access`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="operator_catalog">Full Operator Catalog</SelectItem>
                 <SelectItem value="own_products_only">Own Products Only</SelectItem>

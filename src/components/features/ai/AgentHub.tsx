@@ -6168,12 +6168,10 @@ export const AgentHub: React.FC<AgentHubProps> = ({
               mediaType="image"
               mediaTitle={`Materials Selection Board — ${message.materialsBoardData.board_mode.replace(/-/g, ' ')}`}
             />
-            <a href={safeHref(message.materialsBoardData.image_url)} download title="Download board">
-              <Button variant="outline" size="sm" className="gap-2">
+            <Button asChild variant="outline" size="sm" className="gap-2"><a href={safeHref(message.materialsBoardData.image_url)} download title="Download board">
                 <Download className="h-4 w-4" />
                 Download
-              </Button>
-            </a>
+              </a></Button>
           </div>
         </div>
       );
@@ -6210,12 +6208,10 @@ export const AgentHub: React.FC<AgentHubProps> = ({
           />
           <div className="flex items-center justify-end gap-2">
             <MoodboardSavePopover mediaUrl={message.videoData.video_url} mediaType="video" mediaTitle="Generated Video" />
-            <a href={safeHref(message.videoData.video_url)} download title="Download video">
-              <Button variant="outline" size="sm" className="gap-2">
+            <Button asChild variant="outline" size="sm" className="gap-2"><a href={safeHref(message.videoData.video_url)} download title="Download video">
                 <Download className="h-4 w-4" />
                 Download
-              </Button>
-            </a>
+              </a></Button>
           </div>
         </div>
       );

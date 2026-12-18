@@ -29,6 +29,7 @@ interface EntityPickerProps {
   placeholder?: string;
   /** Allow switching to raw template mode e.g. {{trigger.data.user_id}} */
   allowTemplateValue?: boolean;
+  id?: string;
 }
 
 const entityTypeLabels: Record<EntityType, string> = {
@@ -48,6 +49,7 @@ export function EntityPicker({
   onSelect,
   placeholder,
   allowTemplateValue = true,
+  id,
 }: EntityPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -118,6 +120,7 @@ export function EntityPicker({
     return (
       <div className="flex gap-1">
         <Input
+          id={id}
           value={value || ''}
           onChange={(e) => onSelect(e.target.value, e.target.value)}
           placeholder="{{trigger.data.id}}"
@@ -153,6 +156,7 @@ export function EntityPicker({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            id={id}
             variant="outline"
             role="combobox"
             aria-expanded={open}

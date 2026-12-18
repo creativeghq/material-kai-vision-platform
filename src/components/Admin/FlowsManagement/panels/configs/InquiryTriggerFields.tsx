@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -17,6 +17,7 @@ export const InquiryTriggerFields: React.FC<{
   onChange: (next: InquiryReceivedTriggerConfig) => void;
   flowId?: string;
 }> = ({ config, onChange, flowId }) => {
+  const uid = useId();
   const { activeWorkspaceId } = useWorkspace();
   const [accounts, setAccounts] = useState<MailAccount[]>([]);
   const [leads, setLeads] = useState<number | null>(null);
@@ -48,11 +49,11 @@ export const InquiryTriggerFields: React.FC<{
         {leads !== null && ` This flow has created ${leads} lead${leads === 1 ? '' : 's'}.`}
       </div>
       <div className="space-y-1.5">
-        <Label className="text-xs">Channel</Label>
+        <Label htmlFor={`${uid}-channel`} className="text-xs">Channel</Label>
         <Select value={channel} onValueChange={(v) => set(v === 'whatsapp'
           ? { channel: 'whatsapp', match_field: 'body', mail_account_id: undefined }
           : { channel: 'email' })}>
-          <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectTrigger id={`${uid}-channel`} className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
             {LEAD_CAPTURE_CHANNELS.map((c) => <SelectItem key={c} value={c}>{LEAD_CAPTURE_CHANNEL_LABEL[c]}</SelectItem>)}
           </SelectContent>
@@ -61,9 +62,9 @@ export const InquiryTriggerFields: React.FC<{
       {channel === 'email' && (
         <>
           <div className="space-y-1.5">
-            <Label className="text-xs">Mailbox</Label>
+            <Label htmlFor={`${uid}-mail-account-id`} className="text-xs">Mailbox</Label>
             <Select value={config.mail_account_id ?? ''} onValueChange={(v) => set({ mail_account_id: v })}>
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-mail-account-id`} className="h-8 text-sm">
                 <SelectValue placeholder={accounts.length ? 'Choose a mailbox' : 'Connect Gmail in the Inbox first'} />
               </SelectTrigger>
               <SelectContent>
@@ -72,9 +73,9 @@ export const InquiryTriggerFields: React.FC<{
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Look In</Label>
+            <Label htmlFor={`${uid}-match-field`} className="text-xs">Look In</Label>
             <Select value={config.match_field ?? 'subject'} onValueChange={(v) => set({ match_field: v as InquiryReceivedTriggerConfig['match_field'] })}>
-              <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-match-field`} className="h-8 text-sm"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {LEAD_CAPTURE_FIELDS.map((f) => <SelectItem key={f} value={f}>{LEAD_CAPTURE_FIELD_LABEL[f]}</SelectItem>)}
               </SelectContent>
@@ -83,17 +84,17 @@ export const InquiryTriggerFields: React.FC<{
         </>
       )}
       <div className="space-y-1.5">
-        <Label className="text-xs">Match</Label>
+        <Label htmlFor={`${uid}-match-mode`} className="text-xs">Match</Label>
         <Select value={config.match_mode ?? 'starts_with'} onValueChange={(v) => set({ match_mode: v as InquiryReceivedTriggerConfig['match_mode'] })}>
-          <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectTrigger id={`${uid}-match-mode`} className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
             {LEAD_CAPTURE_MODES.map((m) => <SelectItem key={m} value={m}>{LEAD_CAPTURE_MODE_LABEL[m]}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
       <div className="space-y-1.5">
-        <Label className="text-xs">Text</Label>
-        <Input value={config.pattern ?? ''} onChange={(e) => set({ pattern: e.target.value })} placeholder="MaterialsHub inquiry" className="h-8 text-sm" />
+        <Label htmlFor={`${uid}-pattern`} className="text-xs">Text</Label>
+        <Input id={`${uid}-pattern`} value={config.pattern ?? ''} onChange={(e) => set({ pattern: e.target.value })} placeholder="MaterialsHub inquiry" className="h-8 text-sm" />
         <p className="text-[11px] text-muted-foreground">Case-insensitive, at least 3 characters.</p>
       </div>
     </div>

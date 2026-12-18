@@ -1,5 +1,5 @@
 /** per-supplier markup overrides (#332 step 6). */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Trash2, Truck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -22,6 +22,7 @@ interface SupplierRow {
 }
 
 export const SupplierMarkupCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rules, setRules] = useState<Rule[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierRow[]>([]);
@@ -107,9 +108,9 @@ export const SupplierMarkupCard: React.FC<{ workspaceId: string }> = ({ workspac
 
         <div className="grid grid-cols-[1fr_auto_auto] items-end gap-2 pt-1">
           <div className="space-y-1">
-            <Label className="text-xs">Supplier</Label>
+            <Label htmlFor={`${uid}-new-supplier`} className="text-xs">Supplier</Label>
             <Select value={newSupplier} onValueChange={setNewSupplier} disabled={available.length === 0}>
-              <SelectTrigger className="h-8 text-xs">
+              <SelectTrigger id={`${uid}-new-supplier`} className="h-8 text-xs">
                 <SelectValue placeholder={suppliers.length === 0 ? 'No suppliers yet' : available.length === 0 ? 'All suppliers have rules' : 'Select a supplier'} />
               </SelectTrigger>
               <SelectContent>
@@ -127,8 +128,8 @@ export const SupplierMarkupCard: React.FC<{ workspaceId: string }> = ({ workspac
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Markup %</Label>
-            <Input className="h-8 w-24 text-xs" type="text" inputMode="decimal" value={newMarkup}
+            <Label htmlFor={`${uid}-new-markup`} className="text-xs">Markup %</Label>
+            <Input id={`${uid}-new-markup`} className="h-8 w-24 text-xs" type="text" inputMode="decimal" value={newMarkup}
               onChange={(e) => setNewMarkup(e.target.value)} placeholder="35" />
           </div>
           <Button size="sm" variant="outline" onClick={addRule} disabled={busy || !newSupplier}>

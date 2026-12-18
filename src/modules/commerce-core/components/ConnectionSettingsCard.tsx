@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Settings2, Search, DownloadCloud } from 'lucide-react';
 
 import { supabase } from '@/integrations/supabase/client';
@@ -20,6 +20,7 @@ export const ConnectionSettingsCard: React.FC<{
   connection: StoreConnection;
   onSaved: () => void;
 }> = ({ connection, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [warehouses, setWarehouses] = useState<Named[]>([]);
   const [categories, setCategories] = useState<Named[]>([]);
@@ -85,12 +86,12 @@ export const ConnectionSettingsCard: React.FC<{
       <CardContent className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label>Warehouse Orders Draw From</Label>
+            <Label htmlFor={`${uid}-default-warehouse-id`}>Warehouse Orders Draw From</Label>
             <Select
               value={connection.default_warehouse_id ?? NONE}
               onValueChange={(v) => patch({ default_warehouse_id: v === NONE ? null : v })}
             >
-              <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-default-warehouse-id`}><SelectValue placeholder="None" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>— None —</SelectItem>
                 {warehouses.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>)}
@@ -98,12 +99,12 @@ export const ConnectionSettingsCard: React.FC<{
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>Income Category</Label>
+            <Label htmlFor={`${uid}-income-category-id`}>Income Category</Label>
             <Select
               value={connection.income_category_id ?? NONE}
               onValueChange={(v) => patch({ income_category_id: v === NONE ? null : v })}
             >
-              <SelectTrigger><SelectValue placeholder="eCommerce (default)" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-income-category-id`}><SelectValue placeholder="eCommerce (default)" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>eCommerce (default)</SelectItem>
                 {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
@@ -112,13 +113,13 @@ export const ConnectionSettingsCard: React.FC<{
             <p className="text-xs text-muted-foreground">Leave it on the default unless this workspace keeps its own chart of accounts.</p>
           </div>
           <div className="space-y-1">
-            <Label>Receipt Code</Label>
-            <Input value={connection.default_doc_code_receipt}
+            <Label htmlFor={`${uid}-default-doc-code-receipt`}>Receipt Code</Label>
+            <Input id={`${uid}-default-doc-code-receipt`} value={connection.default_doc_code_receipt}
               onChange={(e) => patch({ default_doc_code_receipt: e.target.value })} className="font-mono" />
           </div>
           <div className="space-y-1">
-            <Label>Invoice Code</Label>
-            <Input value={connection.default_doc_code_invoice}
+            <Label htmlFor={`${uid}-default-doc-code-invoice`}>Invoice Code</Label>
+            <Input id={`${uid}-default-doc-code-invoice`} value={connection.default_doc_code_invoice}
               onChange={(e) => patch({ default_doc_code_invoice: e.target.value })} className="font-mono" />
           </div>
         </div>
@@ -152,13 +153,13 @@ export const ConnectionSettingsCard: React.FC<{
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label>VAT-number field</Label>
-                <Input defaultValue={connection.vat_number_key ?? ''} placeholder="_billing_vat"
+                <Label htmlFor={`${uid}-vat-number-key`}>VAT-number field</Label>
+                <Input id={`${uid}-vat-number-key`} defaultValue={connection.vat_number_key ?? ''} placeholder="_billing_vat"
                   onBlur={(e) => patch({ vat_number_key: e.target.value.trim() || null })} className="font-mono text-xs" />
               </div>
               <div className="space-y-1">
-                <Label>Invoice-Requested Field</Label>
-                <Input defaultValue={connection.invoice_request_key ?? ''} placeholder="_billing_invoice_type"
+                <Label htmlFor={`${uid}-invoice-request-key`}>Invoice-Requested Field</Label>
+                <Input id={`${uid}-invoice-request-key`} defaultValue={connection.invoice_request_key ?? ''} placeholder="_billing_invoice_type"
                   onBlur={(e) => patch({ invoice_request_key: e.target.value.trim() || null })} className="font-mono text-xs" />
               </div>
             </div>

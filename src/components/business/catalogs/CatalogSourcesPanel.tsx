@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Upload, FileText, Loader2, Trash2, Plus, Sparkles, Wand2, Check, Library } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -38,6 +38,7 @@ interface ExtractCandidate {
  * on-demand Vision extraction for this catalog.
  */
 export const CatalogSourcesPanel: React.FC<Props> = ({ catalog, onChanged }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [allSources, setAllSources] = useState<CatalogSourcePdf[]>([]);
   const [loading, setLoading] = useState(true);
@@ -176,8 +177,8 @@ export const CatalogSourcesPanel: React.FC<Props> = ({ catalog, onChanged }) => 
           </p>
           <div className="flex flex-wrap items-end gap-2">
             <div className="space-y-1 flex-1 min-w-[180px]">
-              <Label className="text-xs">Manufacturer / Label (optional)</Label>
-              <Input value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} placeholder="e.g. Spring discounts 2026" />
+              <Label htmlFor={`${uid}-manufacturer`} className="text-xs">Manufacturer / Label (optional)</Label>
+              <Input id={`${uid}-manufacturer`} value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} placeholder="e.g. Spring discounts 2026" />
             </div>
             <input
               id="catalog-inline-upload"
@@ -289,8 +290,8 @@ export const CatalogSourcesPanel: React.FC<Props> = ({ catalog, onChanged }) => 
             {candidates.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <Label className="text-xs">Add to section</Label>
-                  <Input value={sectionTitle} onChange={(e) => setSectionTitle(e.target.value)} className="max-w-xs h-8" />
+                  <Label htmlFor={`${uid}-section-title`} className="text-xs">Add to section</Label>
+                  <Input id={`${uid}-section-title`} value={sectionTitle} onChange={(e) => setSectionTitle(e.target.value)} className="max-w-xs h-8" />
                   <Button size="sm" className="ml-auto" onClick={handleAddSelected} disabled={!Object.values(selected).some(Boolean)}>
                     <Check className="mr-2 h-3 w-3" /> Add selected ({Object.values(selected).filter(Boolean).length})
                   </Button>

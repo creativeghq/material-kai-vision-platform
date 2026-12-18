@@ -1,5 +1,5 @@
 /** Supplier per-product pricing + supply mode. */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Save, Tag } from 'lucide-react';
 import { Label } from '@/components/core/ui/label';
 import { Input } from '@/components/core/ui/input';
@@ -15,6 +15,7 @@ import { variantKey } from '@/services/lineIdentityRules';
 const CURRENCIES = ['EUR', 'USD', 'GBP'];
 
 export const ProductPricingCard: React.FC<{ productId: string }> = ({ productId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { activeWorkspace, activeWorkspaceId } = useWorkspace();
   const { canSupplyProducts } = usePermissions();
@@ -128,11 +129,11 @@ export const ProductPricingCard: React.FC<{ productId: string }> = ({ productId 
         {isRoot ? 'Catalog base price' : 'Your sell price'}
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Applies To</Label>
+        <Label htmlFor={`${uid}-variant-attrs`} className="text-xs">Applies To</Label>
         {/* Empty selection = the product-wide row, which is what every price was before #374.
             The picker offers only axes the registry calls identity for this product AND that
             genuinely have more than one value, so a product with no variants shows nothing. */}
-        <LineIdentityPicker
+        <LineIdentityPicker id={`${uid}-variant-attrs`}
           productId={productId}
           value={variantAttrs}
           onChange={(next) => setVariantAttrs(next.selected_attributes)}
@@ -153,31 +154,31 @@ export const ProductPricingCard: React.FC<{ productId: string }> = ({ productId 
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <Label className="text-xs">List price</Label>
-          <Input className="h-8 text-xs" type="number" step="0.01" min="0" value={listPrice}
+          <Label htmlFor={`${uid}-list-price`} className="text-xs">List price</Label>
+          <Input id={`${uid}-list-price`} className="h-8 text-xs" type="number" step="0.01" min="0" value={listPrice}
             onChange={(e) => setListPrice(e.target.value)} placeholder="0.00" />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Currency</Label>
+          <Label htmlFor={`${uid}-currency`} className="text-xs">Currency</Label>
           <Select value={currency} onValueChange={setCurrency}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${uid}-currency`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>{CURRENCIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Unit</Label>
-          <Input className="h-8 text-xs" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="m², piece…" />
+          <Label htmlFor={`${uid}-unit`} className="text-xs">Unit</Label>
+          <Input id={`${uid}-unit`} className="h-8 text-xs" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="m², piece…" />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Discount %</Label>
-          <Input className="h-8 text-xs" type="number" step="0.5" min="0" max="100" value={discountPct}
+          <Label htmlFor={`${uid}-discount-pct`} className="text-xs">Discount %</Label>
+          <Input id={`${uid}-discount-pct`} className="h-8 text-xs" type="number" step="0.5" min="0" max="100" value={discountPct}
             onChange={(e) => setDiscountPct(e.target.value)} placeholder="0" />
         </div>
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Supply Mode</Label>
+        <Label htmlFor={`${uid}-supply-mode`} className="text-xs">Supply Mode</Label>
         <Select value={supplyMode} onValueChange={(v: any) => setSupplyMode(v)}>
-          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger id={`${uid}-supply-mode`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="platform_sold">Platform-Sold (Invoiced Through the Platform)</SelectItem>
             <SelectItem value="reference_only">Reference only (shown, transacted off-platform)</SelectItem>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Check, X, Loader2, CalendarDays, Send, ExternalLink } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -135,6 +135,7 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
 }
 
 function LogAbsenceDialog({ workspaceId, employees, onDone }: { workspaceId: string; employees: Employee[]; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -159,25 +160,25 @@ function LogAbsenceDialog({ workspaceId, employees, onDone }: { workspaceId: str
         <DialogHeader><DialogTitle>Log Time Off</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label>Employee *</Label>
+            <Label htmlFor={`${uid}-employee-id`}>Employee *</Label>
             <Select value={f.employeeId} onValueChange={(v) => upd('employeeId', v)}>
-              <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-employee-id`}><SelectValue placeholder="Select employee" /></SelectTrigger>
               <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>Type</Label>
+            <Label htmlFor={`${uid}-type`}>Type</Label>
             <Select value={f.type} onValueChange={(v) => upd('type', v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-type`}><SelectValue /></SelectTrigger>
               <SelectContent>{(Object.keys(ABSENCE_TYPE_LABELS) as AbsenceType[]).map((t) => <SelectItem key={t} value={t}>{ABSENCE_TYPE_LABELS[t]}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1"><Label>From *</Label><Input type="date" value={f.start} onChange={(e) => upd('start', e.target.value)} /></div>
-            <div className="space-y-1"><Label>To *</Label><Input type="date" value={f.end} onChange={(e) => upd('end', e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-start`}>From *</Label><Input id={`${uid}-start`} type="date" value={f.start} onChange={(e) => upd('start', e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-end`}>To *</Label><Input id={`${uid}-end`} type="date" value={f.end} onChange={(e) => upd('end', e.target.value)} /></div>
           </div>
           <p className="text-xs text-muted-foreground">Working days are computed automatically (weekends excluded).</p>
-          <div className="space-y-1"><Label>Note</Label><Textarea rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-note`}>Note</Label><Textarea id={`${uid}-note`} rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
@@ -190,6 +191,7 @@ function LogAbsenceDialog({ workspaceId, employees, onDone }: { workspaceId: str
 
 /** File an approved absence to Ergani as a leave declaration (picks the exact Ergani leave code). */
 function FileLeaveDialog({ workspaceId, absence, leaveTypes, onDone }: { workspaceId: string; absence: Absence; leaveTypes: ErganiLeaveType[]; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -220,9 +222,9 @@ function FileLeaveDialog({ workspaceId, absence, leaveTypes, onDone }: { workspa
             under your workspace's Ergani account. Pick the exact ministry leave type.
           </p>
           <div className="space-y-1">
-            <Label>Ergani Leave Type *</Label>
+            <Label htmlFor={`${uid}-code`}>Ergani Leave Type *</Label>
             <Select value={code} onValueChange={setCode}>
-              <SelectTrigger><SelectValue placeholder="Select leave code" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-code`}><SelectValue placeholder="Select leave code" /></SelectTrigger>
               <SelectContent className="max-h-72">
                 {leaveTypes.map((t) => <SelectItem key={t.code} value={t.code}>{t.code} · {t.description_en || t.description_el}</SelectItem>)}
               </SelectContent>

@@ -1,5 +1,5 @@
 /** Email Marketing → Setup. A STATUS surface, not a second editor. */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, Mail, Send, ShieldCheck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -28,6 +28,7 @@ export const MarketingSetupCard: React.FC<{
    *  and conflating them is what produced "configured" over an empty form. */
   platformExempt?: boolean;
 }> = ({ workspaceId, byokReady, platformExempt = false }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { can } = usePermissions();
   const canManage = can('finance.manage'); // matches the RLS on workspace_email_config
@@ -158,9 +159,9 @@ export const MarketingSetupCard: React.FC<{
 
           {byokReady && (
             <div className="border-t border-border/60 pt-4 space-y-1.5">
-              <Label className="text-xs">Send a test email</Label>
+              <Label htmlFor={`${uid}-test-to`} className="text-xs">Send a test email</Label>
               <div className="flex items-center gap-2">
-                <Input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="you@example.com" type="email" className="flex-1" />
+                <Input id={`${uid}-test-to`} value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="you@example.com" type="email" className="flex-1" />
                 <Button size="sm" variant="outline" onClick={sendTest} disabled={testing} className="shrink-0">
                   {testing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />} Send test
                 </Button>

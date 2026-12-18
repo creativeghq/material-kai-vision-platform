@@ -3,7 +3,7 @@
  * Manage phone number opt-outs for compliance
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useId, useState, useEffect, useMemo } from 'react';
 import { Plus, Trash2, UserX, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -244,6 +244,7 @@ interface AddOptoutModalProps {
 }
 
 const AddOptoutModal: React.FC<AddOptoutModalProps> = ({ workspaceId, defaultChannelType, onClose, onSuccess }) => {
+  const uid = useId();
   const [phoneNumber, setPhoneNumber] = useState('');
   const [channelType, setChannelType] = useState<MessagingChannelType | 'all'>(
     defaultChannelType === 'whatsapp' ? 'whatsapp' : 'all',
@@ -305,8 +306,8 @@ const AddOptoutModal: React.FC<AddOptoutModalProps> = ({ workspaceId, defaultCha
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label>Phone Number</Label>
-            <Input
+            <Label htmlFor={`${uid}-phone-number`}>Phone Number</Label>
+            <Input id={`${uid}-phone-number`}
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               placeholder="+1234567890"
@@ -317,12 +318,12 @@ const AddOptoutModal: React.FC<AddOptoutModalProps> = ({ workspaceId, defaultCha
           </div>
 
           <div className="space-y-2">
-            <Label>Channel</Label>
+            <Label htmlFor={`${uid}-channel-type`}>Channel</Label>
             <Select
               value={channelType}
               onValueChange={(value) => setChannelType(value as MessagingChannelType | 'all')}
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${uid}-channel-type`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -333,8 +334,8 @@ const AddOptoutModal: React.FC<AddOptoutModalProps> = ({ workspaceId, defaultCha
           </div>
 
           <div className="space-y-2">
-            <Label>Reason (Optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-reason`}>Reason (Optional)</Label>
+            <Input id={`${uid}-reason`}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="User requested removal"

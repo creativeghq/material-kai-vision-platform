@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Clock, LogIn, LogOut, Loader2, Settings, Copy, Check, Bell, Smartphone } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -181,6 +181,7 @@ export function AttendanceSection({ workspaceId, canManage }: { workspaceId: str
 }
 
 function SettingsDialog({ workspaceId, settings, onSaved }: { workspaceId: string; settings: HrSettings; onSaved: () => void }) {
+  const fieldUid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -223,8 +224,8 @@ function SettingsDialog({ workspaceId, settings, onSaved }: { workspaceId: strin
                 is the same defect this audit filed against the finance digest. */}
             <Row label="Require a PIN" hint="Always on — a VAT number alone is not proof of identity. Set each employee's PIN in HR → Employees."><Switch checked disabled /></Row>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1"><Label className="text-xs">Timezone</Label><Input value={s.timezone} onChange={(e) => set('timezone', e.target.value)} className="font-mono text-sm" /></div>
-              <div className="space-y-1"><Label className="text-xs">Late Grace (Min)</Label><Input type="number" min={0} value={s.late_grace_minutes} onChange={(e) => set('late_grace_minutes', Number(e.target.value) || 0)} /></div>
+              <div className="space-y-1"><Label htmlFor={`${fieldUid}-timezone`} className="text-xs">Timezone</Label><Input id={`${fieldUid}-timezone`} value={s.timezone} onChange={(e) => set('timezone', e.target.value)} className="font-mono text-sm" /></div>
+              <div className="space-y-1"><Label htmlFor={`${fieldUid}-late-grace-minutes`} className="text-xs">Late Grace (Min)</Label><Input id={`${fieldUid}-late-grace-minutes`} type="number" min={0} value={s.late_grace_minutes} onChange={(e) => set('late_grace_minutes', Number(e.target.value) || 0)} /></div>
             </div>
           </div>
 
@@ -236,7 +237,7 @@ function SettingsDialog({ workspaceId, settings, onSaved }: { workspaceId: strin
             <Row label="Notify finance / admins" hint="Bell + email"><Switch checked={s.notify_finance} onCheckedChange={(v) => set('notify_finance', v)} /></Row>
             {candidates.length > 0 && (
               <div className="space-y-1">
-                <Label className="text-xs">Also Notify (Bell + Email)</Label>
+                <span className="font-semibold text-foreground text-xs">Also Notify (Bell + Email)</span>
                 <div className="rounded-md border border-border/60 divide-y divide-border/40 max-h-40 overflow-y-auto">
                   {candidates.map((c) => (
                     <label key={c.user_id} className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer">
@@ -248,8 +249,8 @@ function SettingsDialog({ workspaceId, settings, onSaved }: { workspaceId: strin
               </div>
             )}
             <div className="space-y-1">
-              <Label className="text-xs">Extra emails (email only, comma-separated)</Label>
-              <Input value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="ops@company.com, hr@company.com" />
+              <Label htmlFor={`${fieldUid}-emails`} className="text-xs">Extra emails (email only, comma-separated)</Label>
+              <Input id={`${fieldUid}-emails`} value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="ops@company.com, hr@company.com" />
             </div>
           </div>
         </div>

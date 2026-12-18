@@ -41,7 +41,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/core/ui/dialog';
-import { Label } from '@/components/core/ui/label';
 import { Progress } from '@/components/core/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { applyFiltersToQuery } from '@/components/core/filters';
@@ -692,7 +691,7 @@ export const RelevancyManagement: React.FC = () => {
             <div className="space-y-4">
               {/* Overall score — uses overall_score for product-image, relevance_score for others */}
               <div>
-                <Label>Overall Score</Label>
+                <span className="text-sm font-semibold leading-none text-foreground">Overall Score</span>
                 <div className="flex items-center gap-4 mt-2">
                   <Progress
                     value={(selectedRel.overall_score ?? selectedRel.relevance_score ?? 0) * 100}
@@ -707,12 +706,12 @@ export const RelevancyManagement: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 {'relationship_type' in selectedRel && selectedRel.relationship_type && (
                   <div>
-                    <Label>Relationship Type</Label>
+                    <span className="text-sm font-semibold leading-none text-foreground">Relationship Type</span>
                     <div className="mt-2">{getRelTypeBadge(selectedRel.relationship_type)}</div>
                   </div>
                 )}
                 <div>
-                  <Label>Created</Label>
+                  <span className="text-sm font-semibold leading-none text-foreground">Created</span>
                   <div className="mt-2 text-sm text-gray-600">
                     {formatDate(selectedRel.created_at)}
                   </div>
@@ -722,7 +721,7 @@ export const RelevancyManagement: React.FC = () => {
               {/* Product → Image: real per-component scores are stored in the DB */}
               {activeTab === 'product-image' && (
                 <div className="space-y-2">
-                  <Label>Score Components</Label>
+                  <span className="text-sm font-semibold leading-none text-foreground">Score Components</span>
                   <div className="bg-gray-50 p-4 rounded-lg space-y-3 text-sm">
                     <div>
                       <div className="flex justify-between mb-1">
@@ -752,7 +751,7 @@ export const RelevancyManagement: React.FC = () => {
                   </div>
                   {selectedRel.reasoning && (
                     <div>
-                      <Label>Reasoning</Label>
+                      <span className="text-sm font-semibold leading-none text-foreground">Reasoning</span>
                       <p className="text-sm text-gray-600 mt-1 bg-gray-50 p-3 rounded leading-relaxed">
                         {selectedRel.reasoning}
                       </p>
@@ -764,7 +763,7 @@ export const RelevancyManagement: React.FC = () => {
               {/* Chunk → Product / Chunk → Image: no component scores stored in DB */}
               {activeTab !== 'product-image' && (
                 <div className="space-y-2">
-                  <Label>Score Components</Label>
+                  <span className="text-sm font-semibold leading-none text-foreground">Score Components</span>
                   <p className="text-sm text-gray-500 bg-gray-50 p-3 rounded">
                     Per-component scores are not stored for this relationship type.
                     Only the overall relevance score is available.

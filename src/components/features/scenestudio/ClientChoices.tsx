@@ -4,7 +4,6 @@ import { LayoutPanelTop, Loader2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
-import { Label } from '@/components/core/ui/label';
 import { choiceKey, sameOffer, type SceneChoice } from '@/lib/scene/clientChoices';
 import { layoutFits, type PlacedItem } from '@/lib/scene/roomLayout';
 import type { SceneProduct } from '@/services/sceneStudioService';
@@ -80,7 +79,7 @@ export const ClientChoices: React.FC<{
 }> = ({ targets, choices, products, empty, onOffer, onWithdraw, onPlace, preview }) => (
   <Card>
     <CardContent className="p-3 text-xs">
-      <Label className="text-xs">Client Choices</Label>
+      <span className="font-semibold text-foreground text-xs">Client Choices</span>
       <p className="mt-1 text-muted-foreground">{targets.length ? 'The client can try these in the shared walkthrough and send you the ones they like.' : empty}</p>
       <div className="divide-y divide-hairline">
         {targets.map((t) => {

@@ -76,9 +76,7 @@ export const PartyInboundDocsCard: React.FC<{
         </div>
         {/* Carry the supplier through, so the Inbox opens on THEIR documents rather than
             everyone's and the operator has to re-find them. */}
-        <Link to={`${inboxHref}${inboxHref.includes('?') ? '&' : '?'}issuer_vat=${encodeURIComponent(vatNumber)}`}>
-          <Button size="sm" variant="ghost"><ExternalLink className="h-3.5 w-3.5 mr-2" /> Open inbox</Button>
-        </Link>
+        <Button asChild size="sm" variant="ghost"><Link to={`${inboxHref}${inboxHref.includes('?') ? '&' : '?'}issuer_vat=${encodeURIComponent(vatNumber)}`}><ExternalLink className="h-3.5 w-3.5 mr-2" /> Open inbox</Link></Button>
       </CardHeader>
       <CardContent className="p-0">
         <SupplierInboundDocs

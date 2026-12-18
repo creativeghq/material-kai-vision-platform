@@ -3,7 +3,7 @@
  * Form to create a new email campaign.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import { X, Users, Calendar, Search, UserPlus, Mail } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
@@ -61,6 +61,7 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const uid = useId();
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [loading, setLoading] = useState(false);
   const [resolvedAudience, setResolvedAudience] = useState<AudienceRecipient[]>([]);
@@ -418,8 +419,8 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
 
             {/* Audience Type Selection */}
             <div className="space-y-2">
-              <Label>Audience Type</Label>
-              <RadioGroup
+              <span id={`${uid}-audience-type`} className="text-sm font-semibold leading-none text-foreground">Audience Type</span>
+              <RadioGroup aria-labelledby={`${uid}-audience-type`}
                 value={formData.audience_type}
                 onValueChange={(v) => setFormData({ ...formData, audience_type: v })}
               >
@@ -443,10 +444,10 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
             {formData.audience_type === 'selected' && (
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Search Recipients</Label>
+                  <Label htmlFor={`${uid}-search-query`}>Search Recipients</Label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
+                    <Input id={`${uid}-search-query`}
                       placeholder="Search by email..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
@@ -480,7 +481,7 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
 
                 {/* Available Recipients */}
                 <div className="space-y-2">
-                  <Label>Available Recipients</Label>
+                  <span className="text-sm font-semibold leading-none text-foreground">Available Recipients</span>
                   <div className="border rounded-lg max-h-64 overflow-y-auto">
                     {loadingRecipients ? (
                       <div className="p-4 text-center text-sm text-muted-foreground">
@@ -550,8 +551,8 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
           <div className="space-y-4">
             {/* Schedule Type Selection */}
             <div className="space-y-2">
-              <Label>When to send</Label>
-              <RadioGroup
+              <span id={`${uid}-schedule-type`} className="text-sm font-semibold leading-none text-foreground">When to send</span>
+              <RadioGroup aria-labelledby={`${uid}-schedule-type`}
                 value={formData.schedule_type}
                 onValueChange={(v) => setFormData({ ...formData, schedule_type: v })}
               >

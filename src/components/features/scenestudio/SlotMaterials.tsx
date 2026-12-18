@@ -3,7 +3,6 @@ import { ChevronDown, Layers, Loader2, RotateCcw, Sparkles, X } from 'lucide-rea
 
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
-import { Label } from '@/components/core/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { ProductPicker } from '@/components/features/scenestudio/ScenePanels';
 import { SCENE_SLOT_FOLLOWS, SCENE_SLOT_LABELS, slotsForKind, type SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
@@ -112,7 +111,7 @@ export const SlotMaterials: React.FC<{
   const own = (slot: SceneObjectSlot) => rows.find((r) => r.object_id === obj.id && r.slot === slot);
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs">Materials</Label>
+      <span className="font-semibold text-foreground text-xs">Materials</span>
       <div className="divide-y divide-hairline rounded-sm border border-hairline">
         {slots.map((slot, i) => {
           const row = own(slot);

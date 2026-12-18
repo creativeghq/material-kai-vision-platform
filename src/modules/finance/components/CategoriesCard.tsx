@@ -1,5 +1,5 @@
 /** Manage finance categories (income / expense / both) used to classify documents + payments. */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -25,6 +25,7 @@ const SYSTEM_CATEGORY_HELP: Record<string, string> = {
 };
 
 export const CategoriesCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rows, setRows] = useState<FinanceCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,13 +113,13 @@ export const CategoriesCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
 
         <div className="grid grid-cols-[1fr_auto_auto] gap-2 items-end pt-1">
           <div className="space-y-1">
-            <Label className="text-xs">Name</Label>
-            <Input className="h-8 text-xs" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Materials, Rent, Services" />
+            <Label htmlFor={`${uid}-name`} className="text-xs">Name</Label>
+            <Input id={`${uid}-name`} className="h-8 text-xs" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Materials, Rent, Services" />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Kind</Label>
+            <Label htmlFor={`${uid}-kind`} className="text-xs">Kind</Label>
             <Select value={kind} onValueChange={(v: any) => setKind(v)}>
-              <SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-kind`} className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="both">Both</SelectItem>
                 <SelectItem value="income">Income</SelectItem>

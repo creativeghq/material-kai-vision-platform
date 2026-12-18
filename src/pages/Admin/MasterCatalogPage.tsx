@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Loader2, Boxes, RefreshCw, Send, Check, History, Info, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -269,6 +269,7 @@ function MasterCatalogPage() {
 
 /** Publish facts and/or a price for one master row. */
 const PublishDialog: React.FC<{ row: CatalogMasterProduct | null; onClose: () => void; onDone: () => void }> = ({ row, onClose, onDone }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -364,36 +365,36 @@ const PublishDialog: React.FC<{ row: CatalogMasterProduct | null; onClose: () =>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Product Name</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
+            <Label htmlFor={`${uid}-name`} className="text-xs text-muted-foreground">Product Name</Label>
+            <Input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Description</Label>
-            <Input value={description} onChange={(e) => setDescription(e.target.value)} />
+            <Label htmlFor={`${uid}-description`} className="text-xs text-muted-foreground">Description</Label>
+            <Input id={`${uid}-description`} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Barcode / EAN</Label>
-              <Input value={barcode} onChange={(e) => setBarcode(e.target.value)} />
+              <Label htmlFor={`${uid}-barcode`} className="text-xs text-muted-foreground">Barcode / EAN</Label>
+              <Input id={`${uid}-barcode`} value={barcode} onChange={(e) => setBarcode(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Country of Origin</Label>
-              <Input value={origin} onChange={(e) => setOrigin(e.target.value)} />
+              <Label htmlFor={`${uid}-origin`} className="text-xs text-muted-foreground">Country of Origin</Label>
+              <Input id={`${uid}-origin`} value={origin} onChange={(e) => setOrigin(e.target.value)} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Your Price</Label>
-              <Input type="number" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
+              <Label htmlFor={`${uid}-price`} className="text-xs text-muted-foreground">Your Price</Label>
+              <Input id={`${uid}-price`} type="number" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Currency</Label>
-              <Input value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} />
+              <Label htmlFor={`${uid}-currency`} className="text-xs text-muted-foreground">Currency</Label>
+              <Input id={`${uid}-currency`} value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} />
             </div>
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">Volume Tiers</Label>
+              <span className="font-semibold text-xs text-muted-foreground">Volume Tiers</span>
               <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={addTier}>
                 Add tier
               </Button>

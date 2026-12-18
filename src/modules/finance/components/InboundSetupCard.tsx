@@ -4,7 +4,7 @@
  * the read-only accountant never sees it. Once set + enabled, the finance-inbound-sync
  * poller pulls this workspace's received documents into the Expenses Inbox.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -16,6 +16,7 @@ import { inboundService } from '@/modules/finance/services/inboundService';
 import { supabase } from '@/integrations/supabase/client';
 
 export const InboundSetupCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [userId, setUserId] = useState('');
   const [key, setKey] = useState('');
@@ -89,12 +90,12 @@ export const InboundSetupCard: React.FC<{ workspaceId: string }> = ({ workspaceI
           Unlike VAT lookups and email, the Expenses Inbox has <strong>no platform default</strong> — myDATA tags every received document to a specific issuer, so each workspace must use its own credentials. Enter yours below to switch it on.
         </p>
         <div className="space-y-1">
-          <Label className="text-xs">User ID <span className="text-muted-foreground">(sent as <code>aade-user-id</code>)</span></Label>
-          <Input value={userId} onChange={(e) => setUserId(e.target.value)} placeholder="your myDATA REST API user id" />
+          <Label htmlFor={`${uid}-user-id`} className="text-xs">User ID <span className="text-muted-foreground">(sent as <code>aade-user-id</code>)</span></Label>
+          <Input id={`${uid}-user-id`} value={userId} onChange={(e) => setUserId(e.target.value)} placeholder="your myDATA REST API user id" />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Subscription Key <span className="text-muted-foreground">(<code>Ocp-Apim-Subscription-Key</code>)</span></Label>
-          <Input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={hasKey ? '•••••••• (configured — leave blank to keep)' : 'your myDATA REST API subscription key'} />
+          <Label htmlFor={`${uid}-key`} className="text-xs">Subscription Key <span className="text-muted-foreground">(<code>Ocp-Apim-Subscription-Key</code>)</span></Label>
+          <Input id={`${uid}-key`} type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={hasKey ? '•••••••• (configured — leave blank to keep)' : 'your myDATA REST API subscription key'} />
         </div>
         <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
           <div className="text-sm">Enabled</div>

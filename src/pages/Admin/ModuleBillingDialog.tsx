@@ -1,7 +1,7 @@
 // Operator binds a module 1:1 to a Stripe PRODUCT (not a bare price). The charge uses
 // the product's default_price (resolved at activation), so two modules can never collide on a
 // shared price id. The plan tier that INCLUDES a module for free is set separately on Platform → Plans.
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -43,6 +43,7 @@ function priceLabel(p: StripeProductPrice): string {
 }
 
 export const ModuleBillingDialog: React.FC<Props> = ({ slug, name, open, onOpenChange, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -155,17 +156,17 @@ export const ModuleBillingDialog: React.FC<Props> = ({ slug, name, open, onOpenC
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <Label>Purchasable as an Add-On</Label>
+                <Label htmlFor={`${uid}-is-addon`}>Purchasable as an Add-On</Label>
                 <p className="text-xs text-muted-foreground">Workspaces whose plan doesn't include it can buy it.</p>
               </div>
-              <Switch checked={isAddon} onCheckedChange={setIsAddon} />
+              <Switch id={`${uid}-is-addon`} checked={isAddon} onCheckedChange={setIsAddon} />
             </div>
 
             {isAddon && (
               <div className="space-y-2">
-                <Label>Stripe Product</Label>
+                <Label htmlFor={`${uid}-product-id`}>Stripe Product</Label>
                 <Select value={productId} onValueChange={setProductId}>
-                  <SelectTrigger><SelectValue placeholder="Select a Stripe product…" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-product-id`}><SelectValue placeholder="Select a Stripe product…" /></SelectTrigger>
                   <SelectContent>
                     {products.length === 0 && <SelectItem value="none" disabled>No active products found</SelectItem>}
                     {products.map((p) => (
@@ -187,7 +188,7 @@ export const ModuleBillingDialog: React.FC<Props> = ({ slug, name, open, onOpenC
 
                 {/* One-click create — no Stripe dashboard trip needed. */}
                 <div className="rounded-md border border-dashed p-3 space-y-2">
-                  <Label className="text-xs">Or Create a New Product</Label>
+                  <span className="font-semibold text-foreground text-xs">Or Create a New Product</span>
                   <div className="flex items-center gap-2">
                     <Input
                       type="text" inputMode="decimal" value={newAmount}
@@ -212,8 +213,8 @@ export const ModuleBillingDialog: React.FC<Props> = ({ slug, name, open, onOpenC
             )}
 
             <div className="space-y-2">
-              <Label>Catalog Summary (optional)</Label>
-              <Input value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="One line shown on the activation card" />
+              <Label htmlFor={`${uid}-summary`}>Catalog Summary (optional)</Label>
+              <Input id={`${uid}-summary`} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="One line shown on the activation card" />
             </div>
 
             {/* Credit disclosure — a metered module costs more than its subscription fee, and the
@@ -221,10 +222,10 @@ export const ModuleBillingDialog: React.FC<Props> = ({ slug, name, open, onOpenC
             <div className="space-y-2 border-t pt-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <Label>Also Uses Credits</Label>
+                  <Label htmlFor={`${uid}-consumes-credits`}>Also Uses Credits</Label>
                   <p className="text-xs text-muted-foreground">Shown as a chip on the tenant&apos;s module card.</p>
                 </div>
-                <Switch checked={consumesCredits} onCheckedChange={setConsumesCredits} />
+                <Switch id={`${uid}-consumes-credits`} checked={consumesCredits} onCheckedChange={setConsumesCredits} />
               </div>
               {consumesCredits && (
                 <Input

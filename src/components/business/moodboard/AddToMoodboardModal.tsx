@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import { Plus, Palette, Loader2 } from 'lucide-react';
 
 import {
@@ -33,6 +33,7 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { activeMoodboard } = useActiveMoodboard();
   const [loading, setLoading] = useState(true);
@@ -192,8 +193,8 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
 
           {/* Notes */}
           <div>
-            <Label>Notes (Optional)</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-notes`}>Notes (Optional)</Label>
+            <Textarea id={`${uid}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Add any notes about this material..."
@@ -210,8 +211,8 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
             /* Create New Moodboard Form */
             <div className="space-y-3">
               <div>
-                <Label>Moodboard Title</Label>
-                <Input
+                <Label htmlFor={`${uid}-new-moodboard-title`}>Moodboard Title</Label>
+                <Input id={`${uid}-new-moodboard-title`}
                   value={newMoodboardTitle}
                   onChange={(e) => setNewMoodboardTitle(e.target.value)}
                   placeholder="e.g., Living Room Inspiration"
@@ -276,7 +277,7 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
           ) : (
             /* Select Existing Moodboard */
             <div className="space-y-3">
-              <Label>Select Moodboard</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">Select Moodboard</span>
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {moodboards.map((moodboard) => (
                   <button

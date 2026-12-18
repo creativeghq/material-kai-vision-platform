@@ -50,6 +50,7 @@ interface Props {
 }
 
 export const LeadFormFields: React.FC<Props> = ({ form, onChange, disabled }) => {
+  const uid = React.useId();
   const set = <K extends keyof LeadFormState>(k: K, v: LeadFormState[K]) => onChange({ ...form, [k]: v });
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -70,9 +71,9 @@ export const LeadFormFields: React.FC<Props> = ({ form, onChange, disabled }) =>
         <Input id="lead-company" disabled={disabled} value={form.company_name} onChange={(e) => set('company_name', e.target.value)} />
       </div>
       <div className="space-y-1">
-        <Label>Source</Label>
+        <Label htmlFor={`${uid}-source`}>Source</Label>
         <Select disabled={disabled} value={form.source} onValueChange={(v) => set('source', v as LeadSource)}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectTrigger id={`${uid}-source`}><SelectValue /></SelectTrigger>
           <SelectContent>
             {LEAD_SOURCES.map((s) => <SelectItem key={s} value={s}>{LEAD_SOURCE_LABEL[s]}</SelectItem>)}
           </SelectContent>
@@ -87,9 +88,9 @@ export const LeadFormFields: React.FC<Props> = ({ form, onChange, disabled }) =>
         <Textarea id="lead-request" rows={3} disabled={disabled} value={form.request} onChange={(e) => set('request', e.target.value)} />
       </div>
       <div className="space-y-1">
-        <Label>Status</Label>
+        <Label htmlFor={`${uid}-status`}>Status</Label>
         <Select disabled={disabled} value={form.status} onValueChange={(v) => set('status', v as EditableLeadStatus)}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectTrigger id={`${uid}-status`}><SelectValue /></SelectTrigger>
           <SelectContent>
             {EDITABLE_LEAD_STATUSES.map((s) => <SelectItem key={s} value={s}>{LEAD_STATUS_LABEL[s]}</SelectItem>)}
           </SelectContent>

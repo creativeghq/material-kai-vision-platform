@@ -233,7 +233,7 @@ export const InboundAttachDialog: React.FC<{
                 description={query ? undefined : 'Payments appear here once the bank feed has them, or after you record one.'}
                 action={query
                   ? <Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button>
-                  : <Link to={`${financeBase}?tab=payments`}><Button size="sm" variant="outline">Open payments</Button></Link>}
+                  : <Button asChild size="sm" variant="outline"><Link to={`${financeBase}?tab=payments`}>Open payments</Link></Button>}
               />
             )}
           </div>)}
@@ -281,7 +281,7 @@ export const InboundAttachDialog: React.FC<{
                 description={query ? undefined : 'A purchase order appears here once it is confirmed.'}
                 action={query
                   ? <Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button>
-                  : <Link to={`${financeBase}?tab=orders`}><Button size="sm" variant="outline">Open orders</Button></Link>}
+                  : <Button asChild size="sm" variant="outline"><Link to={`${financeBase}?tab=orders`}>Open orders</Link></Button>}
               />
             )}
           </div>)}

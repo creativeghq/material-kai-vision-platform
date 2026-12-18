@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
 import {
@@ -32,6 +32,7 @@ export const SaveAsTemplateDialog: React.FC<{
   defaultTitle?: string;
   onSaved?: (templateId: string) => void;
 }> = ({ entityType, sourceId, open, onOpenChange, defaultTitle, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   // The LIVE workspace context, not `getActiveWorkspaceId(user?.id)` (#385 FN-5).
   //
@@ -113,9 +114,9 @@ export const SaveAsTemplateDialog: React.FC<{
         <div className="space-y-3">
           {existing.length > 0 && (
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Save into</Label>
+              <Label htmlFor={`${uid}-target-id`} className="text-xs text-muted-foreground">Save into</Label>
               <Select value={targetId} onValueChange={setTargetId}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-target-id`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NEW}>A new template</SelectItem>
                   {existing.map((t) => (
@@ -134,8 +135,8 @@ export const SaveAsTemplateDialog: React.FC<{
           ) : (
           <>
           <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Template Name</Label>
-            <Input
+            <Label htmlFor={`${uid}-title`} className="text-xs text-muted-foreground">Template Name</Label>
+            <Input id={`${uid}-title`}
               value={title}
               autoFocus
               placeholder="e.g. Monthly retainer"
@@ -144,8 +145,8 @@ export const SaveAsTemplateDialog: React.FC<{
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Description (optional)</Label>
-            <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+            <Label htmlFor={`${uid}-description`} className="text-xs text-muted-foreground">Description (optional)</Label>
+            <Textarea id={`${uid}-description`} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           </>
           )}

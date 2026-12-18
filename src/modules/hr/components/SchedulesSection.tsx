@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Loader2, CalendarClock, Send, Trash2, Pencil, Copy } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -193,6 +193,7 @@ export function SchedulesSection({ workspaceId, canManage }: { workspaceId: stri
 function ScheduleDialog({ workspaceId, employees, existing, onDone }: {
   workspaceId: string; employees: Employee[]; existing?: WorkSchedule; onDone: () => void;
 }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -259,16 +260,16 @@ function ScheduleDialog({ workspaceId, employees, existing, onDone }: {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Employee *</Label>
+              <Label htmlFor={`${uid}-employee-id`}>Employee *</Label>
               <Select value={employeeId} onValueChange={setEmployeeId} disabled={!!existing}>
-                <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-employee-id`}><SelectValue placeholder="Select employee" /></SelectTrigger>
                 <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Type</Label>
+              <Label htmlFor={`${uid}-type`}>Type</Label>
               <Select value={type} onValueChange={(v) => setType(v as ScheduleType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-type`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="weekly">Weekly (WTOWeek)</SelectItem>
                   <SelectItem value="daily">Daily (WTODaily)</SelectItem>
@@ -277,13 +278,13 @@ function ScheduleDialog({ workspaceId, employees, existing, onDone }: {
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-1"><Label>Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Summer roster" /></div>
-            <div className="space-y-1"><Label>Effective from *</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-            <div className="space-y-1"><Label>Effective To</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-name`}>Name</Label><Input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Summer roster" /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-from`}>Effective from *</Label><Input id={`${uid}-from`} type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-to`}>Effective To</Label><Input id={`${uid}-to`} type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           </div>
 
           <div className="flex items-center justify-between pt-1">
-            <Label>Weekly Pattern</Label>
+            <span className="text-sm font-semibold leading-none text-foreground">Weekly Pattern</span>
             <Button size="sm" variant="outline" className="h-7 text-xs" onClick={copyFromEmployee}>
               <Copy className="h-3.5 w-3.5 mr-1" />Copy contract hours
             </Button>

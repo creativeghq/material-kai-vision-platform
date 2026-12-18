@@ -1,5 +1,5 @@
 /** "Allocate as profit" — take what an order made off the order and record it as taken. */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -23,6 +23,7 @@ export const AllocateProfitDialog: React.FC<{
   position: OrderProfitPosition | null;
   onDone: () => void;
 }> = ({ workspaceId, open, onOpenChange, orderId, orderNumber, position, onDone }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [amount, setAmount] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -126,8 +127,8 @@ export const AllocateProfitDialog: React.FC<{
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Amount</Label>
-            <Input
+            <Label htmlFor={`${uid}-amount`} className="text-xs">Amount</Label>
+            <Input id={`${uid}-amount`}
               type="text"
               inputMode="decimal"
               value={amount}
@@ -141,9 +142,9 @@ export const AllocateProfitDialog: React.FC<{
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Category</Label>
+            <Label htmlFor={`${uid}-category-id`} className="text-xs">Category</Label>
             <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Pick a category" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-category-id`} className="h-9 text-sm"><SelectValue placeholder="Pick a category" /></SelectTrigger>
               <SelectContent>
                 {incomeCats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
@@ -151,8 +152,8 @@ export const AllocateProfitDialog: React.FC<{
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Note</Label>
-            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)}
+            <Label htmlFor={`${uid}-notes`} className="text-xs">Note</Label>
+            <Textarea id={`${uid}-notes`} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)}
               placeholder="Why you are taking it now — optional." className="text-sm" />
           </div>
 

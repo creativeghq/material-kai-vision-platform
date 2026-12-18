@@ -35,6 +35,7 @@ interface CompanySearchDropdownProps {
    * duplicate check has already run and the user has already seen the misses.
    */
   allowCreate?: boolean;
+  id?: string;
 }
 
 interface Company {
@@ -51,6 +52,7 @@ export function CompanySearchDropdown({
   placeholder = 'Search companies by name...',
   selectedCompanyId,
   allowCreate = false,
+  id,
 }: CompanySearchDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -118,6 +120,7 @@ export function CompanySearchDropdown({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           variant="outline"
           role="combobox"
           aria-expanded={open}

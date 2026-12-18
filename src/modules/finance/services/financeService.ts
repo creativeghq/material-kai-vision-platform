@@ -2359,6 +2359,8 @@ const _financeServiceCore = {
     paidAt?: string;
     /** The supplier's own bank (crm_bank_accounts) the money was paid to, on a Bank Payment. */
     counterpartyBankAccountId?: string | null;
+    /** Paid by this bank-feed line: the payment carries its provider_ref, so it is booked once. */
+    paidFromBankLineId?: string | null;
     /** Link this expense (the cost of goods) to the order it belongs to, so it shows on the order. */
     orderId?: string | null;
     /** What the cost is FOR — a project, and/or the customer's sales order it was incurred against. */
@@ -2407,7 +2409,13 @@ const _financeServiceCore = {
     /** The bill above is COMMITTED (#351 C3). */
     let paymentId: string | null = null;
     let paymentError: string | null = null;
-    if (input.paidNow && total > 0) {
+    if (input.paidNow && total > 0 && input.paidFromBankLineId) {
+      const { data, error } = await supabase.rpc('attach_payment_to_supplier_bill', {
+        p_bill_id: bill.id, p_feed_row_id: input.paidFromBankLineId,
+      });
+      if (error) paymentError = error.message;
+      else paymentId = (data as { payment_id?: string } | null)?.payment_id ?? null;
+    } else if (input.paidNow && total > 0) {
       try {
       paymentId = await this.recordPayment({
         workspaceId: input.workspaceId,

@@ -1,5 +1,5 @@
 /** Per-cost-code cost control, with the CVR's value and margin beside it when the job reports CVR. */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2, Pencil, Target } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -291,6 +291,7 @@ const BudgetDialog: React.FC<{
   onClose: () => void;
   onSave: (budget: number, etc: number | null) => Promise<void>;
 }> = ({ row, onClose, onSave }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [budget, setBudget] = useState(String(row.budget_cost || ''));
   const [etc, setEtc] = useState(row.etc_override === null ? '' : String(row.etc_override));
@@ -319,12 +320,12 @@ const BudgetDialog: React.FC<{
         <DialogHeader><DialogTitle>Budget — {row.cost_code_id === null ? 'Overall / Not Coded' : rowName(row)}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label className="text-xs">Cost Budget, Net of VAT</Label>
-            <Input type="number" min={0} step="0.01" value={budget} onChange={(e) => setBudget(e.target.value)} className="mt-1" />
+            <Label htmlFor={`${uid}-budget`} className="text-xs">Cost Budget, Net of VAT</Label>
+            <Input id={`${uid}-budget`} type="number" min={0} step="0.01" value={budget} onChange={(e) => setBudget(e.target.value)} className="mt-1" />
           </div>
           <div>
-            <Label className="text-xs">Estimate to Complete (optional)</Label>
-            <Input type="number" min={0} step="0.01" value={etc} onChange={(e) => setEtc(e.target.value)} className="mt-1" />
+            <Label htmlFor={`${uid}-etc`} className="text-xs">Estimate to Complete (optional)</Label>
+            <Input id={`${uid}-etc`} type="number" min={0} step="0.01" value={etc} onChange={(e) => setEtc(e.target.value)} className="mt-1" />
             <p className="mt-1 text-[11px] text-muted-foreground">Leave empty to derive it.</p>
           </div>
         </div>

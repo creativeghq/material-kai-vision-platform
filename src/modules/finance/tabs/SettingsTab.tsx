@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useId, useEffect, useRef, useState } from 'react';
 import { Save, Upload, Loader2, ImageIcon, Mail, Send, ExternalLink, Info, SlidersHorizontal, Building2, FileText, Tag, CreditCard, Wrench, Users, Tags, Store, FileSignature, Landmark, Ruler, ShieldCheck, ArrowUpRight, ScrollText, ListPlus } from 'lucide-react';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -54,6 +54,7 @@ import { ErpDeclarationCard } from '@/modules/finance/components/ErpDeclarationC
 import { PackagingDeclarationCard } from '@/modules/finance/components/PackagingDeclarationCard';
 import { PsdaReadinessCard } from '@/modules/finance/components/PsdaReadinessCard';
 import { BankAccountsCard } from '@/modules/finance/components/BankAccountsCard';
+import { CapitalPartiesCard } from '@/modules/finance/components/CapitalPartiesCard';
 import { MoneyOutCard } from '@/modules/banking-revolut/components/MoneyOutCard';
 import { formatDate } from '@/utils/datetime';
 
@@ -100,6 +101,7 @@ const ProviderKeysNote: React.FC = () => (
 
 
 export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { isOperator } = usePermissions();
   const { activeWorkspace } = useWorkspace();
@@ -338,7 +340,12 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
             onSelect={(id) => setMoneyPane(id as MoneyPane)}
             items={[...MONEY_PANES]}
           />
-          {moneyPane === 'accounts' && <BankAccountsCard workspaceId={workspaceId} />}
+          {moneyPane === 'accounts' && (
+            <>
+              <BankAccountsCard workspaceId={workspaceId} />
+              <CapitalPartiesCard workspaceId={workspaceId} />
+            </>
+          )}
           {moneyPane === 'payouts' && <MoneyOutCard workspaceId={workspaceId} />}
           {moneyPane === 'providers' && (
             <>
@@ -360,13 +367,13 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           </div>
 
           <div className="space-y-1">
-            <Label>Default Email Subject</Label>
-            <Input value={settings.statement_email_subject ?? ''} onChange={(e) => set('statement_email_subject', e.target.value)} placeholder="Your account statement" />
+            <Label htmlFor={`${uid}-statement-email-subject`}>Default Email Subject</Label>
+            <Input id={`${uid}-statement-email-subject`} value={settings.statement_email_subject ?? ''} onChange={(e) => set('statement_email_subject', e.target.value)} placeholder="Your account statement" />
           </div>
 
           <div className="space-y-1">
-            <Label>Default Email Body</Label>
-            <Textarea rows={4} value={settings.statement_email_body ?? ''} onChange={(e) => set('statement_email_body', e.target.value)} placeholder="Optional intro text shown above the PDF link." />
+            <Label htmlFor={`${uid}-statement-email-body`}>Default Email Body</Label>
+            <Textarea id={`${uid}-statement-email-body`} rows={4} value={settings.statement_email_body ?? ''} onChange={(e) => set('statement_email_body', e.target.value)} placeholder="Optional intro text shown above the PDF link." />
           </div>
 
           {/* Automatic per-customer statement schedule (off by default) */}
@@ -389,9 +396,9 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
               <>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   <div className="space-y-1">
-                    <Label>Frequency</Label>
+                    <Label htmlFor={`${uid}-auto-statement-frequency`}>Frequency</Label>
                     <Select value={settings.auto_statement_frequency} onValueChange={(v) => set('auto_statement_frequency', v as any)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger id={`${uid}-auto-statement-frequency`}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="every_n_days">Every N Days</SelectItem>
                         <SelectItem value="weekly">Weekly</SelectItem>
@@ -401,16 +408,16 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
                   </div>
                   {settings.auto_statement_frequency === 'every_n_days' && (
                     <div className="space-y-1">
-                      <Label>Interval (Days)</Label>
-                      <Input type="number" min="1" value={settings.auto_statement_interval_days ?? 30}
+                      <Label htmlFor={`${uid}-auto-statement-interval-days`}>Interval (Days)</Label>
+                      <Input id={`${uid}-auto-statement-interval-days`} type="number" min="1" value={settings.auto_statement_interval_days ?? 30}
                         onChange={(e) => set('auto_statement_interval_days', Math.max(1, parseInt(e.target.value, 10) || 30))} />
                     </div>
                   )}
                   {settings.auto_statement_frequency === 'weekly' && (
                     <div className="space-y-1">
-                      <Label>Day of Week</Label>
+                      <Label htmlFor={`${uid}-day-of-week`}>Day of Week</Label>
                       <Select value={String(settings.auto_statement_day_of_week ?? 1)} onValueChange={(v) => set('auto_statement_day_of_week', parseInt(v, 10))}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectTrigger id={`${uid}-day-of-week`}><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d, i) => (
                             <SelectItem key={i} value={String(i)}>{d}</SelectItem>
@@ -421,23 +428,23 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
                   )}
                   {settings.auto_statement_frequency === 'monthly' && (
                     <div className="space-y-1">
-                      <Label>Day of Month (1–28)</Label>
-                      <Input type="number" min="1" max="28" value={settings.auto_statement_day_of_month}
+                      <Label htmlFor={`${uid}-auto-statement-day-of-month`}>Day of Month (1–28)</Label>
+                      <Input id={`${uid}-auto-statement-day-of-month`} type="number" min="1" max="28" value={settings.auto_statement_day_of_month}
                         onChange={(e) => set('auto_statement_day_of_month', Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1)))} />
                     </div>
                   )}
                   <div className="space-y-1">
-                    <Label>Hour (UTC, 0–23)</Label>
-                    <Input type="number" min="0" max="23" value={settings.auto_statement_hour_utc}
+                    <Label htmlFor={`${uid}-auto-statement-hour-utc`}>Hour (UTC, 0–23)</Label>
+                    <Input id={`${uid}-auto-statement-hour-utc`} type="number" min="0" max="23" value={settings.auto_statement_hour_utc}
                       onChange={(e) => set('auto_statement_hour_utc', Math.min(23, Math.max(0, parseInt(e.target.value, 10) || 0)))} />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   <div className="space-y-1">
-                    <Label>Send to</Label>
+                    <Label htmlFor={`${uid}-auto-statement-side`}>Send to</Label>
                     <Select value={settings.auto_statement_side} onValueChange={(v) => set('auto_statement_side', v as any)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger id={`${uid}-auto-statement-side`}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="customer">Customers</SelectItem>
                         <SelectItem value="supplier">Suppliers</SelectItem>
@@ -446,8 +453,8 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label>Minimum Balance</Label>
-                    <MoneyInput value={settings.auto_statement_min_balance}
+                    <Label htmlFor={`${uid}-auto-statement-min-balance`}>Minimum Balance</Label>
+                    <MoneyInput id={`${uid}-auto-statement-min-balance`} value={settings.auto_statement_min_balance}
                       onValueChange={(v) => set('auto_statement_min_balance', v ?? 0)} />
                   </div>
                   <div className="flex items-end pb-1">
@@ -536,13 +543,13 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
         <CardContent className="space-y-4 p-5">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Default Payment Terms (Days)</Label>
-              <Input type="number" min="0" value={settings.default_payment_terms_days}
+              <Label htmlFor={`${uid}-default-payment-terms-days`}>Default Payment Terms (Days)</Label>
+              <Input id={`${uid}-default-payment-terms-days`} type="number" min="0" value={settings.default_payment_terms_days}
                 onChange={(e) => set('default_payment_terms_days', parseInt(e.target.value, 10) || 0)} />
             </div>
             <div className="space-y-1">
-              <Label>Default VAT %</Label>
-              <MoneyInput value={settings.default_vat_rate} displayDecimals={null}
+              <Label htmlFor={`${uid}-default-vat-rate`}>Default VAT %</Label>
+              <MoneyInput id={`${uid}-default-vat-rate`} value={settings.default_vat_rate} displayDecimals={null}
                 onValueChange={(v) => set('default_vat_rate', v ?? 0)} />
             </div>
           </div>
@@ -579,8 +586,8 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           </div>
 
           <div className="space-y-1">
-            <Label>Default Catalog Markup %</Label>
-            <MoneyInput value={settings.default_markup_pct ?? 0} displayDecimals={null}
+            <Label htmlFor={`${uid}-default-markup-pct`}>Default Catalog Markup %</Label>
+            <MoneyInput id={`${uid}-default-markup-pct`} value={settings.default_markup_pct ?? 0} displayDecimals={null}
               onValueChange={(v) => set('default_markup_pct', v ?? 0)} />
             <p className="text-[11px] text-muted-foreground">
               Blanket sell uplift applied over your cost when you add a catalog product to a quote (you can still edit each line).
@@ -716,6 +723,7 @@ interface DigestPanelProps {
 }
 
 const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, saving, workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   // The flow-cron + email-template editors are platform-operator surfaces (/admin/*),
   // so only show the deep-links to operators. The per-workspace config below stays
@@ -814,9 +822,9 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div className="space-y-1">
-          <Label>Frequency</Label>
+          <Label htmlFor={`${uid}-digest-frequency`}>Frequency</Label>
           <Select value={settings.digest_frequency} onValueChange={(v) => onPatch({ digest_frequency: v as any })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${uid}-digest-frequency`}><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="daily">Daily</SelectItem>
               <SelectItem value="weekly">Weekly</SelectItem>
@@ -826,12 +834,12 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
         </div>
         {settings.digest_frequency === 'weekly' && (
           <div className="space-y-1">
-            <Label>Day of Week</Label>
+            <Label htmlFor={`${uid}-day-of-week`}>Day of Week</Label>
             <Select
               value={settings.digest_day_of_week == null ? '1' : String(settings.digest_day_of_week)}
               onValueChange={(v) => onPatch({ digest_day_of_week: parseInt(v, 10) })}
             >
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-day-of-week`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 {DAY_OPTIONS.map((d) => <SelectItem key={d.v} value={String(d.v)}>{d.label}</SelectItem>)}
               </SelectContent>
@@ -839,14 +847,14 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
           </div>
         )}
         <div className="space-y-1">
-          <Label>Hour (UTC, 0–23)</Label>
-          <Input type="number" min="0" max="23" value={settings.digest_hour_utc}
+          <Label htmlFor={`${uid}-digest-hour-utc`}>Hour (UTC, 0–23)</Label>
+          <Input id={`${uid}-digest-hour-utc`} type="number" min="0" max="23" value={settings.digest_hour_utc}
             onChange={(e) => onPatch({ digest_hour_utc: Math.min(23, Math.max(0, parseInt(e.target.value, 10) || 0)) })} />
         </div>
       </div>
 
       <div className="space-y-2">
-        <Label>Recipients</Label>
+        <span className="text-sm font-semibold leading-none text-foreground">Recipients</span>
         {recipients.length === 0 ? (
           <p className="text-xs text-muted-foreground">No recipients yet. Add one below.</p>
         ) : (

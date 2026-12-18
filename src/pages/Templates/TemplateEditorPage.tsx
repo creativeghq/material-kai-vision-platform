@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, History, Loader2, Play, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 
@@ -43,6 +43,7 @@ import { formatDate } from '@/utils/datetime';
 const NUMERIC_FIELD = /(quantity|price|amount|_pct|position|sort_order|version|rate)$/;
 
 export const TemplateEditorPage: React.FC = () => {
+  const uid = useId();
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -182,16 +183,16 @@ export const TemplateEditorPage: React.FC = () => {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Name</Label>
-              <Input value={title} disabled={readOnly} onChange={(e) => setTitle(e.target.value)} />
+              <Label htmlFor={`${uid}-title`} className="text-xs text-muted-foreground">Name</Label>
+              <Input id={`${uid}-title`} value={title} disabled={readOnly} onChange={(e) => setTitle(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Description</Label>
-              <Textarea rows={2} value={description} disabled={readOnly} onChange={(e) => setDescription(e.target.value)} />
+              <Label htmlFor={`${uid}-description`} className="text-xs text-muted-foreground">Description</Label>
+              <Textarea id={`${uid}-description`} rows={2} value={description} disabled={readOnly} onChange={(e) => setDescription(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Category</Label>
-              <Input value={category} disabled={readOnly} placeholder="Optional grouping label" onChange={(e) => setCategory(e.target.value)} />
+              <Label htmlFor={`${uid}-category`} className="text-xs text-muted-foreground">Category</Label>
+              <Input id={`${uid}-category`} value={category} disabled={readOnly} placeholder="Optional grouping label" onChange={(e) => setCategory(e.target.value)} />
             </div>
           </CardContent>
         </Card>

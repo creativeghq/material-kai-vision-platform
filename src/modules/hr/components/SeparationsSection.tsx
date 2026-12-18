@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Loader2, UserMinus, Send, Trash2, Pencil } from 'lucide-react';
 import { EditSeparationDialog } from './EditSeparationDialog';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -147,6 +147,7 @@ export function SeparationsSection({ workspaceId, canManage }: { workspaceId: st
 }
 
 function SeparationDialog({ workspaceId, employees, onDone }: { workspaceId: string; employees: Employee[]; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -182,26 +183,26 @@ function SeparationDialog({ workspaceId, employees, onDone }: { workspaceId: str
         <DialogHeader><DialogTitle>Record Departure</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label>Employee *</Label>
+            <Label htmlFor={`${uid}-employee-id`}>Employee *</Label>
             <Select value={f.employeeId} onValueChange={(v) => upd('employeeId', v)}>
-              <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-employee-id`}><SelectValue placeholder="Select employee" /></SelectTrigger>
               <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{empName(e)}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>Type *</Label>
+            <Label htmlFor={`${uid}-type`}>Type *</Label>
             <Select value={f.type} onValueChange={(v) => upd('type', v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-type`}><SelectValue /></SelectTrigger>
               <SelectContent>{SEPARATION_TYPES.map((t) => <SelectItem key={t} value={t}>{SEPARATION_TYPE_LABELS[t]}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1"><Label>Effective Date *</Label><Input type="date" value={f.effective} onChange={(e) => upd('effective', e.target.value)} /></div>
-            <div className="space-y-1"><Label>Notice Date</Label><Input type="date" value={f.notice} onChange={(e) => upd('notice', e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-effective`}>Effective Date *</Label><Input id={`${uid}-effective`} type="date" value={f.effective} onChange={(e) => upd('effective', e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-notice`}>Notice Date</Label><Input id={`${uid}-notice`} type="date" value={f.notice} onChange={(e) => upd('notice', e.target.value)} /></div>
           </div>
-          <div className="space-y-1"><Label>Reason</Label><Input value={f.reason} onChange={(e) => upd('reason', e.target.value)} placeholder="Shown on the Ergani declaration" /></div>
-          <div className="space-y-1"><Label>Severance (€)</Label><Input type="number" min="0" step="0.01" value={f.severance} onChange={(e) => upd('severance', e.target.value)} /></div>
-          <div className="space-y-1"><Label>Internal Note</Label><Textarea rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-reason`}>Reason</Label><Input id={`${uid}-reason`} value={f.reason} onChange={(e) => upd('reason', e.target.value)} placeholder="Shown on the Ergani declaration" /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-severance`}>Severance (€)</Label><Input id={`${uid}-severance`} type="number" min="0" step="0.01" value={f.severance} onChange={(e) => upd('severance', e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-note`}>Internal Note</Label><Textarea id={`${uid}-note`} rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></div>
           <p className="text-xs text-muted-foreground">
             The employee stays active until the departure is filed to Ergani — filing marks them terminated and sets their end date.
           </p>

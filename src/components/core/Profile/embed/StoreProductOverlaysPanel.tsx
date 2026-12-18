@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -17,6 +17,7 @@ const CUTOUT_BADGE: Record<StoreProductOverlay['cutout_status'], { label: string
 };
 
 export const StoreProductOverlaysPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [origins, setOrigins] = useState<string[] | null>(null);
   const [origin, setOrigin] = useState('');
@@ -91,7 +92,7 @@ export const StoreProductOverlaysPanel: React.FC<{ workspaceId: string }> = ({ w
   return (
     <div className="space-y-3 rounded-md border border-hairline p-3">
       <div className="space-y-0.5">
-        <Label>Sizes and cut-outs for your shop&apos;s products</Label>
+        <Label htmlFor={`${uid}-origin`}>Sizes and cut-outs for your shop&apos;s products</Label>
         <p className="text-xs text-muted-foreground">
           Read live from your shop. A size makes a piece stand in the visitor&apos;s room at its real width; a cut-out removes the photo&apos;s
           background once (1 credit per product). Only these two facts are stored, never the product itself.
@@ -99,7 +100,7 @@ export const StoreProductOverlaysPanel: React.FC<{ workspaceId: string }> = ({ w
       </div>
       {origins.length > 1 && (
         <Select value={origin} onValueChange={setOrigin}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectTrigger id={`${uid}-origin`}><SelectValue /></SelectTrigger>
           <SelectContent>{origins.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
         </Select>
       )}

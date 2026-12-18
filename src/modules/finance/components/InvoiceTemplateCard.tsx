@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Loader2, RotateCcw, FileText } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -26,6 +26,7 @@ import {
  * New invoices snapshot these at creation; the preview + PDF read them.
  */
 export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
+  const uid = useId();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -107,9 +108,9 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
       </CardHeader>
       <CardContent className="p-5 space-y-5">
         <div className="space-y-1.5 max-w-md">
-          <Label className="text-xs">Template</Label>
+          <Label htmlFor={`${uid}-template-id`} className="text-xs">Template</Label>
           <Select value={templateId} onValueChange={onPickTemplate}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${uid}-template-id`}><SelectValue /></SelectTrigger>
             <SelectContent>
               {TEMPLATE_OPTIONS.map((t) => (
                 <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
@@ -121,7 +122,7 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <Label className="text-xs">Colors</Label>
+            <span className="font-semibold text-foreground text-xs">Colors</span>
             <Button size="sm" variant="ghost" className="gap-1.5 h-7 text-xs" onClick={resetColors}>
               <RotateCcw className="h-3 w-3" /> Reset to defaults
             </Button>
@@ -146,8 +147,8 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Default Invoice Notes / Footer</Label>
-          <Textarea
+          <Label htmlFor={`${uid}-default-notes`} className="text-xs">Default Invoice Notes / Footer</Label>
+          <Textarea id={`${uid}-default-notes`}
             rows={3}
             value={defaultNotes}
             onChange={(e) => setDefaultNotes(e.target.value)}
@@ -159,17 +160,17 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <Label className="text-xs">Show "Pay / View online" link + QR</Label>
+              <Label htmlFor={`${uid}-show-pay-link`} className="text-xs">Show "Pay / View online" link + QR</Label>
               <p className="text-[11px] text-muted-foreground">Prints a scannable QR + link to the hosted payment page on payable invoices (PDF and email).</p>
             </div>
-            <Switch checked={showPayLink} onCheckedChange={setShowPayLink} />
+            <Switch id={`${uid}-show-pay-link`} checked={showPayLink} onCheckedChange={setShowPayLink} />
           </div>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <Label className="text-xs">Show customer's previous balance</Label>
+              <Label htmlFor={`${uid}-show-prev-balance`} className="text-xs">Show customer's previous balance</Label>
               <p className="text-[11px] text-muted-foreground">Prints the carry-forward (previous balance / credit) and total outstanding below the invoice total.</p>
             </div>
-            <Switch checked={showPrevBalance} onCheckedChange={setShowPrevBalance} />
+            <Switch id={`${uid}-show-prev-balance`} checked={showPrevBalance} onCheckedChange={setShowPrevBalance} />
           </div>
         </div>
 

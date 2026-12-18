@@ -1,5 +1,5 @@
 /** Viva.com BYOK setup card. */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, CreditCard, ExternalLink, Loader2, XCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -36,6 +36,7 @@ const formatWhen = (iso: string | null): string =>
   formatDate(iso, { withTime: true });
 
 export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [status, setStatus] = useState<VivaConfigStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -301,8 +302,8 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Payment Source Code</Label>
-              <Input
+              <Label htmlFor={`${uid}-source-code`} className="text-xs">Payment Source Code</Label>
+              <Input id={`${uid}-source-code`}
                 value={sourceCode}
                 onChange={(e) => setSourceCode(e.target.value)}
                 placeholder="e.g. 2241"
@@ -313,8 +314,8 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Environment</Label>
-              <select
+              <Label htmlFor={`${uid}-environment`} className="text-xs">Environment</Label>
+              <select id={`${uid}-environment`}
                 className="w-full h-10 rounded-lg border border-hairline bg-white/5 px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:border-primary/50 transition-all duration-200 hover:border-white/20"
                 value={environment}
                 onChange={(e) => setEnvironment(e.target.value as VivaEnvironment)}
@@ -397,7 +398,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
             */}
             {testResult?.wallets && testResult.wallets.length > 0 && (
               <div className="space-y-2 border-t border-hairline pt-3">
-                <Label className="text-xs">Pay from</Label>
+                <span className="font-semibold text-foreground text-xs">Pay from</span>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <select
                     className="h-9 w-full rounded-sm border border-hairline bg-card px-2 text-xs"

@@ -296,16 +296,12 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
                       <RefreshCw className="mr-2 h-4 w-4" />
                       {checkingDomain === domain.domain ? `Asking ${P.label}...` : 'Check verification'}
                     </Button>
-                    <a
-                      href={P.domainsUrl}
+                    <Button asChild size="sm" variant="ghost"><a href={P.domainsUrl}
                       target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Button size="sm" variant="ghost">
+                      rel="noopener noreferrer">
                         <ExternalLink className="mr-2 h-4 w-4" />
                         Check in {P.label}
-                      </Button>
-                    </a>
+                      </a></Button>
                   </div>
                 )}
               </div>

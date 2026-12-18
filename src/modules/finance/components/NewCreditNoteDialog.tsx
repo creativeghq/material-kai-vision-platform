@@ -4,7 +4,7 @@
  * issuing numbers it, nets the invoice and optionally transmits. Falls back to a whole-amount
  * credit for legacy invoices that have no stored line items.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Button } from '@/components/core/ui/button';
@@ -45,6 +45,7 @@ export const NewCreditNoteDialog: React.FC<{
    *  lines are loaded straight away. A prefill — the invoice can still be changed. */
   presetInvoiceId?: string;
 }> = ({ workspaceId, open, onOpenChange, onCreated, presetInvoiceId, draftId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [invoiceId, setInvoiceId] = useState('');
@@ -247,9 +248,9 @@ export const NewCreditNoteDialog: React.FC<{
         <DialogHeader><DialogTitle>{draftId ? 'Edit credit note draft' : 'New Credit Note'}</DialogTitle><DialogDescription className="sr-only">Issue a credit note against an existing invoice.</DialogDescription></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label>Against Invoice *</Label>
+            <Label htmlFor={`${uid}-invoice-id`}>Against Invoice *</Label>
             <Select value={invoiceId} onValueChange={pick}>
-              <SelectTrigger><SelectValue placeholder="Pick the invoice to credit…" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-invoice-id`}><SelectValue placeholder="Pick the invoice to credit…" /></SelectTrigger>
               <SelectContent>
                 {invoices.length === 0 ? <div className="px-2 py-1 text-xs text-muted-foreground">No issued invoices</div>
                   : invoices.map((i) => <SelectItem key={i.id} value={i.id}>{i.internal_number} — {formatMoney(i.total, i.currency)}{(i as any).fiscal_mark ? ' · MARK' : ''}</SelectItem>)}
@@ -280,7 +281,7 @@ export const NewCreditNoteDialog: React.FC<{
               <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
             ) : hasItems ? (
               <div className="space-y-1">
-                <Label>Lines to Credit</Label>
+                <span className="text-sm font-semibold leading-none text-foreground">Lines to Credit</span>
                 <div className="rounded-md border border-border/60">
                   <div className="grid grid-cols-[24px_1fr_70px_56px_84px_84px] gap-2 bg-muted/40 px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
                     <span /><span>Description</span><span className="text-right">Invoiced</span><span className="text-right">Credit</span><span className="text-right">VAT</span><span className="text-right">Net</span>
@@ -319,15 +320,15 @@ export const NewCreditNoteDialog: React.FC<{
               </div>
             ) : (
               <div className="space-y-1">
-                <Label>Amount (gross) — legacy invoice without stored lines</Label>
-                <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <Label htmlFor={`${uid}-amount`}>Amount (gross) — legacy invoice without stored lines</Label>
+                <Input id={`${uid}-amount`} type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
               </div>
             )
           )}
 
           <div className="space-y-1">
-            <Label>Reason</Label>
-            <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Customer return — chipped tile" />
+            <Label htmlFor={`${uid}-reason`}>Reason</Label>
+            <Textarea id={`${uid}-reason`} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Customer return — chipped tile" />
           </div>
 
         </div>

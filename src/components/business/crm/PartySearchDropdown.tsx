@@ -27,12 +27,14 @@ export function PartySearchDropdown({
   onSelect,
   placeholder = 'Search companies and people…',
   disabled = false,
+  id,
 }: {
   value: PartyRef | null;
   /** null when the field is cleared — a counterparty is legitimately optional. */
   onSelect: (party: PartyRef | null) => void;
   placeholder?: string;
   disabled?: boolean;
+  id?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState('');
@@ -100,6 +102,7 @@ export function PartySearchDropdown({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           type="button"
           variant="outline"
           role="combobox"

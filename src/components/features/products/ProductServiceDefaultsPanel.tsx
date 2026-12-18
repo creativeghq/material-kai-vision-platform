@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2, Plus, ShieldCheck, Trash2, Wrench } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/core/ui/button';
@@ -21,6 +21,7 @@ interface Props {
 
 /** Product-level service defaults (#343). */
 export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -224,18 +225,18 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-48 flex-1">
-          <Label className="text-xs">What needs doing</Label>
-          <Input value={draft.title} placeholder="Clean the filters"
+          <Label htmlFor={`${uid}-title`} className="text-xs">What needs doing</Label>
+          <Input id={`${uid}-title`} value={draft.title} placeholder="Clean the filters"
             onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         </div>
         <div className="w-32">
-          <Label className="text-xs">Every (Months)</Label>
-          <Input type="number" min={1} value={draft.interval_months}
+          <Label htmlFor={`${uid}-interval-months`} className="text-xs">Every (Months)</Label>
+          <Input id={`${uid}-interval-months`} type="number" min={1} value={draft.interval_months}
             onChange={(e) => setDraft({ ...draft, interval_months: e.target.value })} />
         </div>
         <div className="w-32">
-          <Label className="text-xs">Remind (days)</Label>
-          <Input type="number" min={0} value={draft.lead_days}
+          <Label htmlFor={`${uid}-lead-days`} className="text-xs">Remind (days)</Label>
+          <Input id={`${uid}-lead-days`} type="number" min={0} value={draft.lead_days}
             onChange={(e) => setDraft({ ...draft, lead_days: e.target.value })} />
         </div>
         <div className="flex items-center gap-2 pb-2">

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Pause, Play, Plus, Repeat, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -77,6 +77,7 @@ const SortHead: React.FC<{
  * a supplier bill instead, a real cost with no human in it, so that choice is made only there.
  */
 export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { canOperateFinance } = usePermissions();
   const [rows, setRows] = useState<RecurringExpense[] | null>(null);
@@ -328,9 +329,9 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
                 <Input id="rec-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="500" />
               </div>
               <div className="space-y-1.5">
-                <Label>Currency</Label>
+                <Label htmlFor={`${uid}-currency`}>Currency</Label>
                 <Select value={currency} onValueChange={setCurrency}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-currency`}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {['EUR', 'USD', 'GBP'].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
@@ -339,9 +340,9 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Bucket</Label>
+                <Label htmlFor={`${uid}-category`}>Bucket</Label>
                 <Select value={category} onValueChange={(v) => setCategory(v as PlannedPaymentCategory)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-category`}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {PLAN_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{humanizeLabel(c)}</SelectItem>)}
                   </SelectContent>
@@ -354,9 +355,9 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>How often</Label>
+                <Label htmlFor={`${uid}-cadence`}>How often</Label>
                 <Select value={cadence} onValueChange={(v) => setCadence(v as RecurringCadence)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-cadence`}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {CADENCES.map((c) => <SelectItem key={c} value={c}>{humanizeLabel(c)}</SelectItem>)}
                   </SelectContent>

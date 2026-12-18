@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Loader2, Plus, ClipboardList, CheckCircle2, XCircle, ClipboardCheck, Snowflake } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -163,6 +163,7 @@ export const StockCountsSection: React.FC<{ workspaceId: string }> = ({ workspac
 };
 
 const NewCountDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => void; workspaceId: string; initialWarehouseName?: string; onCreated: (id: string) => void }> = ({ open, onOpenChange, workspaceId, initialWarehouseName, onCreated }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [whId, setWhId] = useState('');
@@ -201,13 +202,13 @@ const NewCountDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => vo
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label>Warehouse</Label>
+            <Label htmlFor={`${uid}-wh-id`}>Warehouse</Label>
             <Select value={whId} onValueChange={setWhId}>
-              <SelectTrigger><SelectValue placeholder="Choose a warehouse" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-wh-id`}><SelectValue placeholder="Choose a warehouse" /></SelectTrigger>
               <SelectContent>{warehouses.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}{w.is_default ? ' (default)' : ''}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="space-y-1"><Label>Note</Label><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="optional — e.g. Q3 physical count" /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-note`}>Note</Label><Input id={`${uid}-note`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="optional — e.g. Q3 physical count" /></div>
           <p className="text-xs text-muted-foreground">Every item in the warehouse is snapshotted into a blind count sheet. Enter the physical quantities, then post to reconcile.</p>
         </div>
         <DialogFooter>

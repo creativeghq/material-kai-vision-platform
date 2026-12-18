@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import {
   Plus,
   Key,
@@ -146,6 +146,7 @@ const SortHead: React.FC<{
 };
 
 export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = false }) => {
+  const uid = useId();
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(true);
   const [, setSelectedApiKey] = useState<ApiKey | null>(null);
@@ -352,8 +353,8 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                   <div className="p-4 border rounded-lg bg-muted/30 space-y-3">
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <Label>Key Name</Label>
-                        <Input
+                        <Label htmlFor={`${uid}-new-key-name`}>Key Name</Label>
+                        <Input id={`${uid}-new-key-name`}
                           value={newKeyName}
                           onChange={(e) => setNewKeyName(e.target.value)}
                           placeholder="e.g. Production, Testing, Partner…"
@@ -361,9 +362,9 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label>User</Label>
+                        <Label htmlFor={`${uid}-new-key-user-id`}>User</Label>
                         <Select value={newKeyUserId} onValueChange={setNewKeyUserId}>
-                          <SelectTrigger>
+                          <SelectTrigger id={`${uid}-new-key-user-id`}>
                             <SelectValue placeholder="Select user…" />
                           </SelectTrigger>
                           <SelectContent>
@@ -396,7 +397,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {apiKeys.map((key) => (
+                    {apiKeys.map((key, fieldIdx) => (
                       <div key={key.id} className={`flex items-center justify-between p-4 border rounded-lg ${key.is_active ? '' : 'opacity-60 bg-muted/30'}`}>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
@@ -439,13 +440,13 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                               </SheetHeader>
                               <div className="mt-6 space-y-4">
                                 <div className="space-y-2">
-                                  <Label>Rate Limit Override</Label>
-                                  <Input type="number" placeholder="Custom rate limit (req/min)" defaultValue={key.rate_limit_override || ''} />
+                                  <Label htmlFor={`${uid}-rate-limit-override-${fieldIdx}`}>Rate Limit Override</Label>
+                                  <Input id={`${uid}-rate-limit-override-${fieldIdx}`} type="number" placeholder="Custom rate limit (req/min)" defaultValue={key.rate_limit_override || ''} />
                                   <p className="text-xs text-muted-foreground">Leave empty for default limits</p>
                                 </div>
                                 <div className="space-y-2">
-                                  <Label>Expiration Date</Label>
-                                  <Input type="datetime-local" defaultValue={key.expires_at ? new Date(key.expires_at).toISOString().slice(0, 16) : ''} />
+                                  <Label htmlFor={`${uid}-expiration-date-${fieldIdx}`}>Expiration Date</Label>
+                                  <Input id={`${uid}-expiration-date-${fieldIdx}`} type="datetime-local" defaultValue={key.expires_at ? new Date(key.expires_at).toISOString().slice(0, 16) : ''} />
                                 </div>
                                 <div className="flex gap-2">
                                   <Button className="flex-1">Update</Button>

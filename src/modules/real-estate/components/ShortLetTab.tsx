@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { CalendarDays, Plus, Trash2, Loader2, RefreshCw, Copy, Sparkles, Check } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -18,6 +18,7 @@ const nights = (b: Booking) => Math.round((new Date(b.check_out).getTime() - new
 
 /** Short-let operations: the booking calendar, the changeover work, and the channel links. */
 export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; icalToken: string | null; canManage: boolean; onChanged: () => void }> = ({ ws, propertyId, icalToken, canManage, onChanged }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [bookings, setBookings] = useState<Booking[] | null>(null);
   const [tasks, setTasks] = useState<BookingTask[]>([]);
@@ -102,13 +103,13 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
           {draft && (
             <div className="space-y-3 rounded-lg border p-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-                <div><Label className="text-xs">Check-in</Label><Input className="h-9" type="date" value={draft.check_in} onChange={(e) => setDraft({ ...draft, check_in: e.target.value })} /></div>
-                <div><Label className="text-xs">Check-out</Label><Input className="h-9" type="date" value={draft.check_out} onChange={(e) => setDraft({ ...draft, check_out: e.target.value })} /></div>
-                <div><Label className="text-xs">Guest</Label><Input className="h-9" value={draft.guest_name} onChange={(e) => setDraft({ ...draft, guest_name: e.target.value })} /></div>
-                <div><Label className="text-xs">Nightly Rate</Label><Input className="h-9" type="number" value={draft.nightly_rate} onChange={(e) => setDraft({ ...draft, nightly_rate: e.target.value })} /></div>
+                <div><Label htmlFor={`${uid}-check-in`} className="text-xs">Check-in</Label><Input id={`${uid}-check-in`} className="h-9" type="date" value={draft.check_in} onChange={(e) => setDraft({ ...draft, check_in: e.target.value })} /></div>
+                <div><Label htmlFor={`${uid}-check-out`} className="text-xs">Check-out</Label><Input id={`${uid}-check-out`} className="h-9" type="date" value={draft.check_out} onChange={(e) => setDraft({ ...draft, check_out: e.target.value })} /></div>
+                <div><Label htmlFor={`${uid}-guest-name`} className="text-xs">Guest</Label><Input id={`${uid}-guest-name`} className="h-9" value={draft.guest_name} onChange={(e) => setDraft({ ...draft, guest_name: e.target.value })} /></div>
+                <div><Label htmlFor={`${uid}-nightly-rate`} className="text-xs">Nightly Rate</Label><Input id={`${uid}-nightly-rate`} className="h-9" type="number" value={draft.nightly_rate} onChange={(e) => setDraft({ ...draft, nightly_rate: e.target.value })} /></div>
                 <div>
-                  <Label className="text-xs">Channel</Label>
-                  <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={draft.channel} onChange={(e) => setDraft({ ...draft, channel: e.target.value })}>
+                  <Label htmlFor={`${uid}-channel`} className="text-xs">Channel</Label>
+                  <select id={`${uid}-channel`} className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={draft.channel} onChange={(e) => setDraft({ ...draft, channel: e.target.value })}>
                     {Object.entries(CHANNEL_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
                 </div>

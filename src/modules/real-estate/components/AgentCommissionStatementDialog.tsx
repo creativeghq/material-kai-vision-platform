@@ -4,7 +4,7 @@
 // Every figure is READ from `agent-commission-statement`, which derives earned/paid/outstanding
 // off `get_sale_commission_splits`. Nothing is totalled here: a second running total is how a
 // statement and the card it sits next to start disagreeing (anti-regression rule 1).
-import React, { useCallback, useState } from 'react';
+import React, { useId, useCallback, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { Loader2, Printer, ReceiptText } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
@@ -33,6 +33,7 @@ export const AgentCommissionStatementDialog: React.FC<{
   /** Brokers may run the whole desk; an agent may only ever run their own, and the edge enforces it. */
   canRunWholeDesk?: boolean;
 }> = ({ ws, open, onOpenChange, canRunWholeDesk = false }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [from, setFrom] = useState(yearStartLocalISO);
   const [to, setTo] = useState(todayLocalISO);
@@ -67,8 +68,8 @@ export const AgentCommissionStatementDialog: React.FC<{
         </DialogHeader>
 
         <div className="flex flex-wrap items-end gap-3">
-          <div><Label className="text-xs">From</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div><Label className="text-xs">To</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+          <div><Label htmlFor={`${uid}-from`} className="text-xs">From</Label><Input id={`${uid}-from`} type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+          <div><Label htmlFor={`${uid}-to`} className="text-xs">To</Label><Input id={`${uid}-to`} type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           {canRunWholeDesk && (
             <label className="flex h-9 items-center gap-2 text-sm">
               <input type="checkbox" checked={allAgents} onChange={(e) => setAllAgents(e.target.checked)} />

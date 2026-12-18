@@ -1,6 +1,6 @@
 /** PinterestImportModal */
 
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -41,6 +41,7 @@ export const PinterestImportModal: React.FC<PinterestImportModalProps> = ({
   moodboardName,
   onImportComplete,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
 
   // URL import state
@@ -174,9 +175,9 @@ export const PinterestImportModal: React.FC<PinterestImportModalProps> = ({
             /* ── Single Pin URL Import ── */
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label>Pinterest Pin URL</Label>
+                <Label htmlFor={`${uid}-pin-url`}>Pinterest Pin URL</Label>
                 <div className="flex gap-2">
-                  <Input
+                  <Input id={`${uid}-pin-url`}
                     value={pinUrl}
                     onChange={e => setPinUrl(e.target.value)}
                     placeholder="https://www.pinterest.com/pin/123456789/"
@@ -290,8 +291,8 @@ export const PinterestImportModal: React.FC<PinterestImportModalProps> = ({
             /* ── Bulk Import ── */
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label>Pinterest URLs (One per Line)</Label>
-                <textarea
+                <Label htmlFor={`${uid}-bulk-urls`}>Pinterest URLs (One per Line)</Label>
+                <textarea id={`${uid}-bulk-urls`}
                   value={bulkUrls}
                   onChange={e => setBulkUrls(e.target.value)}
                   placeholder={'https://www.pinterest.com/pin/123456/\nhttps://www.pinterest.com/pin/789012/\nhttps://www.pinterest.com/pin/345678/'}

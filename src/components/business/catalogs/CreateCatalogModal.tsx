@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
@@ -15,6 +15,7 @@ interface Props {
 }
 
 export const CreateCatalogModal: React.FC<Props> = ({ open, onClose, onCreated }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
@@ -52,20 +53,20 @@ export const CreateCatalogModal: React.FC<Props> = ({ open, onClose, onCreated }
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>Title *</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Spring 2026 — Porcelain Range" />
+            <Label htmlFor={`${uid}-title`}>Title *</Label>
+            <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Spring 2026 — Porcelain Range" />
           </div>
           <div className="space-y-2">
-            <Label>Subtitle</Label>
-            <Input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="Curated for Vasilis Imports" />
+            <Label htmlFor={`${uid}-subtitle`}>Subtitle</Label>
+            <Input id={`${uid}-subtitle`} value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="Curated for Vasilis Imports" />
           </div>
           <div className="space-y-2">
-            <Label>Client Name (Rendered on Cover)</Label>
-            <Input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Vasilis Imports" />
+            <Label htmlFor={`${uid}-client-name`}>Client Name (Rendered on Cover)</Label>
+            <Input id={`${uid}-client-name`} value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Vasilis Imports" />
           </div>
           <div className="space-y-2">
-            <Label>Description</Label>
-            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="What this catalog is for…" />
+            <Label htmlFor={`${uid}-description`}>Description</Label>
+            <Textarea id={`${uid}-description`} value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="What this catalog is for…" />
           </div>
         </div>
         <DialogFooter>

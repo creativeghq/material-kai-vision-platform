@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Calculator, FileText, Loader2, RefreshCw } from 'lucide-react';
 
@@ -24,6 +24,7 @@ export const KitchenPrice: React.FC<{
   objects: SceneObject[];
   onSceneChange(patch: Partial<SceneRow>): void;
 }> = ({ scene, objects, onSceneChange }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [plan, setPlan] = useState<ProjectPlan | null>(null);
   const [items, setItems] = useState<ProjectPlanItem[]>([]);
@@ -136,7 +137,7 @@ export const KitchenPrice: React.FC<{
   return (
     <div className="space-y-2 border-t border-hairline pt-3">
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Kitchen Price</Label>
+        <span className="font-semibold text-foreground text-xs">Kitchen Price</span>
         {plan && <Badge variant={plan.quote_id ? 'success' : 'neutral'}>{plan.quote_id ? 'Quoted' : 'Priced'}</Badge>}
       </div>
       {!plan ? (
@@ -146,9 +147,9 @@ export const KitchenPrice: React.FC<{
           </p>
           {blueprints && blueprints.length > 1 && (
             <div className="space-y-1">
-              <Label className="text-xs">Price By</Label>
+              <Label htmlFor={`${uid}-blueprint-id`} className="text-xs">Price By</Label>
               <Select value={blueprintId ?? undefined} onValueChange={setBlueprintId}>
-                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-blueprint-id`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>{blueprints.map((b) => <SelectItem key={b.id} value={b.id} className="text-xs">{b.title}</SelectItem>)}</SelectContent>
               </Select>
             </div>
@@ -187,7 +188,7 @@ export const KitchenPrice: React.FC<{
           )}
           {cutLines.length > 0 && (
             <div className="space-y-0.5">
-              <Label className="text-xs">Cut List</Label>
+              <span className="font-semibold text-foreground text-xs">Cut List</span>
               <ul className="space-y-0.5 text-[11px]">
                 {cutLines.map((l) => (
                   <li key={l.id} className="flex justify-between gap-2">

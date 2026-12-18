@@ -54,6 +54,7 @@ export const CompanyIdentityLookup: React.FC<Props> = ({
   autoFocusVat,
   children,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { activeWorkspaceId } = useWorkspace();
   // Instance-scoped: the control is generic, so two could legitimately mount at once and a fixed
@@ -210,7 +211,7 @@ export const CompanyIdentityLookup: React.FC<Props> = ({
     <div className="space-y-4">
       {/* VAT research */}
       <div className="space-y-2">
-        <Label className="text-xs">VAT / ΑΦΜ lookup (optional)</Label>
+        <Label htmlFor={`${uid}-vat-number`} className="text-xs">VAT / ΑΦΜ lookup (optional)</Label>
         <div className="flex gap-2">
           <VatCountryCombobox
             value={value.countryCode}
@@ -224,7 +225,7 @@ export const CompanyIdentityLookup: React.FC<Props> = ({
             }}
             triggerClassName="w-32 shrink-0"
           />
-          <Input
+          <Input id={`${uid}-vat-number`}
             value={value.vatNumber}
             autoFocus={autoFocusVat}
             onChange={(e) => onVatInput(e.target.value)}

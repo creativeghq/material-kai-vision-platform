@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
@@ -131,7 +131,7 @@ const DocumentsTab: React.FC<{ ws: string | null; propertyId: string; canManage:
               <span className="font-medium">{d.title || 'Document'}</span>
               <span className="text-xs text-muted-foreground">{DOC_TYPE_LABELS[d.doc_type] ?? d.doc_type}</span>
               <span className="ml-auto text-xs text-muted-foreground">{formatDate(d.created_at)}</span>
-              {d.url && <a href={d.url} target="_blank" rel="noreferrer"><Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-primary"><ExternalLink className="mr-1 h-3 w-3" /> Open</Button></a>}
+              {d.url && <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs text-primary"><a href={d.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3 w-3" /> Open</a></Button>}
               {canManage && <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-destructive" onClick={() => remove(d.id)}><Trash2 className="h-3 w-3" /></Button>}
             </div>
           ))}
@@ -448,7 +448,7 @@ export default function PropertyWorkbench() {
             <Globe className="h-4 w-4 text-emerald-700 dark:text-emerald-500" /> <span className="text-muted-foreground">Live at</span>
             <code className="truncate text-xs">{publicUrl}</code>
             <Button variant="ghost" size="sm" className="ml-auto" onClick={copyPublicLink}><Copy className="mr-1 h-3.5 w-3.5" /> Copy</Button>
-            <a href={publicUrl} target="_blank" rel="noreferrer"><Button variant="ghost" size="sm"><ExternalLink className="mr-1 h-3.5 w-3.5" /> Open</Button></a>
+            <Button asChild variant="ghost" size="sm"><a href={publicUrl} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3.5 w-3.5" /> Open</a></Button>
           </div>
         )}
 
@@ -1015,6 +1015,7 @@ const Stat: React.FC<{ label: string; value: string; help: string; accent?: bool
 );
 
 const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: boolean }> = ({ ws, propertyId, canManage }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [tenancy, setTenancy] = useState<Tenancy | null | undefined>(undefined); // undefined = loading
   const [charges, setCharges] = useState<RentCharge[]>([]);
@@ -1180,20 +1181,20 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
         <Card><CardContent className="space-y-3 p-4">
           <div className="text-sm font-semibold">{tenancy ? 'Edit tenancy' : 'Set up tenancy'}</div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div><Label className="text-xs">Tenant</Label><PartySearchDropdown
+            <div><Label htmlFor={`${uid}-tenant`} className="text-xs">Tenant</Label><PartySearchDropdown id={`${uid}-tenant`}
               value={partyRefOf(f.tenant_company_id, f.tenant_contact_id)}
               onSelect={(party) => setF((p) => ({ ...p, ...partyColumns('tenant_company_id', 'tenant_contact_id', party) }))}
               placeholder="Link tenant — a company or a person…" /></div>
-            <div><Label className="text-xs">Landlord</Label><PartySearchDropdown
+            <div><Label htmlFor={`${uid}-landlord`} className="text-xs">Landlord</Label><PartySearchDropdown id={`${uid}-landlord`}
               value={partyRefOf(f.landlord_company_id, f.landlord_contact_id)}
               onSelect={(party) => setF((p) => ({ ...p, ...partyColumns('landlord_company_id', 'landlord_contact_id', party) }))}
               placeholder="Link landlord — a company or a person…" /></div>
-            <div><Label className="text-xs">Rent</Label><NumInput v={f.rent_amount} on={(x) => setF((p) => ({ ...p, rent_amount: x }))} /></div>
-            <div><Label className="text-xs">Frequency</Label><Sel value={f.rent_frequency} opts={['weekly', 'monthly', 'quarterly', 'yearly']} onChange={(v) => setF((p) => ({ ...p, rent_frequency: v }))} /></div>
-            <div><Label className="text-xs">Deposit</Label><NumInput v={f.deposit} on={(x) => setF((p) => ({ ...p, deposit: x }))} /></div>
-            <div><Label className="text-xs">Status</Label><Sel value={f.status} opts={['pending', 'active', 'ended', 'terminated']} onChange={(v) => setF((p) => ({ ...p, status: v }))} /></div>
-            <div><Label className="text-xs">Start date</Label><Input type="date" value={f.start_date ?? ''} onChange={(e) => setF((p) => ({ ...p, start_date: e.target.value }))} /></div>
-            <div><Label className="text-xs">End Date</Label><Input type="date" value={f.end_date ?? ''} onChange={(e) => setF((p) => ({ ...p, end_date: e.target.value }))} /></div>
+            <div><Label htmlFor={`${uid}-rent`} className="text-xs">Rent</Label><NumInput id={`${uid}-rent`} v={f.rent_amount} on={(x) => setF((p) => ({ ...p, rent_amount: x }))} /></div>
+            <div><Label htmlFor={`${uid}-rent-frequency`} className="text-xs">Frequency</Label><Sel id={`${uid}-rent-frequency`} value={f.rent_frequency} opts={['weekly', 'monthly', 'quarterly', 'yearly']} onChange={(v) => setF((p) => ({ ...p, rent_frequency: v }))} /></div>
+            <div><Label htmlFor={`${uid}-deposit`} className="text-xs">Deposit</Label><NumInput id={`${uid}-deposit`} v={f.deposit} on={(x) => setF((p) => ({ ...p, deposit: x }))} /></div>
+            <div><Label htmlFor={`${uid}-status`} className="text-xs">Status</Label><Sel id={`${uid}-status`} value={f.status} opts={['pending', 'active', 'ended', 'terminated']} onChange={(v) => setF((p) => ({ ...p, status: v }))} /></div>
+            <div><Label htmlFor={`${uid}-start-date`} className="text-xs">Start date</Label><Input id={`${uid}-start-date`} type="date" value={f.start_date ?? ''} onChange={(e) => setF((p) => ({ ...p, start_date: e.target.value }))} /></div>
+            <div><Label htmlFor={`${uid}-end-date`} className="text-xs">End Date</Label><Input id={`${uid}-end-date`} type="date" value={f.end_date ?? ''} onChange={(e) => setF((p) => ({ ...p, end_date: e.target.value }))} /></div>
           </div>
           <div className="flex gap-2">
             <Button size="sm" onClick={saveTenancy} disabled={busy}>Save tenancy</Button>
@@ -1226,25 +1227,25 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
           <div className="text-sm font-semibold">Tenancy lifecycle</div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <Label className="text-xs">Deposit Scheme</Label>
-              <Input className="h-9" defaultValue={tenancy.deposit_scheme ?? ''} placeholder="e.g. TDS, DPS"
+              <Label htmlFor={`${uid}-deposit-scheme`} className="text-xs">Deposit Scheme</Label>
+              <Input id={`${uid}-deposit-scheme`} className="h-9" defaultValue={tenancy.deposit_scheme ?? ''} placeholder="e.g. TDS, DPS"
                 onBlur={(e) => void saveLifecycle({ deposit_scheme: e.target.value || null })} />
             </div>
             <div>
-              <Label className="text-xs">Scheme Reference</Label>
-              <Input className="h-9" defaultValue={tenancy.deposit_reference ?? ''}
+              <Label htmlFor={`${uid}-deposit-reference`} className="text-xs">Scheme Reference</Label>
+              <Input id={`${uid}-deposit-reference`} className="h-9" defaultValue={tenancy.deposit_reference ?? ''}
                 onBlur={(e) => void saveLifecycle({ deposit_reference: e.target.value || null })} />
             </div>
             <div>
-              <Label className="text-xs">Protected On</Label>
-              <Input className="h-9" type="date" defaultValue={tenancy.deposit_protected_at ?? ''}
+              <Label htmlFor={`${uid}-deposit-protected-at`} className="text-xs">Protected On</Label>
+              <Input id={`${uid}-deposit-protected-at`} className="h-9" type="date" defaultValue={tenancy.deposit_protected_at ?? ''}
                 onBlur={(e) => void saveLifecycle({ deposit_protected_at: e.target.value || null })} />
             </div>
             <div>
-              <Label className="text-xs">Rent VAT Exemption</Label>
+              <Label htmlFor={`${uid}-rent-vat-exemption`} className="text-xs">Rent VAT Exemption</Label>
               <Select value={tenancy.vat_exemption_category != null ? String(tenancy.vat_exemption_category) : '__none'}
                 onValueChange={(v) => void saveLifecycle({ vat_exemption_category: v === '__none' ? null : Number(v) })}>
-                <SelectTrigger className="h-9"><SelectValue placeholder="Not stated" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-rent-vat-exemption`} className="h-9"><SelectValue placeholder="Not stated" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none">Not stated</SelectItem>
                   {MYDATA_EXEMPTION_CATEGORIES.map((c) => <SelectItem key={c.code} value={String(c.code)}>{c.code} — {c.label}</SelectItem>)}
@@ -1252,12 +1253,12 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Next Rent Review</Label>
-              <Input className="h-9" type="date" defaultValue={tenancy.next_rent_review_date ?? ''}
+              <Label htmlFor={`${uid}-next-rent-review-date`} className="text-xs">Next Rent Review</Label>
+              <Input id={`${uid}-next-rent-review-date`} className="h-9" type="date" defaultValue={tenancy.next_rent_review_date ?? ''}
                 onBlur={(e) => void saveLifecycle({ next_rent_review_date: e.target.value || null })} />
             </div>
             <div className="sm:col-span-2">
-              <Label className="text-xs">Notice</Label>
+              <span className="font-semibold text-foreground text-xs">Notice</span>
               {tenancy.notice_given_at ? (
                 <div className="flex h-9 items-center gap-2 text-sm">
                   <span className="capitalize">{tenancy.notice_given_by} gave notice {formatDate(tenancy.notice_given_at)}</span>
@@ -1345,7 +1346,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
                   {c.payment_status === 'partial' && <span className="text-[10px] text-muted-foreground">{offerMoney(c.settled, c.currency)} of {offerMoney(c.amount, c.currency)}</span>}
                   <div className="ml-auto flex items-center gap-1.5">
                     {c.invoice_id
-                      ? <Link to={`/finance/invoices/${c.invoice_id}`}><Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-primary"><FileText className="mr-1 h-3 w-3" /> Invoice</Button></Link>
+                      ? <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs text-primary"><Link to={`/finance/invoices/${c.invoice_id}`}><FileText className="mr-1 h-3 w-3" /> Invoice</Link></Button>
                       : canManage && c.payment_status !== 'waived' && <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => invoiceRent(c.id)}><FileText className="mr-1 h-3 w-3" /> Invoice</Button>}
                     {/* Manual settlement is offered ONLY while the charge is uninvoiced. Once it is
                         invoiced the ledger owns it — the API rejects the hand-set with a 409, so
@@ -1558,6 +1559,7 @@ const Detail: React.FC<{ label: string; value: string }> = ({ label, value }) =>
 
 // ── Sale completion + commission ──
 const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; property: Property | null; canManage: boolean; onCompleted: () => void }> = ({ ws, propertyId, property, canManage, onCompleted }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [sale, setSale] = useState<PropertySale | null | undefined>(undefined); // undefined = loading
   const [busy, setBusy] = useState(false);
@@ -1601,9 +1603,9 @@ const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; propert
       <Card className="border-primary/20"><CardContent className="space-y-3 p-4">
         <div className="flex items-center gap-1.5 text-sm font-semibold"><Tag className="h-4 w-4" /> Complete sale &amp; commission</div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div><Label className="text-xs">Final Sale Price</Label><NumInput v={f.sale_price} on={(x) => setF((p) => ({ ...p, sale_price: x }))} /></div>
-          <div><Label className="text-xs">Commission %</Label><NumInput v={f.commission_pct} on={(x) => setF((p) => ({ ...p, commission_pct: x }))} /></div>
-          <div><Label className="text-xs">Fixed Fee (optional)</Label><NumInput v={f.commission_fixed} on={(x) => setF((p) => ({ ...p, commission_fixed: x }))} /></div>
+          <div><Label htmlFor={`${uid}-final-sale-price`} className="text-xs">Final Sale Price</Label><NumInput id={`${uid}-final-sale-price`} v={f.sale_price} on={(x) => setF((p) => ({ ...p, sale_price: x }))} /></div>
+          <div><Label htmlFor={`${uid}-commission`} className="text-xs">Commission %</Label><NumInput id={`${uid}-commission`} v={f.commission_pct} on={(x) => setF((p) => ({ ...p, commission_pct: x }))} /></div>
+          <div><Label htmlFor={`${uid}-fixed-fee-optional`} className="text-xs">Fixed Fee (optional)</Label><NumInput id={`${uid}-fixed-fee-optional`} v={f.commission_fixed} on={(x) => setF((p) => ({ ...p, commission_fixed: x }))} /></div>
         </div>
         <div className="flex items-center gap-3">
           <Button size="sm" onClick={complete} disabled={busy || !f.sale_price}>Mark sold &amp; calculate</Button>
@@ -1636,7 +1638,7 @@ const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; propert
           {sale.invoice_id ? (
             <>
               <Badge className="border-0 bg-primary/15 text-[11px] capitalize">Invoice {sale.invoice_status || 'issued'}</Badge>
-              <Link to={`/finance/invoices/${sale.invoice_id}`}><Button size="sm" variant="ghost"><ExternalLink className="mr-1 h-3.5 w-3.5" /> Open invoice</Button></Link>
+              <Button asChild size="sm" variant="ghost"><Link to={`/finance/invoices/${sale.invoice_id}`}><ExternalLink className="mr-1 h-3.5 w-3.5" /> Open invoice</Link></Button>
             </>
           ) : sale.seller_contact_id ? (
             <Button size="sm" onClick={() => setInvoiceOpen(true)}><FileText className="mr-1.5 h-4 w-4" /> Issue commission invoice</Button>
@@ -1833,8 +1835,8 @@ const F: React.FC<{ label: string; wide?: boolean; children: React.ReactNode }> 
 // `readonly string[]`, because the vocabularies these options come from are declared
 // `as const` (#391 — one source per value set) and a mutable `string[]` parameter
 // rejects a readonly tuple. `Sel` only ever reads them.
-const Sel: React.FC<{ value: any; opts: readonly string[]; onChange: (v: string) => void }> = ({ value, opts, onChange }) => (
-  <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+const Sel: React.FC<{ value: any; opts: readonly string[]; onChange: (v: string) => void; id?: string }> = ({ value, opts, onChange, id }) => (
+  <select id={id} className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
     {opts.map((o) => <option key={o} value={o}>{o === '' ? '—' : o.replace('_', ' ')}</option>)}
   </select>
 );
@@ -1856,8 +1858,8 @@ const ChkGrid: React.FC<{ items: readonly (readonly [string, string])[]; form: R
 // survives being typed. Latitude and every m² field come through here — with a number-backed
 // `type="number"` the browser hands back "" for the half-typed "37.", which cleared the box on
 // the keystroke, and a coordinate could not be entered at all.
-const NumInput: React.FC<{ v: any; on: (x: number | '') => void }> = ({ v, on }) => (
-  <MoneyInput displayDecimals={null} value={v ?? null} onValueChange={(x) => on(x ?? '')} />
+const NumInput: React.FC<{ v: any; on: (x: number | '') => void; id?: string }> = ({ v, on, id }) => (
+  <MoneyInput id={id} displayDecimals={null} value={v ?? null} onValueChange={(x) => on(x ?? '')} />
 );
 
 const PhotoCard: React.FC<{

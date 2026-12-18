@@ -47,6 +47,7 @@ const operatorLabels: Record<ComparisonOperator, string> = {
 };
 
 export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps) {
+  const uid = React.useId();
   const config = data.config;
 
   switch (data.conditionType) {
@@ -55,8 +56,8 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Field</Label>
-            <Input
+            <Label htmlFor={`${uid}-field`} className="text-xs">Field</Label>
+            <Input id={`${uid}-field`}
               value={cfg.field || ''}
               onChange={(e) => onChange({ ...cfg, field: e.target.value })}
               placeholder="e.g., trigger.data.email"
@@ -64,12 +65,12 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Operator</Label>
+            <Label htmlFor={`${uid}-operator`} className="text-xs">Operator</Label>
             <Select
               value={cfg.operator || 'equals'}
               onValueChange={(val) => onChange({ ...cfg, operator: val })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-operator`} className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -82,8 +83,8 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Value</Label>
-            <Input
+            <Label htmlFor={`${uid}-value`} className="text-xs">Value</Label>
+            <Input id={`${uid}-value`}
               value={cfg.value || ''}
               onChange={(e) => onChange({ ...cfg, value: e.target.value })}
               placeholder="Value to compare against"
@@ -99,8 +100,8 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Field to Switch On</Label>
-            <Input
+            <Label htmlFor={`${uid}-field-2`} className="text-xs">Field to Switch On</Label>
+            <Input id={`${uid}-field-2`}
               value={cfg.field || ''}
               onChange={(e) => onChange({ ...cfg, field: e.target.value })}
               placeholder="e.g., trigger.data.role"
@@ -108,7 +109,7 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Cases</Label>
+            <span className="font-semibold text-foreground text-xs">Cases</span>
             {(cfg.cases || []).map((c, i) => (
               <div key={i} className="flex gap-2">
                 <Input
@@ -152,12 +153,12 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Logic</Label>
+            <Label htmlFor={`${uid}-logic`} className="text-xs">Logic</Label>
             <Select
               value={cfg.logic || 'and'}
               onValueChange={(val) => onChange({ ...cfg, logic: val })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-logic`} className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -228,8 +229,8 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
         <div className="space-y-3">
           <div className="flex gap-2">
             <div className="space-y-1.5 flex-1">
-              <Label className="text-xs">Duration</Label>
-              <Input
+              <Label htmlFor={`${uid}-duration`} className="text-xs">Duration</Label>
+              <Input id={`${uid}-duration`}
                 type="number"
                 min={1}
                 value={cfg.duration || 1}
@@ -238,9 +239,9 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
               />
             </div>
             <div className="space-y-1.5 flex-1">
-              <Label className="text-xs">Unit</Label>
+              <Label htmlFor={`${uid}-unit`} className="text-xs">Unit</Label>
               <Select value={cfg.unit || 'minutes'} onValueChange={(v) => onChange({ ...cfg, unit: v as DelayConfig['unit'] })}>
-                <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-unit`} className="h-8 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {DELAY_UNITS.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}
                 </SelectContent>
@@ -259,8 +260,8 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Split Percentage (A)</Label>
-            <Input
+            <Label htmlFor={`${uid}-split-percentage`} className="text-xs">Split Percentage (A)</Label>
+            <Input id={`${uid}-split-percentage`}
               type="number"
               min={1}
               max={99}
@@ -281,8 +282,8 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Collection Field</Label>
-            <Input
+            <Label htmlFor={`${uid}-collection-field`} className="text-xs">Collection Field</Label>
+            <Input id={`${uid}-collection-field`}
               value={cfg.collection_field || ''}
               onChange={(e) => onChange({ ...cfg, collection_field: e.target.value })}
               placeholder="e.g., trigger.data.items"
@@ -290,8 +291,8 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Item Variable Name</Label>
-            <Input
+            <Label htmlFor={`${uid}-item-variable`} className="text-xs">Item Variable Name</Label>
+            <Input id={`${uid}-item-variable`}
               value={cfg.item_variable || 'item'}
               onChange={(e) => onChange({ ...cfg, item_variable: e.target.value })}
               placeholder="item"
@@ -299,8 +300,8 @@ export function ConditionConfigForm({ data, onChange }: ConditionConfigFormProps
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Max Iterations</Label>
-            <Input
+            <Label htmlFor={`${uid}-max-iterations`} className="text-xs">Max Iterations</Label>
+            <Input id={`${uid}-max-iterations`}
               type="number"
               min={1}
               value={cfg.max_iterations || 100}

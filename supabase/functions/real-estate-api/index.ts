@@ -592,7 +592,10 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         for (const k of ['nightly_rate', 'total_amount', 'guests_count']) {
           if (body[k] !== undefined) patch[k] = body[k] === null || body[k] === '' ? null : Number(body[k]);
         }
-        if (body.guest_contact_id !== undefined) patch.guest_contact_id = body.guest_contact_id || null;
+        if (body.guest_contact_id !== undefined) {
+          await assertSameWorkspace(supabase, 'crm_contacts', body.guest_contact_id, workspaceId, 'contact');
+          patch.guest_contact_id = body.guest_contact_id || null;
+        }
         if (body.currency !== undefined) patch.currency = String(body.currency).slice(0, 8);
         if (body.channel !== undefined) {
           const c = String(body.channel);
@@ -679,8 +682,14 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const propertyId = String(body.property_id ?? '');
         if (!propertyId || !patch.due_at) return json({ error: 'property_id and due_at are required' }, 400);
         await loadEditable(propertyId);
+        const taskBookingId = body.booking_id ? String(body.booking_id) : null;
+        if (taskBookingId) {
+          const { data: booking } = await supabase.from('property_bookings').select('id')
+            .eq('id', taskBookingId).eq('workspace_id', workspaceId).eq('property_id', propertyId).maybeSingle();
+          if (!booking) return json({ error: 'booking not found' }, 404);
+        }
         const { data, error } = await supabase.from('property_booking_tasks')
-          .insert({ ...patch, workspace_id: workspaceId, property_id: propertyId, booking_id: body.booking_id || null })
+          .insert({ ...patch, workspace_id: workspaceId, property_id: propertyId, booking_id: taskBookingId })
           .select('*').single();
         if (error) throw new HttpError(400, error.message);
         return json({ task: data });
@@ -881,6 +890,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const { data: contact } = await supabase.from('crm_contacts')
           .select('id').eq('id', contactId).eq('workspace_id', workspaceId).maybeSingle();
         if (!contact) return json({ error: 'not found' }, 404);
+        await assertSameWorkspace(supabase, 'property_documents', body.document_id, workspaceId, 'document');
 
         const verdictReached = status === 'passed' || status === 'failed' || status === 'waived';
         const { data, error } = await supabase.from('property_kyc_checks').upsert({
@@ -1627,7 +1637,8 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         if (!VIEWING_TYPES.includes(type)) {
           return json({ error: `type must be one of: ${VIEWING_TYPES.join(', ')}` }, 400);
         }
-        const contactId = body.crm_contact_id ?? null;
+        const contactId = body.crm_contact_id ? String(body.crm_contact_id) : null;
+        await assertSameWorkspace(supabase, 'crm_contacts', contactId, workspaceId, 'contact');
 
         // `agent_id` is body-supplied and used as crm_meetings.owner_user_id. Unvalidated it
         // could point at anyone — a plausible cause of the very insert failure the code below
@@ -1728,6 +1739,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const interestType = INTEREST_TYPES.includes(body.interest_type) ? body.interest_type : 'interested';
         if (!id || !contactId) return json({ error: 'property_id and crm_contact_id are required' }, 400);
         await loadProperty(id);
+        await assertSameWorkspace(supabase, 'crm_contacts', contactId, workspaceId, 'contact');
         const { data, error } = await supabase.from('property_interests')
           .upsert({ workspace_id: workspaceId, property_id: id, crm_contact_id: contactId, interest_type: interestType, note: body.note ?? null },
             { onConflict: 'property_id,crm_contact_id,interest_type' })

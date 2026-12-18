@@ -1,5 +1,5 @@
 /** Turn a myDATA inbound document's lines into stock. */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Plus, Search, X, ImagePlus, Ruler, Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -842,6 +842,7 @@ const LineCard: React.FC<{
   vatCats, incomeCats, incomeTypes, productCategories,
   onChange, onMarkup, onSalePrice, onImages,
 }) => {
+  const uid = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const creating = row.mode === '__create';
   const suffix = unitSuffix(row.unit);
@@ -1124,7 +1125,7 @@ const LineCard: React.FC<{
               onChange={(m) => onChange({ match: m })}
             />
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Photos</Label>
+              <Label htmlFor={`${uid}-photos`} className="text-xs text-muted-foreground">Photos</Label>
               <div className="flex flex-wrap items-center gap-2">
                 {row.images.map((img) => (
                   <div key={img.storage_path} className="relative">
@@ -1136,7 +1137,7 @@ const LineCard: React.FC<{
                     </button>
                   </div>
                 ))}
-                <input ref={fileRef} type="file" accept="image/*" multiple className="hidden"
+                <input id={`${uid}-photos`} ref={fileRef} type="file" accept="image/*" multiple className="hidden"
                   onChange={(e) => { onImages(e.target.files); e.currentTarget.value = ''; }} />
                 <Button type="button" size="sm" variant="outline" className="h-8"
                   disabled={row.uploading} onClick={() => fileRef.current?.click()}>
@@ -1237,6 +1238,7 @@ const CatalogMatchPicker: React.FC<{
   value: CatalogMatch | null;
   onChange: (m: CatalogMatch | null) => void;
 }> = ({ workspaceId, query, value, onChange }) => {
+  const uid = useId();
   const [term, setTerm] = useState('');
   const [results, setResults] = useState<CatalogMatch[]>([]);
   const [searching, setSearching] = useState(false);
@@ -1260,7 +1262,7 @@ const CatalogMatchPicker: React.FC<{
   if (value) {
     return (
       <div className="space-y-1">
-        <Label className="text-xs text-muted-foreground">Catalog Product</Label>
+        <span className="font-semibold text-xs text-muted-foreground">Catalog Product</span>
         <div className="flex items-center gap-2 rounded-md border border-border/60 px-2 py-1.5">
           {value.image_url
             ? <img src={value.image_url} alt="" className="h-8 w-8 rounded object-cover" />
@@ -1281,7 +1283,7 @@ const CatalogMatchPicker: React.FC<{
 
   return (
     <div className="space-y-1">
-      <Label className="text-xs text-muted-foreground">Catalog Product</Label>
+      <Label htmlFor={`${uid}-term`} className="text-xs text-muted-foreground">Catalog Product</Label>
       {!open ? (
         <Button type="button" size="sm" variant="outline" className="h-8 w-full justify-start"
           onClick={() => setOpen(true)}>
@@ -1291,7 +1293,7 @@ const CatalogMatchPicker: React.FC<{
       ) : (
         <>
           <div className="relative">
-            <Input className="h-8 text-xs pr-7" autoFocus placeholder={query || 'Search the catalog…'}
+            <Input id={`${uid}-term`} className="h-8 text-xs pr-7" autoFocus placeholder={query || 'Search the catalog…'}
               value={term} onChange={(e) => setTerm(e.target.value)} />
             {searching && <Loader2 className="h-3.5 w-3.5 animate-spin absolute right-2 top-2 text-muted-foreground" />}
           </div>

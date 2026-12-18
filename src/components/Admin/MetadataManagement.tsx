@@ -5,7 +5,7 @@
  * from PDF processing pipeline. Supports filtering, editing, and statistics.
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useId, useState, useEffect, useMemo } from 'react';
 import {
   Edit,
   Trash2,
@@ -122,6 +122,7 @@ interface MetadataStatistics {
 }
 
 export const MetadataManagement: React.FC = () => {
+  const uid = useId();
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -675,7 +676,7 @@ export const MetadataManagement: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <Label className="w-32 shrink-0">Max Products</Label>
+                  <span className="text-sm font-semibold leading-none text-foreground w-32 shrink-0">Max Products</span>
                   <div className="flex gap-2">
                     {[50, 100, 200, 500].map((n) => (
                       <Button
@@ -753,12 +754,12 @@ export const MetadataManagement: React.FC = () => {
           {selectedItem && (
             <div className="space-y-4 py-2">
               <div>
-                <Label>Field Name</Label>
-                <Input value={selectedItem.field_name} disabled className="bg-muted" />
+                <Label htmlFor={`${uid}-field-name`}>Field Name</Label>
+                <Input id={`${uid}-field-name`} value={selectedItem.field_name} disabled className="bg-muted" />
               </div>
               <div>
-                <Label>Product</Label>
-                <Input value={selectedItem.product_name} disabled className="bg-muted" />
+                <Label htmlFor={`${uid}-product-name`}>Product</Label>
+                <Input id={`${uid}-product-name`} value={selectedItem.product_name} disabled className="bg-muted" />
               </div>
               <div>
                 <Label>Value ({selectedItem.value_kind === 'array' || selectedItem.value_kind === 'object' ? 'JSON' : selectedItem.value_kind})</Label>
@@ -787,7 +788,7 @@ export const MetadataManagement: React.FC = () => {
                 )}
               </div>
               <div>
-                <Label>Confidence</Label>
+                <span className="text-sm font-semibold leading-none text-foreground">Confidence</span>
                 <div className="mt-1">{getConfidenceBadge(selectedItem.confidence)}</div>
               </div>
             </div>

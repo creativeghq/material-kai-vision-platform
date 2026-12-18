@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Label } from '@/components/core/ui/label';
@@ -27,6 +27,7 @@ export function ErganiFilingDialog({
   submit: (document: unknown) => Promise<ErganiPreview | ErganiFiled>;
   onDone: () => void;
 }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -109,8 +110,8 @@ export function ErganiFilingDialog({
               </div>
             )}
             <div className="space-y-1">
-              <Label className="text-xs">Document (JSON) — Review Before Filing</Label>
-              <Textarea value={doc} onChange={(e) => setDoc(e.target.value)} rows={16} className="font-mono text-xs" />
+              <Label htmlFor={`${uid}-doc`} className="text-xs">Document (JSON) — Review Before Filing</Label>
+              <Textarea id={`${uid}-doc`} value={doc} onChange={(e) => setDoc(e.target.value)} rows={16} className="font-mono text-xs" />
             </div>
           </div>
         )}

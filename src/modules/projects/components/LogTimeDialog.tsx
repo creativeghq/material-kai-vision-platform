@@ -1,5 +1,5 @@
 /** Log hours against a job — from the job (#378 C6). */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2, Clock } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -37,6 +37,7 @@ export const LogTimeDialog: React.FC<{
   taskId?: string | null;
   onLogged?: () => void;
 }> = ({ open, onOpenChange, workspaceId, projectId, taskId, onLogged }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [tasks, setTasks] = useState<ProjectTaskWithSubtasks[]>([]);
   const [busy, setBusy] = useState(false);
@@ -130,8 +131,8 @@ export const LogTimeDialog: React.FC<{
           </div>
 
           <div className="space-y-1.5">
-            <Label>Cost code <span className="text-muted-foreground">(optional)</span></Label>
-            <CostCodePicker value={costCodeId} onChange={setCostCodeId} />
+            <Label htmlFor={`${uid}-cost-code-id`}>Cost code <span className="text-muted-foreground">(optional)</span></Label>
+            <CostCodePicker id={`${uid}-cost-code-id`} value={costCodeId} onChange={setCostCodeId} />
           </div>
 
           <div className="space-y-1.5">

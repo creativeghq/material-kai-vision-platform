@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Mail, Settings2, Check, Link2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
@@ -15,6 +15,7 @@ import { inboxApi, type InboxAgentSettings, type UserEmailAddress } from '@/serv
 
 /** Per-workspace AI-assistant settings, read/written via inbox-api. Edits gated to owner/admin. */
 export const InboxAgentSettingsButton: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -70,7 +71,7 @@ export const InboxAgentSettingsButton: React.FC<{ workspaceId: string }> = ({ wo
             <>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <Label className="text-sm">Auto-Respond to New Chats</Label>
+                  <Label htmlFor={`${uid}-auto-respond`} className="text-sm">Auto-Respond to New Chats</Label>
                   {/* Off by default and spelled out, because the cost of a wrong guess here is
                       paid by the CUSTOMER, not by the operator: the assistant writes to them
                       under the business's name and a sent message cannot be unsent. */}
@@ -80,7 +81,7 @@ export const InboxAgentSettingsButton: React.FC<{ workspaceId: string }> = ({ wo
                     on. Off unless you turn it on.
                   </div>
                 </div>
-                <Switch
+                <Switch id={`${uid}-auto-respond`}
                   checked={settings.auto_respond}
                   disabled={!canEdit || saving === 'auto_respond'}
                   onCheckedChange={(v) => update('auto_respond', v)}
@@ -88,13 +89,13 @@ export const InboxAgentSettingsButton: React.FC<{ workspaceId: string }> = ({ wo
               </div>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <Label className="text-sm">Answer account &amp; billing</Label>
+                  <Label htmlFor={`${uid}-allow-account-data`} className="text-sm">Answer account &amp; billing</Label>
                   <div className="text-xs text-muted-foreground">
                     Let it share the customer’s own statement, open invoices, and pay links. On WhatsApp the
                     customer is identified by phone number.
                   </div>
                 </div>
-                <Switch
+                <Switch id={`${uid}-allow-account-data`}
                   checked={settings.allow_account_data}
                   disabled={!canEdit || saving === 'allow_account_data'}
                   onCheckedChange={(v) => update('allow_account_data', v)}
@@ -121,6 +122,7 @@ export const InboxAgentSettingsButton: React.FC<{ workspaceId: string }> = ({ wo
  * is a published identity you print on a business card, so it appears when the person asks for it.
  */
 export const MyEmailAddressSection: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -256,13 +258,13 @@ export const MyEmailAddressSection: React.FC<{ workspaceId: string }> = ({ works
           </button>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <Label className="text-sm">Assistant Answers Email</Label>
+              <Label htmlFor={`${uid}-auto-reply-enabled`} className="text-sm">Assistant Answers Email</Label>
               <div className="text-xs text-muted-foreground">
                 Answers new mail sent here without waiting for you, when the workspace’s
                 auto-respond is on. Any single conversation can also be handed to it from its menu.
               </div>
             </div>
-            <Switch checked={address.auto_reply_enabled} onCheckedChange={toggleAutoReply} />
+            <Switch id={`${uid}-auto-reply-enabled`} checked={address.auto_reply_enabled} onCheckedChange={toggleAutoReply} />
           </div>
           <p className="text-[11px] text-muted-foreground">
             Already have an address customers use? Forward it here instead of changing your MX.

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { Percent, Plus, Trash2, Loader2, Check, ReceiptText } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -31,6 +31,7 @@ const PARTY_LABELS: Record<string, string> = {
  * the single most expensive misunderstanding in this feature.
  */
 export const CommissionSplitsCard: React.FC<{ ws: string | null; saleId: string; canManage: boolean }> = ({ ws, saleId, canManage }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [splits, setSplits] = useState<CommissionSplit[] | null>(null);
   const [totals, setTotals] = useState<CommissionTotals | null>(null);
@@ -150,22 +151,22 @@ export const CommissionSplitsCard: React.FC<{ ws: string | null; saleId: string;
           <div className="space-y-3 rounded-lg border p-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <div>
-                <Label className="text-xs">Party</Label>
-                <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={draft.party_type} onChange={(e) => setDraft({ ...draft, party_type: e.target.value })}>
+                <Label htmlFor={`${uid}-party-type`} className="text-xs">Party</Label>
+                <select id={`${uid}-party-type`} className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={draft.party_type} onChange={(e) => setDraft({ ...draft, party_type: e.target.value })}>
                   {Object.entries(PARTY_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </div>
               <div>
-                <Label className="text-xs">Basis</Label>
-                <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={draft.basis} onChange={(e) => setDraft({ ...draft, basis: e.target.value })}>
+                <Label htmlFor={`${uid}-basis`} className="text-xs">Basis</Label>
+                <select id={`${uid}-basis`} className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={draft.basis} onChange={(e) => setDraft({ ...draft, basis: e.target.value })}>
                   <option value="pct">% of commission</option>
                   <option value="fixed">Fixed amount</option>
                 </select>
               </div>
               {draft.basis === 'pct'
-                ? <div><Label className="text-xs">Percent</Label><Input type="number" value={draft.pct} onChange={(e) => setDraft({ ...draft, pct: e.target.value })} /></div>
-                : <div><Label className="text-xs">Amount</Label><Input type="number" value={draft.fixed_amount} onChange={(e) => setDraft({ ...draft, fixed_amount: e.target.value })} /></div>}
-              <div><Label className="text-xs">Label (optional)</Label><Input value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} placeholder="Co-broke agency" /></div>
+                ? <div><Label htmlFor={`${uid}-pct`} className="text-xs">Percent</Label><Input id={`${uid}-pct`} type="number" value={draft.pct} onChange={(e) => setDraft({ ...draft, pct: e.target.value })} /></div>
+                : <div><Label htmlFor={`${uid}-fixed-amount`} className="text-xs">Amount</Label><Input id={`${uid}-fixed-amount`} type="number" value={draft.fixed_amount} onChange={(e) => setDraft({ ...draft, fixed_amount: e.target.value })} /></div>}
+              <div><Label htmlFor={`${uid}-label`} className="text-xs">Label (optional)</Label><Input id={`${uid}-label`} value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} placeholder="Co-broke agency" /></div>
             </div>
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>

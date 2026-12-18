@@ -1,5 +1,5 @@
 /** Project category management. */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Plus, Trash2, Loader2, Lock, ChevronUp, ChevronDown } from 'lucide-react';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
@@ -22,6 +22,7 @@ interface Props {
 }
 
 export const ProjectCategoryManager: React.FC<Props> = ({ workspaceId, onClose, onChanged }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { isWorkspaceManager } = usePermissions();
   const [categories, setCategories] = useState<ProjectCategory[] | null>(null);
@@ -174,9 +175,9 @@ export const ProjectCategoryManager: React.FC<Props> = ({ workspaceId, onClose, 
 
         {isWorkspaceManager ? (
           <div className="space-y-2 border-t border-hairline pt-3">
-            <Label className="text-xs text-muted-foreground">Add a category</Label>
+            <Label htmlFor={`${uid}-new-label`} className="text-xs text-muted-foreground">Add a category</Label>
             <div className="flex gap-2">
-              <Input
+              <Input id={`${uid}-new-label`}
                 value={newLabel}
                 onChange={(e) => setNewLabel(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}

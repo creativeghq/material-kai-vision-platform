@@ -3,7 +3,7 @@
  *
  * Notifications go out via Flows from the service; nothing here sends anything directly.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, Plus, MessageSquare, Send, Trash2, Check, X, Eye, EyeOff, FileText, AlertTriangle, Pencil } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -430,6 +430,7 @@ const NewRequestDialog: React.FC<{
   assignees: Array<{ id: string; name: string }>;
   onClose: () => void; onSaved: () => void;
 }> = ({ projectId, isOwner, collabRole, assignees, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [title, setTitle] = useState('');
   // #413: `assignee_id` existed on the row and on the service and was omitted from the create
@@ -517,19 +518,19 @@ const NewRequestDialog: React.FC<{
         <DialogHeader><DialogTitle>Raise a request</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What do you need?" />
+            <Label htmlFor={`${uid}-title`} className="text-xs">Title</Label>
+            <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What do you need?" />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Details</Label>
-            <textarea
+            <Label htmlFor={`${uid}-body`} className="text-xs">Details</Label>
+            <textarea id={`${uid}-body`}
               className="min-h-24 w-full rounded-md border border-border/60 bg-background p-2 text-sm"
               value={body} onChange={(e) => setBody(e.target.value)}
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Type</Label>
-            <select className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
+            <Label htmlFor={`${uid}-kind`} className="text-xs">Type</Label>
+            <select id={`${uid}-kind`} className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
               value={kind} onChange={(e) => setKind(e.target.value as RequestKind)}>
               {kinds.map((k) => <option key={k} value={k}>{humanizeLabel(k)}</option>)}
             </select>
@@ -539,8 +540,8 @@ const NewRequestDialog: React.FC<{
               somebody to offer, because an empty select teaches people the control does nothing. */}
           {assignees.length > 0 && (
             <div className="space-y-1">
-              <Label className="text-xs">Owner</Label>
-              <select
+              <Label htmlFor={`${uid}-assignee-id`} className="text-xs">Owner</Label>
+              <select id={`${uid}-assignee-id`}
                 className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
                 value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}
               >
@@ -554,8 +555,8 @@ const NewRequestDialog: React.FC<{
               picker is a control that teaches people it does nothing. */}
           {docs.length > 0 && (
             <div className="space-y-1">
-              <Label className="text-xs">About which drawing</Label>
-              <select
+              <Label htmlFor={`${uid}-revision-id`} className="text-xs">About which drawing</Label>
+              <select id={`${uid}-revision-id`}
                 className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
                 value={revisionId} onChange={(e) => setRevisionId(e.target.value)}
               >
@@ -626,8 +627,8 @@ const NewRequestDialog: React.FC<{
           )}
           {teamFacing && (
             <div className="space-y-1">
-              <Label className="text-xs">Answer Needed By</Label>
-              <Input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+              <Label htmlFor={`${uid}-due-at`} className="text-xs">Answer Needed By</Label>
+              <Input id={`${uid}-due-at`} type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
               <p className="text-[11px] text-muted-foreground">
                 Optional, but it is what turns this from a question into something somebody can be
                 late on. {kind === 'rfi' ? 'The number is assigned when you raise it.' : ''}

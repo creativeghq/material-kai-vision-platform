@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Plus, Loader2, Layers } from 'lucide-react';
 
 import {
@@ -40,6 +40,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
   defaultProjectId = null,
   defaultCustomer = null,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { user } = useAuth();
   const [quoteName, setQuoteName] = useState('');
@@ -198,8 +199,8 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
           </Button>
 
           <div>
-            <Label>Quote Name *</Label>
-            <Input
+            <Label htmlFor={`${uid}-quote-name`}>Quote Name *</Label>
+            <Input id={`${uid}-quote-name`}
               value={quoteName}
               onChange={(e) => setQuoteName(e.target.value)}
               placeholder="e.g., Office Renovation Materials"
@@ -209,9 +210,9 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
           </div>
 
           <div>
-            <Label>Prices</Label>
+            <Label htmlFor={`${uid}-prices`}>Prices</Label>
             <Select value={pricesInclVat ? 'incl' : 'net'} onValueChange={(v) => setPricesInclVat(v === 'incl')} disabled={processing}>
-              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-prices`} className="mt-1"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="incl">Final Prices, VAT Included ({defaultVatRate}%)</SelectItem>
                 <SelectItem value="net">Net Prices, VAT Added On Top ({defaultVatRate}%)</SelectItem>
@@ -220,8 +221,8 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
           </div>
 
           <div>
-            <Label>Notes (Optional)</Label>
-            <Textarea
+            <Label htmlFor={`${uid}-notes`}>Notes (Optional)</Label>
+            <Textarea id={`${uid}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Add any additional notes about this quote..."

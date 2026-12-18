@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Loader2, Plus, FileText, Share2, Link2, Trash2, RefreshCw, Eye,
   MessageSquare, Check, Pencil, X, ExternalLink, GripVertical, Presentation, FileImage, Mail,
@@ -80,6 +80,7 @@ const emptyForm = (): FormState => ({
 });
 
 export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, projectName, onShowSheets }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { activeWorkspaceId } = useWorkspace();
   const [views, setViews] = useState<ClientView[]>([]);
@@ -332,20 +333,20 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>Title</Label>
-                <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                <Label htmlFor={`${uid}-title`}>Title</Label>
+                <Input id={`${uid}-title`} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
               </div>
               <div className="space-y-1.5">
-                <Label>Subtitle</Label>
-                <Input value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} placeholder="e.g. Modern Bathroom Design" />
+                <Label htmlFor={`${uid}-subtitle`}>Subtitle</Label>
+                <Input id={`${uid}-subtitle`} value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} placeholder="e.g. Modern Bathroom Design" />
               </div>
               <div className="space-y-1.5">
-                <Label>Client Name</Label>
-                <Input value={form.clientName} onChange={(e) => setForm({ ...form, clientName: e.target.value })} placeholder="Prepared for…" />
+                <Label htmlFor={`${uid}-client-name`}>Client Name</Label>
+                <Input id={`${uid}-client-name`} value={form.clientName} onChange={(e) => setForm({ ...form, clientName: e.target.value })} placeholder="Prepared for…" />
               </div>
               <div className="space-y-1.5">
-                <Label>Date</Label>
-                <Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+                <Label htmlFor={`${uid}-date`}>Date</Label>
+                <Input id={`${uid}-date`} type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
               </div>
             </div>
 
@@ -416,9 +417,9 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
             <div className="grid sm:grid-cols-2 gap-4">
               {form.embedFfe && (
                 <div className="space-y-1.5">
-                  <Label>FF&E source quote</Label>
+                  <Label htmlFor={`${uid}-quote-id`}>FF&E source quote</Label>
                   <Select value={form.quoteId || '__none__'} onValueChange={(v) => setForm({ ...form, quoteId: v === '__none__' ? '' : v })}>
-                    <SelectTrigger><SelectValue placeholder="— none —" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-quote-id`}><SelectValue placeholder="— none —" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">— none —</SelectItem>
                       {quotes.map((q) => (
@@ -446,12 +447,12 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
               />
               {form.embedWalkthrough && (
                 <div className="space-y-1.5">
-                  <Label>3D Room</Label>
+                  <Label htmlFor={`${uid}-walkthrough-floor-plan-id`}>3D Room</Label>
                   <Select
                     value={form.walkthroughFloorPlanId || '__none__'}
                     onValueChange={(v) => setForm({ ...form, walkthroughFloorPlanId: v === '__none__' ? '' : v })}
                   >
-                    <SelectTrigger><SelectValue placeholder="— none —" /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-walkthrough-floor-plan-id`}><SelectValue placeholder="— none —" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">— none —</SelectItem>
                       {scenes.map((sc) => <SelectItem key={sc.id} value={sc.id}>{sc.name}</SelectItem>)}

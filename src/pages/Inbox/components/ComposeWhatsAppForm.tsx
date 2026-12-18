@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
@@ -13,6 +13,7 @@ export const ComposeWhatsAppForm: React.FC<{
   onCancel: () => void;
   onOpened: (threadId: string) => void;
 }> = ({ workspaceId, onCancel, onOpened }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
@@ -54,9 +55,9 @@ export const ComposeWhatsAppForm: React.FC<{
         )}
         {numbers.length > 1 && (
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">From</Label>
+            <Label htmlFor={`${uid}-channel-id`} className="text-xs text-muted-foreground">From</Label>
             <Select value={channelId} onValueChange={setChannelId}>
-              <SelectTrigger aria-label="Send from"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-channel-id`} aria-label="Send from"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {numbers.map((n) => <SelectItem key={n.id} value={n.id}>{whatsAppNumberLabel(n)}</SelectItem>)}
               </SelectContent>

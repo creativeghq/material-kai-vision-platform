@@ -59,6 +59,14 @@ describe('one VAT derivation for every public price', () => {
     expect(a).toEqual({ net: 9.9, vat: 2.38 });
     expect(storefrontCartTotals([a, b])).toEqual({ net: 19.9, vat: 3.68, gross: 23.58 });
   });
+
+  it('storefront writes header and lines in ONE rpc, never two inserts and an undo', () => {
+    expect(STOREFRONT).toMatch(/rpc\('storefront_create_checkout_draft'/);
+    expect(STOREFRONT).toMatch(/p_subtotal_net: totalNet, p_vat_amount: totalVat, p_total: totalGross/);
+    expect(STOREFRONT).not.toMatch(/from\('invoices'\)\.(insert|delete)\(/);
+    expect(STOREFRONT).not.toMatch(/from\('invoice_items'\)\.insert\(/);
+    expect(STOREFRONT).not.toMatch(/rpc\('next_invoice_number'/);
+  });
 });
 
 describe('variants are carried, never collapsed onto product_id', () => {

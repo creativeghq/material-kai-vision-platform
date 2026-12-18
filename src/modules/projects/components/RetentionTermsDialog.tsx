@@ -7,7 +7,7 @@
  * the operator to set a date no control could set. A default of 0 is a valid number and an empty
  * release schedule is a valid schedule, which is why nothing caught it.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -26,6 +26,7 @@ export const RetentionTermsDialog: React.FC<{
   onClose: () => void;
   onSaved: () => void;
 }> = ({ projectId, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [terms, setTerms] = useState<RetentionTerms | null>(null);
   const [percent, setPercent] = useState('');
@@ -87,24 +88,24 @@ export const RetentionTermsDialog: React.FC<{
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Retention %</Label>
-                <Input inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} />
+                <Label htmlFor={`${uid}-percent`} className="text-xs">Retention %</Label>
+                <Input id={`${uid}-percent`} inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} />
                 <p className="text-[11px] text-muted-foreground">Deducted from every valuation.</p>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Capped at % of Contract</Label>
-                <Input inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
+                <Label htmlFor={`${uid}-cap`} className="text-xs">Capped at % of Contract</Label>
+                <Input id={`${uid}-cap`} inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
                 <p className="text-[11px] text-muted-foreground">Deduction stops once this is held.</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Defects Period (Months)</Label>
-                <Input inputMode="numeric" value={defects} onChange={(e) => setDefects(e.target.value)} />
+                <Label htmlFor={`${uid}-defects`} className="text-xs">Defects Period (Months)</Label>
+                <Input id={`${uid}-defects`} inputMode="numeric" value={defects} onChange={(e) => setDefects(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Practical Completion</Label>
-                <Input type="date" value={pc} onChange={(e) => setPc(e.target.value)} />
+                <Label htmlFor={`${uid}-pc`} className="text-xs">Practical Completion</Label>
+                <Input id={`${uid}-pc`} type="date" value={pc} onChange={(e) => setPc(e.target.value)} />
                 <p className="text-[11px] text-muted-foreground">
                   The two standard releases are dated from this — half on the day, half at the end
                   of the defects period.

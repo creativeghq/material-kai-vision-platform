@@ -1,6 +1,6 @@
 /** Material Categories Tab */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, Loader2, CornerDownRight } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -64,6 +64,7 @@ const slugify = (s: string) =>
     .replace(/^_+|_+$/g, '');
 
 export const MaterialCategoriesTab: React.FC = () => {
+  const uid = useId();
   const { toast } = useToast();
   const [rows, setRows] = useState<MaterialCategoryRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -566,9 +567,9 @@ export const MaterialCategoriesTab: React.FC = () => {
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">→ Canonical category</Label>
+            <Label htmlFor={`${uid}-new-alias-cat`} className="text-xs">→ Canonical category</Label>
             <Select value={newAliasCat} onValueChange={setNewAliasCat}>
-              <SelectTrigger className="h-9 w-56"><SelectValue placeholder="Pick a category" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-new-alias-cat`} className="h-9 w-56"><SelectValue placeholder="Pick a category" /></SelectTrigger>
               <SelectContent>
                 {displayRows.map((r) => (
                   <SelectItem key={r.id} value={r.category_key} className="whitespace-pre">

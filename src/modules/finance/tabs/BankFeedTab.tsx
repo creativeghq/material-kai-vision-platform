@@ -21,6 +21,8 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { callRevolutApi } from '@/modules/banking-revolut/services/revolutConfigService';
 import { ImportStatementDialog } from '@/modules/finance/components/ImportStatementDialog';
+import { NewExpenseDialog } from '@/modules/finance/components/NewExpenseDialog';
+import { todayLocalISO, toLocalISODate } from '@/utils/datetime';
 import { TablePagination, TABLE_PAGE_SIZE, clampPage } from '@/components/core/ui/table-pagination';
 import { formatDate } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
@@ -51,6 +53,7 @@ interface FeedRow {
   match_status: string;
   matched_invoice_id: string | null;
   suggested_invoice_ids: string[] | null;
+  ignored_reason: string | null;
 }
 
 interface InvoiceLite { id: string; internal_number: string; amount_due: number; currency: string }
@@ -183,7 +186,9 @@ const MatchBadge: React.FC<{ row: FeedRow }> = ({ row }) => {
     case 'matched': return <Badge variant="success">Matched</Badge>;
     case 'partial': return <Badge variant="warning" title="Part of this transfer is attached to expenses. The rest can still be matched.">Part Matched</Badge>;
     case 'suggested': return <Badge variant="warning">Needs Review</Badge>;
-    case 'ignored': return <Badge variant="neutral">Ignored</Badge>;
+    case 'ignored': return row.match_method === 'owner_capital'
+      ? <Badge variant="info" title="Owner or related-party capital — set in Finance → Settings → Bank Accounts">Capital</Badge>
+      : <Badge variant="neutral">Ignored</Badge>;
     default: return <Badge variant={row.direction === 'in' ? 'error' : 'neutral'}>Unmatched</Badge>;
   }
 };
@@ -287,6 +292,9 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   const [hintsFailed, setHintsFailed] = React.useState(false);
   const [insights, setInsights] = React.useState<Map<string, LineInsight>>(new Map());
   const [insightsFailed, setInsightsFailed] = React.useState(false);
+  const [docCandidates, setDocCandidates] = React.useState<Map<string, BankLineDocCandidate[]>>(new Map());
+  const [docCandidatesFailed, setDocCandidatesFailed] = React.useState(false);
+  const [expenseFor, setExpenseFor] = React.useState<FeedRow | null>(null);
 
   // Page is keyed to the filters, so changing any filter lands on page 1 without a second fetch.
   const filterKey = JSON.stringify([provider, accountF, direction, statusF, q, from, to, focusTx]);
@@ -301,7 +309,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
       const start = (page - 1) * TABLE_PAGE_SIZE;
       let query = supabase
         .from('revolut_bank_transactions')
-        .select('id, provider, bank_account_id, revolut_account_id, transaction_id, leg_id, legs_total, match_method, matched_at, raw, booked_at, counterparty_name, reference, amount, currency, direction, type, state, match_status, matched_invoice_id, suggested_invoice_ids', { count: 'exact' })
+        .select('id, provider, bank_account_id, revolut_account_id, transaction_id, leg_id, legs_total, match_method, matched_at, raw, booked_at, counterparty_name, reference, amount, currency, direction, type, state, match_status, matched_invoice_id, suggested_invoice_ids, ignored_reason', { count: 'exact' })
         .eq('workspace_id', workspaceId)
         .order('booked_at', { ascending: false })
         .order('id', { ascending: false })
@@ -356,6 +364,19 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         setHintsFailed(!!hintErr);
         setPlanHints(hintErr ? new Map() : new Map(((hints ?? []) as PlanHint[]).map((h) => [h.tx_id, h])));
       } else { setPlanHints(new Map()); setHintsFailed(false); }
+
+      if (openOut.length) {
+        const { data: review, error: reviewErr } = await supabase.rpc('bank_outgoing_review', {
+          p_workspace_id: workspaceId, p_tx_ids: openOut, p_limit: openOut.length,
+        });
+        setDocCandidatesFailed(!!reviewErr);
+        setDocCandidates(reviewErr ? new Map() : new Map(((review ?? []) as Array<{ tx_id: string; candidates: unknown }>).map((x) => [
+          x.tx_id,
+          (Array.isArray(x.candidates) ? x.candidates : []).map((c: Omit<BankLineDocCandidate, 'exact_amount' | 'currency'>) => ({
+            ...c, exact_amount: true, currency: '',
+          })),
+        ])));
+      } else { setDocCandidates(new Map()); setDocCandidatesFailed(false); }
 
       if (feed.length) {
         const { data: ins, error: insErr } = await supabase.rpc('bank_line_insights', { p_tx_ids: feed.map((r) => r.id) });
@@ -444,6 +465,13 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   const ignore = (row: FeedRow, ig: boolean) => act('Update', async () => {
     await callRevolutApi('ignore-transaction', workspaceId, { transaction_row_id: row.id, ignore: ig });
   });
+  const notAnExpense = (row: FeedRow) => {
+    const reason = window.prompt('Why is this not an expense? (e.g. owner drawing, refund sent, transfer to own bank)');
+    if (reason === null) return;
+    void act('Update', async () => {
+      await callRevolutApi('ignore-transaction', workspaceId, { transaction_row_id: row.id, ignore: true, reason });
+    });
+  };
 
   /** Which suggestions this line can act on — the same rules the edge enforces per action. */
   const canApply = (row: FeedRow, sg: LineSuggestion) =>
@@ -713,6 +741,17 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                         );
                       })()}
                       {(() => {
+                        const doc = docCandidates.get(r.id)?.[0];
+                        if (!doc) return null;
+                        return (
+                          <Button size="sm" variant="outline" className="h-7 max-w-44 truncate text-xs" disabled={busy}
+                            title={[doc.issuer_name, doc.doc_number, doc.issue_date].filter(Boolean).join(' · ')}
+                            onClick={() => payDocument(r, { ...doc, currency: r.currency })}>
+                            Book {doc.issuer_name ?? doc.doc_number ?? 'document'}
+                          </Button>
+                        );
+                      })()}
+                      {!docCandidates.get(r.id)?.length && (() => {
                         const top = (insights.get(r.id)?.suggestions ?? []).find((sg) => sg.kind !== 'party' && canApply(r, sg));
                         if (top) {
                           return (
@@ -754,6 +793,12 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                       {revolut && r.direction === 'out' && r.match_status !== 'matched' && r.match_status !== 'ignored' && (
                         <>
                           <DropdownMenuItem onClick={() => { setPicking({ row: r, kind: 'expense' }); setPickQuery(''); }}>Match to Expense Document…</DropdownMenuItem>
+                          {r.match_status !== 'partial' && (
+                            <>
+                              <DropdownMenuItem onClick={() => setExpenseFor(r)}>Record as Expense…</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => notAnExpense(r)}>Not an Expense…</DropdownMenuItem>
+                            </>
+                          )}
                           <DropdownMenuItem onClick={() => { setPicking({ row: r, kind: 'bill' }); setPickQuery(''); }}>Match to Supplier Bill…</DropdownMenuItem>
                           {r.match_status !== 'partial' && (
                             <DropdownMenuItem onClick={() => { setPicking({ row: r, kind: 'plan' }); setPickQuery(''); }}>Match to a Planned Payment…</DropdownMenuItem>
@@ -796,6 +841,12 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         {!loading && insightsFailed && (
           <p className="border-t border-border/60 px-5 py-2 text-xs text-amber-800 dark:text-amber-300">
             Suggested matches could not be worked out, so no line below is offering one. That is not a statement that nothing matches.
+          </p>
+        )}
+        {!loading && docCandidatesFailed && (
+          <p className="border-t border-border/60 px-5 py-2 text-xs text-amber-800 dark:text-amber-300">
+            Received documents could not be matched to the outgoing lines, so no line below is offering to book one.
+            That is not a statement that none of them match.
           </p>
         )}
         {!loading && hintsFailed && (
@@ -1028,12 +1079,33 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                   {matched && <DetailRow label="Invoice" value={matched.internal_number} />}
                   {detail.match_method && <DetailRow label="Matched By" value={typeLabel(detail.match_method)} />}
                   {detail.matched_at && <DetailRow label="Matched On" value={formatDate(detail.matched_at, { withTime: true })} />}
+                  {detail.ignored_reason && <DetailRow label="Not an Expense" value={detail.ignored_reason} />}
                 </DetailSection>
               </div>
             );
           })()}
         </SheetContent>
       </Sheet>
+
+      {expenseFor && (
+        <NewExpenseDialog
+          workspaceId={workspaceId}
+          open={!!expenseFor}
+          onOpenChange={(v) => { if (!v) setExpenseFor(null); }}
+          onCreated={() => { setExpenseFor(null); void load(); }}
+          prefill={{
+            amount: Math.abs(Number(expenseFor.amount)),
+            vatAmount: 0,
+            description: expenseFor.reference ?? undefined,
+            supplier: { name: expenseFor.counterparty_name || lineFacts(expenseFor).merchantName || null },
+            bankLine: {
+              id: expenseFor.id,
+              bookedOn: expenseFor.booked_at ? toLocalISODate(new Date(expenseFor.booked_at)) : todayLocalISO(),
+              currency: expenseFor.currency,
+            },
+          }}
+        />
+      )}
 
       {importFor && (
         <ImportStatementDialog

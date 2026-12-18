@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Loader2, Sparkles, Briefcase, ChevronLeft, UserPlus, GraduationCap, ExternalLink, FileUp, FileText, Wand2, Zap, Trash2, Lock, LockOpen, Pencil, Link as LinkIcon } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -342,6 +342,7 @@ function ApplicantRow({ app, workspaceId, canManage, onChanged }: { app: Applica
 }
 
 function AddApplicantDialog({ workspaceId, postingId, onDone }: { workspaceId: string; postingId: string; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -362,13 +363,13 @@ function AddApplicantDialog({ workspaceId, postingId, onDone }: { workspaceId: s
       <DialogContent>
         <DialogHeader><DialogTitle>Add Applicant</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1"><Label>Full Name *</Label><Input value={f.name} onChange={(e) => upd('name', e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-name`}>Full Name *</Label><Input id={`${uid}-name`} value={f.name} onChange={(e) => upd('name', e.target.value)} /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1"><Label>Email</Label><Input type="email" value={f.email} onChange={(e) => upd('email', e.target.value)} /></div>
-            <div className="space-y-1"><Label>Phone</Label><Input value={f.phone} onChange={(e) => upd('phone', e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-email`}>Email</Label><Input id={`${uid}-email`} type="email" value={f.email} onChange={(e) => upd('email', e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-phone`}>Phone</Label><Input id={`${uid}-phone`} value={f.phone} onChange={(e) => upd('phone', e.target.value)} /></div>
           </div>
-          <div className="space-y-1"><Label>Headline</Label><Input value={f.headline} onChange={(e) => upd('headline', e.target.value)} placeholder="Senior Frontend Engineer @ Acme" /></div>
-          <div className="space-y-1"><Label>Source</Label><Input value={f.source} onChange={(e) => upd('source', e.target.value)} placeholder="LinkedIn / Referral / Website" /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-headline`}>Headline</Label><Input id={`${uid}-headline`} value={f.headline} onChange={(e) => upd('headline', e.target.value)} placeholder="Senior Frontend Engineer @ Acme" /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-source`}>Source</Label><Input id={`${uid}-source`} value={f.source} onChange={(e) => upd('source', e.target.value)} placeholder="LinkedIn / Referral / Website" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
@@ -418,6 +419,7 @@ const compRowsFromPosting = (p?: JobPosting | null): CompRow[] =>
   }));
 
 function JobDialog({ workspaceId, departments, posting, onDone, scope }: { workspaceId: string; departments: Department[]; posting?: JobPosting; onDone: () => void; scope?: JobFormScope }) {
+  const uid = useId();
   const { toast } = useToast();
   const isEdit = !!posting;
   const [open, setOpen] = useState(false);
@@ -518,10 +520,10 @@ function JobDialog({ workspaceId, departments, posting, onDone, scope }: { works
           <FormSection title="Description">
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <Label className="flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-primary" /> AI job description</Label>
+                <Label htmlFor={`${uid}-keywords`} className="flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-primary" /> AI job description</Label>
                 <Button size="sm" variant="outline" className="h-8" onClick={generate} disabled={aiBusy}>{aiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Generate'}</Button>
               </div>
-              <Input value={f.keywords} onChange={(e) => upd('keywords', e.target.value)} placeholder="Must-haves / keywords (e.g. Figma, design systems, 5+ yrs)" />
+              <Input id={`${uid}-keywords`} value={f.keywords} onChange={(e) => upd('keywords', e.target.value)} placeholder="Must-haves / keywords (e.g. Figma, design systems, 5+ yrs)" />
             </div>
 
             <FormGrid cols={1}>
@@ -545,7 +547,7 @@ function JobDialog({ workspaceId, departments, posting, onDone, scope }: { works
 
             <div className="rounded-xl border border-border/60 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <Label>Compensation by region <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                <span className="text-sm font-semibold leading-none text-foreground">Compensation by region <span className="text-muted-foreground font-normal">(optional)</span></span>
                 <Button size="sm" variant="outline" className="h-8" onClick={addComp}><Plus className="h-3.5 w-3.5 mr-1" />Add region</Button>
               </div>
               {comp.length === 0 ? (

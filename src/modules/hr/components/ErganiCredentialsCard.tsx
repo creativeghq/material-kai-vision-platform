@@ -7,7 +7,7 @@
  * Trial vs Production: the trial environment (trialeservices.yeka.gr) stamps every submission "VOID"
  * — use it to validate the wiring before switching to Production.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -20,6 +20,7 @@ import { hrService, type ErganiEnv } from '../services/hrService';
 const ERGANI_PORTAL = 'https://eservices.yeka.gr/';
 
 export const ErganiCredentialsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -91,20 +92,20 @@ export const ErganiCredentialsCard: React.FC<{ workspaceId: string }> = ({ works
         </p>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <Label className="text-xs">Username</Label>
-            <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Ergani username" autoComplete="off" />
+            <Label htmlFor={`${uid}-username`} className="text-xs">Username</Label>
+            <Input id={`${uid}-username`} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Ergani username" autoComplete="off" />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Password</Label>
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder={hasPassword ? '•••••••• (configured — blank keeps it)' : 'Ergani password'} />
+            <Label htmlFor={`${uid}-password`} className="text-xs">Password</Label>
+            <Input id={`${uid}-password`} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder={hasPassword ? '•••••••• (configured — blank keeps it)' : 'Ergani password'} />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Employer VAT <span className="text-muted-foreground">(f_afm_ergodoti)</span></Label>
-            <Input value={employerAfm} onChange={(e) => setEmployerAfm(e.target.value)} placeholder="e.g. 094187530" className="font-mono" maxLength={9} />
+            <Label htmlFor={`${uid}-employer-afm`} className="text-xs">Employer VAT <span className="text-muted-foreground">(f_afm_ergodoti)</span></Label>
+            <Input id={`${uid}-employer-afm`} value={employerAfm} onChange={(e) => setEmployerAfm(e.target.value)} placeholder="e.g. 094187530" className="font-mono" maxLength={9} />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Branch No. <span className="text-muted-foreground">(f_aa, branch)</span></Label>
-            <Input value={branchAa} onChange={(e) => setBranchAa(e.target.value)} placeholder="0" className="font-mono" />
+            <Label htmlFor={`${uid}-branch-aa`} className="text-xs">Branch No. <span className="text-muted-foreground">(f_aa, branch)</span></Label>
+            <Input id={`${uid}-branch-aa`} value={branchAa} onChange={(e) => setBranchAa(e.target.value)} placeholder="0" className="font-mono" />
           </div>
         </div>
         <div className="flex items-center justify-between rounded-md border border-border/60 p-3">

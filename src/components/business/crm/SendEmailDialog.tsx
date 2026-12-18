@@ -281,7 +281,7 @@ export const SendEmailDialog: React.FC<SendEmailDialogProps> = ({
         {/* To-picker — only when there's more than one candidate (company record). */}
         {multiRecipient && (
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">To</Label>
+            <span className="font-semibold text-xs text-muted-foreground">To</span>
             <div className="flex flex-wrap gap-1.5">
               {candidates.map((c) => {
                 const on = selectedEmails.includes(c.email);
@@ -352,7 +352,7 @@ export const SendEmailDialog: React.FC<SendEmailDialogProps> = ({
 
                 {selectedTemplate?.subject_template && (
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Subject Preview</Label>
+                    <span className="font-semibold text-xs text-muted-foreground">Subject Preview</span>
                     <div className="rounded border bg-muted/30 p-2 text-sm font-medium">
                       {selectedTemplate.subject_template}
                     </div>
@@ -361,7 +361,7 @@ export const SendEmailDialog: React.FC<SendEmailDialogProps> = ({
 
                 {selectedTemplate && (selectedTemplate.variables?.length ?? 0) > 0 && (
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Variables</Label>
+                    <span className="font-semibold text-xs text-muted-foreground">Variables</span>
                     <div className="space-y-2">
                       {selectedTemplate.variables!.map((v) => (
                         <div key={v}>

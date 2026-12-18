@@ -1,5 +1,5 @@
 /** The room's bill of materials and "Add to quote" (#656). Quantities and prices come from SQL; this only formats them. */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FileText, ListChecks, Loader2, Package } from 'lucide-react';
 
@@ -25,6 +25,7 @@ export const SceneQuote: React.FC<{
   contentKey: string;
   onAddProduct(): void;
 }> = ({ sceneId, workspaceId, inProject, contentKey, onAddProduct }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<SceneQuantity[] | null>(null);
@@ -149,9 +150,9 @@ export const SceneQuote: React.FC<{
           )}
           {rows && (rows.length > 0 || choices.length > 0) && (
             <div className="space-y-1.5">
-              <Label className="text-xs">Add to Quote</Label>
+              <Label htmlFor={`${uid}-quote-id`} className="text-xs">Add to Quote</Label>
               <Select value={quoteId ?? undefined} onValueChange={(v) => { setQuoteId(v); setAdded(null); }}>
-                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder={quotes?.length === 0 ? 'No draft quotes' : 'Choose a draft quote'} /></SelectTrigger>
+                <SelectTrigger id={`${uid}-quote-id`} className="h-8 text-xs"><SelectValue placeholder={quotes?.length === 0 ? 'No draft quotes' : 'Choose a draft quote'} /></SelectTrigger>
                 <SelectContent>{inProject && <SelectItem value={PROJECT} className="text-xs">This Project&apos;s Draft Quote</SelectItem>}{(quotes ?? []).map((q) => <SelectItem key={q.id} value={q.id} className="text-xs">{q.name}</SelectItem>)}</SelectContent>
               </Select>
               <Button size="sm" variant="outline" className="w-full gap-1.5" disabled={!quoteId || busy} onClick={() => void add()}>

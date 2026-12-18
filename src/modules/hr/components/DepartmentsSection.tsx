@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useId, useCallback, useEffect, useState } from 'react';
 import { Plus, Loader2, Trash2, Network, Pencil } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -104,6 +104,7 @@ export function DepartmentsSection({ workspaceId, canManage }: { workspaceId: st
 }
 
 function EditDepartmentDialog({ workspaceId, department, onClose, onDone }: { workspaceId: string; department: Department; onClose: () => void; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState(department.name);
@@ -133,12 +134,12 @@ function EditDepartmentDialog({ workspaceId, department, onClose, onDone }: { wo
       <DialogContent>
         <DialogHeader><DialogTitle>Edit Department</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1"><Label>Name *</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
-          <div className="space-y-1"><Label>Description</Label><Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-name`}>Name *</Label><Input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-description`}>Description</Label><Textarea id={`${uid}-description`} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
           <div className="space-y-1">
-            <Label>Department Head</Label>
+            <Label htmlFor={`${uid}-head-contact-id`}>Department Head</Label>
             <Select value={headContactId || 'none'} onValueChange={(v) => setHeadContactId(v === 'none' ? '' : v)}>
-              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-head-contact-id`}><SelectValue placeholder="—" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">—</SelectItem>
                 {employees.map((e) => <SelectItem key={e.id} value={e.crm_contact_id}>{empName(e)}</SelectItem>)}
@@ -156,6 +157,7 @@ function EditDepartmentDialog({ workspaceId, department, onClose, onDone }: { wo
 }
 
 function AddDepartmentDialog({ workspaceId, onDone }: { workspaceId: string; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -176,8 +178,8 @@ function AddDepartmentDialog({ workspaceId, onDone }: { workspaceId: string; onD
       <DialogContent>
         <DialogHeader><DialogTitle>New Department</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1"><Label>Name *</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Engineering" /></div>
-          <div className="space-y-1"><Label>Description</Label><Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-name`}>Name *</Label><Input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Engineering" /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-description`}>Description</Label><Textarea id={`${uid}-description`} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>

@@ -1,5 +1,5 @@
 /** Per-row Edit + Delete for a payment on the party Payments list. */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useId, useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle , DialogDescription } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -22,6 +22,7 @@ export const PaymentRowActions: React.FC<{
   workspaceId: string;
   onChanged: () => void;
 }> = ({ payment, workspaceId, onChanged }) => {
+  const uid = useId();
   const { toast } = useToast();
   // Balances (not bare names) so the picker shows what is in each account while you re-point
   // the payment at one — the same control the record dialogs use.
@@ -108,8 +109,8 @@ export const PaymentRowActions: React.FC<{
           </p>
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label className="text-xs">Date</Label>
-              <Input type="date" className="h-9 text-sm" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
+              <Label htmlFor={`${uid}-paid-at`} className="text-xs">Date</Label>
+              <Input id={`${uid}-paid-at`} type="date" className="h-9 text-sm" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
             </div>
             <PaidFromSelect
               workspaceId={workspaceId}
@@ -121,8 +122,8 @@ export const PaymentRowActions: React.FC<{
               accounts={banks}
             />
             <div className="space-y-1">
-              <Label className="text-xs">Reference</Label>
-              <Input className="h-9 text-sm" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Transaction ref, cheque no…" />
+              <Label htmlFor={`${uid}-reference`} className="text-xs">Reference</Label>
+              <Input id={`${uid}-reference`} className="h-9 text-sm" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Transaction ref, cheque no…" />
             </div>
             <FormField label="Notes" optional>
               <Textarea rows={2} className="text-sm" value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -159,6 +160,7 @@ const ReturnPaymentDialog: React.FC<{
   onClose: () => void;
   onDone: () => void;
 }> = ({ payment, allocs, banks, onClose, onDone }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [reason, setReason] = useState('Payment reversal — customer return');
   const [refund, setRefund] = useState(true);
@@ -245,8 +247,8 @@ const ReturnPaymentDialog: React.FC<{
             </span>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Reason</Label>
-            <Textarea rows={2} className="text-sm" value={reason} onChange={(e) => setReason(e.target.value)} />
+            <Label htmlFor={`${uid}-reason`} className="text-xs">Reason</Label>
+            <Textarea id={`${uid}-reason`} rows={2} className="text-sm" value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           <label className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2">
             <span className="text-xs">Transmit credit note to myDATA <span className="text-muted-foreground">(correlated 5.1)</span></span>

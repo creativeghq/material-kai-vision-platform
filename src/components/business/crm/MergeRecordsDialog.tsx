@@ -134,7 +134,7 @@ export const MergeRecordsDialog: React.FC<{
 
           {!otherId && suggested.length > 0 && (
             <div className="space-y-1.5">
-              <Label>Possible Duplicates</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">Possible Duplicates</span>
               <div className="divide-y divide-hairline rounded-sm border border-hairline">
                 {suggested.map(({ party, reasons }) => (
                   <button key={party.id} type="button" onClick={() => setOtherId(party.id)}
@@ -152,7 +152,7 @@ export const MergeRecordsDialog: React.FC<{
 
           {parties.current && parties.other && (
             <div className="space-y-1.5">
-              <Label>Which Record to Keep</Label>
+              <span className="text-sm font-semibold leading-none text-foreground">Which Record to Keep</span>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <PartyCard party={parties.current} kept={keepCurrent} onPick={() => setKeepCurrent(true)} />
                 <PartyCard party={parties.other} kept={!keepCurrent} onPick={() => setKeepCurrent(false)} />

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Truck, Plus, ExternalLink, Trash2 } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
@@ -26,6 +26,7 @@ export const OrderShipmentsCard: React.FC<{
   workspaceId: string;
   readOnly?: boolean;
 }> = ({ orderId, workspaceId, readOnly = false }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rows, setRows] = useState<Shipment[]>([]);
   const [adding, setAdding] = useState(false);
@@ -82,25 +83,25 @@ export const OrderShipmentsCard: React.FC<{
         {adding && (
           <div className="grid gap-3 rounded-sm border border-hairline p-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Carrier</Label>
+              <Label htmlFor={`${uid}-carrier`}>Carrier</Label>
               <Select value={carrier} onValueChange={setCarrier}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-carrier`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {CARRIERS.map((c) => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Tracking Number</Label>
-              <Input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="e.g. 1234567890" />
+              <Label htmlFor={`${uid}-tracking`}>Tracking Number</Label>
+              <Input id={`${uid}-tracking`} value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="e.g. 1234567890" />
             </div>
             <div className="space-y-1">
-              <Label>Parcels</Label>
-              <Input type="number" min="1" value={parcels} onChange={(e) => setParcels(e.target.value)} />
+              <Label htmlFor={`${uid}-parcels`}>Parcels</Label>
+              <Input id={`${uid}-parcels`} type="number" min="1" value={parcels} onChange={(e) => setParcels(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Tracking Link (optional)</Label>
-              <Input value={customUrl} onChange={(e) => setCustomUrl(e.target.value)} placeholder="Leave blank to use the carrier's own page" />
+              <Label htmlFor={`${uid}-custom-url`}>Tracking Link (optional)</Label>
+              <Input id={`${uid}-custom-url`} value={customUrl} onChange={(e) => setCustomUrl(e.target.value)} placeholder="Leave blank to use the carrier's own page" />
             </div>
             <div className="flex gap-2 sm:col-span-2">
               <Button size="sm" onClick={submit}>Save</Button>

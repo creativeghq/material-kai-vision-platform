@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FolderKanban, Loader2, Mail, AlertTriangle, CheckCircle2, Send, LogOut } from 'lucide-react';
 
@@ -20,6 +20,7 @@ import { projectsService, type InvitationPreview } from '../services/projectsSer
  * 4. Otherwise → asks for email, calls signInWithOtp with redirect to /projects/accept-invite?token=X
  */
 export const InviteLandingPage: React.FC = () => {
+  const uid = useId();
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -213,12 +214,12 @@ export const InviteLandingPage: React.FC = () => {
           ) : (
             <>
               <div className="space-y-2">
-                <Label className="text-sm">Confirm your email to continue</Label>
+                <Label htmlFor={`${uid}-email`} className="text-sm">Confirm your email to continue</Label>
                 <p className="text-xs text-muted-foreground">
                   This invitation was sent to <strong>{preview.invited_email_masked}</strong>.
                   Enter the matching email to sign in — we'll email you a one-click link.
                 </p>
-                <Input
+                <Input id={`${uid}-email`}
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}

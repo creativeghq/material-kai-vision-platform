@@ -1,5 +1,5 @@
 /** Dictate a site walk. */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Mic, Square, Check, AlertTriangle, ClipboardList, CalendarDays } from 'lucide-react';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
@@ -47,6 +47,7 @@ const LANGUAGES = [
 ] as const;
 
 export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [language, setLanguage] = useState<string>(LANGUAGES[0].code);
   const [logDate, setLogDate] = useState(todayLocalISO());
@@ -238,8 +239,8 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
             )}
 
             <div className="space-y-1">
-              <Label className="text-xs">What you said</Label>
-              <textarea
+              <Label htmlFor={`${uid}-spoken`} className="text-xs">What you said</Label>
+              <textarea id={`${uid}-spoken`}
                 className="min-h-40 w-full rounded-sm border border-hairline bg-background p-2 text-sm"
                 value={spoken}
                 onChange={(e) => setTyped(e.target.value)}
@@ -276,8 +277,8 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
                       </p>
                     )}
                     <div className="mt-2 flex items-center gap-2">
-                      <Label className="text-xs text-muted-foreground">Date</Label>
-                      <Input
+                      <Label htmlFor={`${uid}-log-date`} className="text-xs text-muted-foreground">Date</Label>
+                      <Input id={`${uid}-log-date`}
                         type="date" value={logDate} onChange={(e) => setLogDate(e.target.value)}
                         className="h-8 w-40"
                       />

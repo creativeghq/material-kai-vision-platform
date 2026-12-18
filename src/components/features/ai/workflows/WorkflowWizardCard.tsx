@@ -1,5 +1,5 @@
 /** WorkflowWizardCard — the prominent "do it step by step" surface. */
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import {
   Check, ChevronDown, ChevronRight, Loader2, SkipForward, AlertCircle,
   Sparkles, BookOpen, FileText, Plus, ImageIcon, FileDown, Globe, Send,
@@ -114,6 +114,7 @@ const WizardStep: React.FC<{
   onDismiss?: Props['onDismiss'];
   embedded?: boolean;
 }> = ({ runtime, definition, stepDef, stepRt, onAdvance, onSkip, onDismiss, embedded }) => {
+  const uid = useId();
   const [useCustomPrompt, setUseCustomPrompt] = useState(false);
   const [customPrompt, setCustomPrompt] = useState('');
 
@@ -254,11 +255,11 @@ const WizardStep: React.FC<{
 
         {!isRunning && useCustomPrompt && (
           <div className="rounded-xl border border-border/60 bg-card p-3 space-y-2">
-            <Label className="text-xs flex items-center gap-1">
+            <Label htmlFor={`${uid}-custom-prompt`} className="text-xs flex items-center gap-1">
               <MessageSquare className="h-3 w-3" />
               Describe in your own words
             </Label>
-            <Textarea
+            <Textarea id={`${uid}-custom-prompt`}
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}
               rows={3}

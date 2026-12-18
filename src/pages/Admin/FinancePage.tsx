@@ -1517,7 +1517,7 @@ const FinancePage: React.FC = () => {
                           <td className="px-4 py-2 text-right">{formatMoney(r.grand_total ?? 0, r.currency ?? 'EUR')}</td>
                           <td className="px-4 py-2 text-right">{r.days_since_activity ?? '—'}d</td>
                           <td className="px-4 py-2 text-right">{r.next_scheduled_follow_up ? formatDate(r.next_scheduled_follow_up) : '—'}</td>
-                          <td className="px-4 py-2 text-right"><Link to={`/quotes/${r.id}`}><Button size="sm" variant="outline">Open</Button></Link></td>
+                          <td className="px-4 py-2 text-right"><Button asChild size="sm" variant="outline"><Link to={`/quotes/${r.id}`}>Open</Link></Button></td>
                         </tr>
                       ))}
                     </tbody>

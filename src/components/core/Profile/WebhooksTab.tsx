@@ -1,5 +1,5 @@
 /** Profile → Webhooks (#330). A workspace points its own systems at platform events. */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -36,6 +36,7 @@ const statusTone: Record<WebhookDelivery['status'], string> = {
 };
 
 export const WebhooksTab: React.FC = () => {
+  const uid = useId();
   const { activeWorkspaceId } = useWorkspace();
   const { toast } = useToast();
 
@@ -253,13 +254,13 @@ export const WebhooksTab: React.FC = () => {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1">
-              <Label className="text-xs">URL</Label>
-              <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/hooks/materialkai" />
+              <Label htmlFor={`${uid}-url`} className="text-xs">URL</Label>
+              <Input id={`${uid}-url`} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/hooks/materialkai" />
               <p className="text-[11px] text-muted-foreground">Must be https, and must be reachable from the public internet.</p>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Description (optional)</Label>
-              <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. our ERP" />
+              <Label htmlFor={`${uid}-description`} className="text-xs">Description (optional)</Label>
+              <Input id={`${uid}-description`} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. our ERP" />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Events ({selected.length} selected)</Label>

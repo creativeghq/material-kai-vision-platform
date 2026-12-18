@@ -51,6 +51,7 @@ const SUPPLY_LABELS: Record<ApplianceSupply, string> = {
 export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
   schema, config, rateItems, derived, currency, readOnly = false, onChange,
 }) => {
+  const uid = React.useId();
   const patchZone = (key: string, patch: Partial<ZoneConfig>) =>
     onChange({ ...config, [key]: { ...(config[key] ?? {}), ...patch } });
 
@@ -115,7 +116,7 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
 
   return (
     <div className="space-y-5">
-      {schema.map((zone) => {
+      {schema.map((zone, fieldIdx) => {
         const cfg = config[zone.key] ?? {};
         const enabled = zoneEnabled(zone, cfg);
         const summary = zoneSummary(zone.key);
@@ -263,10 +264,10 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
                 {zone.kind === 'surface' && (
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Label htmlFor={`${uid}-length-m-${fieldIdx}`} className="text-xs text-muted-foreground flex items-center gap-1">
                         <Ruler className="h-3 w-3" /> Length (m)
                       </Label>
-                      <Input
+                      <Input id={`${uid}-length-m-${fieldIdx}`}
                         className="w-32"
                         inputMode="decimal"
                         disabled={readOnly}

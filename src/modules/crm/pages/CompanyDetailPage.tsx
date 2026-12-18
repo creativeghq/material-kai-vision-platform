@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useId, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
@@ -200,6 +200,7 @@ interface Company {
  * Supports creating new companies when id is "new"
  */
 export const CompanyDetailPage: React.FC = () => {
+  const fieldUid = useId();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -1539,8 +1540,8 @@ export const CompanyDetailPage: React.FC = () => {
                 <TabsTrigger value="new">New Contact</TabsTrigger>
               </TabsList>
               <TabsContent value="existing" className="mt-4 space-y-2">
-                <Label>Contact *</Label>
-                <ContactSearchDropdown
+                <Label htmlFor={`${fieldUid}-contact`}>Contact *</Label>
+                <ContactSearchDropdown id={`${fieldUid}-contact`}
                   onSelect={(contactId, contact) => {
                     setSelectedContactId(contactId);
                     setContactPosition(contact?.position ?? '');

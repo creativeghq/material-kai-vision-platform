@@ -1,7 +1,7 @@
 // Public e-signature page — /sign/:token (registered OUTSIDE AuthGuard).
 // Resolves a contract sign-token, shows the terms, and captures a typed legal signature.
 // The signature + timestamp + IP (server-side) form the audit trail.
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, FileSignature, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -18,6 +18,7 @@ type Resolved =
   | { kind: 'ready'; title: string; body: string | null; counterparty: string | null; effective: string | null; expiry: string | null };
 
 export default function PublicContractSignPage() {
+  const uid = useId();
   const { token } = useParams<{ token: string }>();
   const [state, setState] = useState<Resolved>({ kind: 'loading' });
   const [name, setName] = useState('');
@@ -107,12 +108,12 @@ export default function PublicContractSignPage() {
       <div className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <Label>Your full legal name <span className="text-destructive">*</span></Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={state.counterparty || 'Full Name'} />
+            <Label htmlFor={`${uid}-name`}>Your full legal name <span className="text-destructive">*</span></Label>
+            <Input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder={state.counterparty || 'Full Name'} />
           </div>
           <div className="space-y-1">
-            <Label>Email (optional)</Label>
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+            <Label htmlFor={`${uid}-email`}>Email (optional)</Label>
+            <Input id={`${uid}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
           </div>
         </div>
 

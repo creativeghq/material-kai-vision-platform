@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useId, useCallback } from 'react';
 import { Copy, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -51,7 +51,7 @@ function RatingFilter({
   };
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs">Star Ratings</Label>
+      <span className="font-semibold text-foreground text-xs">Star Ratings</span>
       <div className="flex gap-1">
         {[1, 2, 3, 4, 5].map((star) => (
           <Button
@@ -82,6 +82,7 @@ interface TriggerConfigFormProps {
 }
 
 export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormProps) {
+  const uid = useId();
   const config = data.config;
 
   const generateSecret = useCallback(() => {
@@ -117,9 +118,9 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
           {/* Webhook URL (read-only) */}
           {flowId ? (
             <div className="space-y-1.5">
-              <Label className="text-xs">Webhook URL</Label>
+              <Label htmlFor={`${uid}-webhook-url`} className="text-xs">Webhook URL</Label>
               <div className="flex gap-1">
-                <Input
+                <Input id={`${uid}-webhook-url`}
                   value={webhookUrl}
                   readOnly
                   className="h-8 text-xs font-mono bg-muted"
@@ -146,12 +147,12 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
           )}
 
           <div className="space-y-1.5">
-            <Label className="text-xs">HTTP Method</Label>
+            <Label htmlFor={`${uid}-method`} className="text-xs">HTTP Method</Label>
             <Select
               value={webhookConfig.method || 'POST'}
               onValueChange={(val) => onChange({ ...config, method: val })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-method`} className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -163,9 +164,9 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
 
           {/* Secret with generate + copy */}
           <div className="space-y-1.5">
-            <Label className="text-xs">Webhook Secret</Label>
+            <Label htmlFor={`${uid}-secret`} className="text-xs">Webhook Secret</Label>
             <div className="flex gap-1">
-              <Input
+              <Input id={`${uid}-secret`}
                 value={webhookConfig.secret || ''}
                 onChange={(e) => onChange({ ...config, secret: e.target.value })}
                 placeholder="Click generate or enter manually"
@@ -207,8 +208,8 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Cron Expression</Label>
-            <Input
+            <Label htmlFor={`${uid}-cron`} className="text-xs">Cron Expression</Label>
+            <Input id={`${uid}-cron`}
               value={(config as ScheduledTriggerConfig).cron || ''}
               onChange={(e) => onChange({ ...config, cron: e.target.value })}
               placeholder="0 9 * * *"
@@ -219,8 +220,8 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Timezone</Label>
-            <Input
+            <Label htmlFor={`${uid}-timezone`} className="text-xs">Timezone</Label>
+            <Input id={`${uid}-timezone`}
               value={(config as ScheduledTriggerConfig).timezone || 'UTC'}
               onChange={(e) => onChange({ ...config, timezone: e.target.value })}
               placeholder="UTC"
@@ -234,8 +235,8 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Filter by Role (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-filter-role`} className="text-xs">Filter by Role (optional)</Label>
+            <Input id={`${uid}-filter-role`}
               value={(config as UserSignupTriggerConfig).filter_role || ''}
               onChange={(e) => onChange({ ...config, filter_role: e.target.value })}
               placeholder="e.g., dealer"
@@ -256,8 +257,8 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs">Filter by Status (optional)</Label>
-            <Input
+            <Label htmlFor={`${uid}-filter-status`} className="text-xs">Filter by Status (optional)</Label>
+            <Input id={`${uid}-filter-status`}
               value={(config as QuoteRequestedTriggerConfig).filter_status || ''}
               onChange={(e) => onChange({ ...config, filter_status: e.target.value })}
               placeholder="e.g., pending"
@@ -303,12 +304,12 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
             Fires when an agent search returns results. Available data: query, result_count, conversation_id, user_id.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Filter by Agent (optional)</Label>
+            <Label htmlFor={`${uid}-filter-agent`} className="text-xs">Filter by Agent (optional)</Label>
             <Select
               value={cfg.filter_agent || ''}
               onValueChange={(val) => onChange({ ...cfg, filter_agent: val })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-filter-agent`} className="h-8 text-sm">
                 <SelectValue placeholder="Any agent" />
               </SelectTrigger>
               <SelectContent>
@@ -330,12 +331,12 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
             Fires when a product is added to a quote. Available data: quote_id, product_id, quantity, added_from, user_id.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Filter by Source (optional)</Label>
+            <Label htmlFor={`${uid}-filter-added-from`} className="text-xs">Filter by Source (optional)</Label>
             <Select
               value={cfg.filter_added_from || ''}
               onValueChange={(val) => onChange({ ...cfg, filter_added_from: val || undefined })}
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-filter-added-from`} className="h-8 text-sm">
                 <SelectValue placeholder="Any source" />
               </SelectTrigger>
               <SelectContent>
@@ -366,8 +367,8 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
             Fires when a material is added to a moodboard. Available data: moodboard_id, item_id, product_id, user_id.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Filter by Moodboard (optional)</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-filter-moodboard-id`} className="text-xs">Filter by Moodboard (optional)</Label>
+            <EntityPicker id={`${uid}-filter-moodboard-id`}
               entityType="moodboard"
               value={cfg.filter_moodboard_id || ''}
               onSelect={(id) => onChange({ ...cfg, filter_moodboard_id: id })}
@@ -394,8 +395,8 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
             Fires when someone posts a comment on a moodboard. Available data: moodboard_id, comment_id, commenter_id, owner_id, content_snippet.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Filter by Moodboard (optional)</Label>
-            <EntityPicker
+            <Label htmlFor={`${uid}-filter-moodboard-id-2`} className="text-xs">Filter by Moodboard (optional)</Label>
+            <EntityPicker id={`${uid}-filter-moodboard-id-2`}
               entityType="moodboard"
               value={cfg.filter_moodboard_id || ''}
               onSelect={(id) => onChange({ ...cfg, filter_moodboard_id: id })}
@@ -415,14 +416,14 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
             Fires when someone submits a Hire Me contact request. Available data: request_id, to_user_id, from_name, from_email, services_requested, sent_at.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Only when services selected (optional)</Label>
+            <Label htmlFor={`${uid}-only-when-services-selected-opti`} className="text-xs">Only when services selected (optional)</Label>
             <Select
               value={cfg.filter_has_services === true ? 'yes' : cfg.filter_has_services === false ? 'no' : ''}
               onValueChange={(val) =>
                 onChange({ ...cfg, filter_has_services: val === 'yes' ? true : val === 'no' ? false : undefined })
               }
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger id={`${uid}-only-when-services-selected-opti`} className="h-8 text-sm">
                 <SelectValue placeholder="Any request" />
               </SelectTrigger>
               <SelectContent>

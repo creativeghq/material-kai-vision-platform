@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Loader2, Plus, ClipboardList, FileText, Save, History, LayoutTemplate, Trash2, Sparkles, RefreshCw, Package,
@@ -42,6 +42,7 @@ interface PlanTabProps {
 }
 
 export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
+  const uid = useId();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -463,8 +464,8 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>Save as Blueprint</DialogTitle></DialogHeader>
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Blueprint Name</Label>
-            <Input value={saveAsTitle} onChange={(e) => setSaveAsTitle(e.target.value)} placeholder="e.g. Standard Bathroom Reno" />
+            <Label htmlFor={`${uid}-save-as-title`} className="text-xs text-muted-foreground">Blueprint Name</Label>
+            <Input id={`${uid}-save-as-title`} value={saveAsTitle} onChange={(e) => setSaveAsTitle(e.target.value)} placeholder="e.g. Standard Bathroom Reno" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSaveAsOpen(false)}>Cancel</Button>

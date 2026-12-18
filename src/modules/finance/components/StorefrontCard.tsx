@@ -2,7 +2,7 @@
  * Storefront admin: enable the public /store/:slug page, set its copy, and pick which
  * priced products are published. The buyer flow lands on the existing /pay token → Stripe Connect.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -16,6 +16,7 @@ import { storefrontService, type StorefrontConfig, type PublishableProduct } fro
 import { formatMoney } from '@/utils/decimal';
 
 export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [cfg, setCfg] = useState<StorefrontConfig | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
@@ -88,12 +89,12 @@ export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label className="text-xs">Headline</Label>
-            <Input value={cfg.headline ?? ''} onChange={(e) => setCfg({ ...cfg, headline: e.target.value })} placeholder="Shop our collection" />
+            <Label htmlFor={`${uid}-headline`} className="text-xs">Headline</Label>
+            <Input id={`${uid}-headline`} value={cfg.headline ?? ''} onChange={(e) => setCfg({ ...cfg, headline: e.target.value })} placeholder="Shop our collection" />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Subheadline</Label>
-            <Input value={cfg.subheadline ?? ''} onChange={(e) => setCfg({ ...cfg, subheadline: e.target.value })} placeholder="Curated materials, shipped to you" />
+            <Label htmlFor={`${uid}-subheadline`} className="text-xs">Subheadline</Label>
+            <Input id={`${uid}-subheadline`} value={cfg.subheadline ?? ''} onChange={(e) => setCfg({ ...cfg, subheadline: e.target.value })} placeholder="Curated materials, shipped to you" />
           </div>
         </div>
         <Button size="sm" onClick={save} disabled={saving}>

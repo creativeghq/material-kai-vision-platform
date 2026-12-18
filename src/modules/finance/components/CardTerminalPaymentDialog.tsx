@@ -1,5 +1,5 @@
 /** Card / IRIS on an EFT-POS terminal outside the till (#465): sign, charge, then file. */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useId, useEffect, useRef, useState } from 'react';
 import { Loader2, CreditCard } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
@@ -36,6 +36,7 @@ const TITLE: Record<CardTerminalTarget['kind'], string> = {
 export const CardTerminalPaymentDialog: React.FC<Props> = ({
   open, onOpenChange, workspaceId, target, amount, currency, label, onDone,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [terminals, setTerminals] = useState<PosTerminal[]>([]);
   const [terminalId, setTerminalId] = useState('');
@@ -155,18 +156,18 @@ export const CardTerminalPaymentDialog: React.FC<Props> = ({
           ) : (
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label>Terminal</Label>
+                <Label htmlFor={`${uid}-terminal-id`}>Terminal</Label>
                 <Select value={terminalId} onValueChange={setTerminalId}>
-                  <SelectTrigger><SelectValue placeholder="Pick a terminal" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-terminal-id`}><SelectValue placeholder="Pick a terminal" /></SelectTrigger>
                   <SelectContent>
                     {terminals.map((t) => <SelectItem key={t.id} value={t.terminal_id}>{t.label} · {t.terminal_id}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>Paid By</Label>
+                <Label htmlFor={`${uid}-method`}>Paid By</Label>
                 <Select value={method} onValueChange={(v) => setMethod(v as '7' | '8')}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-method`}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="7">Card</SelectItem>
                     <SelectItem value="8">IRIS</SelectItem>

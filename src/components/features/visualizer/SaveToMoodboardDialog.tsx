@@ -1,5 +1,5 @@
 /** Pick one of your moodboards and save the current render on it as a room view (#560). */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -18,6 +18,7 @@ interface Props {
 }
 
 export const SaveToMoodboardDialog: React.FC<Props> = ({ open, onOpenChange, defaultTitle, onSave }) => {
+  const uid = useId();
   const [boards, setBoards] = useState<{ id: string; title: string; room_id: string | null }[] | null>(null);
   const [boardId, setBoardId] = useState<string>('');
   const [title, setTitle] = useState(defaultTitle);
@@ -73,15 +74,15 @@ export const SaveToMoodboardDialog: React.FC<Props> = ({ open, onOpenChange, def
         ) : (
           <div className="grid gap-3">
             <div>
-              <Label className="text-xs">Moodboard</Label>
+              <Label htmlFor={`${uid}-board-id`} className="text-xs">Moodboard</Label>
               <Select value={boardId} onValueChange={setBoardId}>
-                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Pick a moodboard" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-board-id`} className="h-8 text-xs"><SelectValue placeholder="Pick a moodboard" /></SelectTrigger>
                 <SelectContent>{(boards ?? []).map((b) => <SelectItem key={b.id} value={b.id}>{b.title}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Title</Label>
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} className="h-8 text-xs" />
+              <Label htmlFor={`${uid}-title`} className="text-xs">Title</Label>
+              <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} className="h-8 text-xs" />
             </div>
           </div>
         )}

@@ -1,5 +1,5 @@
 /** The editable 3D room, hosted in the interior designer's canvas (#564). Renders go back into the conversation. */
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Eye, FileText, Footprints, Grid3x3, Hand, Layers, Loader2, Map as MapIcon, Move, Package, Paintbrush, Plus, RefreshCw, RotateCw, Sparkles, Trash2, Undo2, X, Box as BoxIcon, PersonStanding, Aperture, Eraser, Film, Sun, ArrowUp, ArrowDown, Camera } from 'lucide-react';
 
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
@@ -196,6 +196,7 @@ const hasWebGL2 = () => {
 };
 
 export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDrawingSetSaved, onWalkthroughVideo, onBeforeAfter, intent }: SceneEditorProps) {
+  const uid = useId();
   const { toast } = useToast();
   const canvasRef = useRef<SceneCanvasHandle>(null);
 
@@ -1422,7 +1423,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     <Card>
       <CardContent className="space-y-2 p-3 text-xs">
         <div className="flex items-center justify-between gap-2">
-          <Label className="text-xs">Label in 3D</Label>
+          <span className="font-semibold text-foreground text-xs">Label in 3D</span>
           <Button size="sm" variant={selected.callout ? 'secondary' : 'outline'} className="h-7 text-xs" onClick={() => void setCallout(selected, !selected.callout, selected.callout_note ?? null)}>
             {selected.callout ? 'Shown' : 'Show label'}
           </Button>
@@ -1523,7 +1524,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       <CardHeader className="pb-2"><CardTitle className="text-sm">Paint</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1">
-          <Label className="text-xs">Walls</Label>
+          <span className="font-semibold text-foreground text-xs">Walls</span>
           <div className="grid grid-cols-2 gap-1">
             {PAINT_SCOPES.map((sc) => (
               <Button key={sc.id} size="sm" variant={paintScope === sc.id ? 'secondary' : 'outline'} className="h-8 px-1 text-xs" onClick={() => setPaintScope(sc.id)}>{sc.label}</Button>
@@ -1676,7 +1677,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         </div>
         {(notes.assumptions?.length ?? 0) > 0 && (
           <div className="space-y-1">
-            <Label className="text-xs">What was assumed</Label>
+            <span className="font-semibold text-foreground text-xs">What was assumed</span>
             <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">{notes.assumptions!.map((a) => <li key={a}>{a}</li>)}</ul>
           </div>
         )}
@@ -1689,7 +1690,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           </Button>
         )}
         <div className="space-y-2 border-t border-hairline pt-3">
-          <Label className="text-xs">Add to the room</Label>
+          <span className="font-semibold text-foreground text-xs">Add to the room</span>
           {adding === 'product' ? (
             <ProductPicker workspaceId={scene.workspace_id} title="Add a product" onCancel={() => setAdding(null)} onPick={(p) => void addObject({ label: p.name.slice(0, 200), kind: 'other', product: p })} />
           ) : adding === 'form' ? (
@@ -1713,7 +1714,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         </div>
         {objects.some((o) => !o.removed_at && KITCHEN_KINDS.has(o.kind)) && (
           <div className="space-y-2 border-t border-hairline pt-3">
-            <Label className="text-xs">Kitchen Fronts</Label>
+            <span className="font-semibold text-foreground text-xs">Kitchen Fronts</span>
             <div className="grid grid-cols-3 gap-1">
               {(['closed', 'half', 'open'] as const).map((f) => (
                 <Button key={f} size="sm" variant={fronts === f ? 'secondary' : 'outline'} className="h-7 text-xs" onClick={() => setFronts(f)}>
@@ -1722,12 +1723,12 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
               ))}
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Handles</Label>
+              <Label htmlFor={`${uid}-cabinet-hardware`} className="text-xs">Handles</Label>
               <Select
                 value={scene.cabinet_hardware ?? 'bar_handles'}
                 onValueChange={(v) => void setHardware(v)}
               >
-                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-cabinet-hardware`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {CABINET_HARDWARE.map((k) => <SelectItem key={k} value={k} className="text-xs">{CABINET_HARDWARE_OPTIONS[k].label}</SelectItem>)}
                 </SelectContent>
@@ -1752,9 +1753,9 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           onAddProduct={() => setAdding('product')}
         />
         <div className="space-y-1.5 border-t border-hairline pt-3">
-          <Label className="text-xs">Client Sees</Label>
+          <Label htmlFor={`${uid}-client-look`} className="text-xs">Client Sees</Label>
           <Select value={scene.client_look} onValueChange={(v) => { const look = CLIENT_LOOKS.find((k) => k === v); if (look) void setClientLook(look); }}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${uid}-client-look`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>{CLIENT_LOOKS.map((k) => <SelectItem key={k} value={k} className="text-xs">{CLIENT_LOOK_LABELS[k]}</SelectItem>)}</SelectContent>
           </Select>
           <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={!!photographing || !webgl || noRoom} onClick={() => void photographRooms()}>
@@ -1778,7 +1779,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           </p>
         </div>
         <div className="space-y-1.5 border-t border-hairline pt-3">
-          <Label className="text-xs">Photo-Real Furniture</Label>
+          <span className="font-semibold text-foreground text-xs">Photo-Real Furniture</span>
           {batchProgress ? (
             <p className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Starting {batchProgress.done} of {batchProgress.total}…</p>
           ) : (

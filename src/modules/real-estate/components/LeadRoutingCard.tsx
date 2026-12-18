@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Route, Plus, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -14,6 +14,7 @@ import { HubEmptyState } from '@/components/core/hub';
  * is the whole game on a buyer enquiry.
  */
 export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }> = ({ ws, canManage }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rules, setRules] = useState<LeadRoutingRule[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -114,12 +115,12 @@ export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }
         {draft && (
           <div className="space-y-3 rounded-lg border p-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div><Label className="text-xs">Rule Name</Label><Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="South desk" /></div>
-              <div><Label className="text-xs">Priority</Label><Input type="number" value={draft.priority} onChange={(e) => setDraft({ ...draft, priority: e.target.value })} /></div>
-              <div><Label className="text-xs">Towns (Comma-Separated)</Label><Input value={draft.towns} onChange={(e) => setDraft({ ...draft, towns: e.target.value })} placeholder="Glyfada, Voula" /></div>
-              <div><Label className="text-xs">Regions</Label><Input value={draft.regions} onChange={(e) => setDraft({ ...draft, regions: e.target.value })} placeholder="Attica" /></div>
-              <div><Label className="text-xs">Postcode Prefixes</Label><Input value={draft.postcodes} onChange={(e) => setDraft({ ...draft, postcodes: e.target.value })} placeholder="166, 167" /></div>
-              <div><Label className="text-xs">Agent User IDs (Comma-Separated)</Label><Input value={draft.agents} onChange={(e) => setDraft({ ...draft, agents: e.target.value })} placeholder="uuid, uuid" /></div>
+              <div><Label htmlFor={`${uid}-name`} className="text-xs">Rule Name</Label><Input id={`${uid}-name`} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="South desk" /></div>
+              <div><Label htmlFor={`${uid}-priority`} className="text-xs">Priority</Label><Input id={`${uid}-priority`} type="number" value={draft.priority} onChange={(e) => setDraft({ ...draft, priority: e.target.value })} /></div>
+              <div><Label htmlFor={`${uid}-towns`} className="text-xs">Towns (Comma-Separated)</Label><Input id={`${uid}-towns`} value={draft.towns} onChange={(e) => setDraft({ ...draft, towns: e.target.value })} placeholder="Glyfada, Voula" /></div>
+              <div><Label htmlFor={`${uid}-regions`} className="text-xs">Regions</Label><Input id={`${uid}-regions`} value={draft.regions} onChange={(e) => setDraft({ ...draft, regions: e.target.value })} placeholder="Attica" /></div>
+              <div><Label htmlFor={`${uid}-postcodes`} className="text-xs">Postcode Prefixes</Label><Input id={`${uid}-postcodes`} value={draft.postcodes} onChange={(e) => setDraft({ ...draft, postcodes: e.target.value })} placeholder="166, 167" /></div>
+              <div><Label htmlFor={`${uid}-agents`} className="text-xs">Agent User IDs (Comma-Separated)</Label><Input id={`${uid}-agents`} value={draft.agents} onChange={(e) => setDraft({ ...draft, agents: e.target.value })} placeholder="uuid, uuid" /></div>
             </div>
             <p className="text-[11px] text-muted-foreground">Every agent must be a member of this workspace — the API rejects anyone who isn’t.</p>
             <div className="flex justify-end gap-2">

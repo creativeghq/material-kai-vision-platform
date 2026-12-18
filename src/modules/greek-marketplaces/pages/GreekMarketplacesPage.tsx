@@ -271,7 +271,7 @@ const GreekMarketplacesPage: React.FC = () => {
               </div>
               <div className="flex items-end gap-2">
                 <div>
-                  <Label className="mb-1">Country</Label>
+                  <span className="text-sm font-semibold leading-none text-foreground mb-1">Country</span>
                   <div className="h-9 px-3 flex items-center rounded-md border border-white/10 bg-white/5 text-sm text-muted-foreground">
                     GR
                   </div>

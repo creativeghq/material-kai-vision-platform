@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Copy, KeyRound, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -24,6 +24,7 @@ interface Props {
 }
 
 export const SupportAccessPanel: React.FC<Props> = ({ workspaceId, members, onChanged }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rows, setRows] = useState<WorkspaceSupportMember[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -163,9 +164,9 @@ export const SupportAccessPanel: React.FC<Props> = ({ workspaceId, members, onCh
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label>Access Lasts</Label>
+                <Label htmlFor={`${uid}-access-lasts`}>Access Lasts</Label>
                 <Select value={String(accessMinutes)} onValueChange={(v) => setAccessMinutes(Number(v))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-access-lasts`}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {SUPPORT_ACCESS_DURATIONS.map((d) => (
                       <SelectItem key={d.minutes} value={String(d.minutes)}>{d.label}</SelectItem>
@@ -174,9 +175,9 @@ export const SupportAccessPanel: React.FC<Props> = ({ workspaceId, members, onCh
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label>PIN expires after</Label>
+                <Label htmlFor={`${uid}-pin-expires-after`}>PIN expires after</Label>
                 <Select value={String(pinMinutes)} onValueChange={(v) => setPinMinutes(Number(v))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-pin-expires-after`}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {SUPPORT_PIN_VALIDITIES.map((p) => (
                       <SelectItem key={p.minutes} value={String(p.minutes)}>{p.label}</SelectItem>

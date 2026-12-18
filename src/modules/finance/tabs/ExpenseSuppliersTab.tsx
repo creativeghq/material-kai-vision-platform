@@ -286,7 +286,7 @@ export const ExpenseSuppliersTab: React.FC<{
                           icon={Inbox}
                           title="No supplier documents yet"
                           description="Nothing has been filed against you in myDATA. Documents appear here after the Expenses inbox syncs — which is also where the ΑΑΔΕ connection is set up."
-                          action={<Link to={financeTabUrl(FINANCE_TAB.expenses)}><Button size="sm">Open the Expenses inbox</Button></Link>}
+                          action={<Button asChild size="sm"><Link to={financeTabUrl(FINANCE_TAB.expenses)}>Open the Expenses inbox</Link></Button>}
                         />
                       ) : (
                         <HubEmptyState

@@ -3,7 +3,7 @@
  * registry/VAT lookup. Finance-manager-gated; the password is stored in
  * workspace_aade_credentials and never returned to the browser (only `has_password`).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -17,6 +17,7 @@ import { aadeService } from '../services/aadeService';
 const TOKEN_SERVICES_APP_URL = 'https://www1.gsis.gr/sgsisapps/tokenservices/';
 
 export const AadeCredentialsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -106,16 +107,16 @@ export const AadeCredentialsCard: React.FC<{ workspaceId: string }> = ({ workspa
           </a>{' '}and authorized for <strong>RgWsPublic2</strong>. Used to look up Greek businesses by VAT number (your own business, CRM companies, invoice counterparties). Every lookup runs under <strong>your</strong> TAXISnet account — your monthly quota, your audit inbox. These are <strong>not</strong> the myDATA REST API credentials used by the Expenses Inbox.
         </p>
         <div className="space-y-1">
-          <Label className="text-xs">Username</Label>
-          <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="ΑΑΔΕ special-access username" autoComplete="off" />
+          <Label htmlFor={`${uid}-username`} className="text-xs">Username</Label>
+          <Input id={`${uid}-username`} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="ΑΑΔΕ special-access username" autoComplete="off" />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Password</Label>
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder={hasPassword ? '•••••••• (configured — leave blank to keep)' : 'ΑΑΔΕ special-access password'} />
+          <Label htmlFor={`${uid}-password`} className="text-xs">Password</Label>
+          <Input id={`${uid}-password`} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder={hasPassword ? '•••••••• (configured — leave blank to keep)' : 'ΑΑΔΕ special-access password'} />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Caller VAT <span className="text-muted-foreground">(optional — your ΑΦΜ, named in the lookup audit)</span></Label>
-          <Input value={afmCalledBy} onChange={(e) => setAfmCalledBy(e.target.value)} placeholder="e.g. 094019245" className="font-mono" maxLength={9} />
+          <Label htmlFor={`${uid}-afm-called-by`} className="text-xs">Caller VAT <span className="text-muted-foreground">(optional — your ΑΦΜ, named in the lookup audit)</span></Label>
+          <Input id={`${uid}-afm-called-by`} value={afmCalledBy} onChange={(e) => setAfmCalledBy(e.target.value)} placeholder="e.g. 094019245" className="font-mono" maxLength={9} />
         </div>
         <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
           <div className="text-sm">Enabled</div>

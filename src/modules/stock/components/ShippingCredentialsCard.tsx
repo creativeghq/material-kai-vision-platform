@@ -4,7 +4,7 @@
  * tracking only works once a key is saved + enabled. Finance-manager-gated via RLS; the key is stored
  * in workspace_shipping_credentials and never returned to the browser (only a masked tail).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -17,6 +17,7 @@ import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { stockService } from '../services/stockService';
 
 export const ShippingCredentialsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   // SeaRates is operator-only (the operator prices shipping + keeps the margin); only the root
   // workspace configures it. Tenants get ShipsGo tracking BYOK only.
@@ -107,13 +108,13 @@ export const ShippingCredentialsCard: React.FC<{ workspaceId: string }> = ({ wor
           does not charge credits for it. This is entirely optional; leave it empty and inbound tracking stays off.
         </p>
         <div className="space-y-1">
-          <Label className="text-xs">ShipsGo API Key</Label>
-          <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="new-password"
+          <Label htmlFor={`${uid}-api-key`} className="text-xs">ShipsGo API Key</Label>
+          <Input id={`${uid}-api-key`} type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="new-password"
             placeholder={hasKey ? `${keyMasked ?? '••••'} (configured — leave blank to keep)` : 'Paste your ShipsGo API token'} />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Base URL <span className="text-muted-foreground">(optional — only if your plan uses a different endpoint)</span></Label>
-          <Input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.shipsgo.com/v2" className="font-mono text-xs" />
+          <Label htmlFor={`${uid}-base-url`} className="text-xs">Base URL <span className="text-muted-foreground">(optional — only if your plan uses a different endpoint)</span></Label>
+          <Input id={`${uid}-base-url`} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.shipsgo.com/v2" className="font-mono text-xs" />
         </div>
         <div className="flex items-center justify-between rounded-md border border-border/60 p-3">
           <div className="text-sm">Enabled</div>
@@ -138,8 +139,8 @@ export const ShippingCredentialsCard: React.FC<{ workspaceId: string }> = ({ wor
             Operator tool. Add the platform's <a href="https://www.searates.com/integrations/api-logistics-explorer/" target="_blank" rel="noreferrer" className="text-primary underline inline-flex items-center gap-1">SeaRates <ExternalLink className="h-3 w-3" /></a> credentials — used in <strong>Admin → Freight quote requests</strong> to price tenant shipping requests (compares 100+ forwarders). Tenants never call SeaRates directly, so shipping quotes always come through you.
           </p>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1"><Label className="text-xs">Platform ID <span className="text-muted-foreground">(optional)</span></Label><Input value={srId} onChange={(e) => setSrId(e.target.value)} placeholder="SeaRates account id" autoComplete="off" /></div>
-            <div className="space-y-1"><Label className="text-xs">API key</Label><Input type="password" value={srKey} onChange={(e) => setSrKey(e.target.value)} autoComplete="new-password" placeholder={srHasKey ? `${srMasked ?? '••••'} (configured — blank keeps)` : 'SeaRates API key / token'} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-sr-id`} className="text-xs">Platform ID <span className="text-muted-foreground">(optional)</span></Label><Input id={`${uid}-sr-id`} value={srId} onChange={(e) => setSrId(e.target.value)} placeholder="SeaRates account id" autoComplete="off" /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-sr-key`} className="text-xs">API key</Label><Input id={`${uid}-sr-key`} type="password" value={srKey} onChange={(e) => setSrKey(e.target.value)} autoComplete="new-password" placeholder={srHasKey ? `${srMasked ?? '••••'} (configured — blank keeps)` : 'SeaRates API key / token'} /></div>
           </div>
           <div>
             <Button size="sm" variant="outline" onClick={saveSearates} disabled={savingSr}>

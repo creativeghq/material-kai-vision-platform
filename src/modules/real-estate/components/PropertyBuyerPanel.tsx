@@ -123,7 +123,7 @@ export const PropertyBuyerPanel: React.FC<{ contactId: string; workspaceId: stri
                     <td className="px-4 py-2 text-right">
                       <span className="inline-flex items-center gap-1">
                         <Button size="icon" variant="ghost" className="h-8 w-8" title="Edit details" onClick={() => openEdit(p.id)}><Pencil className="h-3.5 w-3.5" /></Button>
-                        <Link to={`/properties/${p.id}`} title="Open full listing"><Button size="icon" variant="ghost" className="h-8 w-8"><ExternalLink className="h-3.5 w-3.5" /></Button></Link>
+                        <Button asChild size="icon" variant="ghost" className="h-8 w-8"><Link to={`/properties/${p.id}`} title="Open full listing"><ExternalLink className="h-3.5 w-3.5" /></Link></Button>
                       </span>
                     </td>
                   </tr>
@@ -140,7 +140,7 @@ export const PropertyBuyerPanel: React.FC<{ contactId: string; workspaceId: stri
                     <td className={`px-4 py-2 capitalize ${statusTone(p.listing_status)}`}>{p.listing_status.replace(/_/g, ' ')}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{money2(p.price, p.currency)}</td>
                     <td className="px-4 py-2 text-right">
-                      <Link to={`/properties/${p.id}`} title="Open full listing"><Button size="icon" variant="ghost" className="h-8 w-8"><ExternalLink className="h-3.5 w-3.5" /></Button></Link>
+                      <Button asChild size="icon" variant="ghost" className="h-8 w-8"><Link to={`/properties/${p.id}`} title="Open full listing"><ExternalLink className="h-3.5 w-3.5" /></Link></Button>
                     </td>
                   </tr>
                 ))}

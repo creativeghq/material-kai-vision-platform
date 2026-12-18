@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Package, MapPin, Store, Loader2, Tag, Truck, ShieldAlert, Bell, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -62,6 +62,7 @@ function ListingCard({ l, onOpen }: { l: MarketplaceListing; onOpen: (l: Marketp
 function ListingDetailModal({
   listing, onClose, onChanged,
 }: { listing: MarketplaceListing | null; onClose: () => void; onChanged: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const navigate = useNavigate();
   const { activeWorkspaceId } = useWorkspace();
@@ -145,8 +146,8 @@ function ListingDetailModal({
         {contactOpen && !ownListing && (
           <div className="space-y-2 rounded-md border border-border/60 p-3">
             <div className="grid grid-cols-3 gap-2">
-              <div className="space-y-1"><Label>Qty Wanted</Label><Input type="number" value={qty} onChange={(e) => setQty(e.target.value)} placeholder={`${listing.unit}`} /></div>
-              <div className="col-span-2 space-y-1"><Label>Message</Label><Input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Optional note to the seller" /></div>
+              <div className="space-y-1"><Label htmlFor={`${uid}-qty`}>Qty Wanted</Label><Input id={`${uid}-qty`} type="number" value={qty} onChange={(e) => setQty(e.target.value)} placeholder={`${listing.unit}`} /></div>
+              <div className="col-span-2 space-y-1"><Label htmlFor={`${uid}-message`}>Message</Label><Input id={`${uid}-message`} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Optional note to the seller" /></div>
             </div>
           </div>
         )}

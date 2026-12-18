@@ -20,6 +20,8 @@ export interface ExpenseImportResult {
   scanned: number;
   imported: number;
   unmatchedPerson: number;
+  /** Card spend already booked from the bank feed as a company cost — never a trip claim. */
+  companySpend: number;
   receipts: number;
   errors: string[];
 }
@@ -118,27 +120,31 @@ function personKey(s: string): string {
 }
 
 /** The expense names its transaction; the synced transaction names the card. */
-async function cardIdsForTransactions(service: any, workspaceId: string, txIds: string[]): Promise<Map<string, string>> {
+async function cardIdsForTransactions(
+  service: any, workspaceId: string, txIds: string[],
+): Promise<{ cardByTx: Map<string, string>; booked: Set<string> }> {
   const out = new Map<string, string>();
+  const booked = new Set<string>();
   const ids = [...new Set(txIds)];
   for (let i = 0; i < ids.length; i += 200) {
     const { data, error } = await service
       .from('revolut_bank_transactions')
-      .select('transaction_id, raw')
+      .select('transaction_id, raw, reconciled_payment_id')
       .eq('workspace_id', workspaceId)
       .eq('provider', 'revolut')
       .in('transaction_id', ids.slice(i, i + 200));
     if (error) throw new Error(`card lookup failed: ${error.message}`);
-    for (const r of (data ?? []) as Array<{ transaction_id: string; raw: any }>) {
+    for (const r of (data ?? []) as Array<{ transaction_id: string; raw: any; reconciled_payment_id: string | null }>) {
+      if (r.reconciled_payment_id) booked.add(r.transaction_id);
       const card = r.raw?.card?.id;
       if (typeof card === 'string' && card) out.set(r.transaction_id, card);
     }
   }
-  return out;
+  return { cardByTx: out, booked };
 }
 
 export async function importRevolutExpenses(service: any, cfg: RevolutConfigRow): Promise<ExpenseImportResult> {
-  const result: ExpenseImportResult = { ok: true, scanned: 0, imported: 0, unmatchedPerson: 0, receipts: 0, errors: [] };
+  const result: ExpenseImportResult = { ok: true, scanned: 0, imported: 0, unmatchedPerson: 0, companySpend: 0, receipts: 0, errors: [] };
   const workspaceId = cfg.workspace_id;
   try {
     const issuer = issuerDomainFrom(cfg.oauth_redirect_uri ?? '');
@@ -170,7 +176,7 @@ export async function importRevolutExpenses(service: any, cfg: RevolutConfigRow)
     }
 
     const normalized = (expenses ?? []).filter((e: any) => e?.id).map(normalizeExpense);
-    const cardByTx = await cardIdsForTransactions(
+    const { cardByTx, booked } = await cardIdsForTransactions(
       service, workspaceId, normalized.map((e) => e.transactionId).filter((t): t is string => !!t));
 
     /**
@@ -235,6 +241,19 @@ export async function importRevolutExpenses(service: any, cfg: RevolutConfigRow)
         state: exp.state,
         raw: expenses.find((e: any) => e?.id === exp.id) ?? null,
       };
+
+      if (exp.transactionId && booked.has(exp.transactionId)) {
+        result.companySpend++;
+        const write = prior
+          ? service.from('revolut_expenses').update({ ...ledger, import_status: 'company_spend' })
+            .eq('workspace_id', workspaceId).eq('revolut_expense_id', exp.id).eq('import_status', 'unmatched_person')
+          : service.from('revolut_expenses').insert({ ...ledger, import_status: 'company_spend' });
+        const { error: spendErr } = await write;
+        if (spendErr && !/duplicate|unique/i.test(spendErr.message ?? '')) {
+          result.errors.push(`${exp.id}: ledger write failed: ${spendErr.message}`);
+        }
+        continue;
+      }
 
       if (!person) {
         result.unmatchedPerson++;

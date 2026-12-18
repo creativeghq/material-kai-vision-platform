@@ -209,7 +209,7 @@ export const CreateMarketingCampaignModal: React.FC<Props> = ({ workspaceId, byo
             </label>
 
             <div className="space-y-2">
-              <Label>CRM Categories <span className="text-muted-foreground font-normal">(target a segment)</span></Label>
+              <span className="text-sm font-semibold leading-none text-foreground">CRM Categories <span className="text-muted-foreground font-normal">(target a segment)</span></span>
               {categories.length === 0 ? (
                 <p className="text-xs text-muted-foreground">No CRM categories found. Tag contacts in CRM, or use manual emails below.</p>
               ) : (

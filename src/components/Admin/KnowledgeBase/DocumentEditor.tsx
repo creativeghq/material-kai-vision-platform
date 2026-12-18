@@ -837,7 +837,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <Label>Frequently Asked Questions</Label>
+                        <span className="text-sm font-semibold leading-none text-foreground">Frequently Asked Questions</span>
                         <p className="text-xs text-muted-foreground mt-0.5">
                           Rendered at the bottom of the article and emitted as Google FAQ rich-result data.
                         </p>

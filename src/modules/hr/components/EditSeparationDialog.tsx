@@ -6,7 +6,7 @@
  * draft|submitted|failed CHECK — the way out is Ergani → Cancel, which withdraws the filing at
  * the ministry and releases the record back to draft.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -29,6 +29,7 @@ export function EditSeparationDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const uid = useId();
   const { toast } = useToast();
   const [type, setType] = useState<SeparationType>(separation.separation_type);
   const [effective, setEffective] = useState(separation.effective_date ?? '');
@@ -67,9 +68,9 @@ export function EditSeparationDialog({
         <DialogHeader><DialogTitle>Edit separation</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label>Type *</Label>
+            <Label htmlFor={`${uid}-type`}>Type *</Label>
             <Select value={type} onValueChange={(v) => setType(v as SeparationType)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-type`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 {SEPARATION_TYPES.map((t) => (
                   <SelectItem key={t} value={t}>{SEPARATION_TYPE_LABELS[t]}</SelectItem>
@@ -79,27 +80,27 @@ export function EditSeparationDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Effective *</Label>
-              <Input type="date" value={effective} onChange={(e) => setEffective(e.target.value)} />
+              <Label htmlFor={`${uid}-effective`}>Effective *</Label>
+              <Input id={`${uid}-effective`} type="date" value={effective} onChange={(e) => setEffective(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Notice Given</Label>
-              <Input type="date" value={notice} onChange={(e) => setNotice(e.target.value)} />
+              <Label htmlFor={`${uid}-notice`}>Notice Given</Label>
+              <Input id={`${uid}-notice`} type="date" value={notice} onChange={(e) => setNotice(e.target.value)} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Reason</Label>
-              <Input value={reason} onChange={(e) => setReason(e.target.value)} />
+              <Label htmlFor={`${uid}-reason`}>Reason</Label>
+              <Input id={`${uid}-reason`} value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Severance</Label>
-              <Input inputMode="decimal" value={severance} onChange={(e) => setSeverance(e.target.value)} />
+              <Label htmlFor={`${uid}-severance`}>Severance</Label>
+              <Input id={`${uid}-severance`} inputMode="decimal" value={severance} onChange={(e) => setSeverance(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Note</Label>
-            <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
+            <Label htmlFor={`${uid}-note`}>Note</Label>
+            <Textarea id={`${uid}-note`} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>

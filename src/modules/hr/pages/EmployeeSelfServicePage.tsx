@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useId, useCallback, useEffect, useState } from 'react';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { UserCircle, ClipboardCheck, CalendarDays, FolderOpen, Plus, Loader2, Circle, CheckCircle2, Download, Clock, LogIn, LogOut } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -247,6 +247,7 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 }
 
 function RequestTimeOffDialog({ workspaceId, onDone }: { workspaceId: string; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -269,17 +270,17 @@ function RequestTimeOffDialog({ workspaceId, onDone }: { workspaceId: string; on
         <DialogHeader><DialogTitle>Request Time Off</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label>Type</Label>
+            <Label htmlFor={`${uid}-type`}>Type</Label>
             <Select value={f.type} onValueChange={(v) => upd('type', v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-type`}><SelectValue /></SelectTrigger>
               <SelectContent>{(Object.keys(ABSENCE_TYPE_LABELS) as AbsenceType[]).map((t) => <SelectItem key={t} value={t}>{ABSENCE_TYPE_LABELS[t]}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1"><Label>From *</Label><Input type="date" value={f.start} onChange={(e) => upd('start', e.target.value)} /></div>
-            <div className="space-y-1"><Label>To *</Label><Input type="date" value={f.end} onChange={(e) => upd('end', e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-start`}>From *</Label><Input id={`${uid}-start`} type="date" value={f.start} onChange={(e) => upd('start', e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`${uid}-end`}>To *</Label><Input id={`${uid}-end`} type="date" value={f.end} onChange={(e) => upd('end', e.target.value)} /></div>
           </div>
-          <div className="space-y-1"><Label>Note</Label><Textarea rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-note`}>Note</Label><Textarea id={`${uid}-note`} rows={2} value={f.note} onChange={(e) => upd('note', e.target.value)} /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>

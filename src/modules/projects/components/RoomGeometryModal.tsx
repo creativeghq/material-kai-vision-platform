@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useId, useEffect, useRef, useState } from 'react';
 import { Loader2, Upload, Trash2, Ruler } from 'lucide-react';
 
 import {
@@ -33,6 +33,7 @@ export const RoomGeometryModal: React.FC<RoomGeometryModalProps> = ({
   onSaved,
   readOnly = false,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -141,7 +142,7 @@ export const RoomGeometryModal: React.FC<RoomGeometryModalProps> = ({
 
         <div className="space-y-5">
           <div>
-            <Label className="text-sm mb-2 block">Dimensions (mm)</Label>
+            <span className="font-semibold text-foreground text-sm mb-2 block">Dimensions (mm)</span>
             <div className="grid grid-cols-3 gap-2">
               <Input value={width} onChange={(e) => setWidth(e.target.value)} placeholder="Width" inputMode="numeric" disabled={readOnly} />
               <Input value={length} onChange={(e) => setLength(e.target.value)} placeholder="Length" inputMode="numeric" disabled={readOnly} />
@@ -156,9 +157,9 @@ export const RoomGeometryModal: React.FC<RoomGeometryModalProps> = ({
 
           <div>
             <div className="flex items-center justify-between mb-2 gap-2">
-              <Label className="text-sm">Floor Plan</Label>
+              <Label htmlFor={`${uid}-floor-plan`} className="text-sm">Floor Plan</Label>
               <div className="flex items-center gap-1">
-                <input
+                <input id={`${uid}-floor-plan`}
                   ref={fileRef}
                   type="file"
                   accept="image/*"

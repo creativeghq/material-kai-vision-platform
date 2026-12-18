@@ -1,5 +1,5 @@
 /** Scene Studio side panels (#564): styles to render in, the selected object, paint, and the catalogue picker. */
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useId, createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Loader2, Package, RotateCcw, RotateCw, Search, Sparkles, Trash2, Wand2, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -78,7 +78,7 @@ export const StylePanel: React.FC<{
         </div>
         {plan.length > 0 && (
           <div className="space-y-1.5">
-            <Label className="text-xs">Colour Plan</Label>
+            <span className="font-semibold text-foreground text-xs">Colour Plan</span>
             <div className="divide-y divide-hairline rounded-sm border border-hairline">
               {plan.map((p, i) => (
                 <div key={`${p.role}-${i}`} className="px-2 py-1.5">
@@ -127,7 +127,7 @@ export const StylePanel: React.FC<{
         )}
         {references.length > 0 && (
           <div className="space-y-1.5">
-            <Label className="text-xs">From your renders</Label>
+            <span className="font-semibold text-foreground text-xs">From your renders</span>
             <div className="grid grid-cols-3 gap-1.5">
               {references.map((r) => {
                 const isActive = active?.kind === 'reference' && active.url === r.url;
@@ -245,6 +245,7 @@ export const ObjectInspector: React.FC<{
   onClose(): void;
   materials: React.ReactNode;
 }> = ({ obj, product, workspaceId, hasRender, applyBusy, changedSinceRender, onChange, onProduct, onApplyToRender, onDelete, onClose, materials }) => {
+  const uid = useId();
   const [picking, setPicking] = useState(false);
   const size = effectiveSize(obj, product);
   const [label, setLabel] = useState(obj.label);
@@ -276,19 +277,19 @@ export const ObjectInspector: React.FC<{
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1">
-          <Label className="text-xs">Name</Label>
-          <Input value={label} onChange={(e) => setLabel(e.target.value)} onBlur={() => { if (label.trim() && label !== obj.label) onChange({ label: label.trim() }); }} />
+          <Label htmlFor={`${uid}-label`} className="text-xs">Name</Label>
+          <Input id={`${uid}-label`} value={label} onChange={(e) => setLabel(e.target.value)} onBlur={() => { if (label.trim() && label !== obj.label) onChange({ label: label.trim() }); }} />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Type</Label>
+          <Label htmlFor={`${uid}-kind`} className="text-xs">Type</Label>
           <Select value={obj.kind} onValueChange={(v) => onChange({ kind: v })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${uid}-kind`} className="h-9"><SelectValue /></SelectTrigger>
             <SelectContent>{kinds.map((k) => <SelectItem key={k.value} value={k.value}>{k.label}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         {materials}
         <div className="space-y-1">
-          <Label className="text-xs">Product</Label>
+          <span className="font-semibold text-foreground text-xs">Product</span>
           {product ? (
             <div className="flex items-center gap-2 rounded-sm border border-hairline p-1.5">
               {product.imageUrl ? <img src={product.imageUrl} alt={product.name} className="h-10 w-10 rounded-sm object-cover" /> : <Package className="h-5 w-5 text-muted-foreground" />}
@@ -306,7 +307,7 @@ export const ObjectInspector: React.FC<{
         </div>
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <Label className="text-xs">Size (cm)</Label>
+            <span className="font-semibold text-foreground text-xs">Size (cm)</span>
             <Badge variant={size.basis === 'product' ? 'success' : size.basis === 'manual' ? 'info' : 'warning'}>
               {size.basis === 'product' ? 'From Product' : size.basis === 'manual' ? 'Typed' : 'Estimated'}
             </Badge>

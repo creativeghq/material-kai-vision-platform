@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
 import { Button } from '@/components/core/ui/button';
@@ -27,6 +27,7 @@ export const OrderAgingInlineEditor: React.FC<{
   onSaved: () => void;
   children: React.ReactNode;
 }> = ({ orderId, categoryId, categoryName, expectedDate, categories, onSaved, children }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [cat, setCat] = useState(categoryId ?? 'none');
@@ -68,9 +69,9 @@ export const OrderAgingInlineEditor: React.FC<{
       </PopoverTrigger>
       <PopoverContent className="w-72 space-y-3" align="start" onClick={(e) => e.stopPropagation()}>
         <div className="space-y-1">
-          <Label className="text-xs">Category</Label>
+          <Label htmlFor={`${uid}-cat`} className="text-xs">Category</Label>
           <Select value={cat} onValueChange={setCat}>
-            <SelectTrigger className="h-9"><SelectValue placeholder="No category" /></SelectTrigger>
+            <SelectTrigger id={`${uid}-cat`} className="h-9"><SelectValue placeholder="No category" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="none">No category</SelectItem>
               {inactiveCurrent && <SelectItem value={inactiveCurrent.id}>{inactiveCurrent.name}</SelectItem>}
@@ -79,8 +80,8 @@ export const OrderAgingInlineEditor: React.FC<{
           </Select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Expected Payment Date</Label>
-          <Input type="date" className="h-9" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Label htmlFor={`${uid}-date`} className="text-xs">Expected Payment Date</Label>
+          <Input id={`${uid}-date`} type="date" className="h-9" value={date} onChange={(e) => setDate(e.target.value)} />
           <p className="text-[11px] text-muted-foreground">Un-invoiced orders age against this date. Leave empty to keep it as “expected” (won’t age).</p>
         </div>
         <div className="flex justify-end gap-2 pt-1">

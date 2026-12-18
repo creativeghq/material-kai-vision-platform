@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle, Check, CheckCheck, ExternalLink, FileSearch, Filter, Globe, Info,
@@ -179,6 +179,7 @@ const HOW_IT_WORKS = [
 ];
 
 export default function PageWatchesPage() {
+  const uid = useId();
   const { activeWorkspaceId } = useWorkspace();
   const { toast } = useToast();
   const { enabled: moduleEnabled, isLoading: moduleLoading } = useModule(MODULE_SLUG);
@@ -748,12 +749,12 @@ export default function PageWatchesPage() {
               </p>
             </div>
             <div className="space-y-2">
-              <Label>Kind</Label>
+              <Label htmlFor={`${uid}-category`}>Kind</Label>
               <Select
                 value={form.category}
                 onValueChange={(v) => setForm({ ...form, category: v as PageWatchCategory })}
               >
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-category`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {(Object.keys(PAGE_WATCH_CATEGORY_LABELS) as PageWatchCategory[]).map((c) => (
                     <SelectItem key={c} value={c}>{PAGE_WATCH_CATEGORY_LABELS[c]}</SelectItem>
@@ -778,14 +779,14 @@ export default function PageWatchesPage() {
               </p>
             </div>
             <div className="space-y-2">
-              <Label>How often</Label>
+              <Label htmlFor={`${uid}-schedule-text`}>How often</Label>
               {/* A fixed list, not free text: Firecrawl rejects most natural-language
                   cadences, and a rejected schedule means a saved watch that never runs. */}
               <Select
                 value={form.schedule_text}
                 onValueChange={(v) => setForm({ ...form, schedule_text: v })}
               >
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-schedule-text`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {PAGE_WATCH_SCHEDULES.map((sched) => (
                     <SelectItem key={sched} value={sched}>{sched}</SelectItem>

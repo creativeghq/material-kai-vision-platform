@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, ExternalLink, Loader2, Pencil, Users, Mail, Send } from 'lucide-react';
@@ -322,6 +322,7 @@ function AddEmployeeDialog({ workspaceId, departments, onDone, departmentId, emp
 }
 
 function InviteButton({ workspaceId, employee, onDone }: { workspaceId: string; employee: Employee; onDone: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const { activeWorkspace } = useWorkspace();
   const [open, setOpen] = useState(false);
@@ -354,7 +355,7 @@ function InviteButton({ workspaceId, employee, onDone }: { workspaceId: string; 
         <DialogHeader><DialogTitle>Invite {empName(employee)} to the portal</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">They’ll get a login limited to their own HR self-service — their profile, onboarding, time-off requests and documents. They cannot see other employees, sales, finance or CRM.</p>
-          <div className="space-y-1"><Label>Work Email *</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-email`}>Work Email *</Label><Input id={`${uid}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
@@ -470,7 +471,7 @@ function WorkingTimeFields({ start, end, days, onStart, onEnd, onToggleDay }: {
 }) {
   return (
     <div className="space-y-2 rounded-md border border-border/60 p-3">
-      <Label className="text-xs text-muted-foreground">Working time <span className="normal-case">(drives lateness alerts + kiosk)</span></Label>
+      <span className="font-semibold text-xs text-muted-foreground">Working time <span className="normal-case">(drives lateness alerts + kiosk)</span></span>
       <FormGrid>
         <FormField label="Start"><Input type="time" value={start} onChange={(e) => onStart(e.target.value)} /></FormField>
         <FormField label="End"><Input type="time" value={end} onChange={(e) => onEnd(e.target.value)} /></FormField>

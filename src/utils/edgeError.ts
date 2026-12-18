@@ -21,6 +21,7 @@ export interface ParsedEdgeError {
   module?: string;
   /** HTTP status of the non-2xx response (402 for both entitlement AND credit refusals). */
   status?: number;
+  body?: Record<string, unknown>;
 }
 
 /**
@@ -34,9 +35,11 @@ export async function parseEdgeError(error: unknown, fallback = 'Request failed'
   let code: string | undefined;
   let module: string | undefined;
   let message: string | undefined;
+  let parsedBody: Record<string, unknown> | undefined;
   try {
     const body = await anyErr?.context?.json?.();
     if (body) {
+      parsedBody = body;
       // Across the edge functions `error` is the MACHINE code (`gemi_not_found`,
       // `insufficient_credits`, `kiosk_disabled`) and `message` is the human sentence. Preferring
       // `error` printed the slug at the operator and threw the sentence away — "ΓΕΜΗ failed:
@@ -53,7 +56,7 @@ export async function parseEdgeError(error: unknown, fallback = 'Request failed'
   }
   return {
     message: message ? String(message) : (anyErr?.message ? String(anyErr.message) : fallback),
-    code, module, status,
+    code, module, status, body: parsedBody,
   };
 }
 

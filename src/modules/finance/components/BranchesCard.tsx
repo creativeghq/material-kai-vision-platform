@@ -1,5 +1,5 @@
 /** Manage establishments / branches. branch_code is the myDATA establishment number (0 = HQ). */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -12,6 +12,7 @@ import { formatAddressOneLine } from '@/utils/address';
 import { AddressMapLink } from '@/components/business/crm/AddressMapLink';
 
 export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rows, setRows] = useState<FinanceBranch[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,28 +97,28 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
         {adding && (
           <div className="grid grid-cols-2 gap-2 rounded-md border border-border/60 p-3">
             <div className="space-y-1">
-              <Label className="text-xs">Branch Number</Label>
-              <Input className="h-8 text-xs" value={form.branch_code} onChange={(e) => setForm({ ...form, branch_code: e.target.value })} placeholder="1" />
+              <Label htmlFor={`${uid}-branch-code`} className="text-xs">Branch Number</Label>
+              <Input id={`${uid}-branch-code`} className="h-8 text-xs" value={form.branch_code} onChange={(e) => setForm({ ...form, branch_code: e.target.value })} placeholder="1" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Name</Label>
-              <Input className="h-8 text-xs" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Store — Athens" />
+              <Label htmlFor={`${uid}-name`} className="text-xs">Name</Label>
+              <Input id={`${uid}-name`} className="h-8 text-xs" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Store — Athens" />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Street</Label>
-              <Input className="h-8 text-xs" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+              <Label htmlFor={`${uid}-address`} className="text-xs">Street</Label>
+              <Input id={`${uid}-address`} className="h-8 text-xs" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Number</Label>
-              <Input className="h-8 text-xs" value={form.street_number} onChange={(e) => setForm({ ...form, street_number: e.target.value })} />
+              <Label htmlFor={`${uid}-street-number`} className="text-xs">Number</Label>
+              <Input id={`${uid}-street-number`} className="h-8 text-xs" value={form.street_number} onChange={(e) => setForm({ ...form, street_number: e.target.value })} />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Postal Code</Label>
-              <Input className="h-8 text-xs" value={form.postal_code} onChange={(e) => setForm({ ...form, postal_code: e.target.value })} />
+              <Label htmlFor={`${uid}-postal-code`} className="text-xs">Postal Code</Label>
+              <Input id={`${uid}-postal-code`} className="h-8 text-xs" value={form.postal_code} onChange={(e) => setForm({ ...form, postal_code: e.target.value })} />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">City</Label>
-              <Input className="h-8 text-xs" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+              <Label htmlFor={`${uid}-city`} className="text-xs">City</Label>
+              <Input id={`${uid}-city`} className="h-8 text-xs" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
             </div>
             <div className="col-span-2 flex justify-end gap-2 pt-1">
               <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>

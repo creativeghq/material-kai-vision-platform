@@ -1,5 +1,5 @@
 /** Commercial → Invoicing: everything coming in on this job. Invoices, payment applications, sales orders. */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Link2Off, Loader2, Paperclip, Plus, ArrowRight, Receipt } from 'lucide-react';
@@ -31,6 +31,7 @@ export const InvoicingTab: React.FC<{
   /** Valuations, certification and retention are main-contractor mechanics. */
   showApplications?: boolean;
 }> = ({ projectId, projectName, workspaceId, canManage, showApplications = false }) => {
+  const uid = useId();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -218,7 +219,7 @@ export const InvoicingTab: React.FC<{
           <DialogHeader><DialogTitle>New invoice</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label>Accepted Quote</Label>
+              <Label htmlFor={`${uid}-quote-id`}>Accepted Quote</Label>
               <Select
                 value={quoteId}
                 onValueChange={(v) => {
@@ -228,16 +229,16 @@ export const InvoicingTab: React.FC<{
                   if (left < 100) setMode((m) => (m === 'full' ? 'progress' : m));
                 }}
               >
-                <SelectTrigger><SelectValue placeholder="Pick an accepted quote…" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-quote-id`}><SelectValue placeholder="Pick an accepted quote…" /></SelectTrigger>
                 <SelectContent>
                   {acceptedQuotes.map((q) => <SelectItem key={q.id} value={q.id}>{q.quote_number || q.name || q.id.slice(0, 8)} — {money(q.grand_total, q.currency)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>How much</Label>
+              <Label htmlFor={`${uid}-mode`}>How much</Label>
               <Select value={mode} onValueChange={(v: any) => setMode(v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-mode`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="full" disabled={alreadyBilled > 0}>Full amount</SelectItem>
                   <SelectItem value="progress">Progress (%)</SelectItem>
@@ -255,8 +256,8 @@ export const InvoicingTab: React.FC<{
             )}
             {mode !== 'full' && (
               <div className="space-y-1">
-                <Label>Percent of the Quote</Label>
-                <Input type="number" min="1" max={remaining} value={percent} onChange={(e) => setPercent(e.target.value)} />
+                <Label htmlFor={`${uid}-percent`}>Percent of the Quote</Label>
+                <Input id={`${uid}-percent`} type="number" min="1" max={remaining} value={percent} onChange={(e) => setPercent(e.target.value)} />
                 <p className="text-[11px] text-muted-foreground">
                   Every line is billed at this percentage, preserving the itemisation.
                   {remaining < 100 ? ` At most ${remaining}% is left on this quote.` : ''}

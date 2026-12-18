@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2, Star, Truck, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -230,6 +230,7 @@ const SupplierRowDialog: React.FC<{
   onClose: () => void;
   onSave: (input: SupplierProductInput, id?: string) => Promise<void>;
 }> = ({ open, row, suppliers, suppliersFailed, onClose, onSave }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [supplierId, setSupplierId] = useState('');
   const [sku, setSku] = useState('');
@@ -273,9 +274,9 @@ const SupplierRowDialog: React.FC<{
         <DialogHeader><DialogTitle>{row ? 'Edit supplier' : 'Add supplier'}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Supplier</Label>
+            <Label htmlFor={`${uid}-supplier-id`} className="text-xs text-muted-foreground">Supplier</Label>
             <Select value={supplierId} onValueChange={setSupplierId}>
-              <SelectTrigger><SelectValue placeholder="Choose a supplier" /></SelectTrigger>
+              <SelectTrigger id={`${uid}-supplier-id`}><SelectValue placeholder="Choose a supplier" /></SelectTrigger>
               <SelectContent>
                 {suppliers.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
               </SelectContent>
@@ -288,27 +289,27 @@ const SupplierRowDialog: React.FC<{
             )}
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Their SKU</Label>
-            <Input value={sku} onChange={(e) => setSku(e.target.value)} />
+            <Label htmlFor={`${uid}-sku`} className="text-xs text-muted-foreground">Their SKU</Label>
+            <Input id={`${uid}-sku`} value={sku} onChange={(e) => setSku(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Your Cost</Label>
-              <Input type="number" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} />
+              <Label htmlFor={`${uid}-cost`} className="text-xs text-muted-foreground">Your Cost</Label>
+              <Input id={`${uid}-cost`} type="number" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Currency</Label>
-              <Input value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} />
+              <Label htmlFor={`${uid}-currency`} className="text-xs text-muted-foreground">Currency</Label>
+              <Input id={`${uid}-currency`} value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Minimum Order Qty</Label>
-              <Input type="number" value={moq} onChange={(e) => setMoq(e.target.value)} />
+              <Label htmlFor={`${uid}-moq`} className="text-xs text-muted-foreground">Minimum Order Qty</Label>
+              <Input id={`${uid}-moq`} type="number" value={moq} onChange={(e) => setMoq(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Lead Time (Days)</Label>
-              <Input type="number" value={lead} onChange={(e) => setLead(e.target.value)} />
+              <Label htmlFor={`${uid}-lead`} className="text-xs text-muted-foreground">Lead Time (Days)</Label>
+              <Input id={`${uid}-lead`} type="number" value={lead} onChange={(e) => setLead(e.target.value)} />
             </div>
           </div>
         </div>

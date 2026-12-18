@@ -4,7 +4,7 @@
  * per-product > per-category > default. Per-product overrides are set from the product
  * card; this card manages the category-level rules.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Trash2, Tag } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -21,6 +21,7 @@ interface Rule {
 }
 
 export const PricingRulesCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [rules, setRules] = useState<Rule[]>([]);
   const [categories, setCategories] = useState<Array<{ key: string; label: string }>>([]);
@@ -131,9 +132,9 @@ export const PricingRulesCard: React.FC<{ workspaceId: string }> = ({ workspaceI
 
         <div className="grid grid-cols-[1fr_auto_auto] gap-2 items-end pt-1">
           <div className="space-y-1">
-            <Label className="text-xs">Category</Label>
+            <Label htmlFor={`${uid}-new-cat`} className="text-xs">Category</Label>
             <Select value={newCat} onValueChange={setNewCat} disabled={availableCategories.length === 0}>
-              <SelectTrigger className="h-8 text-xs">
+              <SelectTrigger id={`${uid}-new-cat`} className="h-8 text-xs">
                 <SelectValue placeholder={categories.length === 0 ? 'No catalog categories yet' : availableCategories.length === 0 ? 'All categories have rules' : 'Select a category'} />
               </SelectTrigger>
               <SelectContent>
@@ -144,8 +145,8 @@ export const PricingRulesCard: React.FC<{ workspaceId: string }> = ({ workspaceI
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Markup %</Label>
-            <Input className="h-8 text-xs w-24" type="text" inputMode="decimal" value={newMarkup} onChange={(e) => setNewMarkup(e.target.value)} placeholder="25" />
+            <Label htmlFor={`${uid}-new-markup`} className="text-xs">Markup %</Label>
+            <Input id={`${uid}-new-markup`} className="h-8 text-xs w-24" type="text" inputMode="decimal" value={newMarkup} onChange={(e) => setNewMarkup(e.target.value)} placeholder="25" />
           </div>
           <Button size="sm" variant="outline" onClick={addRule} disabled={busy || !newCat}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}

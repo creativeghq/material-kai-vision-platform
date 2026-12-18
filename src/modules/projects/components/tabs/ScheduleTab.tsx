@@ -7,7 +7,7 @@
  * `TimelineTab` is the append-only audit log and stays as it is — this is the plan, that is the
  * history. They answer different questions and are deliberately not merged.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, GanttChartSquare, Diamond, Link2, Trash2, Plus } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub';
@@ -432,6 +432,7 @@ const ScheduleEditDialog: React.FC<{
   onClose: () => void;
   onSaved: () => void;
 }> = ({ task, allTasks, deps, projectId, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [start, setStart] = useState(task.start_date ?? '');
   const [end, setEnd] = useState(task.end_date ?? '');
@@ -525,26 +526,26 @@ const ScheduleEditDialog: React.FC<{
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs">Start</Label>
-              <Input type="date" className="h-9" value={start} onChange={(e) => setStart(e.target.value)} />
+              <Label htmlFor={`${uid}-start`} className="text-xs">Start</Label>
+              <Input id={`${uid}-start`} type="date" className="h-9" value={start} onChange={(e) => setStart(e.target.value)} />
             </div>
             {!milestone && (
               <div className="space-y-1">
-                <Label className="text-xs">End</Label>
-                <Input type="date" className="h-9" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
+                <Label htmlFor={`${uid}-end`} className="text-xs">End</Label>
+                <Input id={`${uid}-end`} type="date" className="h-9" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
               </div>
             )}
           </div>
 
           {!milestone && (
             <div className="space-y-1">
-              <Label className="text-xs">Progress %</Label>
-              <Input type="text" inputMode="numeric" className="h-9" value={progress} onChange={(e) => setProgress(e.target.value)} />
+              <Label htmlFor={`${uid}-progress`} className="text-xs">Progress %</Label>
+              <Input id={`${uid}-progress`} type="text" inputMode="numeric" className="h-9" value={progress} onChange={(e) => setProgress(e.target.value)} />
             </div>
           )}
 
           <div className="space-y-1">
-            <Label className="text-xs flex items-center gap-1"><Link2 className="h-3 w-3" /> Runs after</Label>
+            <span className="font-semibold text-foreground text-xs flex items-center gap-1"><Link2 className="h-3 w-3" /> Runs after</span>
             {myDeps.length > 0 && (
               <div className="rounded-md border border-white/10 divide-y divide-hairline mb-2">
                 {myDeps.map((d) => (

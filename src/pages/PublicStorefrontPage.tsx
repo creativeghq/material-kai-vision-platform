@@ -262,7 +262,7 @@ const PublicStorefrontPage: React.FC = () => {
                 </div>
                 {meta?.turnstile_site_key && (
                   <div className="space-y-1">
-                    <Label className="text-xs">Bot Check</Label>
+                    <span className="font-semibold text-foreground text-xs">Bot Check</span>
                     <TurnstileWidget
                       ref={turnstileRef}
                       siteKey={meta.turnstile_site_key}

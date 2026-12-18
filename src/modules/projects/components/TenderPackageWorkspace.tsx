@@ -2,7 +2,7 @@
  * The working surfaces of a tender package: what is being priced, who was asked, and what they
  * came back with.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Loader2, Plus, Trash2, UserPlus, Download, Check, ListOrdered, Users, Send,
   AlertTriangle, Copy, Scale,
@@ -424,6 +424,7 @@ const NewPackageItem: React.FC<{
   workspaceId: string; packageId: string; nextSort: number;
   onClose: () => void; onSaved: () => void;
 }> = ({ workspaceId, packageId, nextSort, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [itemRef, setItemRef] = useState('');
   const [description, setDescription] = useState('');
@@ -452,17 +453,17 @@ const NewPackageItem: React.FC<{
   return (
     <div className="grid grid-cols-6 gap-2 rounded-sm border border-hairline bg-surface-sunken p-3">
       <div className="space-y-1">
-        <Label className="text-xs">Ref</Label>
-        <Input value={itemRef} onChange={(e) => setItemRef(e.target.value)} placeholder="1.1" className="h-9" />
+        <Label htmlFor={`${uid}-item-ref`} className="text-xs">Ref</Label>
+        <Input id={`${uid}-item-ref`} value={itemRef} onChange={(e) => setItemRef(e.target.value)} placeholder="1.1" className="h-9" />
       </div>
       <div className="col-span-2 space-y-1">
-        <Label className="text-xs">Description</Label>
-        <Input value={description} onChange={(e) => setDescription(e.target.value)} className="h-9" />
+        <Label htmlFor={`${uid}-description`} className="text-xs">Description</Label>
+        <Input id={`${uid}-description`} value={description} onChange={(e) => setDescription(e.target.value)} className="h-9" />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Unit</Label>
+        <Label htmlFor={`${uid}-unit`} className="text-xs">Unit</Label>
         <Select value={unit || 'none'} onValueChange={(v) => setUnit(v === 'none' ? '' : v)}>
-          <SelectTrigger className="h-9"><SelectValue placeholder="—" /></SelectTrigger>
+          <SelectTrigger id={`${uid}-unit`} className="h-9"><SelectValue placeholder="—" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="none">—</SelectItem>
             {UNITS.map((u) => <SelectItem key={u.key} value={u.key}>{u.label}</SelectItem>)}
@@ -470,12 +471,12 @@ const NewPackageItem: React.FC<{
         </Select>
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Qty</Label>
-        <Input inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="h-9" />
+        <Label htmlFor={`${uid}-quantity`} className="text-xs">Qty</Label>
+        <Input id={`${uid}-quantity`} inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="h-9" />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Cost Code</Label>
-        <CostCodePicker value={costCodeId} onChange={setCostCodeId} className="h-9" />
+        <Label htmlFor={`${uid}-cost-code-id`} className="text-xs">Cost Code</Label>
+        <CostCodePicker id={`${uid}-cost-code-id`} value={costCodeId} onChange={setCostCodeId} className="h-9" />
       </div>
       <div className="col-span-6 flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>

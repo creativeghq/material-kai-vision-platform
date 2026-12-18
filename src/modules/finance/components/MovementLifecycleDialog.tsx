@@ -6,7 +6,7 @@
  * transition table — offering a leg AADE will refuse is a control whose only outcome is an error,
  * and on a phone at a site gate that is worse than offering nothing.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Loader2, Truck, PackageCheck, Ban, Undo2, WifiOff, AlertTriangle, Send, RefreshCw } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
@@ -65,6 +65,7 @@ export const MovementLifecycleDialog: React.FC<{
   deliveryNoteNumber: string | null;
   onClose: () => void;
 }> = ({ deliveryNoteId, deliveryNoteNumber, onClose }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [life, setLife] = useState<DeliveryLifecycle | null>(null);
   const [events, setEvents] = useState<DeliveryEventRow[]>([]);
@@ -305,8 +306,8 @@ export const MovementLifecycleDialog: React.FC<{
                 <p className="text-sm font-medium">{EVENT_LABEL[adding]}</p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <Label className="text-xs">Declared By</Label>
-                    <select
+                    <Label htmlFor={`${uid}-role`} className="text-xs">Declared By</Label>
+                    <select id={`${uid}-role`}
                       className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
                       value={role} onChange={(e) => setRole(e.target.value as MovementPartyRole)}
                     >
@@ -315,8 +316,8 @@ export const MovementLifecycleDialog: React.FC<{
                   </div>
                   {adding === 'ConfirmOutcome' && (
                     <div className="space-y-1">
-                      <Label className="text-xs">Outcome</Label>
-                      <select
+                      <Label htmlFor={`${uid}-outcome`} className="text-xs">Outcome</Label>
+                      <select id={`${uid}-outcome`}
                         className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
                         value={outcome} onChange={(e) => setOutcome(e.target.value as 'FULL' | 'PARTIAL' | 'NONE')}
                       >
@@ -329,12 +330,12 @@ export const MovementLifecycleDialog: React.FC<{
                   {adding === 'RegisterTransfer' && (
                     <>
                       <div className="space-y-1">
-                        <Label className="text-xs">Vehicle</Label>
-                        <Input value={vehicle} onChange={(e) => setVehicle(e.target.value)} placeholder="ΑΒΓ-1234" />
+                        <Label htmlFor={`${uid}-vehicle`} className="text-xs">Vehicle</Label>
+                        <Input id={`${uid}-vehicle`} value={vehicle} onChange={(e) => setVehicle(e.target.value)} placeholder="ΑΒΓ-1234" />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs">Vehicle Type</Label>
-                        <select
+                        <Label htmlFor={`${uid}-transport-type`} className="text-xs">Vehicle Type</Label>
+                        <select id={`${uid}-transport-type`}
                           className="h-9 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
                           value={transportType} onChange={(e) => setTransportType(e.target.value)}
                         >
@@ -344,15 +345,15 @@ export const MovementLifecycleDialog: React.FC<{
                         </select>
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs">Carrier VAT</Label>
-                        <Input value={carrierVat} onChange={(e) => setCarrierVat(e.target.value)} />
+                        <Label htmlFor={`${uid}-carrier-vat`} className="text-xs">Carrier VAT</Label>
+                        <Input id={`${uid}-carrier-vat`} value={carrierVat} onChange={(e) => setCarrierVat(e.target.value)} />
                       </div>
                     </>
                   )}
                   {adding === 'Rejection' && (
                     <div className="space-y-1 sm:col-span-2">
-                      <Label className="text-xs">Reason</Label>
-                      <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={150} />
+                      <Label htmlFor={`${uid}-reason`} className="text-xs">Reason</Label>
+                      <Input id={`${uid}-reason`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={150} />
                     </div>
                   )}
                 </div>

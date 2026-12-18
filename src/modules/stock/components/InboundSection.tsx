@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Plus, Ship, RefreshCw, PackageCheck, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -201,6 +201,7 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
 interface PurchaseOrderOpt { id: string; order_number: string | null; }
 
 const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => void; workspaceId: string; onAdded: () => void }> = ({ open, onOpenChange, workspaceId, onAdded }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [reference, setReference] = useState('');
   const [type, setType] = useState('container');
@@ -240,11 +241,11 @@ const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) =>
         <DialogHeader><DialogTitle>Track an Inbound Shipment</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2 space-y-1"><Label>Reference</Label><Input autoFocus value={reference} onChange={(e) => setReference(e.target.value)} placeholder="MSCU1234567" /></div>
+            <div className="col-span-2 space-y-1"><Label htmlFor={`${uid}-reference`}>Reference</Label><Input id={`${uid}-reference`} autoFocus value={reference} onChange={(e) => setReference(e.target.value)} placeholder="MSCU1234567" /></div>
             <div className="space-y-1">
-              <Label>Type</Label>
+              <Label htmlFor={`${uid}-type`}>Type</Label>
               <Select value={type} onValueChange={setType}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-type`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="container">Container</SelectItem>
                   <SelectItem value="bl">Bill of Lading</SelectItem>
@@ -253,11 +254,11 @@ const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) =>
               </Select>
             </div>
           </div>
-          <div className="space-y-1"><Label>Carrier / Line (optional)</Label><Input value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="e.g. MSC, Maersk" /></div>
+          <div className="space-y-1"><Label htmlFor={`${uid}-carrier`}>Carrier / Line (optional)</Label><Input id={`${uid}-carrier`} value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="e.g. MSC, Maersk" /></div>
           <div className="space-y-1">
-            <Label>Link to purchase order (optional)</Label>
+            <Label htmlFor={`${uid}-order-id`}>Link to purchase order (optional)</Label>
             <Select value={orderId} onValueChange={setOrderId}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-order-id`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Not linked</SelectItem>
                 {pos.map((p) => <SelectItem key={p.id} value={p.id}>{p.order_number ?? p.id.slice(0, 8)}</SelectItem>)}

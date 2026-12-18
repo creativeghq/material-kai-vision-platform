@@ -18,7 +18,8 @@ interface TemplateRow {
 export const EmailTemplateSelect: React.FC<{
   value: string;
   onChange: (slug: string) => void;
-}> = ({ value, onChange }) => {
+  id?: string;
+}> = ({ value, onChange, id }) => {
   const [rows, setRows] = useState<TemplateRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -54,7 +55,7 @@ export const EmailTemplateSelect: React.FC<{
 
   return (
     <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? '' : v)}>
-      <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+      <SelectTrigger id={id} className="h-8 text-sm"><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value={NONE}>None — use the Subject and Body above</SelectItem>
         {orphan && (

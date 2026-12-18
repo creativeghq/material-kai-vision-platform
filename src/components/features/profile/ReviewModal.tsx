@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import { Star } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -48,6 +48,7 @@ export const ReviewModal: React.FC<{
   existingReview?: ProfileReview | null;
   onSaved: () => void;
 }> = ({ open, onOpenChange, toUserId, services = [], existingReview, onSaved }) => {
+  const uid = useId();
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -133,13 +134,13 @@ export const ReviewModal: React.FC<{
         <div className="space-y-5 pt-2">
           {/* Overall */}
           <div className="space-y-1.5">
-            <Label>Overall rating <span className="text-destructive">*</span></Label>
+            <span className="text-sm font-semibold leading-none text-foreground">Overall rating <span className="text-destructive">*</span></span>
             <StarPicker value={overall} onChange={setOverall} />
           </div>
 
           {/* Dimension ratings */}
           <div className="space-y-2">
-            <Label className="text-muted-foreground text-xs uppercase tracking-wide">Detailed Ratings (optional)</Label>
+            <span className="font-semibold text-muted-foreground text-xs uppercase tracking-wide">Detailed Ratings (optional)</span>
             <div className="grid grid-cols-1 gap-2">
               {DIMENSIONS.map((d) => (
                 <div key={d.key} className="flex items-center justify-between">
@@ -156,9 +157,9 @@ export const ReviewModal: React.FC<{
           {/* Service */}
           {services.length > 0 && (
             <div className="space-y-1.5">
-              <Label>Service Hired for (optional)</Label>
+              <Label htmlFor={`${uid}-service-name`}>Service Hired for (optional)</Label>
               <Select value={serviceName || '__none__'} onValueChange={(v) => setServiceName(v === '__none__' ? '' : v)}>
-                <SelectTrigger><SelectValue placeholder="— Select a service —" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-service-name`}><SelectValue placeholder="— Select a service —" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">— Select a service —</SelectItem>
                   {services.map((s) => (
@@ -171,8 +172,8 @@ export const ReviewModal: React.FC<{
 
           {/* Comment */}
           <div className="space-y-1.5">
-            <Label>Review (optional)</Label>
-            <textarea
+            <Label htmlFor={`${uid}-comment`}>Review (optional)</Label>
+            <textarea id={`${uid}-comment`}
               className="w-full rounded-lg border bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
               rows={4}
               placeholder="Share your experience working with this professional..."

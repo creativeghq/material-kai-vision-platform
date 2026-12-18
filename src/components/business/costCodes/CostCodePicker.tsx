@@ -22,6 +22,7 @@ export interface CostCodePickerProps {
   placeholder?: string;
   /** Rendered instead of the control when the workspace has no codes yet. */
   emptyHint?: React.ReactNode;
+  id?: string;
 }
 
 export const CostCodePicker: React.FC<CostCodePickerProps> = ({
@@ -31,6 +32,7 @@ export const CostCodePicker: React.FC<CostCodePickerProps> = ({
   className,
   placeholder = 'No cost code',
   emptyHint,
+  id,
 }) => {
   const { ordered, loading, error } = useCostCodes();
 
@@ -66,7 +68,7 @@ export const CostCodePicker: React.FC<CostCodePickerProps> = ({
       onValueChange={(v) => onChange(v === NONE ? null : v)}
       disabled={disabled}
     >
-      <SelectTrigger className={className}>
+      <SelectTrigger id={id} className={className}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

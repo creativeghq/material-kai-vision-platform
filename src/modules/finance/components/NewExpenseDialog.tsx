@@ -3,7 +3,7 @@
 // is optional. The "Paid now" toggle flips it between an open payable and a settled cost:
 //   OFF → open payable (shows in AP with a due date)
 //   ON  → also books the outgoing payment now (settled, drops out of AP, hits cash-out)
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Plus, ScanLine, Paperclip, X } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription,
@@ -76,6 +76,8 @@ interface Props {
      * never as a payment destination. See `crmBankAccountSuggestionsAPI`.
      */
     bankDetails?: ScannedBank;
+    /** Paid by this bank-feed line: its payment is the line's own, so a later document finds it paid. */
+    bankLine?: { id: string; bookedOn: string; currency: string };
   };
 }
 
@@ -90,6 +92,7 @@ interface ScannedBank {
 }
 
 export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenChange, onCreated, orderId, prefill }) => {
+  const uid = useId();
   const { toast } = useToast();
   // Properties are only a sensible answer where the workspace actually sells/manages them.
   // `isModuleAvailable` fails open while loading, which is harmless here: a workspace without the
@@ -259,6 +262,11 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
     }
     if (prefill.description) setDescription(prefill.description);
     if (prefill.categoryId) setCategoryId(prefill.categoryId);
+    if (prefill.bankLine) {
+      setPaidNow(true); setRepeat('none');
+      setIssuedAt(prefill.bankLine.bookedOn);
+      setCurrency(prefill.bankLine.currency);
+    }
     if (prefill.supplier?.companyId) {
       setParty({ type: 'company', id: prefill.supplier.companyId, label: prefill.supplier.name || 'Supplier' });
     } else if (prefill.supplier?.contactId) {
@@ -267,7 +275,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       setParty({ type: 'adhoc', id: null, label: prefill.supplier.name });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, orderId, prefill?.amount, prefill?.vatAmount, prefill?.description, prefill?.categoryId, prefill?.supplier?.companyId, prefill?.supplier?.contactId, prefill?.supplier?.name, prefill?.bankDetails?.bank?.iban, prefill?.bankDetails?.bank?.account_ref]);
+  }, [open, orderId, prefill?.amount, prefill?.vatAmount, prefill?.description, prefill?.categoryId, prefill?.supplier?.companyId, prefill?.supplier?.contactId, prefill?.supplier?.name, prefill?.bankDetails?.bank?.iban, prefill?.bankDetails?.bank?.account_ref, prefill?.bankLine?.id]);
 
   // Load the picked payee's own bank accounts (for the Bank Payment "paid to their bank" selector).
   useEffect(() => {
@@ -486,6 +494,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
         paidFromBankAccountId: paidNow ? (bankAccountId || null) : null,
         paymentMethod: method,
         counterpartyBankAccountId: paidNow && method === 'bank_transfer' ? (counterpartyBankId || null) : null,
+        paidFromBankLineId: paidNow ? (prefill?.bankLine?.id ?? null) : null,
         paidAt: paidNow ? new Date(issuedAt || Date.now()).toISOString() : undefined,
       });
       // "Repeat" → also register a recurring template; the first period's bill was just created,
@@ -920,12 +929,15 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
           <div className="rounded-md border border-border/60 p-3 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <Label className="text-sm">Paid Now</Label>
+                <Label htmlFor={`${uid}-paid-now`} className="text-sm">Paid Now</Label>
                 <p className="text-[11px] text-muted-foreground">{paidNow ? 'Books the payment out of an account — settles immediately.' : 'Leaves it as an open payable in AP until you mark it paid.'}</p>
               </div>
-              <Switch checked={paidNow} onCheckedChange={setPaidNow} />
+              <Switch id={`${uid}-paid-now`} checked={paidNow} onCheckedChange={setPaidNow} disabled={!!prefill?.bankLine} />
             </div>
-            {paidNow && (
+            {paidNow && prefill?.bankLine && (
+              <p className="text-xs text-muted-foreground">Paid by the bank line this expense was opened from.</p>
+            )}
+            {paidNow && !prefill?.bankLine && (
               <PaidFromSelect
                 workspaceId={workspaceId}
                 value={bankAccountId}

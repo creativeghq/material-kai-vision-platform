@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -84,6 +84,7 @@ const STATUS_VARIANT: Record<CatalogStatus, 'default' | 'secondary' | 'outline' 
 };
 
 export const CatalogBuilderPage: React.FC = () => {
+  const uid = useId();
   const { id: catalogId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -536,30 +537,30 @@ export const CatalogBuilderPage: React.FC = () => {
             <CardHeader><CardTitle>Cover</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <div className="space-y-2">
-                <Label>Title</Label>
-                <Input
+                <Label htmlFor={`${uid}-title`}>Title</Label>
+                <Input id={`${uid}-title`}
                   defaultValue={catalog.title}
                   onBlur={(e) => e.target.value !== catalog.title && handleSaveCover({ title: e.target.value })}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Subtitle</Label>
-                <Input
+                <Label htmlFor={`${uid}-subtitle`}>Subtitle</Label>
+                <Input id={`${uid}-subtitle`}
                   defaultValue={catalog.subtitle || ''}
                   onBlur={(e) => handleSaveCover({ subtitle: e.target.value || null })}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Description (Cover Page)</Label>
-                <Textarea
+                <Label htmlFor={`${uid}-description`}>Description (Cover Page)</Label>
+                <Textarea id={`${uid}-description`}
                   defaultValue={catalog.description || ''}
                   rows={3}
                   onBlur={(e) => handleSaveCover({ description: e.target.value || null })}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Client Name (Cover Line)</Label>
-                <Input
+                <Label htmlFor={`${uid}-client-name`}>Client Name (Cover Line)</Label>
+                <Input id={`${uid}-client-name`}
                   defaultValue={catalog.cover_data?.client_name || ''}
                   onBlur={(e) => handleSaveCover({
                     cover_data: { ...(catalog.cover_data || {}), client_name: e.target.value || null },
@@ -573,8 +574,8 @@ export const CatalogBuilderPage: React.FC = () => {
             <CardHeader><CardTitle>Back Cover</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <div className="space-y-2">
-                <Label>Closing Message</Label>
-                <Textarea
+                <Label htmlFor={`${uid}-closing-message`}>Closing Message</Label>
+                <Textarea id={`${uid}-closing-message`}
                   defaultValue={catalog.back_cover_data?.closing_message || ''}
                   rows={2}
                   onBlur={(e) => handleSaveCover({
@@ -583,8 +584,8 @@ export const CatalogBuilderPage: React.FC = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Contact Line</Label>
-                <Input
+                <Label htmlFor={`${uid}-contact-line`}>Contact Line</Label>
+                <Input id={`${uid}-contact-line`}
                   defaultValue={catalog.back_cover_data?.contact_line || ''}
                   onBlur={(e) => handleSaveCover({
                     back_cover_data: { ...(catalog.back_cover_data || {}), contact_line: e.target.value || null },

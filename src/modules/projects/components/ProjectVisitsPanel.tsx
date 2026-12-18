@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarClock, CalendarPlus, Check, Loader2, MapPin, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
@@ -161,6 +161,7 @@ export const ProjectVisitsPanel: React.FC<{ project: ProjectWithClient; isOwner:
 const BookVisitDialog: React.FC<{
   open: boolean; onOpenChange: (v: boolean) => void; project: ProjectWithClient; onBooked: () => void;
 }> = ({ open, onOpenChange, project, onBooked }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [purpose, setPurpose] = useState<string>(VISIT_PURPOSES[0].key);
   const [date, setDate] = useState(localISODateOffset(1));
@@ -225,9 +226,9 @@ const BookVisitDialog: React.FC<{
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label>What for</Label>
+            <Label htmlFor={`${uid}-purpose`}>What for</Label>
             <Select value={purpose} onValueChange={setPurpose}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-purpose`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 {VISIT_PURPOSES.map((p) => <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>)}
               </SelectContent>
@@ -273,6 +274,7 @@ const BookVisitDialog: React.FC<{
 const RequestVisitDialog: React.FC<{
   open: boolean; onOpenChange: (v: boolean) => void; projectId: string; onRequested: () => void;
 }> = ({ open, onOpenChange, projectId, onRequested }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [purpose, setPurpose] = useState<string>(VISIT_PURPOSES[0].key);
   const [slots, setSlots] = useState<VisitSlot[] | null>(null);
@@ -327,9 +329,9 @@ const RequestVisitDialog: React.FC<{
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label>What for</Label>
+            <Label htmlFor={`${uid}-purpose`}>What for</Label>
             <Select value={purpose} onValueChange={setPurpose}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-purpose`}><SelectValue /></SelectTrigger>
               <SelectContent>{VISIT_PURPOSES.map((p) => <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>)}</SelectContent>
             </Select>
           </div>

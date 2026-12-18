@@ -3,7 +3,7 @@
  * unit, price, VAT category + myDATA income classification; these feed quote/invoice/
  * receipt lines and transmit to myDATA with the right classification.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Plus, Pencil, Trash2, Wrench, Save, X, UserRound } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -26,6 +26,7 @@ import { useAuth } from '@/contexts/AuthContext';
 const EMPTY: ServiceInput = { name: '', description: '', unit: '', price: null, currency: 'EUR', vatCategory: 1, incType: '', incCat: '' };
 
 export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const uid = useId();
   const { toast } = useToast();
   const handleQuota = useQuotaErrorHandler();
   const { user } = useAuth();
@@ -118,48 +119,48 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
           <div className="space-y-3 rounded-md border border-primary/30 bg-primary/5 p-3">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="space-y-1 sm:col-span-2">
-                <Label className="text-xs">Name *</Label>
-                <Input className="h-8 text-xs" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Electrical installation" />
+                <Label htmlFor={`${uid}-name`} className="text-xs">Name *</Label>
+                <Input id={`${uid}-name`} className="h-8 text-xs" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Electrical installation" />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <Label className="text-xs">Description</Label>
-                <Textarea rows={2} value={form.description ?? ''} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What's included…" />
+                <Label htmlFor={`${uid}-description`} className="text-xs">Description</Label>
+                <Textarea id={`${uid}-description`} rows={2} value={form.description ?? ''} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What's included…" />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Unit</Label>
-                <Input className="h-8 text-xs" value={form.unit ?? ''} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="hour, job, m²" />
+                <Label htmlFor={`${uid}-unit`} className="text-xs">Unit</Label>
+                <Input id={`${uid}-unit`} className="h-8 text-xs" value={form.unit ?? ''} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="hour, job, m²" />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-xs">Price</Label>
-                  <MoneyInput className="h-8 text-xs" value={form.price} onValueChange={(v) => setForm({ ...form, price: v })} placeholder="0.00" />
+                  <Label htmlFor={`${uid}-price`} className="text-xs">Price</Label>
+                  <MoneyInput id={`${uid}-price`} className="h-8 text-xs" value={form.price} onValueChange={(v) => setForm({ ...form, price: v })} placeholder="0.00" />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Currency</Label>
+                  <Label htmlFor={`${uid}-currency`} className="text-xs">Currency</Label>
                   <Select value={form.currency} onValueChange={(v) => setForm({ ...form, currency: v })}>
-                    <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id={`${uid}-currency`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
                     <SelectContent>{['EUR', 'USD', 'GBP'].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">VAT category</Label>
+                <Label htmlFor={`${uid}-vat-category`} className="text-xs">VAT category</Label>
                 <Select value={form.vatCategory != null ? String(form.vatCategory) : ''} onValueChange={(v) => setForm({ ...form, vatCategory: Number(v) })}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select…" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-vat-category`} className="h-8 text-xs"><SelectValue placeholder="Select…" /></SelectTrigger>
                   <SelectContent>{VAT_CATEGORIES.map((v) => <SelectItem key={v.code} value={v.code}>{v.longLabel}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Income Classification Type</Label>
+                <Label htmlFor={`${uid}-inc-type`} className="text-xs">Income Classification Type</Label>
                 <Select value={form.incType ?? ''} onValueChange={(v) => setForm({ ...form, incType: v })}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select…" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-inc-type`} className="h-8 text-xs"><SelectValue placeholder="Select…" /></SelectTrigger>
                   <SelectContent>{incTypes.map((t) => <SelectItem key={t.code} value={t.code}>{t.code} — {t.description}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Income Classification Category</Label>
+                <Label htmlFor={`${uid}-inc-cat`} className="text-xs">Income Classification Category</Label>
                 <Select value={form.incCat ?? ''} onValueChange={(v) => setForm({ ...form, incCat: v })}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select…" /></SelectTrigger>
+                  <SelectTrigger id={`${uid}-inc-cat`} className="h-8 text-xs"><SelectValue placeholder="Select…" /></SelectTrigger>
                   <SelectContent>{incCats.map((t) => <SelectItem key={t.code} value={t.code}>{t.code} — {t.description}</SelectItem>)}</SelectContent>
                 </Select>
               </div>

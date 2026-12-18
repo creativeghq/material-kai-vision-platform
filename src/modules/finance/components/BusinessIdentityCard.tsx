@@ -6,7 +6,7 @@
  *  4. My company — type / operating mode / main activity.
  *  + Bank & logo.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Save, Upload, Building2, ImageIcon, Copy, Sparkles } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubSegmented } from '@/components/core/hub';
@@ -124,6 +124,7 @@ function mergeKads(cur: Kad[] | undefined, aade: { code: string | null; descript
 }
 
 export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding = false, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const { user } = useAuth();
   const [data, setData] = useState<Record<string, any>>({});
@@ -362,16 +363,16 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
 
           <TabsContent value="company" className="space-y-3">
             <div className="space-y-1">
-              <Label>Company Type</Label>
+              <Label htmlFor={`${uid}-business-company-type`}>Company Type</Label>
               <Select value={data.business_company_type ?? ''} onValueChange={(v) => set('business_company_type', v)}>
-                <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-business-company-type`}><SelectValue placeholder="Select…" /></SelectTrigger>
                 <SelectContent>{COMPANY_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Operating</Label>
+              <Label htmlFor={`${uid}-operating`}>Operating</Label>
               <Select value={data.business_seasonal ? 'seasonal' : 'all_year'} onValueChange={(v) => set('business_seasonal', v === 'seasonal')}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-operating`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all_year">All Year Round</SelectItem>
                   <SelectItem value="seasonal">Seasonal</SelectItem>
@@ -379,9 +380,9 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Main Activity</Label>
+              <Label htmlFor={`${uid}-main-activity`}>Main Activity</Label>
               <Select value={data.main_activity ?? ''} onValueChange={(v) => set('main_activity', v)}>
-                <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectTrigger id={`${uid}-main-activity`}><SelectValue placeholder="Select…" /></SelectTrigger>
                 <SelectContent>
                   {MAIN_ACTIVITIES.map((g) => (
                     <React.Fragment key={g.group}>
@@ -395,7 +396,7 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Activities (KAD)</Label>
+                <span className="text-sm font-semibold leading-none text-foreground">Activities (KAD)</span>
                 <Button size="sm" variant="outline" onClick={() => set('business_activities', [...kads, { code: '', description: '', description_en: '', primary: kads.length === 0 }])}>Add KAD</Button>
               </div>
               <p className="text-xs text-muted-foreground">Prefill from ΑΑΔΕ fills every registered KAD. The primary one prints by default; pick another per invoice.</p>
@@ -416,7 +417,7 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
             {/* Logo lives here now (the separate "Bank & Logo" tab was retired — bank
                 details are managed in Settings → Accounts and print from there). */}
             <div className="space-y-2 pt-2 border-t border-border/60">
-              <Label>Logo (Printed on Invoices)</Label>
+              <Label htmlFor={`${uid}-logo-printed-on-invoices`}>Logo (Printed on Invoices)</Label>
               <div className="flex items-center gap-4">
                 <div className="h-20 w-40 rounded-md border border-border/60 bg-muted/20 flex items-center justify-center overflow-hidden">
                   {logoUrl ? <img src={logoUrl} alt="logo" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-muted-foreground flex items-center gap-1"><ImageIcon className="h-4 w-4" /> No logo</span>}
@@ -424,7 +425,7 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
                 <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
                   {uploading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />} {logoUrl ? 'Replace' : 'Upload'} logo
                 </Button>
-                <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadLogo(f); e.target.value = ''; }} />
+                <input id={`${uid}-logo-printed-on-invoices`} ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadLogo(f); e.target.value = ''; }} />
               </div>
             </div>
           </TabsContent>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -36,6 +36,7 @@ interface Props {
  * paid before this platform held them and must not be counted here a second time.
  */
 export const SettleExpenseDialog: React.FC<Props> = ({ workspaceId, doc, open, onOpenChange, onSettled }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [accounts, setAccounts] = useState<BankAccountBalance[]>([]);
   /** Null = not read yet. A FAILED read must not leave "no account" as the only option. */
@@ -136,9 +137,9 @@ export const SettleExpenseDialog: React.FC<Props> = ({ workspaceId, doc, open, o
 
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Paid From</Label>
+            <Label htmlFor={`${uid}-account-id`}>Paid From</Label>
             <Select value={accountId} onValueChange={setAccountId}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${uid}-account-id`}><SelectValue /></SelectTrigger>
               <SelectContent>
                 {/* Once a document IS an expense, taking it back out is not a settlement — the
                     cost is in the P&L and only voiding the bill or a supplier credit note removes

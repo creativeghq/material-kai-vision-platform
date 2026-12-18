@@ -3,7 +3,7 @@
  * and optionally let SAM 2 cut the mask so furniture in front of it stays. Workspace scenes only;
  * the library is authored by the operator.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Undo2, Wand2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Label } from '@/components/core/ui/label';
@@ -26,6 +26,7 @@ interface Props {
 const CORNER_HINTS = ['far-left corner', 'far-right corner', 'near-right corner', 'near-left corner'];
 
 export const LibrarySceneEditor: React.FC<Props> = ({ scene, workspaceId, existing, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const imgRef = useRef<HTMLImageElement>(null);
   const [points, setPoints] = useState<Pt[]>([]);
@@ -124,20 +125,20 @@ export const LibrarySceneEditor: React.FC<Props> = ({ scene, workspaceId, existi
             : 'Four corners set. Say how big that rectangle really is, then save.'}
         </p>
         <div>
-          <Label className="text-xs">Surface</Label>
+          <Label htmlFor={`${uid}-kind`} className="text-xs">Surface</Label>
           <Select value={kind} onValueChange={(v) => setKind(v as SurfaceKind)}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${uid}-kind`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>{SURFACE_KINDS.map((k) => <SelectItem key={k} value={k}>{SURFACE_KIND_LABELS[k]}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <Label className="text-xs">Along the far edge (m)</Label>
-            <MoneyInput displayDecimals={null} value={widthM} onValueChange={(v) => setWidthM(v || 1)} />
+            <Label htmlFor={`${uid}-width-m`} className="text-xs">Along the far edge (m)</Label>
+            <MoneyInput id={`${uid}-width-m`} displayDecimals={null} value={widthM} onValueChange={(v) => setWidthM(v || 1)} />
           </div>
           <div>
-            <Label className="text-xs">Far to Near (m)</Label>
-            <MoneyInput displayDecimals={null} value={depthM} onValueChange={(v) => setDepthM(v || 1)} />
+            <Label htmlFor={`${uid}-depth-m`} className="text-xs">Far to Near (m)</Label>
+            <MoneyInput id={`${uid}-depth-m`} displayDecimals={null} value={depthM} onValueChange={(v) => setDepthM(v || 1)} />
           </div>
         </div>
         <label className="flex items-center gap-2 text-xs">

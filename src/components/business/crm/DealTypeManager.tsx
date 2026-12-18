@@ -105,7 +105,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
         <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
           {/* Types */}
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Types</Label>
+            <span className="font-semibold text-xs text-muted-foreground">Types</span>
             {types === null ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : (
               <div className="space-y-1">
                 {types.map((t) => (

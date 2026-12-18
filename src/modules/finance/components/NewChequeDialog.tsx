@@ -1,5 +1,5 @@
 /** Record a cheque — received from a customer (in) or issued to a supplier (out). */
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -16,6 +16,7 @@ export const NewChequeDialog: React.FC<{
   workspaceId: string; open: boolean; onOpenChange: (v: boolean) => void; onCreated: () => void;
   initialDirection?: string;
 }> = ({ workspaceId, open, onOpenChange, onCreated, initialDirection }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [direction, setDirection] = useState<'in' | 'out'>('in');
   const [number, setNumber] = useState('');
@@ -79,9 +80,9 @@ export const NewChequeDialog: React.FC<{
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Direction</Label>
+              <Label htmlFor={`${uid}-direction`}>Direction</Label>
               <Select value={direction} onValueChange={(v: any) => { setDirection(v); setTargetId(''); }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${uid}-direction`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="in">Received (From Customer)</SelectItem>
                   <SelectItem value="out">Issued (To Supplier)</SelectItem>
@@ -89,20 +90,20 @@ export const NewChequeDialog: React.FC<{
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Amount</Label>
-              <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
+              <Label htmlFor={`${uid}-amount`}>Amount</Label>
+              <Input id={`${uid}-amount`} type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
             </div>
             <div className="space-y-1">
-              <Label>Cheque no.</Label>
-              <Input value={number} onChange={(e) => setNumber(e.target.value)} placeholder="0001234" />
+              <Label htmlFor={`${uid}-number`}>Cheque no.</Label>
+              <Input id={`${uid}-number`} value={number} onChange={(e) => setNumber(e.target.value)} placeholder="0001234" />
             </div>
             <div className="space-y-1">
-              <Label>Bank</Label>
-              <Input value={bank} onChange={(e) => setBank(e.target.value)} placeholder="Piraeus" />
+              <Label htmlFor={`${uid}-bank`}>Bank</Label>
+              <Input id={`${uid}-bank`} value={bank} onChange={(e) => setBank(e.target.value)} placeholder="Piraeus" />
             </div>
             <div className="space-y-1 col-span-2">
-              <Label>Due Date</Label>
-              <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <Label htmlFor={`${uid}-due-date`}>Due Date</Label>
+              <Input id={`${uid}-due-date`} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
             <div className="space-y-1 col-span-2">
               <Label>{direction === 'in' ? 'Settles invoice (optional)' : 'Settles supplier bill (optional)'}</Label>
@@ -122,8 +123,8 @@ export const NewChequeDialog: React.FC<{
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Notes</Label>
-            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Label htmlFor={`${uid}-notes`}>Notes</Label>
+            <Textarea id={`${uid}-notes`} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
         </div>
         <DialogFooter>

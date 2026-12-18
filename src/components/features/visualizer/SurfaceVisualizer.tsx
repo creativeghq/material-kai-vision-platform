@@ -3,7 +3,7 @@
  * at true scale in the browser. Nothing here calls a model; "Render photoreal" is the one opt-in
  * step that does, and it starts from the finished composition.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Link2, Sparkles, Loader2, Play, RotateCw, BookmarkPlus, ShoppingCart } from 'lucide-react';
 import { TileInstallStudioDialog } from '@/components/features/installation/TileInstallStudioDialog';
 import { Button } from '@/components/core/ui/button';
@@ -50,6 +50,7 @@ const ROTATIONS = [0, 45, 90];
 export const SurfaceVisualizer: React.FC<Props> = ({
   scene, surfaces, products, workspaceId, initialState, compact = false, ratesVersion = 0, onStateChange, attachToQuoteItemId = null,
 }) => {
+  const uid = useId();
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // A key or id carried over from another scene's URL must not select nothing: fall back to the first.
@@ -392,9 +393,9 @@ export const SurfaceVisualizer: React.FC<Props> = ({
 
       <div className="grid content-start gap-3">
         <div>
-          <Label className="text-xs">Surface</Label>
+          <Label htmlFor={`${uid}-surface-key`} className="text-xs">Surface</Label>
           <Select value={surfaceKey ?? ''} onValueChange={setSurfaceKey}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Pick a surface" /></SelectTrigger>
+            <SelectTrigger id={`${uid}-surface-key`} className="h-8 text-xs"><SelectValue placeholder="Pick a surface" /></SelectTrigger>
             <SelectContent>
               {surfaces.map((s) => (
                 <SelectItem key={s.key} value={s.key}>
@@ -406,9 +407,9 @@ export const SurfaceVisualizer: React.FC<Props> = ({
           {surfaces.length === 0 && <p className="mt-1 text-[11px] text-muted-foreground">This scene has no surfaces yet.</p>}
         </div>
         <div>
-          <Label className="text-xs">Product</Label>
+          <Label htmlFor={`${uid}-product-id`} className="text-xs">Product</Label>
           <Select value={productId ?? ''} onValueChange={setProductId}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Pick a product" /></SelectTrigger>
+            <SelectTrigger id={`${uid}-product-id`} className="h-8 text-xs"><SelectValue placeholder="Pick a product" /></SelectTrigger>
             <SelectContent>
               {products.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
             </SelectContent>
@@ -424,9 +425,9 @@ export const SurfaceVisualizer: React.FC<Props> = ({
           )}
         </div>
         <div>
-          <Label className="text-xs">Pattern</Label>
+          <Label htmlFor={`${uid}-pattern`} className="text-xs">Pattern</Label>
           <Select value={pattern} onValueChange={(v) => setPattern(v as Pattern)}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${uid}-pattern`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               {PATTERNS.map((p) => <SelectItem key={p} value={p}>{PATTERN_LABELS[p]}</SelectItem>)}
             </SelectContent>
@@ -456,7 +457,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
           </div>
         </div>
         <div>
-          <Label className="text-xs">Rotation</Label>
+          <span className="font-semibold text-foreground text-xs">Rotation</span>
           <div className="mt-1 flex gap-1">
             {ROTATIONS.map((r) => (
               <Button key={r} size="sm" variant={rotationDeg === r ? 'secondary' : 'outline'} className="h-7 px-2 text-xs" onClick={() => setRotationDeg(r)}>

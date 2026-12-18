@@ -1,5 +1,5 @@
 /** Deal pipeline board (#311) — one board for every deal type. */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import {
@@ -583,6 +583,7 @@ const DealDialog: React.FC<{
   onClose: () => void;
   onSaved: () => void;
 }> = ({ ws, types, deal, defaultTypeId, lockedTypeKey, onClose, onSaved }) => {
+  const uid = useId();
   const { toast } = useToast();
   const isEdit = !!deal;
 
@@ -778,8 +779,8 @@ const DealDialog: React.FC<{
                  deal. It is reachable only from a search that found nothing, which is how the
                  duplicate check stays mandatory. */}
           <div>
-            <Label className="text-xs">Contact</Label>
-            <ContactSearchDropdown
+            <Label htmlFor={`${uid}-contact`} className="text-xs">Contact</Label>
+            <ContactSearchDropdown id={`${uid}-contact`}
               selectedContactId={f.contact_id || null}
               onSelect={(id) => setF((p) => ({ ...p, contact_id: id }))}
               placeholder="Link a contact…"
@@ -787,8 +788,8 @@ const DealDialog: React.FC<{
             />
           </div>
           <div>
-            <Label className="text-xs">Company</Label>
-            <CompanySearchDropdown
+            <Label htmlFor={`${uid}-company`} className="text-xs">Company</Label>
+            <CompanySearchDropdown id={`${uid}-company`}
               selectedCompanyId={f.company_id || null}
               onSelect={(id) => setF((p) => ({ ...p, company_id: id }))}
               placeholder="Link a company…"

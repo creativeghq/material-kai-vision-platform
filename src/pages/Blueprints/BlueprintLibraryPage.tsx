@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, Plus, LayoutTemplate, Sparkles, Trash2, Pencil, Copy, Eye, ChevronLeft } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
@@ -51,6 +51,7 @@ const TAB_VALUES: string[] = BLUEPRINT_TABS.map((t) => t.value);
  * the right. The two lived as a top-bar button and a pair of scrolling headings before.
  */
 export const BlueprintLibraryPage: React.FC = () => {
+  const uid = useId();
   const { toast } = useToast();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -369,8 +370,8 @@ export const BlueprintLibraryPage: React.FC = () => {
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>New Blueprint</DialogTitle></DialogHeader>
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Name</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Bathroom Renovation" autoFocus
+            <Label htmlFor={`${uid}-title`} className="text-xs text-muted-foreground">Name</Label>
+            <Input id={`${uid}-title`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Bathroom Renovation" autoFocus
               onKeyDown={(e) => { if (e.key === 'Enter') createBlueprint(); }} />
           </div>
           <DialogFooter>

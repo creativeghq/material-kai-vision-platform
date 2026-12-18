@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useId, useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Upload, FileText, Trash2, Loader2, Copy, Check } from 'lucide-react';
 import { HubEmptyState } from '@/components/core/hub';
@@ -14,6 +14,7 @@ import { statusTone } from '@/utils/statusTone';
 import { formatDate } from '@/utils/datetime';
 
 export const CatalogSourcesPage: React.FC = () => {
+  const uid = useId();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [sources, setSources] = useState<CatalogSourcePdf[]>([]);
@@ -92,16 +93,16 @@ export const CatalogSourcesPage: React.FC = () => {
         <CardContent className="p-4 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="space-y-2">
-              <Label>Manufacturer Name (optional)</Label>
-              <Input value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} placeholder="e.g. Flobali" />
+              <Label htmlFor={`${uid}-manufacturer`}>Manufacturer Name (optional)</Label>
+              <Input id={`${uid}-manufacturer`} value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} placeholder="e.g. Flobali" />
             </div>
             <div className="space-y-2">
-              <Label>Manufacturer URL</Label>
-              <Input value={manufacturerUrl} onChange={(e) => setManufacturerUrl(e.target.value)} placeholder="https://..." />
+              <Label htmlFor={`${uid}-manufacturer-url`}>Manufacturer URL</Label>
+              <Input id={`${uid}-manufacturer-url`} value={manufacturerUrl} onChange={(e) => setManufacturerUrl(e.target.value)} placeholder="https://..." />
             </div>
             <div className="space-y-2">
-              <Label>Notes</Label>
-              <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Internal note for this catalog" />
+              <Label htmlFor={`${uid}-notes`}>Notes</Label>
+              <Input id={`${uid}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Internal note for this catalog" />
             </div>
           </div>
           <div>

@@ -24,6 +24,7 @@ const categoryColors: Record<string, string> = {
 };
 
 export function NodeConfigPanel() {
+  const uid = React.useId();
   const selectedNodeId = useFlowBuilder((s) => s.selectedNodeId);
   const nodes = useFlowBuilder((s) => s.nodes);
   const edges = useFlowBuilder((s) => s.edges);
@@ -82,8 +83,8 @@ export function NodeConfigPanel() {
       <div className="p-3 space-y-4">
         {/* Label */}
         <div className="space-y-1.5">
-          <Label className="text-xs">Label</Label>
-          <Input
+          <Label htmlFor={`${uid}-label`} className="text-xs">Label</Label>
+          <Input id={`${uid}-label`}
             value={nodeData.label}
             onChange={(e) => handleLabelChange(e.target.value)}
             className="h-8 text-sm"
@@ -92,8 +93,8 @@ export function NodeConfigPanel() {
 
         {/* Description */}
         <div className="space-y-1.5">
-          <Label className="text-xs">Description</Label>
-          <Input
+          <Label htmlFor={`${uid}-description`} className="text-xs">Description</Label>
+          <Input id={`${uid}-description`}
             value={nodeData.description || ''}
             onChange={(e) => handleDescriptionChange(e.target.value)}
             placeholder="Optional description..."

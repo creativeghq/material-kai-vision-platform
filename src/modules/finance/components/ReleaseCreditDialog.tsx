@@ -1,5 +1,5 @@
 /** "Release to income" — stop holding a customer's leftover on-account money. */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -24,6 +24,7 @@ export const ReleaseCreditDialog: React.FC<{
   currency?: string;
   onDone: () => void;
 }> = ({ workspaceId, open, onOpenChange, party, available, currency = 'EUR', onDone }) => {
+  const uid = useId();
   const { toast } = useToast();
   const [amount, setAmount] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -103,15 +104,15 @@ export const ReleaseCreditDialog: React.FC<{
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs">Amount to Release</Label>
-            <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Label htmlFor={`${uid}-amount`} className="text-xs">Amount to Release</Label>
+            <Input id={`${uid}-amount`} type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             <p className="text-[11px] text-muted-foreground">Release part of it and the rest stays on their account.</p>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs">Income Category</Label>
+            <Label htmlFor={`${uid}-category-id`} className="text-xs">Income Category</Label>
             <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger><SelectValue placeholder={incomeCats.length ? 'Pick a category' : 'No income categories'} /></SelectTrigger>
+              <SelectTrigger id={`${uid}-category-id`}><SelectValue placeholder={incomeCats.length ? 'Pick a category' : 'No income categories'} /></SelectTrigger>
               <SelectContent>
                 {incomeCats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
@@ -120,8 +121,8 @@ export const ReleaseCreditDialog: React.FC<{
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs">Note</Label>
-            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Why this balance is being kept — for whoever reads the books later." />
+            <Label htmlFor={`${uid}-notes`} className="text-xs">Note</Label>
+            <Textarea id={`${uid}-notes`} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Why this balance is being kept — for whoever reads the books later." />
           </div>
 
           <p className="text-[11px] text-muted-foreground">
