@@ -3955,7 +3955,43 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "POST"
     ],
     "summary": "Knowledge base search and message templates for the browser extension",
-    "description": "User JWT or a kai_ API key. Everything is read and written as the caller, so a person sees only the knowledge base documents and templates they can see in the app. Templates are workspace-private and never part of the public knowledge base. Workspace: workspace_id, else the key's bound workspace, else the caller's most recently joined one; another tenant's id is a 404."
+    "description": "User JWT or a kai_ API key. Everything is read and written as the caller, so a person sees only the knowledge base documents and templates they can see in the app. Templates are workspace-private and never part of the public knowledge base. Workspace: workspace_id, else the key's bound workspace, else the caller's most recently joined one; another tenant's id is a 404.",
+    "fields": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "connect",
+          "search",
+          "document",
+          "templates",
+          "save_template",
+          "delete_template",
+          "template_used"
+        ],
+        "required": true,
+        "description": "Which operation to run"
+      },
+      "query": {
+        "type": "string",
+        "description": "Words to look for, in English or Greek"
+      },
+      "id": {
+        "type": "string",
+        "description": "doc_id from search (uuid)"
+      },
+      "name": {
+        "type": "string",
+        "description": "Up to 120 characters"
+      },
+      "body": {
+        "type": "string",
+        "description": "Up to 20,000 characters. {first_name}, {name} and {email} are filled in for each recipient in the Inbox"
+      },
+      "shared": {
+        "type": "boolean",
+        "description": "Show it to the whole team. Default false"
+      }
+    }
   },
   {
     "name": "quote-buy-prices",
