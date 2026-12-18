@@ -98,8 +98,8 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   const { activeWorkspaceId, activeWorkspace } = useWorkspace();
 
   useEffect(() => {
-    loadCategories();
-  }, []);
+    if (activeWorkspaceId) void loadCategories(activeWorkspaceId);
+  }, [activeWorkspaceId]);
 
   /** A document is filed under the workspace on screen (#365 `AD-42`, #496). */
   useEffect(() => {
@@ -116,28 +116,15 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     }
   }, [documentId, workspaceId]);
 
-  const loadCategories = async () => {
+  const loadCategories = async (forWorkspace: string) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: workspaces } = await supabase
-        .from('workspaces')
-        .select('id')
-        .limit(1)
-        .maybeSingle();
-
-      if (workspaces) {
-        // Load categories directly from Supabase
-        const { data, error } = await supabase
-          .from('kb_categories')
-          .select('*')
-          .eq('workspace_id', workspaces.id)
-          .order('sort_order', { ascending: true });
-
-        if (error) throw error;
-        setCategories(data || []);
-      }
+      const { data, error } = await supabase
+        .from('kb_categories')
+        .select('*')
+        .eq('workspace_id', forWorkspace)
+        .order('sort_order', { ascending: true });
+      if (error) throw error;
+      setCategories(data || []);
     } catch (error) {
       console.error('Failed to load categories:', error);
     }

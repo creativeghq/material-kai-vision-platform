@@ -11,9 +11,9 @@ function jsonLdScript(obj) {
 function plainText(md, max) {
   return String(md || '')
     .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/[#*`>_\[\]]/g, ' ')
     .replace(/\!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[#*`>_\[\]]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, max);
@@ -23,7 +23,7 @@ async function rest(env, path) {
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
     headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` },
   });
-  if (!r.ok) return null;
+  if (!r.ok) throw new Error(`PostgREST ${r.status}`);
   const rows = await r.json();
   return Array.isArray(rows) && rows[0] ? rows[0] : null;
 }
@@ -126,17 +126,21 @@ function html(body, status, shell) {
 }
 
 export async function kbPrerender(request, url, slug, env) {
-  const shell = await env.ASSETS.fetch(new Request(new URL('/', url), { headers: request.headers }));
+  const shell = await env.ASSETS.fetch(new Request(new URL('/', url)));
   if (!shell.ok) return env.ASSETS.fetch(request);
   const template = await shell.text();
 
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return html(template, 200, shell);
 
-  let doc = null;
+  let doc;
   try {
     doc = await fetchArticle(env, slug);
-  } catch {
-    doc = null;
+  } catch (err) {
+    // Not a 404: "not found, noindex" on a failed read drops a live article from search.
+    console.error('kb prerender read failed', err);
+    const res = html(template, 503, shell);
+    res.headers.set('Retry-After', '120');
+    return res;
   }
 
   if (!doc) {
@@ -149,5 +153,5 @@ export async function kbPrerender(request, url, slug, env) {
 
   const categoryName = await fetchCategoryName(env, doc.category_id);
   const headHtml = buildHead({ doc, categoryName, origin: url.origin });
-  return html(template.replace(SEO_BLOCK, `<!--SEO-->\n    ${headHtml}\n    <!--/SEO-->`), 200, shell);
+  return html(template.replace(SEO_BLOCK, () => `<!--SEO-->\n    ${headHtml}\n    <!--/SEO-->`), 200, shell);
 }

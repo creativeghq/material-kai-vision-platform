@@ -31,6 +31,25 @@ export function rederiveFromUnitPrice(line: CatalogLine): CatalogLine {
   return { ...line, discountValue, net: r2(gross - Number(discountValue ?? 0)) };
 }
 
+/** The discount as a percentage, including one recorded only as an amount. */
+export function effectiveDiscountPct(line: CatalogLine): number {
+  if (line.discountPct > 0) return line.discountPct;
+  const gross = line.price != null ? r2(line.price * line.quantity) : r2(line.net + Number(line.discountValue ?? 0));
+  return line.discountValue && gross > 0 ? (line.discountValue / gross) * 100 : 0;
+}
+
+/** Set a new unit price on a line, keeping its discount percentage. */
+export function repriceUnit(line: CatalogLine, price: number): CatalogLine {
+  return { ...rederiveFromUnitPrice({ ...line, price: r2(price), discountPct: effectiveDiscountPct(line) }), discountPct: line.discountPct };
+}
+
+/** Add an amount to a line's unit price. A line with no unit price gets its pre-discount one. */
+export function addPerUnit(line: CatalogLine, amount: number): CatalogLine {
+  const pct = effectiveDiscountPct(line);
+  const unit = line.price ?? (pct < 100 ? line.net / (1 - pct / 100) / line.quantity : 0);
+  return repriceUnit(line, unit + amount);
+}
+
 /** Does this line's own arithmetic hold? The property the whole module exists to keep true. */
 export function lineReconciles(line: CatalogLine): boolean {
   if (line.price == null) return true;
@@ -76,7 +95,7 @@ export function scaleToTargetNet(
         discountValue: l.discountValue != null ? r2(l.discountValue * factor) : l.discountValue,
       };
     }
-    return rederiveFromUnitPrice({ ...l, price: r2(l.price * factor) });
+    return repriceUnit(l, l.price * factor);
   });
 
   let remainderCents = Math.round((targetNet - out.reduce((a, l) => a + l.net, 0)) * 100);

@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Calendar, Clock } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { localISODateOffset, todayLocalISO } from '@/utils/datetime';
 import { BookingModal } from './BookingModal';
 
-interface DateAvailability {
-  available_date: string; // "YYYY-MM-DD"
-  time_ranges: { start: string; end: string }[];
-}
+interface FreeSlot { slot_date: string; slot_time: string; time_zone: string }
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -24,22 +24,6 @@ function formatSlot(slot: string) {
   return `${hour}:${m.toString().padStart(2, '0')} ${ampm}`;
 }
 
-// Expand time ranges into hourly slots
-function slotsFromRanges(ranges: { start: string; end: string }[]): string[] {
-  const slots: string[] = [];
-  for (const { start, end } of ranges) {
-    const [sh, sm] = start.split(':').map(Number);
-    const [eh, em] = end.split(':').map(Number);
-    let minutes = sh * 60 + sm;
-    const endMinutes = eh * 60 + em;
-    while (minutes < endMinutes) {
-      slots.push(`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`);
-      minutes += 60;
-    }
-  }
-  return [...new Set(slots)].sort();
-}
-
 function groupSlots(slots: string[]) {
   return {
     morning: slots.filter((s) => parseInt(s) < 12),
@@ -53,39 +37,39 @@ export const BookingWidget: React.FC<{
   profileName: string;
   services?: { id: string; name: string }[];
 }> = ({ profileUserId, profileName, services = [] }) => {
-  const [availMap, setAvailMap] = useState<Map<string, DateAvailability>>(new Map());
+  const { user } = useAuth();
+  const [enabled, setEnabled] = useState(false);
+  const [slotsByDay, setSlotsByDay] = useState<Map<string, string[]>>(new Map());
+  const [timeZone, setTimeZone] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [viewMonth, setViewMonth] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
 
-  useEffect(() => {
-    const today = toDateKey(new Date());
-    Promise.all([
-      supabase.from('user_profiles').select('booking_enabled').eq('user_id', profileUserId).maybeSingle(),
-      supabase.from('appointment_availability')
-        .select('available_date, time_ranges')
-        .eq('user_id', profileUserId)
-        .gte('available_date', today)
-        .order('available_date', { ascending: true })
-        .limit(180),
-    ]).then(([profileRes, availRes]) => {
-      if (!profileRes.data?.booking_enabled) {
-        setLoading(false);
-        return;
-      }
-      const map = new Map<string, DateAvailability>();
-      ((availRes.data ?? []) as DateAvailability[]).forEach((row) => {
-        if ((row.time_ranges ?? []).length > 0) map.set(row.available_date, row);
-      });
-      setAvailMap(map);
-      setLoading(false);
-    }).catch(() => {
-      // Network/RLS error must not leave the widget spinning forever.
-      setLoading(false);
+  const userId = user?.id;
+  const load = useCallback(async () => {
+    setFailed(false);
+    const { data: profile, error: profileErr } = await supabase
+      .from('user_profiles').select('booking_enabled').eq('user_id', profileUserId).maybeSingle();
+    if (profileErr) { setFailed(true); setLoading(false); return; }
+    setEnabled(!!profile?.booking_enabled);
+    if (!profile?.booking_enabled || !userId) { setLoading(false); return; }
+    const { data, error } = await (supabase as any).rpc('get_profile_booking_slots', {
+      p_professional: profileUserId, p_from: todayLocalISO(), p_to: localISODateOffset(60),
+      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     });
-  }, [profileUserId]);
+    if (error) { setFailed(true); setLoading(false); return; }
+    const rows = (data ?? []) as FreeSlot[];
+    const map = new Map<string, string[]>();
+    for (const r of rows) map.set(r.slot_date, [...(map.get(r.slot_date) ?? []), r.slot_time.slice(0, 5)]);
+    setSlotsByDay(map);
+    setTimeZone(rows[0]?.time_zone ?? null);
+    setLoading(false);
+  }, [profileUserId, userId]);
+
+  useEffect(() => { void load(); }, [load]);
 
   const today = new Date(); today.setHours(0,0,0,0);
   const year = viewMonth.getFullYear();
@@ -101,12 +85,31 @@ export const BookingWidget: React.FC<{
   for (let i = 0; i < cells.length; i += 7) calRows.push(cells.slice(i, i + 7));
 
   const slotsForSelected = selectedDate
-    ? slotsFromRanges(availMap.get(toDateKey(selectedDate))?.time_ranges ?? [])
+    ? slotsByDay.get(toDateKey(selectedDate)) ?? []
     : [];
   const { morning, afternoon, evening } = groupSlots(slotsForSelected);
 
   if (loading) return null;
-  if (availMap.size === 0) return null;
+  if (failed) {
+    return (
+      <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+        <span>Free times could not be loaded.</span>
+        <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
+      </div>
+    );
+  }
+  if (!enabled) return null;
+  if (!user) {
+    return (
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span>Sign in to see free times and book.</span>
+        <Button asChild size="sm"><Link to="/auth">Sign in</Link></Button>
+      </div>
+    );
+  }
+  if (slotsByDay.size === 0) {
+    return <p className="text-sm text-muted-foreground">No free times in the next 60 days.</p>;
+  }
 
   return (
     <>
@@ -152,7 +155,7 @@ export const BookingWidget: React.FC<{
                   {row.map((date, di) => {
                     if (!date) return <div key={di} />;
                     const key = toDateKey(date);
-                    const available = date >= today && availMap.has(key);
+                    const available = date >= today && slotsByDay.has(key);
                     const selected = selectedDate?.toDateString() === date.toDateString();
                     const isToday = date.toDateString() === today.toDateString();
                     return (
@@ -228,6 +231,8 @@ export const BookingWidget: React.FC<{
           </div>
         </div>
 
+        {timeZone && <p className="text-xs text-muted-foreground">Times are in {timeZone.replace(/_/g, ' ')}.</p>}
+
         <Button
           className="w-full"
           size="sm"
@@ -251,6 +256,7 @@ export const BookingWidget: React.FC<{
             setBookingOpen(false);
             setSelectedDate(null);
             setSelectedSlot(null);
+            void load();
           }}
         />
       )}

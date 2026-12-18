@@ -27,6 +27,7 @@ import {
 } from '@/components/core/ui/select';
 import { Label } from '@/components/core/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { KBAttachment } from '@/services/knowledgeBaseService';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -64,7 +65,7 @@ export const ProductAttachments: React.FC = () => {
   const [newAttachment, setNewAttachment] = useState<Partial<KBAttachment>>({
     relationship_type: 'primary',
   });
-  const [workspaceId, setWorkspaceId] = useState<string>('');
+  const workspaceId = useWorkspace().activeWorkspaceId ?? '';
   const [page, setPage] = useState(1);
 
   const { toast } = useToast();
@@ -79,10 +80,6 @@ export const ProductAttachments: React.FC = () => {
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
-
-  useEffect(() => {
-    loadWorkspace();
-  }, []);
 
   useEffect(() => {
     if (workspaceId) {
@@ -103,25 +100,6 @@ export const ProductAttachments: React.FC = () => {
     products.forEach((p) => m.set(p.id, p));
     return m;
   }, [products]);
-
-  const loadWorkspace = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: workspaces } = await supabase
-        .from('workspaces')
-        .select('id')
-        .limit(1)
-        .maybeSingle();
-
-      if (workspaces) {
-        setWorkspaceId(workspaces.id);
-      }
-    } catch (error) {
-      console.error('Failed to load workspace:', error);
-    }
-  };
 
   const loadDocuments = async () => {
     try {

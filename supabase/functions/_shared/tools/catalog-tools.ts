@@ -18,7 +18,7 @@ const { z } = await import('npm:zod@3.25.76');
 const { createClient } = await import('npm:@supabase/supabase-js@2');
 
 // One derivation for catalog line money (#352 A13).
-import { scaleToTargetNet } from '../catalog-repricing.ts';
+import { addPerUnit, repriceUnit, scaleToTargetNet, type CatalogLine } from '../catalog-repricing.ts';
 import { catalogPublicPath, catalogPublicUrl } from '../catalogPublicUrl.generated.ts';
 import { moduleGate } from './module-gate.ts';
 import { stageApproval } from './approval-gate.ts';
@@ -1036,12 +1036,24 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
         }
         const currency = currencies[0];
 
-        const netOf = (m: any): number => {
+        const lineOf = (m: any): CatalogLine => {
           const sp = m.specs || {};
-          if (sp.net_value != null) return Number(sp.net_value);
-          const qty = Number(sp.quantity_tmet ?? sp.quantity_tem ?? sp.quantity ?? 1);
-          return m.price != null ? Number(m.price) * qty : 0;
+          const line: CatalogLine = {
+            price: m.price != null ? Number(m.price) : null,
+            quantity: Number(sp.quantity_tmet ?? sp.quantity_tem ?? sp.quantity ?? 1) || 1,
+            discountPct: Number(sp.discount_pct ?? 0),
+            discountValue: sp.discount_value != null ? Number(sp.discount_value) : null,
+            net: Number(sp.net_value ?? 0),
+          };
+          return sp.net_value == null && line.price != null ? repriceUnit(line, line.price) : line;
         };
+        const writeLine = (m: any, line: CatalogLine) => {
+          const sp = m.specs || (m.specs = {});
+          if (line.price != null) m.price = line.price;
+          if (line.discountValue != null) sp.discount_value = line.discountValue;
+          sp.net_value = line.net;
+        };
+        const netOf = (m: any): number => lineOf(m).net;
         const vatMultOf = (m: any): number => 1 + (Number(m?.specs?.vat_pct ?? 0) / 100);
 
         const currentNet = r2(priced.reduce((a, m) => a + netOf(m), 0));
@@ -1069,19 +1081,10 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
         // reconcile. Use for "add EUR25 per item" — unlike delta/target_total, the
         // increase does NOT depend on how expensive the line already is.
         if (input.mode === 'per_item') {
-          for (const m of priced) {
-            const sp = m.specs || (m.specs = {});
-            const qty = Number(sp.quantity_tmet ?? sp.quantity_tem ?? sp.quantity ?? 1) || 1;
-            const curUnit = m.price != null ? Number(m.price) : netOf(m) / qty;
-            const newUnit = r2(curUnit + input.amount);
-            if (newUnit < 0) return JSON.stringify({ error: `Line "${m.name}" would go negative (${newUnit}). Use a smaller reduction.` });
-            m.price = newUnit;
-            const gross = r2(newUnit * qty);
-            const pct = Number(sp.discount_pct ?? 0);
-            const disc = r2(gross * pct / 100);
-            if (sp.discount_value != null || pct > 0) sp.discount_value = disc;
-            sp.net_value = r2(gross - disc);
-          }
+          const bumped = priced.map((m) => addPerUnit(lineOf(m), input.amount));
+          const negative = bumped.findIndex((l) => Number(l.price) < 0);
+          if (negative >= 0) return JSON.stringify({ error: `Line "${priced[negative].name}" would go negative (${bumped[negative].price}). Use a smaller reduction.` });
+          bumped.forEach((line, idx) => writeLine(priced[idx], line));
           await persistBody(supabase, input.catalog_id, body);
           const perItemNet = r2(priced.reduce((a, m) => a + Number(m.specs.net_value), 0));
           const perItemPayable = r2(priced.reduce((a, m) => a + Number(m.specs.net_value) * vatMultOf(m), 0));
@@ -1116,35 +1119,8 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
         const factor = targetNet / currentNet;
 
         // ONE DERIVATION, in `_shared/catalog-repricing.ts` (#352 A13).
-        const scaled = scaleToTargetNet(
-          priced.map((m) => {
-            const sp = m.specs || (m.specs = {});
-            return {
-              price: m.price != null ? Number(m.price) : null,
-              quantity: Number(sp.quantity_tmet ?? sp.quantity_tem ?? sp.quantity ?? 1) || 1,
-              discountPct: Number(sp.discount_pct ?? 0),
-              discountValue: sp.discount_value != null ? Number(sp.discount_value) : null,
-              net: sp.net_value != null ? Number(sp.net_value) : netOf(m),
-            };
-          }),
-          targetNet,
-        );
-        scaled.lines.forEach((line, idx) => {
-          const m = priced[idx];
-          const sp = m.specs || (m.specs = {});
-          if (line.price != null) m.price = line.price;
-          if (line.discountValue != null) sp.discount_value = line.discountValue;
-          sp.net_value = line.net;
-        });
-        if (scaled.remainderCents !== 0) {
-          // Reported, never forced. A catalog whose lines all carry a zero discount cannot land
-          // on an exact cent without breaking a printed figure, and being a cent off target is
-          // far better than a document whose own arithmetic disagrees.
-          console.warn(
-            `[adjust_catalog_pricing] ${scaled.remainderCents} cent(s) could not be absorbed `
-            + `without making a line's figures disagree; total is off target by that much.`,
-          );
-        }
+        const scaled = scaleToTargetNet(priced.map(lineOf), targetNet);
+        scaled.lines.forEach((line, idx) => writeLine(priced[idx], line));
 
         await persistBody(supabase, input.catalog_id, body);
 
@@ -1159,7 +1135,10 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
           currency,
           before: { net: currentNet, payable: currentPayable },
           after: { net: newNet, payable: newPayable },
-          note: 'All lines scaled proportionally (discount % preserved). Now call generate_catalog_pdf to re-render.',
+          off_target_by: scaled.remainderCents / 100,
+          note: 'All lines scaled proportionally (discount % preserved).'
+            + (scaled.remainderCents !== 0 ? ` The net total is ${scaled.remainderCents / 100} ${currency} away from the target because no line could absorb it without misstating its own figures: tell the user.` : '')
+            + ' Now call generate_catalog_pdf to re-render.',
         });
       } catch (err) {
         return JSON.stringify({ error: err instanceof Error ? err.message : 'Unknown error' });
@@ -1170,7 +1149,7 @@ export const createAdjustCatalogPricingTool = (userId: string, workspaceId: stri
       description:
         'Re-price a whole catalog/proforma proportionally to hit a pricing target, WITHOUT inventing numbers. ' +
         'Every line is scaled by the same factor so it reads as a genuine re-quote — each line keeps its discount % ' +
-        'and VAT, and the 1–2 cent rounding remainder is absorbed into the largest lines so the total lands EXACTLY. ' +
+        'and VAT, and the 1–2 cent rounding remainder is absorbed into the largest lines; off_target_by reports any cents it could not place. ' +
         'Use this for requests like "make the total €2,438", "add €400", "increase everything by 15%", or "add €25 per ' +
         'item" — never edit individual line prices by hand. mode: "target_total" (amount = the total you want) / ' +
         '"delta" (amount = € to add or subtract across the whole doc, negative lowers) / "percent" (amount = ± percent) / ' +

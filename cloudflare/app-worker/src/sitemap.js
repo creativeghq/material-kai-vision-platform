@@ -36,29 +36,36 @@ export async function sitemap(url, env) {
         },
         body: '{}',
       });
-      if (r.ok) {
-        const rows = (await r.json()) || [];
-        rows.sort(
-          (a, b) =>
-            KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) ||
-            String(a.path).localeCompare(String(b.path)),
-        );
-        for (const row of rows) {
-          if (!row || !row.path) continue;
-          const [pathname, query] = String(row.path).split('?');
-          const safePath = pathname.split('/').map(encodeURIComponent).join('/');
-          urls.push({
-            loc: `${origin}${safePath}${query ? `?${query}` : ''}`,
-            lastmod: row.lastmod ? new Date(row.lastmod).toISOString() : undefined,
-            priority: KIND_PRIORITY[row.kind] || '0.5',
-          });
-        }
+      if (!r.ok) return unavailable(r.status);
+      const rows = (await r.json()) || [];
+      rows.sort(
+        (a, b) =>
+          KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) ||
+          String(a.path).localeCompare(String(b.path)),
+      );
+      for (const row of rows) {
+        if (!row || !row.path) continue;
+        const [pathname, query] = String(row.path).split('?');
+        const safePath = pathname.split('/').map(encodeURIComponent).join('/');
+        urls.push({
+          loc: `${origin}${safePath}${query ? `?${query}` : ''}`,
+          lastmod: row.lastmod ? new Date(row.lastmod).toISOString() : undefined,
+          priority: KIND_PRIORITY[row.kind] || '0.5',
+        });
       }
-    } catch {
-      return render(urls);
+    } catch (err) {
+      return unavailable(err);
     }
   }
   return render(urls);
+}
+
+function unavailable(reason) {
+  console.error('sitemap entries unavailable', reason);
+  return new Response('Sitemap temporarily unavailable', {
+    status: 503,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '300' },
+  });
 }
 
 function render(urls) {

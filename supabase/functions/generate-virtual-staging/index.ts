@@ -245,14 +245,17 @@ async function handleRequest(
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[generate-virtual-staging] Error:`, message);
     // Refund the upfront debit — the staging never reached the user.
-    await supabase.rpc('refund_credits', {
+    const { error: refundError } = await supabase.rpc('refund_credits', {
       p_user_id: userId,
       p_amount: CREDIT_COST,
       p_operation_type: 'virtual_staging_refund',
       p_description: 'Refund: virtual staging failed',
       p_metadata: { error: message },
       p_workspace_id: body.workspace_id ?? null,
-    }).then(() => {}, () => {});
+    });
+    if (refundError) {
+      await captureException(new Error(`virtual_staging_refund failed: ${refundError.message}`), { tags: { area: 'billing', operation: 'virtual_staging_refund' } });
+    }
     return jsonResponse({ success: false, error: message }, 500);
   }
 }

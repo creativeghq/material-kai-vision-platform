@@ -83,6 +83,7 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
   const { toast } = useToast();
   const [reports, setReports] = useState<TripExpenseReport[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [uid, setUid] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
@@ -112,8 +113,10 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
       setLoading(true);
       const rows = await tripExpenseService.listReports({ workspaceId, mine: !canReview });
       setReports(rows);
+      setFailed(false);
       if (rows.length && !rows.find((r) => r.id === selectedId)) setSelectedId(rows[0].id);
     } catch (err: any) {
+      setFailed(true);
       toast({ title: 'Failed to load trip cards', description: err?.message, variant: 'destructive' });
     } finally {
       setLoading(false);
@@ -143,6 +146,9 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
           <CardContent className="p-0">
             {loading ? (
               <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+            ) : failed ? (
+              <HubEmptyState variant="error" title="Could not load expense cards" description="This is a loading problem. It does not mean there are none."
+                action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
             ) : reports.length === 0 ? (
               <div className="p-8 text-center text-sm text-muted-foreground">No trip cards yet.</div>
             ) : reportsView.length === 0 ? (

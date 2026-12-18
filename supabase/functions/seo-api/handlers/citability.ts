@@ -16,6 +16,8 @@ const json = (body: unknown, status = 200): Response =>
 const STALE_AFTER_DAYS = 14;
 const MAX_BYTES = 1_500_000;
 
+const PAGE_BATCH = 1000;
+type PageHead = Omit<PageRow, 'content_text'>;
 interface PageRow { id: string; url: string; title: string | null; keywords: string[] | null; content_text: string | null; fetched_at: string | null }
 
 /**
@@ -23,17 +25,17 @@ interface PageRow { id: string; url: string; title: string | null; keywords: str
  * deliberately not the embedding: only 528 of 6,000 pages have one, so a vector search
  * silently restricts the candidate set to whatever happened to be embedded.
  */
-function pickPage(question: string, pages: PageRow[]): PageRow | null {
+function pickPage(question: string, pages: PageHead[]): PageHead | null {
   const terms = (question.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []);
   if (pages.length === 0) return null;
-  let best: PageRow | null = null;
+  let best: PageHead | null = null;
   let bestScore = 0;
   for (const p of pages) {
     const hay = `${p.title ?? ''} ${p.url} ${(p.keywords ?? []).join(' ')}`.toLowerCase();
     let hits = 0;
     for (const t of terms) if (hay.includes(t)) hits += 1;
     // Prefer a page we have already read: scoring one we must fetch costs a request.
-    const score = hits * 10 + (p.content_text ? 1 : 0);
+    const score = hits * 10 + (p.fetched_at ? 1 : 0);
     if (score > bestScore) { bestScore = score; best = p; }
   }
   return bestScore > 0 ? best : null;
@@ -118,7 +120,7 @@ export async function handleCitability(req: Request, body: any): Promise<Respons
   const auth = await authenticate(req, { requireUser: true });
   if (!auth.success || !auth.userId) return json({ success: false, error: 'Unauthorized' }, 401);
 
-  const websiteId: string | undefined = body?.website_id;
+  const websiteId = body?.website_id as string | undefined;
   const question: string | undefined = body?.question;
   if (!websiteId || !question) {
     return json({ success: false, error: 'website_id and question are required' }, 400);
@@ -142,16 +144,36 @@ export async function handleCitability(req: Request, body: any): Promise<Respons
     return await scoreRival(db, websiteId, site.workspace_id, question, body.rival_url);
   }
 
-  const { data: pages } = await db
-    .from('user_website_pages')
-    .select('id, url, title, keywords, content_text, fetched_at')
-    .eq('website_id', websiteId)
-    .eq('is_active', true)
-    .limit(4000);
+  let chosenUrl = typeof body?.url === 'string' && body.url ? body.url : null;
+  if (!chosenUrl) {
+    const heads: PageHead[] = [];
+    for (let from = 0; ; from += PAGE_BATCH) {
+      const { data, error } = await db
+        .from('user_website_pages')
+        .select('id, url, title, keywords, fetched_at')
+        .eq('website_id', websiteId)
+        .eq('is_active', true)
+        .order('id')
+        .range(from, from + PAGE_BATCH - 1);
+      if (error) return json({ success: false, error: `The pages of this site could not be read: ${error.message}` }, 500);
+      heads.push(...((data ?? []) as PageHead[]));
+      if ((data?.length ?? 0) < PAGE_BATCH) break;
+    }
+    chosenUrl = pickPage(question, heads)?.url ?? null;
+  }
 
-  const chosen = body?.url
-    ? ((pages ?? []) as PageRow[]).find((p) => p.url === body.url) ?? null
-    : pickPage(question, (pages ?? []) as PageRow[]);
+  let chosen: PageRow | null = null;
+  if (chosenUrl) {
+    const { data, error } = await db
+      .from('user_website_pages')
+      .select('id, url, title, keywords, content_text, fetched_at')
+      .eq('website_id', websiteId)
+      .eq('is_active', true)
+      .eq('url', chosenUrl)
+      .maybeSingle();
+    if (error) return json({ success: false, error: `The page could not be read: ${error.message}` }, 500);
+    chosen = data as PageRow | null;
+  }
 
   if (!chosen) {
     return json({

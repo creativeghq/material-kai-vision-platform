@@ -223,21 +223,23 @@ export const CRMManagement: React.FC = () => {
   // The pass-through filter fields (no accessor, no column) are read straight out of the
   // values bag here — this is the only place they are interpreted.
   const contactQuery: CrmListFilters = useMemo(() => ({
+    workspaceId: activeWorkspaceId,
     search: contactSearch,
     status: str(contactValues.status),
     lifecycleStage: str(contactValues.lifecycle_stage),
     kind: str(contactValues.kind) as CrmListFilters['kind'],
     companyName: str(contactValues.company),
     ids: contactIdsFilter,
-  }), [contactSearch, contactValues.status, contactValues.lifecycle_stage, contactValues.kind,
+  }), [activeWorkspaceId, contactSearch, contactValues.status, contactValues.lifecycle_stage, contactValues.kind,
        contactValues.company, contactIdsFilter]);
 
   const companyQuery: CrmListFilters = useMemo(() => ({
+    workspaceId: activeWorkspaceId,
     search: companySearch,
     profession: str(companyValues.profession),
     kind: str(companyValues.kind) as CrmListFilters['kind'],
     ids: companyIdsFilter,
-  }), [companySearch, companyValues.profession, companyValues.kind, companyIdsFilter]);
+  }), [activeWorkspaceId, companySearch, companyValues.profession, companyValues.kind, companyIdsFilter]);
 
   // Load through the crm-api edge function (same path as companies) rather than a
   // direct supabase query. The direct query is bound by the `is_workspace_member` RLS on
@@ -292,8 +294,8 @@ export const CRMManagement: React.FC = () => {
   useEffect(() => { loadCategories(); }, [activeWorkspaceId, filterReload]);
 
   // Re-fetch whenever the page or any server-side filter changes.
-  useEffect(() => { if (!contactCfMatch.pending) void loadContacts(); }, [loadContacts, contactCfMatch.pending]);
-  useEffect(() => { if (!companyCfMatch.pending) void loadCompanies(); }, [loadCompanies, companyCfMatch.pending]);
+  useEffect(() => { if (activeWorkspaceId && !contactCfMatch.pending) void loadContacts(); }, [activeWorkspaceId, loadContacts, contactCfMatch.pending]);
+  useEffect(() => { if (activeWorkspaceId && !companyCfMatch.pending) void loadCompanies(); }, [activeWorkspaceId, loadCompanies, companyCfMatch.pending]);
 
   // Membership dimensions are resolved client-side into the server's `ids[]` allowlist —
   // the list endpoint knows nothing about category membership.
@@ -370,6 +372,8 @@ export const CRMManagement: React.FC = () => {
   const companyNameOptions: Option[] = useMemo(() =>
     [...new Set(companyLookup.map((c) => c.name))].sort().map((n) => ({ value: n, label: n })),
     [companyLookup]);
+  const companyIdOptions: Option[] = useMemo(
+    () => companyLookup.map((c) => ({ value: c.id, label: c.name })), [companyLookup]);
   const companyProfessionOptions = professionFacet;
   // ── filter groups ─────────────────────────────────────────────────────────
   const contactGroups = useMemo(
@@ -468,8 +472,16 @@ export const CRMManagement: React.FC = () => {
   const applyContactBulk = async (action: string, value: string) => {
     const ids = [...selContacts];
     if (action === 'category') return runBulk(ids, (id) => crmCategoriesService.addMember(value, { crm_contact_id: id }), 'Added to category', loadCategories, () => setSelContacts(new Set()));
-    const patch = action === 'company' ? { company: value } : { status: value };
-    return runBulk(ids, (id) => contactsAPI.updateContact(id, patch), 'Updated', loadContacts, () => setSelContacts(new Set()));
+    if (action === 'company') {
+      return runBulk(ids, async (id) => {
+        const { data } = await contactsAPI.getContact(id);
+        const attached = (data?.companies ?? []) as Array<{ company_id: string; company_name: string | null }>;
+        if (attached.some((a) => a.company_id === value)) return;
+        if (attached.length) throw new Error(`${data.name} already belongs to ${attached[0].company_name ?? 'another company'}. Change it on the contact.`);
+        await companiesAPI.attachContact(value, id, undefined, true);
+      }, 'Updated', loadContacts, () => setSelContacts(new Set()));
+    }
+    return runBulk(ids, (id) => contactsAPI.updateContact(id, { status: value }), 'Updated', loadContacts, () => setSelContacts(new Set()));
   };
   // Category is the only bulk edit a company has — see companyBulkActions for why the other
   // two went: one wrote a column that does not exist, the other wrote a fiscal field.
@@ -485,7 +497,7 @@ export const CRMManagement: React.FC = () => {
    * is_client / is_supplier — all of which are already offered.
    */
   const contactBulkActions: BulkSelectAction[] = [
-    { key: 'company', label: 'Assign company', placeholder: 'Pick a company', options: companyNameOptions },
+    { key: 'company', label: 'Assign company', placeholder: 'Pick a company', options: companyIdOptions },
     { key: 'status', label: 'Set status', placeholder: 'Pick a status', options: STATUS_OPTIONS },
     { key: 'category', label: 'Add to category', placeholder: 'Pick a category', options: assignableCategoryOptions },
   ];

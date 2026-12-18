@@ -187,11 +187,12 @@ export class MivaaApiClient {
   /**
    * Make authenticated request to MIVAA API with retry logic.
    * Public so service-layer modules can call arbitrary endpoints without
-   * needing a typed wrapper for every one.
+   * needing a typed wrapper for every one. Pass `retry: false` for a POST that
+   * charges or creates: a lost response does not mean the work did not happen.
    */
   async request<T = any>(
     endpoint: string,
-    options: RequestInit = {},
+    { retry = true, ...options }: RequestInit & { retry?: boolean } = {},
   ): Promise<MivaaApiResponse<T>> {
     return RetryHelper.withRetry(
       async () => {
@@ -242,7 +243,7 @@ export class MivaaApiClient {
         }
       },
       {
-        maxAttempts: 3,
+        maxAttempts: retry ? 3 : 1,
         delay: 1000,
         backoffMultiplier: 2,
         retryCondition: (error: unknown) => {
@@ -354,21 +355,6 @@ export class MivaaApiClient {
     prompt?: string;
   }): Promise<MivaaApiResponse> {
     return this.request('/api/vision/analyze', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  /**
-   * Multimodal analysis (text + image)
-   * Replaces: multimodal-analysis Edge Function
-   */
-  async analyzeMultimodal(payload: {
-    text: string;
-    image_url?: string;
-    image_data?: string;
-  }): Promise<MivaaApiResponse> {
-    return this.request('/api/analyze/multimodal', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

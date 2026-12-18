@@ -581,6 +581,9 @@ export const CompanyDetailPage: React.FC = () => {
           ? { ...prev, country: row.country ?? null, country_code: row.country_code ?? null, state: row.state ?? null }
           : prev);
       }
+      if (row && 'vat_number' in updates) {
+        setCompany((prev) => prev ? { ...prev, vat_validated: row.vat_validated, vat_validated_at: row.vat_validated_at, vat_validated_name: row.vat_validated_name, vat_validated_address: row.vat_validated_address } : prev);
+      }
     } catch (error) {
       console.error('Inline patch failed:', error);
       if (snapshot) setCompany(snapshot);

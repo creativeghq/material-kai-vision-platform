@@ -84,6 +84,21 @@ describe('#342 the Cloudflare Email Worker resolves no tenancy', () => {
     expect(scheduled).toMatch(/kind === 'retry'[\s\S]*?continue;[\s\S]*?SPOOL\.delete/);
   });
 
+  it('holds apex mail it can no longer forward, and deletes the spool only after a forward succeeded', () => {
+    const scheduled = code.slice(code.indexOf('async scheduled('));
+    expect(scheduled).toMatch(/forwardsUnknown\(env, envelope\.to\)\)\s*\{\s*await holdForOperator\([\s\S]*?continue;[\s\S]*?SPOOL\.delete\(item\.key\)/);
+    const emailHandler = code.slice(code.indexOf('async email('), code.indexOf('async scheduled('));
+    const forwardAt = emailHandler.indexOf('message.forward(');
+    expect(forwardAt).toBeGreaterThan(-1);
+    expect(emailHandler.slice(emailHandler.indexOf("'no_such_recipient'"), forwardAt)).not.toMatch(/SPOOL\.delete/);
+  });
+
+  it('throws on a failed recipient lookup, because null is bounced permanently', () => {
+    const shared = readFileSync(join(ROOT, 'supabase/functions/_shared/inbound-email.ts'), 'utf8');
+    const body = shared.slice(shared.indexOf('export async function resolveRecipient'), shared.indexOf('export interface ResolvedCustomer'));
+    expect(body).toMatch(/if \(error\) throw new Error\(/);
+  });
+
   it('has a scheduled trigger and the spool binding wired in wrangler.toml', () => {
     const toml = readFileSync(join(ROOT, 'cloudflare/email-worker/wrangler.toml'), 'utf8');
     expect(toml).toMatch(/\[triggers\][\s\S]*crons\s*=/);

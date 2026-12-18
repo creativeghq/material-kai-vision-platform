@@ -30,6 +30,7 @@ import {
 } from '@/components/core/ui/select';
 import { TablePagination, TABLE_PAGE_SIZE, clampPage } from '@/components/core/ui/table-pagination';
 import { useToast } from '@/hooks/use-toast';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { KBDocument } from '@/services/knowledgeBaseService';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError, edgeErrorMessage } from '@/utils/edgeError';
@@ -59,7 +60,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
   const [documents, setDocuments] = useState<KBDocument[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [values, setValues] = useState<FilterValues>({});
-  const [workspaceId, setWorkspaceId] = useState<string>('');
+  const workspaceId = useWorkspace().activeWorkspaceId ?? '';
   const [categories, setCategories] = useState<KbFilterCategory[]>([]);
   const [viewingDoc, setViewingDoc] = useState<KBDocument | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -80,10 +81,6 @@ export const DocumentList: React.FC<DocumentListProps> = ({
   const [backfilling, setBackfilling] = useState(false);
 
   const { toast } = useToast();
-
-  useEffect(() => {
-    loadWorkspace();
-  }, []);
 
   const filterGroups = useMemo(() => buildKbDocFilters(categories), [categories]);
 
@@ -144,26 +141,6 @@ export const DocumentList: React.FC<DocumentListProps> = ({
     if (doc.category_id && categoryLocked.get(doc.category_id)) return true;
     const autoSynced = (doc.metadata as Record<string, unknown> | undefined)?.auto_synced;
     return autoSynced === true || autoSynced === 'true';
-  };
-
-  const loadWorkspace = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Get user's workspace
-      const { data: workspaces } = await supabase
-        .from('workspaces')
-        .select('id')
-        .limit(1)
-        .maybeSingle();
-
-      if (workspaces) {
-        setWorkspaceId(workspaces.id);
-      }
-    } catch (error) {
-      console.error('Failed to load workspace:', error);
-    }
   };
 
   const loadDocuments = async () => {
@@ -326,7 +303,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
       // rejects the whole DELETE and zero rows get removed.
       let selectQ: any = supabase
         .from('kb_docs')
-        .select('id, category_id, metadata')
+        .select('id, category_id, metadata, is_locked')
         .eq('workspace_id', workspaceId);
       selectQ = applyFiltersToQuery(selectQ, filterGroups, values);
       const { data: candidates, error: selErr } = await selectQ;

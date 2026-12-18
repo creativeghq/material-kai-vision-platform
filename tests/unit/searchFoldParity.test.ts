@@ -104,7 +104,8 @@ describe('crm-api searches the folded column', () => {
       /import\s*\{[^}]*\bfoldForSearch\b[^}]*\}\s*from\s*['"][^'"]*searchFold\.ts['"]/,
     );
     expect(src, 'the search term is no longer folded').toMatch(/foldForSearch\(search\)/);
-    expect(src, 'the query no longer targets search_fold').toContain('search_fold');
+    expect(src, 'the term must reach the Greek-and-Latin column').toContain('transliterateGreek(folded)');
+    expect(src).toContain('search_xscript');
   });
 
   it('does not match the raw name/email columns for free-text search', () => {

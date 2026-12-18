@@ -234,12 +234,14 @@ export async function resolveRecipient(db: DbClient, to: string | null): Promise
   // mailbox. Looking up the tagged form verbatim would reject every reply to our own mail.
   const { base } = splitPlusTag(to);
   if (!base) return null;
-  const { data } = await db
+  const { data, error } = await db
     .from('user_email_addresses')
     .select('id, user_id, workspace_id, full_address, auto_reply_enabled, agent_ref')
     .eq('full_address', base)
     .eq('is_active', true)
     .maybeSingle();
+  // null means "no such mailbox" and the Worker bounces it for good, so a failed read must throw.
+  if (error) throw new Error(`recipient lookup failed: ${error.message}`);
   return (data as ResolvedAddress | null) ?? null;
 }
 

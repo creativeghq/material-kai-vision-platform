@@ -211,14 +211,17 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
   } catch (err) {
     console.error('[generate-region-edit] Error:', err);
     // Refund the upfront debit — no edited image was delivered.
-    await supabase.rpc('refund_credits', {
+    const { error: refundError } = await supabase.rpc('refund_credits', {
       p_user_id: userId,
       p_amount: CREDITS_REQUIRED,
       p_operation_type: 'region_edit_refund',
       p_description: 'Refund: region edit failed',
       p_metadata: { job_id: jobId, error: String(err) },
       p_workspace_id: body.workspace_id ?? null,
-    }).then(() => {}, () => {});
+    });
+    if (refundError) {
+      await captureException(new Error(`region_edit_refund failed: ${refundError.message}`), { tags: { area: 'billing', operation: 'region_edit_refund' } });
+    }
     return jsonResponse({ success: false, error: String(err) }, 500);
   }
 }));

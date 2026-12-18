@@ -47,6 +47,7 @@ export const LeadDetailPage: React.FC = () => {
   const [lead, setLead] = useState<Lead | null | 'missing'>(null);
   const [quotes, setQuotes] = useState<LeadQuote[]>([]);
   const [editForm, setEditForm] = useState<LeadFormState | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [converting, setConverting] = useState<Lead | null>(null);
@@ -65,10 +66,12 @@ export const LeadDetailPage: React.FC = () => {
       if (!l) { setLead('missing'); return; }
       setLead(l);
       setQuotes(q);
-    } catch {
-      setLead('missing');
+      setLoadError(null);
+    } catch (e) {
+      setLoadError((e as Error).message);
+      toast({ title: 'Could not load this lead', description: (e as Error).message, variant: 'destructive' });
     }
-  }, [id]);
+  }, [id, toast]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -91,6 +94,17 @@ export const LeadDetailPage: React.FC = () => {
     const q = pickSearch.trim().toLowerCase();
     return (linkable ?? []).filter((x) => !q || quoteLabel(x).toLowerCase().includes(q));
   }, [linkable, pickSearch]);
+
+  if (lead === null && loadError) {
+    return (
+      <HubEmptyState
+        variant="error"
+        title="Could not load this lead"
+        description={loadError}
+        action={<Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>}
+      />
+    );
+  }
 
   if (lead === null) return <div className="flex justify-center py-24"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
 

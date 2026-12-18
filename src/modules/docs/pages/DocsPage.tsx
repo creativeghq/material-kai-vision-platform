@@ -52,6 +52,7 @@ const DocsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [docs, setDocs] = useState<WorkspaceDoc[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -75,7 +76,9 @@ const DocsPage: React.FC = () => {
     setLoading(true);
     try {
       setDocs(await listDocs(activeWorkspaceId));
+      setLoadFailed(false);
     } catch (e) {
+      setLoadFailed(true);
       toast({ title: 'Could not load docs', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
     } finally {
       setLoading(false);
@@ -155,7 +158,7 @@ const DocsPage: React.FC = () => {
   };
 
   const remove = async () => {
-    if (!selected) return;
+    if (!selected || !window.confirm(`Delete "${selected.title}"? This cannot be undone.`)) return;
     setBusy(true);
     try {
       await deleteDoc(selected.id);
@@ -246,6 +249,11 @@ const DocsPage: React.FC = () => {
             />
             {loading ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground py-6"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+            ) : loadFailed ? (
+              <Card><CardContent className="p-0">
+                <HubEmptyState variant="error" title="Could not load your docs" description="This is a loading problem. It does not mean you have none."
+                  action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
+              </CardContent></Card>
             ) : filtered.length === 0 ? (
               // This branch tests the FILTERED list, so with a filter on it used to claim
               // "No docs yet" and invite you to write another one — while the docs sat there,

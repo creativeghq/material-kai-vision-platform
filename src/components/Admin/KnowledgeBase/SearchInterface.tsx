@@ -6,6 +6,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Badge } from '@/components/core/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { KBDocument } from '@/services/knowledgeBaseService';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate } from '@/utils/datetime';
@@ -20,32 +21,9 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({ onOpen }) => {
   const [results, setResults] = useState<KBDocument[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchTime, setSearchTime] = useState<number>(0);
-  const [workspaceId, setWorkspaceId] = useState<string>('');
+  const workspaceId = useWorkspace().activeWorkspaceId ?? '';
 
   const { toast } = useToast();
-
-  React.useEffect(() => {
-    loadWorkspace();
-  }, []);
-
-  const loadWorkspace = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: workspaces } = await supabase
-        .from('workspaces')
-        .select('id')
-        .limit(1)
-        .maybeSingle();
-
-      if (workspaces) {
-        setWorkspaceId(workspaces.id);
-      }
-    } catch (error) {
-      console.error('Failed to load workspace:', error);
-    }
-  };
 
   const handleSearch = async () => {
     if (!query.trim() || !workspaceId) return;

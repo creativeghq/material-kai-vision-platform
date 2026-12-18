@@ -2,12 +2,13 @@ import { createClient } from '@supabase/supabase-js';
 
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate } from '../../_shared/auth.ts';
-import { getCrmScope, scopeAllows, rowInScope, isUuid, type CrmScope } from './_scope.ts';
+import { getCrmScope, narrowScope, scopeAllows, rowInScope, isUuid, type CrmScope } from './_scope.ts';
 import { pickContactFields, stripContactCommercialTerms, escapeLike, parseIdsParam, quoteOrValue, MAX_FILTER_IDS } from './contacts-api-handler.ts';
 import { noteMatchedTargetIds } from './_noteSearch.ts';
 import { emitFlowEvent } from '../../_shared/flow-events.ts';
 import { runInBackground } from '../../_shared/background.ts';
 import { foldForSearch } from '../../_shared/searchFold.ts';
+import { transliterateGreek } from '../../_shared/crm/greekTransliteration.generated.ts';
 // Generated mirror of src/services/crm/vatNormalize.ts — the receipt key (#353 CRM-7).
 import { normalizeVat } from '../../_shared/crm/vatNormalize.generated.ts';
 import { guardDuplicateParty } from './_partyDedupe.ts';
@@ -150,6 +151,20 @@ async function stampVatValidation(
     vat_validated: true,
     vat_validated_at: data.validated_at,
     vat_validation_source: data.source,
+  };
+}
+
+/** Columns that clear a verification belonging to a number this update replaces. */
+async function clearStaleVatValidation(companyId: string, vatNumber: unknown): Promise<Record<string, unknown>> {
+  if (vatNumber === undefined) return {};
+  const { data } = await supabase
+    .from('crm_companies').select('vat_number').eq('id', companyId)
+    .maybeSingle<{ vat_number: string | null }>();
+  const next = normalizeVat(typeof vatNumber === 'string' ? vatNumber : null);
+  if (!data || normalizeVat(data.vat_number) === next) return {};
+  return {
+    vat_validated: false, vat_validated_at: null, vat_validation_source: null,
+    vat_validated_name: null, vat_validated_address: null,
   };
 }
 
@@ -327,9 +342,10 @@ export async function handleCompanies(req: Request): Promise<Response> {
       const profession = url.searchParams.get('profession') || '';
       const kind = url.searchParams.get('kind') || ''; // client (=customer) | supplier | neither
       const ids = parseIdsParam(url);
+      const listScope = narrowScope(scope, url.searchParams.get('workspace_id'));
 
       // Non-global callers with no membership see nothing.
-      if (!scope.isGlobalOperator && scope.workspaceIds.length === 0) {
+      if (!listScope.isGlobalOperator && listScope.workspaceIds.length === 0) {
         return new Response(JSON.stringify({ data: [], count: 0 }), { status: 200, headers: corsHeaders });
       }
 
@@ -343,25 +359,25 @@ export async function handleCompanies(req: Request): Promise<Response> {
         .from('crm_companies')
         .select('*', { count: 'exact' })
         .range(offset, offset + limit - 1)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true });
 
-      if (!scope.isGlobalOperator) {
-        query = query.in('workspace_id', scope.workspaceIds);
+      if (!listScope.isGlobalOperator) {
+        query = query.in('workspace_id', listScope.workspaceIds);
       }
 
       // Every filter below is ANDed ON TOP of the workspace clause above. None of them
       // may relax or replace it — a request param must never influence tenant scope.
 
-      // Match the FOLDED haystack with a FOLDED term — `ilike` is case-insensitive but not
-      // accent-insensitive, so "Καρέλης" never found "ΚΑΡΕΛΗΣ". `search_fold` is a generated
-      // column (name + email + website) written by public.crm_fold(); foldForSearch() is its
-      // twin. A company whose CRM note matches is ORed in by id, with the term quoted.
+      // Folded AND transliterated on both sides, so either alphabet finds either spelling.
+      // A company whose CRM note matches is ORed in by id, with the term quoted.
       if (search) {
-        const safe = escapeLike(foldForSearch(search));
-        const noteIds = await noteMatchedTargetIds(supabase, 'company', safe, scope, MAX_FILTER_IDS);
+        const folded = foldForSearch(search);
+        const safe = escapeLike(transliterateGreek(folded));
+        const noteIds = await noteMatchedTargetIds(supabase, 'company', escapeLike(folded), listScope, MAX_FILTER_IDS);
         query = noteIds.length > 0
-          ? query.or(`search_fold.ilike.${quoteOrValue(`%${safe}%`)},id.in.(${noteIds.join(',')})`)
-          : query.ilike('search_fold', `%${safe}%`);
+          ? query.or(`search_xscript.ilike.${quoteOrValue(`%${safe}%`)},id.in.(${noteIds.join(',')})`)
+          : query.ilike('search_xscript', `%${safe}%`);
       }
       if (ids) query = query.in('id', ids);
       if (profession) query = query.eq('profession', profession);
@@ -509,6 +525,7 @@ export async function handleCompanies(req: Request): Promise<Response> {
       }
 
       const updates: Record<string, unknown> = {
+        ...(await clearStaleVatValidation(companyId, body.vat_number)),
         ...(await stripServerStampedFields(pickCompanyFields(body), userId, updateWs, scope)),
         // Re-stamped on every update that carries a VAT number, so changing the number cannot
         // leave the OLD number's verification standing beside it.
@@ -596,6 +613,12 @@ export async function handleCompanies(req: Request): Promise<Response> {
         .eq('id', companyId);
 
       if (error) {
+        if (error.code === '23503') {
+          return new Response(
+            JSON.stringify({ error: 'This company is on invoices, bills or other records that must keep their counterparty. It cannot be deleted.' }),
+            { status: 409, headers: corsHeaders },
+          );
+        }
         return new Response(
           JSON.stringify({ error: error.message }),
           { status: 400, headers: corsHeaders },

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Search, User, Check, Plus } from 'lucide-react';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { contactsAPI } from '@/services/crm.service';
 import { Button } from '@/components/core/ui/button';
 import {
@@ -50,6 +51,7 @@ export function ContactSearchDropdown({
   allowCreate = false,
   id,
 }: ContactSearchDropdownProps) {
+  const { activeWorkspaceId } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -72,7 +74,7 @@ export function ContactSearchDropdown({
         // matter what was typed — silently, as an empty dropdown reading "no contacts found"
         // (#366 BU-7). crm-api's contacts search matches the folded `search_fold` column and
         // resolves the attached company too, which the client-side substring match never could.
-        const response = await contactsAPI.listContacts(PAGE_SIZE + excludeContactIds.length, 0, { search });
+        const response = await contactsAPI.listContacts(PAGE_SIZE + excludeContactIds.length, 0, { search, workspaceId: activeWorkspaceId });
         const filteredContacts = (response.data as Contact[])
           .filter((contact) => !excludeContactIds.includes(contact.id))
           .slice(0, PAGE_SIZE);
@@ -87,7 +89,7 @@ export function ContactSearchDropdown({
 
     const debounce = setTimeout(fetchContacts, 300);
     return () => clearTimeout(debounce);
-  }, [search, excludeContactIds]);
+  }, [search, excludeContactIds, activeWorkspaceId]);
 
   // Load selected contact if selectedContactId is provided
   useEffect(() => {

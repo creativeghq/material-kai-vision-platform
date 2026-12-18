@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2, FolderKanban } from 'lucide-react';
 import { dealsService } from '@/services/dealsService';
 import { useToast } from '@/hooks/use-toast';
+import { parseDecimal } from '@/utils/decimal';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -55,8 +56,8 @@ export const PromoteThreadDialog: React.FC<{
   const submit = async () => {
     setSaving(true);
     try {
-      const parsed = value.trim() === '' ? null : Number(value.replace(',', '.'));
-      if (parsed !== null && !Number.isFinite(parsed)) {
+      const parsed = parseDecimal(value);
+      if (value.trim() !== '' && parsed === null) {
         toast({ title: 'That value is not a number', variant: 'destructive' });
         return;
       }

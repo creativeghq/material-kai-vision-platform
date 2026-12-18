@@ -380,7 +380,14 @@ class MoodboardSheetsService {
       .select('*')
       .single();
     if (error) throw error;
-    return data as PresentationSheet;
+    // `original.data` holds one-hour signed URLs, so the copy needs its own images in its own folder.
+    const copy = data as PresentationSheet;
+    const owned = await this.snapshotAssets(copy.id);
+    if (!owned) {
+      await this.remove(copy.id);
+      throw new Error('The images could not be copied. Try again.');
+    }
+    return { ...copy, data: await resolveSheetAssets(owned) };
   }
 
   /** Issue (or rotate) a public share token for a sheet. The token allows

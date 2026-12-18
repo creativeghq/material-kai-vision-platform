@@ -55,6 +55,7 @@ import { getOptimizedImageUrl } from '@/utils/imageUrl';
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const PER_PAGE = 24;
+const CATALOGUE_PAGE_SIZE = 100;
 
 type ProductMode = 'browse' | 'smart';
 
@@ -484,12 +485,18 @@ export const DiscoverPage: React.FC = () => {
   async function loadProducts() {
     // search_catalogue, not `.from('products')`: the base table's RLS is workspace
     // membership, so a direct read shows a signed-up architect only their own company.
-    const { data, error } = await supabase.rpc('search_catalogue', { p_limit: 300 });
-    if (error) { setProductsError(error.message); return; }
     setProductsError(null);
-    if (!data) return;
-
-    setProducts(data.map(toRawProduct));
+    const loaded = new Map<string, RawProduct>();
+    for (let offset = 0; ; offset += CATALOGUE_PAGE_SIZE) {
+      const { data, error } = await supabase.rpc('search_catalogue', {
+        p_limit: CATALOGUE_PAGE_SIZE,
+        p_offset: offset,
+      });
+      if (error) { setProductsError(error.message); return; }
+      for (const row of data ?? []) loaded.set(row.id, toRawProduct(row));
+      if ((data?.length ?? 0) < CATALOGUE_PAGE_SIZE) break;
+    }
+    setProducts([...loaded.values()]);
   }
 
   const openSeq = React.useRef(0);
@@ -520,7 +527,7 @@ export const DiscoverPage: React.FC = () => {
   }
 
   /**
-   * Open a product known only by id — a smart-search hit outside the 300-row grid window.
+   * Open a product known only by id — a smart-search hit not in the grid yet.
    */
   const openProductById = useCallback(async (id: string) => {
     if (!id) return;

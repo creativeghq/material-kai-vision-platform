@@ -23,7 +23,6 @@ interface Props {
 }
 
 const CACHE_HOURS = 24;
-const MIVAA_BASE = (import.meta as any).env?.VITE_MIVAA_BASE_URL || 'https://v1api.materialshub.gr';
 
 /** Build the target keyword from product attributes. Order matters — most
  * specific signal first so brand+name produces the tightest SERP. */
@@ -73,84 +72,32 @@ const ProductSEOTab: React.FC<Props> = ({ productId, productName, manufacturer, 
   const fireResearch = useCallback(async () => {
     setRefreshing(true);
     try {
-      // Get session for cron-secret-style call. We invoke the seo-toolkit-research
-      // edge function (small wrapper) that fires opportunities-stateless +
-      // ranked_keywords + domain_snapshot in parallel and persists each via
-      // seo_research_runs.
-      const { data: sess } = await supabase.auth.getSession();
-      const token = sess.session?.access_token;
-      const resp = await fetch(`${MIVAA_BASE}/api/v1/mention-monitoring/opportunities-stateless`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          // The dashboard uses cron-secret server-side; here we bridge via
-          // the seo-toolkit-research edge function. For now, fall back to
-          // a direct call only if we have CRON access via env (we don't,
-          // so this UI requires the seo-toolkit-research edge function).
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          subject_label: targetKeyword,
-          aliases: [productName, ...(manufacturer ? [manufacturer] : [])].filter(Boolean),
-          country_codes: ['US'],
-          language_codes: ['en'],
-          ...(homepageDomain ? { homepage_domain: homepageDomain } : {}),
-          types: [
-            'keyword_opportunity', 'pao_question', 'ai_overview',
-            'featured_snippet', 'related_search', 'competitor_ranking',
-            'video_carousel', 'knowledge_graph',
-            ...(homepageDomain ? ['domain_snapshot'] : []),
-          ],
-          limit_per_type: 5,
-        }),
-      });
-
-      // Direct call needs cron-secret. Without it, we'll get 401.
-      // The proper path is to invoke our seo-toolkit-research edge function:
-      if (resp.status === 401) {
-        const inv = await (supabase as any).functions.invoke('seo-api', {
-          body: {
-            action: 'toolkit_research',
-            kind: 'keyword_research',
-            subject: targetKeyword,
-            params: {
-              subject_label: targetKeyword,
-              aliases: [productName, ...(manufacturer ? [manufacturer] : [])].filter(Boolean),
-              country_codes: ['US'],
-              language_codes: ['en'],
-              homepage_domain: homepageDomain || undefined,
-              limit_per_type: 5,
-            },
-          },
-        });
-        if (inv.error) throw new Error(await edgeErrorMessage(inv.error, 'edge fn failed'));
-        await persistResearchRun({
+      const inv = await (supabase as any).functions.invoke('seo-api', {
+        body: {
+          action: 'toolkit_research',
           kind: 'keyword_research',
           subject: targetKeyword,
-          request_params: { product_id: productId, manufacturer, category },
-          response: inv.data?.data || null,
-          country_code: 'US',
-          language_code: 'en',
-          cost_usd: inv.data?.data?.cost_usd || 0,
-          latency_ms: inv.data?.data?.latency_ms || null,
-          success: !!inv.data?.data,
-          label: `Product: ${productName}`,
-        });
-        await loadCache();
-        toast({ title: 'SEO research refreshed' });
-        return;
-      }
-
-      if (!resp.ok) throw new Error(`MIVAA ${resp.status}`);
-      const json = await resp.json();
+          params: {
+            subject_label: targetKeyword,
+            aliases: [productName, ...(manufacturer ? [manufacturer] : [])].filter(Boolean),
+            country_codes: ['US'],
+            language_codes: ['en'],
+            homepage_domain: homepageDomain || undefined,
+            limit_per_type: 5,
+          },
+        },
+      });
+      if (inv.error) throw new Error(await edgeErrorMessage(inv.error, 'edge fn failed'));
       await persistResearchRun({
         kind: 'keyword_research',
         subject: targetKeyword,
         request_params: { product_id: productId, manufacturer, category },
-        response: json?.data || null,
+        response: inv.data?.data || null,
         country_code: 'US',
         language_code: 'en',
-        success: true,
+        cost_usd: inv.data?.data?.cost_usd || 0,
+        latency_ms: inv.data?.data?.latency_ms || null,
+        success: !!inv.data?.data,
         label: `Product: ${productName}`,
       });
       await loadCache();

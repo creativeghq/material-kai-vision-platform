@@ -10,6 +10,7 @@ interface ForwardableEmailMessage {
   readonly raw: ReadableStream<Uint8Array>;
   readonly rawSize: number;
   setReject(reason: string): void;
+  forward(rcptTo: string): Promise<void>;
 }
 
 interface R2Object {
@@ -55,6 +56,8 @@ const MAX_MESSAGE_BYTES = 25 * 1024 * 1024;
  * refused when the platform answers that the recipient does not exist.
  */
 const SPOOL_PREFIX = 'spool/';
+const HELD_PREFIX = 'held-apex/';
+const SCHEDULE_MS = 2 * 60_000;
 const INLINE_ATTEMPTS = 3;
 const INLINE_BACKOFF_MS = [0, 2_000, 6_000];
 const SCHEDULED_BATCH = 10;
@@ -169,6 +172,18 @@ function envelopeFromMetadata(m: Record<string, string>): Envelope {
   };
 }
 
+function forwardsUnknown(env: Env, recipient: string): boolean {
+  const domain = recipient.toLowerCase().trim().split('@')[1] || '';
+  return !!domain && domain === (env.APEX_DOMAIN || '').toLowerCase() && !!env.APEX_FALLBACK_FORWARD;
+}
+
+async function holdForOperator(env: Env, spoolKey: string, envelope: Envelope, bytes: Uint8Array): Promise<void> {
+  const heldKey = HELD_PREFIX + spoolKey.slice(SPOOL_PREFIX.length);
+  await env.SPOOL.put(heldKey, bytes, { customMetadata: envelopeToMetadata(envelope) });
+  await env.SPOOL.delete(spoolKey);
+  console.error(`apex mail could not be forwarded, kept at ${heldKey}`);
+}
+
 export default {
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
     // 1. Domain. The only thing this Worker is allowed to know about our addressing.
@@ -211,11 +226,19 @@ export default {
     const outcome = await deliverWithRetries(env, envelope, bytes);
 
     if (outcome.kind === 'no_such_recipient') {
-      if (spooled) await env.SPOOL.delete(spoolKey);
-      if (domain === (env.APEX_DOMAIN || '').toLowerCase() && env.APEX_FALLBACK_FORWARD) {
-        await message.forward(env.APEX_FALLBACK_FORWARD);
+      if (forwardsUnknown(env, recipient)) {
+        try {
+          await message.forward(env.APEX_FALLBACK_FORWARD as string);
+        } catch (err) {
+          console.error('apex forward failed', err);
+          if (!spooled) throw err;
+          await holdForOperator(env, spoolKey, envelope, bytes);
+          return;
+        }
+        if (spooled) await env.SPOOL.delete(spoolKey);
         return;
       }
+      if (spooled) await env.SPOOL.delete(spoolKey);
       // Uninformative on purpose — a descriptive bounce is an address-enumeration oracle.
       message.setReject('Mailbox unavailable');
       return;
@@ -235,13 +258,14 @@ export default {
     message.setReject('Temporary failure, please retry');
   },
 
-  /** Re-delivers spooled messages, oldest first. A message leaves the spool only once the platform has it. */
+  /** Re-delivers spooled messages in rotation, so ten that always fail cannot starve the rest. A message leaves the spool only once the platform has it. */
   async scheduled(_event: unknown, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil((async () => {
       const listed = await env.SPOOL.list({ prefix: SPOOL_PREFIX, limit: 100, include: ['customMetadata'] });
-      const batch = listed.objects
-        .sort((a, b) => a.uploaded.getTime() - b.uploaded.getTime())
-        .slice(0, SCHEDULED_BATCH);
+      const waiting = listed.objects.sort((a, b) => a.uploaded.getTime() - b.uploaded.getTime());
+      const pages = Math.max(1, Math.ceil(waiting.length / SCHEDULED_BATCH));
+      const page = Math.floor(Date.now() / SCHEDULE_MS) % pages;
+      const batch = waiting.slice(page * SCHEDULED_BATCH, (page + 1) * SCHEDULED_BATCH);
       for (const item of batch) {
         const obj = await env.SPOOL.get(item.key);
         if (!obj) continue;
@@ -252,8 +276,11 @@ export default {
           console.warn(`spool retry failed for ${item.key}: ${outcome.reason}`);
           continue;
         }
-        // An unknown recipient here was accepted earlier while the platform was down; it is logged
-        // by email-webhooks as rejected_unknown_address and has nowhere else to go.
+        // Accepted during an outage, so it can no longer be bounced, and only email() can forward.
+        if (outcome.kind === 'no_such_recipient' && forwardsUnknown(env, envelope.to)) {
+          await holdForOperator(env, item.key, envelope, bytes);
+          continue;
+        }
         await env.SPOOL.delete(item.key);
       }
     })());

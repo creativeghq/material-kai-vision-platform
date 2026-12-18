@@ -7,8 +7,8 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubSegmented } from '@/components/core/hub/HubSegmented';
-import { MIVAA_API_URL } from '@/config/mivaa';
 import { supabase } from '@/integrations/supabase/client';
+import { mivaaApi } from '@/services/mivaaApiClient';
 import { formatNumber } from '@/utils/decimal';
 
 import { ChannelsBillingDetail } from '../OperationsDashboard/ChannelsBillingDetail';
@@ -72,13 +72,11 @@ const ServicesBillingPage: React.FC = () => {
   const fetchExtServiceUsage = useCallback(async (period: string) => {
     try {
       setExtServiceLoading(true);
-      const apiUrl = MIVAA_API_URL;
-      const response = await fetch(
-        `${apiUrl}/api/v1/ai-metrics/external-service-usage?time_period=${period}`,
+      const response = await mivaaApi.request<ExternalServiceUsageData>(
+        `/api/v1/ai-metrics/external-service-usage?time_period=${period}`,
       );
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data: ExternalServiceUsageData = await response.json();
-      setExtServiceData(data);
+      if (!response.success || !response.data) throw new Error(response.error || 'No data returned');
+      setExtServiceData(response.data);
       setExtServiceError(null);
     } catch (err) {
       console.error('Failed to fetch external service usage:', err);

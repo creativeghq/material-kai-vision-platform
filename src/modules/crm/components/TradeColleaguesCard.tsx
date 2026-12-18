@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
+import { parseDecimal } from '@/utils/decimal';
 import {
   tradePortalService, type PortalRole, type PortalUserRow, type TradeIdentity,
 } from '@/modules/crm/services/tradePortalService';
@@ -19,10 +20,8 @@ const ROLE_OPTIONS: Array<{ value: PortalRole; label: string }> = [
 ];
 
 const parseCap = (v: string): number | null => {
-  const t = v.trim();
-  if (t === '') return null;
-  const n = Number(t.replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  const n = parseDecimal(v);
+  return n !== null && n >= 0 ? n : null;
 };
 
 export const TradeColleaguesCard: React.FC<{ identity: TradeIdentity }> = ({ identity }) => {

@@ -17,7 +17,7 @@ code(){ curl -s -o /dev/null -w "%{http_code}" --max-time 25 "$@"; }
 echo "── 1. MIVAA endpoints must reject anonymous callers (expect 401/403) ──"
 for path in \
   "POST /api/internal/classify-images/x" \
-  "POST /api/query/multimodal" \
+  "POST /api/search/materials/visual" \
   "POST /api/images/analyze" \
   "POST /api/segment/sam" \
   "GET  /api/admin/logs" \

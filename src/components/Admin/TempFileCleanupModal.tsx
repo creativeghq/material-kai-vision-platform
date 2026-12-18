@@ -8,7 +8,7 @@ import {
 } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Trash2, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
-import { MIVAA_API_URL } from '@/config/mivaa';
+import { mivaaApi } from '@/services/mivaaApiClient';
 import { useToast } from '@/hooks/use-toast';
 
 interface TempFileCleanupModalProps {
@@ -41,21 +41,12 @@ export function TempFileCleanupModal({ open, onOpenChange }: TempFileCleanupModa
   const handlePreview = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(
-        `${MIVAA_API_URL}/api/admin/system/cleanup-temp-files?max_age_hours=${maxAgeHours}&dry_run=true`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        },
+      const response = await mivaaApi.request<{ stats: CleanupStats }>(
+        `/api/system/cleanup-temp-files?max_age_hours=${maxAgeHours}&dry_run=true`,
+        { method: 'POST' },
       );
-
-      if (!response.ok) {
-        throw new Error('Failed to preview cleanup');
-      }
-
-      const data = await response.json();
+      if (!response.success || !response.data) throw new Error(response.error || 'Failed to preview cleanup');
+      const data = response.data;
       setPreviewStats(data.stats);
       setShowPreview(true);
     } catch (error: any) {
@@ -72,21 +63,12 @@ export function TempFileCleanupModal({ open, onOpenChange }: TempFileCleanupModa
   const handleCleanup = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(
-        `${MIVAA_API_URL}/api/admin/system/cleanup-temp-files?max_age_hours=${maxAgeHours}&dry_run=false`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        },
+      const response = await mivaaApi.request<{ stats: CleanupStats }>(
+        `/api/system/cleanup-temp-files?max_age_hours=${maxAgeHours}&dry_run=false`,
+        { method: 'POST' },
       );
-
-      if (!response.ok) {
-        throw new Error('Failed to cleanup temp files');
-      }
-
-      const data = await response.json();
+      if (!response.success || !response.data) throw new Error(response.error || 'Failed to cleanup temp files');
+      const data = response.data;
 
       toast({
         title: 'Cleanup Complete',

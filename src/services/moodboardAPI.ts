@@ -1,7 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { MoodBoard, MoodBoardItem } from '@/types/materials';
 import { flowEventService } from '@/services/flows/flowEventService';
-import { quotesService } from '@/modules/quotes/services/QuotesService';
 import { getProductName } from '@/utils/productMetadata';
 import { moodboardPath, generationPathFromUrl } from '@/utils/storagePaths';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
@@ -540,33 +539,6 @@ class MoodBoardAPI {
     if (error) throw error;
   }
 
-  // Get public moodboards
-  async getPublicMoodBoards(limit?: number): Promise<MoodBoard[]> {
-    let query = supabase
-      .from('moodboards')
-      .select('*')
-      .eq('is_public', true)
-      .order('updated_at', { ascending: false });
-
-    if (limit) {
-      query = query.limit(limit);
-    }
-
-    const { data, error } = await query;
-    if (error) throw error;
-
-    return data.map((board: any) => ({
-      id: board.id,
-      userId: board.user_id,
-      title: board.title,
-      description: board.description,
-      isPublic: board.is_public,
-      items: [],
-      createdAt: new Date(board.created_at),
-      updatedAt: new Date(board.updated_at),
-    }));
-  }
-
   /** Mark a 3D generation as saved to a moodboard, and record WHICH one (#378 N7). */
   async markGenerationSaved(generationId: string, moodboardId: string): Promise<void> {
     const { error } = await supabase
@@ -580,101 +552,10 @@ class MoodBoardAPI {
     if (error) throw error;
   }
 
-  /** Request a quote from someone else's (shared) moodboard. */
-  async requestQuoteFromMoodboard(
-    moodboardId: string,
-  ): Promise<{ quote_id: string; quote_request_id: string }> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error('Please sign in to request a quote.');
-
-    const { data: board, error: boardErr } = await supabase
-      .from('moodboards')
-      .select('id, title, user_id, is_public')
-      .eq('id', moodboardId)
-      .maybeSingle();
-    if (boardErr) throw boardErr;
-    if (!board) throw new Error('Moodboard not found.');
-    if (board.user_id === user.id) {
-      throw new Error("You can't request a quote from your own moodboard.");
-    }
-
-    const { data: items, error: itemsErr } = await supabase
-      .from('moodboard_items')
-      .select('material_id, notes, media_title, media_url')
-      .eq('moodboard_id', moodboardId);
-    if (itemsErr) throw itemsErr;
-    const allItems = items || [];
-    if (allItems.length === 0) {
-      throw new Error('This moodboard is empty.');
-    }
-
-    // Build + submit a quote owned by the requester from EVERY board item — catalog products as
-    // product lines, media-only (AI / Pinterest / VR) as custom lines — so a purely-inspirational
-    // board (no catalog products) can still generate a lead instead of a hidden CTA.
-    const quote = await quotesService.createQuote({
-      name: `Quote request: ${board.title}`,
-      notes: `Requested from shared moodboard "${board.title}"`,
-    });
-    for (const item of allItems) {
-      if (item.material_id) {
-        await quotesService.addItem({
-          quote_id: quote.id,
-          product_id: item.material_id as string,
-          quantity: 1,
-          notes: item.notes || '',
-          added_from: 'moodboard',
-        });
-      } else {
-        await quotesService.addCustomItem({
-          quote_id: quote.id,
-          custom_product_name: (item as any).media_title || 'Inspiration item',
-          custom_image_url: (item as any).media_url || undefined,
-          quantity: 1,
-          notes: item.notes || '',
-        });
-      }
-    }
-    await quotesService.submitQuote(quote.id, `From moodboard: ${board.title}`);
-
-    const { data: qr, error: qrErr } = await supabase
-      .from('quote_requests')
-      .select('id')
-      .eq('quote_id', quote.id)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (qrErr) throw qrErr;
-    if (!qr) throw new Error('Could not create the quote request. Please try again.');
-
-    const { error: linkErr } = await supabase
-      .from('moodboard_quote_requests')
-      .insert({
-        moodboard_id: board.id,
-        moodboard_creator_id: board.user_id,
-        requester_id: user.id,
-        quote_request_id: qr.id,
-        status: 'pending',
-      });
-    if (linkErr) throw linkErr;
-
-    // Notify the moodboard creator via the Flows engine (the seeded
-    // `moodboard_quote_requested` system flow turns this into a notification).
-    const requesterName =
-      (user.user_metadata?.full_name as string | undefined) || user.email || 'A member';
-    flowEventService.emit('moodboard_quote_requested', {
-      user_id: board.user_id, // recipient — consumed by create_notification
-      type: 'moodboard_quote',
-      title: `Quote requested from "${board.title}"`,
-      body: `${requesterName} requested a quote based on your moodboard "${board.title}".`,
-      action_url: '/profile',
-      moodboard_id: board.id,
-      moodboard_title: board.title,
-      requester_id: user.id,
-      requester_name: requesterName,
-      quote_request_id: qr.id,
-    });
-
-    return { quote_id: quote.id, quote_request_id: qr.id };
+  /** Request a quote on a shared moodboard: it becomes a lead in the creator's CRM. */
+  async requestQuoteFromMoodboard(shareKey: string): Promise<void> {
+    const { error } = await (supabase as any).rpc('request_moodboard_quote', { p_key: shareKey });
+    if (error) throw new Error(error.message);
   }
 }
 

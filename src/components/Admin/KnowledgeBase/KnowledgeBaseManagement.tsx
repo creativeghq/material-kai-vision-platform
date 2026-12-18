@@ -8,6 +8,7 @@ import { HubStatGrid, HubStatTile } from '@/components/core/hub/HubStatTile';
 import { HubTabNav, type HubTabItem } from '@/components/core/hub/HubTabNav';
 import { formatNumber } from '@/utils/decimal';
 import { useToast } from '@/hooks/use-toast';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -53,12 +54,13 @@ export const KnowledgeBaseManagement: React.FC = () => {
   });
 
   const { toast } = useToast();
+  const { activeWorkspaceId } = useWorkspace();
 
   useEffect(() => {
-    loadStats();
-  }, []);
+    if (activeWorkspaceId) void loadStats(activeWorkspaceId);
+  }, [activeWorkspaceId]);
 
-  const loadStats = async () => {
+  const loadStats = async (workspaceId: string) => {
     try {
       setIsLoading(true);
 
@@ -68,9 +70,9 @@ export const KnowledgeBaseManagement: React.FC = () => {
         { count: categoriesCount },
         { count: attachmentsCount },
       ] = await Promise.all([
-        supabase.from('kb_docs').select('*', { count: 'exact', head: true }),
-        supabase.from('kb_categories').select('*', { count: 'exact', head: true }),
-        supabase.from('kb_doc_attachments').select('*', { count: 'exact', head: true }),
+        supabase.from('kb_docs').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId),
+        supabase.from('kb_categories').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId),
+        supabase.from('kb_doc_attachments').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId),
       ]);
 
       // Derived from agent_tool_call_logs (every knowledge_base_search call) — the record the
@@ -115,7 +117,7 @@ export const KnowledgeBaseManagement: React.FC = () => {
     setShowEditor(false);
     setSelectedDocId(null);
     setDocRefreshKey(k => k + 1);
-    loadStats();
+    if (activeWorkspaceId) void loadStats(activeWorkspaceId);
   };
 
   const handleViewCategoryDocuments = (categoryId: string) => {

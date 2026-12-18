@@ -2,10 +2,11 @@ import { createClient } from '@supabase/supabase-js';
 
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate } from '../../_shared/auth.ts';
-import { getCrmScope, scopeAllows, rowInScope, type CrmScope } from './_scope.ts';
+import { getCrmScope, narrowScope, scopeAllows, rowInScope, type CrmScope } from './_scope.ts';
 import { emitFlowEvent } from '../../_shared/flow-events.ts';
 import { runInBackground } from '../../_shared/background.ts';
 import { foldForSearch, escapeLike } from '../../_shared/searchFold.ts';
+import { transliterateGreek } from '../../_shared/crm/greekTransliteration.generated.ts';
 import { guardDuplicateParty } from './_partyDedupe.ts';
 import { noteMatchedTargetIds } from './_noteSearch.ts';
 import { customFieldsForUser } from '../../_shared/custom-fields-surface.ts';
@@ -268,8 +269,9 @@ export async function handleContacts(req: Request): Promise<Response> {
       // free-text `company` column. Only the server can match both in one query.
       const companyName = (url.searchParams.get('company_name') || '').trim();
       const ids = parseIdsParam(url);
+      const listScope = narrowScope(scope, url.searchParams.get('workspace_id'));
 
-      if (!scope.isGlobalOperator && scope.workspaceIds.length === 0) {
+      if (!listScope.isGlobalOperator && listScope.workspaceIds.length === 0) {
         return new Response(JSON.stringify({ data: [], count: 0 }), { status: 200, headers: corsHeaders });
       }
 
@@ -298,20 +300,20 @@ export async function handleContacts(req: Request): Promise<Response> {
           )
         `, { count: 'exact' })
         .range(offset, offset + limit - 1)
-        .order('created_at', { ascending: false });
-      if (!scope.isGlobalOperator) {
-        listQuery = listQuery.in('workspace_id', scope.workspaceIds);
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true });
+      if (!listScope.isGlobalOperator) {
+        listQuery = listQuery.in('workspace_id', listScope.workspaceIds);
       }
 
       // Every filter below is ANDed ON TOP of the workspace clause above. None of them
       // may relax or replace it — a request param must never influence tenant scope.
       if (ids) listQuery = listQuery.in('id', ids);
       if (search) {
-        // Match the FOLDED haystack with a FOLDED term: `ilike` is case-insensitive but not
-        // accent-insensitive, so "Κώστας" never found "ΚΩΣΤΑΣ ΑΛΕΞΙΟΥ". `search_fold` is a
-        // generated column (name + email) written by public.crm_fold(); foldForSearch() is its
-        // twin — see _shared/searchFold.ts.
-        const safe = escapeLike(foldForSearch(search));
+        // Folded AND transliterated on both sides, so either alphabet finds either spelling.
+        const folded = foldForSearch(search);
+        const foldedSafe = escapeLike(folded);
+        const safe = escapeLike(transliterateGreek(folded));
         // The list renders each contact's ATTACHED COMPANY, and the old client-side search matched
         // on that name too. `company` isn't a column here (it's the crm_company_contacts junction),
         // so resolve matching companies to their contact ids first and OR them in — otherwise
@@ -320,10 +322,10 @@ export async function handleContacts(req: Request): Promise<Response> {
         let companyQuery = supabase
           .from('crm_companies')
           .select('id')
-          .ilike('search_fold', `%${safe}%`)
+          .ilike('search_xscript', `%${safe}%`)
           .limit(MAX_FILTER_IDS);
-        if (!scope.isGlobalOperator) {
-          companyQuery = companyQuery.in('workspace_id', scope.workspaceIds);
+        if (!listScope.isGlobalOperator) {
+          companyQuery = companyQuery.in('workspace_id', listScope.workspaceIds);
         }
         const { data: matchedCompanies } = await companyQuery;
         const matchedIds = (matchedCompanies ?? []).map((c: { id: string }) => c.id);
@@ -341,11 +343,11 @@ export async function handleContacts(req: Request): Promise<Response> {
         // which also keeps the term out of PostgREST's comma-delimited filter grammar. When the
         // attached-company clause IS needed, the term is quoted so a comma in a search
         // ("ΠΛΑΚΑΚΙΩΝ, ΠΛΑΚΟΛΙΘΩΝ") can't be read as the start of a second condition.
-        const noteContactIds = await noteMatchedTargetIds(supabase, 'contact', safe, scope, MAX_FILTER_IDS);
+        const noteContactIds = await noteMatchedTargetIds(supabase, 'contact', foldedSafe, listScope, MAX_FILTER_IDS);
         const extraIds = [...new Set([...companyContactIds, ...noteContactIds])];
         listQuery = extraIds.length > 0
-          ? listQuery.or(`search_fold.ilike.${quoteOrValue(`%${safe}%`)},id.in.(${extraIds.join(',')})`)
-          : listQuery.ilike('search_fold', `%${safe}%`);
+          ? listQuery.or(`search_xscript.ilike.${quoteOrValue(`%${safe}%`)},id.in.(${extraIds.join(',')})`)
+          : listQuery.ilike('search_xscript', `%${safe}%`);
       }
       if (companyName) {
         const safeCompany = escapeLike(companyName);
@@ -354,8 +356,8 @@ export async function handleContacts(req: Request): Promise<Response> {
           .select('id')
           .eq('name', companyName)
           .limit(MAX_FILTER_IDS);
-        if (!scope.isGlobalOperator) {
-          namedQuery = namedQuery.in('workspace_id', scope.workspaceIds);
+        if (!listScope.isGlobalOperator) {
+          namedQuery = namedQuery.in('workspace_id', listScope.workspaceIds);
         }
         const { data: namedCompanies } = await namedQuery;
         const namedIds = (namedCompanies ?? []).map((c: { id: string }) => c.id);
@@ -526,13 +528,11 @@ export async function handleContacts(req: Request): Promise<Response> {
         );
       }
 
-      // Delete relationships first
       await supabase
         .from('crm_contact_relationships')
         .delete()
         .eq('contact_id', contactId);
 
-      // Delete contact
       const { error } = await supabase
         .from('crm_contacts')
         .delete()
@@ -602,15 +602,18 @@ export async function handleContacts(req: Request): Promise<Response> {
       // Check if user is already linked to another contact
       const { data: existingLink } = await supabase
         .from('crm_contacts')
-        .select('id, name')
+        .select('id, name, workspace_id')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
       if (existingLink) {
+        const reachable = scopeAllows(scope, existingLink.workspace_id);
         return new Response(
           JSON.stringify({
-            error: `User is already linked to contact: ${existingLink.name}`,
-            existingContact: existingLink
+            error: reachable
+              ? `User is already linked to contact: ${existingLink.name}`
+              : 'User is already linked to another contact',
+            ...(reachable ? { existingContact: { id: existingLink.id, name: existingLink.name } } : {}),
           }),
           { status: 400, headers: corsHeaders },
         );
@@ -680,67 +683,6 @@ export async function handleContacts(req: Request): Promise<Response> {
       );
     }
 
-    // GET /api/contacts/potential-matches - Get potential email matches
-    if (method === 'GET' && path.length === 1 && path[0] === 'potential-matches') {
-      if (!scope.isGlobalOperator && scope.workspaceIds.length === 0) {
-        return new Response(JSON.stringify({ data: [], count: 0 }), { status: 200, headers: corsHeaders });
-      }
-
-      // Find contacts with emails that match user emails
-      let pmQuery = supabase
-        .from('crm_contacts')
-        .select('id, name, email')
-        .not('email', 'is', null)
-        .is('user_id', null);
-      if (!scope.isGlobalOperator) {
-        pmQuery = pmQuery.in('workspace_id', scope.workspaceIds);
-      }
-      const { data: contacts } = await pmQuery;
-
-      if (!contacts || contacts.length === 0) {
-        return new Response(
-          JSON.stringify({ data: [], count: 0 }),
-          { status: 200, headers: corsHeaders },
-        );
-      }
-
-      // Get all users with matching emails
-      const emails = contacts.map(c => c.email?.toLowerCase()).filter(Boolean);
-      const { data: users } = await supabase.auth.admin.listUsers();
-
-      const matches = [];
-      for (const contact of contacts) {
-        if (!contact.email) continue;
-
-        const matchingUser = users.users.find(
-          u => u.email?.toLowerCase() === contact.email?.toLowerCase()
-        );
-
-        if (matchingUser) {
-          // Get user profile
-          const { data: profile } = await supabase
-            .from('user_profiles')
-            .select('full_name, subscription_tier')
-            .eq('user_id', matchingUser.id)
-            .single();
-
-          matches.push({
-            contact,
-            user: {
-              id: matchingUser.id,
-              email: matchingUser.email,
-              profile,
-            },
-          });
-        }
-      }
-
-      return new Response(
-        JSON.stringify({ data: matches, count: matches.length }),
-        { status: 200, headers: corsHeaders },
-      );
-    }
-
     // POST /api/contacts/bulk-link - Bulk link contacts to users
     if (method === 'POST' && path.length === 1 && path[0] === 'bulk-link') {
       const body = await req.json();
@@ -786,7 +728,7 @@ export async function handleContacts(req: Request): Promise<Response> {
             .from('crm_contacts')
             .select('id')
             .eq('user_id', userId)
-            .single();
+            .maybeSingle();
 
           if (existingLink && existingLink.id !== contactId) {
             errors.push({

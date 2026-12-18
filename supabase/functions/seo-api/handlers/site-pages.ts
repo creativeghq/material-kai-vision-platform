@@ -136,16 +136,20 @@ export async function findSitePages(
       parentWeight.set(parent, (parentWeight.get(parent) ?? 0) + c.similarity);
     }
     const sectionImpressions = new Map<string, number>();
-    const { data: demandRows } = await supabase
-      .from('user_website_pages')
-      .select('url, demand_snapshot')
-      .eq('website_id', opts.websiteId)
-      .eq('is_active', true)
-      .not('demand_snapshot', 'is', null)
-      .limit(5000);
-    for (const r of (demandRows ?? []) as { url: string; demand_snapshot: { impressions?: number } | null }[]) {
-      const section = sectionOf(r.url);
-      sectionImpressions.set(section, (sectionImpressions.get(section) ?? 0) + Number(r.demand_snapshot?.impressions ?? 0));
+    for (let from = 0; ; from += 1000) {
+      const { data: demandRows } = await supabase
+        .from('user_website_pages')
+        .select('url, demand_snapshot')
+        .eq('website_id', opts.websiteId)
+        .eq('is_active', true)
+        .not('demand_snapshot', 'is', null)
+        .order('id')
+        .range(from, from + 999);
+      for (const r of (demandRows ?? []) as { url: string; demand_snapshot: { impressions?: number } | null }[]) {
+        const section = sectionOf(r.url);
+        sectionImpressions.set(section, (sectionImpressions.get(section) ?? 0) + Number(r.demand_snapshot?.impressions ?? 0));
+      }
+      if ((demandRows?.length ?? 0) < 1000) break;
     }
     const sectionScore = (u: string) => sectionImpressions.get(sectionOf(u)) ?? 0;
     const best = (g: Candidate[]) => Math.max(...g.map((c) => c.similarity)) + (g.length >= MATRIX_MIN ? 0 : SINGLE_PAGE_BONUS);

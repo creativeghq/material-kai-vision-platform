@@ -74,8 +74,6 @@ export default function PublicMoodBoardPage() {
   }, [shareKey]);
 
   const handleRequestQuote = async () => {
-    // The board's real id, from the row the reader returned — the address in the URL may be a
-    // token, and the quote request is against the board.
     if (!board) return;
     if (!userId) {
       navigate(`/auth?redirect=/board/${shareKey ?? board.id}`);
@@ -83,7 +81,7 @@ export default function PublicMoodBoardPage() {
     }
     setRequesting(true);
     try {
-      await moodboardAPI.requestQuoteFromMoodboard(board.id);
+      await moodboardAPI.requestQuoteFromMoodboard(shareKey ?? board.id);
       setRequested(true);
       toast({
         title: 'Quote requested',
@@ -132,8 +130,6 @@ export default function PublicMoodBoardPage() {
   const materialItems = items.filter((i) => i.material_id && i.material);
   const mediaItems = items.filter((i) => i.media_url && !i.material_id);
   const isOwner = board!.viewer_is_owner;
-  // Any non-empty board can generate a lead — media-only boards submit inspiration items as custom
-  // quote lines (see moodboardAPI.requestQuoteFromMoodboard), so the CTA isn't hidden on them.
   const canRequestQuote = (materialItems.length > 0 || mediaItems.length > 0) && !isOwner;
 
   const RequestQuoteButton = ({ className = '' }: { className?: string }) => (

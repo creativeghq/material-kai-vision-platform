@@ -58,19 +58,12 @@ export async function searchEntities(
     }
 
     case 'contact': {
-      const res = await contactsAPI.listContacts(20, 0);
-      // Client-side filter since listContacts doesn't accept search param
-      return (res.data || [])
-        .filter((c: any) => {
-          const name = (c.first_name || '') + ' ' + (c.last_name || '');
-          return name.toLowerCase().includes(q) || (c.email || '').toLowerCase().includes(q);
-        })
-        .slice(0, 20)
-        .map((c: any) => ({
-          id: c.id,
-          label: [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.id,
-          sublabel: c.email || undefined,
-        }));
+      const res = await contactsAPI.listContacts(20, 0, { search: q });
+      return (res.data || []).map((c: any) => ({
+        id: c.id,
+        label: c.name || c.email || c.id,
+        sublabel: c.email || undefined,
+      }));
     }
 
     case 'company': {

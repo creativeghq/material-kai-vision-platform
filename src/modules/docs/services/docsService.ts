@@ -33,16 +33,8 @@ export async function listDocs(workspaceId: string): Promise<WorkspaceDocWithAut
   const authorIds = [...new Set(docs.map((d) => d.created_by).filter(Boolean))] as string[];
   if (authorIds.length === 0) return docs;
 
-  const { data: profiles } = await supabase
-    .from('user_profiles')
-    .select('user_id, full_name, email')
-    .in('user_id', authorIds);
-
-  const nameById = new Map<string, string>();
-  for (const p of profiles ?? []) {
-    const label = (p as any).full_name || (p as any).email;
-    if (label) nameById.set((p as any).user_id, label);
-  }
+  const { data: people } = await supabase.rpc('custom_field_member_directory', { p_workspace_id: workspaceId });
+  const nameById = new Map((people ?? []).map((p) => [p.user_id, p.full_name]));
   // An unresolved author simply gets no option — never drop the doc itself.
   return docs.map((d) => ({ ...d, author_name: d.created_by ? nameById.get(d.created_by) ?? null : null }));
 }
@@ -100,8 +92,9 @@ export async function updateDoc(id: string, userId: string, input: DocInput): Pr
 }
 
 export async function deleteDoc(id: string): Promise<void> {
-  const { error } = await supabase.from('workspace_docs').delete().eq('id', id);
+  const { data, error } = await supabase.from('workspace_docs').delete().eq('id', id).select('id');
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error('Only the author or the workspace owner can delete this document.');
 }
 
 // ── Suggestions (members propose edits; doc creator / workspace owner reviews) ──

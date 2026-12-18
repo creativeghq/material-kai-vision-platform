@@ -49,18 +49,16 @@ export const BookingModal: React.FC<{
     }
 
     setSaving(true);
-    const { data, error } = await supabase.from('appointments').insert({
-      professional_user_id: professionalUserId,
-      client_user_id: user?.id ?? null,
-      client_name: name.trim(),
-      client_email: email.trim(),
-      client_message: message.trim() || null,
-      service_id: serviceId || null,
-      service_name: selectedService?.name ?? null,
-      appointment_date: toLocalISODate(date),
-      appointment_time: timeSlot,
-      status: 'pending',
-    }).select().single();
+    const { data: appointmentId, error } = await (supabase as any).rpc('book_profile_appointment', {
+      p_professional: professionalUserId,
+      p_date: toLocalISODate(date),
+      p_time: timeSlot,
+      p_name: name.trim(),
+      p_email: email.trim(),
+      p_message: message.trim() || null,
+      p_service_id: serviceId || null,
+      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    });
 
     setSaving(false);
 
@@ -77,7 +75,7 @@ export const BookingModal: React.FC<{
       title: `New appointment request from ${name.trim()}`,
       body: `${date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} at ${formatSlot(timeSlot)}${selectedService ? ` · ${selectedService.name}` : ''}`,
       action_url: '/profile?tab=schedule&section=appointments',
-      appointment_id: data.id,
+      appointment_id: appointmentId,
       professional_user_id: professionalUserId,
       client_name: name.trim(),
       client_email: email.trim(),

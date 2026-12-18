@@ -8,6 +8,7 @@ import {
   LEAD_SOURCES, LEAD_SOURCE_LABEL, LEAD_STATUSES, LEAD_STATUS_LABEL, type LeadSource, type LeadStatus,
 } from '@/modules/crm/leadVocabulary';
 import type { Lead, LeadInput } from '@/services/crmLeadsService';
+import { parseDecimal } from '@/utils/decimal';
 
 export type EditableLeadStatus = Exclude<LeadStatus, 'converted'>;
 export const EDITABLE_LEAD_STATUSES = LEAD_STATUSES.filter((s): s is EditableLeadStatus => s !== 'converted');
@@ -34,7 +35,7 @@ export function leadToForm(l: Lead): LeadFormState {
 }
 
 export function formToLeadInput(f: LeadFormState): LeadInput {
-  const value = f.estimated_value.trim() ? Number(f.estimated_value.replace(',', '.')) : null;
+  const value = parseDecimal(f.estimated_value);
   return {
     name: f.name, email: f.email, phone: f.phone, company_name: f.company_name, source: f.source,
     title: f.title, request: f.request, notes: f.notes,

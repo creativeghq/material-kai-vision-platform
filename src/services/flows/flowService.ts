@@ -280,16 +280,22 @@ class FlowService {
   async getFlowRunStats(): Promise<Map<string, FlowRunStats>> {
     const since30 = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const since7 = new Date(Date.now() - 7 * 86_400_000).toISOString();
-    const { data, error } = await supabase
-      .from('flow_runs')
-      .select('flow_id, status, error_message, created_at')
-      .gte('created_at', since30)
-      .eq('is_test_run', false)
-      .order('created_at', { ascending: false })
-      .limit(10000);
-    if (error) throw new Error(`Failed to read flow run stats: ${error.message}`);
+    const runs: Array<{ flow_id: string; status: string; error_message: string | null; created_at: string }> = [];
+    for (let from = 0; from < 10000; from += 1000) {
+      const { data, error } = await supabase
+        .from('flow_runs')
+        .select('flow_id, status, error_message, created_at')
+        .gte('created_at', since30)
+        .eq('is_test_run', false)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, from + 999);
+      if (error) throw new Error(`Failed to read flow run stats: ${error.message}`);
+      runs.push(...((data ?? []) as typeof runs));
+      if ((data?.length ?? 0) < 1000) break;
+    }
     const out = new Map<string, FlowRunStats>();
-    for (const r of (data ?? []) as Array<{ flow_id: string; status: string; error_message: string | null; created_at: string }>) {
+    for (const r of runs) {
       const s = out.get(r.flow_id) ?? { runs30d: 0, failed7d: 0, lastRunAt: null, lastFailureAt: null, lastError: null };
       s.runs30d++;
       s.lastRunAt ??= r.created_at;

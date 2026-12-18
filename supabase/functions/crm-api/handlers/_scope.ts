@@ -92,6 +92,13 @@ export async function getCrmScope(
   return { isGlobalOperator: false, workspaceIds, callerUserId: userId };
 }
 
+/** The scope of one list read: the requested workspace when there is one, nothing when it is out of reach. */
+export function narrowScope(scope: CrmScope, workspaceId: string | null): CrmScope {
+  if (!workspaceId) return scope;
+  const ok = isUuid(workspaceId) && scopeAllows(scope, workspaceId);
+  return { ...scope, isGlobalOperator: false, workspaceIds: ok ? [workspaceId] : [] };
+}
+
 /** True when `workspaceId` is reachable by the scope. */
 export function scopeAllows(scope: CrmScope, workspaceId: string | null | undefined): boolean {
   if (scope.isGlobalOperator) return true;

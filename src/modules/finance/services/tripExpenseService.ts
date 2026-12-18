@@ -382,8 +382,7 @@ export const tripExpenseService = {
 
   /** Attribute a claim to a project, or clear it by passing null. */
   async assignToProject(itemId: string, projectId: string | null): Promise<void> {
-    const { error } = await supabase
-      .from('trip_expense_items').update({ project_id: projectId }).eq('id', itemId);
+    const { error } = await supabase.rpc('assign_trip_expense_to_project' as never, { p_item_id: itemId, p_project_id: projectId } as never);
     if (error) throw error;
   },
 
@@ -394,10 +393,13 @@ export const tripExpenseService = {
    */
   async ensureProjectCard(workspaceId: string, projectId: string, projectName: string): Promise<string> {
     const title = `Project — ${projectName}`;
-    const { data: existing } = await supabase
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) throw new Error('Not signed in');
+    const { data: existing, error } = await supabase
       .from('trip_expense_reports').select('id')
-      .eq('workspace_id', workspaceId).eq('title', title)
+      .eq('workspace_id', workspaceId).eq('title', title).eq('user_id', auth.user.id).eq('status', 'draft')
       .limit(1).maybeSingle();
+    if (error) throw error;
     if (existing?.id) return existing.id as string;
 
     const report = await this.createReport({
@@ -460,7 +462,7 @@ export const tripExpenseService = {
     try {
       const { data: reviewers } = await supabase
         .from('workspace_members').select('user_id')
-        .eq('workspace_id', report.workspace_id).in('role', ['owner', 'admin']);
+        .eq('workspace_id', report.workspace_id).eq('status', 'active').in('role', ['owner', 'admin', 'accountant']);
       flowEventService.emit('expense_card_submitted', {
         card_id: report.id,
         workspace_id: report.workspace_id,

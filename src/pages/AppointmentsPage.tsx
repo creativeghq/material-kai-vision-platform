@@ -156,15 +156,19 @@ function AppointmentDetailDrawer({
     // Checked before the flow event fires below (#389): emitting
     // `appointment_confirmed` for a status change that was refused notifies the
     // customer about something that did not happen.
-    const { error } = await supabase.from('appointments').update({ status }).eq('id', appt.id);
+    const { data: changed, error } = await supabase.from('appointments').update({ status }).eq('id', appt.id).select('id');
     setSaving(false);
-    if (error) return;
+    if (error || !changed?.length) {
+      toast({ title: 'Could not update the appointment', description: error?.message ?? 'It no longer exists.', variant: 'destructive' });
+      return;
+    }
     const eventType =
       status === 'confirmed' ? 'appointment_confirmed' :
       status === 'completed' ? 'appointment_completed' :
       'appointment_cancelled';
     // Delivered by the matching appointment flow; the event carries the payload.
-    const notifyClient = !!appt.client_user_id && (status === 'confirmed' || status === 'cancelled');
+    // A project visit is announced by the fn_notify_appointment trigger.
+    const notifyClient = !!appt.client_user_id && !appt.project_id && (status === 'confirmed' || status === 'cancelled');
     const apptTitle = status === 'confirmed'
       ? `Your appointment on ${formatDate(appt.appointment_date)} has been confirmed`
       : `Your appointment on ${formatDate(appt.appointment_date)} was cancelled`;
@@ -187,10 +191,10 @@ function AppointmentDetailDrawer({
     setSaving(true);
     // supabase-js RESOLVES on an RLS denial rather than throwing, so a discarded result meant
     // "Notes saved" fired on a write that never landed (#347 audit).
-    const { error } = await supabase.from('appointments').update({ notes }).eq('id', appt.id);
+    const { data: changed, error } = await supabase.from('appointments').update({ notes }).eq('id', appt.id).select('id');
     setSaving(false);
-    if (error) {
-      toast({ title: 'Could not save notes', description: error.message, variant: 'destructive' });
+    if (error || !changed?.length) {
+      toast({ title: 'Could not save notes', description: error?.message ?? 'The appointment no longer exists.', variant: 'destructive' });
       return;
     }
     toast({ title: 'Notes saved' });

@@ -46,6 +46,7 @@ export function AvailabilitySettings() {
   const [editingDate, setEditingDate] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -53,6 +54,9 @@ export function AvailabilitySettings() {
       supabase.from('user_profiles').select('booking_enabled').eq('user_id', user.id).maybeSingle(),
       supabase.from('appointment_availability').select('available_date, time_ranges').eq('user_id', user.id),
     ]).then(([profileRes, availRes]) => {
+      const failed = profileRes.error ?? availRes.error;
+      // Saving over a failed read would delete every published day.
+      if (failed) { setLoadError(failed.message); return; }
       setBookingEnabled(profileRes.data?.booking_enabled ?? false);
       const map: DateMap = new Map();
       ((availRes.data ?? []) as { available_date: string; time_ranges: TimeRange[] }[])
@@ -119,6 +123,13 @@ export function AvailabilitySettings() {
 
   // A whole pane, not a card in a stack: rendering nothing while it loads would read as a broken
   // section rather than a slow one.
+  if (loadError) {
+    return (
+      <div className="py-12 text-center text-sm text-muted-foreground">
+        Your hours could not be loaded: {loadError}. Reload the page to try again.
+      </div>
+    );
+  }
   if (!loaded) {
     return (
       <div className="flex items-center justify-center py-16">

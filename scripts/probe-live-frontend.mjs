@@ -86,8 +86,18 @@ async function main() {
   }
 }
 
-main()
-  .catch((err) => note(`probe itself failed: ${err && err.message ? err.message : err}`))
+/** A POP still on the previous version serves a document whose entry chunk is gone: start over from a fresh one. */
+async function probe() {
+  for (let round = 1; round <= ATTEMPTS; round++) {
+    failures.length = 0;
+    await main().catch((err) => note(`probe itself failed: ${err && err.message ? err.message : err}`));
+    if (!failures.length || round === ATTEMPTS) return;
+    console.log(`  round ${round} found ${failures.length} problem(s), retrying`);
+    await sleep(BACKOFF_MS * 2);
+  }
+}
+
+probe()
   .then(() => {
     if (!failures.length) {
       console.log('\nOK — the live host serves the document and every asset it references.');

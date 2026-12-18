@@ -323,13 +323,14 @@ export const dealsService = {
       ...(stage.is_won ? { status: 'won' as const } : {}),
       ...(stage.is_lost ? { status: 'lost' as const } : {}),
     });
-    void emitDealEvent(stage.is_won ? 'deal_won' : stage.is_lost ? 'deal_lost' : 'deal_stage_changed', deal, stage.label);
+    void emitDealEvent(stageTrigger(stage), deal, stage.label);
     return deal;
   },
 
   async deleteDeal(dealId: string): Promise<void> {
-    const { error } = await supabase.from('crm_deals').delete().eq('id', dealId);
+    const { data, error } = await supabase.from('crm_deals').delete().eq('id', dealId).select('id');
     if (error) throw error;
+    if (!data?.length) throw new Error('Only the deal owner or a workspace admin can delete this deal.');
   },
 
   async listTasks(dealId: string): Promise<DealTask[]> {
@@ -621,8 +622,13 @@ export interface StageEmailRule {
   stage_key: string;
   template_slug: string | null;
   subject: string | null;
+  body: string | null;
   active: boolean;
 }
+
+/** A closing stage emits `deal_won` / `deal_lost` instead of `deal_stage_changed`. */
+const stageTrigger = (stage: { is_won?: boolean; is_lost?: boolean }) =>
+  stage.is_won ? 'deal_won' as const : stage.is_lost ? 'deal_lost' as const : 'deal_stage_changed' as const;
 
 export const stageEmail = {
   /** Existing rules for one deal type, keyed by stage. */
@@ -631,7 +637,7 @@ export const stageEmail = {
       .from('flows')
       .select('id, status, trigger_config, graph_definition')
       .eq('workspace_id', workspaceId)
-      .eq('trigger_type', 'deal_stage_changed')
+      .in('trigger_type', ['deal_stage_changed', 'deal_won', 'deal_lost'])
       .contains('tags', [STAGE_EMAIL_TAG]);
     if (error) throw error;
     return ((data ?? []) as any[])
@@ -643,6 +649,7 @@ export const stageEmail = {
           stage_key: String(f.trigger_config?.stage ?? ''),
           template_slug: action?.data?.config?.template_slug ?? null,
           subject: action?.data?.config?.subject ?? null,
+          body: action?.data?.config?.body ?? null,
           active: f.status === 'active',
         };
       });
@@ -652,7 +659,7 @@ export const stageEmail = {
   async upsert(
     workspaceId: string,
     dealType: { key: string; label: string },
-    stage: { key: string; label: string },
+    stage: { key: string; label: string; is_won?: boolean; is_lost?: boolean },
     email: { subject: string; body: string; templateSlug?: string | null },
     existingFlowId?: string | null,
   ): Promise<string> {
@@ -664,7 +671,7 @@ export const stageEmail = {
         {
           id: 'trigger', type: 'triggerNode', position: { x: 0, y: 0 },
           data: {
-            label: `Deal reaches ${stage.label}`, category: 'trigger', triggerType: 'deal_stage_changed',
+            label: `Deal reaches ${stage.label}`, category: 'trigger', triggerType: stageTrigger(stage),
             config: { deal_type_key: dealType.key, stage: stage.key },
           },
         },
@@ -695,7 +702,7 @@ export const stageEmail = {
     const row = {
       name: `${dealType.label}: email on ${stage.label}`,
       description: `Emails the deal's contact when it reaches ${stage.label}.`,
-      trigger_type: 'deal_stage_changed',
+      trigger_type: stageTrigger(stage),
       trigger_config: { deal_type_key: dealType.key, stage: stage.key },
       graph_definition: graph as unknown as Json,
       workspace_id: workspaceId,

@@ -333,7 +333,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
   const canDeleteDraft = canOperateFinance && !isAccountant && status === 'draft' && !mark;
   const docStatus = status ?? loadedStatus;
   const canRemind = canOperateFinance && !isAccountant && (docStatus === 'issued' || docStatus === 'overdue' || docStatus === 'partially_paid');
-  const showCreditNote = !isAccountant && (record ? !!record.onIssueCreditNote : settleable);
+  const showCreditNote = canOperateFinance && !isAccountant && (record ? !!record.onIssueCreditNote : settleable);
 
   return (
     <>

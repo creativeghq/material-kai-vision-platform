@@ -449,6 +449,7 @@ export async function marketCheck(params: MarketCheckParams): Promise<MarketChec
 
 /** Switch the daily automatic price check for one monitored row on or off. */
 export async function setPriceAutoRefresh(trackedQueryId: string, on: boolean): Promise<void> {
-  const { error } = await (supabase as any).from('tracked_queries').update({ auto_refresh: on }).eq('id', trackedQueryId).is('api_key_id', null);
+  const { data, error } = await (supabase as any).from('tracked_queries').update({ auto_refresh: on }).eq('id', trackedQueryId).is('api_key_id', null).select('id');
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error('This monitored product is not yours to change');
 }

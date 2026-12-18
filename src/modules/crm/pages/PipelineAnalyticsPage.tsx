@@ -88,6 +88,7 @@ export default function PipelineAnalyticsPage() {
   const ws = activeWorkspaceId ?? '';
 
   const [types, setTypes] = useState<DealType[] | null>(null);
+  const [typesFailed, setTypesFailed] = useState(false);
   const [typeId, setTypeId] = useState<string | null>(searchParams.get('type'));
   const [months, setMonths] = useState(12);
 
@@ -102,11 +103,13 @@ export default function PipelineAnalyticsPage() {
   useEffect(() => {
     if (!ws) return;
     let cancelled = false;
+    setTypesFailed(false);
     void dealsService.listTypes(ws).then((all) => {
       if (cancelled) return;
       setTypes(all);
+      if (!all.length) setLoading(false);
       setTypeId((prev) => (prev && all.some((t) => t.id === prev) ? prev : all[0]?.id ?? null));
-    }).catch(() => { if (!cancelled) setTypes([]); });
+    }).catch(() => { if (!cancelled) { setTypes([]); setTypesFailed(true); setLoading(false); } });
     return () => { cancelled = true; };
   }, [ws]);
 
@@ -278,7 +281,18 @@ export default function PipelineAnalyticsPage() {
           </Card>
         )}
 
-        {!loading && funnel.length === 0 && !failed.has('funnel') && (
+        {!loading && typesFailed && (
+          <Card>
+            <HubEmptyState
+              icon={Filter}
+              variant="error"
+              title="Pipelines could not be loaded"
+              description="Reload the page to try again. Nothing here means zero deals."
+            />
+          </Card>
+        )}
+
+        {!loading && !typesFailed && funnel.length === 0 && !failed.has('funnel') && (
           <Card>
             <HubEmptyState
               icon={Filter}

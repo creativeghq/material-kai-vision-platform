@@ -136,6 +136,7 @@ export const dealerProductsService = {
       '/api/products/create-manual',
       {
         method: 'POST',
+        retry: false,
         headers: { 'X-Workspace-Id': workspaceId },
         body: JSON.stringify(payload),
       },

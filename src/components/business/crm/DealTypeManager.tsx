@@ -160,7 +160,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
               )}
               {isOwnType && (
                 <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px] text-red-500"
-                  onClick={() => guard(() => dealTypesAdmin.remove(selected!.id))} disabled={busy}>
+                  onClick={() => { if (window.confirm(`Delete the deal type "${selected!.label}" and its stages?`)) void guard(() => dealTypesAdmin.remove(selected!.id)); }} disabled={busy}>
                   <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete type
                 </Button>
               )}
@@ -257,7 +257,7 @@ const StageEmailDialog: React.FC<{
 }> = ({ ws, dealType, stage, rule, onClose, onSaved }) => {
   const { toast } = useToast();
   const [subject, setSubject] = useState(rule?.subject ?? `Your ${dealType.label.toLowerCase()} — ${stage.label}`);
-  const [body, setBody] = useState(
+  const [body, setBody] = useState(rule?.body ??
     'Hi {{contact_name}},\n\nA quick update: {{deal_title}} is now at {{stage}}.\n\nWe will be in touch shortly.',
   );
   const [busy, setBusy] = useState(false);
@@ -266,7 +266,7 @@ const StageEmailDialog: React.FC<{
     if (!subject.trim()) { toast({ title: 'Give the email a subject', variant: 'destructive' }); return; }
     setBusy(true);
     try {
-      await stageEmail.upsert(ws, dealType, { key: stage.key, label: stage.label },
+      await stageEmail.upsert(ws, dealType, { key: stage.key, label: stage.label, is_won: stage.is_won, is_lost: stage.is_lost },
         { subject: subject.trim(), body }, rule?.flow_id ?? null);
       toast({
         title: 'Automation saved',

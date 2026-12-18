@@ -195,10 +195,11 @@ export const crmLeadsService = {
     if (error) throw error;
   },
 
-  async setStatusMany(leadIds: string[], status: Exclude<LeadStatus, 'converted' | 'lost'>): Promise<void> {
-    if (!leadIds.length) return;
-    const { error } = await supabase.from('crm_leads').update({ status, lost_reason: null }).in('id', leadIds).is('converted_at', null);
+  async setStatusMany(leadIds: string[], status: Exclude<LeadStatus, 'converted' | 'lost'>): Promise<number> {
+    if (!leadIds.length) return 0;
+    const { data, error } = await supabase.from('crm_leads').update({ status, lost_reason: null }).in('id', leadIds).is('converted_at', null).select('id');
     if (error) throw error;
+    return (data ?? []).length;
   },
 
   async removeMany(leadIds: string[]): Promise<void> {

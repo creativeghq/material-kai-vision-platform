@@ -128,14 +128,17 @@ async function processRow(supabase: DbClient, row: CutoutTarget, workspaceId: st
       });
     }
   } catch (err) {
-    await supabase.rpc('refund_credits', {
+    const { error: refundError } = await supabase.rpc('refund_credits', {
       p_user_id: userId,
       p_amount: CREDIT_COST,
       p_operation_type: 'product_cutout_refund',
       p_description: 'Refund: product cut-out failed',
       p_metadata: { error: err instanceof Error ? err.message : String(err) },
       p_workspace_id: workspaceId,
-    }).then(() => {}, () => {});
+    });
+    if (refundError) {
+      await captureException(new Error(`product_cutout_refund failed: ${refundError.message}`), { tags: { area: 'billing', operation: 'product_cutout_refund' } });
+    }
     throw err;
   }
 }

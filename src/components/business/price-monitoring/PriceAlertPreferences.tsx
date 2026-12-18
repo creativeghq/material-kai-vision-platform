@@ -75,12 +75,14 @@ export const PriceAlertPreferences: React.FC<PriceAlertPreferencesProps> = ({ pr
     setPrefs(next);
     setSaving(true);
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('tracked_queries')
         .update(patch)
         .eq('product_id', productId)
-        .is('api_key_id', null);
+        .is('api_key_id', null)
+        .select('id');
       if (error) throw error;
+      if (!data?.length) throw new Error('This monitored product is not yours to change');
     } catch (e) {
       toast({ title: 'Failed to save preferences', description: String(e), variant: 'destructive' });
       // Roll back so the UI doesn't lie about saved state.

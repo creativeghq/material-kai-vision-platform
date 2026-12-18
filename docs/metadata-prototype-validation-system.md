@@ -561,8 +561,7 @@ The system integrates prototype validation into all search endpoints:
 1. `/api/rag/search?strategy=multi_vector` (PRIMARY - enabled by default)
 2. `/api/rag/search?strategy=material`
 3. `/api/rag/search?strategy=all`
-4. `/api/search/multimodal`
-5. `/api/search/material-visual`
+4. `/api/search/materials/visual`
 
 In multi-vector search, filter values are validated against prototypes before building SQL conditions, and similar values (similarity > 0.7) are also included in the match. The combined score is recalculated to include a 10% weight for the metadata validation match score.
 

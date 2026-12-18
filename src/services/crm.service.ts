@@ -214,6 +214,8 @@ export const stripeAPI = {
  * forced the page to drain every row first.
  */
 export interface CrmListFilters {
+  /** The workspace on screen. Absent, the list spans every workspace the caller is in. */
+  workspaceId?: string | null;
   /** Free text: name/email (+ website for companies), ILIKE. */
   search?: string;
   profession?: string;
@@ -243,6 +245,7 @@ export interface CrmListFilters {
 /** Append the shared filters onto a list request's query string. */
 function appendCrmFilters(params: URLSearchParams, filters?: CrmListFilters) {
   if (!filters) return;
+  if (filters.workspaceId) params.set('workspace_id', filters.workspaceId);
   if (filters.search) params.set('search', filters.search);
   if (filters.profession) params.set('profession', filters.profession);
   if (filters.lifecycleStage) params.set('lifecycle_stage', filters.lifecycleStage);
@@ -390,23 +393,6 @@ export const contactsAPI = {
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.error || 'Failed to unlink user from contact');
-    }
-
-    return response.json();
-  },
-
-  async getPotentialMatches() {
-    const token = await getAuthToken();
-
-    const response = await fetch(`${getApiBase()}/crm-api/contacts/potential-matches`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to fetch potential matches');
     }
 
     return response.json();

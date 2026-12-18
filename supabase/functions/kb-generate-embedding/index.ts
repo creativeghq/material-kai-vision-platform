@@ -36,7 +36,7 @@ Deno.serve(withApiLogging('kb-generate-embedding', async (req: Request) => {
     } else {
       // Also accept service-role Bearer (edge-function-to-edge-function calls)
       const authHeader = req.headers.get('Authorization') || '';
-      if (authHeader.includes(supabaseServiceKey)) {
+      if (supabaseServiceKey && authHeader === `Bearer ${supabaseServiceKey}`) {
         isTrustedBackend = true;
       } else {
         return new Response(

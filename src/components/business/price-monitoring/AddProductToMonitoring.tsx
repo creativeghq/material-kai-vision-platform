@@ -26,6 +26,7 @@ import {
 import { Plus, Search, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { trackProduct } from '@/services/priceMonitoringApi';
 
 interface Product {
@@ -49,6 +50,7 @@ export const AddProductToMonitoring: React.FC<AddProductToMonitoringProps> = ({
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const { toast } = useToast();
+  const { activeWorkspaceId } = useWorkspace();
 
   // Search products when query changes
   useEffect(() => {
@@ -60,22 +62,17 @@ export const AddProductToMonitoring: React.FC<AddProductToMonitoringProps> = ({
 
       setIsSearching(true);
       try {
-        const { data: user } = await supabase.auth.getUser();
-        if (!user.user) throw new Error('Not authenticated');
-
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('workspace_id')
-          .eq('id', user.user.id)
-          .maybeSingle();
-
-        if (!profile) throw new Error('Profile not found');
+        const term = searchQuery.replace(/[,()"\\]/g, ' ').replace(/[%_]/g, (m) => `\\${m}`).trim();
+        if (!activeWorkspaceId || !term) {
+          setProducts([]);
+          return;
+        }
 
         const { data, error } = await supabase
           .from('products')
           .select('id, name, description, metadata')
-          .eq('workspace_id', profile.workspace_id)
-          .or(`name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`)
+          .eq('workspace_id', activeWorkspaceId)
+          .or(`name.ilike.%${term}%,description.ilike.%${term}%`)
           .limit(10);
 
         if (error) throw error;
@@ -94,7 +91,7 @@ export const AddProductToMonitoring: React.FC<AddProductToMonitoringProps> = ({
 
     const debounce = setTimeout(searchProducts, 300);
     return () => clearTimeout(debounce);
-  }, [searchQuery]);
+  }, [searchQuery, activeWorkspaceId]);
 
   const handleAddProduct = async () => {
     if (!selectedProductId) {

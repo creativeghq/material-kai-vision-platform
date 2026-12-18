@@ -103,7 +103,9 @@ async function buildCopyStyleApplyPrompt(supabase: DbClient, designSpec: string,
 // Credit costs and provider routing now live in _shared/generation-routing.ts so the
 // billed model and the invoked model come from one derivation.
 
-type GenerationMode = 'text-to-image' | 'image-edit' | 'redesign' | 'copy-style' | 'floor-plan-render' | 'floor-plan-3d' | 'floor-plan-text' | 'materials-selection-board' | 'product-shot' | 'product-lifestyle' | 'material-texture' | 'unstage' | 'scene-render';
+const GENERATION_MODES = ['text-to-image', 'image-edit', 'redesign', 'copy-style', 'floor-plan-render', 'floor-plan-3d', 'floor-plan-text', 'materials-selection-board', 'product-shot', 'product-lifestyle', 'material-texture', 'unstage', 'scene-render'] as const;
+type GenerationMode = typeof GENERATION_MODES[number];
+const NEEDS_REFERENCE: GenerationMode[] = ['image-edit', 'redesign', 'copy-style', 'floor-plan-render', 'floor-plan-3d', 'unstage', 'scene-render', 'materials-selection-board'];
 type BoardMode = 'presentation-board' | 'selection-board' | 'photorealistic-render';
 
 interface GenerateInteriorRequest {
@@ -252,7 +254,12 @@ async function refundCredits(
     p_description: description,
     p_workspace_id: workspaceId ?? null,
   });
-  if (error) console.warn(`[generate-interior-gemini] refund failed: ${error.message}`);
+  if (error) {
+    await captureException(new Error(`interior generation refund failed: ${error.message}`), {
+      tags: { area: 'billing', operation: 'interior_generation_refund' },
+      extra: { user_id: userId, workspace_id: workspaceId ?? null, credits },
+    });
+  }
 }
 
 // buildMaterialsBoardPrompt lived here. The DB rows (generation/materials_board_*) always
@@ -358,6 +365,12 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
   const aspectRatio: ImageAspectRatio = body.aspect_ratio ?? '16:9';
   const mode: GenerationMode = body.mode ?? detectMode(body);
 
+  const missingInput = !GENERATION_MODES.includes(mode) ? `Unknown mode: ${mode}`
+    : NEEDS_REFERENCE.includes(mode) && !body.reference_image_url ? `reference_image_url required for ${mode} mode`
+    : mode === 'copy-style' && !body.style_reference_url ? 'style_reference_url (inspiration image) required for copy-style mode'
+    : null;
+  if (missingInput) return jsonResponse({ success: false, error: missingInput }, 400);
+
   /** The shape a TRANSFORMED photo comes back in. */
   const aspectRatioForSource = (source: Uint8Array): ImageAspectRatio =>
     body.aspect_ratio ?? aspectRatioOfImage(source, IMAGE_ASPECT_RATIOS) ?? aspectRatio;
@@ -384,7 +397,7 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
   // generate_gemini tool, AgentHub's edit modal, projectsService, productMaterialMapsService
   // all land here. The gate goes HERE and not in the agent's prompt
   // because three of those five callers never involve a model turn at all.
-  const EDIT_MODES: GenerationMode[] = ['image-edit', 'redesign', 'copy-style', 'floor-plan-render', 'floor-plan-3d', 'unstage', 'scene-render'];
+  const EDIT_MODES: GenerationMode[] = ['image-edit', 'redesign', 'copy-style', 'floor-plan-render', 'floor-plan-3d', 'unstage', 'scene-render', 'product-lifestyle', 'material-texture', 'materials-selection-board'];
   const gatedSources = EDIT_MODES.includes(mode)
     ? [body.reference_image_url, body.style_reference_url].filter((u): u is string => typeof u === 'string' && !!u)
     : [];
@@ -611,9 +624,7 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
 
     // ── Mode 2: image-edit ─────────────────────────────────────────────────
     else if (mode === 'image-edit') {
-      if (!body.reference_image_url) {
-        return jsonResponse({ success: false, error: 'reference_image_url required for image-edit mode' }, 400);
-      }
+      if (!body.reference_image_url) throw new Error('reference_image_url is required');
 
       const sourceBuffer = await fetchImageBuffer(body.reference_image_url);
       const instruction = body.edit_instruction ?? body.prompt ?? 'Redesign this room with updated materials and finishes';
@@ -666,9 +677,7 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
     // only restyle surfaces — the exact opposite instruction. Reusing it and hoping the
     // free-text overrode it is how a mode ends up quietly doing something else.
     else if (mode === 'unstage') {
-      if (!body.reference_image_url) {
-        return jsonResponse({ success: false, error: 'reference_image_url required for unstage mode' }, 400);
-      }
+      if (!body.reference_image_url) throw new Error('reference_image_url is required');
 
       const sourceBuffer = await fetchImageBuffer(body.reference_image_url);
       // The caller's own carve-outs ("leave the built-in wardrobe", "keep the curtains").
@@ -690,9 +699,7 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
 
     // ── Mode 3: redesign — Gemini restyles, the prompt keeps the room ─────
     else if (mode === 'redesign') {
-      if (!body.reference_image_url) {
-        return jsonResponse({ success: false, error: 'reference_image_url required for redesign mode' }, 400);
-      }
+      if (!body.reference_image_url) throw new Error('reference_image_url is required');
 
       const sourceBuffer = await fetchImageBuffer(body.reference_image_url);
       sourceSize = readImageSize(sourceBuffer);
@@ -718,12 +725,8 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
     //   Eliminates spec extraction delay and hallucination risk.
     // Gemini path: inspiration + room sent together under the interior_dual_reference_style prompt.
     else if (mode === 'copy-style') {
-      if (!body.reference_image_url) {
-        return jsonResponse({ success: false, error: 'reference_image_url required for copy-style mode' }, 400);
-      }
-      if (!body.style_reference_url) {
-        return jsonResponse({ success: false, error: 'style_reference_url (inspiration image) required for copy-style mode' }, 400);
-      }
+      if (!body.reference_image_url) throw new Error('reference_image_url is required');
+      if (!body.style_reference_url) throw new Error('style_reference_url is required');
 
       if (useGrok) {
         // Grok 1-step: inspiration + room → apply style directly
@@ -752,9 +755,7 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
 
     // ── Mode 5: floor-plan-render (image input → photorealistic top-down) ──
     else if (mode === 'floor-plan-render') {
-      if (!body.reference_image_url) {
-        return jsonResponse({ success: false, error: 'reference_image_url required for floor-plan-render mode' }, 400);
-      }
+      if (!body.reference_image_url) throw new Error('reference_image_url is required');
 
       const sourceBuffer = await fetchImageBuffer(body.reference_image_url);
 
@@ -795,9 +796,7 @@ VIEW OVERRIDE — the camera position above is replaced. Photograph this specifi
     }
 
     else if (mode === 'scene-render') {
-      if (!body.reference_image_url) {
-        return jsonResponse({ success: false, error: 'reference_image_url (the 3D capture) required for scene-render mode' }, 400);
-      }
+      if (!body.reference_image_url) throw new Error('reference_image_url is required');
       const captureBuffer = await fetchImageBuffer(body.reference_image_url);
       sourceSize = readImageSize(captureBuffer);
       const styleBuffer = body.style_reference_url ? await fetchImageBuffer(body.style_reference_url) : null;
@@ -834,9 +833,7 @@ VIEW OVERRIDE — the camera position above is replaced. Photograph this specifi
 
     // ── floor-plan-3d: the WHOLE plan as one top-down 3D cutaway, built on the plan's own walls ──
     else if (mode === 'floor-plan-3d') {
-      if (!body.reference_image_url) {
-        return jsonResponse({ success: false, error: 'reference_image_url required for floor-plan-3d mode' }, 400);
-      }
+      if (!body.reference_image_url) throw new Error('reference_image_url is required');
       const planBuffer = await fetchImageBuffer(body.reference_image_url);
       const planPrompt = await buildFloorPlan3DPrompt(supabase, body.style, body.prompt);
       // A plan is rarely square: take the output shape from the plan so the building is not cropped.
@@ -866,9 +863,7 @@ VIEW OVERRIDE — the camera position above is replaced. Photograph this specifi
 
     // ── Mode 5: materials-selection-board ──────────────────────────────────
     else if (mode === 'materials-selection-board') {
-      if (!body.reference_image_url) {
-        return jsonResponse({ success: false, error: 'reference_image_url required for materials-selection-board mode' }, 400);
-      }
+      if (!body.reference_image_url) throw new Error('reference_image_url is required');
 
       const boardMode: BoardMode = body.board_mode ?? 'selection-board';
       // Defaults match the builder this replaced — an empty {{room_type}} would render
@@ -890,7 +885,7 @@ VIEW OVERRIDE — the camera position above is replaced. Photograph this specifi
     }
 
     else {
-      return jsonResponse({ success: false, error: `Unknown mode: ${mode}` }, 400);
+      throw new Error(`Unknown mode: ${mode}`);
     }
 
     // Image models are priced PER IMAGE, not per token, so there is no token-cost path

@@ -74,6 +74,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   const [quoteCounts, setQuoteCounts] = useState<Map<string, number>>(new Map());
   const [taskSummary, setTaskSummary] = useState<Map<string, { open: number; nextDue: string | null }>>(new Map());
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilterState] = useState<StatusFilter>(() => {
     const stored = readStored(STATUS_KEY);
@@ -106,12 +107,13 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
       setLeads(rows);
       setQuoteCounts(counts);
       setTaskSummary(tasks);
+      setLoadError(null);
     } catch (e) {
-      toast({ title: 'Could not load leads', description: (e as Error).message, variant: 'destructive' });
+      setLoadError((e as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [workspaceId, toast]);
+  }, [workspaceId]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -186,12 +188,12 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
       options: [...LEAD_FOLLOW_UP_PRESETS.map((p) => ({ value: String(p.days), label: p.label })), { value: 'clear', label: 'Clear Follow-Up' }] },
   ];
 
-  const runBulk = async (fn: () => Promise<void>, done: string) => {
+  const runBulk = async <T,>(fn: () => Promise<T>, done: string | ((result: T) => string)) => {
     if (!selectedIds.length) return;
     setBulkBusy(true);
     try {
-      await fn();
-      toast({ title: done });
+      const result = await fn();
+      toast({ title: typeof done === 'string' ? done : done(result) });
       setSelected(new Set());
       await load();
     } catch (e) {
@@ -205,7 +207,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
     const n = selectedIds.length;
     const noun = `${n} lead${n === 1 ? '' : 's'}`;
     if (key === 'status') {
-      await runBulk(() => crmLeadsService.setStatusMany(selectedIds, value as 'new' | 'contacted' | 'quoted'), `${noun} moved to ${LEAD_STATUS_LABEL[value as LeadStatus]}`);
+      await runBulk(() => crmLeadsService.setStatusMany(selectedIds, value as 'new' | 'contacted' | 'quoted'), (moved) => `${moved} lead${moved === 1 ? '' : 's'} moved to ${LEAD_STATUS_LABEL[value as LeadStatus]}`);
     } else if (key === 'owner') {
       await runBulk(() => crmLeadsService.setOwner(selectedIds, value === '__none' ? null : value), `${noun} reassigned`);
     } else if (key === 'follow_up') {
@@ -318,7 +320,14 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
           </div>
         </div>
 
-        {!loading && shown.length === 0 ? (
+        {!loading && loadError ? (
+          <HubEmptyState
+            variant="error"
+            title="Could not load the leads"
+            description={loadError}
+            action={<Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>}
+          />
+        ) : !loading && shown.length === 0 ? (
           <HubEmptyState
             variant={leads.length > 0 && filtered ? 'filtered' : 'empty'}
             icon={UserPlus}

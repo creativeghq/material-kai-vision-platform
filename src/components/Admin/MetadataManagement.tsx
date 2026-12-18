@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
-import { MIVAA_API_URL } from '@/config/mivaa';
+import { mivaaApi } from '@/services/mivaaApiClient';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Switch } from '@/components/core/ui/switch';
@@ -414,11 +414,6 @@ export const MetadataManagement: React.FC = () => {
   const [batchLimit, setBatchLimit] = useState(200);
   const [batchRunning, setBatchRunning] = useState(false);
   const [lastRun, setLastRun] = useState<BatchRunResult | null>(null);
-  const [batchApiUrl, setBatchApiUrl] = useState('');
-
-  useEffect(() => {
-    setBatchApiUrl(MIVAA_API_URL);
-  }, []);
 
   useEffect(() => {
     if (!user || !batchWorkspaceId) return;
@@ -434,23 +429,20 @@ export const MetadataManagement: React.FC = () => {
   }, [user, batchWorkspaceId]);
 
   const runBatch = async () => {
-    if (!batchWorkspaceId || !batchApiUrl) {
-      toast({ title: 'Not ready', description: 'Workspace or API URL not available', variant: 'destructive' });
+    if (!batchWorkspaceId) {
+      toast({ title: 'Not ready', description: 'Workspace not available', variant: 'destructive' });
       return;
     }
     setBatchRunning(true);
     setLastRun(null);
     try {
-      const res = await fetch(`${batchApiUrl}/api/products/batch-categorize`, {
+      const res = await mivaaApi.request<BatchRunResult>('/api/products/batch-categorize', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        retry: false,
         body: JSON.stringify({ workspace_id: batchWorkspaceId, only_uncategorized: onlyUncategorized, limit: batchLimit }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || `HTTP ${res.status}`);
-      }
-      const data: BatchRunResult = await res.json();
+      if (!res.success || !res.data) throw new Error(res.error || 'Batch categorization failed');
+      const data = res.data;
       setLastRun(data);
       const { count } = await supabase
         .from('products')

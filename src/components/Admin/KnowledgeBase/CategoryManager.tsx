@@ -30,6 +30,7 @@ import {
   TableRow,
 } from '@/components/core/ui/table';
 import { useToast } from '@/hooks/use-toast';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { KBCategory } from '@/services/knowledgeBaseService';
 import { supabase } from '@/integrations/supabase/client';
 import { HubEmptyState } from '@/components/core/hub';
@@ -58,38 +59,15 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
     sort_order: 0,
     access_level: 'agent',
   });
-  const [workspaceId, setWorkspaceId] = useState<string>('');
+  const workspaceId = useWorkspace().activeWorkspaceId ?? '';
 
   const { toast } = useToast();
-
-  useEffect(() => {
-    loadWorkspace();
-  }, []);
 
   useEffect(() => {
     if (workspaceId) {
       loadCategories();
     }
   }, [workspaceId]);
-
-  const loadWorkspace = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: workspaces } = await supabase
-        .from('workspaces')
-        .select('id')
-        .limit(1)
-        .maybeSingle();
-
-      if (workspaces) {
-        setWorkspaceId(workspaces.id);
-      }
-    } catch (error) {
-      console.error('Failed to load workspace:', error);
-    }
-  };
 
   const loadCategories = async () => {
     try {

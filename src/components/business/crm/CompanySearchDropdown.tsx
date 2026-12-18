@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Building2, Check, Plus } from 'lucide-react';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { companiesAPI } from '@/services/crm.service';
 import { Button } from '@/components/core/ui/button';
 import {
@@ -54,6 +55,7 @@ export function CompanySearchDropdown({
   allowCreate = false,
   id,
 }: CompanySearchDropdownProps) {
+  const { activeWorkspaceId } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -74,7 +76,7 @@ export function CompanySearchDropdown({
         // Over-fetch by the exclusion count. The exclusions are applied HERE (the server has no
         // denylist filter), so asking for exactly 20 meant excluded companies consumed result
         // slots and could empty the dropdown outright (#366 BU-14).
-        const response = await companiesAPI.listCompanies(PAGE_SIZE + excludeCompanyIds.length, 0, search);
+        const response = await companiesAPI.listCompanies(PAGE_SIZE + excludeCompanyIds.length, 0, search, { workspaceId: activeWorkspaceId });
         const filteredCompanies = (response.data as Company[])
           .filter((company) => !excludeCompanyIds.includes(company.id))
           .slice(0, PAGE_SIZE);
@@ -89,7 +91,7 @@ export function CompanySearchDropdown({
 
     const debounce = setTimeout(fetchCompanies, 300);
     return () => clearTimeout(debounce);
-  }, [search, excludeCompanyIds]);
+  }, [search, excludeCompanyIds, activeWorkspaceId]);
 
   // Load selected company if selectedCompanyId is provided
   useEffect(() => {

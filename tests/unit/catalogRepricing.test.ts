@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import {
-  r2, rederiveFromUnitPrice, lineReconciles, absorbCent, scaleToTargetNet,
+  r2, rederiveFromUnitPrice, lineReconciles, absorbCent, addPerUnit, scaleToTargetNet,
   type CatalogLine,
 } from '../../supabase/functions/_shared/catalog-repricing';
 
@@ -144,5 +144,20 @@ describe('#352 A13 — scaling basics still hold', () => {
     const l = lines[0];
     const gross = r2(l.price! * l.quantity);
     expect(r2(Number(l.discountValue) / gross * 100)).toBe(25);
+  });
+});
+
+describe('a discount recorded only as an amount', () => {
+  const amountOnly = { price: 100, quantity: 2, discountPct: 0, discountValue: 20, net: 180 };
+  it('survives a proportional re-price', () => {
+    const { lines } = scaleToTargetNet([amountOnly], 360);
+    expect(lines[0].price).toBe(200);
+    expect(lines[0].discountValue).toBe(40);
+    expect(lines[0].net).toBe(360);
+  });
+  it('is not applied twice when the unit price is derived from a discounted net', () => {
+    const line = addPerUnit({ price: null, quantity: 1, discountPct: 10, discountValue: null, net: 90 }, 10);
+    expect(line.price).toBe(110);
+    expect(line.net).toBe(99);
   });
 });

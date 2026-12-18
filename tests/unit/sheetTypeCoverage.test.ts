@@ -196,8 +196,8 @@ describe('symbol-plan glyph coverage', () => {
   it('room_id is verified against the caller before being stored', () => {
     const CREATE = read('supabase/functions/generate-moodboard-sheet-pdf/create-sheet.ts');
     expect(CREATE, 'room_id is stored without an ownership check').toContain('safeRoomId');
-    expect(CREATE, 'no ownership lookup for the supplied room').toMatch(/from\('project_rooms'\)[\s\S]{0,200}projects!inner/);
-    expect(CREATE, 'ownership compared against the authenticated user').toMatch(/project\?\.user_id === userId/);
+    expect(CREATE, 'no ownership lookup for the supplied room').toMatch(/from\('project_rooms'\)[\s\S]{0,200}project_id/);
+    expect(CREATE, 'ownership compared against the authenticated user').toContain('userIsProjectTeam(supabase, userId, room.project_id)');
     // The insert must use the verified value, never the raw body field.
     expect(CREATE, 'insert uses the unverified body value').not.toMatch(/room_id:\s*params\.room_id/);
     expect(CREATE).toMatch(/room_id:\s*safeRoomId/);

@@ -131,7 +131,7 @@ export const TRIGGER_VARIABLES: Record<string, TriggerVariable[]> = {
     { key: 'moodboard_title', label: 'Moodboard Title', note: 'Title of the moodboard.' },
     { key: 'requester_id', label: 'Requester ID', note: 'The user who requested the quote.' },
     { key: 'requester_name', label: 'Requester Name', note: 'Display name of the requester.' },
-    { key: 'quote_request_id', label: 'Quote Request ID', note: 'The generated quote request.' },
+    { key: 'lead_id', label: 'Lead ID', note: 'The lead created in your CRM.' },
   ]),
   moodboard_dormancy_warning: withStandard([
     { key: 'moodboard_id', label: 'Moodboard ID', note: 'The inactive moodboard.' },

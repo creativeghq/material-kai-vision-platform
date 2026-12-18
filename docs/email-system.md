@@ -422,41 +422,20 @@ Daily aggregated email statistics.
 
 > **Note:** Default sender email and name are configured through the Admin Panel at `/admin/email` → **Email Settings**, not as environment variables.
 
-### Step 3: Configure Supabase Auth SMTP
+### Step 3: Supabase Auth mail goes through `auth-email-hook`
 
-Route Supabase Auth emails (magic links, confirmations, password resets) through Resend:
+Signup confirmations, magic links, invites, password resets and email changes are sent by Supabase
+Auth, which has its own setting and does not follow `ACTIVE_EMAIL_PROVIDER`. Auth calls the
+`auth-email-hook` edge function (its **Send Email hook**), and the function sends through the same
+send.io API, sender and layout as the rest of the app's mail.
 
-1. Go to Supabase Dashboard → **Authentication** → **Email** → **SMTP Settings**
-2. Enable custom SMTP
-3. Enter:
+- **Switch it on, or re-apply it:** GitHub Actions → *Auth email via send.io* (`auth-email.yml`, `scripts/sync-auth-email.py`). `check_only` reports without changing anything.
+- **Secret:** `AUTH_EMAIL_HOOK_SECRET` in `platform_secrets`, created by that workflow. The function verifies the signature before parsing and fails closed.
+- **Why not SMTP:** `smtp.send.io` accepts the login but answers `550 5.7.1 SMTP is not enabled for this workspace` on send until send.io approves the workspace (measured 2026-12-18).
+- **Where to look:** `email_logs` rows tagged `feature = auth_email`. They never hold the body, because a logged reset link is a working login.
+- **A refused email rolls the signup back** and Auth answers 500. From 2026-12-15 at the latest until 2026-12-18 every signup failed this way, because Auth was still on Resend after the app had moved.
 
-| Field | Value |
-|---|---|
-| Host | `smtp.resend.com` |
-| Port | `465` |
-| Username | `resend` |
-| Password | A Resend key with **Full access** (or restricted to the verified domain) |
-| Sender email | An address **on a domain Resend has verified** — today that is `no-reply@mail.materialshub.gr` |
-| Sender name | `Material KAI` |
-
-> **Both of those rows are load-bearing, and getting either wrong fails SILENTLY from the app's
-> point of view** — the app's own Resend sends keep working, because they go over the HTTP API
-> with a different key and a sender the operator picked in `/admin/email`. Only Auth's mail
-> breaks: password resets, magic links (`signInWithOtp`) and signup confirmations.
-> Resend's SMTP relay answers `550 "The associated domain with your API key is not verified.
-> Please, create a new API key with full access or with a verified domain."` and GoTrue turns
-> that into a 500 on `/recover`. **It is only visible in the Supabase Auth logs** — there is no
-> row in `email_logs` (that table records the HTTP-API path only) and no `recovery_sent_at`
-> stamp on `auth.users`, because GoTrue writes that one *after* a successful send.
-> Two distinct causes produce the same 550:
-> 1. The **sender's domain** is not verified. Note the verified domain is the `mail.` subdomain —
->    the `materialshub.gr` apex is NOT verified, so a plausible-looking `noreply@materialshub.gr`
->    is rejected.
-> 2. The **key is a restricted, domain-scoped Resend key** bound to an unverified domain. The
->    "associated domain with your API key" wording is specifically this one.
->
-> After changing it, test with a real password reset and re-read the Auth logs — a green
-> dashboard save proves nothing.
+After changing it, request a real password reset and check that the row reaches `delivered`.
 
 ### Step 3b: Deliverability — DMARC is the piece that is missing
 
@@ -490,7 +469,7 @@ today, but the reports are how you find the sender you forgot about.
 on an auth email means the recovery link no longer points at the project's own domain — bad for the
 "is this phishing" signal and bad for the user reading the status bar.
 
-**Keep the sender at `find@mail.materialshub.gr`.** `mail.materialshub.gr` has MX records pointing at
+**Historical (Resend).** The sender is now `email_settings.default_from_email` on `materialshub.gr`. `mail.materialshub.gr` has MX records pointing at
 Cloudflare Email Routing, so that address genuinely *receives* mail. A sender address that accepts
 replies is a positive reputation signal; a black-hole `no-reply@` is not.
 

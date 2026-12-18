@@ -320,7 +320,10 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
                 </button>
                 {canManage && (
                   <Button size="sm" variant="ghost" className="h-7 gap-1 px-2 text-[11px]"
-                    onClick={async () => { await dealsService.updateDeal(d.id, { status: 'open' }); load(); }}>
+                    onClick={async () => {
+                      try { await dealsService.updateDeal(d.id, { status: 'open' }); await load(); }
+                      catch (e) { toast({ title: 'Could not reopen the deal', description: (e as Error).message, variant: 'destructive' }); }
+                    }}>
                     <RotateCcw className="h-3.5 w-3.5" /> Reopen
                   </Button>
                 )}
@@ -477,7 +480,7 @@ const DealCard: React.FC<{
               <DropdownMenuItem onClick={() => setLosing(true)}>
                 <XCircle className="mr-2 h-3.5 w-3.5" /> Mark lost
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => guard(() => dealsService.deleteDeal(deal.id))} className="text-destructive">
+              <DropdownMenuItem onClick={() => { if (window.confirm(`Delete "${dealLabel(deal)}"? This cannot be undone.`)) void guard(() => dealsService.deleteDeal(deal.id)); }} className="text-destructive">
                 <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -695,7 +698,11 @@ const DealDialog: React.FC<{
         notes: f.notes?.trim() || null,
         expected_close_date: f.expected_close_date || null,
       };
-      if (deal) await dealsService.updateDeal(deal.id, patch);
+      const movedTo = deal && f.stage !== deal.stage ? stages.find((x) => x.key === f.stage) : undefined;
+      if (deal) {
+        await dealsService.updateDeal(deal.id, { ...patch, stage: movedTo ? undefined : f.stage });
+        if (movedTo) await dealsService.moveToStage(deal.id, movedTo);
+      }
       else await dealsService.createDeal(ws, { ...patch, deal_type_id: type.id, stage: f.stage || stages[0]?.key, custom_fields: newCustomFields.value });
       toast({ title: deal ? 'Deal updated' : 'Deal created' });
       onSaved();

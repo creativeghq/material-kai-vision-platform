@@ -14,6 +14,8 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { isCronAuthorized } from '../_shared/auth.ts';
 import { escapeHtml } from '../_shared/html.ts';
 
+const TIME_ZONE = 'Europe/Athens';
+
 serve(withApiLogging('crm-meeting-reminders', async (req) => {
   await bootstrapForFunction();
   if (!isCronAuthorized(req)) {
@@ -45,14 +47,14 @@ serve(withApiLogging('crm-meeting-reminders', async (req) => {
       const { data: owner } = await supabase.from('user_profiles').select('email').eq('user_id', m.owner_user_id).maybeSingle();
 
       let party = '';
-      if (m.target_kind && m.target_id) {
+      if (m.workspace_id && m.target_kind && m.target_id) {
         const tbl = m.target_kind === 'company' ? 'crm_companies' : m.target_kind === 'lead' ? 'crm_leads' : 'crm_contacts';
-        const { data: p } = await supabase.from(tbl).select('name').eq('id', m.target_id).maybeSingle();
+        const { data: p } = await supabase.from(tbl).select('name').eq('id', m.target_id).eq('workspace_id', m.workspace_id).maybeSingle();
         party = (p as { name?: string } | null)?.name || '';
       }
 
-      const whenLong = new Date(m.meeting_at).toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' });
-      const whenShort = new Date(m.meeting_at).toLocaleDateString('en-GB');
+      const whenLong = new Date(m.meeting_at).toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: TIME_ZONE });
+      const whenShort = new Date(m.meeting_at).toLocaleDateString('en-GB', { timeZone: TIME_ZONE });
 
       // Track outcome so we only stamp reminder_sent_at when a channel actually delivered OR the failure
       // is permanent (retrying won't help). A transient failure with nothing delivered is left unstamped

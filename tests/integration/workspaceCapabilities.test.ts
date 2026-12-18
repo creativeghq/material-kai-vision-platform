@@ -70,4 +70,40 @@ suite('workspace capabilities · TS table vs. the live database', () => {
     const { error } = await client.client.rpc('assert_workspace_member', { p_workspace_id: ws });
     expect(error?.code, 'a client membership must not pass the tenant-RPC assert').toBe('42501');
   });
+
+  it('a capability gate inside an RPC lets the edge function that already checked its caller through', async () => {
+    const nobody = '00000000-0000-0000-0000-000000000000';
+    const { data: quote, error: seedErr } = await svc.from('quotes')
+      .insert({ workspace_id: ws, user_id: owner.id, status: 'draft' }).select('id').single();
+    expect(seedErr).toBeNull();
+    const asService = await svc.rpc('issue_invoice_from_quote', { p_quote_id: quote!.id });
+    expect(asService.error?.message, 'past the gate, refused only because the quote is not accepted').toMatch(/not accepted/);
+    const asWarehouse = await warehouse.client.rpc('issue_invoice_from_quote', { p_quote_id: quote!.id });
+    expect(asWarehouse.error?.code).toBe('42501');
+    const missing = await svc.rpc('ontology_propose_binding', {
+      p_binding_id: nobody, p_target_id: null, p_target_key: 'x', p_confidence: 0, p_evidence: {},
+    });
+    expect(missing.error?.code).toBe('P0002');
+    await svc.from('quotes').delete().eq('id', quote!.id);
+  });
+
+  it('an owner can save a product that names its maker, and a monitored product\'s alert settings', async () => {
+    const product = await owner.client.from('products')
+      .insert({ workspace_id: ws, name: `Maker-${rid}`, metadata: { factory_name: `Maker ${rid} Ltd` } }).select('id').single();
+    expect(product.error).toBeNull();
+    const tracked = await svc.from('tracked_queries')
+      .insert({ workspace_id: ws, user_id: owner.id, product_id: product.data!.id, search_query: rid, is_active: false }).select('id').single();
+    expect(tracked.error).toBeNull();
+    const save = async (u: TestUser) =>
+      (await u.client.from('tracked_queries').update({ alert_on_promo: true }).eq('id', tracked.data!.id).select('id')).data ?? [];
+    expect(await save(owner)).toHaveLength(1);
+    expect(await save(warehouse)).toHaveLength(0);
+  });
+
+  it('the agent credit minimum stays below what a new account is granted', async () => {
+    const { data: setting } = await svc.from('system_settings').select('setting_value').eq('setting_key', 'agent_turn_preflight').single();
+    const { data: grant } = await svc.from('credit_transactions').select('amount')
+      .eq('user_id', owner.id).eq('transaction_type', 'bonus').contains('metadata', { reason: 'signup_welcome' }).single();
+    expect(Number(grant!.amount)).toBeGreaterThan(Number((setting!.setting_value as { min_credits: number }).min_credits));
+  });
 });

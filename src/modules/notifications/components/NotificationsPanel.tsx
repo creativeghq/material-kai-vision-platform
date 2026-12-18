@@ -27,6 +27,7 @@ export const NotificationsPanel: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [panelPos, setPanelPos] = useState<{ top: number; right: number; width: number } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -94,9 +95,11 @@ export const NotificationsPanel: React.FC = () => {
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(40)
-      .then(({ data }) => {
-        if (!cancelled) setNotifications((data ?? []) as UserNotification[]);
-        if (!cancelled) setLoading(false);
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        setFailed(!!error);
+        if (!error) setNotifications((data ?? []) as UserNotification[]);
+        setLoading(false);
       });
     return () => { cancelled = true; };
   }, [open, user]);
@@ -212,6 +215,8 @@ export const NotificationsPanel: React.FC = () => {
           <div className="max-h-[420px] overflow-y-auto divide-y">
             {loading ? (
               <div className="py-10 text-center text-xs text-muted-foreground">Loading…</div>
+            ) : failed ? (
+              <div className="py-10 text-center text-xs text-muted-foreground">Could not load your notifications. Close and open this panel to try again.</div>
             ) : notifications.length === 0 ? (
               <div className="py-10 text-center space-y-2">
                 <Bell className="h-8 w-8 mx-auto text-muted-foreground/30" />

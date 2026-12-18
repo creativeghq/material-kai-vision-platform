@@ -10,11 +10,13 @@ import type { DbClient } from '../_shared/supabase-client.ts';
 import { createClient } from '@supabase/supabase-js';
 import { resolveTokenPrice, tokenCostParts } from '../_shared/ai-logger.ts';
 import { fetchImageGuardedOrNull } from '../_shared/fetch-image.ts';
+import { decodePixels } from '../_shared/image-pixels.ts';
 import { snapshotSheetAssets } from '../_shared/sheets/asset-refs.ts';
 
 // One source (#391) — the generated mirror of src/services/moodboards/sheetVocabulary.ts.
 export type { SheetType } from '../_shared/sheetVocabulary.generated.ts';
 // Also imported: a re-export does not bind the name locally.
+import { userIsProjectTeam } from '../_shared/project-team.ts';
 import type { SheetType } from '../_shared/sheetVocabulary.generated.ts';
 import { shapeClaudeRequest } from '../_shared/claude-models.ts';
 
@@ -114,13 +116,7 @@ export async function createSheet(
       return { ok: false, status: 404, error: 'Moodboard not found' };
     }
   } else {
-    const { data: project, error: pjError } = await supabase
-      .from('projects')
-      .select('id, user_id')
-      .eq('id', project_id!)
-      .maybeSingle();
-    if (pjError || !project) return { ok: false, status: 404, error: 'Project not found' };
-    if ((project as any).user_id !== userId) {
+    if (!(await userIsProjectTeam(supabase, userId, project_id!))) {
       return { ok: false, status: 404, error: 'Project not found' };
     }
   }
@@ -135,10 +131,10 @@ export async function createSheet(
   if (params.room_id) {
     const { data: room } = await supabase
       .from('project_rooms')
-      .select('id, project:projects!inner(user_id)')
+      .select('id, project_id')
       .eq('id', params.room_id)
       .maybeSingle();
-    if (room && (room as any).project?.user_id === userId) safeRoomId = params.room_id;
+    if (room?.project_id && (await userIsProjectTeam(supabase, userId, room.project_id))) safeRoomId = params.room_id;
     else console.warn(`[createSheet] dropping room_id ${params.room_id} — not owned by ${userId}`);
   }
 
@@ -146,6 +142,13 @@ export async function createSheet(
   //     Both enhancers read the moodboard's own contents, so they only apply to a
   //     moodboard-parented sheet. A project-owned technical plan has no palette
   //     to extract and no moodboard imagery to detect callouts in.
+  const creditCost = SHEET_CREDITS[sheet_type] ?? 0;
+  if (creditCost > 0) {
+    const { data: available, error: balanceError } = await supabase.rpc('get_available_credits', { p_user_id: userId });
+    if (balanceError || Number(available ?? 0) < creditCost) {
+      return { ok: false, status: 402, error: `Credit debit failed: ${balanceError?.message || 'Insufficient credits'}` };
+    }
+  }
   if (auto_enhance && moodboard_id) {
     if (sheet_type === 'color_palette' && (!initial_data.swatches || initial_data.swatches.length === 0)) {
       const swatches = await autoExtractPalette(supabase, moodboard_id, 8);
@@ -165,7 +168,6 @@ export async function createSheet(
   }
 
   // 2. Debit credits
-  const creditCost = SHEET_CREDITS[sheet_type] ?? 0;
   if (creditCost > 0) {
     const { data: debitResult, error: debitError } = await supabase.rpc('debit_credits', {
       p_user_id: userId,
@@ -283,8 +285,7 @@ export async function refundSheetCredits(
 // ── Auto-enhance helpers (ported verbatim from the agent tool) ───────────────
 
 /**
- * Auto-extract a color palette from a moodboard's image items. Coarse 4×4×4 RGB
- * binning over a crude byte-stream pixel scan — no image decoder needed.
+ * Auto-extract a color palette from a moodboard's image items: coarse 4×4×4 RGB binning.
  */
 async function autoExtractPalette(
   supabase: DbClient,
@@ -306,10 +307,10 @@ async function autoExtractPalette(
   const bins = new Map<number, { count: number; r: number; g: number; b: number }>();
   for (const url of urls) {
     try {
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      const step = Math.max(1, Math.floor(bytes.length / 8000));
+      const image = await fetchImageGuardedOrNull(url);
+      const bytes = image && decodePixels(image.bytes);
+      if (!bytes) continue;
+      const step = Math.max(1, Math.floor(bytes.length / 4 / 8000)) * 4;
       for (let i = 0; i + 2 < bytes.length; i += step) {
         const r = bytes[i], g = bytes[i + 1], b = bytes[i + 2];
         if (r === g && g === b && (r < 16 || r > 240)) continue;
