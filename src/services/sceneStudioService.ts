@@ -6,6 +6,7 @@ import { edgeError, parseEdgeError } from '@/utils/edgeError';
 import type { SceneChoice } from '@/lib/scene/clientChoices';
 import type { PlanOpening, PlanRoom, PlanWall, SizeMm } from '@/lib/scene/sceneGeometry';
 import type { SurfaceTarget } from '@/lib/scene/sceneSurfaces';
+import { changesOf } from '@/lib/scene/sceneUndo';
 import { BOUNDARY_DEFAULTS, OUTDOOR_KIND_LABELS, WALL_KIND_LABELS, type OutdoorKind, type RoofShape, type SceneObjectSlot, type StairShape, type WallKind } from '@/lib/scene/sceneReadSchema';
 import { resolveLevels, type PlanLevel } from '@/lib/scene/levels';
 import type { BoardDecorRef } from '@/lib/scene/boardDecor';
@@ -66,6 +67,7 @@ export interface SceneObject {
   model_storage_path?: string | null;
   model_error?: string | null;
   model_finish?: string | null;
+  model_updated_at?: string | null;
   kitchen_layout?: KitchenLayout | null;
   callout?: boolean;
   callout_note?: string | null;
@@ -195,7 +197,7 @@ export interface SceneFacade { id: string; wall_id: string | null; product_id: s
 export type RoofPatch = Partial<Omit<SceneRoof, 'id' | 'level_index'>>;
 
 const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, default_wall_height_mm, source_kind, source_storage_path, extract_status, extract_error, extract_notes, view_camera, cabinet_hardware, client_look, site_outline, created_at, updated_at';
-const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm';
+const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, model_updated_at, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm';
 const LEVEL_COLUMNS = 'id, level_index, name, elevation_mm, height_mm';
 const toLevel = (r: Record<string, unknown>): PlanLevel => ({
   id: r.id as string, level_index: num(r.level_index), name: (r.name as string) || 'Level', elevation_mm: num(r.elevation_mm), height_mm: num(r.height_mm, 2700),
@@ -344,9 +346,10 @@ export const sceneStudioService = {
 
   /** Cutting waste for every finish of one product in this room. */
   async setProductWaste(sceneId: string, productId: string, wastePct: number): Promise<void> {
-    const { error } = await supabase.from('floor_plan_surfaces').update({ waste_pct: wastePct } as never)
-      .eq('floor_plan_id', sceneId).eq('product_id', productId);
-    if (error) throw new Error(error.message);
+    const results = await Promise.all((['floor_plan_surfaces', 'floor_plan_roofs', 'floor_plan_facades'] as const).map((table) =>
+      supabase.from(table).update({ waste_pct: wastePct } as never).eq('floor_plan_id', sceneId).eq('product_id', productId)));
+    const failed = results.find((r) => r.error)?.error;
+    if (failed) throw new Error(failed.message);
   },
 
   /** Draft quotes of this workspace, newest first: a quote that has gone out takes no new lines. */
@@ -742,23 +745,23 @@ export const sceneStudioService = {
     if (error) throw new Error(`The view could not be deleted: ${error.message}`);
   },
 
-  async objectModelStates(sceneId: string): Promise<Array<Pick<SceneObject, 'id' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish'>>> {
+  async objectModelStates(sceneId: string): Promise<Array<Pick<SceneObject, 'id' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish' | 'model_updated_at'>>> {
     const { data, error } = await supabase.from('floor_plan_objects')
-      .select('id, model_status, model_storage_path, model_error, model_finish').eq('floor_plan_id', sceneId).not('model_status', 'is', null);
+      .select('id, model_status, model_storage_path, model_error, model_finish, model_updated_at').eq('floor_plan_id', sceneId).not('model_status', 'is', null);
     if (error) throw new Error(error.message);
-    return (data ?? []) as Array<Pick<SceneObject, 'id' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish'>>;
+    return (data ?? []) as Array<Pick<SceneObject, 'id' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish' | 'model_updated_at'>>;
   },
 
-  /** What Make 3D and Premium Generation cost, from the same rows object-3d debits. Null until known. */
-  async make3dCredits(): Promise<{ standard: number | null; premium: number | null }> {
+  /** What Make 3D, Premium Generation and a clean texture cost, from the same rows the functions debit. Null until known. */
+  async make3dCredits(): Promise<{ standard: number | null; premium: number | null; texture: number | null }> {
     const { data, error } = await supabase.from('ai_model_pricing').select('model_key, credits')
-      .in('model_key', ['object-3d', 'object-3d-premium']).eq('is_active', true);
+      .in('model_key', ['object-3d', 'object-3d-premium', 'surface-texture']).eq('is_active', true);
     if (error) throw new Error(error.message);
     const of = (key: string) => {
       const v = Number((data ?? []).find((r) => r.model_key === key)?.credits);
       return Number.isFinite(v) && v > 0 ? Math.round(v) : null;
     };
-    return { standard: of('object-3d'), premium: of('object-3d-premium') };
+    return { standard: of('object-3d'), premium: of('object-3d-premium'), texture: of('surface-texture') };
   },
 
   async findSimilarPhotos(workspaceId: string, what: string): Promise<SimilarPhoto[]> {
@@ -794,10 +797,9 @@ export const sceneStudioService = {
     return row ? { ...row.floor_plans, capture_url: row.capture_path ? publicUrl(row.capture_path) : null } : null;
   },
 
-  async saveObjects(objects: SceneObject[]): Promise<void> {
-    if (!objects.length) return;
-    const rows = objects.map((o) => ({
-      id: o.id, floor_plan_id: o.floor_plan_id, room_id: o.room_id, kind: o.kind, label: o.label.trim().slice(0, 200) || 'Object',
+  async saveObjects(sceneId: string, next: SceneObject[], prev: SceneObject[]): Promise<void> {
+    const changes = changesOf<SceneObject>((o) => ({
+      room_id: o.room_id, kind: o.kind, label: o.label.trim().slice(0, 200) || 'Object',
       product_id: o.product_id, x_mm: Math.round(o.x_mm), y_mm: Math.round(o.y_mm), rotation_deg: Math.round(o.rotation_deg) % 360,
       width_mm: Math.max(1, Math.round(o.width_mm)), depth_mm: Math.max(1, Math.round(o.depth_mm)), height_mm: Math.max(1, Math.round(o.height_mm)), elevation_mm: Math.max(0, Math.round(o.elevation_mm)),
       size_source: o.size_source, colour_hex: o.colour_hex, source: o.source, removed_at: o.removed_at,
@@ -806,9 +808,10 @@ export const sceneStudioService = {
       stair_shape: o.kind === 'stairs' ? o.stair_shape ?? null : null,
       stair_to_level: o.kind === 'stairs' ? o.stair_to_level ?? null : null,
       stair_going_mm: o.kind === 'stairs' ? o.stair_going_mm ?? null : null,
-    }));
-    const { error } = await supabase.from('floor_plan_objects').upsert(rows, { onConflict: 'id' });
-    if (error) throw new Error(`The layout could not be saved: ${error.message}`);
+    }), next, prev);
+    if (!changes.length) return;
+    const { error } = await supabase.rpc('save_scene_objects' as never, { p_floor_plan_id: sceneId, p_changes: changes } as never);
+    if (error) throw new Error(error.message);
   },
 
   async addObject(sceneId: string, o: Omit<SceneObject, 'id' | 'floor_plan_id' | 'removed_at'>): Promise<SceneObject> {

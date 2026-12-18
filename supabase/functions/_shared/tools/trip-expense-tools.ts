@@ -17,6 +17,7 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 const { z } = await import('npm:zod@3.25.76');
 const { createClient } = await import('npm:@supabase/supabase-js@2');
 import { moduleGate } from './module-gate.ts';
+import { formatMoney } from '../money.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -27,18 +28,18 @@ const CATEGORIES = ['transport', 'fuel', 'hotel', 'meals', 'parking', 'tolls', '
 function svc() { return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY); }
 
 
+/** With neither id nor title, the newest DRAFT: a submitted card takes no more lines. */
 async function resolveCard(userId: string, workspaceId: string, cardId?: string, cardTitle?: string): Promise<any | null> {
   const sb = svc();
   let q = sb.from('trip_expense_reports').select('*').eq('user_id', userId).eq('workspace_id', workspaceId);
   if (cardId) q = q.eq('id', cardId);
   else if (cardTitle) q = q.ilike('title', `%${cardTitle}%`).order('created_at', { ascending: false }).limit(1);
-  else q = q.order('created_at', { ascending: false }).limit(1);
-  const { data } = await q;
+  else q = q.eq('status', 'draft').order('created_at', { ascending: false }).limit(1);
+  const { data, error } = await q;
+  if (error) throw new Error(`Could not read your trip cards: ${error.message}`);
   return (data && data[0]) || null;
 }
 
-// ───────────────────────────── create_trip_card ─────────────────────────────
-// One source (#391) — the generated mirror.
 import { isExpenseCardType } from '../tripExpenseVocabulary.generated.ts';
 
 export const createCreateTripCardTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
@@ -53,7 +54,7 @@ export const createCreateTripCardTool = (userId: string, workspaceId: string, on
       const { data, error } = await svc().from('trip_expense_reports').insert({
         workspace_id: workspaceId, user_id: userId, card_type: ct, title,
         destination: ct === 'trip' ? (destination ?? null) : null, purpose: purpose ?? null,
-        trip_start: trip_start ?? null, trip_end: trip_end ?? null, currency: currency ?? 'EUR',
+        trip_start: trip_start ?? null, trip_end: trip_end ?? null, currency: (currency || 'EUR').trim().toUpperCase(),
       }).select('*').single();
       if (error) throw error;
       onChunk?.({ type: 'trip_card_created', data: { id: data.id, title: data.title, card_type: data.card_type } });
@@ -75,8 +76,7 @@ export const createCreateTripCardTool = (userId: string, workspaceId: string, on
     }),
   });
 
-// ───────────────────────────── add_trip_expense ─────────────────────────────
-export const createAddTripExpenseTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
+export const createAddTripExpenseTool = (userId: string, workspaceId: string, today: string, onChunk?: (c: any) => void) =>
   tool(async ({ card_id, card_title, amount, category, description, vendor, expense_date, currency, payment_method }: {
     card_id?: string; card_title?: string; amount: number; category?: string; description?: string;
     vendor?: string; expense_date?: string; currency?: string; payment_method?: string;
@@ -95,7 +95,7 @@ export const createAddTripExpenseTool = (userId: string, workspaceId: string, on
       }
       const cat = CATEGORIES.includes((category || '').toLowerCase()) ? category!.toLowerCase() : 'other';
       const { error } = await svc().from('trip_expense_items').insert({
-        report_id: card.id, expense_date: expense_date || new Date().toISOString().slice(0, 10),
+        report_id: card.id, expense_date: expense_date || today,
         category: cat, description: description ?? null, vendor: vendor ?? null,
         amount, currency: cardCurrency, payment_method: payment_method || 'personal',
       });
@@ -122,13 +122,12 @@ export const createAddTripExpenseTool = (userId: string, workspaceId: string, on
     }),
   });
 
-// ───────────────────────────── list_trip_cards ─────────────────────────────
 export const createListTripCardsTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
   tool(async ({ status, card_type }: { status?: string; card_type?: string }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     try {
-      let q = svc().from('trip_expense_reports').select('id, card_type, title, destination, status, item_count, total_amount, approved_amount, pending_amount, currency, created_at')
+      let q = svc().from('trip_expense_reports').select('id, card_type, title, destination, status, item_count, total_amount, planned_amount, approved_amount, pending_amount, currency, created_at')
         .eq('user_id', userId).eq('workspace_id', workspaceId).order('created_at', { ascending: false }).limit(25);
       if (status) q = q.eq('status', status);
       if (card_type) q = q.eq('card_type', card_type);
@@ -148,7 +147,6 @@ export const createListTripCardsTool = (userId: string, workspaceId: string, onC
     }),
   });
 
-// ───────────────────────────── submit_trip_card ─────────────────────────────
 export const createSubmitTripCardTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
   tool(async ({ card_id, card_title }: { card_id?: string; card_title?: string }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
@@ -160,22 +158,25 @@ export const createSubmitTripCardTool = (userId: string, workspaceId: string, on
       if ((card.item_count || 0) < 1) return JSON.stringify({ success: false, error: 'Add at least one expense before submitting.' });
       // Service-role submit (the SQL RPC keys on auth.uid(), which is null here);
       // ownership is already enforced by resolveCard's user_id filter.
-      const { error } = await svc().from('trip_expense_reports')
+      const { data: submitted, error } = await svc().from('trip_expense_reports')
         .update({ status: 'submitted', submitted_at: new Date().toISOString() })
-        .eq('id', card.id).eq('user_id', userId).eq('status', 'draft');
+        .eq('id', card.id).eq('user_id', userId).eq('status', 'draft').select('id');
       if (error) throw error;
+      if (!submitted?.length) return JSON.stringify({ success: false, error: `Card "${card.title}" was already submitted.` });
       // Notify finance reviewers (via Flows), mirroring the web submit path.
       try {
         const { emitFlowEvent } = await import('../flow-events.ts');
         const { data: reviewers } = await svc().from('workspace_members').select('user_id')
-          .eq('workspace_id', workspaceId).in('role', ['owner', 'admin']);
+          .eq('workspace_id', workspaceId).eq('status', 'active').in('role', ['owner', 'admin', 'accountant']);
         await emitFlowEvent('expense_card_submitted', {
           card_id: card.id,
           workspace_id: workspaceId,
           reviewer_ids: (reviewers || []).map((m: any) => m.user_id),
           type: 'expense_card_submitted',
           title: `Expense card submitted: ${card.title}`,
-          body: 'An expense card is waiting for your review.',
+          body: Number(card.planned_amount) > 0
+            ? `An expense card asks approval to book ${formatMoney(Number(card.planned_amount), card.currency)} of planned costs${Number(card.total_amount) > 0 ? `, plus ${formatMoney(Number(card.total_amount), card.currency)} already spent` : ''}.`
+            : `An expense card totalling ${formatMoney(Number(card.total_amount), card.currency)} is waiting for your review.`,
           action_url: '/finance?tab=trip_cards',
         });
       } catch (_) { /* fire-and-forget */ }

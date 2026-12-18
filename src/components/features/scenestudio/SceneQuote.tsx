@@ -116,7 +116,7 @@ export const SceneQuote: React.FC<{
                           {r.placed_count ? `placed ${r.placed_count}×` : null}
                         </div>
                       </td>
-                      <td className="py-1 text-right tabular-nums">{qty(r.quantity)} {r.unit === 'sqm' ? 'm²' : 'pcs'}</td>
+                      <td className="py-1 text-right tabular-nums">{qty(r.quantity)} {r.unit === 'sqm' ? 'm²' : 'pcs'}{r.unit === 'sqm' && r.placed_count ? <div>+ {r.placed_count} pcs</div> : null}</td>
                       <td className="w-16 py-1 pl-2 text-right">
                         {r.unit === 'sqm' ? (
                           <Input
@@ -159,7 +159,7 @@ export const SceneQuote: React.FC<{
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}Add Everything to the Quote
               </Button>
               {added && <Link className="block text-[11px] underline" to={`/quotes/${added}`}>Open the quote</Link>}
-              <p className="text-[11px] text-muted-foreground">Floors, walls and splashbacks are measured from the room, less doors and windows, plus the waste above. Prices come from your price list for the quote&apos;s customer. Adding the room again updates its lines.</p>
+              <p className="text-[11px] text-muted-foreground">Floors, walls, splashbacks, roofs and outside walls are measured from the room, less doors and windows, plus the waste above. Prices come from your price list for the quote&apos;s customer. Adding the room again updates its lines.</p>
             </div>
           )}
         </div>

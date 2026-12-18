@@ -7,42 +7,25 @@
  */
 import { round2 } from '@/utils/decimal';
 import type { Pattern } from './patternVocabulary';
-import { lookupAt, type TileFormatCm } from './patterns';
+import { layPattern } from '@/lib/installation/tilePieces';
+import type { TileFormatCm } from './patterns';
 
 /** Areas, not money: a small mosaic piece is a real 0.0025 m² and must not round to nothing. */
 const round4 = (n: number): number => Math.round(n * 10_000) / 10_000;
 
-/** Ceiling on lattice probes, so dragging a slider over a mosaic cannot stall the page. */
-const MAX_LATTICE_SAMPLES = 40_000;
+/** Above this the area alone decides, so dragging a slider over a mosaic cannot stall the page. */
+const MAX_LAID_PIECES = 10_000;
 
-/**
- * How many distinct pieces the surface actually touches, by asking the LAYOUT rather than
- * assuming a grid. `piecesToCover` counts rows × columns, which is exact for a running bond and
- * materially short for herringbone, where one plank spans several cells diagonally.
- *
- * Sampling at half the short side means every piece gets probed; null when the piece is so small
- * that probing it would cost more than the answer is worth.
- */
+/** Every piece the layout puts on the surface. Null when there are too many to lay out. */
 function piecesTouched(
   widthCm: number, depthCm: number, format: TileFormatCm, groutCm: number,
   pattern: Pattern, rotationDeg: number,
 ): number | null {
-  const step = format.widthCm / 2;
-  if (!(step > 0)) return null;
-  const nx = Math.ceil(widthCm / step) + 1;
-  const ny = Math.ceil(depthCm / step) + 1;
-  if (nx * ny > MAX_LATTICE_SAMPLES) return null;
-
-  const seen = new Set<string>();
-  for (let i = 0; i < nx; i++) {
-    const x = Math.min(i * step, widthCm - 1e-6);
-    for (let j = 0; j < ny; j++) {
-      const y = Math.min(j * step, depthCm - 1e-6);
-      const hit = lookupAt(x, y, format, pattern, groutCm, rotationDeg);
-      if (hit.grout === false) seen.add(`${hit.i}:${hit.j}`);
-    }
-  }
-  return seen.size;
+  if ((widthCm * depthCm) / (format.widthCm * format.lengthCm) > MAX_LAID_PIECES) return null;
+  return layPattern(
+    pattern, format.widthCm * 10, format.lengthCm * 10, groutCm * 10,
+    { originX: 0, originZ: 0, rotationDeg }, { x0: 0, z0: 0, x1: widthCm * 10, z1: depthCm * 10 },
+  ).length;
 }
 
 /** Why a coverage figure is not an order quantity. Each one withholds a number rather than guessing it. */
@@ -66,6 +49,8 @@ export interface CoverageInput {
   pattern: Pattern;
   /** The layout turn. A 45 deg herringbone cuts differently from a straight one. */
   rotationDeg?: number;
+  /** Pieces in a layout already drawn from another starting point; the order covers at least these. */
+  laidPieces?: number;
   /** Null means nobody has set one. It is NOT zero. */
   wastagePercent: number | null;
   m2PerBox: number | null;
@@ -102,16 +87,13 @@ export function computeCoverage(input: CoverageInput): Coverage {
   // order 0 boxes while still reporting itself as orderable.
   const pieceArea = (input.format.widthCm * input.format.lengthCm) / 10_000;
   const pieceM2 = round4(pieceArea);
-  // The larger of what the layout touches and what the bare area needs. Neither alone is safe:
-  // sampling can miss a sliver thinner than half a piece at the edge, and the area figure ignores
-  // that a cut piece is a whole piece you buy. Erring high is a returnable box; erring low is a
-  // second delivery in a different tone.
+  // The area is the floor under the layout: square tiles in a plank pattern are drawn two to a piece.
   const byArea = Math.ceil((input.surfaceWidthCm * input.surfaceDepthCm) / (input.format.widthCm * input.format.lengthCm));
   const byLayout = piecesTouched(
     input.surfaceWidthCm, input.surfaceDepthCm, input.format, input.groutCm,
     input.pattern, input.rotationDeg ?? 0,
   );
-  const piecesNet = Math.max(byArea, byLayout ?? 0);
+  const piecesNet = Math.max(byArea, byLayout ?? 0, input.laidPieces ?? 0);
 
   // A missing allowance withholds the order quantity instead of standing in as zero: laid in
   // herringbone, the net count is short by every diagonal cut, and a short delivery of tile is a

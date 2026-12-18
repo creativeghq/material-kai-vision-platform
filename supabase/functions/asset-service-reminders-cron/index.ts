@@ -6,11 +6,12 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { isCronAuthorized } from '../_shared/auth.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
+import { captureException } from '../_shared/sentry.ts';
 
 const BATCH = 200;
 /** Look no further ahead than this for warranties; the longest sane reminder offset. */
 const WARRANTY_HORIZON_DAYS = 400;
-const WARRANTY_MAX_PAGES = 25;
+const MAX_PAGES = 25;
 
 interface DueRow {
   event_id: string;
@@ -50,7 +51,8 @@ interface WarrantyRow {
   reminded_at: Record<string, string> | null;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const TIME_ZONE = 'Europe/Athens';
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
 const addDays = (iso: string, n: number) => {
   const d = new Date(iso + 'T00:00:00Z');
   d.setUTCDate(d.getUTCDate() + n);
@@ -138,20 +140,27 @@ Deno.serve(withApiLogging('asset-service-reminders-cron', async (req: Request) =
   let serviceDue = 0, serviceOverdue = 0, warrantyExpiring = 0, failed = 0;
 
   // ── Service occurrences ───────────────────────────────────────────────────
-  const { data: dueRows, error: dueErr } = await db
-    .from('customer_asset_service_due')
-    .select('*')
-    .eq('is_within_lead_time', true)
-    .or('and(is_overdue.eq.true,overdue_reminded_at.is.null),and(is_overdue.eq.false,reminded_at.is.null)')
-    .order('due_on', { ascending: true })
-    .limit(BATCH);
-  if (dueErr) {
-    return new Response(JSON.stringify({ error: dueErr.message }), {
-      status: 500, headers: { 'Content-Type': 'application/json' },
-    });
+  // Read whole before anything is stamped: stamping a row takes it out of this filter.
+  const dueRows: DueRow[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const { data, error } = await db
+      .from('customer_asset_service_due')
+      .select('*')
+      .eq('is_within_lead_time', true)
+      .or('and(is_overdue.eq.true,overdue_reminded_at.is.null),and(is_overdue.eq.false,reminded_at.is.null)')
+      .order('due_on', { ascending: true })
+      .order('event_id', { ascending: true })
+      .range(page * BATCH, page * BATCH + BATCH - 1);
+    if (error) {
+      return new Response(JSON.stringify({ error: error.message }), {
+        status: 500, headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    dueRows.push(...((data ?? []) as DueRow[]));
+    if ((data ?? []).length < BATCH) break;
   }
 
-  for (const row of (dueRows ?? []) as DueRow[]) {
+  for (const row of dueRows) {
     const overdue = row.is_overdue;
     // An occurrence that went overdue without ever being reminded gets the overdue event only —
     // a "due soon" reminder for a date already in the past reads as a bug to the person getting it.
@@ -172,9 +181,8 @@ Deno.serve(withApiLogging('asset-service-reminders-cron', async (req: Request) =
         ? `${row.plan_title} on ${row.asset_name} was due ${row.due_on}${where ? ` (${where})` : ''}.`
         : `${row.plan_title} on ${row.asset_name} is due ${row.due_on}${where ? ` (${where})` : ''}.`;
 
-      // One event per recipient, each carrying the customer's details too. A flow that should
-      // also mail the customer branches on `notify_customer` and sends to `customer_email`;
-      // that keeps the audience an admin's decision rather than this function's.
+      // One event per recipient. The flow mails the customer on `notify_customer`, so only ONE of
+      // them may carry it, or the customer gets the same email once per colleague.
       const base = {
         workspace_id: row.workspace_id,
         type: overdue ? 'warning' : 'info',
@@ -196,19 +204,22 @@ Deno.serve(withApiLogging('asset-service-reminders-cron', async (req: Request) =
         customer_contact_id: row.customer_contact_id,
         project_id: row.project_id,
         project_name: row.project_name,
-        notify_customer: row.notify_customer,
       };
 
       const eventType = overdue ? 'asset.service_overdue' : 'asset.service_due';
       let ok = true;
       if (recipients.length > 0) {
+        let sent = 0;
         for (const uid of recipients) {
-          const res = await emitFlowEvent(eventType, { ...base, user_id: uid });
-          if (res === null) ok = false;
+          const res = await emitFlowEvent(eventType, {
+            ...base, user_id: uid, notify_customer: row.notify_customer && sent === 0,
+          });
+          if (res === null) failed++; else sent++;
         }
+        ok = sent > 0;
       } else if (row.notify_customer && row.customer_email) {
         // Customer-only plan: still emit, with no internal recipient.
-        const res = await emitFlowEvent(eventType, { ...base, user_id: null });
+        const res = await emitFlowEvent(eventType, { ...base, user_id: null, notify_customer: true });
         if (res === null) ok = false;
       } else {
         // Nothing to tell anyone. Stamp it so it does not spin every tick forever.
@@ -228,8 +239,9 @@ Deno.serve(withApiLogging('asset-service-reminders-cron', async (req: Request) =
         .eq('id', row.event_id);
       if (stampErr) throw stampErr;
       if (overdue) serviceOverdue++; else serviceDue++;
-    } catch (_err) {
+    } catch (err) {
       failed++;
+      await captureException(err as Error, { tags: { fn: 'asset-service-reminders-cron', half: 'service' } });
     }
   }
 
@@ -237,7 +249,7 @@ Deno.serve(withApiLogging('asset-service-reminders-cron', async (req: Request) =
   // Paged, not a single first page: rows whose every window is already stamped sort first and
   // would otherwise starve the ones still owed a reminder.
   const warranties: WarrantyRow[] = [];
-  for (let page = 0; page < WARRANTY_MAX_PAGES; page++) {
+  for (let page = 0; page < MAX_PAGES; page++) {
     const { data, error } = await db
       .from('customer_asset_warranties')
       .select('id, workspace_id, asset_id, kind, policy_number, ends_on, remind_days_before, reminded_at')
@@ -266,9 +278,10 @@ Deno.serve(withApiLogging('asset-service-reminders-cron', async (req: Request) =
     if (pending.length === 0) continue;
 
     try {
-      const { data: asset } = await db.from('customer_assets')
+      const { data: asset, error: assetErr } = await db.from('customer_assets')
         .select('id, name, customer_company_id, customer_contact_id, project_id, status')
         .eq('id', w.asset_id).eq('workspace_id', w.workspace_id).maybeSingle();
+      if (assetErr) throw assetErr;
       const a = asset as {
         name?: string; customer_company_id?: string | null; customer_contact_id?: string | null;
         project_id?: string | null; status?: string;
@@ -300,12 +313,12 @@ Deno.serve(withApiLogging('asset-service-reminders-cron', async (req: Request) =
         project_id: a.project_id ?? null,
       };
 
-      let ok = true;
+      let delivered = 0;
       for (const uid of recipients) {
         const res = await emitFlowEvent('asset.warranty_expiring', { ...base, user_id: uid });
-        if (res === null) ok = false;
+        if (res === null) failed++; else delivered++;
       }
-      if (recipients.length === 0) ok = true;
+      const ok = delivered > 0 || recipients.length === 0;
       if (!ok) { failed++; continue; }
 
       // Stamp EVERY offset that has already opened, not just the one we sent for — otherwise
@@ -320,15 +333,16 @@ Deno.serve(withApiLogging('asset-service-reminders-cron', async (req: Request) =
         .update({ reminded_at: stamp }).eq('id', w.id);
       if (stampErr) throw stampErr;
       warrantyExpiring++;
-    } catch (_err) {
+    } catch (err) {
       failed++;
+      await captureException(err as Error, { tags: { fn: 'asset-service-reminders-cron', half: 'warranty' } });
     }
   }
 
   return new Response(
     JSON.stringify({
       success: true,
-      scanned_due: (dueRows ?? []).length,
+      scanned_due: dueRows.length,
       scanned_warranties: warranties.length,
       serviceDue, serviceOverdue, warrantyExpiring, failed,
     }),

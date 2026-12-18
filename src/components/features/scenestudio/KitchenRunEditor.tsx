@@ -23,18 +23,21 @@ export const KitchenRunEditor: React.FC<{
 }> = ({ obj, walls, openings, onChange }) => {
   const uid = useId();
   const ctx = useMemo(
-    () => runContext(obj, spansBehind(obj, walls, openings)),
+    () => runContext(obj, spansBehind(obj, walls.filter((w) => (w.level_index ?? 0) === (obj.level_index ?? 0)), openings)),
     [obj, walls, openings],
   );
   const [result, setResult] = useState<Placement | null>(null);
   const [adding, setAdding] = useState<string>('door2');
   if (!ctx) return null;
-  const current: RunModule[] = runModulesOf(obj).filter((m) => !m.auto).map(({ type, width_mm, options }) => ({ type, width_mm, ...(options ? { options } : {}) }));
-  const placed = placeRun(current, ctx).built;
+  const standing = placeRun(runModulesOf(obj).filter((m) => !m.auto), ctx);
+  const placed = standing.built;
+  const current: RunModule[] = placed.filter((m) => !m.auto).map(({ type, width_mm, options }) => ({ type, width_mm, ...(options ? { options } : {}) }));
+  const refused = [...(result?.rejected ?? []), ...standing.rejected];
 
-  const apply = (modules: RunModule[], seating = obj.kitchen_layout?.seating_mm) => {
+  const apply = (modules: RunModule[], { seating = obj.kitchen_layout?.seating_mm ?? 0, whole = false } = {}) => {
     const r = placeRun(modules, ctx);
     setResult(r);
+    if (r.rejected.length && !whole) return;
     onChange({
       modules: r.built.filter((m) => !m.auto).map(({ type, width_mm, options }) => ({ type, width_mm, ...(options ? { options } : {}) })),
       ...(seating ? { seating_mm: seating } : {}),
@@ -58,7 +61,7 @@ export const KitchenRunEditor: React.FC<{
       )}
       <div className="flex items-center justify-between">
         <span className="font-semibold text-foreground text-xs">Units, Left to Right</span>
-        <Button size="sm" variant="ghost" className="h-7 gap-1 text-xs" onClick={() => apply(autoLayout(obj.kind, ctx))}>
+        <Button size="sm" variant="ghost" className="h-7 gap-1 text-xs" onClick={() => apply(autoLayout(obj.kind, ctx), { whole: true })}>
           <Wand2 className="h-3.5 w-3.5" />Auto Layout
         </Button>
       </div>
@@ -79,12 +82,12 @@ export const KitchenRunEditor: React.FC<{
                   className="h-7 w-14 text-xs"
                   inputMode="numeric"
                   aria-label="Width in cm"
-                  defaultValue={String(Math.round(m.width_mm / 10))}
+                  defaultValue={String(m.width_mm / 10)}
                   key={`${i}-${m.width_mm}`}
                   disabled={m.type === 'end_panel'}
                   onBlur={(e) => {
                     const cm = Number.parseFloat(e.target.value.replace(',', '.'));
-                    if (Number.isFinite(cm) && cm > 0) apply(current.map((c, k) => (k === i ? { ...c, width_mm: Math.round(cm * 10) } : c)));
+                    if (Number.isFinite(cm) && cm > 0 && Math.round(cm * 10) !== m.width_mm) apply(current.map((c, k) => (k === i ? { ...c, width_mm: Math.round(cm * 10) } : c)));
                   }}
                 />
                 <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move left"><ArrowUp className="h-3 w-3" /></Button>
@@ -128,14 +131,15 @@ export const KitchenRunEditor: React.FC<{
             key={`seat-${obj.kitchen_layout?.seating_mm ?? 0}`}
             onBlur={(e) => {
               const cm = Number.parseFloat(e.target.value.replace(',', '.'));
-              apply(current, Number.isFinite(cm) && cm > 0 ? Math.round(cm * 10) : undefined);
+              const seating = Number.isFinite(cm) && cm > 0 ? Math.round(cm * 10) : 0;
+              if (seating !== (obj.kitchen_layout?.seating_mm ?? 0)) apply(current, { seating });
             }}
           />
         </div>
       )}
-      {result && result.rejected.length > 0 && (
+      {refused.length > 0 && (
         <ul className="space-y-0.5 text-[11px] text-amber-800 dark:text-amber-300">
-          {result.rejected.map((r, i) => <li key={i}>Not built: {r.reason}</li>)}
+          {refused.map((r, i) => <li key={i}>Not built: {r.reason}</li>)}
         </ul>
       )}
       {result && result.issues.length > 0 && (

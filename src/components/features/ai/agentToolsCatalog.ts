@@ -2297,7 +2297,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
       {
         label: 'Find a flight', description: 'Fares for a route and dates', icon: 'Plane',
         prompt: 'Find me a flight.',
-        done: 'Here are the fares Google Flights shows now. Nothing is booked.',
+        done: 'The search ran. Nothing is booked.',
         promptTemplate: 'Find flights from {{origin}} to {{destination}} on {{departure}}.',
         run: { tool: 'search_flights' },
         autoFields: true,

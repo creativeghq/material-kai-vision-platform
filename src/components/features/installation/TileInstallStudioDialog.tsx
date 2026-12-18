@@ -87,9 +87,10 @@ function Studio({ design }: { design: TileInstallDesign }) {
     groutCm: (Number(joint) || 3) / 10,
     pattern,
     rotationDeg,
+    laidPieces: plan.quantities.pieces,
     wastagePercent: wastageFor(design.wastage, pattern),
     m2PerBox: tex.packM2 ?? null,
-  }), [surface.width_cm, surface.depth_cm, tex, joint, pattern, rotationDeg, design.wastage]);
+  }), [surface.width_cm, surface.depth_cm, tex, joint, pattern, rotationDeg, design.wastage, plan]);
 
   const photo: RoomPhoto | null = useMemo(() => {
     const quad = surface.quad.map((p) => ({ x: p.x * scene.width_px, y: p.y * scene.height_px })) as [

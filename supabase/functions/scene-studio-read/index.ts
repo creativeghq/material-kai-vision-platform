@@ -124,7 +124,7 @@ function withKitchenLayouts(read: SceneRead) {
   const openings = read.openings.map((o) => ({ ...o, wall_id: String(o.wall) }));
   const assumptions = [...read.assumptions];
   const objects = read.objects.map((o) => {
-    const ctx = o.units.length ? runContext(o, spansBehind(o, walls, openings)) : null;
+    const ctx = o.units.length ? runContext(o, spansBehind(o, walls.filter((_, i) => read.walls[i].level === o.level), openings)) : null;
     if (!ctx) return { ...o, kitchen_layout: null };
     const placed = placeRun(o.units, ctx);
     for (const r of placed.rejected) assumptions.push(`${o.label}: ${MODULE_LABELS[r.module.type] ?? r.module.type} read from the drawing was not placed. ${r.reason}`);
@@ -172,6 +172,14 @@ Deno.serve(withApiLogging('scene-studio-read', async (req: Request) => {
     .or(`extract_status.in.(none,ready,failed),and(extract_status.eq.extracting,updated_at.lt.${staleBefore})`)
     .select('id');
   if (!claimed || claimed.length !== 1) throw new HttpError(409, 'This image is already being read.');
+  if (plan.extract_status === 'extracting') {
+    const { error: lostError } = await admin.rpc('refund_lost_job', {
+      p_workspace_id: plan.workspace_id, p_operation_types: ['scene_studio_read'], p_subject_ids: [plan.id],
+      p_since: new Date(Date.parse(plan.updated_at) - 5 * 60 * 1000).toISOString(),
+      p_refund_type: 'scene_studio_read_refund', p_reason: 'Scene read never finished',
+    });
+    if (lostError) void captureException(new Error(`Lost-read refund failed for scene ${plan.id}: ${lostError.message}`), { tags: { function: 'scene-studio-read' } });
+  }
 
   const debit = await debitExternalServiceCredits(
     admin, uid, 'scene-studio-extract', 'scene_studio_read', 1,

@@ -3310,7 +3310,7 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     try {
       const tripMod = await import('../_shared/tools/trip-expense-tools.ts');
       if (config.tools.includes('create_trip_card')) tools.push(tripMod.createCreateTripCardTool(userId, workspaceId, onChunk));
-      if (config.tools.includes('add_trip_expense')) tools.push(tripMod.createAddTripExpenseTool(userId, workspaceId, onChunk));
+      if (config.tools.includes('add_trip_expense')) tools.push(tripMod.createAddTripExpenseTool(userId, workspaceId, clock.today, onChunk));
       if (config.tools.includes('list_trip_cards')) tools.push(tripMod.createListTripCardsTool(userId, workspaceId, onChunk));
       if (config.tools.includes('submit_trip_card')) tools.push(tripMod.createSubmitTripCardTool(userId, workspaceId, onChunk));
     } catch (tripErr) {

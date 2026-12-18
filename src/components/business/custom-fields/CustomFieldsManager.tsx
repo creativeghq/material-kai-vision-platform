@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Archive, ArchiveRestore, FolderPlus, GripVertical, Lock, Pencil, Plus, SlidersHorizontal } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Archive, ArchiveRestore, FolderPlus, GripVertical, Loader2, Lock, Pencil, Plus, SlidersHorizontal } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -41,8 +41,9 @@ export const CustomFieldsManager: React.FC<Props> = ({ module }) => (
 
 const ManagerBody: React.FC<Props> = ({ module }) => {
   const { toast } = useToast();
-  const { workspaceId, definitions, groups, loading, refresh } = useModuleCustomFields(module);
+  const { workspaceId, definitions, groups, loading, failed, refresh } = useModuleCustomFields(module);
   const [caps, setCaps] = useState<CustomFieldsCapabilities | null>(null);
+  const [capsFailed, setCapsFailed] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [editingField, setEditingField] = useState<CustomFieldDefinition | null>(null);
   const [fieldOpen, setFieldOpen] = useState(false);
@@ -52,10 +53,11 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadCaps = useCallback(async () => {
     if (!workspaceId) return;
-    customFieldsService.capabilities(workspaceId).then(setCaps).catch(() => setCaps(null));
+    try { setCaps(await customFieldsService.capabilities(workspaceId)); setCapsFailed(false); } catch { setCaps(null); setCapsFailed(true); }
   }, [workspaceId]);
+  useEffect(() => { void loadCaps(); }, [loadCaps]);
   const canManage = !!caps?.can_manage;
 
   const activeGroups = useMemo(() => groups.filter((g) => g.is_active).sort((a, b) => a.sort_order - b.sort_order), [groups]);
@@ -90,7 +92,10 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
       toast({ title: `${group.name} does not cover every record "${moving.label}" appears on.`, variant: 'destructive' });
       return;
     }
-    const target = sections.find((s) => s.id === targetGroupId)?.fields.filter((d) => d.id !== moving.id) ?? [];
+    const groupIds = new Set(activeGroups.map((g) => g.id));
+    const target = definitions
+      .filter((d) => d.id !== moving.id && (d.group_id && groupIds.has(d.group_id) ? d.group_id : OTHER) === targetGroupId)
+      .sort((a, b) => a.sort_order - b.sort_order);
     const at = beforeId ? target.findIndex((d) => d.id === beforeId) : -1;
     const ordered = at >= 0 ? [...target.slice(0, at), moving, ...target.slice(at)] : [...target, moving];
     void run(() => customFieldsService.reorder(ordered.map((d, i) => ({
@@ -135,7 +140,15 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {!loading && definitions.length === 0 && activeGroups.length === 0 ? (
+          {(failed || capsFailed) && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline px-4 py-3 text-sm">
+              <span>{failed ? 'The custom fields could not be read just now.' : 'Your permission to change fields could not be checked just now.'}</span>
+              <Button size="sm" variant="outline" onClick={() => { void refresh(); void loadCaps(); }}>Try again</Button>
+            </div>
+          )}
+          {failed ? null : loading ? (
+            <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+          ) : definitions.length === 0 && activeGroups.length === 0 ? (
             <HubEmptyState icon={SlidersHorizontal} title="No custom fields yet"
               description={`Add the facts your team tracks that ${CUSTOM_FIELD_MODULE_LABELS[module]} does not have a field for.`}
               action={canManage ? <Button size="sm" onClick={() => openNewField(null)}><Plus className="mr-1 h-4 w-4" /> New field</Button> : undefined} />
@@ -158,8 +171,8 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
                       <Button variant="ghost" size="sm" onClick={() => openNewField(s.group?.id ?? null)}><Plus className="mr-1 h-4 w-4" /> Field</Button>
                       {s.group && (
                         <>
-                          <Button variant="ghost" size="sm" onClick={() => moveGroup(s.group!, -1)} aria-label="Move group up">↑</Button>
-                          <Button variant="ghost" size="sm" onClick={() => moveGroup(s.group!, 1)} aria-label="Move group down">↓</Button>
+                          <Button variant="ghost" size="sm" onClick={() => moveGroup(s.group!, -1)} disabled={activeGroups[0]?.id === s.id} aria-label="Move group up">↑</Button>
+                          <Button variant="ghost" size="sm" onClick={() => moveGroup(s.group!, 1)} disabled={activeGroups[activeGroups.length - 1]?.id === s.id} aria-label="Move group down">↓</Button>
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openGroup(s.group!)} aria-label="Edit group"><Pencil className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Archive group" title="Archive group — its fields move to Other"
                             onClick={() => void run(() => customFieldsService.archiveGroup(s.group!.id), 'Could not archive the group')}>
@@ -219,7 +232,7 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
       <FieldEditorDialog open={fieldOpen} onOpenChange={setFieldOpen} workspaceId={workspaceId} module={module}
         field={editingField} groups={groups} allFields={definitions} defaultGroupId={newFieldGroup} onSaved={() => void refresh()} />
       <GroupEditorDialog open={groupOpen} onOpenChange={setGroupOpen} workspaceId={workspaceId} module={module}
-        group={editingGroup} fields={definitions} nextSortOrder={activeGroups.length + 1} onSaved={() => void refresh()} />
+        group={editingGroup} fields={definitions} nextSortOrder={groups.reduce((m, g) => Math.max(m, g.sort_order), 0) + 1} onSaved={() => void refresh()} />
     </>
   );
 };

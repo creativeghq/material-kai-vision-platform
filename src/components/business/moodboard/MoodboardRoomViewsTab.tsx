@@ -1,5 +1,5 @@
 /** Moodboard → Room Views (#560): the moodboard's products laid on rooms, saved as `room_view` sheets. */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Eye, FileText, Grid3x3, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -35,6 +35,8 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
   const [views, setViews] = useState<SavedRoomView[]>([]);
   const [stale, setStale] = useState<Map<string, string[]>>(new Map());
   const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<string | null>(null);
+  const arriveAt = useRef(initialViewId);
   const [mode, setMode] = useState<Mode>(() =>
     (initialProductId || startNew) && canEdit ? { kind: 'new', productId: initialProductId ?? null } : { kind: 'list' });
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -44,18 +46,20 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
     try {
       const list = await roomViewService.list(moodboardId);
       setViews(list);
+      setFailure(null);
       const updated = await roomViewService.productsUpdatedAt(list.flatMap((v) => (v.data.layers ?? []).map((l) => l.product_id)));
       setStale(new Map(list.map((v) => [v.id, staleProductIds(v.data.rendered_at, updated.filter((u) => (v.data.layers ?? []).some((l) => l.product_id === u.id)))])));
-      if (initialViewId && canEdit) {
-        const target = list.find((v) => v.id === initialViewId);
+      if (arriveAt.current && canEdit) {
+        const target = list.find((v) => v.id === arriveAt.current);
+        arriveAt.current = null;
         if (target) setMode((cur) => (cur.kind === 'list' ? { kind: 'edit', view: target } : cur));
       }
     } catch (e) {
-      toast({ title: 'Could not load room views', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
+      setFailure(e instanceof Error ? e.message : 'Unknown error');
     } finally {
       setLoading(false);
     }
-  }, [moodboardId, initialViewId, canEdit, toast]);
+  }, [moodboardId, canEdit]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -78,6 +82,8 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
       const url = await moodboardSheetsService.refreshPdfUrl(v.id);
       if (url) window.open(url, '_blank', 'noopener');
       else toast({ title: 'The PDF is not ready yet', description: 'Save the view again to render it.' });
+    } catch (e) {
+      toast({ title: 'Could not open the PDF', description: e instanceof Error ? e.message : 'Unknown error', variant: 'destructive' });
     } finally {
       setBusyId(null);
     }
@@ -121,6 +127,11 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
       <CardContent>
         {loading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading room views…</div>
+        ) : failure ? (
+          <div className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+            <span>The room views could not be loaded: {failure}</span>
+            <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
+          </div>
         ) : views.length === 0 ? (
           <HubEmptyState
             variant="empty"

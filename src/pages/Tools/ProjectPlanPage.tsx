@@ -1,6 +1,7 @@
 /** Project plan estimator (/tools/project-plan) — anonymous lead-gen tool. */
 
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ClipboardList, Loader2, Sparkles, Lock } from 'lucide-react';
 
 import { useAuth } from '@/contexts/AuthContext';
@@ -13,12 +14,12 @@ import { PlanTreeEditor } from '@/components/features/blueprint/PlanTreeEditor';
 import { SectionLibraryPicker } from '@/components/features/blueprint/SectionLibraryPicker';
 import type { DimensionDef } from '@/services/blueprintsService';
 import type { ProjectPlanItem } from '@/services/projectPlansService';
-import { seedPlanItems, repriceItems, subtotalOf } from '@/utils/blueprintCompute';
-import { liftAnonItems } from '@/utils/blueprintComposition';
+import { releaseUnknownFormulas, seedPlanItems, repriceItems, subtotalOf, withOptionFlags } from '@/utils/blueprintCompute';
+import { hasComposition, liftAnonItems } from '@/utils/blueprintComposition';
 import { ToolsShell } from './toolsShared';
 
-interface Item { id: string; parent_id: string | null; sort_order: number; kind: 'section' | 'task'; label: string; unit: string | null; quantity_formula: string | null; default_quantity: number; line_kind: string; material_cost: number | null; labor_rate: number | null; margin_pct: number; is_allowance: boolean; allowance_amount: number | null; option_group: string | null; tier: string | null; unit_price?: number | null }
-interface Starter { id: string; title: string; description: string | null; project_type: string | null; dimensions_schema: DimensionDef[]; source_currency: string; items: Item[] }
+interface Item { id: string; parent_id: string | null; sort_order: number; kind: 'section' | 'task'; label: string; unit: string | null; quantity_formula: string | null; default_quantity: number; line_kind: string; material_cost: number | null; labor_rate: number | null; margin_pct: number; is_allowance: boolean; allowance_amount: number | null; option_group: string | null; tier: string | null; option_key?: string | null; unit_price?: number | null }
+interface Starter { id: string; title: string; description: string | null; project_type: string | null; dimensions_schema: DimensionDef[]; composition_schema?: unknown; source_currency: string; items: Item[] }
 
 const isFreeTemplate = (s: Starter) => s.project_type === 'full_home_renovation';
 
@@ -39,6 +40,13 @@ export default function ProjectPlanPage() {
   const selected = useMemo(() => starters.find((s) => s.id === selectedId) ?? null, [starters, selectedId]);
   const subtotal = useMemo(() => subtotalOf(items), [items]);
   const currency = selected?.source_currency || 'EUR';
+  const library = useMemo(() => starters.filter((s) => !hasComposition(s.composition_schema)).map((s) => ({
+    blueprintId: s.id,
+    blueprintTitle: s.title,
+    sections: s.items.filter((i) => i.kind === 'section').map((sec) => ({
+      id: sec.id, label: sec.label, taskCount: s.items.filter((i) => i.parent_id === sec.id).length,
+    })),
+  })), [starters]);
 
   useEffect(() => {
     supabase.functions.invoke('public-project-plan', { body: { action: 'starters' } })
@@ -47,7 +55,8 @@ export default function ProjectPlanPage() {
         const list = ((data?.starters ?? []) as Starter[]).map((s) => ({ ...s, items: liftAnonItems(s.items ?? []) }));
         list.sort((a, b) => (isFreeTemplate(a) ? 0 : 1) - (isFreeTemplate(b) ? 0 : 1));
         setStarters(list);
-        const preferred = list.find(isFreeTemplate) ?? list[0];
+        const offered = list.filter((s) => !hasComposition(s.composition_schema));
+        const preferred = offered.find(isFreeTemplate) ?? offered[0];
         if (preferred) setSelectedId(preferred.id);
       })
       .catch(() => setLoadError('We could not load the project templates. Please refresh to try again.'))
@@ -96,7 +105,8 @@ export default function ProjectPlanPage() {
     setItems((cur) => {
       const n = cur.filter((i) => i.kind === 'section').length;
       const newSecId = crypto.randomUUID();
-      const seeded = seedPlanItems([{ ...section, parent_id: null, sort_order: n }, ...tasks.map((t, idx) => ({ ...t, parent_id: section.id, sort_order: idx }))], dims);
+      const source = [{ ...section, parent_id: null, sort_order: n }, ...tasks.map((t, idx) => ({ ...t, parent_id: section.id, sort_order: idx }))];
+      const seeded = seedPlanItems(releaseUnknownFormulas<Item>(source, withOptionFlags(cur, dims)), dims);
       const idMap: Record<string, string> = { [section.id]: newSecId };
       for (const t of tasks) idMap[t.id] = crypto.randomUUID();
       const remapped = seeded.map((it) => ({ ...it, id: idMap[it.id] ?? it.id, parent_id: it.parent_id ? idMap[it.parent_id] ?? null : null }));
@@ -113,6 +123,7 @@ export default function ProjectPlanPage() {
         unit: it.unit, quantity_formula: it.quantity_formula, default_quantity: it.quantity,
         line_kind: it.line_kind, material_cost: it.material_cost, labor_rate: it.labor_rate, margin_pct: it.margin_pct,
         option_group: it.option_group, tier: it.tier, is_allowance: it.is_allowance, allowance_amount: it.allowance_amount,
+        default_selected: it.is_selected, is_schedule: it.is_schedule, option_key: it.option_key, suggests_quantity: it.suggests_quantity,
       }));
       const schema = (selected.dimensions_schema ?? []).map((d) => ({ ...d, default: dims[d.key] ?? d.default }));
       localStorage.setItem('mk_pending_blueprint', JSON.stringify({
@@ -144,7 +155,7 @@ export default function ProjectPlanPage() {
       ) : (
         <div className="space-y-5">
           <div className="flex flex-wrap gap-2">
-            {starters.map((s) => {
+            {starters.filter((s) => !hasComposition(s.composition_schema)).map((s) => {
               const locked = !isUnlocked(s);
               const active = selectedId === s.id;
               return (
@@ -159,6 +170,12 @@ export default function ProjectPlanPage() {
               );
             })}
           </div>
+
+          {starters.some((s) => hasComposition(s.composition_schema)) && (
+            <p className="text-sm text-muted-foreground">
+              Planning a kitchen? <Link to="/tools/kitchen-cost" className="text-primary hover:underline">Build it cabinet by cabinet in the kitchen calculator</Link>.
+            </p>
+          )}
 
           <DimensionsPanel schema={selected.dimensions_schema} values={dims} onChange={onDimsChange} />
 
@@ -187,7 +204,7 @@ export default function ProjectPlanPage() {
 
           <p className="text-[11px] text-muted-foreground text-center">Ballpark estimate using standard rates — your actual pricing will differ.</p>
 
-          <SectionLibraryPicker open={libraryOpen} onOpenChange={setLibraryOpen} onPick={(bpId, secId) => addFromLibrary(bpId, secId)} />
+          <SectionLibraryPicker open={libraryOpen} onOpenChange={setLibraryOpen} sections={library} onPick={(bpId, secId) => addFromLibrary(bpId, secId)} />
         </div>
       )}
     </ToolsShell>

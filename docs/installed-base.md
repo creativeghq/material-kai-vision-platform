@@ -71,7 +71,9 @@ client-side date arithmetic. It has been watched to fire.
 `complete_asset_service(event_id, …)` closes the occurrence and opens the next one in the same
 transaction. It anchors the next date on **when the work actually happened**, not on when it was
 nominally due — a service done three weeks late moves the whole cycle, which is what maintenance
-physically means. `p_skip => true` records a skip and still advances.
+physically means. `p_skip => true` records a skip and still advances, one interval on from the due
+date, or from today when the visit was already late. A completion date in the future and a negative
+cost are refused. Changing a plan's interval re-dates its open occurrence.
 
 There is deliberately no client path that writes `customer_asset_service_events` directly; doing so
 would close an occurrence without opening its successor and the schedule would silently end.
@@ -140,6 +142,10 @@ an empty recipient list is a reminder that fires into nothing.
 `notify_customer` and a Send Email to `{{trigger.data.customer_email}}`. Keeping that in the flow
 rather than in the cron is what makes "who hears about this" an admin decision.
 
+One event is emitted per internal recipient, and only **one** of them carries `notify_customer: true`.
+The flow mails the customer on that flag, so setting it on every event would mail the customer once
+per colleague.
+
 **Each seeded flow has two gated branches**, because either recipient can legitimately be
 absent:
 
@@ -162,8 +168,9 @@ not a notice to send them.
 
 **De-duplication** is stamped on the row — `reminded_at` / `overdue_reminded_at` on the occurrence,
 and a jsonb `offset -> timestamp` map on the warranty. A stamp is written **only after the emit
-succeeded**; a transient failure leaves the row unstamped so the next tick retries instead of
-losing the reminder for good. When several warranty windows have opened at once, all of them are
+succeeded** for at least one recipient; a run where every emit failed leaves the row unstamped so
+the next tick retries. Changing a warranty's `ends_on` clears its stamps, so a renewed cover is
+reminded again. When several warranty windows have opened at once, all of them are
 stamped but only the earliest applicable one is sent, so a late-entered warranty produces one
 reminder rather than a burst.
 
@@ -204,6 +211,22 @@ absorbs one missed daily tick.
 
 A notification deep-links to `/crm/companies/{id}?tab=equipment` (or `/crm/contacts/{id}?…`); both
 detail pages read `?tab=` so the link lands on the right tab rather than on Activity.
+
+### When cover starts
+
+A warranty nobody typed runs from the delivery date of its order line. Until the line is delivered
+it runs from the order date and `start_source = 'order_date'` marks it provisional; delivery
+re-derives the start, the end and the first service date. A start a person typed
+(`start_source = 'typed'`) is never moved. "Today" is the day in Athens, in SQL and in the cron.
+
+### Warranty claims
+
+Raised on a company or a contact, under **Callbacks**. Read by `crm.view`, `workspace.manage` and
+`warehouse.manage`; written by the CRM side only. A product failure needs the order line, a batch
+(a recorded pool, or the code printed on the box in `batch_code`) and photos of the failure and of
+the goods receipt. Photos go through `customer-assets-api` to
+`warranties/{workspace_id}/claims/{claim_id}/` in `pdf-documents`; `warranty_claim_photos` is in
+`build_storage_reference_set()`.
 
 ### Warranty certificates
 

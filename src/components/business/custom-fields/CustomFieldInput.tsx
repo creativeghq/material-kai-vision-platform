@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronsUpDown, Loader2, Plus, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -63,7 +64,12 @@ export const CustomFieldInput: React.FC<CustomFieldInputProps> = ({ def, value, 
       );
     }
     case 'date':
-      return <Input id={id} type="date" value={str} disabled={disabled} onChange={(e) => onChange(e.target.value || null, true)} />;
+      // Typing a year passes through 0002, 0020 and 0202; only a four-digit year is a finished date.
+      return (
+        <Input id={id} type="date" value={str} disabled={disabled}
+          onChange={(e) => onChange(e.target.value || null, /^[1-9]\d{3}-/.test(e.target.value))}
+          onBlur={(e) => onChange(e.target.value || null, true)} />
+      );
     case 'checkbox':
       // Yes / No / unset — a switch would save "No" on every record nobody touched.
       return (
@@ -165,6 +171,8 @@ const OptionCombobox: React.FC<{
       const opt = await onAddOption(search.trim());
       setSearch('');
       if (multiple) setDraft((d) => [...d, opt.value]); else { onChange([opt.value]); setOpen(false); }
+    } catch (err) {
+      toast({ title: 'Could not add the option', description: err instanceof Error ? err.message : (err as { message?: string })?.message, variant: 'destructive' });
     } finally { setAdding(false); }
   };
   const shown = multiple && open ? draft : selected;
@@ -181,7 +189,7 @@ const OptionCombobox: React.FC<{
               <Badge key={v} variant={(def.options.find((o) => o.value === v)?.color as never) || 'neutral'} className="gap-1">
                 {labelOf(v)}
                 {!disabled && (
-                  <X className="h-3 w-3 cursor-pointer" onClick={(e) => { e.stopPropagation(); onChange(selected.filter((x) => x !== v)); }} />
+                  <X className="h-3 w-3 cursor-pointer" onClick={(e) => { e.stopPropagation(); if (open) setDraft((d) => d.filter((x) => x !== v)); else onChange(selected.filter((x) => x !== v)); }} />
                 )}
               </Badge>
             ))}
@@ -226,6 +234,7 @@ const RecordLookup: React.FC<{
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<ReferenceHit[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -243,8 +252,8 @@ const RecordLookup: React.FC<{
     setLoading(true);
     const t = setTimeout(() => {
       searchReferences(workspaceId, target, query)
-        .then((h) => { if (alive) { setHits(h); setLabels((prev) => ({ ...prev, ...Object.fromEntries(h.map((x) => [x.id, x.label])) })); } })
-        .catch(() => { if (alive) setHits([]); })
+        .then((h) => { if (alive) { setHits(h); setSearchFailed(false); setLabels((prev) => ({ ...prev, ...Object.fromEntries(h.map((x) => [x.id, x.label])) })); } })
+        .catch(() => { if (alive) { setHits([]); setSearchFailed(true); } })
         .finally(() => { if (alive) setLoading(false); });
     }, 200);
     return () => { alive = false; clearTimeout(t); };
@@ -277,7 +286,7 @@ const RecordLookup: React.FC<{
           <CommandInput placeholder={`Search ${REFERENCE_TARGET_LABELS[target].toLowerCase()}…`} value={query} onValueChange={setQuery} />
           <CommandList>
             {loading && <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Searching…</div>}
-            {!loading && <CommandEmpty>Nothing found.</CommandEmpty>}
+            {!loading && <CommandEmpty>{searchFailed ? 'The search failed. Try again.' : 'Nothing found.'}</CommandEmpty>}
             <CommandGroup>
               {hits.map((h) => (
                 <CommandItem key={h.id} value={h.id} onSelect={() => pick(h.id)}>

@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { roleHasCapability, type Capability } from '@/auth/roleCapabilities';
 import { Badge } from '@/components/core/ui/badge';
+import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { TabsContent, TabsTrigger } from '@/components/core/ui/tabs';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
@@ -16,7 +17,7 @@ import { customFieldsService, type CustomFieldDefinition, type CustomFieldGroup 
 import { CustomFieldInput } from './CustomFieldInput';
 import { CustomFieldHistory } from './CustomFieldHistory';
 import { isEmptyCustomValue } from './customFieldDisplay';
-import { customFieldGateLabel, announceCustomFieldsSaved } from './CustomFieldsGateNotice';
+import { customFieldGateLabel, announceCustomFieldsSaved, useCustomFieldsSavedTick } from './CustomFieldsGateNotice';
 
 type Placement = 'custom_tab' | 'details' | 'all' | { groupId: string };
 
@@ -99,7 +100,7 @@ export const CustomFieldTabContents: React.FC<Omit<CustomFieldsPanelProps, 'plac
 export interface CustomFieldsPanelProps {
   recordType: CustomFieldRecordType;
   recordId: string;
-  /** The record's own columns, for `builtin:` conditions and its current `custom_fields`. */
+  /** The record's own columns, for `builtin:` conditions. */
   record?: Record<string, unknown> | null;
   /** Which part of the record this mounts in. */
   placement?: Placement;
@@ -121,8 +122,13 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [privateValues, setPrivateValues] = useState<Record<string, unknown>>({});
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const savedTick = useCustomFieldsSavedTick(recordType, recordId);
+  const drafts = useRef(new Set<string>());
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const saved = useRef<Record<string, unknown>>({});
+  const savedPrivate = useRef<Record<string, unknown>>({});
 
   const can = useCallback(
     (cap: string | null) => !cap || isPlatformOperator || roleHasCapability(workspaceRole, cap as Capability),
@@ -135,33 +141,39 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
     [definitions, can],
   );
 
-  const recordCustom = (record?.custom_fields ?? null) as Record<string, unknown> | null;
+  const hasRestricted = definitions.some((d) => d.access === 'restricted');
+  useEffect(() => {
+    drafts.current.clear();
+    setLoaded(false);
+    setLoadFailed(false);
+  }, [recordType, recordId]);
+
+  // Re-read whenever this record's fields are saved anywhere on the page, keeping what is being typed.
   useEffect(() => {
     let alive = true;
-    setLoaded(false);
+    const keepDrafts = (fresh: Record<string, unknown>) => (cur: Record<string, unknown>) => ({
+      ...fresh, ...Object.fromEntries(Object.entries(cur).filter(([k]) => drafts.current.has(k))),
+    });
     (async () => {
       try {
         const [v, p] = await Promise.all([
-          recordCustom
-            ? Promise.resolve(Object.fromEntries(Object.entries(recordCustom).filter(([k]) =>
-              !definitions.some((d) => d.field_key === k && d.access === 'restricted'))))
-            : customFieldsService.loadValues(recordType, recordId),
-          definitions.some((d) => d.access === 'restricted') ? customFieldsService.loadPrivateValues(recordType, recordId) : Promise.resolve({}),
+          customFieldsService.loadValues(recordType, recordId),
+          hasRestricted ? customFieldsService.loadPrivateValues(recordType, recordId) : Promise.resolve({}),
         ]);
         if (!alive) return;
         saved.current = v;
-        setValues(v);
-        setPrivateValues(p);
+        savedPrivate.current = p;
+        setValues(keepDrafts(v));
+        setPrivateValues(keepDrafts(p));
+        setLoadFailed(false);
+        setLoaded(true);
       } catch (err) {
         console.error('[CustomFieldsPanel] load failed', err);
-      } finally {
-        if (alive) setLoaded(true);
+        if (alive) setLoadFailed(true);
       }
     })();
     return () => { alive = false; };
-    // recordCustom is read once per record; the panel owns the values after that.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recordType, recordId, definitions.length]);
+  }, [recordType, recordId, hasRestricted, savedTick, attempt]);
 
   const allValues = useMemo(() => {
     const out = { ...values };
@@ -180,14 +192,18 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
   }, [visibleDefs, groups, placement]);
 
   const commit = async (def: CustomFieldDefinition, next: unknown) => {
-    if (failed) return;
+    if (failed || !loaded) return;
+    const clean = isEmptyCustomValue(next) ? null : next;
     if (def.access === 'restricted') {
-      const prev = privateValues[def.id];
-      if (JSON.stringify(prev ?? null) === JSON.stringify(next ?? null)) return;
+      drafts.current.delete(def.id);
+      const prev = savedPrivate.current[def.id];
+      if (JSON.stringify(prev ?? null) === JSON.stringify(clean)) return;
       setPrivateValues((p) => ({ ...p, [def.id]: next }));
       try {
-        const stored = await customFieldsService.savePrivateValues(recordType, recordId, { [def.field_key]: next });
-        setPrivateValues((p) => ({ ...p, [def.id]: stored[def.field_key] ?? null }));
+        const stored = await customFieldsService.savePrivateValues(recordType, recordId, { [def.field_key]: clean });
+        const value = stored[def.field_key] ?? null;
+        savedPrivate.current = { ...savedPrivate.current, [def.id]: value };
+        if (!drafts.current.has(def.id)) setPrivateValues((p) => ({ ...p, [def.id]: value }));
         announceCustomFieldsSaved(recordType, recordId);
       } catch (err) {
         setPrivateValues((p) => ({ ...p, [def.id]: prev }));
@@ -195,25 +211,31 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
       }
       return;
     }
-    const prevAll = saved.current;
-    if (JSON.stringify(prevAll[def.field_key] ?? null) === JSON.stringify(isEmptyCustomValue(next) ? null : next)) return;
-    const merged = { ...prevAll, [def.field_key]: next };
-    if (isEmptyCustomValue(next)) delete merged[def.field_key];
+    const key = def.field_key;
+    drafts.current.delete(key);
+    const prev = saved.current[key];
+    if (JSON.stringify(prev ?? null) === JSON.stringify(clean)) return;
     try {
-      const stored = await customFieldsService.saveValues(recordType, recordId, merged);
+      const stored = await customFieldsService.saveValues(recordType, recordId, { [key]: clean });
       saved.current = stored;
-      setValues(stored);
+      if (!drafts.current.has(key)) setValues((cur) => ({ ...cur, [key]: stored[key] }));
       onSaved?.(stored);
       announceCustomFieldsSaved(recordType, recordId);
     } catch (err) {
-      setValues(prevAll);
+      setValues((cur) => ({ ...cur, [key]: prev }));
       toast({ title: `Could not save ${def.label}`, description: err instanceof Error ? err.message : String(err), variant: 'destructive' });
     }
   };
 
-  if (loading || !loaded || sections.length === 0 || !workspaceId) return null;
+  if (loading || sections.length === 0 || !workspaceId) return null;
+  if (!loaded && !loadFailed) return null;
 
-  const body = (
+  const body = !loaded ? (
+    <div role="alert" className={cn('flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline bg-card px-4 py-3 text-sm', !asCard && className)}>
+      <span>The custom fields of this record could not be read just now.</span>
+      <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+    </div>
+  ) : (
     <div className={cn('space-y-4', !asCard && className)}>
       {sections.map((s) => {
         if (s.group && !evaluateCustomFieldConditions(s.group.conditions, record, allValues)) return null;
@@ -257,6 +279,7 @@ export const CustomFieldsPanel: React.FC<CustomFieldsPanelProps> = ({
                         <CustomFieldInput def={d} value={v} workspaceId={workspaceId} disabled={!editable}
                           onAddOption={inlineAdder(d, editable)}
                           onChange={(next, done) => {
+                            if (!done) drafts.current.add(d.access === 'restricted' ? d.id : d.field_key);
                             if (d.access === 'restricted') { if (done) void commit(d, next); else setPrivateValues((p) => ({ ...p, [d.id]: next })); return; }
                             setValues((cur) => ({ ...cur, [d.field_key]: next }));
                             if (done) void commit(d, next);
@@ -328,23 +351,24 @@ export const CustomFieldsFormSection: React.FC<CustomFieldsFormSectionProps> = (
 };
 
 /** Keys required on create that are still empty — for a create form's submit check. */
-export function missingOnCreate(definitions: CustomFieldDefinition[], recordType: CustomFieldRecordType, value: Record<string, unknown>, record?: Record<string, unknown> | null): string[] {
+export function missingOnCreate(definitions: CustomFieldDefinition[], groups: CustomFieldGroup[], recordType: CustomFieldRecordType, value: Record<string, unknown>, record?: Record<string, unknown> | null): string[] {
   return definitions
     .filter((d) => d.is_active && d.access === 'everyone' && d.applies_to.includes(recordType) && d.required_at.includes('on_create'))
-    .filter((d) => evaluateCustomFieldConditions(d.conditions, record, value))
-    .filter((d) => isEmptyCustomValue(value[d.field_key]))
+    .filter((d) => evaluateCustomFieldConditions(d.conditions, record, value)
+      && evaluateCustomFieldConditions(groups.find((g) => g.id === d.group_id)?.conditions, record, value))
+    .filter((d) => isEmptyCustomValue(value[d.field_key]) && isEmptyCustomValue(d.default_value))
     .map((d) => d.label);
 }
 
 /** Everything a create form needs: the section to render, the value to send with the insert, and the on-create check. */
 export function useCreateFormCustomFields(recordType: CustomFieldRecordType, record?: Record<string, unknown> | null) {
-  const { definitions } = useRecordCustomFields(recordType);
+  const { definitions, groups } = useRecordCustomFields(recordType);
   const [value, setValue] = useState<Record<string, unknown>>({});
   const section = <CustomFieldsFormSection recordType={recordType} value={value} onChange={setValue} record={record} />;
   return {
     value,
     section,
-    missing: () => missingOnCreate(definitions, recordType, value, record),
+    missing: () => missingOnCreate(definitions, groups, recordType, value, record),
     reset: () => setValue({}),
     prefill: (v: Record<string, unknown> | null | undefined) => setValue({ ...(v ?? {}) }),
   };

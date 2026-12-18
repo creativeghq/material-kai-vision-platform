@@ -30,8 +30,22 @@ export function acceptedMonth(month: unknown, now = Date.now()): string | null {
   return near.has(m) ? m : null;
 }
 
+/** The caller's local date if it is within a day of UTC, else the earliest date it can be anywhere: never a made-up one. */
+export function acceptedToday(today: unknown, now = Date.now()): string {
+  const day = (h: number) => new Date(now + h * 3_600_000).toISOString().slice(0, 10);
+  const t = String(today ?? '');
+  return t >= day(-14) && t <= day(14) && DATE.test(t) ? t : day(-14);
+}
+
 const CABINS = new Set(['economy', 'premium_economy', 'business', 'first']);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_DAYS_AHEAD = 365;
+
+function isRealDate(s: string): boolean {
+  if (!DATE.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
 
 /** Validated params, or the sentence saying what is wrong. `today` is the caller's local date. */
 export function validateFlightParams(raw: Record<string, unknown>, today: string): FlightSearchParams | string {
@@ -41,13 +55,15 @@ export function validateFlightParams(raw: Record<string, unknown>, today: string
   if (origin === destination) return 'origin and destination are the same airport.';
   const departure = String(raw.departure ?? '').trim();
   const ret = String(raw.return ?? '').trim();
-  if (!DATE.test(departure)) return 'departure must be a date, YYYY-MM-DD.';
+  if (!isRealDate(departure)) return 'departure must be a real date, YYYY-MM-DD.';
   if (departure < today) return 'departure is in the past.';
+  const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + MAX_DAYS_AHEAD * 86_400_000).toISOString().slice(0, 10);
+  if (departure > horizon || ret > horizon) return 'airlines do not sell seats more than a year ahead.';
   const tripType = ret ? 'round_trip' : 'one_way';
   if (raw.trip_type && raw.trip_type !== tripType) {
     return raw.trip_type === 'round_trip' ? 'a return trip needs a return date.' : 'a one-way trip has no return date.';
   }
-  if (ret && (!DATE.test(ret) || ret < departure)) return 'return must be a date on or after departure, YYYY-MM-DD.';
+  if (ret && (!isRealDate(ret) || ret < departure)) return 'return must be a date on or after departure, YYYY-MM-DD.';
   const adults = Number(raw.adults ?? 1);
   if (!Number.isInteger(adults) || adults < 1 || adults > 9) return 'adults must be a whole number from 1 to 9.';
   const cabin = String(raw.cabin ?? 'economy');
@@ -72,12 +88,19 @@ function plainAmount(v: unknown): number | null {
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const int = (v: unknown) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.round(Number(v)) : null);
 
-/** The provider's own error, when every record it returned is an error record rather than a result. */
+const isErrorRecord = (r: Record<string, unknown>) => !!r && typeof r === 'object' && !!(r.error || r.error_code) && !Array.isArray(r.flights);
+
+export const billableRecords = (records: unknown[]): number => (records as Record<string, unknown>[]).filter((r) => !isErrorRecord(r)).length;
+
+/** Why these records do not answer the search, or null when they do. "No fares" is only said when the provider listed none. */
 export function providerError(records: unknown): string | null {
   const list = Array.isArray(records) ? records as Record<string, unknown>[] : [];
-  if (!list.length) return null;
-  const errors = list.filter((r) => r && typeof r === 'object' && (r.error || r.error_code) && !Array.isArray(r.flights));
-  if (errors.length !== list.length) return null;
+  if (!list.length) return 'The provider returned no answer for this route, so fares are unknown. Check both airport codes and try again.';
+  const errors = list.filter(isErrorRecord);
+  if (errors.length !== list.length) {
+    const listedNone = list.some((r) => Array.isArray(r?.flights)) && list.every((r) => !Array.isArray(r?.flights) || r.flights.length === 0);
+    return listedNone || normalizeOffers(list).length ? null : 'The provider answered in a format we could not read, so fares are unknown.';
+  }
   const first = errors[0];
   return `The provider could not collect fares: ${String(first.error ?? first.error_code).slice(0, 200)}`;
 }

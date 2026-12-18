@@ -1771,7 +1771,7 @@
     "actions": [
       {
         "name": "search",
-        "summary": "Search fares. The same search within 24 hours returns the stored result and does not count again. 402 code=quota_exhausted when the free allowance is used up.",
+        "summary": "Search fares. The same search within 24 hours returns the stored result and does not count again. 402 code=quota_exhausted when the free allowance is used up. 429 code=rate_limited after 20 provider searches in an hour. 502 when the provider gave no usable answer: the fares are unknown, not none.",
         "params": [
           {
             "name": "workspace_id",
@@ -18495,6 +18495,9 @@
       "warranty.document_url",
       "warranty.delete_document",
       "warranty.delete",
+      "claim.photos",
+      "claim.upload_photo",
+      "claim.delete_photo",
       "plan.save",
       "plan.delete",
       "service.due",
@@ -18527,10 +18530,18 @@
         "order_id": {
           "type": "string",
           "description": "by_order: the sales order whose installed assets to list"
+        },
+        "claim_id": {
+          "type": "string",
+          "description": "Warranty claim id, for claim.photos / claim.upload_photo (kind: failure | installation | receipt | resolution)."
+        },
+        "photo_id": {
+          "type": "string",
+          "description": "claim.delete_photo: the photo to remove"
         }
       }
     },
-    "response": "{ assets } | { asset, warranties, plans, events } | { asset_id } | { due } | { history } | { next_event_id } | { defaults } | { warranty } | { url } | { success }"
+    "response": "{ photos } | { photo_id } | { assets } | { asset, warranties, plans, events } | { asset_id } | { due } | { history } | { next_event_id } | { defaults } | { warranty } | { url } | { success }"
   },
   {
     "name": "asset-service-reminders-cron",

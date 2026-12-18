@@ -69,8 +69,9 @@ storey go through `add_scene_level` / `delete_scene_level` (one transaction each
   storey with no indoor room above their centre, unless the row stores its own `outline`. A pitched roof sits on their
   bounding box grown by the overhang; roofing m² is plan m² ÷ cos(pitch).
 - `floor_plan_facades`: the outside-wall finish; `wall_id` NULL is the whole house, a wall id overrides one wall
-  (unique with NULLS NOT DISTINCT). A wall face is outside when no INDOOR room is on that side (`wallSidesOf`), so a wall
-  onto a terrace is a facade.
+  (unique with NULLS NOT DISTINCT). A wall is split into stretches by the rooms along each face (`wallRunsOf`, SQL twin
+  `_scene_wall_runs`), so one wall past a T-junction belongs to every room it runs along. A stretch is outside when no
+  INDOOR room is on that side, so a wall onto a terrace is a facade. Gables, parapets and low walls are not in the m².
 - `floor_plans.site_outline`: the plot. Garden zones are `floor_plan_rooms` with `outdoor_kind` (lawn, paving, deck,
   gravel, planting, pool, terrace, driveway): they take a floor finish like any space but have no ceiling, never count
   in interior m² or Open to Below, and are never roofed. A pool is recessed 1.4 m and cut out of the ground.
@@ -147,8 +148,9 @@ measured size, else the product's stated size, else an ASSUMED 60 × 60 cm that 
 
 **One 3D system (#656).** Room Planner (`room_layouts`, `/room-planner`) was a second viewer of the same job and was
 folded in: its quote became `add_scene_to_quote` over `scene_material_quantities` (floor and ceiling from the room
-polygon; walls, one wall, splashback and painted areas from wall length × height, less openings and anything painted
-over them; `floor_plan_surfaces.waste_pct`, default 10), its product models and real size became `product_scene_fit`,
+polygon; walls, one wall, splashback and painted areas from wall length × height, less the union of openings, bands
+and zones, so an overlap is taken off once; roofing from the roof slope and outside walls net of openings; `waste_pct` per surface, roof
+and facade, default 10), its product models and real size became `product_scene_fit`,
 and its public embed became a 3D box room. `/room-planner` redirects to My 3D Rooms. Never add a second 3D viewer.
 
 **Client Choices.** The designer sets a finish, or arranges a room, and offers it, with an optional price difference. The client tries the offers in the
@@ -165,8 +167,15 @@ original design (`floor_plan_choices.price_delta` restarts on every accept). `ad
 differences on a draft quote: the one named, or with none the project's draft, created when there is none (never a project plan's quote,
 which is rebuilt from its plan). A catalogue floor, wall or ceiling is priced by its m², not by the difference. A reduction is a discount
 on the room's own lines, because an invoice takes no negative line. `scene_quote_lines` remembers what each room put on each quote, so
-adding it again updates that share only. A choice the room no longer shows is left out and reported. Reached from Add to Quote on the
+adding it again updates that share only. A product laid AND placed as a piece goes on as its m² line plus a separate
+"placed pieces" line with no price, as does any product whose sale unit is not the unit of the line. A choice the room no longer shows is left out and reported. Reached from Add to Quote on the
 accepted request, Bill of Materials and Quote in the editor, and `manage_scenes` `add_to_quote`.
+
+**Two tabs.** An object save sends only the fields that tab changed, each with the value it was changed from; `save_scene_objects`
+refuses the whole save when another tab or person changed one of them, and never inserts, so a deleted object stays deleted.
+
+**Showroom renders.** A variant's render is stored under the variant's own id. If the tab closes before it is attached, rendering the
+variant again returns that image free; a charge that left no image is refunded first (`refund_lost_job`).
 
 **Colour.** Generators drift: the Demo Apartment's sage sofa came back brown. `matchColours` (`lib/scene/colourMatch.ts`) moves the
 baked texture onto the chosen colour of each part when the model loads, in the editor and on the client link, keeping its shading. A

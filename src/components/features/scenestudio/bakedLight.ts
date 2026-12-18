@@ -142,6 +142,7 @@ function renderAtlas(gl: WebGLRenderer, scene: Scene, charts: Chart[], atlas: At
   const meshes = [...new Set(charts.map((c) => c.mesh))];
   const target = new WebGLRenderTarget(atlas.side, atlas.side, { type: FloatType, format: RGBAFormat, minFilter: NearestFilter, magFilter: NearestFilter });
   const hidden: Object3D[] = [];
+  const lifted: Object3D[] = [];
   const swapped: Array<[Mesh, Material | Material[], boolean]> = [];
   const made: Material[] = [];
   const before = { target: gl.getRenderTarget(), colour: gl.getClearColor(new Color()), alpha: gl.getClearAlpha(), background: scene.background };
@@ -153,19 +154,18 @@ function renderAtlas(gl: WebGLRenderer, scene: Scene, charts: Chart[], atlas: At
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(one) : one(mesh.material);
       mesh.frustumCulled = false;
     }
-    const lifted: Object3D[] = [];
     for (const mesh of meshes) for (let p: Object3D | null = mesh; p; p = p.parent) if (!p.visible) { p.visible = true; lifted.push(p); }
     scene.background = null;
     gl.setRenderTarget(target);
     gl.setClearColor(0x000000, 0);
     gl.clear();
     gl.render(scene, new PerspectiveCamera());
-    lifted.forEach((p) => { p.visible = false; });
     const out = new Float32Array(atlas.side * atlas.side * 4);
     gl.readRenderTargetPixels(target, 0, 0, atlas.side, atlas.side, out);
     return out;
   } finally {
     for (const [mesh, m, culled] of swapped) { mesh.material = m; mesh.frustumCulled = culled; }
+    lifted.forEach((p) => { p.visible = false; });
     hidden.forEach((o) => { o.visible = true; });
     made.forEach((m) => m.dispose());
     scene.background = before.background;
@@ -320,6 +320,9 @@ export function showBakedLight(scene: Object3D, map: Texture, intensity: number,
       out = new MeshBasicMaterial({ map: src.map ?? null, color: src.color?.clone() ?? new Color(1, 1, 1), side: src.side, lightMap: map, lightMapIntensity: intensity });
       out.userData.bakedFrom = m;
       baked.set(m, out);
+    } else if (out.lightMap !== map) {
+      out.lightMap = map;
+      out.lightMapIntensity = intensity;
     }
     return out;
   };

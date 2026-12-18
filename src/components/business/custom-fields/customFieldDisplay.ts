@@ -1,4 +1,5 @@
 import { formatMoney, formatNumber } from '@/utils/decimal';
+import type { CustomFieldConditions } from '@/config/customFieldConditions';
 import type { CustomFieldDefinition, CustomFieldOption } from '@/services/customFieldsService';
 
 /** Tinted tag variants an option may carry; never a saturated fill. */
@@ -27,6 +28,9 @@ export const ACCESS_CAPABILITY_LABELS: Record<string, string> = {
 
 export const isEmptyCustomValue = (v: unknown): boolean =>
   v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
+
+export const hasIncompleteCondition = (c: CustomFieldConditions | null | undefined): boolean =>
+  (c?.all ?? []).some((r) => r.op !== 'is_set' && r.op !== 'is_empty' && isEmptyCustomValue(r.value));
 
 export function optionFor(def: CustomFieldDefinition, value: string): CustomFieldOption | undefined {
   return def.options.find((o) => o.value === value);

@@ -8,7 +8,8 @@ import { jsonResponse as json } from '../_shared/http.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
-import { evaluateFormula, computeLinePricing, round2 } from '../_shared/blueprint/formula.ts';
+import { round2 } from '../_shared/blueprint/formula.ts';
+import { buildQuoteItems, isPurchaseLine, resolveItem, type ItemRow } from '../_shared/blueprint/plan-lines.ts';
 import {
   defaultComposition,
   derivePlanComposition,
@@ -17,52 +18,10 @@ import {
   snapshotRateTables,
 } from '../_shared/blueprint/composition.ts';
 import type { Composition, DerivedComposition, PlanComposition, ZoneDef } from '../_shared/blueprint/composition.ts';
+import { withChosenQuantities } from '../_shared/blueprint/compute.ts';
 import { compositionRows } from '../_shared/blueprint/plan-rows.ts';
-import { applyOptionDefaults, importSelection, prepareSectionImport, stripAbsorbed } from '../_shared/blueprint/section-import.ts';
+import { applyOptionDefaults, importSelection, prepareSectionImport, releaseUnknownFormulas, stripAbsorbed } from '../_shared/blueprint/section-import.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
-
-interface ItemRow {
-  id: string;
-  parent_id: string | null;
-  sub_blueprint_id?: string | null;
-  sort_order: number;
-  kind: string;
-  label: string;
-  notes: string | null;
-  unit: string | null;
-  quantity_formula: string | null;
-  default_quantity?: number;
-  quantity?: number;
-  line_kind: string;
-  service_id: string | null;
-  product_id: string | null;
-  material_cost: number | null;
-  labor_rate: number | null;
-  margin_pct: number | null;
-  unit_price?: number;
-  line_total?: number;
-  option_group: string | null;
-  tier: string | null;
-  is_selected?: boolean;
-  /** blueprint_items only — whether a non-option line imports selected. See loadBlueprintTree. */
-  default_selected?: boolean;
-  /**
-   * The blueprint_item this row was expanded from. loadBlueprintTree re-ids every row, so a
-   * caller holding blueprint_item ids (a stored configuration) needs this to find its lines
-   * again. In-memory only — never written to project_plan_items.
-   */
-  source_item_id?: string;
-  is_allowance: boolean;
-  allowance_amount: number | null;
-  /** Quantity-only hardware line: counted here, priced when the plan becomes a quote. */
-  is_schedule?: boolean;
-  /** Stable slug on an option_group member; publishes `opt_<key>` for conditional lines. */
-  option_key?: string | null;
-  /** Formula for the quantity the composition IMPLIES. Seeds and flags; never drives. */
-  suggests_quantity?: string | null;
-  source: string;
-}
-
 
 // Resolve rates for service_id/product_id from product_prices (latest confirmed list_price).
 async function buildRateMap(supabase: DbClient, items: ItemRow[]) {
@@ -80,35 +39,6 @@ async function buildRateMap(supabase: DbClient, items: ItemRow[]) {
     if (map[row.product_id] === undefined && row.list_price != null) map[row.product_id] = Number(row.list_price);
   }
   return map;
-}
-
-// Recompute quantity (from formula) + pricing for one item against the dimensions + rate map.
-// A `is_schedule` row reports HOW MANY and adds nothing to the plan total — it is priced at quote
-// conversion. Its rate rides along in unit_price when one exists; when none does it stays 0 AND the
-// row keeps material_cost NULL, so "not priced yet" never reads as "costs nothing".
-function resolveItem(it: ItemRow, dims: Record<string, number>, rates: Record<string, number>) {
-  if (it.kind === 'section') return { quantity: 0, unit_price: 0, line_total: 0 };
-  let qty: number;
-  if (it.quantity_formula && String(it.quantity_formula).trim() !== '') {
-    const r = evaluateFormula(it.quantity_formula, dims);
-    qty = r.ok ? r.value : Number(it.quantity ?? it.default_quantity ?? 1);
-  } else {
-    qty = Number(it.quantity ?? it.default_quantity ?? 1);
-  }
-  qty = round2(qty);
-  const { unit_price, line_total } = computeLinePricing({
-    is_allowance: it.is_allowance,
-    allowance_amount: it.allowance_amount,
-    material_cost: it.material_cost,
-    labor_rate: it.labor_rate,
-    resolved_material: it.product_id ? rates[it.product_id] ?? null : null,
-    resolved_labor: it.service_id ? rates[it.service_id] ?? null : null,
-    margin_pct: it.margin_pct,
-    quantity: qty,
-    is_selected: it.is_selected,
-  });
-  if (it.is_schedule) return { quantity: qty, unit_price: it.material_cost != null ? unit_price : 0, line_total: 0 };
-  return { quantity: qty, unit_price, line_total };
 }
 
 /** A blueprint the target workspace may read: a platform starter or its own. 404 otherwise. */
@@ -162,6 +92,9 @@ async function loadBlueprintTree(
   visited.delete(blueprintId);
 }
 
+
+/** A configuration names its finishes by blueprint_item id; the expanded tree re-ids every row. */
+const withSourceIds = (tree: ItemRow[]) => tree.map((it) => ({ ...it, id: it.source_item_id ?? it.id }));
 
 // Persist resolved items for a plan (replace-all) and return the stored rows + subtotal.
 // `comp` — when the plan is zone-driven, its derived lines are materialized alongside the tree and
@@ -253,57 +186,6 @@ function topoOrder<T extends { id: string; parent_id: string | null }>(rows: T[]
     for (const r of rows) if (!seen.has(r.id)) out.push(r);
   }
   return out;
-}
-
-// Build quote_item rows from a plan's selected leaf tasks, grouped by section→room.
-/**
- * Plan lines → quote items.
- *
- * An ordinary line collapses to one row at its line total. A SCHEDULE line does not: it crosses
- * with its real QUANTITY (30 hinges, not "1 × hinges") and its rate, because the schedule exists to
- * be priced at exactly this moment — the plan counts what the kitchen needs, the quote puts a
- * number on it. A schedule line with no rate yet arrives at 0 and says so in `dimensions`, so it
- * reads as an unpriced row waiting for you rather than as a fitting that costs nothing.
- */
-function buildQuoteItems(quoteId: string, items: ItemRow[]) {
-  const sectionLabel: Record<string, string> = {};
-  for (const it of items) if (it.kind === 'section') sectionLabel[it.id] = it.label;
-  const leaf = items.filter((it) => it.kind !== 'section' && it.is_selected !== false);
-  return leaf.map((it) => {
-    const qty = Number(it.quantity ?? 1);
-    if (it.is_schedule) {
-      const rate = it.material_cost != null ? Number(it.unit_price ?? 0) : null;
-      return {
-        quote_id: quoteId,
-        product_id: null,
-        custom_product_name: it.label,
-        custom_unit: it.unit ?? null,
-        quantity: qty,
-        unit_price: Number(rate ?? 0),
-        // `quote_items.line_total` is generated (qty x price) — never sent (#358 PQ-6).
-        room: it.parent_id ? sectionLabel[it.parent_id] ?? null : null,
-        dimensions: rate == null
-          ? `${qty}${it.unit ? ` ${it.unit}` : ''} — needs a price`
-          : `${qty}${it.unit ? ` ${it.unit}` : ''} × ${rate.toFixed(2)}`,
-        notes: it.notes ?? null,
-        added_from: 'manual',
-      };
-    }
-    const lineTotal = Number(it.line_total ?? 0);
-    const dimsText = it.is_allowance ? 'Allowance' : `${qty}${it.unit ? ` ${it.unit}` : ''} × ${Number(it.unit_price ?? 0).toFixed(2)}`;
-    return {
-      quote_id: quoteId,
-      product_id: null,
-      custom_product_name: it.label,
-      custom_unit: it.unit ?? null,
-      quantity: 1,
-      unit_price: lineTotal,
-      room: it.parent_id ? sectionLabel[it.parent_id] ?? null : null,
-      dimensions: dimsText,
-      notes: it.notes ?? null,
-      added_from: 'manual',
-    };
-  });
 }
 
 /** Caller-supplied measurements: only finite, non-negative numbers survive. */
@@ -505,11 +387,12 @@ const handler = withApiLogging('project-plan-engine', async (req: Request): Prom
       // Zone-driven blueprint: snapshot the schema + the absorbed rate tables onto the plan, seed a
       // default configuration, and drop the absorbed rows from the imported tree.
       const schema = (bp.composition_schema ?? []) as ZoneDef[];
+      const rateItems = withSourceIds(tree);
       const planComp: PlanComposition | null = hasComposition(schema)
         ? {
           schema,
-          config: (body.composition as Composition | undefined) ?? defaultComposition(schema, tree),
-          rate_tables: snapshotRateTables(schema, tree),
+          config: (body.composition as Composition | undefined) ?? defaultComposition(schema, rateItems),
+          rate_tables: snapshotRateTables(schema, rateItems),
         }
         : null;
       const scoped = stripAbsorbed(tree, schema);
@@ -556,7 +439,7 @@ const handler = withApiLogging('project-plan-engine', async (req: Request): Prom
       const metadata = (thread.metadata ?? {}) as Record<string, unknown>;
       const est = metadata.kitchen_estimate as {
         blueprint_id?: string; reference?: string; dimensions?: Record<string, number>;
-        selected_item_ids?: string[]; plan_id?: string; project_id?: string; approved_at?: string;
+        selected_item_ids?: string[]; quantities?: Record<string, number>; plan_id?: string; project_id?: string; approved_at?: string;
         composition?: Composition;
         contact?: { name?: string };
       } | undefined;
@@ -583,11 +466,12 @@ const handler = withApiLogging('project-plan-engine', async (req: Request): Prom
       // many units of what kind and which door model, and the rate tables are re-snapshotted from
       // the blueprint here — so a tampered composition can change the spec but never its prices.
       const compSchema = (bp.composition_schema ?? []) as ZoneDef[];
+      const rateItems = withSourceIds(tree);
       const planComp: PlanComposition | null = hasComposition(compSchema)
         ? {
           schema: compSchema,
-          config: est.composition ?? defaultComposition(compSchema, tree),
-          rate_tables: snapshotRateTables(compSchema, tree),
+          config: est.composition ?? defaultComposition(compSchema, rateItems),
+          rate_tables: snapshotRateTables(compSchema, rateItems),
         }
         : null;
 
@@ -653,7 +537,7 @@ const handler = withApiLogging('project-plan-engine', async (req: Request): Prom
       if (plan.workspace_id !== thread.workspace_id || plan.project_id !== projectId) throw new HttpError(409, 'Claimed plan id belongs to another record');
 
       const { subtotal } = await writePlanItems(
-        supabase, plan.id, stripAbsorbed(tree, compSchema), dims, derivePlanComposition(planComp),
+        supabase, plan.id, withChosenQuantities(stripAbsorbed(tree, compSchema), est.quantities), dims, derivePlanComposition(planComp),
       );
       await storeSubtotal(supabase, plan.id, { subtotal });
       await stampKitchenEstimate(supabase, thread_id, { approved_by: userId, approved_at: new Date().toISOString() }, false);
@@ -795,7 +679,8 @@ const handler = withApiLogging('project-plan-engine', async (req: Request): Prom
       // set is how a plan silently doubles its cabinets.
       const kept = existing.filter((i) => i.source !== 'composition');
       const derived = derivePlanComposition((plan.composition ?? {}) as PlanComposition);
-      const { subtotal } = await writePlanItems(supabase, plan_id, [...kept, ...appended], dims, derived);
+      const known = { ...dims, ...(derived?.vars ?? {}), ...optionFlags(kept.map((i) => ({ option_key: i.option_key, is_selected: i.is_selected !== false }))) };
+      const { subtotal } = await writePlanItems(supabase, plan_id, [...kept, ...releaseUnknownFormulas(appended, known)], dims, derived);
       await storeSubtotal(supabase, plan_id, { subtotal });
       const items = await loadPlanItems(supabase, plan_id);
       return json({ plan: { ...plan, subtotal }, items });
@@ -813,11 +698,7 @@ const handler = withApiLogging('project-plan-engine', async (req: Request): Prom
       const sectionLabel: Record<string, string> = {};
       for (const it of items) if (it.kind === 'section') sectionLabel[it.id] = it.label;
 
-      const materialRows = items.filter((it) =>
-        it.kind !== 'section' && it.is_selected !== false &&
-        // A schedule row IS the ordering list — hinges, runners, gola profile. It carries no money
-        // in the plan, so none of the money-shaped tests below would let it through.
-        (it.is_schedule || it.is_allowance || it.line_kind === 'materials' || it.line_kind === 'both' || it.material_cost != null || it.product_id != null));
+      const materialRows = items.filter(isPurchaseLine);
 
       const purchaseItems = materialRows.map((it, idx) => {
         // A schedule row's quantity is the count itself and must survive verbatim — rounding 30

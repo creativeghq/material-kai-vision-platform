@@ -214,8 +214,6 @@ const fileToBase64 = (file: File): Promise<string> =>
   });
 
 export const tripExpenseService = {
-  // -------- Reports --------
-
   async listReports(opts: {
     workspaceId: string;
     /** Only the caller's own cards (reps); finance omits to see every card. */
@@ -292,8 +290,6 @@ export const tripExpenseService = {
     const { error } = await supabase.from('trip_expense_reports').delete().eq('id', id);
     if (error) throw error;
   },
-
-  // -------- Items --------
 
   /**
    * The human half of prefill-then-confirm. Clearing `needs_review` is a deliberate act by the rep
@@ -444,8 +440,6 @@ export const tripExpenseService = {
     if (!data) throw new Error('The invoice was not created');
     return data as string;
   },
-
-  // -------- Workflow (RPCs) --------
 
   /** The rep booked an approved planned line: it becomes spend at the real price. */
   async bookPlanned(itemId: string, amount: number): Promise<TripExpenseReport> {

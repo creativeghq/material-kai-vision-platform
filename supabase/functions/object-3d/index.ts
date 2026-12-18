@@ -77,6 +77,15 @@ async function refund(admin: DbClient, charge: Charge, reason: string, meta: Rec
   if (error) void captureException(new Error(`object-3d refund failed: ${error.message}`), { tags: { function: SERVICE } });
 }
 
+async function refundLost(admin: DbClient, t: Target, claimedAt: string | null) {
+  const since = claimedAt ? new Date(Date.parse(claimedAt) - 5 * 60 * 1000).toISOString() : null;
+  const { error } = await admin.rpc('refund_lost_job', {
+    p_workspace_id: t.workspaceId, p_operation_types: ['object_3d', 'object_3d_premium'], p_subject_ids: [t.id, t.rowId],
+    p_since: since, p_refund_type: 'object_3d_refund', p_reason: '3D generation never finished',
+  });
+  if (error) void captureException(new Error(`object-3d lost-run refund failed: ${error.message}`), { tags: { function: SERVICE } });
+}
+
 const productTable = (t: Target) => (t.kind === 'variant' ? 'product_3d_model_variants' : 'product_3d_models');
 
 async function sha32(text: string): Promise<string> {
@@ -219,6 +228,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   let ready: string | null = null;
   let processing = false;
   let stale = false;
+  let claimedAt: string | null = null;
 
   if (body.product_id) {
     const ws = body.workspace_id;
@@ -260,6 +270,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     else if (row?.status === 'processing') stale = true;
     else if (!imageUrl) throw new HttpError(409, 'This product has no photo to make a 3D model from.');
     target.rowId = row?.id ?? '';
+    claimedAt = row?.updated_at ?? null;
     const { data: stated } = await admin.rpc('product_stated_sizes', { p_ids: [product.id] });
     const own = ((stated ?? []) as Array<{ width_mm: number; depth_mm: number; height_mm: number }>)[0];
     if (own) target.sizeM = statedSize(own.width_mm, own.depth_mm, own.height_mm);
@@ -288,6 +299,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       noun: String(obj.kind).replace(/_/g, ' '), workspaceId: ws,
       folder: `${folder}/object-3d/${obj.id}`, source: reference ?? { path: body.image_path, maskPath: body.mask_path }, finish, reference: !!reference, colourHex: /^#[0-9a-f]{6}$/i.test(obj.colour_hex ?? '') ? obj.colour_hex : undefined,
     };
+    claimedAt = obj.model_updated_at;
     const hasModel = obj.model_status === 'ready' && isMesh(obj.model_storage_path);
     if (hasModel) target.previousPath = obj.model_storage_path;
     if (hasModel && !reference && (obj.model_finish ?? '') === (finish?.text ?? '')) ready = obj.model_storage_path;
@@ -308,12 +320,13 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   if (processing) return json({ success: true, status: 'processing', charged: false });
   if (stale) {
     const message = 'The previous 3D generation never finished. Start it again.';
+    await refundLost(admin, target, claimedAt);
     await markFailed(admin, target, message);
     return json({ success: false, status: 'failed', charged: false, error: message }, 409);
   }
 
-  if (!ready && target.reference) {
-    for (const url of [target.source.url, target.source.fallbackUrl]) {
+  if (!ready && (target.reference || (target.finish && target.source.path))) {
+    for (const url of [target.source.path ? publicUrl(admin, target.source.path) : target.source.url, target.source.fallbackUrl]) {
       if (!url) continue;
       const verdict = await assertEditableSource(admin, url, target.finish?.text ?? `redraw ${target.what}`, false, uid, target.workspaceId);
       if (!verdict.allowed) throw new HttpError(422, verdict.message ?? 'This image cannot be edited.');

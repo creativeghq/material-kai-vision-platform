@@ -71,9 +71,12 @@ export const LibrarySceneEditor: React.FC<Props> = ({ scene, workspaceId, existi
         const xs = quad.map((p) => p.x);
         const ys = quad.map((p) => p.y);
         const bbox = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
-        const png = await visualizerService.requestMask(scene, bbox, workspaceId);
-        if (png) {
-          const maskUrl = await visualizerService.saveMask(scene, surface.id, png);
+        let maskUrl: string | null = null;
+        try {
+          const png = await visualizerService.requestMask(scene, bbox, workspaceId);
+          if (png) maskUrl = await visualizerService.saveMask(scene, surface.id, png);
+        } catch (e) { console.warn('[LibrarySceneEditor] mask failed', e); }
+        if (maskUrl) {
           onSaved({ ...surface, mask_path: `visualizer/scenes/${scene.id}/masks/${surface.id}.png`, maskUrl });
           setMaskNote('Mask cut by SAM 2.');
         } else {

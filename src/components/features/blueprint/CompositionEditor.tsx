@@ -17,6 +17,10 @@ import type {
   ZoneDef,
   ZoneGlobalDef,
 } from '@/utils/blueprintComposition';
+import {
+  changeGlobalType, keyify, keyifyValue, removeAnswer, removeGlobal, removeModule, removeZone, renameAnswer, renameAppliance,
+  renameGlobal, renameModule, renameOption, renameOptionValue, renamePlacement, renameZone, setRateSource, uniqueKey,
+} from './compositionSchemaEdits';
 
 export interface CompositionEditorProps {
   schema: ZoneDef[];
@@ -27,7 +31,29 @@ export interface CompositionEditorProps {
 }
 
 const selectClass = 'h-8 bg-transparent border border-border rounded px-1.5 text-xs min-w-0';
-const keyify = (v: string) => v.replace(/[^a-zA-Z0-9_]/g, '_');
+const atLeastZero = (v: number | null) => Math.max(0, v ?? 0);
+const priceOrNone = (v: number | null) => (v == null ? undefined : Math.max(0, v));
+
+/** Saved on blur: a half-typed key must not collide with another, or drag its references along. */
+const KeyInput: React.FC<{
+  value: string; taken: string[]; className: string; label: string; onCommit: (next: string) => void; clean?: (v: string) => string;
+}> = ({ value, taken, className, label, onCommit, clean = keyify }) => {
+  const [draft, setDraft] = React.useState<string | null>(null);
+  const next = draft === null ? value : clean(draft.trim());
+  const clash = next !== value && taken.includes(next);
+  return (
+    <Input
+      className={clash ? `${className} border-destructive` : className}
+      value={draft ?? value} placeholder={label} aria-label={label} aria-invalid={clash || undefined}
+      title={clash ? 'Already used here' : undefined}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        setDraft(null);
+        if (next && next !== value && !clash) onCommit(next);
+      }}
+    />
+  );
+};
 
 /** `{ doors: 2, shelves: 1 }` ⇄ `doors:2, shelves:1`. One text field for the whole counts bag. */
 const formatYields = (y: Yields | undefined): string =>
@@ -52,16 +78,16 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
   const patchZone = (idx: number, patch: Partial<ZoneDef>) =>
     onChange(schema.map((z, i) => (i === idx ? { ...z, ...patch } : z)));
 
+  const setZone = (zi: number, next: ZoneDef) => onChange(schema.map((z, i) => (i === zi ? next : z)));
+
   const addZone = () =>
     onChange([...schema, {
-      key: `zone_${schema.length + 1}`,
+      key: uniqueKey('zone_', schema.map((z) => z.key)),
       label: 'New zone',
       kind: 'units',
       globals: [],
       modules: [],
     }]);
-
-  const removeZone = (idx: number) => onChange(schema.filter((_, i) => i !== idx));
 
   const patchGlobal = (zi: number, gi: number, patch: Partial<ZoneGlobalDef>) =>
     patchZone(zi, { globals: (schema[zi].globals ?? []).map((g, i) => (i === gi ? { ...g, ...patch } : g)) });
@@ -122,9 +148,12 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                 >
                   {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </button>
-                <Input
-                  className="h-8 w-32" value={zone.key} placeholder="key"
-                  onChange={(e) => patchZone(zi, { key: keyify(e.target.value) })}
+                <KeyInput
+                  className="h-8 w-32" value={zone.key} label="key" taken={schema.map((z) => z.key)}
+                  onCommit={(k) => {
+                    setOpen((s) => ({ ...s, [k]: expanded }));
+                    onChange(renameZone(schema, zi, k));
+                  }}
                 />
                 <Input
                   className="h-8 flex-1 min-w-[10rem] font-medium bg-transparent" value={zone.label} placeholder="label"
@@ -149,7 +178,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                   </label>
                 )}
                 {!readOnly && (
-                  <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={`Remove ${zone.label}`} onClick={() => removeZone(zi)}>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={`Remove ${zone.label}`} onClick={() => onChange(removeZone(schema, zi))}>
                     <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                   </Button>
                 )}
@@ -209,7 +238,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               <MoneyInput
                                 className="h-6 w-14 text-right" aria-label="Centimetres per seat"
                                 value={zone.seats.cm_per_seat ?? 60} displayDecimals={null}
-                                onValueChange={(v) => patchZone(zi, { seats: { ...zone.seats!, cm_per_seat: v ?? 0 } })}
+                                onValueChange={(v) => patchZone(zi, { seats: { ...zone.seats!, cm_per_seat: atLeastZero(v) } })}
                               />cm each
                             </>
                           )}
@@ -226,7 +255,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                         <Button
                           variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground"
                           onClick={() => patchZone(zi, {
-                            globals: [...(zone.globals ?? []), { key: `g_${(zone.globals ?? []).length + 1}`, label: 'New setting', type: 'number', default: 0 }],
+                            globals: [...(zone.globals ?? []), { key: uniqueKey('g_', (zone.globals ?? []).map((x) => x.key)), label: 'New setting', type: 'number', default: 0 }],
                           })}
                         >
                           <Plus className="h-3 w-3 mr-1" /> Add setting
@@ -235,9 +264,9 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                     </div>
                     {(zone.globals ?? []).map((g, gi) => (
                       <div key={gi} className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-background/40 px-2 py-1.5">
-                        <Input className="h-7 w-28" value={g.key} placeholder="key" onChange={(e) => patchGlobal(zi, gi, { key: keyify(e.target.value) })} />
+                        <KeyInput className="h-7 w-28" value={g.key} label="key" taken={zone.globals.map((x) => x.key)} onCommit={(k) => setZone(zi, renameGlobal(zone, gi, k))} />
                         <Input className="h-7 flex-1 min-w-[8rem]" value={g.label} placeholder="label" onChange={(e) => patchGlobal(zi, gi, { label: e.target.value })} />
-                        <select className={selectClass} value={g.type} onChange={(e) => patchGlobal(zi, gi, { type: e.target.value as ZoneGlobalDef['type'] })}>
+                        <select className={selectClass} value={g.type} onChange={(e) => setZone(zi, changeGlobalType(zone, gi, e.target.value as ZoneGlobalDef['type']))}>
                           <option value="number">Number</option>
                           <option value="option">Price list</option>
                           <option value="choice">Answer (no price)</option>
@@ -245,7 +274,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                         {g.type === 'number' ? (
                           <>
                             <Input className="h-7 w-16" value={g.unit ?? ''} placeholder="unit" onChange={(e) => patchGlobal(zi, gi, { unit: e.target.value || undefined })} />
-                            <MoneyInput className="h-7 w-20 text-right" value={Number(g.default ?? 0)} displayDecimals={null} placeholder="default" onValueChange={(v) => patchGlobal(zi, gi, { default: v ?? 0 })} />
+                            <MoneyInput className="h-7 w-20 text-right" value={Number(g.default ?? 0)} displayDecimals={null} placeholder="default" onValueChange={(v) => patchGlobal(zi, gi, { default: atLeastZero(v) })} />
                           </>
                         ) : g.type === 'choice' ? (
                           <>
@@ -254,10 +283,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                             <div className="flex-1 min-w-[12rem] space-y-1">
                               {(g.choices ?? []).map((c, ci) => (
                                 <div key={ci} className="flex items-center gap-1.5">
-                                  <Input
-                                    className="h-6 w-24" value={c.value} placeholder="value"
-                                    onChange={(e) => patchGlobal(zi, gi, { choices: (g.choices ?? []).map((x, i) => (i === ci ? { ...x, value: keyify(e.target.value) } : x)) })}
-                                  />
+                                  <KeyInput className="h-6 w-24" value={c.value} label="value" taken={(g.choices ?? []).map((x) => x.value)} clean={keyifyValue} onCommit={(k) => setZone(zi, renameAnswer(zone, gi, ci, k))} />
                                   <Input
                                     className="h-6 flex-1" value={c.label} placeholder="label"
                                     onChange={(e) => patchGlobal(zi, gi, { choices: (g.choices ?? []).map((x, i) => (i === ci ? { ...x, label: e.target.value } : x)) })}
@@ -265,7 +291,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                                   {!readOnly && (
                                     <Button
                                       variant="ghost" size="icon" className="h-6 w-6" aria-label={`Remove ${c.label}`}
-                                      onClick={() => patchGlobal(zi, gi, { choices: (g.choices ?? []).filter((_, i) => i !== ci) })}
+                                      onClick={() => setZone(zi, removeAnswer(zone, gi, ci))}
                                     >
                                       <Trash2 className="h-3 w-3 text-muted-foreground" />
                                     </Button>
@@ -275,7 +301,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               {!readOnly && (
                                 <Button
                                   variant="ghost" size="sm" className="h-6 text-[11px] text-muted-foreground"
-                                  onClick={() => patchGlobal(zi, gi, { choices: [...(g.choices ?? []), { value: `v${(g.choices ?? []).length + 1}`, label: 'New answer' }] })}
+                                  onClick={() => patchGlobal(zi, gi, { choices: [...(g.choices ?? []), { value: uniqueKey('v', (g.choices ?? []).map((x) => x.value)), label: 'New answer' }] })}
                                 >
                                   <Plus className="h-3 w-3 mr-1" /> Answer
                                 </Button>
@@ -297,14 +323,14 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                             </select>
                             <label className="flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap">
                               Sets the €/m
-                              <Switch checked={!!g.is_rate_source} onCheckedChange={(v) => patchGlobal(zi, gi, { is_rate_source: v })} />
+                              <Switch checked={!!g.is_rate_source} onCheckedChange={(v) => setZone(zi, setRateSource(zone, gi, v))} />
                             </label>
                           </>
                         )}
                         {!readOnly && (
                           <Button
                             variant="ghost" size="icon" className="h-7 w-7" aria-label={`Remove ${g.label}`}
-                            onClick={() => patchZone(zi, { globals: (zone.globals ?? []).filter((_, i) => i !== gi) })}
+                            onClick={() => setZone(zi, removeGlobal(zone, gi))}
                           >
                             <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                           </Button>
@@ -322,7 +348,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                           <Button
                             variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground"
                             onClick={() => patchZone(zi, {
-                              modules: [...(zone.modules ?? []), { key: `m_${(zone.modules ?? []).length + 1}`, label: 'New unit', default_width_cm: 60, price_mode: 'per_m' }],
+                              modules: [...(zone.modules ?? []), { key: uniqueKey('m_', (zone.modules ?? []).map((x) => x.key)), label: 'New unit', default_width_cm: 60, price_mode: 'per_m' }],
                             })}
                           >
                             <Plus className="h-3 w-3 mr-1" /> Add unit type
@@ -333,11 +359,11 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                       {(zone.modules ?? []).map((m, mi) => (
                         <div key={mi} className="rounded-md border border-border/60 bg-background/40 px-2 py-1.5 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Input className="h-7 w-24" value={m.key} placeholder="key" onChange={(e) => patchModule(zi, mi, { key: keyify(e.target.value) })} />
+                            <KeyInput className="h-7 w-24" value={m.key} label="key" taken={zone.modules.map((x) => x.key)} onCommit={(k) => onChange(renameModule(schema, zi, mi, k))} />
                             <Input className="h-7 flex-1 min-w-[8rem]" value={m.label} placeholder="label" onChange={(e) => patchModule(zi, mi, { label: e.target.value })} />
                             <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                               Width
-                              <MoneyInput className="h-7 w-16 text-right" value={m.default_width_cm ?? 0} displayDecimals={null} onValueChange={(v) => patchModule(zi, mi, { default_width_cm: v ?? 0 })} />cm
+                              <MoneyInput className="h-7 w-16 text-right" value={m.default_width_cm ?? 0} displayDecimals={null} onValueChange={(v) => patchModule(zi, mi, { default_width_cm: atLeastZero(v) })} />cm
                             </span>
                             <select className={selectClass} value={m.price_mode} onChange={(e) => patchModule(zi, mi, { price_mode: e.target.value as ModuleTypeDef['price_mode'] })}>
                               <option value="per_m">Per metre × zone rate</option>
@@ -346,13 +372,13 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                             {m.price_mode === 'per_piece' && (
                               <MoneyInput
                                 className="h-7 w-20 text-right" placeholder="price" value={m.unit_price}
-                                onValueChange={(v) => patchModule(zi, mi, { unit_price: v ?? undefined })}
+                                onValueChange={(v) => patchModule(zi, mi, { unit_price: priceOrNone(v) })}
                               />
                             )}
                             {!readOnly && (
                               <Button
                                 variant="ghost" size="icon" className="h-7 w-7" aria-label={`Remove ${m.label}`}
-                                onClick={() => patchZone(zi, { modules: (zone.modules ?? []).filter((_, i) => i !== mi) })}
+                                onClick={() => onChange(removeModule(schema, zi, mi))}
                               >
                                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                               </Button>
@@ -378,7 +404,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               Yields
                               <Input
                                 className="h-6 w-56" placeholder="doors:2, shelves:1, legs:4"
-                                key={`${zone.key}-${m.key}-yields`}
+                                key={`${m.key}|${formatYields(m.yields)}`}
                                 defaultValue={formatYields(m.yields)}
                                 onBlur={(e) => patchModule(zi, mi, { yields: parseYields(e.target.value) })}
                               />
@@ -387,7 +413,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               <Button
                                 variant="ghost" size="sm" className="h-6 text-[11px]"
                                 onClick={() => patchModule(zi, mi, {
-                                  options: [...(m.options ?? []), { key: `o_${(m.options ?? []).length + 1}`, label: 'New choice', choices: [] }],
+                                  options: [...(m.options ?? []), { key: uniqueKey('o_', (m.options ?? []).map((x) => x.key)), label: 'New choice', choices: [] }],
                                 })}
                               >
                                 <Plus className="h-3 w-3 mr-1" /> Add a per-unit choice
@@ -399,19 +425,19 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                           {(m.options ?? []).map((opt, oi) => (
                             <div key={oi} className="rounded border border-dashed border-border/70 p-1.5 space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <Input className="h-6 w-24" value={opt.key} placeholder="key" onChange={(e) => patchOption(zi, mi, oi, { key: keyify(e.target.value) })} />
+                                <KeyInput className="h-6 w-24" value={opt.key} label="key" taken={(m.options ?? []).map((x) => x.key)} onCommit={(k) => setZone(zi, renameOption(zone, mi, oi, k))} />
                                 <Input className="h-6 flex-1 min-w-[8rem]" value={opt.label} placeholder="label" onChange={(e) => patchOption(zi, mi, oi, { label: e.target.value })} />
                                 {!readOnly && (
                                   <>
                                     <Button
                                       variant="ghost" size="sm" className="h-6 text-[11px] text-muted-foreground"
-                                      onClick={() => patchOption(zi, mi, oi, { choices: [...(opt.choices ?? []), { value: `v${(opt.choices ?? []).length + 1}`, label: 'New value', price: 0 }] })}
+                                      onClick={() => patchOption(zi, mi, oi, { choices: [...(opt.choices ?? []), { value: uniqueKey('v', (opt.choices ?? []).map((x) => x.value)), label: 'New value', price: 0 }] })}
                                     >
                                       <Plus className="h-3 w-3 mr-1" /> Value
                                     </Button>
                                     <Button
                                       variant="ghost" size="icon" className="h-6 w-6" aria-label={`Remove ${opt.label}`}
-                                      onClick={() => patchModule(zi, mi, { options: (m.options ?? []).filter((_, i) => i !== oi) })}
+                                      onClick={() => setZone(zi, renameOption(zone, mi, oi, null))}
                                     >
                                       <Trash2 className="h-3 w-3 text-muted-foreground" />
                                     </Button>
@@ -420,17 +446,14 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               </div>
                               {(opt.choices ?? []).map((c, ci) => (
                                 <div key={ci} className="flex items-center gap-2 pl-2">
-                                  <Input
-                                    className="h-6 w-24" value={c.value} placeholder="value"
-                                    onChange={(e) => patchOption(zi, mi, oi, { choices: (opt.choices ?? []).map((x, i) => (i === ci ? { ...x, value: e.target.value } : x)) })}
-                                  />
+                                  <KeyInput className="h-6 w-24" value={c.value} label="value" taken={(opt.choices ?? []).map((x) => x.value)} clean={keyifyValue} onCommit={(k) => setZone(zi, renameOptionValue(zone, mi, oi, ci, k))} />
                                   <Input
                                     className="h-6 flex-1" value={c.label} placeholder="label"
                                     onChange={(e) => patchOption(zi, mi, oi, { choices: (opt.choices ?? []).map((x, i) => (i === ci ? { ...x, label: e.target.value } : x)) })}
                                   />
                                   <MoneyInput
                                     className="h-6 w-20 text-right" value={c.price ?? 0} placeholder="price"
-                                    onValueChange={(v) => patchOption(zi, mi, oi, { choices: (opt.choices ?? []).map((x, i) => (i === ci ? { ...x, price: v ?? 0 } : x)) })}
+                                    onValueChange={(v) => patchOption(zi, mi, oi, { choices: (opt.choices ?? []).map((x, i) => (i === ci ? { ...x, price: atLeastZero(v) } : x)) })}
                                   />
                                   <label className="flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap">
                                     Default
@@ -442,7 +465,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                                   {!readOnly && (
                                     <Button
                                       variant="ghost" size="icon" className="h-6 w-6" aria-label={`Remove ${c.label}`}
-                                      onClick={() => patchOption(zi, mi, oi, { choices: (opt.choices ?? []).filter((_, i) => i !== ci) })}
+                                      onClick={() => setZone(zi, renameOptionValue(zone, mi, oi, ci, null))}
                                     >
                                       <Trash2 className="h-3 w-3 text-muted-foreground" />
                                     </Button>
@@ -469,7 +492,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                           <Button
                             variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground"
                             onClick={() => patchZone(zi, {
-                              appliances: [...(zone.appliances ?? []), { key: `a_${(zone.appliances ?? []).length + 1}`, label: 'New appliance' }],
+                              appliances: [...(zone.appliances ?? []), { key: uniqueKey('a_', (zone.appliances ?? []).map((x) => x.key)), label: 'New appliance' }],
                             })}
                           >
                             <Plus className="h-3 w-3 mr-1" /> Add appliance
@@ -480,7 +503,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                       {(zone.appliances ?? []).map((a, ai) => (
                         <div key={ai} className="rounded-md border border-border/60 bg-background/40 px-2 py-1.5 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Input className="h-7 w-24" value={a.key} placeholder="key" onChange={(e) => patchAppliance(zi, ai, { key: keyify(e.target.value) })} />
+                            <KeyInput className="h-7 w-24" value={a.key} label="key" taken={(zone.appliances ?? []).map((x) => x.key)} onCommit={(k) => setZone(zi, renameAppliance(zone, ai, k))} />
                             <Input className="h-7 flex-1 min-w-[8rem]" value={a.label} placeholder="label" onChange={(e) => patchAppliance(zi, ai, { label: e.target.value })} />
                             <select
                               className={`${selectClass} min-w-[9rem]`} value={a.option_group ?? ''}
@@ -492,13 +515,13 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                             {!a.option_group && (
                               <MoneyInput
                                 className="h-7 w-20 text-right" placeholder="price" value={a.unit_price}
-                                onValueChange={(v) => patchAppliance(zi, ai, { unit_price: v ?? undefined })}
+                                onValueChange={(v) => patchAppliance(zi, ai, { unit_price: priceOrNone(v) })}
                               />
                             )}
                             {!readOnly && (
                               <Button
                                 variant="ghost" size="icon" className="h-7 w-7" aria-label={`Remove ${a.label}`}
-                                onClick={() => patchZone(zi, { appliances: (zone.appliances ?? []).filter((_, i) => i !== ai) })}
+                                onClick={() => setZone(zi, renameAppliance(zone, ai, null))}
                               >
                                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                               </Button>
@@ -510,7 +533,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               Aperture
                               <MoneyInput
                                 className="h-6 w-16 text-right" value={a.width_cm} displayDecimals={null} placeholder="60"
-                                onValueChange={(v) => patchAppliance(zi, ai, { width_cm: v ?? undefined })}
+                                onValueChange={(v) => patchAppliance(zi, ai, { width_cm: priceOrNone(v) })}
                               />cm
                             </span>
                             <span className="flex items-center gap-1">
@@ -524,7 +547,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               Needs
                               <Input
                                 className="h-6 w-56" placeholder="socket:1, water_in:1, waste_out:1"
-                                key={`${zone.key}-${a.key}-requires`}
+                                key={`${a.key}|${formatYields(a.requires)}`}
                                 defaultValue={formatYields(a.requires)}
                                 onBlur={(e) => patchAppliance(zi, ai, { requires: parseYields(e.target.value) })}
                               />
@@ -540,7 +563,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               <Button
                                 variant="ghost" size="sm" className="h-6 text-[11px]"
                                 onClick={() => patchAppliance(zi, ai, {
-                                  placements: [...(a.placements ?? []), { value: `p${(a.placements ?? []).length + 1}`, label: 'New position' }],
+                                  placements: [...(a.placements ?? []), { value: uniqueKey('p', (a.placements ?? []).map((x) => x.value)), label: 'New position' }],
                                 })}
                               >
                                 <Plus className="h-3 w-3 mr-1" /> Add a position
@@ -553,10 +576,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                             const housingZone = schema.find((z) => z.key === p.housing?.zone);
                             return (
                               <div key={pi} className="flex flex-wrap items-center gap-1.5 rounded border border-dashed border-border/70 p-1.5">
-                                <Input
-                                  className="h-6 w-24" value={p.value} placeholder="value"
-                                  onChange={(e) => patchPlacement(zi, ai, pi, { value: keyify(e.target.value) })}
-                                />
+                                <KeyInput className="h-6 w-24" value={p.value} label="value" taken={(a.placements ?? []).map((x) => x.value)} clean={keyifyValue} onCommit={(k) => setZone(zi, renamePlacement(zone, ai, pi, k))} />
                                 <Input
                                   className="h-6 flex-1 min-w-[7rem]" value={p.label} placeholder="label"
                                   onChange={(e) => patchPlacement(zi, ai, pi, { label: e.target.value })}
@@ -582,12 +602,12 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                                 )}
                                 <MoneyInput
                                   className="h-6 w-20 text-right" value={p.price} placeholder="fitting"
-                                  onValueChange={(v) => patchPlacement(zi, ai, pi, { price: v ?? undefined })}
+                                  onValueChange={(v) => patchPlacement(zi, ai, pi, { price: priceOrNone(v) })}
                                 />
                                 {!readOnly && (
                                   <Button
                                     variant="ghost" size="icon" className="h-6 w-6" aria-label={`Remove ${p.label}`}
-                                    onClick={() => patchAppliance(zi, ai, { placements: (a.placements ?? []).filter((_, i) => i !== pi) })}
+                                    onClick={() => setZone(zi, renamePlacement(zone, ai, pi, null))}
                                   >
                                     <Trash2 className="h-3 w-3 text-muted-foreground" />
                                   </Button>

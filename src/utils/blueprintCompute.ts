@@ -37,9 +37,15 @@ export function repriceItems(items: ProjectPlanItem[], baseDims: Record<string, 
       material_cost: it.material_cost, labor_rate: it.labor_rate, margin_pct: it.margin_pct,
       quantity: qty, is_selected: it.is_selected,
     });
-    if (it.is_schedule) return { ...it, quantity: qty, unit_price: it.material_cost != null ? unit_price : 0, line_total: 0 };
+    if (it.is_schedule) return { ...it, quantity: qty, unit_price, line_total: 0 };
     return { ...it, quantity: qty, unit_price, line_total };
   });
+}
+
+export function releaseUnknownFormulas<T extends { quantity_formula?: string | null; option_key?: string | null }>(rows: T[], vars: Record<string, number>): T[] {
+  const known: Record<string, number> = { ...vars };
+  for (const r of rows) if (r.option_key) known[`opt_${r.option_key}`] ??= 0;
+  return rows.map((r) => (r.quantity_formula && !evaluateFormula(r.quantity_formula, known).ok ? { ...r, quantity_formula: null } : r));
 }
 
 /** `opt_<key>` flags from the current selection, layered over the dims every formula reads. */

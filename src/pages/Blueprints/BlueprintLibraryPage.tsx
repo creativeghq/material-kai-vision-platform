@@ -96,6 +96,7 @@ export const BlueprintLibraryPage: React.FC = () => {
         toast({ title: 'Imported your plan', description: 'Your saved estimate is now an editable blueprint.' });
         navigate(`/blueprints/${bp.id}`);
       } catch (e) {
+        try { localStorage.setItem('mk_pending_blueprint', raw); } catch { /* private mode */ }
         toast({ title: 'Could not import your saved plan', description: String((e as Error)?.message ?? e), variant: 'destructive' });
       }
     })();

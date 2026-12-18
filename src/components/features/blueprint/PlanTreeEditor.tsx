@@ -50,28 +50,31 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
   const tasksOf = (sectionId: string) => items.filter((i) => i.kind === 'task' && i.parent_id === sectionId).sort((a, b) => a.sort_order - b.sort_order);
   const looseTasks = items.filter((i) => i.kind === 'task' && (!i.parent_id || !sections.find((s) => s.id === i.parent_id)));
 
-  const TaskRow = ({ it, optionMode }: { it: ProjectPlanItem; optionMode?: boolean }) => (
+  const TaskRow = ({ it, optionMode }: { it: ProjectPlanItem; optionMode?: boolean }) => {
+    // Zone lines are regenerated on every reprice, so an edit here would be thrown away.
+    const off = busy || it.source === 'composition';
+    return (
     <div className="rounded-md border border-border/60 bg-background/40 px-2 py-1.5">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {optionMode ? (
-          <button type="button" disabled={busy} onClick={() => onSelectOption?.(it)} className="shrink-0" title="Select this option">
+          <button type="button" disabled={off} onClick={() => onSelectOption?.(it)} className="shrink-0" title="Select this option">
             {it.is_selected ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground" />}
           </button>
         ) : (
-          <Switch checked={it.is_selected} disabled={busy} onCheckedChange={(v) => onPatch(it.id, { is_selected: v })} />
+          <Switch checked={it.is_selected} disabled={off} onCheckedChange={(v) => onPatch(it.id, { is_selected: v })} />
         )}
         <Input
-          className="h-8 flex-1 min-w-0"
+          className="h-8 min-w-40 flex-1"
           defaultValue={it.label}
-          disabled={busy}
+          disabled={off}
           onBlur={(e) => { if (e.target.value !== it.label) onPatch(it.id, { label: e.target.value }); }}
         />
-        <UnitSelect className="w-40 shrink-0" value={it.unit} disabled={busy} onChange={(u) => { if (u !== it.unit) onPatch(it.id, { unit: u }); }} />
+        <UnitSelect className="w-40 shrink-0" value={it.unit} disabled={off} onChange={(u) => { if (u !== it.unit) onPatch(it.id, { unit: u }); }} />
         {it.is_allowance ? (
           <Input
             className="h-8 w-24 text-right"
             defaultValue={String(it.allowance_amount ?? 0)}
-            disabled={busy}
+            disabled={off}
             onBlur={(e) => { const v = parseDecimalOr(e.target.value, it.allowance_amount ?? 0); if (v !== it.allowance_amount) onPatch(it.id, { allowance_amount: v }); }}
           />
         ) : (
@@ -79,9 +82,9 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
             <Input
               className="h-8 w-20 text-right"
               defaultValue={String(it.quantity ?? 0)}
-              disabled={busy || !!it.quantity_formula}
-              title={it.quantity_formula ? `Driven by formula: ${it.quantity_formula}` : undefined}
-              onBlur={(e) => { const v = parseDecimalOr(e.target.value, it.quantity ?? 0); if (v !== it.quantity) onPatch(it.id, { quantity: v }); }}
+              disabled={off || !!it.quantity_formula}
+              title={it.source === 'composition' ? 'Set in the zones above' : it.quantity_formula ? `Driven by formula: ${it.quantity_formula}` : undefined}
+              onBlur={(e) => { const v = Math.max(0, parseDecimalOr(e.target.value, it.quantity ?? 0)); if (v !== it.quantity) onPatch(it.id, { quantity: v }); }}
             />
           </div>
         )}
@@ -100,19 +103,19 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
             )
             : money(it.line_total, currency)}
         </div>
-        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" disabled={busy} onClick={() => onDelete(it.id)}>
+        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" disabled={off} onClick={() => onDelete(it.id)}>
           <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
         </Button>
       </div>
       {it.is_schedule && (
-        <div className="flex items-center gap-2 pl-9 pt-1 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 pl-9 pt-1 text-[11px] text-muted-foreground">
           <Badge variant="outline" className="text-[10px] h-4">schedule</Badge>
           <span>counted here, priced on the quote</span>
           {it.quantity_formula && <Badge variant="outline" className="text-[10px] h-4 gap-1"><Sigma className="h-2.5 w-2.5" />{it.quantity_formula}</Badge>}
         </div>
       )}
       {!it.is_allowance && !it.is_schedule && (
-        <div className="flex items-center gap-3 pl-9 pt-1 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 pl-9 pt-1 text-[11px] text-muted-foreground">
           {(() => {
             // A corner mechanism in a kitchen with fewer corner units than that. Stated, not
             // enforced — leaving one corner as plain shelves is a legitimate choice.
@@ -121,15 +124,15 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
             return <span className="text-primary">layout implies {s}</span>;
           })()}
           <span className="flex items-center gap-1">labor
-            <Input className="h-6 w-16 text-right" defaultValue={it.labor_rate != null ? String(it.labor_rate) : ''} placeholder="—" disabled={busy}
+            <Input className="h-6 w-16 text-right" defaultValue={it.labor_rate != null ? String(it.labor_rate) : ''} placeholder="—" disabled={off}
               onBlur={(e) => { const raw = e.target.value.trim(); const v = raw === '' ? null : parseDecimalOr(raw, it.labor_rate ?? 0); if (v !== it.labor_rate) onPatch(it.id, { labor_rate: v }); }} />
           </span>
           <span className="flex items-center gap-1">material
-            <Input className="h-6 w-16 text-right" defaultValue={it.material_cost != null ? String(it.material_cost) : ''} placeholder="—" disabled={busy}
+            <Input className="h-6 w-16 text-right" defaultValue={it.material_cost != null ? String(it.material_cost) : ''} placeholder="—" disabled={off}
               onBlur={(e) => { const raw = e.target.value.trim(); const v = raw === '' ? null : parseDecimalOr(raw, it.material_cost ?? 0); if (v !== it.material_cost) onPatch(it.id, { material_cost: v }); }} />
           </span>
           <span className="flex items-center gap-1">margin
-            <Input className="h-6 w-14 text-right" defaultValue={String(it.margin_pct ?? 0)} disabled={busy}
+            <Input className="h-6 w-14 text-right" defaultValue={String(it.margin_pct ?? 0)} disabled={off}
               onBlur={(e) => { const v = parseDecimalOr(e.target.value, it.margin_pct ?? 0); if (v !== it.margin_pct) onPatch(it.id, { margin_pct: v }); }} />%
           </span>
           <span className="ml-auto">{money(it.unit_price, currency)}{it.unit ? `/${it.unit}` : ''}</span>
@@ -137,7 +140,8 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
         </div>
       )}
     </div>
-  );
+    );
+  };
 
   return (
     <div className="space-y-4">
@@ -150,11 +154,11 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
               <Input
                 className="h-8 flex-1 font-medium bg-transparent border-transparent hover:border-border focus:border-border"
                 defaultValue={sec.label}
-                disabled={busy}
+                disabled={busy || sec.source === 'composition'}
                 onBlur={(e) => { if (e.target.value !== sec.label) onPatch(sec.id, { label: e.target.value }); }}
               />
               <div className="text-sm tabular-nums text-muted-foreground">{money(secTotal, currency)}</div>
-              <Button variant="ghost" size="icon" className="h-7 w-7" disabled={busy} onClick={() => onDelete(sec.id)}>
+              <Button variant="ghost" size="icon" className="h-7 w-7" disabled={busy || sec.source === 'composition'} onClick={() => onDelete(sec.id)}>
                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
               </Button>
             </div>
@@ -166,7 +170,7 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
                   {tasks.filter((t) => t.option_group === grp).map((t) => <TaskRow key={t.id} it={t} optionMode />)}
                 </div>
               ))}
-              <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" disabled={busy} onClick={() => onAddTask(sec.id)}>
+              <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" disabled={busy || sec.source === 'composition'} onClick={() => onAddTask(sec.id)}>
                 <Plus className="h-3 w-3 mr-1" /> Add task
               </Button>
             </div>
@@ -181,7 +185,7 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled={busy} onClick={onAddSection}>
             <Plus className="h-3.5 w-3.5 mr-1" /> Add section

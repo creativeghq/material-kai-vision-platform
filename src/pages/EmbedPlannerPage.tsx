@@ -53,7 +53,7 @@ export default function EmbedPlannerPage() {
     let cancelled = false;
     const url = `${supabaseConfig.projectUrl.replace(/\/$/, '')}/functions/v1/products-3d-api?action=list&key=${encodeURIComponent(apiKey)}&limit=60`;
     fetch(url)
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then((body) => {
         if (cancelled) return;
         const rows = Array.isArray(body?.products) ? body.products as Array<Record<string, unknown>> : [];
@@ -104,7 +104,11 @@ export default function EmbedPlannerPage() {
 
   const assumed = objects.filter((o) => o.size_source === 'estimated').length;
   const noModel = objects.filter((o) => !modelUrls[o.id]).length;
-  const setSize = (k: keyof typeof room, v: number | null, min: number) => setRoom((r) => ({ ...r, [k]: Math.max(min, v || min) }));
+  const setSize = (k: keyof typeof room, v: number | null, min: number) => {
+    const next = { ...room, [k]: Math.min(50, Math.max(min, v || min)) };
+    setRoom(next);
+    setObjects((cur) => cur.map((o) => ({ ...o, x_mm: Math.min(o.x_mm, next.widthM * 1000), y_mm: Math.min(o.y_mm, next.depthM * 1000) })));
+  };
 
   if (loading) {
     return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;

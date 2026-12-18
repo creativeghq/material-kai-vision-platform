@@ -16,17 +16,17 @@ const DECOR_SLOTS: ReadonlySet<SceneObjectSlot> = new Set(['fronts', 'carcass', 
 /** The edge tape the catalogue matches to a board (same decor and surface structure); says so when there is none. */
 const BoardEdgeTape: React.FC<{ product: SceneProduct }> = ({ product }) => {
   const decor = (product.metadata as Record<string, unknown> | null)?.decor_code;
-  const [tapes, setTapes] = useState<Array<{ name: string }> | null>(null);
+  const [tapes, setTapes] = useState<Array<{ name: string }> | 'failed' | null>(null);
   useEffect(() => {
     let live = true;
     if (!decor) return;
-    void sceneStudioService.boardEdgeTapes(product.id).then((t) => { if (live) setTapes(t); }).catch(() => { if (live) setTapes([]); });
+    void sceneStudioService.boardEdgeTapes(product.id).then((t) => { if (live) setTapes(t); }).catch(() => { if (live) setTapes('failed'); });
     return () => { live = false; };
   }, [product.id, decor]);
   if (!decor || !tapes) return null;
   return (
     <p className="text-[11px] text-muted-foreground">
-      {tapes.length ? `Edge tape: ${tapes.map((t) => t.name).join(', ')}` : `No edge tape in the catalogue matches decor ${String(decor)}.`}
+      {tapes === 'failed' ? 'The matching edge tape could not be read.' : tapes.length ? `Edge tape: ${tapes.map((t) => t.name).join(', ')}` : `No edge tape in the catalogue matches decor ${String(decor)}.`}
     </p>
   );
 };
@@ -102,10 +102,10 @@ export const SlotMaterials: React.FC<{
   const slots = slotsForKind(obj.kind);
   const [open, setOpen] = useState<SceneObjectSlot | null>(slots.length === 1 ? slots[0] : null);
   const [picking, setPicking] = useState<'decor' | null>(null);
-  const [slotCats, setSlotCats] = useState<Record<string, string[]> | null>(null);
+  const [slotCats, setSlotCats] = useState<Record<string, string[]> | 'failed' | null>(null);
   useEffect(() => {
     let live = true;
-    void sceneStudioService.slotCategories().then((c) => { if (live) setSlotCats(c); }).catch(() => { if (live) setSlotCats({}); });
+    void sceneStudioService.slotCategories().then((c) => { if (live) setSlotCats(c); }).catch(() => { if (live) setSlotCats('failed'); });
     return () => { live = false; };
   }, []);
   const own = (slot: SceneObjectSlot) => rows.find((r) => r.object_id === obj.id && r.slot === slot);
@@ -156,6 +156,8 @@ export const SlotMaterials: React.FC<{
                         onCancel={() => setPicking(null)}
                         onPick={(d) => { setPicking(null); onSet(slot, { product: null, colour_hex: decorTone(d.decor_name), decor: refOf(d) }); }}
                       />
+                    ) : slotCats === 'failed' ? (
+                      <p className="text-xs text-destructive">The categories sold for this part could not be read. Close the object and open it again.</p>
                     ) : slotCats === null ? (
                       <p className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />Loading</p>
                     ) : (

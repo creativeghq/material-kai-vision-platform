@@ -508,11 +508,14 @@ function resolveRateChoice(
   return wanted ?? choices.find((c) => c.tier === 'good') ?? choices[0];
 }
 
-/** A per-metre module's rate and margin; a folded anonymous schema carries the sell rate itself. */
-function perMetreRate(mod: ModuleTypeDef, rateChoice: RateChoice | null, factor: number): [number, number] {
+/** A rate with a module margin on it, kept at four decimals so the size factor is applied before rounding. */
+export const marginedRate = (unitPrice: number, marginPct: number) =>
+  Math.round(unitPrice * (1 + marginPct / 100) * 10000) / 10000;
+
+/** A per-metre module's sell rate; a folded anonymous schema already carries it, marked up the same way. */
+function perMetreRate(mod: ModuleTypeDef, rateChoice: RateChoice | null, factor: number): number {
   const sold = rateChoice ? mod.sell_rates?.[rateChoice.id] : undefined;
-  if (sold != null) return [round2(num(sold) * factor), 0];
-  return [round2(num(rateChoice?.unit_price) * factor), num(mod.margin_pct)];
+  return round2((sold != null ? num(sold) : marginedRate(num(rateChoice?.unit_price), num(mod.margin_pct))) * factor);
 }
 
 /** Whatever a zone's globals currently hold. Widened once, here, rather than at every reader. */
@@ -521,7 +524,7 @@ type GlobalsBag = Record<string, number | string | string[]>;
 /** A number global's current value, falling back to the schema default. */
 function numericGlobal(zone: ZoneDef, globals: GlobalsBag, key: string): number {
   const def = asArray<ZoneGlobalDef>(zone.globals).find((g) => g.key === key);
-  return num(globals[key], num(def?.default));
+  return Math.max(0, num(globals[key], num(def?.default)));
 }
 
 /**
@@ -836,7 +839,7 @@ export function deriveComposition(
             unit: 'm',
             quantity: metres,
             line_kind: 'materials',
-          }, ...perMetreRate(mod, rateChoice, factor));
+          }, perMetreRate(mod, rateChoice, factor), 0);
         }
 
         if (zone.construction) {
@@ -913,7 +916,7 @@ export function deriveComposition(
     vars[`${zone.key}_enabled`] = enabled ? 1 : 0;
     for (const m of asArray<ModuleTypeDef>(zone.modules)) vars[`${zone.key}_${m.key}_count`] = perType[m.key] ?? 0;
     for (const g of asArray<ZoneGlobalDef>(zone.globals)) {
-      if (g.type === 'number') vars[`${zone.key}_${g.key}`] = enabled ? num(globals[g.key], num(g.default)) : 0;
+      if (g.type === 'number') vars[`${zone.key}_${g.key}`] = enabled ? numericGlobal(zone, globals, g.key) : 0;
     }
     for (const [key, value] of Object.entries(zoneYields)) vars[`${zone.key}_${key}`] = value;
     addYields(scheduleTotals, zoneYields, 1);
@@ -1122,7 +1125,7 @@ export function deriveComposition(
       : 0;
     const inherited = zone.length_from ? num(lengthByZone[zone.length_from]) : 0;
     const length = enabled
-      ? round2(cfg.length_m != null ? num(cfg.length_m) : (seats ? fromSeats : inherited))
+      ? round2(Math.max(0, cfg.length_m != null ? num(cfg.length_m) : (seats ? fromSeats : inherited)))
       : 0;
     let zoneTotal = 0;
 

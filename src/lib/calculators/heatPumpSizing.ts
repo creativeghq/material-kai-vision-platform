@@ -61,6 +61,7 @@ export interface HeatPumpSizingResult {
 
 const INDOOR_DESIGN_TEMP_C = 20;
 const REFERENCE_CEILING_M = 2.7;
+export const DESIGN_OUTDOOR_TEMP_RANGE_C = { min: -30, max: 10 };
 
 /** Midpoints of the commonly-cited W/m² ranges for N. Greece (≈ zone C). */
 const BASE_W_PER_M2: Record<InsulationLevel, number> = {
@@ -121,6 +122,7 @@ const EMITTER: Record<EmitterType, EmitterSpec> = {
 const DHW_KW_PER_OCCUPANT = 0.25;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function computeHeatPumpSizing(input: HeatPumpSizingInput): HeatPumpSizingResult {
   const area = Math.max(1, input.floorAreaM2 || 0);
@@ -129,12 +131,16 @@ export function computeHeatPumpSizing(input: HeatPumpSizingInput): HeatPumpSizin
   const glazingFactor = GLAZING_FACTOR[input.glazingExposure ?? 'normal'];
   const volumeFactor = ceiling / REFERENCE_CEILING_M;
 
+  const { min, max } = DESIGN_OUTDOOR_TEMP_RANGE_C;
+  const t = input.designOutdoorTempC;
+  if (typeof t === 'number' && !(t >= min && t <= max)) throw new RangeError(`Design outdoor temperature must be between ${min} and ${max} °C`);
+
   // Climate adjustment: explicit design temp wins; otherwise the zone factor.
   let zoneFactor: number;
   let climateBasis: string;
   if (typeof input.designOutdoorTempC === 'number') {
     const deltaT = INDOOR_DESIGN_TEMP_C - input.designOutdoorTempC;
-    zoneFactor = Math.max(0.4, deltaT / REFERENCE_DELTA_T);
+    zoneFactor = deltaT / REFERENCE_DELTA_T;
     climateBasis = `Design outdoor temperature ${round1(input.designOutdoorTempC)} °C (ΔT ${round1(deltaT)} K vs indoor ${INDOOR_DESIGN_TEMP_C} °C).`;
   } else {
     const zone = input.climateZone ?? 'C';
@@ -180,9 +186,9 @@ export function computeHeatPumpSizing(input: HeatPumpSizingInput): HeatPumpSizin
       indoorTempC: INDOOR_DESIGN_TEMP_C,
       ceilingHeightM: ceiling,
       baseWattsPerM2: baseW,
-      zoneFactor: round1(zoneFactor),
+      zoneFactor: round2(zoneFactor),
       glazingFactor,
-      volumeFactor: round1(volumeFactor),
+      volumeFactor: round2(volumeFactor),
     },
     caveats,
   };

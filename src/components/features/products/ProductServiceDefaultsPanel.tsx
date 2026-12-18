@@ -25,6 +25,8 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [savedMonths, setSavedMonths] = useState('');
   const [serviceable, setServiceable] = useState(false);
   const [warrantyMonths, setWarrantyMonths] = useState('');
   const [defaults, setDefaults] = useState<ProductServiceDefault[]>([]);
@@ -33,17 +35,23 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [{ data: product }, list] = await Promise.all([
+      const [{ data: product, error }, list] = await Promise.all([
         supabase.from('products')
           .select('is_serviceable, default_warranty_months')
           .eq('id', productId).maybeSingle(),
         customerAssetsService.listDefaults({ product_id: productId }),
       ]);
-      const p = product as { is_serviceable?: boolean; default_warranty_months?: number | null } | null;
-      setServiceable(!!p?.is_serviceable);
-      setWarrantyMonths(p?.default_warranty_months != null ? String(p.default_warranty_months) : '');
+      if (error) throw new Error(error.message);
+      if (!product) throw new Error('This product could not be read.');
+      const p = product as { is_serviceable?: boolean; default_warranty_months?: number | null };
+      const monthsText = p.default_warranty_months != null ? String(p.default_warranty_months) : '';
+      setServiceable(!!p.is_serviceable);
+      setWarrantyMonths(monthsText);
+      setSavedMonths(monthsText);
+      setFailed(false);
       setDefaults(list);
     } catch (err) {
+      setFailed(true);
       toast({
         title: 'Could not load service defaults',
         description: err instanceof Error ? err.message : 'Unknown error',
@@ -59,8 +67,10 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
   const saveProductFields = async (next: { is_serviceable?: boolean; default_warranty_months?: number | null }) => {
     setSaving(true);
     try {
-      const { error } = await supabase.from('products').update(next).eq('id', productId);
-      if (error) throw error;
+      const { data, error } = await supabase.from('products').update(next).eq('id', productId).select('id').maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error('Only a workspace owner or admin can change this product.');
+      if (next.default_warranty_months !== undefined) setSavedMonths(next.default_warranty_months == null ? '' : String(next.default_warranty_months));
       toast({ title: 'Saved' });
     } catch (err) {
       toast({
@@ -76,7 +86,12 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
 
   const addDefault = async () => {
     const months = Number(draft.interval_months);
-    if (!draft.title.trim() || !Number.isFinite(months) || months <= 0) return;
+    const leadDays = draft.lead_days.trim() === '' ? 14 : Number(draft.lead_days);
+    if (!draft.title.trim()) return;
+    if (!Number.isInteger(months) || months <= 0 || !Number.isInteger(leadDays) || leadDays < 0 || leadDays > 365) {
+      toast({ title: 'Use whole months, and 0 to 365 days of notice.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
       await customerAssetsService.saveDefault({
@@ -86,7 +101,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
         title: draft.title.trim(),
         interval_months: months,
         interval_days: null,
-        lead_days: Number(draft.lead_days) || 14,
+        lead_days: leadDays,
         notify_customer: draft.notify_customer,
       });
       setDraft({ title: '', interval_months: '3', lead_days: '14', notify_customer: false });
@@ -122,6 +137,15 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
     return (
       <div className="flex items-center justify-center py-10 text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin mr-2" />Loading…
+      </div>
+    );
+  }
+
+  if (failed) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline px-4 py-3 text-sm">
+        <span>The service settings of this product could not be read just now.</span>
+        <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
       </div>
     );
   }
@@ -164,14 +188,19 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
                 placeholder="24"
                 onChange={(e) => setWarrantyMonths(e.target.value)}
                 onBlur={() => {
+                  if (warrantyMonths.trim() === savedMonths) return;
                   const n = warrantyMonths.trim() === '' ? null : Number(warrantyMonths);
-                  if (n !== null && (!Number.isFinite(n) || n < 0)) return;
+                  if (n !== null && (!Number.isInteger(n) || n < 0)) {
+                    toast({ title: 'The warranty is a whole number of months.', variant: 'destructive' });
+                    setWarrantyMonths(savedMonths);
+                    return;
+                  }
                   void saveProductFields({ default_warranty_months: n });
                 }}
               />
             </div>
             <p className="text-xs text-muted-foreground pb-2">
-              Copied onto the unit at registration, counted from the install date.
+              Counted from the install date, else from delivery. Until the line is delivered it runs from the order date.
             </p>
           </div>
         </CardContent>
@@ -194,7 +223,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
               <TableHeader>
                 <TableRow>
                   <TableHead>What</TableHead>
-                  <TableHead>How often</TableHead>
+                  <TableHead>How Often</TableHead>
                   <TableHead className="hidden sm:table-cell">Remind</TableHead>
                   <TableHead className="hidden sm:table-cell">Who</TableHead>
                   <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
@@ -235,7 +264,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
             onChange={(e) => setDraft({ ...draft, interval_months: e.target.value })} />
         </div>
         <div className="w-32">
-          <Label htmlFor={`${uid}-lead-days`} className="text-xs">Remind (days)</Label>
+          <Label htmlFor={`${uid}-lead-days`} className="text-xs">Remind (Days)</Label>
           <Input id={`${uid}-lead-days`} type="number" min={0} value={draft.lead_days}
             onChange={(e) => setDraft({ ...draft, lead_days: e.target.value })} />
         </div>

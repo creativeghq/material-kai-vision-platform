@@ -26,7 +26,7 @@ import {
 import { formatNumber } from '@/utils/decimal';
 import { PATTERNS, PATTERN_LABELS, type Pattern } from '@/lib/surfaceRenderer/patternVocabulary';
 import { computeCoverage } from '@/lib/surfaceRenderer/coverage';
-import { normalizeFormat } from '@/lib/surfaceRenderer/patterns';
+import { normalizeFormat, patternWarning } from '@/lib/surfaceRenderer/patterns';
 import { ToolsShell } from './toolsShared';
 
 const TILE_COLORS = [
@@ -132,14 +132,18 @@ export default function TileInstallationPage() {
   const warnings = shown.issues.filter((i) => i.level === 'warning');
   const q = shown.quantities;
   const allowancePct = allowance.trim() === '' ? null : Number(allowance);
+  const format = normalizeFormat(shown.params.tileWidthMm / 10, shown.params.tileLengthMm / 10);
+  const shapeWarning = patternWarning(format, shown.params.pattern);
+  if (shapeWarning) warnings.push({ level: 'warning', message: shapeWarning });
   const coverage = computeCoverage({
     surfaceWidthCm: shown.params.areaWidthM * 100,
     surfaceDepthCm: shown.params.areaDepthM * 100,
-    format: normalizeFormat(shown.params.tileWidthMm / 10, shown.params.tileLengthMm / 10),
+    format,
     formatAssumed: false,
     groutCm: shown.params.jointMm / 10,
     pattern: shown.params.pattern,
     rotationDeg: shown.params.rotationDeg,
+    laidPieces: q.pieces,
     wastagePercent: allowancePct !== null && Number.isFinite(allowancePct) && allowancePct >= 0 ? allowancePct : null,
     m2PerBox: null,
   });

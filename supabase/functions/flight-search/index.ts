@@ -9,7 +9,7 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
 import { getServicePricing } from '../_shared/credit-utils.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
-import { acceptedMonth, flightQueryKey, normalizeOffers, providerError, validateFlightParams } from '../_shared/travel/flight-offers.ts';
+import { acceptedMonth, acceptedToday, billableRecords, flightQueryKey, normalizeOffers, providerError, validateFlightParams } from '../_shared/travel/flight-offers.ts';
 
 const TRAVEL_MODULE = 'travel';
 const DATASET_ID = 'gd_mhng7wen1rw0a3gvpf';
@@ -50,13 +50,14 @@ async function pollSnapshot(key: string, snapshotId: string, budgetMs: number): 
   while (Date.now() < deadline) {
     const res = await fetch(`${API}/snapshot/${encodeURIComponent(snapshotId)}?format=json`, {
       headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20_000),
-    });
-    if (res.status === 200) {
+    }).catch((e) => { console.warn('[flight-search] snapshot poll failed, retrying', snapshotId, e); return null; });
+    if (res?.status === 200) {
       const data = await res.json().catch(() => null);
       if (Array.isArray(data)) return data;
       throw new ProviderError('The provider returned results in an unknown shape.');
     }
-    if (res.status !== 202) throw new ProviderError(`The provider refused the results (HTTP ${res.status}): ${(await res.text()).slice(0, 200)}`);
+    const busy = !res || res.status === 202 || res.status === 429 || res.status >= 500;
+    if (!busy) throw new ProviderError(`The provider refused the results (HTTP ${res.status}): ${(await res.text()).slice(0, 200)}`);
     await new Promise((r) => setTimeout(r, POLL_EVERY_MS));
   }
   return null;
@@ -124,12 +125,13 @@ async function finish(supabase: DbClient, searchId: string, patch: Record<string
 async function settle(supabase: DbClient, c: Caller, searchId: string, source: string, records: unknown[], snapshotId: string | null) {
   const err = providerError(records);
   if (err) {
-    await finish(supabase, searchId, { status: 'failed', error: err, records: records.length, snapshot_id: snapshotId });
+    const settled = await finish(supabase, searchId, { status: 'failed', error: err, records: records.length, snapshot_id: snapshotId });
+    if (settled) await logOperatorCost(supabase, c, source, billableRecords(records), searchId);
     throw new ProviderError(err);
   }
   const offers = normalizeOffers(records);
   const won = await finish(supabase, searchId, { status: 'ok', offers, offer_count: offers.length, records: records.length, snapshot_id: snapshotId });
-  if (won) await logOperatorCost(supabase, c, source, records.length, searchId);
+  if (won) await logOperatorCost(supabase, c, source, billableRecords(records), searchId);
 }
 
 async function readSearch(supabase: DbClient, id: string) {
@@ -143,7 +145,7 @@ async function readSearch(supabase: DbClient, id: string) {
 async function handleSearch(supabase: DbClient, c: Caller, body: any): Promise<Response> {
   const month = acceptedMonth(body.local_month);
   if (!month) return jsonResponse({ success: false, error: 'local_month (YYYY-MM, your calendar month) is required' }, 400);
-  const p = validateFlightParams(body, String(body.today ?? `${month}-01`));
+  const p = validateFlightParams(body, acceptedToday(body.today));
   if (typeof p === 'string') return jsonResponse({ success: false, error: p }, 400);
 
   const { data: claim, error: claimErr } = await supabase.rpc('claim_flight_search', {
@@ -152,7 +154,9 @@ async function handleSearch(supabase: DbClient, c: Caller, body: any): Promise<R
   if (claimErr) throw new Error(`Could not start the search: ${claimErr.message}`);
   const outcome = claim as { outcome: string; search_id?: string; status?: string; snapshot_id?: string | null; key_source?: string; quota?: unknown };
   if (outcome.outcome === 'quota_exhausted') {
-    return jsonResponse({ success: false, code: 'quota_exhausted', error: (outcome.quota as { reason?: string })?.reason, quota: outcome.quota }, 402);
+    const quota = outcome.quota as { reason?: string; code?: string } | undefined;
+    const limited = quota?.code === 'rate_limited';
+    return jsonResponse({ success: false, code: limited ? 'rate_limited' : 'quota_exhausted', error: quota?.reason, quota }, limited ? 429 : 402);
   }
   const searchId = outcome.search_id!;
 
@@ -171,6 +175,7 @@ async function handleSearch(supabase: DbClient, c: Caller, body: any): Promise<R
       }
     }
     const search = await readSearch(supabase, searchId);
+    if (search.status === 'failed') return jsonResponse({ success: false, error: search.error || 'The flight search failed.', search_id: searchId }, 502);
     const collecting = search.status === 'pending';
     return jsonResponse({ success: true, data: { cached: true, still_collecting: collecting, search } }, collecting ? 202 : 200);
   }
@@ -208,7 +213,7 @@ async function handleCredentials(supabase: DbClient, c: Caller, body: any): Prom
     return jsonResponse({ success: false, error: 'Only a workspace owner or admin can change the Bright Data key.' }, 403);
   }
   if (body.disconnect === true) {
-    const { error } = await supabase.from('workspace_travel_credentials').update({ enabled: false, updated_by: c.userId }).eq('workspace_id', c.workspaceId);
+    const { error } = await supabase.rpc('travel_forget_credentials', { p_workspace_id: c.workspaceId });
     if (error) throw new Error(`Could not disconnect: ${error.message}`);
     return jsonResponse({ success: true, data: { connected: false } });
   }
@@ -217,9 +222,11 @@ async function handleCredentials(supabase: DbClient, c: Caller, body: any): Prom
   const probe = await fetch(`${API}/snapshots?dataset_id=${DATASET_ID}&limit=1`, {
     headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(15_000),
   }).catch(() => null);
-  if (!probe || probe.status === 401 || probe.status === 403) {
+  if (!probe) return jsonResponse({ success: false, error: 'Bright Data did not answer, so the token was not checked or saved. Try again.' }, 502);
+  if (probe.status === 401 || probe.status === 403) {
     return jsonResponse({ success: false, error: 'Bright Data refused that token. Check it has access to the Web Scraper API.' }, 400);
   }
+  if (!probe.ok) return jsonResponse({ success: false, error: `Bright Data could not check that token just now (HTTP ${probe.status}). It was not saved; try again.` }, 502);
   const { error } = await supabase.rpc('travel_store_credentials', { p_workspace_id: c.workspaceId, p_api_key: apiKey, p_user: c.userId });
   if (error) throw new Error(`Could not save the key: ${error.message}`);
   return jsonResponse({ success: true, data: { connected: true } });
@@ -243,7 +250,11 @@ Deno.serve(withApiLogging('flight-search', async (req) => {
       if (!month) return jsonResponse({ success: false, error: 'local_month (YYYY-MM) is required' }, 400);
       const { data, error } = await supabase.rpc('workspace_flight_search_quota', { p_workspace_id: caller.workspaceId, p_month: month });
       if (error) throw new Error(error.message);
-      return jsonResponse({ success: true, data });
+      const quota = data as { mode?: string };
+      const available = quota.mode === 'byok' || !!(await brightDataKey(supabase, caller.workspaceId, 'operator'));
+      return jsonResponse({ success: true, data: available ? { ...quota, available } : {
+        ...quota, available, reason: 'Flight search is not switched on for this platform yet. It works with your own Bright Data key.',
+      } });
     }
     case 'credentials': return handleCredentials(supabase, caller, body);
     default: return jsonResponse({ success: false, error: 'Unknown action. Available: search, quota, credentials' }, 400);

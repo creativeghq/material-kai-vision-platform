@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { strippedSource } from '../helpers/sourceIndex';
 import {
-  acceptedMonth, flightQueryKey, normalizeOffers, providerError, validateFlightParams,
+  acceptedMonth, acceptedToday, billableRecords, flightQueryKey, normalizeOffers, providerError, validateFlightParams,
 } from '../../supabase/functions/_shared/travel/flight-offers';
+import { flightLineDescription, flightPriceBasis, flightTime } from '../../src/modules/travel/travelVocabulary';
 
 const EDGE = 'supabase/functions/flight-search/index.ts';
 const TOOLS = 'supabase/functions/_shared/tools/travel-tools.ts';
@@ -57,7 +58,72 @@ describe('flight search allowance (#398)', () => {
   it('a response made only of error records is a failure, never "no fares"', () => {
     expect(providerError([{ error: 'blocked', input: {} }])).toMatch(/blocked/);
     expect(providerError([{ error: 'x' }, { flights: [] }])).toBeNull();
-    expect(providerError([])).toBeNull();
+    expect(providerError([{ error: 'x' }, { origin: 'ATH', flights: [] }])).toBeNull();
+    expect(providerError([{ flights: [{ airline: 'Aegean', price: '10', currency: 'EUR' }] }])).toBeNull();
+  });
+
+  it('an empty or unreadable answer is unknown fares, never "no fares" and never counted', () => {
+    expect(providerError([])).toMatch(/unknown/);
+    expect(providerError([{ origin: 'ATH', results: [] }])).toMatch(/could not read/);
+    expect(providerError([{ flights: [{ carrier: 'Aegean', fare: 10 }] }])).toMatch(/could not read/);
+    expect(billableRecords([{ error: 'x' }, { flights: [] }])).toBe(1);
+  });
+
+  it('dates must exist, lie ahead of a believable today, and be bookable', () => {
+    const now = Date.parse('2026-12-18T12:00:00Z');
+    expect(acceptedToday('2026-12-18', now)).toBe('2026-12-18');
+    expect(acceptedToday('0001-01-01', now)).toBe('2026-12-17');
+    expect(acceptedToday(undefined, now)).toBe('2026-12-17');
+    const run = (departure: string, ret = '') => validateFlightParams({ origin: 'ATH', destination: 'FCO', departure, return: ret }, '2026-12-18');
+    expect(run('2027-02-31')).toMatch(/real date/);
+    expect(run('2027-02-10', '2027-02-30')).toMatch(/return must be/);
+    expect(run('2028-06-01')).toMatch(/year ahead/);
+    expect(run('2027-02-10', '2027-02-12')).toMatchObject({ trip_type: 'round_trip' });
+  });
+
+  it('a price says who and what it covers, a time is never cut mid-word, a line is worded once', () => {
+    expect(flightPriceBasis(2, '2027-02-12')).toMatch(/all 2 passengers together, outbound and return.*outbound flight only/);
+    expect(flightPriceBasis(1, null)).toMatch(/1 passenger, one way/);
+    expect(flightTime('2027-02-10T22:40:00')).toBe('2027-02-10 22:40');
+    expect(flightTime('12:40 AM on Thu, Feb 11')).toBe('12:40 AM on Thu, Feb 11');
+    const line = flightLineDescription(
+      { origin: 'ATH', destination: 'FCO', return_date: '2027-02-12', cabin: 'economy', adults: 2 },
+      { flight_number: 'A3 650', departure_time: '2027-02-10T22:40:00' },
+    );
+    expect(line).toBe('Flight ATH→FCO and back 2027-02-12 · A3 650 · departs 2027-02-10 22:40 · Economy · 2 passengers');
+    for (const f of [TOOLS, UI[1]]) expect(strippedSource(f), f).toContain('flightLineDescription(');
+    for (const f of [UI[1], 'src/components/features/ai/FlightOffersCard.tsx', TOOLS]) expect(strippedSource(f), f).toContain('flightPriceBasis(');
+  });
+
+  it('a failed or cached search is never reported as fresh or as "no flights"', () => {
+    const tools = strippedSource(TOOLS);
+    expect(tools).toContain("json.data?.search?.status === 'failed'");
+    expect(tools).toContain('checked_at: s.created_at');
+    expect(strippedSource(EDGE)).toMatch(/search\.status === 'failed'\) return jsonResponse\(\{ success: false/);
+  });
+
+  it('a three-letter place name is not read as an airport code', () => {
+    const panel = strippedSource('src/modules/finance/components/TripExpensesPanel.tsx');
+    expect(panel).toContain("/^[A-Z]{3}$/.test(report.destination ?? '')");
+    expect(panel).toContain('targetCardCurrency={report.currency}');
+  });
+
+  it('a key is saved only after the provider accepts it, and disconnecting deletes it', () => {
+    const edge = strippedSource(EDGE);
+    expect(edge.indexOf('if (!probe.ok)')).toBeGreaterThan(0);
+    expect(edge.indexOf('if (!probe.ok)')).toBeLessThan(edge.indexOf("rpc('travel_store_credentials'"));
+    expect(edge).toContain("rpc('travel_forget_credentials'");
+    expect(edge).not.toContain('enabled: false');
+  });
+
+  it('the trip-card tools use the caller\'s day, the newest draft and the planned total', () => {
+    const trip = strippedSource('supabase/functions/_shared/tools/trip-expense-tools.ts');
+    expect(trip).toContain('expense_date: expense_date || today');
+    expect(trip).not.toMatch(/toISOString\(\)\.slice\(0, 10\)/);
+    expect(trip).toContain("q.eq('status', 'draft').order('created_at'");
+    expect(trip).toContain('planned_amount');
+    expect(strippedSource('supabase/functions/agent-chat/index.ts')).toContain('createAddTripExpenseTool(userId, workspaceId, clock.today');
+    expect(strippedSource('supabase/functions/trip-expense-ops/index.ts')).toContain('Planned (not in total)');
   });
 
   it('a failed provider call settles the claim as failed, so it never counts', () => {

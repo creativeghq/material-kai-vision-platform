@@ -118,8 +118,9 @@ async function generatePdf(body: Body, reader: any, admin: any): Promise<Respons
   if (!body.report_id) throw new HttpError(400, 'report_id required');
   const { data: report } = await reader.from('trip_expense_reports').select('*').eq('id', body.report_id).maybeSingle();
   if (!report) throw new HttpError(403, 'Trip card not found or not accessible');
-  const { data: items } = await reader.from('trip_expense_items').select('*')
+  const { data: items, error: itemsErr } = await reader.from('trip_expense_items').select('*')
     .eq('report_id', body.report_id).order('expense_date', { ascending: true }).order('sort_order', { ascending: true });
+  if (itemsErr) throw new HttpError(500, `Could not read the expense lines: ${itemsErr.message}`);
 
   // Company identity from finance_settings — the same source every other document uses.
   const { data: fsRow } = await admin.from('finance_settings')
@@ -146,7 +147,6 @@ async function generatePdf(body: Body, reader: any, admin: any): Promise<Respons
   return json({ success: true, pdf_url: signed?.signedUrl ?? null, pdf_storage_path: path, page_count: pdf.getPageCount() });
 }
 
-// PDF layout (A4 portrait)
 async function drawReport(
   pdf: PDFDocument, font: any, bold: any, r: any, items: any[],
   company?: { name: string | null; logo: Uint8Array | null },
@@ -205,7 +205,7 @@ async function drawReport(
     const cells: Record<string, string> = {
       date: it.expense_date || '—',
       cat: cap(it.category || 'other'),
-      desc: truncate(it.description || '—', 28),
+      desc: truncate(`${it.commitment === 'planned' ? 'Planned: ' : ''}${it.description || '—'}`, 28),
       vendor: truncate(it.vendor || '—', 16),
       amount: money(Number(it.amount || 0), it.currency || cur),
       status: cap(it.approval_status || 'pending'),
@@ -225,7 +225,6 @@ async function drawReport(
     rowsLeft--;
   });
 
-  // Totals box
   y -= 14;
   const boxX = W - M - 220;
   const lines: [string, string, any][] = [
@@ -233,6 +232,7 @@ async function drawReport(
     ['Approved', money(Number(r.approved_amount || 0), cur), GREEN],
     ['Rejected', money(Number(r.rejected_amount || 0), cur), RED],
     ['Pending', money(Number(r.pending_amount || 0), cur), AMBER],
+    ...(Number(r.planned_amount) > 0 ? [['Planned (not in total)', money(Number(r.planned_amount), cur), GRAY] as [string, string, any]] : []),
   ];
   for (const [label, val, color] of lines) {
     page.drawText(label, { x: boxX, y, size: 9, font, color: GRAY });

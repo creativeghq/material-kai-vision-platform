@@ -614,7 +614,8 @@ export default function PublicQuotePage() {
             <CustomFieldFactsCard fields={quote.custom_fields} />
 
             <CustomerFieldsForm fields={quote.customer_form ?? []} onSave={saveCustomerFields}
-              disabled={['accepted', 'rejected', 'expired', 'superseded'].includes(quote.status)}
+              disabled={['accepted', 'rejected', 'expired', 'superseded'].includes(quote.status)
+                || !!(quote.expires_at && new Date(quote.expires_at).getTime() < Date.now())}
               onError={(message) => toast({ title: 'Answer not saved', description: message, variant: 'destructive' })} />
 
             {(quote.notes?.trim() || quote.terms?.trim()) && (

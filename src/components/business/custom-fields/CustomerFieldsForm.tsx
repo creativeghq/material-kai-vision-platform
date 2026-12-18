@@ -55,7 +55,7 @@ export const CustomerFieldsForm: React.FC<Props> = ({ fields, onSave, disabled, 
     try {
       const stored = await onSave({ [f.key]: isEmptyCustomValue(next) ? null : next });
       setForm(stored);
-      setValues(Object.fromEntries(stored.map((x) => [x.key, x.value])));
+      setValues((v) => ({ ...v, [f.key]: stored.find((x) => x.key === f.key)?.value }));
     } catch (err) {
       setValues((v) => ({ ...v, [f.key]: before }));
       onError(err instanceof Error ? err.message : String(err));

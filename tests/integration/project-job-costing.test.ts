@@ -58,6 +58,7 @@ suite('project job costing · expenses, labor, tenancy', () => {
   const addExpense = async (opts: {
     report: string; workspace: string; amount: number;
     project?: string | null; status?: 'pending' | 'approved' | 'rejected'; billable?: boolean;
+    commitment?: 'planned' | 'actual';
   }) => {
     const { data, error } = await svc.from('trip_expense_items').insert({
       report_id: opts.report,
@@ -70,6 +71,7 @@ suite('project job costing · expenses, labor, tenancy', () => {
       project_id: opts.project ?? null,
       approval_status: opts.status ?? 'approved',
       billable: opts.billable ?? false,
+      commitment: opts.commitment ?? 'actual',
     }).select('id').single();
     if (error) throw new Error(`addExpense: ${error.message}`);
     return data.id as string;
@@ -115,6 +117,17 @@ suite('project job costing · expenses, labor, tenancy', () => {
     const r = await pnl();
     expect(n(r.pending_expense_cost)).toBe(55);
     expect(n(r.expense_cost)).toBe(0);
+    expect(n(r.actual_cost)).toBe(0);
+    await svc.from('trip_expense_items').delete().eq('id', id);
+  });
+
+  it('keeps an approved PLANNED fare out of cost until it is booked', async () => {
+    const id = await addExpense({
+      report: reportA, workspace: wsA, amount: 777, project: projectA, status: 'approved', commitment: 'planned',
+    });
+    const r = await pnl();
+    expect(n(r.expense_cost)).toBe(0);
+    expect(n(r.pending_expense_cost)).toBe(0);
     expect(n(r.actual_cost)).toBe(0);
     await svc.from('trip_expense_items').delete().eq('id', id);
   });

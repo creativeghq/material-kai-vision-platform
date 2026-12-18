@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { loadImage } from '@/lib/scene/sceneCompositing';
 import { keepOnlyMarkedArea, REGION_EDIT_CREDITS } from '@/components/features/ai/regionEdit';
+import { edgeError } from '@/utils/edgeError';
 import { PRODUCT_IMAGE_SELECT, getProductImageUrl } from '@/utils/productMetadata';
 
 export type SceneRow = Database['public']['Tables']['showroom_scenes']['Row'];
@@ -169,9 +170,19 @@ async function maskAsDataUrl(zone: ZoneRow): Promise<string> {
   return c.toDataURL('image/png');
 }
 
+const CLAIM_EXPIRES_MS = 10 * 60 * 1000;
+export const needsRender = (v: Pick<VariantRow, 'cache_status' | 'claimed_at'>, now = Date.now()): boolean =>
+  v.cache_status === 'pending' || v.cache_status === 'failed'
+  || (v.cache_status === 'claimed' && !!v.claimed_at && now - Date.parse(v.claimed_at) > CLAIM_EXPIRES_MS);
+
+async function claim(variantId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('claim_showroom_variant', { p_variant_id: variantId });
+  if (error) throw error;
+  return data;
+}
+
 export async function renderVariant(scene: SceneRow, zone: ZoneRow, variant: VariantRow, product: ProductChip): Promise<'ok' | 'skipped'> {
-  const { data: claimedAt, error: claimErr } = await supabase.rpc('claim_showroom_variant', { p_variant_id: variant.id });
-  if (claimErr) throw claimErr;
+  const claimedAt = await claim(variant.id) ?? (variant.cache_status === 'claimed' ? await claim(variant.id) : null);
   if (!claimedAt) return 'skipped';
   try {
     const uid = await currentUserId();
@@ -181,12 +192,13 @@ export async function renderVariant(scene: SceneRow, zone: ZoneRow, variant: Var
       body: {
         image_url: sourceUrl,
         mask_data_url: maskDataUrl,
-        scene_variant: { zone_label: zone.label, product_name: product.name },
+        scene_variant: { zone_label: zone.label, product_name: product.name, variant_id: variant.id },
         reference_image_url: product.imageUrl ?? undefined,
         workspace_id: scene.workspace_id,
       },
     });
-    if (error || !res?.success || !res.image_url) throw new Error(res?.error || error?.message || 'The edit failed');
+    if (error) throw await edgeError(error, 'The edit failed');
+    if (!res?.success || !res.image_url) throw new Error(res?.error || 'The edit failed');
     const finalUrl = await keepOnlyMarkedArea({ imageUrl: sourceUrl, maskDataUrl, prompt: '' }, res.image_url, uid);
     const { error: finishErr } = await supabase.rpc('finish_showroom_variant', {
       p_variant_id: variant.id, p_claimed_at: claimedAt, p_bucket: BUCKET, p_path: objectPathOf(finalUrl), p_credits: res.credits_used ?? REGION_EDIT_CREDITS,

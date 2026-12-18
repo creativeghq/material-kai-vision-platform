@@ -11,7 +11,7 @@ import {
   BOUNDARY_DEFAULTS, GARDEN_OBJECT_KINDS, GARDEN_OBJECT_LABELS, OUTDOOR_KINDS, OUTDOOR_KIND_LABELS, ROOF_SHAPES, ROOF_SHAPE_LABELS, WALL_KIND_LABELS,
   type OutdoorKind, type RoofShape, type WallKind,
 } from '@/lib/scene/sceneReadSchema';
-import { facadeAreaM2, HOUSE_SIDES, HOUSE_SIDE_LABELS, isBuildingWall, outdoorAreas, plotAround, roofPlan, zoneBeside, type HouseSide } from '@/lib/scene/envelope';
+import { facadeAreaM2, HOUSE_SIDES, HOUSE_SIDE_LABELS, boundaryAlong, isBuildingWall, outdoorAreas, plotAround, roofPlan, zoneBeside, type HouseSide } from '@/lib/scene/envelope';
 import type { PlanOpening, PlanRoom, PlanWall } from '@/lib/scene/sceneGeometry';
 import type { PlanLevel } from '@/lib/scene/levels';
 import { sceneModels, type SceneModel } from '@/services/sceneMaterialsService';
@@ -82,6 +82,7 @@ export const OutsideDialog: React.FC<{
   const indoor = rooms.filter((r) => !r.outdoor_kind);
   const zones = rooms.filter((r) => r.outdoor_kind);
   const boundaries = walls.filter((w) => !isBuildingWall(w));
+  const fenced = !!siteOutline && !!boundaryAlong(siteOutline, walls);
   const roofable = levels.filter((l) => roofPlan({ level_index: l.level_index, shape: 'flat', pitch_deg: 0, overhang_mm: 0, ridge_axis: null, parapet_mm: 0, outline: null }, levels, rooms));
   const facadeAll = facades.find((f) => f.wall_id === null) ?? null;
   const facadeM2 = useMemo(() => facadeAreaM2(walls, openings, rooms, levels), [walls, openings, rooms, levels]);
@@ -111,7 +112,7 @@ export const OutsideDialog: React.FC<{
                   </div>
                   <FormGrid cols={3}>
                     <FormField label="Shape" htmlFor={`${id}-shape`}>
-                      <Select value={r?.shape ?? 'none'} onValueChange={(v) => void (v === 'none' ? onChanged(() => sceneStudioService.deleteRoof(sceneId, l.level_index)) : saveRoof(l.level_index, { shape: v as RoofShape, pitch_deg: r?.pitch_deg ?? (v === 'flat' ? 0 : v === 'shed' ? 15 : 30) }))}>
+                      <Select value={r?.shape ?? 'none'} onValueChange={(v) => void (v === 'none' ? onChanged(() => sceneStudioService.deleteRoof(sceneId, l.level_index)) : saveRoof(l.level_index, { shape: v as RoofShape, pitch_deg: (v !== 'flat' && r?.pitch_deg) || (v === 'flat' ? 0 : v === 'shed' ? 15 : 30) }))}>
                         <SelectTrigger id={`${id}-shape`}><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="none">No Roof</SelectItem>
@@ -231,7 +232,7 @@ export const OutsideDialog: React.FC<{
                 </Select>
               </FormField>
               <FormField label="Around The Plot" htmlFor="fence-run">
-                <Button id="fence-run" variant="outline" className="w-full" disabled={!siteOutline} onClick={() => void onChanged(() => sceneStudioService.addBoundary(sceneId, fence, siteOutline!, 0, true))}>Run {WALL_KIND_LABELS[fence].toLowerCase()}</Button>
+                <Button id="fence-run" variant="outline" className="w-full" disabled={!siteOutline || fenced} title={fenced ? 'One already runs around this plot; change or remove it below' : undefined} onClick={() => void onChanged(() => sceneStudioService.addBoundary(sceneId, fence, siteOutline!, 0, true))}>Run {WALL_KIND_LABELS[fence].toLowerCase()}</Button>
               </FormField>
             </FormGrid>
             {boundaries.map((w) => {

@@ -213,23 +213,7 @@ export const ProductPicker: React.FC<{
 
 export const COLOUR_SWATCHES = ['#f4f1ea', '#d9cbb5', '#a4472c', '#b5651d', '#d4a017', '#5b7553', '#2f5d7c', '#3d3d5c', '#6b2d3c', '#3b3b3b', '#8d6e63', '#ffffff'];
 
-export const ColourRow: React.FC<{ value: string | null; onChange(hex: string): void }> = ({ value, onChange }) => (
-  <div className="flex flex-wrap items-center gap-1.5">
-    {COLOUR_SWATCHES.map((c) => (
-      <button
-        key={c}
-        type="button"
-        onClick={() => onChange(c)}
-        aria-label={`Colour ${c}`}
-        className={`h-6 w-6 rounded-full border ${value === c ? 'ring-2 ring-primary ring-offset-1' : 'border-hairline'}`}
-        style={{ backgroundColor: c }}
-      />
-    ))}
-    <input type="color" value={value ?? '#cccccc'} onChange={(e) => onChange(e.target.value)} className="h-6 w-8 cursor-pointer rounded-sm border border-hairline bg-transparent" aria-label="Pick any colour" />
-  </div>
-);
-
-const mmField = (v: number) => String(Math.round(v / 10));
+const mmField = (v: number) => String(Math.round(v) / 10);
 
 export const ObjectInspector: React.FC<{
   obj: SceneObject;
@@ -263,6 +247,7 @@ export const ObjectInspector: React.FC<{
           const cm = Number.parseFloat(e.target.value.replace(',', '.'));
           if (!Number.isFinite(cm) || cm < 0) return;
           const mm = Math.round(cm * 10);
+          if (mm === Math.round(key === 'elevation_mm' ? obj.elevation_mm : size[key])) return;
           if (key === 'elevation_mm') onChange({ elevation_mm: mm });
           else if (mm > 0) onChange({ [key]: mm, size_source: 'manual' } as Partial<SceneObject>);
         }}

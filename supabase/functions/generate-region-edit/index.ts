@@ -22,6 +22,8 @@ const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const MODEL = 'gemini-nano-banana-3' as const;
 const CREDITS_REQUIRED = GENERATION_CREDIT_COSTS[MODEL];
 const PRICING_KEY = MODEL;
+const LOST_JOB_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+const RUNNING_JOB_MS = 10 * 60 * 1000;
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -62,7 +64,7 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
     image_url: string;
     mask_data_url: string;
     prompt?: string;
-    scene_variant?: { zone_label: string; product_name: string };
+    scene_variant?: { zone_label: string; product_name: string; variant_id?: string };
     reference_image_url?: string;
     user_id?: string;
     workspace_id?: string;
@@ -112,6 +114,20 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
   }
   if (!instruction) return jsonResponse({ success: false, error: 'prompt is required' }, 400);
 
+  const variantId = body.scene_variant?.variant_id ? String(body.scene_variant.variant_id) : null;
+  if (variantId) {
+    const { data: variant } = /^[0-9a-f-]{36}$/i.test(variantId) && body.workspace_id
+      ? await supabase.from('showroom_scene_variants').select('id').eq('id', variantId).eq('workspace_id', body.workspace_id).maybeSingle()
+      : { data: null };
+    if (!variant) return jsonResponse({ success: false, error: 'Not found' }, 404);
+    const { data: kept, error: keptErr } = await supabase.storage.from('generation-images').list('region-edit', { search: variantId, limit: 1 });
+    if (keptErr) return jsonResponse({ success: false, error: 'The earlier render could not be checked. Try again.' }, 503);
+    if (kept?.length) {
+      const imageUrl = supabase.storage.from('generation-images').getPublicUrl(`region-edit/${kept[0].name}`).data.publicUrl;
+      return jsonResponse({ success: true, job_id: variantId, image_url: imageUrl, model: MODEL, credits_used: CREDITS_REQUIRED, recovered: true });
+    }
+  }
+
   // Invariant 9b: the source artefact is gated before any debit, exactly as the gemini edit modes are.
   const gate = await assertEditableSource(
     supabase, body.image_url, instruction, isPlatformGeneratedImage(body.image_url), userId, body.workspace_id ?? null,
@@ -121,7 +137,16 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
     return jsonResponse({ success: false, error: gate.message, refused: true }, 422);
   }
 
-  const jobId = crypto.randomUUID();
+  const jobId = variantId ?? crypto.randomUUID();
+  if (variantId) {
+    const { data: lost, error: lostErr } = await supabase.rpc('refund_lost_job', {
+      p_workspace_id: body.workspace_id, p_operation_types: ['region_edit'], p_subject_ids: [variantId],
+      p_since: new Date(Date.now() - LOST_JOB_WINDOW_MS).toISOString(), p_refund_type: 'region_edit_refund', p_reason: 'Refund: showroom render produced no image',
+      p_before: new Date(Date.now() - RUNNING_JOB_MS).toISOString(),
+    });
+    if (lostErr) await captureException(new Error(`refund_lost_job failed: ${lostErr.message}`), { tags: { area: 'billing', operation: 'region_edit_refund' } });
+    if (Number(lost) === -1) return jsonResponse({ success: false, error: 'This render is still running. Try again in a few minutes.' }, 409);
+  }
 
   // Debit credits BEFORE the upstream inpaint call (invariant #10 — debit-before,
   // refund-on-failure). The old non-atomic balance pre-read + deduct-after-generation
@@ -131,7 +156,7 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
     p_amount: CREDITS_REQUIRED,
     p_operation_type: 'region_edit',
     p_description: 'Region edit (Gemini)',
-    p_metadata: { workspace_id: body.workspace_id, job_id: jobId },
+    p_metadata: { workspace_id: body.workspace_id, job_id: jobId, ...(variantId ? { id: variantId } : {}) },
     p_workspace_id: body.workspace_id ?? null,
   });
   {
@@ -216,7 +241,7 @@ Deno.serve(withApiLogging('generate-region-edit', async (req) => {
       p_amount: CREDITS_REQUIRED,
       p_operation_type: 'region_edit_refund',
       p_description: 'Refund: region edit failed',
-      p_metadata: { job_id: jobId, error: String(err) },
+      p_metadata: { job_id: jobId, ...(variantId ? { id: variantId } : {}), error: String(err) },
       p_workspace_id: body.workspace_id ?? null,
     });
     if (refundError) {

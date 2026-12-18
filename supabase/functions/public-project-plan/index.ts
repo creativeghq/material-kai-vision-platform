@@ -8,11 +8,11 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
-import { computeBlueprint } from '../_shared/blueprint/compute.ts';
+import { computeBlueprint, withChosenQuantities } from '../_shared/blueprint/compute.ts';
 // The anonymous payload shape is SHARED with products-3d-api's blueprint action (#382 Phase 1) —
 // same column list, same cost-basis fold. Both used to live in this file; a second public surface
 // is what made a private copy untenable.
-import { ANON_BLUEPRINT_ITEM_COLUMNS, foldCompositionForAnon, foldItemPricingForAnon } from '../_shared/blueprint/anon-pricing.ts';
+import { ANON_BLUEPRINT_ITEM_COLUMNS, foldCompositionForAnon, foldItemPricingForAnon, foldOverheadsForAnon, overheadIds } from '../_shared/blueprint/anon-pricing.ts';
 import { liftAnonItems, SERVICE_YIELD_KEYS } from '../_shared/blueprint/composition.ts';
 import type { Composition, ZoneDef } from '../_shared/blueprint/composition.ts';
 import { getTrustedClientIp } from '../_shared/client-ip.ts';
@@ -21,8 +21,9 @@ import { emitFlowEventToWorkspaceRoles } from '../_shared/flow-events.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const MAX_COMPOSITION_CHARS = 20_000;
 const LEAD_DAILY_CAP = 3;   // kitchen estimates sent per IP per day (a write, not a lookup)
-
+const STARTERS_PER_MIN = 60;
 
 // Trusted proxy hop (invariant #10) — never the client-spoofable leftmost x-forwarded-for entry.
 function clientIp(req: Request): string {
@@ -30,7 +31,16 @@ function clientIp(req: Request): string {
   return ip === 'unknown' ? '0.0.0.0' : ip;
 }
 
-/** Uses the shared Turnstile helper so there is one verify in the codebase rather than four. */
+async function startersAllowed(supabase: DbClient, ip: string): Promise<boolean> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip));
+  const ipKey = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  const { data, error } = await supabase.rpc('consume_ip_rate_limit', {
+    p_ip_key: ipKey, p_bucket: 'project_plan_starters', p_limit: STARTERS_PER_MIN, p_window_seconds: 60,
+  });
+  if (error) throw new HttpError(503, 'Rate limit unavailable');
+  return data === true;
+}
+
 async function verifyTurnstile(supabase: DbClient, token: string, ip: string): Promise<boolean> {
   const { ok } = await verifyTurnstileShared(supabase, token, ip);
   return ok;
@@ -46,6 +56,9 @@ const handler = withApiLogging('public-project-plan', async (req: Request): Prom
   const action = body?.action as string;
 
   if (action === 'starters') {
+    if (!(await startersAllowed(supabase, clientIp(req)))) {
+      return json({ success: false, error: 'rate_limited', limit: STARTERS_PER_MIN }, 429);
+    }
     // Return each starter WITH its full works list so the public page can render +
     // price the scope of works entirely client-side (pure math, no metering needed).
     const { data: bps, error } = await supabase
@@ -67,7 +80,7 @@ const handler = withApiLogging('public-project-plan', async (req: Request): Prom
     const starters = (bps ?? []).map((b: any) => ({
       ...b,
       composition_schema: foldCompositionForAnon(b.composition_schema, itemsByBp[b.id] ?? []),
-      items: (itemsByBp[b.id] ?? []).map(foldItemPricingForAnon),
+      items: foldOverheadsForAnon(itemsByBp[b.id] ?? []).map(foldItemPricingForAnon),
     }));
     return json({ starters });
   }
@@ -80,7 +93,7 @@ const handler = withApiLogging('public-project-plan', async (req: Request): Prom
   // workspace has opted in the submission is REFUSED rather than dropped, because a lead that
   // vanishes silently is the worst possible failure for this surface.
   if (action === 'kitchen_lead') {
-    const { blueprint_id, dimensions, composition, selected_item_ids, contact, turnstile_token, client_token } = body ?? {};
+    const { blueprint_id, dimensions, composition, selected_item_ids, quantities, contact, turnstile_token, client_token } = body ?? {};
     const name = String(contact?.name ?? '').trim().slice(0, 120);
     const email = String(contact?.email ?? '').trim().slice(0, 200).toLowerCase();
     const phone = String(contact?.phone ?? '').trim().slice(0, 40);
@@ -88,6 +101,9 @@ const handler = withApiLogging('public-project-plan', async (req: Request): Prom
     const notes = String(contact?.notes ?? '').trim().slice(0, 2000);
 
     if (!blueprint_id) throw new HttpError(400, 'blueprint_id required');
+    if (composition != null && (typeof composition !== 'object' || Array.isArray(composition) || JSON.stringify(composition).length > MAX_COMPOSITION_CHARS)) {
+      throw new HttpError(400, 'That kitchen configuration could not be read');
+    }
     if (!name || (!email && !phone)) {
       throw new HttpError(400, 'A name and either an email or a phone number are required');
     }
@@ -142,14 +158,17 @@ const handler = withApiLogging('public-project-plan', async (req: Request): Prom
       if (Number.isFinite(n) && n >= 0 && k in dims) dims[k] = n;
     }
 
-    const chosen = Array.isArray(selected_item_ids) ? new Set(selected_item_ids.map(String)) : null;
+    const chosen = Array.isArray(selected_item_ids) ? new Set(selected_item_ids.slice(0, 500).map(String)) : null;
+    const overheads = overheadIds((items ?? []) as any[]);
+    if (chosen && [...overheads].some((id) => chosen.has(id))) for (const id of overheads) chosen.add(id);
     // Priced from the SAME folded payload the page priced from, so the recorded estimate is the shown one.
-    const rawItems = (items ?? []) as any[];
+    const rawItems = withChosenQuantities((items ?? []) as any[], quantities);
     const computed = computeBlueprint(liftAnonItems(rawItems.map(foldItemPricingForAnon) as any[]), dims, chosen, {
       schema: foldCompositionForAnon(bp.composition_schema, rawItems) as ZoneDef[],
       config: (composition ?? null) as Composition | null,
     });
     const derivedLineKeys = new Set((computed.composition?.lines ?? []).map((l) => l.key));
+    const formulaDriven = new Set(rawItems.filter((r) => String(r.quantity_formula ?? '').trim()).map((r) => r.id));
     const currency = bp.source_currency || 'EUR';
 
     // Destination: the OPERATOR workspace, always.
@@ -189,9 +208,10 @@ const handler = withApiLogging('public-project-plan', async (req: Request): Prom
     // the fact that a 60cm aperture, a socket and a waste have to be planned around a machine we are
     // not selling. Same for the connections and the issues — none of them are money.
     const appliances = computed.composition?.appliances ?? [];
+    const pricedKeys = new Set((computed.composition?.lines ?? []).map((l) => l.key));
     const applianceLines = appliances.length
       ? ['Appliances', ...appliances.map((a) => {
-        const who = a.supply === 'existing' ? 'customer already owns' : `we supply${a.model_label ? `, ${a.model_label}` : ''}`;
+        const who = a.supply === 'existing' ? 'customer already owns' : `we supply${a.model_label ? `, ${a.model_label}` : ''}${pricedKeys.has(a.key) ? '' : ', NOT PRICED'}`;
         const where = a.placement_label ? `, ${a.placement_label.toLowerCase()}` : '';
         return `  ${a.label} × ${a.qty} — ${who}${where}`;
       }), '']
@@ -246,6 +266,10 @@ const handler = withApiLogging('public-project-plan', async (req: Request): Prom
         .flatMap((s) => s.tasks)
         .filter((t) => t.selected && !derivedLineKeys.has(t.id))
         .map((t) => t.id),
+      quantities: Object.fromEntries(computed.sections
+        .flatMap((s) => s.tasks)
+        .filter((t) => t.selected && !t.option_group && !t.is_allowance && !derivedLineKeys.has(t.id) && !formulaDriven.has(t.id))
+        .map((t) => [t.id, t.quantity])),
       lines: computed.sections.map((s) => ({
         section: s.label,
         total: s.total,

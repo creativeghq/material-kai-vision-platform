@@ -49,6 +49,7 @@ import {
   type PublicProductSearchResponse,
   type PublicQuota,
 } from '@/services/publicToolsService';
+import { stockStatus } from './stockStatus';
 
 // ── Quota hook ────────────────────────────────────────────────────────────
 
@@ -240,7 +241,11 @@ export function PriceResultsCard({ data }: { data: PublicPriceScanResponse }) {
       </Card>
     );
   }
+  if (data.results.length === 0) {
+    return <NothingFound icon={Store} title="No retailer offers this product right now." hint="Try the model name without the size, or leave the country empty." />;
+  }
   const verifiedCount = data.results.filter((r) => r.verified).length;
+  const currencies = new Set(data.results.filter((r) => r.price != null && r.currency).map((r) => r.currency));
   return (
     <Card className="mt-6 dashboard-card overflow-hidden">
       <CardHeader className="pb-4">
@@ -248,7 +253,7 @@ export function PriceResultsCard({ data }: { data: PublicPriceScanResponse }) {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Store className="h-4 w-4 text-primary" />
-              {data.stats.count} retailer{data.stats.count === 1 ? '' : 's'} found
+              {data.results.length} retailer{data.results.length === 1 ? '' : 's'} found
             </CardTitle>
             {verifiedCount > 0 && (
               <p className="text-xs text-muted-foreground mt-1">
@@ -263,6 +268,10 @@ export function PriceResultsCard({ data }: { data: PublicPriceScanResponse }) {
             </Badge>
           )}
         </div>
+        {data.stats.count === 0 && <p className="mt-2 text-sm text-muted-foreground">None of them shows a price online.</p>}
+        {data.stats.count > 0 && currencies.size > 1 && (
+          <p className="mt-2 text-xs text-muted-foreground">Prices came back in several currencies. The figures below cover the {data.stats.currency} ones only.</p>
+        )}
         {data.stats.count > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
             <StatTile label="Lowest" help="The lowest price among the retailer results that showed one in this scan." value={formatPrice(data.stats.min, data.stats.currency)} accent="text-emerald-500 dark:text-emerald-400" />
@@ -274,9 +283,21 @@ export function PriceResultsCard({ data }: { data: PublicPriceScanResponse }) {
       <CardContent className="p-0">
         <div className="divide-y divide-border/40">
           {data.results.map((r, i) => (
-            <PriceResultRow key={`${r.product_url}-${i}`} r={r} isLowest={r.price != null && r.price === data.stats.min} />
+            <PriceResultRow key={`${r.product_url}-${i}`} r={r} isLowest={r.price != null && r.price === data.stats.min && r.currency === data.stats.currency} />
           ))}
         </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function NothingFound({ icon: Icon, title, hint }: { icon: typeof Store; title: string; hint: string }) {
+  return (
+    <Card className="mt-6 dashboard-card">
+      <CardContent className="py-10 text-center text-muted-foreground">
+        <Icon className="h-8 w-8 mx-auto mb-3 opacity-40" />
+        <p>{title}</p>
+        <p className="text-xs mt-1">{hint}</p>
       </CardContent>
     </Card>
   );
@@ -359,9 +380,8 @@ function VerifiedPill() {
 }
 
 function AvailabilityTag({ availability }: { availability: string | null }) {
-  if (!availability) return null;
-  const norm = availability.toLowerCase();
-  if (norm.includes('out') || norm.includes('εκτός')) {
+  const stock = stockStatus(availability);
+  if (stock === 'out') {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
         <PackageX className="h-2.5 w-2.5" />
@@ -369,7 +389,7 @@ function AvailabilityTag({ availability }: { availability: string | null }) {
       </span>
     );
   }
-  if (norm.includes('in_stock') || norm === 'in stock' || norm.includes('available')) {
+  if (stock === 'in') {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-400">
         <PackageCheck className="h-2.5 w-2.5" />
@@ -510,6 +530,9 @@ export function MentionResultsCard({ data }: { data: PublicMentionScanResponse }
         </CardContent>
       </Card>
     );
+  }
+  if (data.results.length === 0) {
+    return <NothingFound icon={Newspaper} title={`No coverage of “${data.subject_label}” in the last 30 days.`} hint="Try a shorter name, or leave the country empty." />;
   }
   return (
     <Card className="mt-6 dashboard-card overflow-hidden">

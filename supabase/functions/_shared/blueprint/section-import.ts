@@ -1,5 +1,6 @@
 // Pure plan-import helpers shared by every path that copies blueprint_items into a plan.
 import { absorbedGroups, hasComposition } from './composition.ts';
+import { evaluateFormula } from './formula.ts';
 import type { ZoneDef } from './composition.ts';
 
 export interface ImportRow {
@@ -11,6 +12,8 @@ export interface ImportRow {
   tier: string | null;
   is_selected?: boolean;
   default_selected?: boolean;
+  quantity_formula?: string | null;
+  option_key?: string | null;
 }
 
 /** blueprint_items → plan selection. Option members stay undefined so applyOptionDefaults decides. */
@@ -38,7 +41,20 @@ export function stripAbsorbed<T extends ImportRow>(items: T[], schema: ZoneDef[]
   if (!hasComposition(schema)) return items;
   const absorbed = new Set(absorbedGroups(schema as ZoneDef[]));
   if (!absorbed.size) return items;
-  return items.filter((it) => !(it.option_group && absorbed.has(it.option_group)));
+  const taken = (it: T) => !!it.option_group && absorbed.has(it.option_group);
+  const left = new Set(items.filter((it) => !taken(it)).map((it) => it.parent_id));
+  const emptied = new Set(items.filter(taken).map((it) => it.parent_id).filter((id) => id && !left.has(id)));
+  return items.filter((it) => !taken(it) && !(it.kind === 'section' && emptied.has(it.id)));
+}
+
+/**
+ * A formula naming a measurement the target plan does not have would sit on its default quantity
+ * for ever, with the field locked. Drop it, so the quantity becomes a number somebody can edit.
+ */
+export function releaseUnknownFormulas<T extends ImportRow>(rows: T[], vars: Record<string, number>): T[] {
+  const known: Record<string, number> = { ...vars };
+  for (const r of rows) if (r.option_key) known[`opt_${r.option_key}`] ??= 0;
+  return rows.map((r) => (r.quantity_formula && !evaluateFormula(r.quantity_formula, known).ok ? { ...r, quantity_formula: null } : r));
 }
 
 /**

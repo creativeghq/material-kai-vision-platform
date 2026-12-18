@@ -94,7 +94,7 @@ import { FilterBar, useFilterValues, type FilterGroupDef, type FilterValues } fr
 import { UNITS } from '@/lib/units';
 import { PaymentReceiptActions } from '@/modules/finance/components/PaymentReceiptActions';
 import { PaymentRowActions } from '@/modules/finance/components/PaymentRowActions';
-import { formatDate, todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO, toLocalISODate } from '@/utils/datetime';
 import {
   ordersService, ORDER_STATUS_LABEL, ORDER_PAYMENT_LABEL, propertyLabel,
   type OrderType, type OrderStatus, type OrderPaymentStatus, type OrderListRow, type OrderItem, type Order,
@@ -4935,7 +4935,10 @@ const LineWarrantyDialog: React.FC<{
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [months, setMonths] = useState('');
-  const [startsOn, setStartsOn] = useState(() => todayLocalISO());
+  const undelivered = Number(item.quantity_delivered ?? 0) <= 0;
+  const [startsOn, setStartsOn] = useState(() =>
+    (undelivered && order.created_at ? toLocalISODate(new Date(order.created_at)) : todayLocalISO()));
+  const [datesTyped, setDatesTyped] = useState(false);
   // `ends_on` is the FIELD, not a computed display: it is what gets stored and what the customer
   // can hold us to. "Cover (months)" below is a convenience that asks the database to fill it in.
   const [endsOn, setEndsOn] = useState('');
@@ -4987,6 +4990,7 @@ const LineWarrantyDialog: React.FC<{
   // A unit has to belong to somebody. An order with neither a customer company nor a contact has
   // nobody to register it against, and saying so up front beats a 400 from the RPC.
   const hasCustomer = !!(order.customer_company_id || order.customer_contact_id);
+  const provisional = undelivered && !datesTyped && Number(months) >= 1;
 
   const save = async () => {
     if (!endsOn || !hasCustomer) return;
@@ -5005,10 +5009,11 @@ const LineWarrantyDialog: React.FC<{
         product_id: item.product_id ?? null,
         supplier_company_id: item.supplier_company_id ?? null,
         quantity: Number(item.quantity) || 1,
-        purchased_on: (order.created_at ?? '').slice(0, 10) || null,
+        purchased_on: order.created_at ? toLocalISODate(new Date(order.created_at)) : null,
         starts_on: startsOn,
         ends_on: endsOn,
         kind,
+        provisional_months: provisional ? Math.trunc(Number(months)) : null,
       });
       toast({ title: 'Warranty recorded', description: `${item.description} — covered to ${endsOn}.` });
       onSaved();
@@ -5049,18 +5054,19 @@ const LineWarrantyDialog: React.FC<{
             </FormField>
             <FormField label="Starts On" htmlFor="wr-start">
               <Input id="wr-start" type="date" className="h-9" value={startsOn}
-                onChange={(e) => setStartsOn(e.target.value)}
+                onChange={(e) => { setStartsOn(e.target.value); setDatesTyped(true); }}
                 onBlur={(e) => void applyMonths(months, e.target.value)} />
             </FormField>
             <FormField label="Ends On" htmlFor="wr-end">
               <Input id="wr-end" type="date" className="h-9" value={endsOn}
                 disabled={resolving}
-                onChange={(e) => setEndsOn(e.target.value)} />
+                onChange={(e) => { setEndsOn(e.target.value); setDatesTyped(true); }} />
             </FormField>
           </FormGrid>
           <p className="text-xs text-muted-foreground">
             Enter a month count to fill the end date, or set the end date directly — that date is
             what gets stored.
+            {provisional && ' This line is not delivered yet, so both dates move to the delivery day unless you type them yourself.'}
           </p>
           {existing && (
             <p className="text-xs text-muted-foreground">

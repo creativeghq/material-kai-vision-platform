@@ -57,11 +57,14 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
   const [prompt, setPrompt] = useState('');
   const [applying, setApplying] = useState(false);
   const [canvasReady, setCanvasReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [, setSize] = useState('');
+  const lastPoint = useRef<{ x: number; y: number } | null>(null);
 
   // Hand-rolled overlay, not a Radix Dialog: Escape, the Tab trap and focus restore all have
   // to be wired explicitly. Without them focus stayed on the trigger BEHIND this, and Tab
   // walked the page underneath.
-  useEscapeKey(true, onClose);
+  useEscapeKey(!applying, onClose);
   useFocusTrap(overlayRef, true);
 
   // Load image and size canvas to match
@@ -73,7 +76,10 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
       sizeCanvas(img);
       setCanvasReady(true);
     };
+    img.onerror = () => setLoadFailed(true);
+    setLoadFailed(false);
     img.src = imageUrl;
+    return () => { img.onload = null; img.onerror = null; };
   }, [imageUrl]);
 
   const sizeCanvas = (img: HTMLImageElement) => {
@@ -82,10 +88,19 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
     if (!canvas || !container) return;
 
     const maxW = container.clientWidth;
-    const maxH = container.clientHeight - 160; // leave room for controls
+    const maxH = Math.max(120, container.clientHeight - 160); // leave room for controls
     const ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1);
-    canvas.width = Math.round(img.naturalWidth * ratio);
-    canvas.height = Math.round(img.naturalHeight * ratio);
+    const w = Math.max(1, Math.round(img.naturalWidth * ratio));
+    const h = Math.max(1, Math.round(img.naturalHeight * ratio));
+    if (w === canvas.width && h === canvas.height) return;
+    const painted = document.createElement('canvas');
+    painted.width = canvas.width;
+    painted.height = canvas.height;
+    if (canvas.width && canvas.height) painted.getContext('2d')?.drawImage(canvas, 0, 0);
+    canvas.width = w;
+    canvas.height = h;
+    if (painted.width && painted.height) canvas.getContext('2d')?.drawImage(painted, 0, 0, w, h);
+    setSize(`${w}x${h}`);
   };
 
   // Resize on window change
@@ -105,10 +120,15 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
 
     ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
     ctx.fillStyle = MASK_FILL;
-    ctx.beginPath();
-    ctx.arc(x, y, brushSize / 2, 0, Math.PI * 2);
-    ctx.fill();
-    setHasMask(true);
+    const from = lastPoint.current ?? { x, y };
+    const steps = Math.max(1, Math.ceil(Math.hypot(x - from.x, y - from.y) / Math.max(1, brushSize / 4)));
+    for (let i = 1; i <= steps; i++) {
+      ctx.beginPath();
+      ctx.arc(from.x + ((x - from.x) * i) / steps, from.y + ((y - from.y) * i) / steps, brushSize / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    lastPoint.current = { x, y };
+    if (tool === 'brush') setHasMask(true);
   }, [tool, brushSize]);
 
   const getCanvasPos = (e: { clientX: number; clientY: number }): { x: number; y: number } => {
@@ -121,6 +141,8 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
   };
 
   const onMouseDown = (e: MouseEvent<HTMLCanvasElement>) => {
+    if (applying) return;
+    lastPoint.current = null;
     setDrawing(true);
     const { x, y } = getCanvasPos(e);
     paint(x, y);
@@ -136,6 +158,8 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
 
   const onTouchStart = (e: TouchEvent<HTMLCanvasElement>) => {
     e.preventDefault();
+    if (applying) return;
+    lastPoint.current = null;
     setDrawing(true);
     const { x, y } = getCanvasPos(e.touches[0]);
     paint(x, y);
@@ -157,7 +181,7 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
   };
 
   // Export binary mask PNG: white = painted areas, black = everything else
-  const exportMaskDataUrl = (): string => {
+  const exportMaskDataUrl = (): string | null => {
     const canvas = canvasRef.current!;
     const w = canvas.width;
     const h = canvas.height;
@@ -176,9 +200,11 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
     const overlayData = overlayCtx.getImageData(0, 0, w, h);
     const maskData = mCtx.getImageData(0, 0, w, h);
 
+    let painted = false;
     for (let i = 0; i < overlayData.data.length; i += 4) {
       // Any pixel with alpha > 0 is painted → set to white in mask
       if (overlayData.data[i + 3] > 0) {
+        painted = true;
         maskData.data[i]     = 255; // R
         maskData.data[i + 1] = 255; // G
         maskData.data[i + 2] = 255; // B
@@ -186,20 +212,25 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
       }
     }
 
+    if (!painted) return null;
     mCtx.putImageData(maskData, 0, 0);
     return maskCanvas.toDataURL('image/png');
   };
 
+  const busy = useRef(false);
   const handleApply = async () => {
-    if (!prompt.trim() || !hasMask) return;
+    if (!prompt.trim() || !hasMask || busy.current) return;
+    const maskDataUrl = exportMaskDataUrl();
+    if (!maskDataUrl) { setHasMask(false); return; }
+    busy.current = true;
     setApplying(true);
 
     try {
-      const maskDataUrl = exportMaskDataUrl();
       const finalPrompt = markOnly ? prompt.trim() : `${prompt.trim()}\n\nEverything OUTSIDE the marked area must remain completely unchanged: same colors, materials, lighting, furniture, camera angle, and architecture. Zero changes outside the mask.`;
 
       await onApply({ imageUrl, maskDataUrl, prompt: finalPrompt });
     } finally {
+      busy.current = false;
       setApplying(false);
     }
   };
@@ -221,7 +252,7 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
           <span className="text-sm font-semibold">Region Edit</span>
           <span className="text-xs text-muted-foreground">Paint the area you want to change</span>
         </div>
-        <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground">
+        <button onClick={onClose} disabled={applying} aria-label="Close" className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground disabled:opacity-40">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -260,6 +291,8 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
           onTouchMove={onTouchMove}
           onTouchEnd={() => setDrawing(false)}
         />
+
+        {loadFailed && <p role="alert" className="absolute text-sm text-destructive">The picture could not be loaded. Close this and try again.</p>}
 
         {/* Hint when no mask yet */}
         {!hasMask && canvasReady && (
@@ -315,7 +348,7 @@ export const RegionEditCanvas: React.FC<RegionEditCanvasProps> = ({
           {/* Clear */}
           <button
             onClick={clearMask}
-            disabled={!hasMask}
+            disabled={!hasMask || applying}
             className="flex items-center gap-1 px-2.5 py-1.5 border border-border text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:border-destructive/40 hover:text-destructive disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             <Trash2 className="w-3 h-3" /> Clear

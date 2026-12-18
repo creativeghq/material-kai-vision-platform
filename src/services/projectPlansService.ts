@@ -77,7 +77,7 @@ export interface ProjectPlanItem {
    * judgement. Contrast `quantity_formula`, which does drive and does lock.
    */
   suggests_quantity: string | null;
-  source: 'manual' | 'template' | 'ai';
+  source: 'manual' | 'template' | 'ai' | 'composition';
   created_at: string;
   updated_at: string;
 }
@@ -145,7 +145,7 @@ class ProjectPlansService {
   }
 
   /** Start an empty plan on a project (build it from premade sections / blank rows). */
-  async createBlank(input: { project_id: string; workspace_id: string; title?: string }): Promise<ProjectPlan> {
+  async createBlank(input: { project_id: string; workspace_id: string; title?: string; source_currency?: string }): Promise<ProjectPlan> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Not authenticated');
     const { data, error } = await supabase.from('project_plans').insert({
@@ -153,6 +153,7 @@ class ProjectPlansService {
       workspace_id: input.workspace_id,
       user_id: user.id,
       title: input.title || 'Project plan',
+      ...(input.source_currency ? { source_currency: input.source_currency } : {}),
       status: 'draft',
       created_by: user.id,
     }).select('*').single();

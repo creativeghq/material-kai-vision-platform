@@ -145,7 +145,22 @@ function groupPayload(input: GroupInput) {
   };
 }
 
+/** What a built-in column can hold; `closed` means nothing else is ever valid. */
+export interface ConditionValues { closed: boolean; values: Array<{ value: string; label?: string }> }
+
 export const customFieldsService = {
+  async conditionValues(workspaceId: string, recordTypes: CustomFieldRecordType[], column: string): Promise<ConditionValues> {
+    const all = await Promise.all(recordTypes.map(async (rt) => {
+      const { data, error } = await supabase.rpc('custom_field_condition_values', {
+        p_workspace_id: workspaceId, p_record_type: rt, p_column: column,
+      });
+      if (error) throw new Error(error.message);
+      return data as unknown as ConditionValues;
+    }));
+    const byValue = new Map(all.flatMap((a) => a.values).map((v) => [v.value, v]));
+    return { closed: all.every((a) => a.closed), values: [...byValue.values()] };
+  },
+
   async listAll(workspaceId: string): Promise<{ definitions: CustomFieldDefinition[]; groups: CustomFieldGroup[] }> {
     const [defs, groups] = await Promise.all([
       supabase.from('custom_field_definitions').select('*').eq('workspace_id', workspaceId)
@@ -153,8 +168,8 @@ export const customFieldsService = {
       supabase.from('custom_field_groups').select('*').eq('workspace_id', workspaceId)
         .order('sort_order').order('created_at'),
     ]);
-    if (defs.error) throw defs.error;
-    if (groups.error) throw groups.error;
+    const failed = defs.error ?? groups.error;
+    if (failed) throw new Error(failed.message);
     return {
       definitions: (defs.data ?? []) as unknown as CustomFieldDefinition[],
       groups: (groups.data ?? []) as unknown as CustomFieldGroup[],
@@ -163,7 +178,7 @@ export const customFieldsService = {
 
   async capabilities(workspaceId: string): Promise<CustomFieldsCapabilities> {
     const { data, error } = await supabase.rpc('custom_fields_capabilities', { p_workspace_id: workspaceId });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return data as unknown as CustomFieldsCapabilities;
   },
 
@@ -173,7 +188,7 @@ export const customFieldsService = {
       .select('*').single();
     if (error) {
       if (error.code === '23505') throw new Error(`The key "${input.field_key}" is already used by another field in this workspace (archived fields keep their key).`);
-      throw error;
+      throw new Error(error.message);
     }
     return data as unknown as CustomFieldDefinition;
   },
@@ -194,20 +209,20 @@ export const customFieldsService = {
       customer_fillable: input.customer_fillable,
       label_i18n: input.label_i18n as unknown as never,
       default_value: (input.default_value ?? null) as never,
-    }).eq('id', id);
-    if (error) throw error;
+    }).eq('id', id).select('id').single();
+    if (error) throw new Error(error.message);
   },
 
   async setActive(id: string, active: boolean): Promise<void> {
-    const { error } = await supabase.from('custom_field_definitions').update({ is_active: active }).eq('id', id);
-    if (error) throw error;
+    const { error } = await supabase.from('custom_field_definitions').update({ is_active: active }).eq('id', id).select('id').single();
+    if (error) throw new Error(error.message);
   },
 
   async setAccess(id: string, access: CustomFieldAccess, readCapability: string | null, writeCapability: string | null): Promise<{ moved: number }> {
     const { data, error } = await supabase.rpc('set_custom_field_access', {
       p_field_id: id, p_access: access, p_read_capability: readCapability, p_write_capability: writeCapability,
     });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return data as unknown as { moved: number };
   },
 
@@ -215,7 +230,7 @@ export const customFieldsService = {
     const { data, error } = await supabase.from('custom_field_groups')
       .insert({ ...groupPayload(input), workspace_id: workspaceId, sort_order: input.sort_order ?? 0 })
       .select('*').single();
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return data as unknown as CustomFieldGroup;
   },
 
@@ -228,13 +243,13 @@ export const customFieldsService = {
       collapsed_by_default: input.collapsed_by_default,
       conditions: input.conditions as unknown as never,
       label_i18n: input.label_i18n as unknown as never,
-    }).eq('id', id);
-    if (error) throw error;
+    }).eq('id', id).select('id').single();
+    if (error) throw new Error(error.message);
   },
 
   async archiveGroup(id: string): Promise<void> {
-    const { error } = await supabase.from('custom_field_groups').update({ is_active: false }).eq('id', id);
-    if (error) throw error;
+    const { error } = await supabase.from('custom_field_groups').update({ is_active: false }).eq('id', id).select('id').single();
+    if (error) throw new Error(error.message);
   },
 
   /** Order + group of many fields (and groups, with group_only) in one transaction. */
@@ -242,46 +257,38 @@ export const customFieldsService = {
     const { error } = await supabase.rpc('reorder_custom_fields', {
       p_items: items.map((i) => ({ ...i, ...(i.group_id === null ? { group_id: '' } : {}) })) as unknown as never,
     });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
   },
 
   async addOptionInline(fieldId: string, label: string): Promise<CustomFieldOption> {
     const { data, error } = await supabase.rpc('add_custom_field_option', { p_field_id: fieldId, p_label: label });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return data as unknown as CustomFieldOption;
   },
 
-  /**
-   * The ONE writer for a record's unrestricted values. Sends the whole merged object (the column is one
-   * jsonb blob, so a single-key write would clobber concurrent keys) and returns what the trigger stored.
-   */
-  async saveValues(recordType: CustomFieldRecordType, recordId: string, values: Record<string, unknown>): Promise<Record<string, unknown>> {
-    const table = CUSTOM_FIELD_HOST_TABLES[recordType];
-    const clean: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(values)) {
-      if (v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) continue;
-      clean[k] = v;
-    }
-    const { data, error } = await (supabase as unknown as { from: (t: string) => any })
-      .from(table).update({ custom_fields: clean }).eq('id', recordId).select('custom_fields').maybeSingle();
-    if (error) throw error;
-    if (!data) throw new Error('This record could not be saved — you may not have permission to edit it.');
-    return ((data as { custom_fields?: Record<string, unknown> }).custom_fields) ?? {};
+  /** Send ONLY the keys that changed (null clears one): the server merges them, so two open screens cannot undo each other. */
+  async saveValues(recordType: CustomFieldRecordType, recordId: string, patch: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const { data, error } = await supabase.rpc('set_custom_field_values', {
+      p_record_type: recordType, p_record_id: recordId, p_patch: patch as unknown as never,
+    });
+    if (error) throw new Error(error.message);
+    return (data ?? {}) as Record<string, unknown>;
   },
 
   async loadValues(recordType: CustomFieldRecordType, recordId: string): Promise<Record<string, unknown>> {
     const table = CUSTOM_FIELD_HOST_TABLES[recordType];
     const { data, error } = await (supabase as unknown as { from: (t: string) => any })
       .from(table).select('custom_fields').eq('id', recordId).maybeSingle();
-    if (error) throw error;
-    return ((data as { custom_fields?: Record<string, unknown> } | null)?.custom_fields) ?? {};
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('This record could not be read.');
+    return (data as { custom_fields?: Record<string, unknown> }).custom_fields ?? {};
   },
 
   /** Restricted values the caller may read (RLS returns nothing for the rest). Keyed by field id. */
   async loadPrivateValues(recordType: CustomFieldRecordType, recordId: string): Promise<Record<string, unknown>> {
     const { data, error } = await supabase.from('custom_field_private_values')
       .select('field_id, value').eq('record_type', recordType).eq('record_id', recordId);
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     const out: Record<string, unknown> = {};
     for (const r of data ?? []) out[r.field_id] = r.value;
     return out;
@@ -291,7 +298,7 @@ export const customFieldsService = {
     const { data, error } = await supabase.rpc('set_custom_field_private_values', {
       p_record_type: recordType, p_record_id: recordId, p_values: valuesByKey as unknown as never,
     });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return (data ?? {}) as Record<string, unknown>;
   },
 
@@ -299,7 +306,7 @@ export const customFieldsService = {
     const { data, error } = await supabase.rpc('validate_custom_fields', {
       p_workspace_id: workspaceId, p_record_type: recordType, p_input: values as unknown as never,
     });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return data as unknown as { ok: boolean; value: Record<string, unknown>; dropped_keys: string[]; errors: Array<{ key: string; message: string }> };
   },
 
@@ -308,7 +315,7 @@ export const customFieldsService = {
     const { data, error } = await supabase.rpc('custom_fields_for_surface', {
       p_record_type: recordType, p_record_id: recordId, p_surface: surface, p_lang: lang,
     });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return (data ?? []) as unknown as Array<{ key: string; label: string; value: string }>;
   },
 
@@ -318,7 +325,7 @@ export const customFieldsService = {
       .select('id, field_id, field_key, old_value, new_value, changed_by, source, changed_at')
       .eq('record_type', recordType).eq('record_id', recordId)
       .order('changed_at', { ascending: false }).limit(limit);
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return (data ?? []) as unknown as CustomFieldChange[];
   },
 
@@ -327,7 +334,7 @@ export const customFieldsService = {
     const { data, error } = await supabase.rpc('set_custom_field_bulk', {
       p_record_type: recordType, p_record_ids: recordIds, p_field_key: fieldKey, p_value: (value ?? null) as never,
     });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return data as unknown as CustomFieldBulkResult;
   },
 
@@ -335,14 +342,14 @@ export const customFieldsService = {
   async valuesForRecords(recordType: CustomFieldRecordType, recordIds: string[]): Promise<Record<string, Record<string, unknown>>> {
     if (recordIds.length === 0) return {};
     const { data, error } = await supabase.rpc('custom_fields_for_records', { p_record_type: recordType, p_record_ids: recordIds });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return (data ?? {}) as unknown as Record<string, Record<string, unknown>>;
   },
 
   /** Gates this record has already passed with a required field still empty (derived in SQL). */
   async gateStatus(recordType: CustomFieldRecordType, recordId: string): Promise<CustomFieldGateShortfall[]> {
     const { data, error } = await supabase.rpc('custom_fields_gate_status', { p_record_type: recordType, p_record_id: recordId });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return (data ?? []) as unknown as CustomFieldGateShortfall[];
   },
 };

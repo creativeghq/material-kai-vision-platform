@@ -39,7 +39,7 @@ export async function searchReferences(workspaceId: string, target: Target, quer
     return all.filter((m) => !needle || m.label.toLowerCase().includes(needle) || (m.sub ?? '').toLowerCase().includes(needle)).slice(0, 20);
   }
   let req = db.from(TABLE[target]).select('id, name').eq('workspace_id', workspaceId).order('name').limit(20);
-  if (q) req = req.ilike('name', `%${q}%`);
+  if (q) req = req.ilike('name', `%${q.replace(/[\\%_]/g, '\\$&')}%`);
   const { data, error } = await req;
   if (error) throw error;
   return ((data ?? []) as Array<{ id: string; name: string | null }>).map((r) => ({ id: r.id, label: r.name || 'Untitled' }));
@@ -53,8 +53,11 @@ export async function resolveReferences(workspaceId: string, target: Target, ids
     for (const m of await members(workspaceId)) if (ids.includes(m.id)) out[m.id] = m.label;
     return out;
   }
-  const { data, error } = await db.from(TABLE[target]).select('id, name').in('id', ids.slice(0, 200));
-  if (error) throw error;
-  for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) out[r.id] = r.name || 'Untitled';
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += 100) {
+    const { data, error } = await db.from(TABLE[target]).select('id, name').in('id', unique.slice(i, i + 100));
+    if (error) throw error;
+    for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) out[r.id] = r.name || 'Untitled';
+  }
   return out;
 }

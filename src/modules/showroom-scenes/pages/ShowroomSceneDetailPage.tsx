@@ -13,7 +13,7 @@ import { RegionEditCanvas } from '@/components/features/ai/RegionEditCanvas';
 import { cn } from '@/lib/utils';
 
 import {
-  REGION_EDIT_CREDITS, addVariants, addZone, deleteScene, deleteZone, getScene, publicUrl, removeVariant, renderVariant,
+  REGION_EDIT_CREDITS, addVariants, addZone, deleteScene, deleteZone, getScene, needsRender, publicUrl, removeVariant, renderVariant,
   searchProducts, setSceneStatus, type ProductChip, type SceneDetail, type VariantRow, type ZoneRow,
 } from '../services/showroomScenesService';
 
@@ -90,7 +90,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
   }, [sceneId, toast]);
   useEffect(() => { void load(); }, [load]);
 
-  const toRender = useMemo(() => (detail?.variants ?? []).filter((v) => v.cache_status === 'pending' || v.cache_status === 'failed'), [detail]);
+  const toRender = useMemo(() => (detail?.variants ?? []).filter((v) => needsRender(v)), [detail]);
 
   if (detail === undefined) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>;
   if (detail === null) {
@@ -257,7 +257,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
                     <h3 className="font-sans text-sm font-semibold">{z.label}</h3>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => setPickerZone(z)}><Plus className="mr-1.5 h-4 w-4" />Add products</Button>
-                      <Button variant="ghost" size="sm" aria-label={`Delete ${z.label}`} onClick={() => void run(() => deleteZone(z.id), 'Could not delete the area')}><Trash2 className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="sm" aria-label={`Delete ${z.label}`} onClick={() => { if (window.confirm(`Delete ${z.label} and its ${zv.length} renders?`)) void run(() => deleteZone(z.id), 'Could not delete the area'); }}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </div>
                   {zv.length === 0 ? (
@@ -275,7 +275,9 @@ export const ShowroomSceneDetailPage: React.FC = () => {
                               </div>}
                             <div className="flex items-center justify-between gap-1 px-2 py-1.5">
                               <span className="truncate text-xs">{p?.name ?? 'Product'}</span>
-                              <Badge variant={STATUS_TONE[v.cache_status] ?? 'neutral'}>{STATUS_LABEL[v.cache_status] ?? v.cache_status}</Badge>
+                              {v.cache_status === 'claimed' && needsRender(v)
+                                ? <Badge variant="warning">Not finished</Badge>
+                                : <Badge variant={STATUS_TONE[v.cache_status] ?? 'neutral'}>{STATUS_LABEL[v.cache_status] ?? v.cache_status}</Badge>}
                             </div>
                             {v.error && <p className="truncate px-2 pb-1.5 text-[11px] text-destructive" title={v.error}>{v.error}</p>}
                             <button type="button" className="w-full border-t border-hairline py-1 text-[11px] text-muted-foreground hover:bg-surface-sunken" onClick={() => void run(() => removeVariant(v.id), 'Could not remove it')}>Remove</button>

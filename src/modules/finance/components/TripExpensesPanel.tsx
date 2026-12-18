@@ -682,8 +682,9 @@ const TripCardDetail: React.FC<{
           <FlightSearchPanel
             workspaceId={report.workspace_id}
             targetCardId={reportId}
+            targetCardCurrency={report.currency}
             prefill={{
-              destination: /^[A-Za-z]{3}$/.test(report.destination ?? '') ? report.destination : null,
+              destination: /^[A-Z]{3}$/.test(report.destination ?? '') ? report.destination : null,
               departure: report.trip_start, return: report.trip_end,
             }}
             onAdded={() => { setFlightOpen(false); void refreshAll(); }}

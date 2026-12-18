@@ -11,13 +11,14 @@ import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { tripExpenseService, type TripExpenseReport } from '@/modules/finance/services/tripExpenseService';
-import { formatMoney } from '@/utils/decimal';
-import { todayLocalISO } from '@/utils/datetime';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import {
   travelService, FlightSearchRefused, type FlightOffer, type FlightQuota, type FlightSearch,
 } from '../travelService';
-import { FLIGHT_CABINS, FLIGHT_CABIN_LABELS, type FlightCabin } from '../travelVocabulary';
-import { flightDuration as duration, flightTime as clock } from '../flightFormat';
+import {
+  FLIGHT_CABINS, FLIGHT_CABIN_LABELS, flightLineDescription, flightPriceBasis, flightTime as clock, type FlightCabin,
+} from '../travelVocabulary';
+import { flightDuration as duration, flightPrice } from '../flightFormat';
 
 const NEW_CARD = '__new__';
 
@@ -29,8 +30,9 @@ export const FlightSearchPanel: React.FC<{
   prefill?: Prefill;
   /** Add straight to this card (the trip card's own "Add flight"); otherwise pick a draft card. */
   targetCardId?: string;
+  targetCardCurrency?: string;
   onAdded?: () => void;
-}> = ({ workspaceId, prefill, targetCardId, onAdded }) => {
+}> = ({ workspaceId, prefill, targetCardId, targetCardCurrency, onAdded }) => {
   const { toast } = useToast();
   const [form, setForm] = useState({
     origin: '', destination: (prefill?.destination ?? '').slice(0, 3).toUpperCase(),
@@ -43,6 +45,7 @@ export const FlightSearchPanel: React.FC<{
   const [cards, setCards] = useState<TripExpenseReport[]>([]);
   const [cardId, setCardId] = useState<string>(targetCardId ?? '');
   const [adding, setAdding] = useState<number | null>(null);
+  const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
 
   const loadQuota = useCallback(() => {
     travelService.quota(workspaceId).then(setQuota).catch(() => setQuota(null));
@@ -52,6 +55,7 @@ export const FlightSearchPanel: React.FC<{
   useEffect(() => {
     setResult(null);
     setError(null);
+    setAdded(new Set());
     setCardId(targetCardId ?? '');
   }, [workspaceId, targetCardId]);
   useEffect(() => {
@@ -61,7 +65,11 @@ export const FlightSearchPanel: React.FC<{
       .catch(() => setCards([]));
   }, [workspaceId, targetCardId]);
 
-  const exhausted = quota?.mode === 'free' && (quota.remaining ?? 0) <= 0;
+  const unavailable = quota?.available === false;
+  const exhausted = unavailable || (quota?.mode === 'free' && (quota.remaining ?? 0) <= 0);
+  const cardCurrency = targetCardCurrency ?? cards.find((c) => c.id === cardId)?.currency ?? null;
+  const addKey = (index: number) => `${targetCardId ?? cardId}:${result?.search.id ?? ''}:${index}`;
+  const currencyClash = (o: FlightOffer) => !!cardCurrency && !!o.currency && o.currency !== cardCurrency.toUpperCase();
 
   const search = async () => {
     setBusy(true);
@@ -102,13 +110,16 @@ export const FlightSearchPanel: React.FC<{
       await tripExpenseService.addItem({
         report_id: reportId, expense_date: s.departure_date, category: 'transport', vendor: offer.airline,
         amount: offer.price, estimated_amount: offer.price, currency: offer.currency, commitment: 'planned',
-        flight_search_id: s.id,
-        description: `Flight ${s.origin}→${s.destination}${offer.flight_number ? ` · ${offer.flight_number}` : ''} · ${FLIGHT_CABIN_LABELS[s.cabin]}${s.adults > 1 ? ` · ${s.adults} pax` : ''}`,
+        flight_search_id: s.id, description: flightLineDescription(s, offer),
       });
+      setAdded((prev) => new Set(prev).add(`${reportId}:${s.id}:${index}`));
       toast({ title: 'Added to the trip card as planned', description: 'Submit the card to ask finance for approval before you book.' });
       onAdded?.();
     } catch (e) {
-      toast({ title: 'Could not add the flight', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      const duplicate = (e as { code?: string } | null)?.code === '23505';
+      toast(duplicate
+        ? { title: 'Already on this card', description: 'This fare was added before, so it was not added twice.' }
+        : { title: 'Could not add the flight', description: (e as { message?: string } | null)?.message ?? String(e), variant: 'destructive' });
     } finally {
       setAdding(null);
     }
@@ -121,14 +132,14 @@ export const FlightSearchPanel: React.FC<{
     { id: 'arr', header: 'Arrives', hideBelow: 'sm', cell: (o) => <span className="tabular-nums">{clock(o.arrival_time)}</span> },
     { id: 'dur', header: 'Duration', align: 'right', hideBelow: 'md', cell: (o) => <span className="tabular-nums">{duration(o.duration_minutes)}</span> },
     { id: 'stops', header: 'Stops', align: 'right', hideBelow: 'md', cell: (o) => (o.stops ?? '—') },
-    { id: 'price', header: 'Price', align: 'right', cell: (o) => <span className="tabular-nums">{o.price != null && o.currency ? formatMoney(o.price, o.currency) : '—'}</span> },
+    { id: 'price', header: 'Price', align: 'right', cell: (o) => <span className="tabular-nums">{flightPrice(o)}</span> },
     {
       id: 'add', header: '', align: 'right',
       cell: (o) => (
-        <Button size="sm" variant="outline" disabled={o.price == null || !o.currency || adding !== null}
+        <Button size="sm" variant="outline" disabled={o.price == null || !o.currency || adding !== null || currencyClash(o) || added.has(addKey(o._i))}
           onClick={(e) => { e.stopPropagation(); void add(o, o._i); }}>
           {adding === o._i ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-          <span className="ml-1">Add to trip card</span>
+          <span className="ml-1">{added.has(addKey(o._i)) ? 'Added' : 'Add to trip card'}</span>
         </Button>
       ),
     },
@@ -141,13 +152,13 @@ export const FlightSearchPanel: React.FC<{
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base"><Plane className="h-4 w-4 text-primary" /> Find a flight</CardTitle>
         <CardDescription>
-          Fares from Google Flights, right now. Nothing is booked: add a fare to a trip card as a planned cost, finance
+          Fares from Google Flights. Nothing is booked: add a fare to a trip card as a planned cost, finance
           approves it, then book it on the airline&apos;s site and enter the price you paid.
         </CardDescription>
         {quota && (
           <p className={`text-xs ${exhausted ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}>
             {quota.reason}
-            {quota.mode === 'free' && <> <Link className="text-primary underline" to="/profile?tab=keys&section=data">Use your own Bright Data key</Link></>}
+            {quota.mode !== 'byok' && (quota.mode === 'free' || unavailable) && <> <Link className="text-primary underline" to="/profile?tab=keys&section=data">Use your own Bright Data key</Link></>}
           </p>
         )}
       </CardHeader>
@@ -178,7 +189,7 @@ export const FlightSearchPanel: React.FC<{
           </FormField>
         </FormGrid>
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => void search()} disabled={!valid || busy}>
+          <Button onClick={() => void search()} disabled={!valid || busy || unavailable}>
             {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Search className="mr-1.5 h-4 w-4" />} Search fares
           </Button>
           {!targetCardId && offers.length > 0 && (
@@ -187,18 +198,27 @@ export const FlightSearchPanel: React.FC<{
               <Select value={cardId} onValueChange={setCardId}>
                 <SelectTrigger className="h-8 w-56"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {cards.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
+                  {cards.map((c) => <SelectItem key={c.id} value={c.id}>{c.title} ({c.currency})</SelectItem>)}
                   <SelectItem value={NEW_CARD}>A new trip card</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           )}
-          {result?.cached && <Badge variant="info">From a search in the last 24h: not counted again</Badge>}
+          {result?.cached && <Badge variant="info">Checked {formatDate(result.search.created_at, { withTime: true })}: not counted again</Badge>}
         </div>
 
         {error && <p className="text-sm text-amber-700 dark:text-amber-300">{error}</p>}
         {result?.collecting && (
           <p className="text-sm text-muted-foreground">The provider is still collecting fares. Search again in a minute; it will not count twice.</p>
+        )}
+        {offers.length > 0 && result && (
+          <p className="text-xs text-muted-foreground">{flightPriceBasis(result.search.adults, result.search.return_date)}</p>
+        )}
+        {offers.some(currencyClash) && (
+          <p className="text-sm text-amber-700 dark:text-amber-300">
+            These fares are in {offers.find(currencyClash)?.currency} and the card is in {cardCurrency}, so they cannot go on it.
+            {targetCardId ? ' Record the cost on the card by hand, converted.' : ' Pick a card in that currency or a new trip card.'}
+          </p>
         )}
         {result && result.search.status === 'ok' && (
           <HubDataTable

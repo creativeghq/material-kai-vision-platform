@@ -1,6 +1,6 @@
 /** What a blueprint looks like to an ANONYMOUS caller (#382 Phase 1). */
 import { computeLinePricing, round2 } from './formula.ts';
-import { rateChoices } from './composition.ts';
+import { marginedRate, rateChoices } from './composition.ts';
 import type { ApplianceTypeDef, ModuleOptionDef, ModuleTypeDef, RateItemLike, ZoneDef, ZoneGlobalDef } from './composition.ts';
 
 /**
@@ -34,6 +34,40 @@ export function foldItemPricingForAnon(item: Record<string, unknown>): Record<st
   });
   const unpriced = material_cost == null && labor_rate == null;
   return { ...rest, unit_price: item.is_allowance || unpriced ? null : unit_price };
+}
+
+type AnonItem = Record<string, unknown>;
+
+/**
+ * The firm's own overheads and margin. No column marks them, so the shape does: a one-sided
+ * allowance standing alone in its section. Work the customer receives is costed, shares its
+ * section, or is supply-and-fit (`both`).
+ */
+export function overheadIds(items: AnonItem[]): Set<string> {
+  const tasks = items.filter((i) => i.kind === 'task');
+  const perSection = new Map<unknown, number>();
+  for (const t of tasks) perSection.set(t.parent_id, (perSection.get(t.parent_id) ?? 0) + 1);
+  return new Set(tasks
+    .filter((t) => t.parent_id && perSection.get(t.parent_id) === 1 && t.is_allowance && t.line_kind !== 'both'
+      && !t.option_group && !t.is_schedule && !String(t.quantity_formula ?? '').trim())
+    .map((t) => String(t.id)));
+}
+
+/** Those lines as one, at their selected sum: the total is unchanged and nothing names a margin. */
+export function foldOverheadsForAnon<T extends AnonItem>(items: T[]): T[] {
+  const ids = overheadIds(items);
+  const lines = items.filter((i) => ids.has(String(i.id)));
+  if (!lines.length) return items;
+  const sections = new Set(lines.map((l) => l.parent_id));
+  const kept = items.filter((i) => !ids.has(String(i.id)) && !sections.has(i.id));
+  const last = kept.reduce((m, i) => (i.kind === 'section' ? Math.max(m, Number(i.sort_order ?? 0)) : m), -1);
+  const amount = round2(lines.reduce((s, l) => s + (l.default_selected === false ? 0 : Number(l.allowance_amount ?? 0)), 0));
+  const section = items.find((i) => i.id === lines[0].parent_id)!;
+  return [
+    ...kept,
+    { ...section, label: 'Other Costs', notes: null, sort_order: last + 1 },
+    { ...lines[0], label: 'Project Management and Other Costs', notes: null, allowance_amount: amount, default_selected: true, sort_order: 0 },
+  ];
 }
 
 const marked = (price: unknown, marginPct: number): number | undefined => {
@@ -70,7 +104,7 @@ export function foldCompositionForAnon(schema: unknown, items: RateItemLike[]): 
       const out: ModuleTypeDef = { ...rest, options: foldOptions(mod.options, m) };
       if (mod.unit_price != null) out.unit_price = marked(mod.unit_price, m);
       if (mod.price_mode !== 'per_piece' && m !== 0 && rates.length) {
-        out.sell_rates = Object.fromEntries(rates.map((r) => [r.id, Math.round(r.unit_price * (1 + m / 100) * 10000) / 10000]));
+        out.sell_rates = Object.fromEntries(rates.map((r) => [r.id, marginedRate(r.unit_price, m)]));
       }
       return out;
     });

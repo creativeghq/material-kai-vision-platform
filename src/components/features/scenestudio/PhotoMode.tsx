@@ -83,7 +83,7 @@ export const PhotoMode: React.FC<{ indoorAt(x: number, y: number, z: number): bo
       const auto = renderer.autoClear;
       renderer.autoClear = false;
       const dm = denoise.material as DenoiseMaterial & { map: TextureT | null; opacity: number; sigma: number; kSigma: number; threshold: number };
-      const q = quad.material as { map: TextureT | null; opacity: number };
+      const q = quad.material as MeshBasicMaterial;
       const done = photo.current.texture;
       if (done) {
         (clean.material as MeshBasicMaterial).map = done;

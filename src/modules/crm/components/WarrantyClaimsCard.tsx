@@ -5,7 +5,7 @@
  * and an undecided cause is UNKNOWN rather than ours — defaulting it to internal rework writes off
  * every supplier recovery in the pile.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, LifeBuoy, Plus } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
@@ -19,13 +19,16 @@ import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
 import { WorkPanelError, WorkPanelForm, WorkPanelHeader, WorkPanelLoading } from './WorkPanelHeader';
 import { formatDate } from '@/utils/datetime';
+import { parseDecimal } from '@/utils/decimal';
 import {
   warrantyClaimService, CAUSE_LABEL, OUTCOME_LABEL, WINDOW_LABEL, URGENCY_LABEL,
   CLAIM_STATUS_LABEL, causeIsDecided, outcomeIsUnknown, claimNeedsWork, isInsideWindow,
   RETROSPECTIVE_ATTACH,
-  type WarrantyClaim, type ClaimPosition, type ClaimCause, type Urgency, type ClaimStatus,
+  type ClaimCustomer, type WarrantyClaim, type ClaimPosition, type ClaimCause, type Urgency, type ClaimStatus,
 } from '@/modules/crm/services/warrantyClaimService';
+import { ClaimBatch, ClaimPhotos } from './ClaimEvidence';
 import { assetsService, type EmployeeOption } from '@/services/assetsService';
+import { ordersService } from '@/modules/finance/services/ordersService';
 
 const CAUSES: ClaimCause[] = ['workmanship', 'product_failure', 'customer_change', 'undetermined'];
 const URGENCIES: Urgency[] = ['low', 'normal', 'high', 'emergency'];
@@ -33,9 +36,29 @@ const URGENCIES: Urgency[] = ['low', 'normal', 'high', 'emergency'];
  *  naming a fitter is a claim that looks handled and has nobody on it. */
 const SETTABLE_STATUSES: ClaimStatus[] = ['reported', 'scheduled', 'resolved', 'rejected'];
 
-export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId: string }> = ({
-  workspaceId, companyId,
+const ClaimFigure: React.FC<{
+  label: string; value: number | null; disabled: boolean; onSave: (n: number | null) => void;
+}> = ({ label, value, disabled, onSave }) => {
+  const [text, setText] = useState(value == null ? '' : String(value));
+  const commit = () => {
+    const n = parseDecimal(text);
+    if (text.trim() !== '' && (n === null || n < 0)) { setText(value == null ? '' : String(value)); return; }
+    if (n !== (value == null ? null : Number(value))) onSave(n);
+  };
+  return (
+    <label className="flex items-center gap-2">
+      <span>{label}</span>
+      <Input inputMode="decimal" className="h-8 w-28 text-right text-xs tabular-nums" value={text} disabled={disabled}
+        onChange={(e) => setText(e.target.value)} onBlur={commit} />
+    </label>
+  );
+};
+
+export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId?: string; contactId?: string }> = ({
+  workspaceId, companyId, contactId,
 }) => {
+  const customer = useMemo<ClaimCustomer | null>(
+    () => (companyId ? { companyId } : contactId ? { contactId } : null), [companyId, contactId]);
   const { toast } = useToast();
   const [claims, setClaims] = useState<WarrantyClaim[]>([]);
   const [positions, setPositions] = useState<Record<string, ClaimPosition>>({});
@@ -43,14 +66,16 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId: stri
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
-  const [draft, setDraft] = useState({ description: '', urgency: 'normal' as Urgency, installedOn: '' });
+  const [draft, setDraft] = useState({ description: '', urgency: 'normal' as Urgency, installedOn: '', lineId: '' });
+  const [saleLines, setSaleLines] = useState<Awaited<ReturnType<typeof ordersService.listCustomerSaleLines>>>([]);
   const [installers, setInstallers] = useState<EmployeeOption[]>([]);
+  const needsLines = formOpen || claims.some((c) => c.cause === 'product_failure' && !c.order_item_id);
 
-  const load = useCallback(async () => {
-    if (!workspaceId || !companyId) return;
-    setLoading(true);
+  const load = useCallback(async (quiet = false) => {
+    if (!workspaceId || !customer) return;
+    if (!quiet) setLoading(true);
     try {
-      const rows = await warrantyClaimService.listForCompany(workspaceId, companyId);
+      const rows = await warrantyClaimService.listForCustomer(workspaceId, customer);
       setClaims(rows); setFailed(false);
       const entries = await Promise.all(rows.map(async (c) => [
         c.id, await warrantyClaimService.position(c.id).catch(() => null),
@@ -59,11 +84,10 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId: stri
     } catch {
       setClaims([]); setPositions({}); setFailed(true);
     } finally { setLoading(false); }
-  }, [workspaceId, companyId]);
+  }, [workspaceId, customer]);
 
   useEffect(() => { void load(); }, [load]);
 
-  // Who can be sent. An empty list leaves the picker saying so rather than offering nobody.
   useEffect(() => {
     let live = true;
     if (!workspaceId) return;
@@ -73,9 +97,20 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId: stri
     return () => { live = false; };
   }, [workspaceId]);
 
+  useEffect(() => {
+    let live = true;
+    if (!needsLines || !workspaceId || !customer) return;
+    ordersService.listCustomerSaleLines({ workspaceId, ...customer })
+      .then((rows) => { if (live) setSaleLines(rows); })
+      .catch((err) => {
+        if (live) toast({ title: 'Could not read the orders of this customer', description: (err as Error)?.message, variant: 'destructive' });
+      });
+    return () => { live = false; };
+  }, [needsLines, workspaceId, customer, toast]);
+
   const guard = async (fn: () => Promise<unknown>, title: string) => {
     setBusy(true);
-    try { await fn(); await load(); } catch (err: unknown) {
+    try { await fn(); await load(true); } catch (err: unknown) {
       toast({
         title, description: err instanceof Error ? err.message : String(err), variant: 'destructive',
       });
@@ -83,15 +118,19 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId: stri
   };
 
   const create = () => guard(async () => {
-    if (!draft.description.trim()) return;
+    if (!draft.description.trim() || !customer) return;
+    const order = saleLines.find((o) => o.items.some((i) => i.id === draft.lineId));
     await warrantyClaimService.create({
+      orderId: order?.id ?? null,
+      orderItemId: order ? draft.lineId : null,
+      productId: order?.items.find((i) => i.id === draft.lineId)?.product_id ?? null,
       workspaceId,
-      customerCompanyId: companyId,
+      customer,
       description: draft.description.trim(),
       urgency: draft.urgency,
       installedOn: draft.installedOn || null,
     });
-    setDraft({ description: '', urgency: 'normal', installedOn: '' });
+    setDraft({ description: '', urgency: 'normal', installedOn: '', lineId: '' });
     setFormOpen(false);
   }, 'Could not raise the claim');
 
@@ -140,6 +179,20 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId: stri
               <Input id="wc-installed" type="date" className="mt-1 h-8 w-40 text-xs" value={draft.installedOn}
                 onChange={(e) => setDraft((d) => ({ ...d, installedOn: e.target.value }))} />
             </div>
+            {saleLines.length > 0 && (
+              <div>
+                <Label htmlFor="wc-line">What We Sold</Label>
+                <Select value={draft.lineId || 'none'} onValueChange={(v) => setDraft((d) => ({ ...d, lineId: v === 'none' ? '' : v }))}>
+                  <SelectTrigger id="wc-line" className="mt-1 h-8 w-64 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Not Linked to an Order</SelectItem>
+                    {saleLines.flatMap((o) => o.items.map((i) => (
+                      <SelectItem key={i.id} value={i.id}>{o.order_number || 'Order'} · {i.description}</SelectItem>
+                    )))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <Button size="sm" onClick={create} disabled={busy || !draft.description.trim()}>
               <Plus className="mr-1 h-3.5 w-3.5" /> Raise a claim
             </Button>
@@ -222,7 +275,7 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId: stri
                   value={c.installer_employee_id ?? 'none'}
                   disabled={busy || installers.length === 0}
                   onValueChange={(v) => v !== 'none' && guard(
-                    () => warrantyClaimService.assign(c.id, { installerEmployeeId: v }),
+                    () => warrantyClaimService.assign(c.id, { installerEmployeeId: v }, c.status),
                     'Could not assign the callback',
                   )}
                 >
@@ -257,6 +310,48 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId: stri
                 </Select>
               </div>
 
+              {(c.cause === 'workmanship' || c.cause === 'customer_change') && (
+                <ClaimFigure
+                  key={`${c.id}-${c.cause}`}
+                  label={c.cause === 'workmanship' ? 'Rework Hours' : 'Charged to Customer'}
+                  value={c.cause === 'workmanship' ? c.rework_hours : c.chargeable_amount}
+                  disabled={busy}
+                  onSave={(n) => guard(
+                    () => warrantyClaimService.setFigures(
+                      c.id, c.cause === 'workmanship' ? { rework_hours: n } : { chargeable_amount: n },
+                    ),
+                    'Could not save the figure',
+                  )}
+                />
+              )}
+
+              {c.cause === 'product_failure' && !c.order_item_id && saleLines.length > 0 && (
+                <Select
+                  value="none"
+                  disabled={busy}
+                  onValueChange={(v) => {
+                    const order = saleLines.find((o) => o.items.some((i) => i.id === v));
+                    if (order) void guard(() => warrantyClaimService.setSource(c.id, {
+                      order_id: order.id, order_item_id: v, product_id: order.items.find((i) => i.id === v)?.product_id ?? null,
+                    }), 'Could not link the order line');
+                  }}
+                >
+                  <SelectTrigger className="h-8 w-64 text-xs" aria-label={`Order line of ${c.description}`}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none" disabled>Which Line Was It Sold On</SelectItem>
+                    {saleLines.flatMap((o) => o.items.map((i) => (
+                      <SelectItem key={i.id} value={i.id}>{o.order_number || 'Order'} · {i.description}</SelectItem>
+                    )))}
+                  </SelectContent>
+                </Select>
+              )}
+              {c.cause === 'product_failure' && (
+                <ClaimBatch key={`${c.id}-${c.batch_code ?? ''}`} workspaceId={workspaceId} claim={c} disabled={busy}
+                  onSave={(source) => void guard(() => warrantyClaimService.setSource(c.id, source), 'Could not save the batch')} />
+              )}
+              <ClaimPhotos claimId={c.id} label={c.description} onChanged={() => void load(true)} />
+
+              {!p && <p>The money outcome of this claim could not be read just now.</p>}
               {p && <p>{p.reason}</p>}
               {p && p.missing.length > 0 && (
                 <p>Still needs: {p.missing.join(', ')}.</p>

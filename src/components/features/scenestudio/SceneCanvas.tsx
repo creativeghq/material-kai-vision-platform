@@ -33,7 +33,7 @@ import {
 } from '@/lib/scene/sceneGeometry';
 import type { SceneCamera, SceneFacade, SceneObject, SceneObjectFinish, SceneProduct, SceneRoof, SceneSurface } from '@/services/sceneStudioService';
 import { BoundaryMesh, Gate, PoolWater, POOL_DEPTH_M, RoofMesh, SiteGround } from '@/components/features/scenestudio/SceneExterior';
-import { isBuildingWall, roofPlan } from '@/lib/scene/envelope';
+import { isBuildingWall, roofPlan, wallHeightOf, wallRunsOf, type WallRun, type WallSides } from '@/lib/scene/envelope';
 import { pickModel, sceneModels, type SceneModel } from '@/services/sceneMaterialsService';
 import { levelAt, slabUnder, type PlanLevel } from '@/lib/scene/levels';
 import { isLevelStair, stairFootprintPlan, stairHeightAt, stairLayout, stairRise, toStairLocal, type StairLayout } from '@/lib/scene/stairs';
@@ -311,8 +311,6 @@ const FloorMesh: React.FC<{
   );
 };
 
-interface WallSides { plus: string | null; minus: string | null; exterior: 'plus' | 'minus' | null }
-
 const FACADE_DEFAULT = '#efe9df';
 
 interface WallOverlay {
@@ -340,7 +338,7 @@ const OnWall: React.FC<{ wall: PlanWall | undefined; sides: WallSides | undefine
 
 const WallMesh: React.FC<{
   top?: string;
-  wall: PlanWall; openings: PlanOpening[]; frame: PlanFrame; heightMm: number; sides: WallSides; base: number; facade: Finish | null;
+  wall: PlanWall; openings: PlanOpening[]; frame: PlanFrame; heightMm: number; sides: WallRun; base: number; facade: Finish | null;
   finishOf(roomId: string | null): Finish | null; overlaysOf(roomId: string | null): WallOverlay[];
   highlightOf(roomId: string | null): boolean;
   wireframe: boolean; cutaway: boolean; centre: Vector3;
@@ -349,7 +347,7 @@ const WallMesh: React.FC<{
   onAreaDown?(e: ThreeEvent<PointerEvent>, roomId: string | null): void;
   onAreaMove?(e: ThreeEvent<PointerEvent>, roomId: string | null): void;
 }> = ({ wall, openings, frame, heightMm, sides, base, facade, finishOf, overlaysOf, highlightOf, wireframe, cutaway, centre, onPick, onHover, onAreaDown, onAreaMove, top = WALL_DEFAULT }) => {
-  const pieces = useMemo(() => wallPieces(wall, openings, frame, heightMm), [wall, openings, frame, heightMm]);
+  const pieces = useMemo(() => wallPieces(wall, openings, frame, heightMm, sides), [wall, openings, frame, heightMm, sides]);
   const [low, setLow] = useState(false);
   const outward = useMemo(() => outwardOf(wall, sides.exterior), [wall, sides.exterior]);
   const tmp = useMemo(() => new Vector3(), []);
@@ -1076,29 +1074,15 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
 
   const wallHoverKey = (roomId: string, wallId: string) => (paintScope === 'walls' ? `walls:${roomId}` : `wall:${roomId}:${wallId}`);
 
-  const wallSides = useMemo(() => {
-    const out = new Map<string, WallSides>();
-    for (const w of walls.filter(isBuildingWall)) {
-      const len = Math.hypot(w.x2_mm - w.x1_mm, w.y2_mm - w.y1_mm) || 1;
-      const nx = -(w.y2_mm - w.y1_mm) / len;
-      const ny = (w.x2_mm - w.x1_mm) / len;
-      const mx = (w.x1_mm + w.x2_mm) / 2;
-      const my = (w.y1_mm + w.y2_mm) / 2;
-      const off = w.thickness_mm / 2 + 60;
-      const li = w.level_index ?? 0;
-      const roomAt = (sx: number, sy: number) => rooms.find((r) => !r.outdoor_kind && (r.level_index ?? 0) === li && pointInPolygon(sx, sy, r.outline))?.id ?? null;
-      const plus = roomAt(mx + nx * off, my + ny * off);
-      const minus = roomAt(mx - nx * off, my - ny * off);
-      out.set(w.id, { plus, minus, exterior: plus && !minus ? 'minus' : minus && !plus ? 'plus' : null });
-    }
-    return out;
-  }, [walls, rooms]);
-  /** A wall with no height of its own stands to its storey's ceiling, or to a taller space beside it (a double-height room). */
-  const wallHeightMm = useCallback((w: PlanWall) => {
-    const sides = wallSides.get(w.id);
-    const beside = rooms.filter((r) => r.id === sides?.plus || r.id === sides?.minus).map((r) => r.height_mm ?? 0);
-    return Math.max(heightOf(w.level_index), ...beside);
-  }, [wallSides, rooms, heightOf]);
+  const wallRuns = useMemo(() => new Map(walls.map((w) => [w.id, wallRunsOf(w, rooms)])), [walls, rooms]);
+  const wallHeightMm = useCallback((w: PlanWall) => wallHeightOf(w, wallRuns.get(w.id) ?? [], rooms, heightOf(w.level_index)), [wallRuns, rooms, heightOf]);
+  const runAt = useCallback((wall: PlanWall | undefined, x: number, y: number) => {
+    if (!wall) return undefined;
+    const len = Math.hypot(wall.x2_mm - wall.x1_mm, wall.y2_mm - wall.y1_mm) || 1;
+    const along = ((x - wall.x1_mm) * (wall.x2_mm - wall.x1_mm) + (y - wall.y1_mm) * (wall.y2_mm - wall.y1_mm)) / len;
+    const runs = wallRuns.get(wall.id) ?? [];
+    return runs.find((r) => along <= r.to) ?? runs[runs.length - 1];
+  }, [wallRuns]);
   const roomCeilingM = (r: PlanRoom) => (r.height_mm ?? heightOf(r.level_index)) / 1000;
   const indoorAt = useCallback((x: number, y: number, z: number) => {
     const [px, py] = toPlan(x, z, frame);
@@ -1107,9 +1091,14 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
   }, [rooms, frame, baseOf, heightOf]);
 
   const hungOn = useMemo(() => new Map(stage ? objects.map((o) => [o.id, wallBehind(o, walls.filter((w) => (w.level_index ?? 0) === (o.level_index ?? 0)))]) : []), [stage, objects, walls]);
-  const hung = (wallId: string | null | undefined, li: number | undefined, node: React.ReactElement) => {
+  const openingPlan = (wall: PlanWall, o: PlanOpening): [number, number] => {
+    const [x, , z] = openingPlacement(wall, o, frame).center;
+    return toPlan(x, z, frame);
+  };
+  const hung = (wallId: string | null | undefined, li: number | undefined, at: [number, number], node: React.ReactElement) => {
     const on = stage && wallId && !exterior && (li ?? 0) === topShown ? wallId : null;
-    return <OnWall wall={walls.find((w) => w.id === on)} sides={on ? wallSides.get(on) : undefined} base={baseOf(li)} centre={centre}>{node}</OnWall>;
+    const wall = on ? walls.find((w) => w.id === on) : undefined;
+    return <OnWall wall={wall} sides={runAt(wall, at[0], at[1])} base={baseOf(li)} centre={centre}>{node}</OnWall>;
   };
 
   const idHexById = useMemo(() => {
@@ -1121,9 +1110,10 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
   const windowLights = useMemo(() => openings.flatMap((o) => {
     if (o.kind !== 'window') return [];
     const wall = walls.find((w) => w.id === o.wall_id);
-    const sides = wall ? wallSides.get(wall.id) : undefined;
-    if (!wall || !sides || !sides.exterior || !shown(wall.level_index)) return [];
+    if (!wall || !shown(wall.level_index)) return [];
     const p0 = openingPlacement(wall, o, frame);
+    const sides = runAt(wall, ...toPlan(p0.center[0], p0.center[2], frame));
+    if (!sides?.exterior) return [];
     const p = { ...p0, center: [p0.center[0], p0.center[1] + baseOf(wall.level_index), p0.center[2]] as [number, number, number] };
     const len = Math.hypot(wall.x2_mm - wall.x1_mm, wall.y2_mm - wall.y1_mm) || 1;
     const sign = sides.exterior === 'minus' ? 1 : -1;
@@ -1134,7 +1124,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     const look: [number, number, number] = [pos[0] + nx, pos[1], pos[2] + nz];
     const roomId = sides.exterior === 'minus' ? sides.plus : sides.minus;
     return [{ id: o.id, roomId, pos, look, width: p.width, height: p.height }];
-  }), [openings, walls, wallSides, frame, shown, baseOf]);
+  }), [openings, walls, runAt, frame, shown, baseOf]);
   const litRooms = useMemo<LitRoom[]>(() => rooms.filter((r) => r.outline.length > 2 && !r.outdoor_kind && shown(r.level_index)).map((r) => ({
     id: r.id, outline: r.outline.map(([x, y]) => toScene(x, y, frame)), centre: toScene(...polygonCentroid(r.outline), frame),
     height: (r.height_mm ?? heightOf(r.level_index)) / 1000, base: baseOf(r.level_index),
@@ -1260,13 +1250,14 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       ))}
       {walls.filter(isBuildingWall).map((wall) => (
         <group key={wall.id} position={[0, baseOf(wall.level_index), 0]} visible={shown(wall.level_index)}>
-        <WallMesh
+        {(wallRuns.get(wall.id) ?? []).map((run) => <WallMesh
+          key={run.from}
           wall={wall}
           openings={openings}
           frame={frame}
           heightMm={wallHeightMm(wall)}
           base={baseOf(wall.level_index)}
-          sides={wallSides.get(wall.id)!}
+          sides={run}
           facade={facadeOf(wall.id)}
           finishOf={(roomId) => finishOfSurface(wallFaceFinish(surfaceIndex, roomId, wall.id))}
           overlaysOf={(roomId) => {
@@ -1302,14 +1293,14 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
           }}
           onAreaDown={(e, roomId) => { if (roomId) beginArea(e, roomId, wall); }}
           onAreaMove={(e, roomId) => { if (roomId) moveArea(e, roomId, wall); }}
-        />
+        />)}
         </group>
       ))}
       {openings.map((o) => {
         const wall = walls.find((w) => w.id === o.wall_id);
         return wall ? (
           <group key={o.id} position={[0, baseOf(wall.level_index), 0]} visible={shown(wall.level_index)}>
-            {hung(wall.id, wall.level_index, <OpeningMesh wall={wall} opening={o} frame={frame} wireframe={wireframe} />)}
+            {hung(wall.id, wall.level_index, openingPlan(wall, o), <OpeningMesh wall={wall} opening={o} frame={frame} wireframe={wireframe} />)}
           </group>
         ) : null;
       })}
@@ -1321,7 +1312,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         const st = stairs.find((x) => x.obj.id === o.id);
         return (
         <group key={o.id} visible={shown(st ? st.lower : li)}>
-        {hung(hungOn.get(o.id), li, <ObjectMesh
+        {hung(hungOn.get(o.id), li, [o.x_mm, o.y_mm], <ObjectMesh
           obj={o}
           base={baseOf(st ? st.lower : li)}
           stair={st?.layout ?? null}

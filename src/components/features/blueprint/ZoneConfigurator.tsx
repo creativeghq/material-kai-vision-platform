@@ -24,6 +24,15 @@ import type {
   ZoneModuleRow,
 } from '@/utils/blueprintComposition';
 
+const MAX_MEASURE = 600;
+
+/** The typed number inside 0..max, written back so the field never shows a value the price ignores. */
+function measure(input: HTMLInputElement, fallback: number, max = MAX_MEASURE): number {
+  const value = Math.min(max, Math.max(0, parseDecimalOr(input.value, fallback)));
+  input.value = String(value);
+  return value;
+}
+
 export interface ZoneConfiguratorProps {
   schema: ZoneDef[];
   config: Composition;
@@ -177,7 +186,7 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
                               inputMode="decimal"
                               disabled={readOnly}
                               defaultValue={String(value ?? g.default ?? 0)}
-                              onBlur={(e) => setGlobal(zone.key, g.key, parseDecimalOr(e.target.value, Number(g.default ?? 0)))}
+                              onBlur={(e) => setGlobal(zone.key, g.key, measure(e.target, Number(g.default ?? 0)))}
                               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                             />
                           </div>
@@ -275,7 +284,7 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
                         defaultValue={cfg.length_m != null ? String(cfg.length_m) : ''}
                         onBlur={(e) => {
                           const raw = e.target.value.trim();
-                          patchZone(zone.key, { length_m: raw === '' ? undefined : parseDecimalOr(raw, 0) });
+                          patchZone(zone.key, { length_m: raw === '' ? undefined : measure(e.target, 0, 100) });
                         }}
                         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                       />
@@ -332,7 +341,7 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
                                 disabled={readOnly || mod.fixed_width}
                                 defaultValue={String(row.width_cm)}
                                 key={`${row.id}-${row.type}-w`}
-                                onBlur={(e) => patchRow(zone.key, row.id, { width_cm: parseDecimalOr(e.target.value, mod.default_width_cm) })}
+                                onBlur={(e) => patchRow(zone.key, row.id, { width_cm: measure(e.target, mod.default_width_cm) })}
                                 onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                               />
                               <span className="text-xs text-muted-foreground">cm</span>

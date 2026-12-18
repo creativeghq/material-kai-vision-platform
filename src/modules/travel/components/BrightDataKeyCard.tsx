@@ -47,9 +47,9 @@ export const BrightDataKeyCard: React.FC<{ workspaceId: string }> = ({ workspace
           {connected ? <Badge variant="success">Connected {cred?.key_hint}</Badge> : <Badge variant="neutral">Optional</Badge>}
         </CardTitle>
         <CardDescription>
-          Optional, and the one exception to the rule above. Without your own key you get 2 free flight searches a
-          month on ours; a failed search or a repeat within 24 hours does not count. With your own Bright Data token
-          searches are unlimited and billed by Bright Data to you.
+          Optional, and the one exception to the rule above. Without your own key you get a small free monthly
+          allowance on ours; a failed search or a repeat within 24 hours does not count. With your own Bright Data
+          token there is no monthly limit and Bright Data bills you.
         </CardDescription>
         {quota && <p className="text-xs text-muted-foreground">{quota.reason}</p>}
       </CardHeader>

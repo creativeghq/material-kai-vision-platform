@@ -34,7 +34,7 @@ import {
   type CustomFieldOption,
   type DefinitionInput,
 } from '@/services/customFieldsService';
-import { ACCESS_CAPABILITY_LABELS } from './customFieldDisplay';
+import { ACCESS_CAPABILITY_LABELS, hasIncompleteCondition } from './customFieldDisplay';
 import { OptionsEditor } from './OptionsEditor';
 import { ConditionsEditor } from './ConditionsEditor';
 import { REFERENCE_TARGET_LABELS } from './referenceLookup';
@@ -78,6 +78,20 @@ const blank = (module: CustomFieldModule, groupId: string | null): DefinitionInp
   label_i18n: {},
   default_value: null,
 });
+
+const LimitInput: React.FC<{ value: number | undefined; onChange: (v: number | undefined) => void }> = ({ value, onChange }) => {
+  const [text, setText] = useState(value == null ? '' : String(value));
+  const parse = (raw: string) => {
+    const n = Number(raw.trim().replace(',', '.'));
+    return raw.trim() === '' || !Number.isFinite(n) ? undefined : n;
+  };
+  useEffect(() => { setText((t) => (parse(t) === value ? t : value == null ? '' : String(value))); }, [value]);
+  return (
+    <Input inputMode="decimal" value={text}
+      onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }}
+      onBlur={() => setText(value == null ? '' : String(value))} />
+  );
+};
 
 export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspaceId, module, field, groups, allFields, defaultGroupId = null, onSaved }) => {
   const { toast } = useToast();
@@ -147,6 +161,8 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
     if (!/^[a-z][a-z0-9_]{0,48}$/.test(form.field_key)) return 'The key must start with a letter and use only a–z, 0–9 and _.';
     if (form.applies_to.length === 0) return 'Choose at least one record this field appears on.';
     if ((kind === 'select' || kind === 'multiselect') && form.options.filter((o) => !o.archived).length === 0) return 'Add at least one option.';
+    if ((kind === 'select' || kind === 'multiselect') && form.options.some((o) => !o.label.trim())) return 'Every option needs a label.';
+    if (hasIncompleteCondition(form.conditions)) return 'Choose a value for every condition.';
     if (kind === 'reference' && !form.config.reference_target) return 'Choose what this field searches.';
     if (restricted && (!form.read_capability || !form.write_capability)) return 'Choose who can see and who can edit this field.';
     return null;
@@ -156,6 +172,7 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
     const err = validationError();
     if (err) { toast({ title: err, variant: 'destructive' }); return; }
     setSaving(true);
+    let restricting = false;
     try {
       const options = form.options.map((o, i): CustomFieldOption => ({ ...o, label: o.label.trim(), sort: i }));
       const input: DefinitionInput = { ...form, label: form.label.trim(), options, surfaces: restricted ? form.surfaces.filter((s) => !PUBLIC.has(s) && !readsRow(s)) : form.surfaces };
@@ -168,6 +185,7 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
         if (accessChanged && input.access === 'everyone') await customFieldsService.setAccess(field!.id, 'everyone', null, null);
         await customFieldsService.updateDefinition(field!.id, input);
         if (accessChanged && input.access === 'restricted') {
+          restricting = true;
           const r = await customFieldsService.setAccess(field!.id, 'restricted', input.read_capability, input.write_capability);
           if (r.moved) toast({ title: `Moved ${r.moved} stored value${r.moved === 1 ? '' : 's'} into restricted storage.` });
         }
@@ -175,7 +193,7 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
       onSaved();
       onOpenChange(false);
     } catch (e) {
-      toast({ title: 'Could not save the field', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: restricting ? 'The field was saved, but it is not restricted yet' : 'Could not save the field', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -254,13 +272,13 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
                 {kind === 'number' && (
                   <>
                     <FormField label="Minimum" optional>
-                      <Input inputMode="decimal" value={form.config.min ?? ''} onChange={(e) => setConfig({ min: e.target.value === '' ? undefined : Number(e.target.value) })} />
+                      <LimitInput value={form.config.min} onChange={(min) => setConfig({ min })} />
                     </FormField>
                     <FormField label="Maximum" optional>
-                      <Input inputMode="decimal" value={form.config.max ?? ''} onChange={(e) => setConfig({ max: e.target.value === '' ? undefined : Number(e.target.value) })} />
+                      <LimitInput value={form.config.max} onChange={(max) => setConfig({ max })} />
                     </FormField>
                     <FormField label="Decimals" optional>
-                      <Input inputMode="numeric" value={form.config.decimals ?? ''} onChange={(e) => setConfig({ decimals: e.target.value === '' ? undefined : Math.max(0, Math.min(6, Number(e.target.value))) })} />
+                      <Input inputMode="numeric" value={form.config.decimals ?? ''} onChange={(e) => setConfig({ decimals: /^[0-6]$/.test(e.target.value) ? Number(e.target.value) : undefined })} />
                     </FormField>
                     {form.control === 'currency' && (
                       <FormField label="Currency">
@@ -350,7 +368,7 @@ export const FieldEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
           </FormSection>
 
           <FormSection title="Show Only When" description="A hidden field keeps its value; it is just not shown, required or printed.">
-            <ConditionsEditor value={form.conditions} onChange={(c) => set('conditions', c)} appliesTo={form.applies_to}
+            <ConditionsEditor workspaceId={workspaceId} value={form.conditions} onChange={(c) => set('conditions', c)} appliesTo={form.applies_to}
               fields={allFields.filter((f) => f.id !== field?.id)} />
           </FormSection>
 

@@ -497,7 +497,8 @@ const InvoiceDetailPage: React.FC = () => {
 
       <RelatedPartyFields companyId={invoice.customer_company_id} contactId={invoice.customer_contact_id} />
 
-      <CustomFieldsPanel recordType="invoice" recordId={invoice.id} record={invoice as unknown as Record<string, unknown>} placement="all" asCard />
+      <CustomFieldsPanel recordType="invoice" recordId={invoice.id} record={invoice as unknown as Record<string, unknown>} placement="all" asCard
+        canEdit={!(invoice as { fiscal_mark?: string | null }).fiscal_mark} />
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 border-b border-border/60 px-5 py-3">

@@ -70,6 +70,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
 
   const [base, setBase] = useState<Raster | null>(null);
   const [mask, setMask] = useState<Raster | null>(null);
+  const [maskFailed, setMaskFailed] = useState<string | null>(null);
   const [face, setFace] = useState<Raster | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [rendering, setRendering] = useState(false);
@@ -118,12 +119,16 @@ export const SurfaceVisualizer: React.FC<Props> = ({
   useEffect(() => {
     let live = true;
     setMask(null);
-    if (!surface?.maskUrl || !base) return;
-    loadMaskFor(surface.maskUrl, base.width, base.height)
+    setMaskFailed(null);
+    const url = surface?.maskUrl;
+    if (!url || !base) return;
+    loadMaskFor(url, base.width, base.height)
       .then((m) => { if (live) setMask(m); })
-      .catch(() => { if (live) setMask(null); });
+      .catch(() => { if (live) setMaskFailed(url); });
     return () => { live = false; };
   }, [surface?.maskUrl, base]);
+
+  const maskPending = !!surface?.maskUrl && !mask && maskFailed !== surface.maskUrl;
 
   // The product face.
   useEffect(() => {
@@ -138,7 +143,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
 
   // The render. Deferred a tick so the controls stay responsive while a 1.3 MP pass runs.
   useEffect(() => {
-    if (!base || !surface || !face || !format) { setRendered(null); return; }
+    if (!base || !surface || !face || !format || maskPending) { setRendered(null); return; }
     let live = true;
     setRendering(true);
     const handle = window.setTimeout(() => {
@@ -165,7 +170,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
       }
     }, 30);
     return () => { live = false; window.clearTimeout(handle); };
-  }, [base, mask, face, surface, format, pattern, groutWidthMm, groutColorHex, rotationDeg, compact]);
+  }, [base, mask, maskPending, face, surface, format, pattern, groutWidthMm, groutColorHex, rotationDeg, compact]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -242,7 +247,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
 
   const attached = useRef<string | null>(null);
   useEffect(() => {
-    if (!attachToQuoteItemId || !rendered || rendering || attached.current === attachToQuoteItemId) return;
+    if (!attachToQuoteItemId || !rendered || rendering || maskPending || maskFailed || attached.current === attachToQuoteItemId) return;
     attached.current = attachToQuoteItemId;
     void makeSample()
       .then((sample) => (sample ? quotesService.setSampleRender(attachToQuoteItemId, sample) : undefined))
@@ -251,7 +256,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
         attached.current = null;
         toast({ title: 'The sample render was not attached', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
       });
-  }, [attachToQuoteItemId, rendered, rendering, makeSample, toast]);
+  }, [attachToQuoteItemId, rendered, rendering, maskPending, maskFailed, makeSample, toast]);
 
   const download = useCallback(async () => {
     if (!rendered) return;
@@ -326,6 +331,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
           )}
         </div>
         {loadError && <p className="mt-2 text-xs text-destructive">{loadError}</p>}
+        {maskFailed && <p className="mt-2 text-xs text-destructive">The cut-out that keeps furniture in front could not be loaded, so the finish covers the whole rectangle.{attachToQuoteItemId ? ' The sample was not attached to the quote; reload to try again.' : ''}</p>}
         {photoreal && (
           <div className="mt-3">
             <p className="mb-1 text-[11px] font-medium text-muted-foreground">AI render · {photoreal.credits} credits · a model's interpretation, not the exact product</p>

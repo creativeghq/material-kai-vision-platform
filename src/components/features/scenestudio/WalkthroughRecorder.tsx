@@ -48,6 +48,7 @@ export const WalkthroughRecorder: React.FC<{
   const out = useRef<HTMLCanvasElement>(null);
   const script = useRef<ScriptFrame | null>(null);
   const stopped = useRef(false);
+  const recording = useRef(false);
   const [scale, setScale] = useState(0.5);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +67,7 @@ export const WalkthroughRecorder: React.FC<{
     setOutsideView(f.exterior);
   }, [plan]);
 
-  useEffect(() => () => { stopped.current = true; }, []);
+  useEffect(() => { stopped.current = false; return () => { stopped.current = true; }; }, []);
 
   useEffect(() => {
     const el = frame.current;
@@ -79,10 +80,12 @@ export const WalkthroughRecorder: React.FC<{
   }, []);
 
   const record = async () => {
+    if (recording.current) return;
     const canvas = out.current;
     const gl = host.current?.querySelector('canvas');
     const ctx = canvas?.getContext('2d');
     if (!canvas || !gl || !ctx) { setError('The 3D room is not ready yet; try again in a moment.'); return; }
+    recording.current = true;
     setError(null);
     setProgress(0);
     try {
@@ -120,6 +123,8 @@ export const WalkthroughRecorder: React.FC<{
     } catch (e) {
       setProgress(null);
       setError(`The video could not be made: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      recording.current = false;
     }
   };
 

@@ -11,29 +11,31 @@ import { blueprintsService } from '@/services/blueprintsService';
  * Pick a single premade section (e.g. "Electrical", "Plumbing — bathrooms") from
  * the starter-blueprint library to append to a plan. Used by the project Plan tab
  * and the public estimator, so a project can be built from parts rather than only
- * by importing a whole blueprint. Reads starter sections (RLS-readable by anon too).
+ * by importing a whole blueprint. The estimator passes its own `sections`: a visitor reads no table.
  */
 interface SectionLibraryPickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPick: (blueprintId: string, sectionId: string, label: string) => void;
+  sections?: Lib;
 }
 
 type Lib = Awaited<ReturnType<typeof blueprintsService.getSectionLibrary>>;
 
-export function SectionLibraryPicker({ open, onOpenChange, onPick }: SectionLibraryPickerProps) {
+export function SectionLibraryPicker({ open, onOpenChange, onPick, sections }: SectionLibraryPickerProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [lib, setLib] = useState<Lib>([]);
+  const [loaded, setLib] = useState<Lib>([]);
+  const lib = sections ?? loaded;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || sections) return;
     setLoading(true);
     blueprintsService.getSectionLibrary()
       .then(setLib)
       .catch((e) => toast({ title: 'Failed to load sections', description: String((e as Error)?.message ?? e), variant: 'destructive' }))
       .finally(() => setLoading(false));
-  }, [open, toast]);
+  }, [open, sections, toast]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

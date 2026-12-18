@@ -55,7 +55,7 @@ function toStored(def: Def, v: unknown): { ok: true; value: unknown } | { ok: fa
   if (def.storage_kind !== 'select' && def.storage_kind !== 'multiselect') return { ok: true, value: v };
   const match = (x: unknown) => {
     const s = String(x).trim().toLowerCase();
-    return def.options.find((o) => o.value.toLowerCase() === s || o.label.toLowerCase() === s)?.value;
+    return def.options.filter((o) => !o.archived).find((o) => o.value.toLowerCase() === s || o.label.toLowerCase() === s)?.value;
   };
   const items = def.storage_kind === 'multiselect' ? (Array.isArray(v) ? v : String(v).split(',')) : [v];
   const out = items.map(match);
@@ -72,27 +72,75 @@ const shape = (d: Def) => ({
   archived: d.is_active ? undefined : 'Yes',
 });
 
+const REFERENCE_TABLE: Record<string, string> = { contact: 'crm_contacts', company: 'crm_companies', project: 'projects', product: 'products' };
+
+async function referenceNames(db: Db, workspaceId: string, pairs: Array<[Def, unknown]>): Promise<Map<string, string>> {
+  const wanted = new Map<string, Set<string>>();
+  for (const [def, v] of pairs) {
+    if (def.storage_kind !== 'reference' || v === null || v === undefined) continue;
+    const target = String(def.config?.reference_target ?? '');
+    const set = wanted.get(target) ?? new Set<string>();
+    for (const id of Array.isArray(v) ? v : [v]) if (/^[0-9a-f-]{36}$/i.test(String(id))) set.add(String(id));
+    wanted.set(target, set);
+  }
+  const names = new Map<string, string>();
+  for (const [target, set] of wanted) {
+    if (!set.size) continue;
+    if (target === 'user') {
+      const { data, error } = await db.rpc('custom_field_member_directory', { p_workspace_id: workspaceId });
+      if (error) throw new Error(error.message);
+      for (const m of (data ?? []) as Array<{ user_id: string; full_name: string }>) if (set.has(m.user_id)) names.set(m.user_id, m.full_name);
+      continue;
+    }
+    const table = REFERENCE_TABLE[target];
+    if (!table) continue;
+    const ids = [...set];
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await db.from(table).select('id, name').in('id', ids.slice(i, i + 100));
+      if (error) throw new Error(error.message);
+      for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) if (r.name) names.set(r.id, r.name);
+    }
+  }
+  return names;
+}
+
+function readable(def: Def | undefined, v: unknown, names: Map<string, string>): unknown {
+  if (v === null || v === undefined || v === '') return null;
+  if (!def) return v;
+  const items = Array.isArray(v) ? v : [v];
+  switch (def.storage_kind) {
+    case 'select': case 'multiselect':
+      return items.map((x) => def.options.find((o) => o.value === String(x))?.label ?? String(x)).join(', ');
+    case 'reference': return items.map((x) => names.get(String(x)) ?? 'Removed or hidden record').join(', ');
+    case 'boolean': return v === true || v === 'true' ? 'Yes' : 'No';
+    default: return v;
+  }
+}
+
 async function recordLabels(db: Db, rt: CustomFieldRecordType, ids: string[]): Promise<Record<string, string>> {
   if (!ids.length) return {};
   const col = NAME_COLUMN[rt];
   const table = { lead: 'crm_leads', contact: 'crm_contacts', company: 'crm_companies', deal: 'crm_deals', quote: 'quotes',
     invoice: 'invoices', order: 'orders', project: 'projects', employee: 'hr_employees', property: 'properties' }[rt];
   if (!col) {
-    const { data } = await db.from(table).select('id, crm_contact_id').in('id', ids);
+    const { data, error } = await db.from(table).select('id, crm_contact_id').in('id', ids);
+    if (error) throw new Error(error.message);
     const cids = (data ?? []).map((r: any) => r.crm_contact_id).filter(Boolean);
-    const { data: people } = cids.length ? await db.from('crm_contacts').select('id, name').in('id', cids) : { data: [] };
+    const { data: people, error: peopleErr } = cids.length ? await db.from('crm_contacts').select('id, name').in('id', cids) : { data: [], error: null };
+    if (peopleErr) throw new Error(peopleErr.message);
     const byContact = new Map((people ?? []).map((p: any) => [p.id, p.name]));
     return Object.fromEntries((data ?? []).map((r: any) => [r.id, byContact.get(r.crm_contact_id) ?? 'Employee']));
   }
-  const { data } = await db.from(table).select(`id, ${col}`).in('id', ids);
-  return Object.fromEntries((data ?? []).map((r: any) => [r.id, r[col] ?? r.id]));
+  const { data, error } = await db.from(table).select(`id, ${col}`).in('id', ids);
+  if (error) throw new Error(error.message);
+  return Object.fromEntries((data ?? []).map((r: any) => [r.id, r[col] || 'Untitled']));
 }
 
 export const createManageCustomFieldsTool = (
   userId: string, workspaceId: string | null, jwt: string | undefined, onChunk?: Chunk,
 ) => {
   return tool(
-    async ({ action, record_type, record_id, values, filters, field_key, label, control, options, description, confirm }) => {
+    async ({ action, record_type, record_id, values, filters, field_key, label, control, options, description, offset, order_type, confirm }) => {
       const denied = await moduleGate(workspaceId, MODULE_SLUG);
       if (denied) return denied;
       const ws = workspaceId as string;
@@ -146,8 +194,9 @@ export const createManageCustomFieldsTool = (
               });
               return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry.' });
             }
-            const { error } = await db.from('custom_field_definitions').update({ is_active: false }).eq('id', def.id);
+            const { data: done, error } = await db.from('custom_field_definitions').update({ is_active: false }).eq('id', def.id).select('id');
             if (error) return fail(error.message);
+            if (!done?.length) return fail('Only a workspace owner or admin can change custom fields.');
             return JSON.stringify({ success: true, archived: def.label });
           }
           const patch: Record<string, unknown> = {};
@@ -162,15 +211,16 @@ export const createManageCustomFieldsTool = (
             })];
           }
           if (!Object.keys(patch).length) return fail('Nothing to change: pass label, description or options to add.');
-          const { error } = await db.from('custom_field_definitions').update(patch).eq('id', def.id);
+          const { data: done, error } = await db.from('custom_field_definitions').update(patch).eq('id', def.id).select('id');
           if (error) return fail(error.message);
+          if (!done?.length) return fail('Only a workspace owner or admin can change custom fields.');
           return JSON.stringify({ success: true, updated: def.field_key, changed: Object.keys(patch) });
         }
 
         if (!rt) return fail('record_type is required.');
 
         if (action === 'find_records') {
-          const defs = await definitions(db, ws, rt);
+          const defs = (await definitions(db, ws, rt)).filter((d) => d.is_active);
           const list = (Array.isArray(filters) ? filters : []).map((f) => {
             const def = defs.find((d) => d.field_key === f.key);
             if (f.op !== 'any' || !def || !Array.isArray(f.value)) return f;
@@ -181,13 +231,27 @@ export const createManageCustomFieldsTool = (
             return { ...f, value };
           });
           if (!list.length) return fail('find_records needs filters: [{key, op, value}] with op contains | any | range | date | bool.');
-          const { data, error } = await db.rpc('custom_field_match_ids', { p_workspace_id: ws, p_record_type: rt, p_filters: list, p_limit: 200 });
+          const { data, error } = await db.rpc('custom_field_match_ids', { p_workspace_id: ws, p_record_type: rt, p_filters: list, p_limit: 5000 });
           if (error) return fail(error.message);
           const ids: string[] = (data as any)?.ids ?? [];
-          const names = await recordLabels(db, rt, ids.slice(0, 50));
-          const records = ids.slice(0, 50).map((id) => ({ name: names[id] ?? id, id }));
-          onChunk?.({ type: 'custom_field_matches', record_type: rt, records, total: ids.length, timestamp: Date.now() });
-          return JSON.stringify({ success: true, total: ids.length, truncated: (data as any)?.truncated ?? false, records });
+          const truncated = (data as any)?.truncated === true;
+          const from = Math.max(0, Math.trunc(offset ?? 0));
+          const page = ids.slice(from, from + 50);
+          const names = await recordLabels(db, rt, page);
+          const { data: stored, error: valuesErr } = page.length
+            ? await db.rpc('custom_fields_for_records', { p_record_type: rt, p_record_ids: page }) : { data: {}, error: null };
+          if (valuesErr) return fail(valuesErr.message);
+          const asked = defs.filter((d) => list.some((f) => f.key === d.field_key));
+          const rows = (stored ?? {}) as Record<string, Record<string, unknown>>;
+          const refs = await referenceNames(db, ws, page.flatMap((id) => asked.map((d) => [d, rows[id]?.[d.field_key]] as [Def, unknown])));
+          const records = page.map((id) => ({
+            name: names[id] ?? 'Untitled', id,
+            ...Object.fromEntries(asked.map((d) => [d.label, readable(d, rows[id]?.[d.field_key], refs) ?? '—'])),
+          }));
+          const total = truncated ? `more than ${ids.length}` : ids.length;
+          const next_offset = from + 50 < ids.length ? from + 50 : undefined;
+          onChunk?.({ type: 'custom_field_matches', record_type: rt, records, total, timestamp: Date.now() });
+          return JSON.stringify({ success: true, total, showing: `${page.length ? from + 1 : 0}-${from + page.length}`, next_offset, records });
         }
 
         if (action === 'breakdown') {
@@ -196,16 +260,19 @@ export const createManageCustomFieldsTool = (
           const def = defs.find((d) => d.field_key === field_key);
           const { data, error } = await db.rpc('custom_field_breakdown', {
             p_workspace_id: ws, p_record_type: rt, p_field_key: field_key, p_filters: Array.isArray(filters) ? filters : [],
+            ...(order_type ? { p_order_type: order_type } : {}),
           });
           if (error) return fail(error.message);
-          const groupLabel = (v: string) => v === '__none' ? `No ${def?.label ?? field_key}`
-            : def?.options.find((o) => o.value === v)?.label ?? (v === 'true' ? 'Yes' : v === 'false' ? 'No' : v);
-          const groups = ((data as any)?.groups ?? []).map((g: any) => ({
-            value: groupLabel(String(g.value)), records: g.records,
+          const raw = ((data as any)?.groups ?? []) as any[];
+          const refs = def ? await referenceNames(db, ws, raw.filter((g) => g.value !== '__none').map((g) => [def, g.value] as [Def, unknown])) : new Map<string, string>();
+          const groups = raw.map((g: any) => ({
+            value: g.value === '__none' ? `No ${def?.label ?? field_key}` : String(readable(def, g.value, refs)),
+            ...(g.order_type ? { order_type: g.order_type === 'purchase' ? 'Purchases' : 'Sales' } : {}),
+            records: g.records,
             total: Object.entries(g.totals ?? {}).map(([c, n]) => `${Number(n).toFixed(2)} ${c}`).join(' · ') || undefined,
           }));
           onChunk?.({ type: 'custom_field_breakdown', field: (data as any)?.field, record_type: rt, groups, timestamp: Date.now() });
-          return JSON.stringify({ success: true, field: (data as any)?.field, groups });
+          return JSON.stringify({ success: true, field: (data as any)?.field, groups, left_out_statuses: (data as any)?.excluded_statuses ?? [] });
         }
 
         if (!record_id) return fail('record_id is required.');
@@ -217,8 +284,13 @@ export const createManageCustomFieldsTool = (
               .select('field_key, old_value, new_value, source, changed_at').eq('record_type', rt).eq('record_id', record_id)
               .order('changed_at', { ascending: false }).limit(50);
             if (error) return fail(error.message);
-            const label = (k: string) => defs.find((d) => d.field_key === k)?.label ?? k;
-            const changes = (data ?? []).map((c: any) => ({ field: label(c.field_key), from: c.old_value ?? '—', to: c.new_value ?? '—', by: c.source, when: String(c.changed_at).slice(0, 16).replace('T', ' ') }));
+            const defOf = (k: string) => defs.find((d) => d.field_key === k);
+            const refs = await referenceNames(db, ws, (data ?? []).flatMap((c: any) => {
+              const d = defOf(c.field_key);
+              return d ? [[d, c.old_value], [d, c.new_value]] as Array<[Def, unknown]> : [];
+            }));
+            const changes = (data ?? []).map((c: any) => ({ field: defOf(c.field_key)?.label ?? c.field_key,
+              from: readable(defOf(c.field_key), c.old_value, refs) ?? '—', to: readable(defOf(c.field_key), c.new_value, refs) ?? '—', by: c.source, when: String(c.changed_at).slice(0, 16).replace('T', ' ') }));
             onChunk?.({ type: 'custom_field_history', changes, timestamp: Date.now() });
             return JSON.stringify({ success: true, changes });
           }
@@ -226,7 +298,9 @@ export const createManageCustomFieldsTool = (
           if (error) return fail(error.message);
           const row = (data as Record<string, Record<string, unknown>> | null)?.[record_id];
           if (!row) return fail('Record not found.');
-          const fields = defs.filter((d) => d.is_active).map((d) => ({ field: d.label, key: d.field_key, value: row[d.field_key] ?? null }));
+          const active = defs.filter((d) => d.is_active);
+          const refs = await referenceNames(db, ws, active.map((d) => [d, row[d.field_key]] as [Def, unknown]));
+          const fields = active.map((d) => ({ field: d.label, key: d.field_key, value: readable(d, row[d.field_key], refs) }));
           onChunk?.({ type: 'custom_field_values', record_type: rt, record_id, fields, timestamp: Date.now() });
           return JSON.stringify({ success: true, fields });
         }
@@ -259,7 +333,7 @@ export const createManageCustomFieldsTool = (
       name: 'manage_custom_fields',
       description: 'The workspace\'s own custom fields on leads, contacts, companies, deals, quotes, invoices, orders, projects, employees and properties. '
         + 'list_fields shows keys, types and options; get_values / set_values read or write one record (values keyed by field key; a choice may be given by its label); '
-        + 'find_records filters a record type by custom values; breakdown groups a record type by one field (field_key) with counts and money per currency, optionally filtered; history shows who changed what. create_field / update_field / archive_field change definitions (owner or admin; archive always asks the user to Approve/Decline first — never set confirm yourself). '
+        + 'find_records filters a record type by custom values, 50 per page (pass next_offset back as offset for more); breakdown groups a record type by one field (field_key) with counts and money per currency, optionally filtered, leaving out drafts and cancelled records and never adding sales orders to purchase orders; history shows who changed what. create_field / update_field / archive_field change definitions (owner or admin; archive always asks the user to Approve/Decline first — never set confirm yourself). '
         + 'Restricted fields follow the caller\'s capability. 0 credits.',
       schema: z.object({
         action: z.enum(['list_fields', 'get_values', 'set_values', 'find_records', 'breakdown', 'history', 'create_field', 'update_field', 'archive_field']),
@@ -270,6 +344,8 @@ export const createManageCustomFieldsTool = (
           key: z.string(), op: z.enum(['contains', 'any', 'range', 'date', 'bool']), value: z.any(),
         })).optional().describe('find_records: contains "text" · any ["option_value"] · range {min,max} · date {from,to} YYYY-MM-DD · bool true/false'),
         field_key: z.string().optional().describe('update_field / archive_field / breakdown (the field to group by); optional key for create_field'),
+        offset: z.number().int().min(0).optional().describe('find_records: where the next page starts'),
+        order_type: z.enum(['sales', 'purchase']).optional().describe('breakdown of orders: only one side; without it both are listed apart'),
         label: z.string().optional(),
         control: z.enum(Object.keys(CUSTOM_FIELD_CONTROLS) as [CustomFieldControl, ...CustomFieldControl[]]).optional().describe('create_field: the field type'),
         options: z.string().optional().describe('Comma-separated option labels: for a new choice field, or to add to an existing one'),

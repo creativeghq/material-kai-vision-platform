@@ -36,7 +36,7 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
   const sections = items.filter((i) => i.kind === 'section');
   const tasksOf = (sid: string) => items.filter((i) => i.kind === 'task' && i.parent_id === sid);
 
-  const TaskRow = ({ it }: { it: ScopeItem }) => (
+  const renderTask = (it: ScopeItem) => (
     <div className="rounded-md border border-border/60 bg-background/40 px-2 py-1.5 space-y-1">
       <div className="flex items-center gap-2">
         <Input className="h-8 flex-1" value={it.label} onChange={(e) => patch(it.id, { label: e.target.value })} />
@@ -101,7 +101,7 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
             <span className="flex items-center gap-1">opt_
               <Input
                 className="h-6 w-24" value={it.option_key ?? ''} placeholder="key"
-                onChange={(e) => patch(it.id, { option_key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') || null })}
+                onChange={(e) => patch(it.id, { option_key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^[^a-z]+/, '') || null })}
               />
             </span>
           )}
@@ -154,7 +154,7 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
               )}
             </div>
             <div className="p-2 space-y-1.5">
-              {tasksOf(sec.id).map((t) => <TaskRow key={t.id} it={t} />)}
+              {tasksOf(sec.id).map((t) => <React.Fragment key={t.id}>{renderTask(t)}</React.Fragment>)}
               {!readOnly && (
                 <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" onClick={() => onAddTask?.(sec.id)}><Plus className="h-3 w-3 mr-1" /> Add task</Button>
               )}

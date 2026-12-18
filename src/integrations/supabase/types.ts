@@ -6290,6 +6290,7 @@ export type Database = {
         Row: {
           asset_id: string
           coverage_notes: string | null
+          cover_months: number | null
           created_at: string
           created_by: string | null
           document_bucket: string | null
@@ -6302,6 +6303,7 @@ export type Database = {
           provider_name: string | null
           remind_days_before: number[]
           reminded_at: Json
+          start_source: string
           starts_on: string
           updated_at: string
           workspace_id: string
@@ -6309,6 +6311,7 @@ export type Database = {
         Insert: {
           asset_id: string
           coverage_notes?: string | null
+          cover_months?: number | null
           created_at?: string
           created_by?: string | null
           document_bucket?: string | null
@@ -6321,6 +6324,7 @@ export type Database = {
           provider_name?: string | null
           remind_days_before?: number[]
           reminded_at?: Json
+          start_source?: string
           starts_on: string
           updated_at?: string
           workspace_id: string
@@ -6328,6 +6332,7 @@ export type Database = {
         Update: {
           asset_id?: string
           coverage_notes?: string | null
+          cover_months?: number | null
           created_at?: string
           created_by?: string | null
           document_bucket?: string | null
@@ -6340,6 +6345,7 @@ export type Database = {
           provider_name?: string | null
           remind_days_before?: number[]
           reminded_at?: Json
+          start_source?: string
           starts_on?: string
           updated_at?: string
           workspace_id?: string
@@ -6389,6 +6395,7 @@ export type Database = {
           created_by: string | null
           customer_company_id: string | null
           customer_contact_id: string | null
+          delivered_on: string | null
           id: string
           installed_on: string | null
           location_note: string | null
@@ -6414,6 +6421,7 @@ export type Database = {
           created_by?: string | null
           customer_company_id?: string | null
           customer_contact_id?: string | null
+          delivered_on?: string | null
           id?: string
           installed_on?: string | null
           location_note?: string | null
@@ -6439,6 +6447,7 @@ export type Database = {
           created_by?: string | null
           customer_company_id?: string | null
           customer_contact_id?: string | null
+          delivered_on?: string | null
           id?: string
           installed_on?: string | null
           location_note?: string | null
@@ -37087,12 +37096,20 @@ export type Database = {
         Args: { p_record_type: string; p_workspace_id: string }
         Returns: Json
       }
+      custom_field_condition_values: {
+        Args: { p_column: string; p_record_type: string; p_workspace_id: string }
+        Returns: Json
+      }
       custom_field_match_ids: {
         Args: { p_filters: Json; p_limit?: number; p_record_type: string; p_workspace_id: string }
         Returns: Json
       }
       custom_fields_for_records: {
         Args: { p_record_ids: string[]; p_record_type: string }
+        Returns: Json
+      }
+      set_custom_field_values: {
+        Args: { p_patch: Json; p_record_id: string; p_record_type: string }
         Returns: Json
       }
       set_custom_field_bulk: {

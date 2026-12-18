@@ -14,6 +14,7 @@ import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
 import { blueprintsService, type Blueprint, type BlueprintItem, type DimensionDef } from '@/services/blueprintsService';
 import { BlueprintScope } from '@/components/features/blueprint/BlueprintScope';
 import { CompositionEditor } from '@/components/features/blueprint/CompositionEditor';
+import { uniqueKey } from '@/components/features/blueprint/compositionSchemaEdits';
 import type { ZoneDef } from '@/utils/blueprintComposition';
 
 type EditItem = Partial<BlueprintItem> & { id: string; kind: 'section' | 'task'; label: string };
@@ -66,7 +67,7 @@ export const BlueprintEditorPage: React.FC = () => {
   const addSection = () => setItems((prev) => [...prev, { id: crypto.randomUUID(), kind: 'section', label: 'New section', parent_id: null, sort_order: prev.filter((i) => i.kind === 'section').length }]);
   const addTask = (sid: string) => setItems((prev) => [...prev, { id: crypto.randomUUID(), kind: 'task', label: 'New task', parent_id: sid, unit: 'item', default_quantity: 1, line_kind: 'labor', margin_pct: 0, sort_order: prev.filter((i) => i.parent_id === sid).length }]);
 
-  const addDim = () => setSchema((s) => [...s, { key: `dim_${s.length + 1}`, label: 'New measurement', unit: '', default: 0 }]);
+  const addDim = () => setSchema((s) => [...s, { key: uniqueKey('dim_', s.map((d) => d.key)), label: 'New measurement', unit: '', default: 0 }]);
   const patchDim = (idx: number, p: Partial<DimensionDef>) => setSchema((s) => s.map((d, i) => (i === idx ? { ...d, ...p } : d)));
   const delDim = (idx: number) => setSchema((s) => s.filter((_, i) => i !== idx));
 

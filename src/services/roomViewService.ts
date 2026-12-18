@@ -52,7 +52,12 @@ export const roomViewService = {
       initial_data: data as unknown as Record<string, unknown>,
       room_id: input.roomId ?? null,
     });
-    await assertPrivateCopy(created.sheet_id);
+    if (!(await moodboardSheetsService.isImagePrivate(created.sheet_id, 'render_image_url'))) {
+      await moodboardSheetsService.update(created.sheet_id, { title: input.title, data });
+      if (!(await moodboardSheetsService.isImagePrivate(created.sheet_id, 'render_image_url'))) {
+        throw new Error('The room view is on the moodboard, but its picture could not be copied into private storage. Open it there and save it again; that is free.');
+      }
+    }
     return { sheetId: created.sheet_id, creditsCharged: created.credits_charged ?? 0 };
   },
 

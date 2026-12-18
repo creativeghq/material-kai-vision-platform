@@ -13,6 +13,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Slider } from '@/components/core/ui/slider';
+import { Switch } from '@/components/core/ui/switch';
 import { Textarea } from '@/components/core/ui/textarea';
 import { TurnstileWidget, type TurnstileHandle } from '@/components/features/turnstile/TurnstileWidget';
 import { QuantityStepper } from '@/components/features/blueprint/QuantityStepper';
@@ -63,7 +64,7 @@ function previewTotal(it: ProjectPlanItem): number {
  *  "Included" at quantity zero, which is the opposite of what a price list should say. */
 function unitHint(it: ProjectPlanItem, currency: string): string {
   const each = Number(it.is_allowance ? (it.allowance_amount ?? 0) : (it.unit_price ?? 0));
-  if (each === 0) return 'Included';
+  if (each === 0) return it.is_allowance || it.material_cost != null ? 'Included' : 'Priced on the quote';
   return `${formatMoney(each, currency)}/${it.unit ?? 'unit'}`;
 }
 
@@ -77,10 +78,11 @@ function priceHint(it: ProjectPlanItem, currency: string): string {
 export default function KitchenCostPage() {
   const { session } = useAuth();
   // Only used for the Turnstile site key — configuring the kitchen costs nothing and is not metered.
-  const { quota } = useToolsQuota(session?.access_token ?? null);
+  const { quota, quotaError } = useToolsQuota(session?.access_token ?? null);
 
   const [starter, setStarter] = useState<Starter | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [dims, setDims] = useState<Record<string, number>>({});
   const [composition, setComposition] = useState<Composition>({});
   const [items, setItems] = useState<ProjectPlanItem[]>([]);
@@ -103,7 +105,7 @@ export default function KitchenCostPage() {
     supabase.functions
       .invoke('public-project-plan', { body: { action: 'starters' } })
       .then(({ data, error }) => {
-        if (error) return;
+        if (error) { setLoadFailed(true); return; }
         const list = ((data?.starters ?? []) as Starter[]).map((s) => ({ ...s, items: liftAnonItems(s.items ?? []) }));
         const kitchen = list.find((s) => s.project_type === KITCHEN_PROJECT_TYPE) ?? null;
         setStarter(kitchen);
@@ -120,6 +122,7 @@ export default function KitchenCostPage() {
           setItems(seedPlanItems(kitchen.items, seedDims, new Set(absorbedGroups(schema))));
         }
       })
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -142,6 +145,9 @@ export default function KitchenCostPage() {
     setItems((cur) =>
       repriceItems(cur.map((it) => (it.option_group === group ? { ...it, is_selected: it.id === id } : it)), effectiveDims),
     );
+
+  const toggleExtra = (id: string, on: boolean) =>
+    setItems((cur) => repriceItems(cur.map((it) => (it.id === id ? { ...it, is_selected: on } : it)), effectiveDims));
 
   /**
    * How many of an extra. Zero means none — one gesture sets both the count and whether the line is
@@ -170,12 +176,16 @@ export default function KitchenCostPage() {
    */
   const totalNote = useMemo(() => {
     const appliances = derived?.appliances ?? [];
-    const ours = appliances.filter((a) => a.supply === 'ours').reduce((n, a) => n + a.qty, 0);
+    const priced = new Set((derived?.lines ?? []).map((l) => l.key));
+    const count = (has: boolean) => appliances.filter((a) => a.supply === 'ours' && priced.has(a.key) === has).reduce((n, a) => n + a.qty, 0);
+    const ours = count(true);
+    const unpriced = count(false);
     const theirs = appliances.filter((a) => a.supply === 'existing').reduce((n, a) => n + a.qty, 0);
     const parts = ['Excluding VAT'];
     if (ours > 0) parts.push(`${ours} ${ours === 1 ? 'appliance' : 'appliances'} included`);
     if (theirs > 0) parts.push(`${theirs} of your own fitted`);
-    if (ours === 0 && theirs === 0) parts.push('appliances not included');
+    if (unpriced > 0) parts.push(`${unpriced} ${unpriced === 1 ? 'appliance' : 'appliances'} from us not priced yet`);
+    if (ours === 0 && theirs === 0 && unpriced === 0) parts.push('appliances not included');
     return parts.join(' · ');
   }, [derived]);
 
@@ -244,7 +254,7 @@ export default function KitchenCostPage() {
       <ToolsShell>
         <Card className="dashboard-card">
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            The kitchen calculator is not available right now.
+            {loadFailed ? 'We could not load the kitchen calculator. Please try again in a minute.' : 'The kitchen calculator is not available right now.'}
           </CardContent>
         </Card>
       </ToolsShell>
@@ -397,14 +407,17 @@ export default function KitchenCostPage() {
               {sec.extras.length > 0 && (
                 <div className="divide-y divide-border/40">
                   {sec.extras.map((x) => {
-                    const qty = Number(x.quantity ?? 0);
+                    const derivedQty = !!x.quantity_formula;
+                    const qty = derivedQty || x.is_selected ? Number(x.quantity ?? 0) : 0;
                     const on = !!x.is_selected && qty > 0;
                     const suggested = suggestionFor(x);
                     return (
                       <div key={x.id} className="flex items-center justify-between gap-3 py-2.5">
                         <div className="min-w-0">
                           <div className="text-sm">{x.label}</div>
-                          <div className="text-xs text-muted-foreground">{unitHint(x, currency)}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {unitHint(x, currency)}{derivedQty && ` · ${qty} ${x.unit ?? ''}`}
+                          </div>
                           {/* A mechanism that goes in a corner unit, in a kitchen with fewer corner
                               units than that. Said out loud, never enforced — you might leave one
                               corner as plain shelves, and that is your call to make. */}
@@ -422,9 +435,13 @@ export default function KitchenCostPage() {
                               {formatMoney(Number(x.line_total ?? 0), currency)}
                             </span>
                           )}
+                          {derivedQty || x.is_allowance ? (
+                            <Switch checked={!!x.is_selected} aria-label={x.label} onCheckedChange={(v) => toggleExtra(x.id, v)} />
+                          ) : (
                           <QuantityStepper
                             value={qty}
                             min={0}
+                            max={99}
                             label={x.label}
                             onChange={(next) => setExtraQty(
                               x.id,
@@ -433,6 +450,7 @@ export default function KitchenCostPage() {
                               next === 1 && qty === 0 && suggested != null ? Math.max(1, suggested) : next,
                             )}
                           />
+                          )}
                         </div>
                       </div>
                     );
@@ -467,7 +485,7 @@ export default function KitchenCostPage() {
                   // budget shows as empty. A prefilled 0 would read as a budget of nothing.
                   placeholder="Not decided"
                   defaultValue={dims[budgetDim.key] ? String(dims[budgetDim.key]) : ''}
-                  onBlur={(e) => setDimension(budgetDim.key, parseDecimalOr(e.target.value, 0))}
+                  onBlur={(e) => setDimension(budgetDim.key, Math.max(0, parseDecimalOr(e.target.value, 0)))}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                 />
               </div>
@@ -480,6 +498,7 @@ export default function KitchenCostPage() {
               subtotal={subtotal}
               currency={currency}
               siteKey={quota?.turnstile_site_key ?? null}
+              unavailable={!!quotaError || (!!quota && !quota.turnstile_site_key)}
             />
           </CardContent>
         </Card>
@@ -502,6 +521,7 @@ function SendEstimateDialog({
   subtotal,
   currency,
   siteKey,
+  unavailable,
 }: {
   blueprintId: string;
   dimensions: Record<string, number>;
@@ -510,6 +530,7 @@ function SendEstimateDialog({
   subtotal: number;
   currency: string;
   siteKey: string | null;
+  unavailable: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -520,6 +541,7 @@ function SendEstimateDialog({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
+  const [sentTotal, setSentTotal] = useState<number | null>(null);
 
   const [token, setToken] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileHandle>(null);
@@ -547,6 +569,9 @@ function SendEstimateDialog({
         dimensions,
         ...(composition ? { composition } : {}),
         selected_item_ids: items.filter((i) => i.kind === 'task' && i.is_selected).map((i) => i.id),
+        quantities: Object.fromEntries(items
+          .filter((i) => i.kind === 'task' && i.is_selected && !i.option_group && !i.quantity_formula && !i.is_allowance)
+          .map((i) => [i.id, i.quantity])),
         contact: { name: name.trim(), email: email.trim(), phone: phone.trim(), shape, notes: notes.trim() },
         turnstile_token: token,
         client_token: clientToken.current,
@@ -567,6 +592,7 @@ function SendEstimateDialog({
       return;
     }
     clientToken.current = crypto.randomUUID();
+    setSentTotal(typeof data?.subtotal === 'number' ? data.subtotal : null);
     setReference(data?.reference ?? null);
   };
 
@@ -590,7 +616,7 @@ function SendEstimateDialog({
             </div>
             <DialogTitle>Estimate sent</DialogTitle>
             <p className="text-sm text-muted-foreground">
-              Thanks — we have your configuration at {formatMoney(subtotal, currency)} and will come back
+              Thanks — we have your configuration at {formatMoney(sentTotal ?? subtotal, currency)} and will come back
               to you with a firm quote.
             </p>
             <Badge variant="outline">Reference {reference}</Badge>
@@ -645,9 +671,10 @@ function SendEstimateDialog({
                   onExpired={() => setToken(null)}
                 />
               )}
+              {unavailable && <p className="text-sm text-destructive">We cannot take estimates online right now — please call us instead.</p>}
               {error && <p className="text-sm text-destructive">{error}</p>}
 
-              <Button className="w-full gap-2" disabled={sending} onClick={submit}>
+              <Button className="w-full gap-2" disabled={sending || unavailable} onClick={submit}>
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 Send my estimate
               </Button>

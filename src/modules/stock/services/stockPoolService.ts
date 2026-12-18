@@ -62,4 +62,15 @@ export const stockPoolService = {
     if (error) throw error;
     return (data ?? []) as StockPool[];
   },
+
+  async batchesForProduct(workspaceId: string, productId: string): Promise<StockPool[]> {
+    const { data, error } = await supabase
+      .from('stock_pools')
+      .select('*, item:warehouse_items!inner(name, sku, unit, product_id)')
+      .eq('workspace_id', workspaceId)
+      .eq('item.product_id', productId)
+      .order('first_received_at', { ascending: false, nullsFirst: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as StockPool[];
+  },
 };

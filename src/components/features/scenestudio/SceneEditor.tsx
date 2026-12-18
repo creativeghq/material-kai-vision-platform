@@ -18,8 +18,10 @@ import {
   publicUrl, sceneStudioService,
   type LayoutEntry, type SceneData, type SceneLightmap, type SceneObject, type SceneObjectFinish, type SceneProduct, type SceneRender, type SceneSurface, type SceneView, type ModelReference,
 } from '@/services/sceneStudioService';
-import { describeBox, describeObject, effectiveSize, planBounds, planFrame, pointInPolygon, polygonCentroid, type PlanRoom } from '@/lib/scene/sceneGeometry';
+import { describeBox, describeObject, effectiveSize, planBounds, planFrame, polygonCentroid, type PlanRoom } from '@/lib/scene/sceneGeometry';
 import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
+import { cameraInRoom, walkableRooms } from '@/lib/scene/cameraRoom';
+import { modelStalled, readStalled, restoreObjects } from '@/lib/scene/sceneUndo';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { compositeMasked, idPassCoverage, loadImage, objectMask, paintedMask } from '@/lib/scene/sceneCompositing';
 import { RegionEditCanvas, type RegionEditResult } from '@/components/features/ai/RegionEditCanvas';
@@ -259,7 +261,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [viewDialog, setViewDialog] = useState<'new' | 'manage' | null>(null);
   const [newView, setNewView] = useState({ name: '', caption: '' });
   const [making3d, setMaking3d] = useState<string | null>(null);
-  const [credits3d, setCredits3d] = useState<{ standard: number | null; premium: number | null }>({ standard: null, premium: null });
+  const [credits3d, setCredits3d] = useState<{ standard: number | null; premium: number | null; texture: number | null }>({ standard: null, premium: null, texture: null });
   useEffect(() => {
     let live = true;
     void sceneStudioService.make3dCredits().then((c) => { if (live) setCredits3d(c); }).catch(() => undefined);
@@ -291,9 +293,14 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     setHistory([]);
   }, []);
 
+  const saving = useRef({ tail: Promise.resolve(), pending: 0, failed: false });
+  const openScene = useRef(id);
+  openScene.current = id;
   const load = useCallback(async () => {
     try {
+      await saving.current.tail;
       const d = await sceneStudioService.load(id);
+      if (openScene.current !== id) return;
       if (!d) { setLoadError('This 3D room does not exist or you cannot open it.'); return; }
       apply(d);
       setLoadError(null);
@@ -306,13 +313,15 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   useEffect(() => { void load(); }, [load, opened]);
   useEffect(() => { loadVocabulary('interior_styles').then(setStyles).catch(() => setStyles([])); }, []);
 
-  const reading = data?.scene.extract_status === 'extracting';
+  const stalledRead = !!data && readStalled(data.scene);
+  const reading = data?.scene.extract_status === 'extracting' && !stalledRead;
   useEffect(() => {
     if (!reading) return;
     const t = setInterval(async () => {
       try {
         const s = await sceneStudioService.getScene(id);
         if (s && s.extract_status !== 'extracting') void load();
+        else if (s) setData((d) => (d ? { ...d, scene: s } : d));
       } catch { /* the next tick tries again */ }
     }, 3000);
     return () => clearInterval(t);
@@ -320,19 +329,33 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
 
   const fail = (title: string, e: unknown) => toast({ title, description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
 
+  const forget = () => setHistory((h) => h.slice(0, -1));
   const remember = () => setHistory((h) => [...h.slice(-49), { objects, surfaces, finishes }]);
 
-  const persistObjects = async (next: SceneObject[], prev: SceneObject[]) => {
-    const before = new Map(prev.map((o) => [o.id, JSON.stringify(o)]));
-    const changed = next.filter((o) => before.get(o.id) !== JSON.stringify(o));
-    try { await sceneStudioService.saveObjects(changed); } catch (e) { fail('The change could not be saved', e); }
+  const [productsSaved, setProductsSaved] = useState(0);
+  const persistObjects = (next: SceneObject[], prev: SceneObject[]) => {
+    const before = new Map(prev.map((o) => [o.id, o]));
+    const changed = next.filter((o) => JSON.stringify(before.get(o.id)) !== JSON.stringify(o));
+    if (!changed.length) return;
+    const q = saving.current;
+    q.pending += 1;
+    q.tail = q.tail.then(async () => {
+      try {
+        await sceneStudioService.saveObjects(id, changed, prev);
+        if (changed.some((o) => o.product_id || before.get(o.id)?.product_id)) setProductsSaved((n) => n + 1);
+      } catch (e) { q.failed = true; fail('The change could not be saved', e); }
+      q.pending -= 1;
+      if (q.pending || !q.failed) return;
+      const kept = await sceneStudioService.load(id).catch(() => null);
+      if (kept && !q.pending && openScene.current === id) { q.failed = false; apply(kept); }
+    });
   };
 
   const changeObjects = (fn: (list: SceneObject[]) => SceneObject[]) => {
     remember();
     const next = fn(objects);
     setObjects(next);
-    void persistObjects(next, objects);
+    persistObjects(next, objects);
   };
 
   const patchObject = (objId: string, patch: Partial<SceneObject>) =>
@@ -346,7 +369,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       dragStart.current = null;
       setHistory((h) => [...h.slice(-49), start]);
       const next = start.objects.map((o) => (o.id === objId ? { ...o, ...patch } : o));
-      void persistObjects(next, start.objects);
+      persistObjects(next, start.objects);
     }
   };
 
@@ -357,6 +380,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const restoreObject = (objId: string) => patchObject(objId, { removed_at: null });
   const deleteForever = async (objId: string) => {
     try {
+      await saving.current.tail;
       await sceneStudioService.deleteObject(objId);
       setObjects((list) => list.filter((o) => o.id !== objId));
       setHistory((h) => h.map((snap) => ({ ...snap, objects: snap.objects.filter((o) => o.id !== objId) })));
@@ -368,15 +392,15 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     changeObjects((list) => list.map((o) => (o.removed_at ? o : { ...o, removed_at: now })));
     setSelectedId(null);
   };
-  const resetLayout = () => changeObjects(() => openedWith.current.map((o) => ({ ...o })));
+  const resetLayout = () => changeObjects((list) => restoreObjects(list, openedWith.current, new Date().toISOString()));
 
   const undo = async () => {
     const last = history[history.length - 1];
     if (!last) return;
     setHistory((h) => h.slice(0, -1));
-    const prevObjects = objects;
-    setObjects(last.objects);
-    void persistObjects(last.objects, prevObjects);
+    const back = restoreObjects(objects, last.objects, new Date().toISOString());
+    setObjects(back);
+    persistObjects(back, objects);
     const now = new Map(surfaces.map((s) => [surfaceKey(s), s]));
     const restored = new Map(last.surfaces.map((s) => [surfaceKey(s), s]));
     const restoredRows: SceneSurface[] = [];
@@ -394,7 +418,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       const restoredF: SceneObjectFinish[] = [];
       for (const [key, old] of wasF) {
         const cur = nowF.get(key);
-        if (cur && cur.product_id === old.product_id && cur.colour_hex === old.colour_hex) { restoredF.push(cur); continue; }
+        if (cur && cur.product_id === old.product_id && cur.colour_hex === old.colour_hex && JSON.stringify(decorOfRow(cur)) === JSON.stringify(decorOfRow(old))) { restoredF.push(cur); continue; }
         restoredF.push(await sceneStudioService.setObjectFinish(id, old.object_id, old.slot, { product_id: old.product_id, colour_hex: old.colour_hex, decor: decorOfRow(old) }));
       }
       setFinishes(restoredF);
@@ -410,7 +434,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       const saved = await sceneStudioService.setObjectFinish(id, o.id, slot, { product_id: patch.product?.id ?? null, colour_hex: patch.colour_hex, decor: patch.decor ?? null });
       if (patch.product) setProducts((map) => ({ ...map, [patch.product!.id]: patch.product! }));
       setFinishes((list) => [...list.filter((f) => !(f.object_id === o.id && f.slot === slot)), saved]);
-    } catch (e) { fail(`The ${SCENE_SLOT_LABELS[slot].toLowerCase()} could not be changed`, e); }
+    } catch (e) { forget(); fail(`The ${SCENE_SLOT_LABELS[slot].toLowerCase()} could not be changed`, e); }
   };
   const resetSlot = async (o: SceneObject, slot: SceneObjectSlot) => {
     const row = finishes.find((f) => f.object_id === o.id && f.slot === slot);
@@ -498,7 +522,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       setPaintProduct((cur) => (cur?.id === p.id ? next : cur));
       toast({
         title: `${p.name} has a clean texture`,
-        description: res.charged ? `${res.credits_used ?? 6} credits used. Every room that uses this product now shows it.` : 'It already had one. No credits used.',
+        description: res.charged ? `${res.credits_used ?? 0} credits used. Every room that uses this product now shows it.` : 'It already had one. No credits used.',
       });
     } catch (e) { fail('The texture could not be made', e); } finally { setMakingTexture(false); }
   };
@@ -512,7 +536,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       try {
         await sceneStudioService.clearSurfaces(gone.map((s) => s.id));
         setSurfaces((list) => list.filter((s) => !gone.includes(s)));
-      } catch (e) { fail('The finish could not be removed', e); }
+      } catch (e) { forget(); fail('The finish could not be removed', e); }
       return;
     }
     if (!paintColour && !paintProduct) return;
@@ -526,7 +550,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       if (replaced.length) await sceneStudioService.clearSurfaces(replaced.map((s) => s.id));
       if (paintProduct) setProducts((p) => ({ ...p, [paintProduct.id]: paintProduct }));
       setSurfaces((list) => [...list.filter((s) => surfaceKey(s) !== key && !replaced.includes(s)), saved]);
-    } catch (e) { fail('The surface could not be painted', e); }
+    } catch (e) { forget(); fail('The surface could not be painted', e); }
   };
 
   const setObjectProduct = (objId: string, p: SceneProduct | null) => {
@@ -538,7 +562,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const roomsOnActive = (data?.rooms ?? []).filter((r) => (r.level_index ?? 0) === activeLevel);
   const addObject = async (input: { label: string; kind: string; product?: SceneProduct }) => {
     if (!data) return;
-    const room = (focusRoomId ? roomsOnActive.find((r) => r.id === focusRoomId) : null) ?? roomsOnActive.find((r) => !r.floor_void) ?? roomsOnActive[0];
+    const room = (focusRoomId ? roomsOnActive.find((r) => r.id === focusRoomId) : null) ?? roomsOnActive.find((r) => !r.floor_void && !r.outdoor_kind) ?? roomsOnActive[0];
     const [cx, cy] = room ? polygonCentroid(room.outline) : [2000, 2000];
     const size = input.product ? effectiveSize({ width_mm: 800, depth_mm: 600, height_mm: 800, size_source: 'estimated' }, input.product) : null;
     try {
@@ -555,7 +579,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       setTool('move');
       setAdding(null);
       setNewObj({ label: '', kind: 'other' });
-    } catch (e) { fail('The object could not be added', e); }
+    } catch (e) { forget(); fail('The object could not be added', e); }
   };
 
   const addStairs = async () => {
@@ -564,7 +588,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     const below = [...data.levels].reverse().find((l) => l.level_index < activeLevel);
     const to = (above ?? below)!.level_index;
     const from = Math.min(activeLevel, to);
-    const host = data.rooms.filter((r) => (r.level_index ?? 0) === from && !r.floor_void)[0];
+    const host = data.rooms.filter((r) => (r.level_index ?? 0) === from && !r.floor_void && !r.outdoor_kind)[0];
     const [cx, cy] = host ? polygonCentroid(host.outline) : [2000, 2000];
     const draft = { kind: 'stairs', level_index: from, stair_shape: 'straight' as const, stair_to_level: Math.max(activeLevel, to), stair_going_mm: STAIR_DEFAULT_GOING_MM, width_mm: STAIR_DEFAULT_WIDTH_MM, height_mm: 0 };
     const layout = stairLayout('straight', STAIR_DEFAULT_WIDTH_MM, STAIR_DEFAULT_GOING_MM, stairRise(draft, data.levels));
@@ -581,14 +605,16 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       setLevelView(draft.stair_to_level);
       setSelectedId(created.id);
       setTool('move');
-    } catch (e) { fail('The stairs could not be added', e); }
+    } catch (e) { forget(); fail('The stairs could not be added', e); }
   };
 
   const addStorey = async () => {
     if (!data) return;
     const next = nextLevelAbove(data.levels, data.scene.default_wall_height_mm);
-    const top = data.rooms.filter((r) => (r.level_index ?? 0) === next.level_index - 1);
-    const b = planBounds(top.length ? top : data.rooms, top.length ? data.walls.filter((w) => (w.level_index ?? 0) === next.level_index - 1) : data.walls);
+    const indoor = data.rooms.filter((r) => !r.outdoor_kind);
+    const built = data.walls.filter(isBuildingWall);
+    const top = indoor.filter((r) => (r.level_index ?? 0) === next.level_index - 1);
+    const b = planBounds(top.length ? top : indoor, top.length ? built.filter((w) => (w.level_index ?? 0) === next.level_index - 1) : built);
     const outline: Array<[number, number]> = [[b.minX, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [b.minX, b.maxY]];
     try {
       await sceneStudioService.addLevel(id, data.levels, next, outline);
@@ -633,7 +659,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       setTool('move');
       setOutsideOpen(false);
       setExterior(true);
-    } catch (e) { fail('The plant could not be added', e); }
+    } catch (e) { forget(); fail('The plant could not be added', e); }
   };
 
   const modelUrls = useMemo(() => Object.fromEntries(objects.flatMap((o) => {
@@ -642,7 +668,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     return own ? [[o.id, own]] : [];
   })), [objects, products]);
 
-  const anyProcessing = objects.some((o) => o.model_status === 'processing');
+  const inProgress = (o: SceneObject) => o.model_status === 'processing' && !modelStalled(o);
+  const anyProcessing = objects.some(inProgress);
   useEffect(() => {
     if (!anyProcessing) return;
     const t = setInterval(async () => {
@@ -721,6 +748,10 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       return 0;
     } catch (e) {
       if (!quiet) fail('The object could not be made 3D', e);
+      void sceneStudioService.objectModelStates(id).then((rows) => {
+        const now = new Map(rows.map((r) => [r.id, r]));
+        setObjects((list) => list.map((x) => (now.has(x.id) ? { ...x, ...now.get(x.id) } : x)));
+      }).catch(() => undefined);
       return false;
     } finally {
       setMaking3d(null);
@@ -756,7 +787,12 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   }, [idPassKey]);
   const inRender = (o: SceneObject) => !!o.product_id || !!visibleIds?.has(o.id);
   const batchReady = batchCandidates.filter(inRender);
+  const batchCost = credits3d.standard == null ? null : batchReady.length * credits3d.standard;
   const [batchOpen, setBatchOpen] = useState(false);
+  const [rereadOpen, setRereadOpen] = useState(false);
+  const readAgain = async () => {
+    try { await sceneStudioService.read(id); void load(); } catch (e) { fail('The image could not be read again', e); }
+  };
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number; failed: number } | null>(null);
   const runBatch = async () => {
     setBatchOpen(false);
@@ -943,12 +979,22 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const planFor = (choice: StyleChoice | null) => (choice?.kind === 'style' ? defaultColourPlan(choice.palette ?? [], objects) : []);
   const pickStyle = (choice: StyleChoice) => { setStyleChoice(choice); setColourPlan(planFor(choice)); setShowRender(false); };
 
+  const keepPaid = (result: { image_url: string; credits_used: number }, label: string, kind: SceneRenderedEvent['kind'], e: unknown) => {
+    onRendered?.({ image_url: result.image_url, label, credits_used: result.credits_used, kind });
+    toast({
+      title: 'Made, but not saved to this room',
+      description: `${result.credits_used} credits used. The picture is in the conversation; do not make it again.${e instanceof Error ? ` ${e.message}` : ''}`,
+      variant: 'destructive',
+    });
+  };
+
   const render = async (choice: StyleChoice | null, opts: { fromPhoto?: boolean } = {}): Promise<SceneRender | null> => {
     if (!data || !canvasRef.current || rendering) return null;
     setRendering(true);
     const plan = choice === styleChoice ? colourPlan : planFor(choice);
     setStyleChoice(choice);
     setColourPlan(plan);
+    let paid: Awaited<ReturnType<typeof sceneStudioService.generate>> | null = null;
     try {
       setShowRender(false);
       setSelectedId(null);
@@ -970,12 +1016,14 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         model_tier: 'fast',
         workspace_id: data.scene.workspace_id,
       });
+      paid = result;
       const saved = await sceneStudioService.saveRender({
         floor_plan_id: id, parent_render_id: null, kind: 'full', edited_object_id: null,
         camera: { ...cap.camera, ...(opts.fromPhoto ? { from_photo: true } : {}), ...(exteriorRef.current ? { exterior: true } : {}) } as unknown as Record<string, unknown>, capture_path: capturePath, id_pass_path: idPath, id_map: cap.idMap,
         style_reference_url: choice?.kind === 'reference' ? choice.url : null, style_label: choice?.label ?? null, colour_plan: plan.length ? plan : null,
         instruction: null, image_url: result.image_url, layout_snapshot: layoutOf(objects, finishes),
       });
+      paid = null;
       setRenders((list) => [saved, ...list]);
       setActiveRenderId(saved.id);
       setShowRender(true);
@@ -985,7 +1033,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       toast({ title: 'Rendered', description: `${result.credits_used} credits used. The render is also in the conversation.` });
       return saved;
     } catch (e) {
-      fail('The render failed', e);
+      if (paid) keepPaid(paid, choice?.label ?? 'Render', 'full', e); else fail('The render failed', e);
       return null;
     } finally {
       setRendering(false);
@@ -1005,6 +1053,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     setShowRender(false);
     setSelectedId(null);
     let done = 0;
+    let paid: Awaited<ReturnType<typeof sceneStudioService.generate>> | null = null;
     try {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       for (const [i, e] of walls.entries()) {
@@ -1029,6 +1078,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           model_tier: 'fast',
           workspace_id: data.scene.workspace_id,
         });
+        paid = result;
         const saved = await sceneStudioService.saveRender({
           floor_plan_id: id, parent_render_id: null, kind: 'elevation', edited_object_id: null,
           camera: { ...cap.camera, ortho: shot, elevation_key: e.key, elevation_sig: elevationSignature(e) } as unknown as Record<string, unknown>,
@@ -1036,13 +1086,15 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           style_reference_url: choice?.kind === 'reference' ? choice.url : null, style_label: choice?.label ?? null, colour_plan: plan.length ? plan : null,
           instruction: null, image_url: result.image_url, layout_snapshot: layoutOf(objects, finishes),
         });
+        paid = null;
         setRenders((list) => [saved, ...list]);
         onRendered?.({ image_url: saved.image_url, label: `elevation of wall ${letter} (${e.runs.join(', ')})`, credits_used: result.credits_used, kind: 'elevation' });
         done += 1;
       }
       return done;
     } catch (e) {
-      fail(done ? `${done} of ${walls.length} walls were rendered; the next one failed` : 'The elevations could not be rendered', e);
+      if (paid) keepPaid(paid, 'elevation', 'elevation', e);
+      else fail(done ? `${done} of ${walls.length} walls were rendered; the next one failed` : 'The elevations could not be rendered', e);
       return done;
     } finally {
       setRendering(false);
@@ -1079,10 +1131,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const signatureOf = (roomId: string) => roomSignature(roomId, objects, surfaces, finishes);
   const planFrameNow = useMemo(() => (data ? planFrame(planBounds(data.rooms, data.walls)) : null), [data]);
   const floorSetOuts = useMemo(() => (data ? floorSetOutGroups(data.rooms, surfaces, products) : []), [data, surfaces, products]);
-  const shotOf = (room: PlanRoom) => (planFrameNow ? renders.find((r) => {
-    const p = (r.camera as { position?: number[] } | null)?.position;
-    return r.kind === 'full' && !!r.image_url && !!p && pointInPolygon(p[0] * 1000 + planFrameNow.cx, p[2] * 1000 + planFrameNow.cy, room.outline);
-  }) ?? null : null);
+  const shotOf = (room: PlanRoom) => (planFrameNow && data ? renders.find((r) => r.kind === 'full' && !!r.image_url
+    && cameraInRoom((r.camera as { position?: number[] } | null)?.position, room, data.levels, planFrameNow)) ?? null : null);
   const photoNow = useRef(photoSamples);
   photoNow.current = photoSamples;
   const [photographing, setPhotographing] = useState<string | null>(null);
@@ -1111,12 +1161,11 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     }
   };
   const photoStop = useRef(false);
+  useEffect(() => () => { photoStop.current = true; bakeStop.current = true; }, []);
   const savePhoto = async (): Promise<boolean> => {
     if (!data || !canvasRef.current || !planFrameNow) return false;
     const shot = await canvasRef.current.picture();
-    const [px, , pz] = shot.camera.position;
-    const room = shot.camera.position[1] * 1000 < data.scene.default_wall_height_mm
-      ? data.rooms.find((r) => pointInPolygon(px * 1000 + planFrameNow.cx, pz * 1000 + planFrameNow.cy, r.outline)) : undefined;
+    const room = [...walkableRooms(data.rooms), ...data.rooms].find((r) => cameraInRoom(shot.camera.position, r, data.levels, planFrameNow));
     if (!room) throw new Error('Stand inside a room first: a picture belongs to the room it is taken in.');
     const path = await sceneStudioService.uploadCapture(data.scene, shot.blob, 'view');
     const saved = await sceneStudioService.saveRender({
@@ -1145,8 +1194,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     setPhoto(true);
     let done = 0;
     try {
-      const ordered = data.rooms.filter((r) => r.outline.length >= 3 && !r.floor_void);
-      const { walk } = walkPlanOf(ordered, data.walls, objects, [], data.levels);
+      const ordered = walkableRooms(data.rooms);
+      const { walk } = walkPlanOf(data.rooms, data.walls, objects, [], data.levels);
       for (let i = 0; i < ordered.length; i++) {
         setPhotographing(`${ordered[i].name} (${i + 1} of ${ordered.length})`);
         const old = shotOf(ordered[i]);
@@ -1279,6 +1328,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const applyToRender = async (o: SceneObject) => {
     if (!data || !activeRender || !canvasRef.current || !activeRender.id_pass_path) return;
     setApplying(true);
+    let paid: Awaited<ReturnType<typeof sceneStudioService.generate>> | null = null;
     try {
       const pose = activeRender.camera as unknown as Parameters<SceneCanvasHandle['captureIdPassAt']>[0];
       const fresh = await canvasRef.current.captureIdPassAt(pose);
@@ -1316,7 +1366,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           edit_instruction: instruction,
           model_tier: 'fast',
           workspace_id: data.scene.workspace_id,
-        }),
+        }).then((r) => { paid = r; return r; }),
       ]);
       const edited = await loadImage(result.image_url);
       const composite = await compositeMasked(base, edited, mask.canvas);
@@ -1328,13 +1378,14 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         instruction, image_url: publicUrl(compositePath),
         layout_snapshot: { ...activeRender.layout_snapshot, ...layoutOf([o], finishes) },
       });
+      paid = null;
       setRenders((list) => [saved, ...list]);
       setActiveRenderId(saved.id);
       setShowRender(true);
       onRendered?.({ image_url: saved.image_url, label: `${o.label} changed`, credits_used: result.credits_used, kind: 'object_edit' });
       toast({ title: `${o.label} updated in the render`, description: `${result.credits_used} credits used. Everything outside it is unchanged.` });
     } catch (e) {
-      fail('The object could not be applied to the render', e);
+      if (paid) keepPaid(paid, `${o.label} changed`, 'object_edit', e); else fail('The object could not be applied to the render', e);
     } finally {
       setApplying(false);
     }
@@ -1357,14 +1408,21 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       model_tier: 'fast',
       workspace_id: data.scene.workspace_id,
     });
-    const composite = await compositeMasked(base, await loadImage(result.image_url), mask.canvas, 4);
-    const path = await sceneStudioService.uploadCapture(data.scene, composite, 'area');
-    const saved = await sceneStudioService.saveRender({
-      floor_plan_id: id, parent_render_id: activeRender.id, kind: 'area_edit', edited_object_id: null,
-      camera: activeRender.camera, capture_path: activeRender.capture_path, id_pass_path: activeRender.id_pass_path, id_map: activeRender.id_map,
-      style_reference_url: activeRender.style_reference_url, style_label: activeRender.style_label, colour_plan: activeRender.colour_plan ?? null,
-      instruction, image_url: publicUrl(path), layout_snapshot: activeRender.layout_snapshot,
-    });
+    let saved: SceneRender;
+    try {
+      const composite = await compositeMasked(base, await loadImage(result.image_url), mask.canvas, 4);
+      const path = await sceneStudioService.uploadCapture(data.scene, composite, 'area');
+      saved = await sceneStudioService.saveRender({
+        floor_plan_id: id, parent_render_id: activeRender.id, kind: 'area_edit', edited_object_id: null,
+        camera: activeRender.camera, capture_path: activeRender.capture_path, id_pass_path: activeRender.id_pass_path, id_map: activeRender.id_map,
+        style_reference_url: activeRender.style_reference_url, style_label: activeRender.style_label, colour_plan: activeRender.colour_plan ?? null,
+        instruction, image_url: publicUrl(path), layout_snapshot: activeRender.layout_snapshot,
+      });
+    } catch (e) {
+      setAreaEditing(false);
+      keepPaid(result, 'Area Changed', 'area_edit', e);
+      return;
+    }
     setRenders((list) => [saved, ...list]);
     setActiveRenderId(saved.id);
     setAreaEditing(false);
@@ -1457,7 +1515,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     {KITCHEN_KINDS.has(selected.kind) && (
       <Card>
         <CardContent className="p-3">
-          <KitchenRunEditor obj={selected} walls={data.walls} openings={data.openings} onChange={(layout) => patchObject(selected.id, { kitchen_layout: layout })} />
+          <KitchenRunEditor key={selected.id} obj={selected} walls={data.walls} openings={data.openings} onChange={(layout) => patchObject(selected.id, { kitchen_layout: layout })} />
         </CardContent>
       </Card>
     )}
@@ -1479,10 +1537,11 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
             {selected.model_error && <p className="text-destructive">The last attempt did not work and was refunded: {selected.model_error} The earlier model is kept.</p>}
             {premiumOption(selected)}
           </>
-        ) : selected.model_status === 'processing' ? (
+        ) : inProgress(selected) ? (
           <p className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Making the 3D model. It appears in the room in about a minute.</p>
         ) : (
           <>
+            {modelStalled(selected) && <p className="text-destructive">The last attempt never finished. Press Make 3D: its credits are returned first.</p>}
             {selected.model_status === 'failed' && <p className="text-destructive">The last attempt failed and was refunded{selected.model_error ? `: ${selected.model_error}` : '.'}</p>}
             <Button size="sm" variant="outline" className="w-full gap-1.5" disabled={making3d === selected.id} onClick={() => void make3d(selected)}>
               {making3d === selected.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BoxIcon className="h-3.5 w-3.5" />}
@@ -1501,7 +1560,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         workspaceId={scene.workspace_id}
         finish={describeFinishes(selected) || (selected.colour_hex ? `colour ${selected.colour_hex}` : '')}
         credits={creditsLabel(credits3d.standard)}
-        busy={making3d === selected.id || selected.model_status === 'processing'}
+        busy={making3d === selected.id || inProgress(selected)}
         onUpload={(f) => sceneStudioService.uploadCapture(scene, f, `reference-${selected.id.slice(0, 8)}`)}
         onMake={(reference) => void make3d(selected, false, false, reference)}
       />
@@ -1617,7 +1676,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 <p className="text-[11px] text-muted-foreground">{paintOption ? 'The catalogue swatch of this colour is very small, so a library material in the same tone is laid. A clean texture is this colour itself, made once and kept on the product for every room.' : 'Laid from the product photo, which may show a whole room. A clean texture is one flat piece of the material, made once and kept on the product for every room.'}</p>
                 <Button size="sm" variant="outline" className="w-full gap-1.5" disabled={makingTexture} onClick={() => void makeTexture(paintProduct, paintOption)}>
                   {makingTexture ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                  {makingTexture ? 'Making the Texture…' : 'Make a Clean Texture (6 credits)'}
+                  {makingTexture ? 'Making the Texture…' : `Make a Clean Texture${creditsLabel(credits3d.texture)}`}
                 </Button>
               </div>
             )
@@ -1683,9 +1742,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         )}
         {scene.extract_status === 'failed' && <p className="text-destructive">{scene.extract_error}</p>}
         {scene.source_storage_path && (
-          <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={reading} onClick={async () => {
-            try { await sceneStudioService.read(scene.id); void load(); } catch (e) { fail('The image could not be read again', e); }
-          }}>
+          <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={reading} onClick={() => setRereadOpen(true)}>
             <RefreshCw className="h-3.5 w-3.5" />Read the image again
           </Button>
         )}
@@ -1749,7 +1806,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           sceneId={scene.id}
           workspaceId={scene.workspace_id}
           inProject={!!scene.project_id}
-          contentKey={`${surfaces.map((x) => `${x.id}:${x.product_id ?? ''}:${x.colour_hex ?? ''}`).join(',')}|${finishes.map((f) => `${f.object_id}:${f.slot}:${f.product_id ?? ''}:${f.colour_hex ?? ''}`).join(',')}|${objects.filter((o) => !o.removed_at && o.product_id).map((o) => o.id).join(',')}`}
+          contentKey={`${productsSaved}|${data.rooms.map((r) => `${r.id}:${roomArea(r.outline)}`).join(',')}|${surfaces.map((x) => `${x.id}:${x.product_id ?? ''}:${x.colour_hex ?? ''}:${x.band_to_mm ?? ''}`).join(',')}|${finishes.map((f) => `${f.object_id}:${f.slot}:${f.product_id ?? ''}:${f.colour_hex ?? ''}`).join(',')}|${objects.filter((o) => !o.removed_at && o.product_id).map((o) => `${o.id}:${o.product_id}`).join(',')}|${data.roofs.map((r) => `${r.level_index}:${r.product_id ?? ''}:${r.shape}:${r.pitch_deg}:${r.overhang_mm}`).join(',')}|${data.facades.map((f) => `${f.wall_id ?? ''}:${f.product_id ?? ''}`).join(',')}`}
           onAddProduct={() => setAdding('product')}
         />
         <div className="space-y-1.5 border-t border-hairline pt-3">
@@ -1784,7 +1841,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
             <p className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Starting {batchProgress.done} of {batchProgress.total}…</p>
           ) : (
             <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={!batchReady.length} onClick={() => setBatchOpen(true)}>
-              <BoxIcon className="h-3.5 w-3.5" />Make All Furniture 3D{batchReady.length ? ` (${batchReady.length * 10} credits)` : ''}
+              <BoxIcon className="h-3.5 w-3.5" />Make All Furniture 3D{batchReady.length ? creditsLabel(batchCost) : ''}
             </Button>
           )}
           {visibleIds === null && batchCandidates.length > 0 ? (
@@ -1973,9 +2030,9 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           ) : noRoom ? (
             <HubEmptyState
               icon={Box}
-              title={scene.extract_status === 'failed' ? 'The image could not be read' : 'No room yet'}
-              description={scene.extract_status === 'failed' ? (scene.extract_error ?? undefined) : 'Add a rectangular room to start.'}
-              action={<Button onClick={async () => { try { await sceneStudioService.addRectRoom(scene.id, 5000, 4000, 'Room'); void load(); } catch (e) { fail('The room could not be added', e); } }}>Add a 5 × 4 m room</Button>}
+              title={stalledRead ? 'The image was never finished reading' : scene.extract_status === 'failed' ? 'The image could not be read' : 'No room yet'}
+              description={stalledRead ? 'Read it again; the credits of the attempt that stopped are returned.' : scene.extract_status === 'failed' ? (scene.extract_error ?? undefined) : 'Add a rectangular room to start.'}
+              action={stalledRead ? <Button onClick={() => void readAgain()}>Read again</Button> : <Button onClick={async () => { try { await sceneStudioService.addRectRoom(scene.id, 5000, 4000, 'Room'); void load(); } catch (e) { fail('The room could not be added', e); } }}>Add a 5 × 4 m room</Button>}
             />
           ) : planView ? (
             <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>}>
@@ -1983,7 +2040,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                 rooms={data.rooms}
                 walls={data.walls}
                 openings={data.openings}
-                objects={data.objects}
+                objects={objects}
                 levels={data.levels}
                 title={scene.name}
                 level={levelView}
@@ -2043,7 +2100,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_60%,rgba(0,0,0,0.10))]" />
 
               {!clean && !walking && (
-                <div className="pointer-events-none absolute left-3 top-3 max-w-[60%] rounded-md border border-hairline bg-card/95 px-3 py-2 shadow-overlay">
+                <div className="pointer-events-none absolute left-3 top-14 max-w-[60%] rounded-md border border-hairline bg-card/95 px-3 py-2 shadow-overlay">
                   <p className="truncate text-sm font-semibold">{scene.name}</p>
                   <dl className="mt-1.5 flex gap-4">
                     {[
@@ -2249,12 +2306,27 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           />
         )}
 
+        <Dialog open={rereadOpen} onOpenChange={setRereadOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Read the Image Again</DialogTitle>
+              <DialogDescription>
+                This uses credits and starts the room over: its rooms, walls, finishes and the furniture found in the image are replaced, along with the 3D models made for that furniture.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setRereadOpen(false)}>Cancel</Button>
+              <Button className="gap-1.5" onClick={() => { setRereadOpen(false); void readAgain(); }}><RefreshCw className="h-4 w-4" />Read again</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         <Dialog open={batchOpen} onOpenChange={setBatchOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>Make All Furniture 3D</DialogTitle>
               <DialogDescription>
-                {count(batchReady.length, 'piece')} of furniture become photo-real 3D models: {batchReady.map((o) => o.label).slice(0, 8).join(', ')}{batchReady.length > 8 ? '…' : ''}. Each costs 10 credits, {batchReady.length * 10} credits in total; anything that fails is refunded. They appear in the room over the next minutes.
+                {count(batchReady.length, 'piece')} of furniture become photo-real 3D models: {batchReady.map((o) => o.label).slice(0, 8).join(', ')}{batchReady.length > 8 ? '…' : ''}. {batchCost == null ? 'Each is charged separately' : `Each costs ${credits3d.standard} credits, ${batchCost} credits in total`}; anything that fails is refunded. They appear in the room over the next minutes.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>

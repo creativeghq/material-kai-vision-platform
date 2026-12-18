@@ -17,7 +17,7 @@ import {
   SCENE_OBJECT_SLOTS, SCENE_SLOT_LABELS, STAIR_SHAPES, STAIR_SHAPE_LABELS, WALL_KIND_LABELS, canFindSimilar, madeColour, slotsForKind,
 } from '../sceneReadSchema.generated.ts';
 import { layoutFits, furnitureLayout, sameLayout, type PlacedItem } from '../sceneRoomLayout.generated.ts';
-import { HOUSE_SIDES, facadeAreaM2, houseBounds, isBuildingWall, outdoorAreas, plotAround, roofPlan, zoneBeside } from '../sceneEnvelope.generated.ts';
+import { HOUSE_SIDES, facadeAreaM2, houseBounds, isBuildingWall, outdoorAreas, plotAround, roofPlan, boundaryAlong, zoneBeside } from '../sceneEnvelope.generated.ts';
 import { levelAt, levelSummaries, nextLevelAbove, resolveLevels, riserCount, type PlanLevel } from '../sceneLevels.generated.ts';
 import {
   KITCHEN_KINDS, KITCHEN_MODULE_TYPES, MODULE_LABELS, assemblyPiecesOf, autoLayout, drawingChecks, kitchenCompositionFromRoom, kitchenServices, placeRun, servicesNotOnPlan, runContext, runModulesOf, SERVICE_TRADES, spansBehind, unitStated, zoneOfKind,
@@ -35,7 +35,7 @@ async function houseOf(sb: any, sceneId: string) {
   const [{ data: scene, error }, levelRows, roomRows, wallRows, stairRows] = await Promise.all([
     sb.from('floor_plans').select(SCENE_COLUMNS + ', default_wall_height_mm').eq('id', sceneId).maybeSingle(),
     sb.from('floor_plan_levels').select('level_index, name, elevation_mm, height_mm').eq('floor_plan_id', sceneId),
-    sb.from('floor_plan_rooms').select('id, name, outline, height_mm, level_index, floor_void').eq('floor_plan_id', sceneId),
+    sb.from('floor_plan_rooms').select('id, name, outline, height_mm, level_index, floor_void').eq('floor_plan_id', sceneId).is('outdoor_kind', null),
     sb.from('floor_plan_walls').select('level_index').eq('floor_plan_id', sceneId),
     sb.from('floor_plan_objects').select('level_index, stair_shape, stair_to_level').eq('floor_plan_id', sceneId).eq('kind', 'stairs').is('removed_at', null),
   ]);
@@ -64,8 +64,9 @@ const MAX_SHEETS = 6;
 type KitchenRun = { id: string; label: string; kind: string; x_mm: number; y_mm: number; rotation_deg: number; width_mm: number; depth_mm: number; height_mm: number; elevation_mm: number; kitchen_layout: KitchenLayout | null };
 
 async function kitchenRunsOf(sb: ReturnType<typeof callerDbClient>, sceneId: string): Promise<KitchenRun[]> {
-  const { data } = await sb.from('floor_plan_objects').select('id, label, kind, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, kitchen_layout')
+  const { data, error } = await sb.from('floor_plan_objects').select('id, label, kind, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, kitchen_layout')
     .eq('floor_plan_id', sceneId).is('removed_at', null);
+  if (error) throw new Error(`The kitchen could not be read: ${error.message}`);
   return ((data ?? []) as Array<Record<string, unknown>>).map((o) => ({
     id: String(o.id), label: String(o.label), kind: String(o.kind), kitchen_layout: (o.kitchen_layout as KitchenLayout | null) ?? null,
     x_mm: Number(o.x_mm) || 0, y_mm: Number(o.y_mm) || 0, rotation_deg: Number(o.rotation_deg) || 0, width_mm: Number(o.width_mm) || 0,
@@ -152,7 +153,8 @@ type CatalogueHit = { id: string; name: string; colour_name: string | null };
 async function catalogueProduct(sb: ReturnType<typeof callerDbClient>, workspaceId: string, product: string, colour: string | undefined): Promise<CatalogueHit | { error: string; [k: string]: unknown }> {
   const isId = /^[0-9a-f-]{36}$/i.test(product.trim());
   const q = sb.from('products').select('id, name, metadata').eq('workspace_id', workspaceId).limit(10);
-  const { data: found } = isId ? await q.eq('id', product.trim()) : await q.ilike('name', `%${product.trim().replace(/[%_,()]/g, ' ')}%`);
+  const { data: found, error } = isId ? await q.eq('id', product.trim()) : await q.ilike('name', `%${product.trim().replace(/[%_,()]/g, ' ')}%`);
+  if (error) return { error: `The catalogue could not be read: ${error.message}` };
   const list = (found ?? []) as Array<{ id: string; name: string; metadata: Record<string, unknown> | null }>;
   const hit = list.find((p) => p.name.toLowerCase() === product.trim().toLowerCase()) ?? list[0] ?? null;
   if (!hit) return { error: `No product called "${product}" in this workspace's catalogue.` };
@@ -185,7 +187,7 @@ export const createManageScenesTool = (
   onChunk?: (chunk: any) => void,
   uploads: string[] = [],
 ) => tool(
-  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, option_name, price_delta, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, pages, image_urls, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant, quote }) => {
+  async ({ action, storey, stair_shape, image_url, kind, name, scene_id: sceneIdArg, object, mode, room, area, part, product, colour, project, fronts, handles, look, blueprint, units, seating_cm, sun_hour, night, note, hide, line, series, option_name, price_delta, recipient_email, recipient_name, confirm, style, style_reference_url, drawing, page, pages, image_urls, rerender, video_model: mode_model, roof_shape, pitch_deg, overhang_m, zone_kind, side, depth_m, margin_m, fence_kind, plant, quote, answer_id }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -286,7 +288,7 @@ export const createManageScenesTool = (
       const [roomQ, wallQ, openQ, roofQ, facadeQ, plotQ] = await Promise.all([
         sb.from('floor_plan_rooms').select('id, name, outline, height_mm, level_index, floor_void, outdoor_kind').eq('floor_plan_id', scene_id),
         sb.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, height_mm, level_index, wall_kind').eq('floor_plan_id', scene_id),
-        sb.from('floor_plan_openings').select('wall_id, kind, width_mm, sill_mm, head_mm').eq('floor_plan_id', scene_id),
+        sb.from('floor_plan_openings').select('wall_id, kind, offset_mm, width_mm, sill_mm, head_mm').eq('floor_plan_id', scene_id),
         sb.from('floor_plan_roofs').select('level_index, shape, pitch_deg, overhang_mm, ridge_axis, parapet_mm, outline, product_id, colour_hex').eq('floor_plan_id', scene_id),
         sb.from('floor_plan_facades').select('wall_id, product_id, colour_hex').eq('floor_plan_id', scene_id),
         sb.from('floor_plans').select('site_outline').eq('id', scene_id).maybeSingle(),
@@ -296,7 +298,7 @@ export const createManageScenesTool = (
       const num = (v: unknown) => Number(v ?? 0);
       const rooms = ((roomQ.data ?? []) as any[]).map((r) => ({ ...r, level_index: num(r.level_index), outline: ((r.outline ?? []) as number[][]).map((p) => [num(p[0]), num(p[1])] as [number, number]) }));
       const walls = ((wallQ.data ?? []) as any[]).map((w) => ({ ...w, level_index: num(w.level_index), x1_mm: num(w.x1_mm), y1_mm: num(w.y1_mm), x2_mm: num(w.x2_mm), y2_mm: num(w.y2_mm), thickness_mm: num(w.thickness_mm), height_mm: w.height_mm == null ? null : num(w.height_mm) }));
-      const openings = ((openQ.data ?? []) as any[]).map((o) => ({ ...o, width_mm: num(o.width_mm), sill_mm: num(o.sill_mm), head_mm: num(o.head_mm) }));
+      const openings = ((openQ.data ?? []) as any[]).map((o) => ({ ...o, offset_mm: num(o.offset_mm), width_mm: num(o.width_mm), sill_mm: num(o.sill_mm), head_mm: num(o.head_mm) }));
       const roofs = ((roofQ.data ?? []) as any[]).map((r) => ({ ...r, level_index: num(r.level_index), pitch_deg: num(r.pitch_deg), overhang_mm: num(r.overhang_mm), parapet_mm: num(r.parapet_mm) }));
       const plot = (plotQ.data?.site_outline ?? null) as Array<[number, number]> | null;
       if (!houseBounds(rooms, walls)) return JSON.stringify({ success: false, error: 'This 3D room has no building on the ground floor yet; the outside is laid around it.' });
@@ -305,7 +307,8 @@ export const createManageScenesTool = (
         if (!product) return null;
         const q = sb.from('products').select('id, name').eq('workspace_id', workspaceId).limit(10);
         const isId = /^[0-9a-f-]{36}$/i.test(product.trim());
-        const { data: found } = isId ? await q.eq('id', product.trim()) : await q.ilike('name', `%${product.trim().replace(/[%_,()]/g, ' ')}%`);
+        const { data: found, error } = isId ? await q.eq('id', product.trim()) : await q.ilike('name', `%${product.trim().replace(/[%_,()]/g, ' ')}%`);
+        if (error) return `The catalogue could not be read: ${error.message}`;
         const list = (found ?? []) as Array<{ id: string; name: string }>;
         const hit = list.find((p) => p.name.toLowerCase() === product.trim().toLowerCase()) ?? (list.length === 1 ? list[0] : null);
         if (!hit) return list.length ? `More than one product matches "${product}"; name one exactly: ${list.map((p) => p.name).join(', ')}.` : `No product called "${product}" in this workspace's catalogue.`;
@@ -339,7 +342,7 @@ export const createManageScenesTool = (
         const shape = roof_shape ?? prev?.shape ?? 'gable';
         const row: Record<string, unknown> = {
           floor_plan_id: scene_id, level_index: target.level_index, shape,
-          pitch_deg: Math.min(60, Math.max(0, pitch_deg ?? prev?.pitch_deg ?? (shape === 'flat' ? 0 : shape === 'shed' ? 15 : 30))),
+          pitch_deg: Math.min(60, Math.max(0, pitch_deg ?? ((shape !== 'flat' && prev?.pitch_deg) || (shape === 'flat' ? 0 : shape === 'shed' ? 15 : 30)))),
           overhang_mm: Math.round(Math.min(1.5, Math.max(0, overhang_m ?? (prev ? prev.overhang_mm / 1000 : 0.4))) * 1000),
         };
         if (found) { row.product_id = found.id; row.colour_hex = null; } else if (colour) row.colour_hex = colour.toLowerCase();
@@ -379,6 +382,8 @@ export const createManageScenesTool = (
       if (action === 'add_fence') {
         if (!plot) return JSON.stringify({ success: false, error: 'Draw the plot first (set_plot); the fence runs round it.' });
         const kindOf = fence_kind ?? 'fence';
+        const up = boundaryAlong(plot, walls);
+        if (up) return JSON.stringify({ success: false, error: `A ${WALL_KIND_LABELS[up as keyof typeof WALL_KIND_LABELS].toLowerCase()} already runs along this plot. It is changed or removed in Roof & garden.` });
         const d = BOUNDARY_DEFAULTS[kindOf];
         const rows = plot.map((a, i) => { const b = plot[(i + 1) % plot.length]; return { floor_plan_id: scene_id, x1_mm: Math.round(a[0]), y1_mm: Math.round(a[1]), x2_mm: Math.round(b[0]), y2_mm: Math.round(b[1]), thickness_mm: d.thickness_mm, height_mm: d.height_mm, wall_kind: kindOf, level_index: 0, source: 'manual' }; });
         const { data: made, error } = await sb.from('floor_plan_walls').insert(rows).select('id, x1_mm, y1_mm, x2_mm, y2_mm');
@@ -523,7 +528,10 @@ export const createManageScenesTool = (
         { onConflict: 'room_id,surface,wall_id,zone_key' },
       );
       if (upErr) return JSON.stringify({ success: false, error: upErr.message });
-      if (area === 'walls') await sb.from('floor_plan_surfaces').delete().eq('room_id', hit.id).eq('surface', 'wall');
+      if (area === 'walls') {
+        const { error: wallErr } = await sb.from('floor_plan_surfaces').delete().eq('room_id', hit.id).eq('surface', 'wall');
+        if (wallErr) return JSON.stringify({ success: false, error: `${productRow.name} is on the walls of ${hit.name}, but the finishes of single walls could not be cleared: ${wallErr.message}` });
+      }
       const { data: scene } = await sb.from('floor_plans').select(SCENE_COLUMNS).eq('id', scene_id).maybeSingle();
       if (scene) onChunk?.({ type: 'scene_studio_scene', scene: { ...scene, intent: { mode: 'view', object_id: null, room_id: hit.id, nonce: Date.now() } }, timestamp: Date.now() });
       return JSON.stringify({
@@ -534,11 +542,13 @@ export const createManageScenesTool = (
 
     if (action === 'layout') {
       if (!scene_id || !object) return JSON.stringify({ success: false, error: 'layout needs scene_id and object (the kitchen run, by name).' });
-      const [{ data: objs }, { data: walls }, { data: openings }] = await Promise.all([
-        sb.from('floor_plan_objects').select('id, label, kind, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, kitchen_layout').eq('floor_plan_id', scene_id).is('removed_at', null),
-        sb.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm').eq('floor_plan_id', scene_id),
+      const [{ data: objs, error: objErr }, { data: walls, error: wallErr }, { data: openings, error: openErr }] = await Promise.all([
+        sb.from('floor_plan_objects').select('id, label, kind, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, level_index, kitchen_layout').eq('floor_plan_id', scene_id).is('removed_at', null),
+        sb.from('floor_plan_walls').select('id, x1_mm, y1_mm, x2_mm, y2_mm, thickness_mm, level_index').eq('floor_plan_id', scene_id),
         sb.from('floor_plan_openings').select('wall_id, kind, offset_mm, width_mm, sill_mm, head_mm').eq('floor_plan_id', scene_id),
       ]);
+      const readErr = objErr ?? wallErr ?? openErr;
+      if (readErr) return JSON.stringify({ success: false, error: readErr.message });
       const n = (v: unknown) => Number(v) || 0;
       const runs = ((objs ?? []) as Array<Record<string, unknown>>).filter((o) => KITCHEN_KINDS.has(String(o.kind)));
       const needle = object.trim().toLowerCase();
@@ -549,7 +559,7 @@ export const createManageScenesTool = (
         kind: String(found.kind), x_mm: n(found.x_mm), y_mm: n(found.y_mm), rotation_deg: n(found.rotation_deg),
         width_mm: n(found.width_mm), depth_mm: n(found.depth_mm), height_mm: n(found.height_mm), elevation_mm: n(found.elevation_mm),
       };
-      const wallRows = ((walls ?? []) as Array<Record<string, unknown>>).map((w) => ({ id: String(w.id), x1_mm: n(w.x1_mm), y1_mm: n(w.y1_mm), x2_mm: n(w.x2_mm), y2_mm: n(w.y2_mm), thickness_mm: n(w.thickness_mm) }));
+      const wallRows = ((walls ?? []) as Array<Record<string, unknown>>).filter((w) => n(w.level_index) === n(found.level_index)).map((w) => ({ id: String(w.id), x1_mm: n(w.x1_mm), y1_mm: n(w.y1_mm), x2_mm: n(w.x2_mm), y2_mm: n(w.y2_mm), thickness_mm: n(w.thickness_mm) }));
       const openingRows = ((openings ?? []) as Array<Record<string, unknown>>).map((o) => ({ wall_id: String(o.wall_id), kind: String(o.kind), offset_mm: n(o.offset_mm), width_mm: n(o.width_mm), sill_mm: n(o.sill_mm), head_mm: n(o.head_mm) }));
       const ctx = runContext(run, spansBehind(run, wallRows, openingRows));
       if (!ctx) return JSON.stringify({ success: false, error: 'That object is not a kitchen run.' });
@@ -646,14 +656,15 @@ export const createManageScenesTool = (
       }
 
       if (action === 'accept_choices') {
-        const answer = sent[0];
+        const answer = answer_id ? sent.find((f) => f.id === answer_id) : sent[0];
+        if (answer_id && !answer) return JSON.stringify({ success: false, error: 'The answer on that card is no longer among the newest ones. Run choices, then accept_choices again.' });
         if (!answer) return JSON.stringify({ success: false, error: 'No choices of the client are here for this 3D room. Only the project owner and whoever made the client view can read them.' });
-        if (answer.choices_applied_at) return JSON.stringify({ success: false, error: 'The newest choices of the client are already in the room.', chose: wrapUntrusted('client feedback', answer.body ?? '') });
+        if (answer.choices_applied_at) return JSON.stringify({ success: false, error: 'These choices of the client are already in the room.', chose: wrapUntrusted('client feedback', answer.body ?? '') });
         if (confirm !== true) {
           onChunk?.({
             type: 'action_confirmation',
             tool: 'manage_scenes',
-            input: { action: 'accept_choices', scene_id, confirm: true },
+            input: { action: 'accept_choices', scene_id, answer_id: answer.id, confirm: true },
             title: 'Accept what the client chose?',
             summary: `${answer.body ?? ''}\n\nThe 3D room changes to these and the request is resolved. Putting them on the quote is a separate step.`,
             toolkit_id: 'generation',
@@ -783,7 +794,7 @@ export const createManageScenesTool = (
         const rows = (data ?? []) as Array<{ product_name: string; unit: string | null; quantity: number; area_m2: number | null; waste_pct: number | null; faces: string | null; placed_count: number | null }>;
         return JSON.stringify({
           success: true,
-          materials: rows.map((r) => ({ product: r.product_name, quantity: Number(r.quantity), unit: r.unit === 'sqm' ? 'm²' : 'pieces', net_m2: r.area_m2, waste_pct: r.waste_pct, where: r.faces, placed: r.placed_count })),
+          materials: rows.map((r) => ({ product: r.product_name, quantity: Number(r.quantity), unit: r.unit === 'sqm' ? 'm²' : 'pieces', net_m2: r.area_m2, waste_pct: r.waste_pct, where: r.faces, ...(r.unit === 'sqm' && r.placed_count ? { plus_placed_pieces: r.placed_count } : {}) })),
           message: rows.length ? 'Measured from the room: finishes less doors and windows, plus waste. add_to_quote puts them on a quote.' : 'No product is laid or placed in this room yet.',
         });
       }
@@ -796,7 +807,8 @@ export const createManageScenesTool = (
       if (quote) {
         const isId = /^[0-9a-f-]{36}$/i.test(quote.trim());
         const q = sb.from('quotes').select('id, name').eq('workspace_id', workspaceId).eq('status', 'draft').limit(6);
-        const { data: found } = isId ? await q.eq('id', quote.trim()) : await q.ilike('name', `%${quote.trim().replace(/[%_,()]/g, ' ')}%`);
+        const { data: found, error } = isId ? await q.eq('id', quote.trim()) : await q.ilike('name', `%${quote.trim().replace(/[%_,()]/g, ' ')}%`);
+        if (error) return JSON.stringify({ success: false, error: `The quotes could not be read: ${error.message}` });
         const list = (found ?? []) as Array<{ id: string; name: string | null }>;
         const hit = list.find((x) => (x.name ?? '').toLowerCase() === quote.trim().toLowerCase()) ?? (list.length === 1 ? list[0] : null);
         if (!hit) return JSON.stringify({ success: false, error: list.length ? `More than one draft quote matches "${quote}".` : `No draft quote called "${quote}". A quote that has gone out takes no new lines.`, quotes: list.map((x) => x.name) });
@@ -819,7 +831,8 @@ export const createManageScenesTool = (
       if (!scene_id || !product) return JSON.stringify({ success: false, error: 'place_product needs scene_id and product (its name or id).' });
       const isId = /^[0-9a-f-]{36}$/i.test(product.trim());
       const pq = sb.from('products').select('id, name').eq('workspace_id', workspaceId).limit(10);
-      const { data: found } = isId ? await pq.eq('id', product.trim()) : await pq.ilike('name', `%${product.trim().replace(/[%_,()]/g, ' ')}%`);
+      const { data: found, error: findErr } = isId ? await pq.eq('id', product.trim()) : await pq.ilike('name', `%${product.trim().replace(/[%_,()]/g, ' ')}%`);
+      if (findErr) return JSON.stringify({ success: false, error: `The catalogue could not be read: ${findErr.message}` });
       const list = (found ?? []) as Array<{ id: string; name: string }>;
       const hit = list.find((p) => p.name.toLowerCase() === product.trim().toLowerCase()) ?? (list.length === 1 ? list[0] : null);
       if (!hit) return JSON.stringify({ success: false, error: list.length ? `More than one product matches "${product}"; name one exactly.` : `No product called "${product}" in this workspace's catalogue.`, matches: list.map((p) => p.name) });
@@ -877,7 +890,8 @@ export const createManageScenesTool = (
       if (!pick) return JSON.stringify({ success: false, error: wanted ? `No ready-made line called "${line}".` : 'Name the ready-made line (line) and its front series (series).', lines: offer });
       const chosen = series ? [...pick.series].find((s) => s.toLowerCase() === series.trim().toLowerCase()) ?? [...pick.series].find((s) => s.toLowerCase().includes(series.trim().toLowerCase())) : undefined;
       if (!chosen) return JSON.stringify({ success: false, error: `Name the front series of ${pick.product_line}.`, series: [...pick.series].sort() });
-      const { data: objs } = await sb.from('floor_plan_objects').select('kind, label, width_mm, height_mm, elevation_mm, kitchen_layout').eq('floor_plan_id', scene_id).is('removed_at', null);
+      const { data: objs, error: objErr } = await sb.from('floor_plan_objects').select('kind, label, width_mm, height_mm, elevation_mm, kitchen_layout').eq('floor_plan_id', scene_id).is('removed_at', null);
+      if (objErr) return JSON.stringify({ success: false, error: objErr.message });
       const modules = ((objs ?? []) as Array<{ kind: string; label: string; width_mm: number; height_mm: number; elevation_mm: number; kitchen_layout: KitchenLayout | null }>)
         .filter((o) => KITCHEN_KINDS.has(o.kind))
         .flatMap((o) => runModulesOf({ ...o, width_mm: Number(o.width_mm), height_mm: Number(o.height_mm), elevation_mm: Number(o.elevation_mm) })
@@ -947,7 +961,8 @@ export const createManageScenesTool = (
       if (!scene_id) return JSON.stringify({ success: false, error: 'price_kitchen needs scene_id.' });
       const { data: scene } = await sb.from('floor_plans').select(`${SCENE_COLUMNS}, workspace_id, project_id, project_plan_id`).eq('id', scene_id).maybeSingle();
       if (!scene) return JSON.stringify({ success: false, error: 'Scene not found.' });
-      const { data: objs } = await sb.from('floor_plan_objects').select('id, kind, width_mm, depth_mm, height_mm, removed_at').eq('floor_plan_id', scene_id);
+      const { data: objs, error: objErr } = await sb.from('floor_plan_objects').select('id, kind, width_mm, depth_mm, height_mm, removed_at').eq('floor_plan_id', scene_id);
+      if (objErr) return JSON.stringify({ success: false, error: objErr.message });
       const objects = ((objs ?? []) as Array<{ id: string; kind: string; width_mm: number; depth_mm: number; height_mm: number; removed_at: string | null }>)
         .map((o) => ({ ...o, width_mm: Number(o.width_mm), depth_mm: Number(o.depth_mm), height_mm: Number(o.height_mm) }));
       if (!objects.some((o) => !o.removed_at && KITCHEN_KINDS.has(o.kind))) return JSON.stringify({ success: false, error: 'There is no kitchen in this 3D room to price.' });
@@ -1333,6 +1348,7 @@ export const createManageScenesTool = (
       recipient_email: z.string().max(200).optional().describe('share_walkthrough: email the client view link to this address (optional).'),
       recipient_name: z.string().max(120).optional().describe('share_walkthrough: the recipient\'s name for the greeting.'),
       confirm: z.boolean().optional().describe('Leave unset. share_walkthrough, accept_choices, withdraw_choice and client_look preview and ask the user to approve; the Approve button re-invokes them with confirm:true.'),
+      answer_id: z.string().uuid().optional().describe('accept_choices: leave unset; the approval card fills it with the answer it showed.'),
       line: z.string().max(200).optional().describe('price_line: the ready-made cabinet line, by name (e.g. Trend Line).'),
       quote: z.string().max(200).optional().describe('add_to_quote: the draft quote, by name or id. Leave out for the project\'s own draft.'),
       series: z.string().max(120).optional().describe('price_line: the front series of that line (e.g. BONO).'),

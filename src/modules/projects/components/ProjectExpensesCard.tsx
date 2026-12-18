@@ -48,13 +48,13 @@ export const ProjectExpensesCard: React.FC<{
     const sum = (status: string) => {
       const by = new Map<string, number>();
       for (const i of items) {
-        if (i.approval_status !== status) continue;
+        if (i.commitment === 'planned' ? status !== 'planned' : i.approval_status !== status) continue;
         const c = i.currency || 'EUR';
         by.set(c, (by.get(c) ?? 0) + Number(i.amount));
       }
       return [...by].map(([c, v]) => money(v, c)).join(' + ');
     };
-    return { approved: sum('approved'), pending: sum('pending') };
+    return { approved: sum('approved'), pending: sum('pending'), planned: sum('planned') };
   }, [items]);
 
   const refresh = async () => { await load(); onChanged?.(); };
@@ -77,6 +77,7 @@ export const ProjectExpensesCard: React.FC<{
               <>
                 {totals.approved ? `${totals.approved} approved` : 'Nothing approved yet'}
                 {totals.pending && <> · {totals.pending} awaiting approval</>}
+                {totals.planned && <> · {totals.planned} planned, not spent</>}
               </>
             )}
           </p>
@@ -118,7 +119,7 @@ export const ProjectExpensesCard: React.FC<{
                   </p>
                 </div>
                 <span className={`shrink-0 text-[11px] ${approvalTone(i.approval_status)}`}>
-                  {humanizeLabel(i.approval_status)}
+                  {i.commitment === 'planned' ? 'Planned · ' : ''}{humanizeLabel(i.approval_status)}
                 </span>
                 <span className="w-24 shrink-0 text-right tabular-nums">{money(Number(i.amount), i.currency)}</span>
                 <button
@@ -279,7 +280,7 @@ const LinkExpenseDialog: React.FC<{
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm">{c.description || humanizeLabel(c.category || 'expense')}</p>
                   <p className="text-[11px] text-muted-foreground">
-                    {c.vendor ? `${c.vendor} · ` : ''}{humanizeLabel(c.approval_status)}
+                    {c.vendor ? `${c.vendor} · ` : ''}{c.commitment === 'planned' ? 'Planned · ' : ''}{humanizeLabel(c.approval_status)}
                   </p>
                 </div>
                 <span className="shrink-0 tabular-nums text-sm">{money(Number(c.amount), c.currency)}</span>

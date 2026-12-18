@@ -24,6 +24,7 @@ import {
 } from '@/components/core/ui/select';
 import {
   computeHeatPumpSizing,
+  DESIGN_OUTDOOR_TEMP_RANGE_C,
   EMITTER_OPTIONS,
   GLAZING_OPTIONS,
   INSULATION_OPTIONS,
@@ -49,22 +50,26 @@ export default function HeatPumpToolPage() {
   const [advanced, setAdvanced] = useState(false);
   const [designTemp, setDesignTemp] = useState('');
 
+  const overrideTemp = advanced && designTemp.trim() !== '' ? Number(designTemp) : undefined;
+  const tempInvalid = overrideTemp !== undefined
+    && !(overrideTemp >= DESIGN_OUTDOOR_TEMP_RANGE_C.min && overrideTemp <= DESIGN_OUTDOOR_TEMP_RANGE_C.max);
+
   const result = useMemo(() => {
-    const area = parseFloat(floorArea);
-    if (!area || area <= 0) return null;
-    const overrideTemp = advanced && designTemp.trim() !== '' ? parseFloat(designTemp) : undefined;
+    const area = Number(floorArea);
+    const height = Number(ceiling);
+    if (!(area > 0) || !(height > 0) || tempInvalid) return null;
     return computeHeatPumpSizing({
       floorAreaM2: area,
-      ceilingHeightM: parseFloat(ceiling) || undefined,
+      ceilingHeightM: height,
       insulationLevel: insulation,
       climateZone: zone,
-      designOutdoorTempC: Number.isFinite(overrideTemp as number) ? overrideTemp : undefined,
+      designOutdoorTempC: overrideTemp,
       emitter,
       glazingExposure: glazing,
       includeDhw,
-      occupants: parseInt(occupants, 10) || 1,
+      occupants: Math.max(1, parseInt(occupants, 10) || 1),
     });
-  }, [floorArea, ceiling, insulation, zone, emitter, glazing, includeDhw, occupants, advanced, designTemp]);
+  }, [floorArea, ceiling, insulation, zone, emitter, glazing, includeDhw, occupants, overrideTemp, tempInvalid]);
 
   return (
     <ToolsShell>
@@ -190,7 +195,7 @@ export default function HeatPumpToolPage() {
             {advanced && (
               <div className="w-full sm:w-1/2">
                 <Label htmlFor="design-temp">Design Outdoor Temp (°C)</Label>
-                <Input id="design-temp" type="number" inputMode="decimal" placeholder="e.g. -4" value={designTemp} onChange={(e) => setDesignTemp(e.target.value)} />
+                <Input id="design-temp" type="number" inputMode="decimal" placeholder="e.g. -4" value={designTemp} aria-invalid={tempInvalid || undefined} onChange={(e) => setDesignTemp(e.target.value)} />
               </div>
             )}
           </CardContent>
@@ -248,7 +253,9 @@ export default function HeatPumpToolPage() {
           ) : (
             <Card className="dashboard-card">
               <CardContent className="p-6 text-sm text-muted-foreground text-center">
-                Enter a valid heated area to see the estimate.
+                {tempInvalid
+                  ? `Enter a design outdoor temperature between ${DESIGN_OUTDOOR_TEMP_RANGE_C.min} and ${DESIGN_OUTDOOR_TEMP_RANGE_C.max} °C.`
+                  : 'Enter a valid heated area and ceiling height to see the estimate.'}
               </CardContent>
             </Card>
           )}

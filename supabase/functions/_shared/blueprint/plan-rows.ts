@@ -38,7 +38,7 @@ const uuid = () =>
 
 /**
  * One section per enabled zone, its priced lines beneath it, plus a scope row for every appliance
- * the customer is supplying themselves.
+ * that produced no price line: the customer's own, and one we supply that nobody has priced.
  *
  * `makeId` exists so a test can be deterministic; the engine passes nothing and gets UUIDs.
  */
@@ -52,9 +52,10 @@ export function compositionRows(
 
   for (const zone of derived.zones) {
     const zoneLines = derived.lines.filter((l) => l.zone_key === zone.key);
-    const clientSupplied = derived.appliances.filter((a) => a.zone_key === zone.key && a.supply === 'existing');
+    const linedKeys = new Set(zoneLines.map((l) => l.key));
+    const scopeOnly = derived.appliances.filter((a) => a.zone_key === zone.key && (a.supply === 'existing' || !linedKeys.has(a.key)));
     // A zone that priced nothing AND has nothing to say is genuinely absent from the plan.
-    if (!zone.enabled || (zoneLines.length === 0 && clientSupplied.length === 0)) continue;
+    if (!zone.enabled || (zoneLines.length === 0 && scopeOnly.length === 0)) continue;
 
     const sectionId = makeId();
     rows.push({
@@ -73,24 +74,22 @@ export function compositionRows(
         label: line.label, notes: null, unit: line.unit, quantity_formula: null,
         default_quantity: line.quantity, quantity: line.quantity,
         line_kind: line.line_kind, service_id: null, product_id: null,
-        material_cost: line.unit_price, labor_rate: null, margin_pct: 0,
+        material_cost: line.unit_price > 0 ? line.unit_price : null, labor_rate: null, margin_pct: 0,
         option_group: null, tier: null, is_selected: true, is_allowance: false, allowance_amount: null,
         is_schedule: false, option_key: null, suggests_quantity: null,
         source: 'composition',
       });
     }
 
-    for (const a of clientSupplied) {
+    for (const a of scopeOnly) {
       rows.push({
         id: makeId(), parent_id: sectionId, sort_order: childOrder++, kind: 'task',
-        label: `${a.label}${a.placement_label ? ` — ${a.placement_label.toLowerCase()}` : ''} (supplied by the client)`,
+        label: `${a.label}${a.placement_label ? ` — ${a.placement_label.toLowerCase()}` : ''} (supplied by ${a.supply === 'existing' ? 'the client' : 'us'})`,
         notes: null, unit: 'pcs', quantity_formula: null,
         default_quantity: a.qty, quantity: a.qty,
         line_kind: 'materials', service_id: null, product_id: null,
-        // Zero because somebody else is buying it — NOT because nobody has priced it. The two
-        // states read differently downstream (a null rate prints "needs a price"), and only one
-        // of them is true here.
-        material_cost: 0, labor_rate: null, margin_pct: 0,
+        // 0 = somebody else buys it. null = ours and not priced yet, which the quote asks for.
+        material_cost: a.supply === 'existing' ? 0 : null, labor_rate: null, margin_pct: 0,
         option_group: null, tier: null, is_selected: true, is_allowance: false, allowance_amount: null,
         is_schedule: true, option_key: null, suggests_quantity: null,
         source: 'composition',

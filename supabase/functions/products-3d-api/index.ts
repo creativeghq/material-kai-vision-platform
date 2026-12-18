@@ -20,7 +20,7 @@ import { grossFromNet } from '../_shared/money.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
 import { findOrCreateParty, normalizeEmail } from '../_shared/crm-party.ts';
 // Shared with public-project-plan so both anonymous surfaces answer identically (#382 Phase 1).
-import { ANON_BLUEPRINT_ITEM_COLUMNS, foldCompositionForAnon, foldItemPricingForAnon } from '../_shared/blueprint/anon-pricing.ts';
+import { ANON_BLUEPRINT_ITEM_COLUMNS, foldCompositionForAnon, foldItemPricingForAnon, foldOverheadsForAnon } from '../_shared/blueprint/anon-pricing.ts';
 import type { RateItemLike } from '../_shared/blueprint/composition.ts';
 // ONE answer to "whose workspace is this", for the two paths a stranger can trigger: the AI
 // impression that spends credits, and the plan a configurator lead becomes (#382 Phase 4).
@@ -681,7 +681,7 @@ Deno.serve(withApiLogging((req) => {
         // Through `unknown`: PostgREST types a select() row as a union that includes
         // GenericStringError, which does not overlap Record<string, unknown>. The itemsErr
         // guard above has already ruled that arm out.
-        items: (items ?? []).map((it) => foldItemPricingForAnon(it as unknown as Record<string, unknown>)),
+        items: foldOverheadsForAnon((items ?? []) as unknown as Record<string, unknown>[]).map(foldItemPricingForAnon),
       },
     }, 200, cors);
   }

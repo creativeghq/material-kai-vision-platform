@@ -31,7 +31,9 @@ export interface WarrantyClaim {
   cause: ClaimCause | null;
   status: ClaimStatus;
   order_item_id: string | null;
+  product_id: string | null;
   stock_pool_id: string | null;
+  batch_code: string | null;
   installer_employee_id: string | null;
   trade_partner_company_id: string | null;
   rework_hours: number | null;

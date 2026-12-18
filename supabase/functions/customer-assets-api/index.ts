@@ -54,6 +54,9 @@ const WARRANTY_BUCKET = 'pdf-documents';
 /** Certificates are scans. Anything else is a mis-upload, not a feature request. */
 const WARRANTY_MIME = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 const WARRANTY_MAX_BYTES = 5 * 1024 * 1024;
+const CLAIM_PHOTO_MIME = ['image/png', 'image/jpeg', 'image/webp'];
+const CLAIM_PHOTO_KINDS = ['failure', 'installation', 'receipt', 'resolution'];
+const CLAIM_READERS = ['crm.view', 'workspace.manage', 'warehouse.manage'] as const;
 const SIGNED_URL_TTL_SECONDS = 300;
 
 /** Keep a user-supplied filename from escaping its folder or carrying surprises. */
@@ -61,6 +64,30 @@ function safeFilename(name: string): string {
   const base = (name.split(/[\\/]/).pop() || 'document').trim();
   const cleaned = base.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '').slice(-80);
   return cleaned || 'document';
+}
+
+function fileBytes(body: Record<string, unknown>): Uint8Array {
+  const b64 = String(body.data_base64 ?? '');
+  if (!b64) throw new HttpError(400, 'data_base64 is required');
+  let bytes: Uint8Array;
+  try {
+    const bin = atob(b64.includes(',') ? b64.slice(b64.indexOf(',') + 1) : b64);
+    bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  } catch {
+    throw new HttpError(400, 'data_base64 is not valid base64');
+  }
+  if (bytes.byteLength === 0) throw new HttpError(400, 'the file is empty');
+  if (bytes.byteLength > WARRANTY_MAX_BYTES) throw new HttpError(400, 'the file is larger than 5 MB');
+  return bytes;
+}
+
+interface ClaimPhotoRow { id: string; claim_id: string; kind: string; caption: string | null; storage_bucket: string; storage_object_path: string }
+
+/** A stored path is untrusted input: only an object under this claim's own folder is signed or removed. */
+function claimPhotoPath(row: ClaimPhotoRow, workspaceId: string): string | null {
+  const p = row.storage_object_path;
+  return row.storage_bucket === WARRANTY_BUCKET && !p.includes('..')
+    && p.startsWith(`warranties/${workspaceId}/claims/${row.claim_id}/`) ? p : null;
 }
 
 /** The path `warranty.upload_document` writes, and the only shape the reads below will act on. */
@@ -91,7 +118,7 @@ function warrantyObjectRef(
 
 const ASSET_SELECT =
   'id, workspace_id, customer_company_id, customer_contact_id, project_id, room_id, product_id, ' +
-  'name, brand, model, serial_number, quantity, status, purchased_on, installed_on, ' +
+  'name, brand, model, serial_number, quantity, status, purchased_on, delivered_on, installed_on, ' +
   'location_note, notes, source_order_id, source_order_item_id, supplier_company_id, ' +
   'created_at, updated_at, ' +
   // The order this unit came off, embedded rather than left as a bare id. The column was written
@@ -131,6 +158,7 @@ async function assertRefsInWorkspace(
     ['supplier_company_id', 'crm_companies', 'supplier'],
     ['provider_company_id', 'crm_companies', 'provider'],
     ['project_id', 'projects', 'project'],
+    ['product_id', 'products', 'product'],
   ] as const) {
     const v = id(key);
     if (v && !(await exists(table, v))) throw new HttpError(404, `${label} not found`);
@@ -183,9 +211,9 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
   if (!workspaceId) throw new HttpError(400, 'workspace_id is required');
 
   const service = createClient(supabaseUrl(), serviceKey()) as DbClient;
-  if (!(await userHasWorkspaceCapability(service, userId, workspaceId, 'crm.view'))) {
-    throw new HttpError(404, 'not found');
-  }
+  const accepted = action === 'claim.photos' ? CLAIM_READERS : (['crm.view'] as const);
+  const held = await Promise.all(accepted.map((c) => userHasWorkspaceCapability(service, userId, workspaceId, c)));
+  if (!held.some(Boolean)) throw new HttpError(404, 'not found');
 
   // Reads and writes both run in the caller's own RLS context.
   const authHeader = req.headers.get('Authorization') ?? '';
@@ -205,7 +233,7 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
         .select(
           ASSET_SELECT +
           ', warranties:customer_asset_warranties!customer_asset_warranties_asset_id_fkey' +
-          '(id, kind, starts_on, ends_on)',
+          '(id, kind, starts_on, ends_on, start_source)',
         )
         .eq('workspace_id', workspaceId)
         .order('created_at', { ascending: false })
@@ -234,7 +262,7 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
           'id, name, product_id, source_order_id, source_order_item_id, status, ' +
           'customer_company_id, customer_contact_id, ' +
           'warranties:customer_asset_warranties!customer_asset_warranties_asset_id_fkey' +
-          '(id, kind, starts_on, ends_on)',
+          '(id, kind, starts_on, ends_on, start_source)',
         )
         .eq('workspace_id', workspaceId)
         .eq('source_order_id', orderId)
@@ -257,6 +285,8 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
         db.from('customer_asset_service_events').select('*').eq('asset_id', assetId)
           .order('due_on', { ascending: false }).limit(100),
       ]);
+      const partErr = warranties.error ?? plans.error ?? events.error;
+      if (partErr) throw new HttpError(400, partErr.message);
       return json({
         asset,
         warranties: warranties.data ?? [],
@@ -340,6 +370,12 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
     case 'warranty.save': {
       const warrantyId = body.warranty_id ? String(body.warranty_id) : '';
       const patch = pick(body, WARRANTY_WRITABLE);
+      if (body.provisional === true) {
+        const months = Number(body.cover_months);
+        if (!Number.isInteger(months) || months <= 0) throw new HttpError(400, 'a provisional cover needs cover_months');
+        patch.start_source = 'order_date';
+        patch.cover_months = months;
+      }
       await assertRefsInWorkspace(db, workspaceId, patch);
 
       if (warrantyId) {
@@ -378,20 +414,7 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
       if (!WARRANTY_MIME.includes(contentType)) {
         throw new HttpError(400, 'a warranty document must be a PDF or an image');
       }
-      const b64 = String(body.data_base64 ?? '');
-      if (!b64) throw new HttpError(400, 'data_base64 is required');
-
-      let bytes: Uint8Array;
-      try {
-        const bin = atob(b64.includes(',') ? b64.slice(b64.indexOf(',') + 1) : b64);
-        bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-      } catch {
-        throw new HttpError(400, 'data_base64 is not valid base64');
-      }
-      if (bytes.byteLength === 0) throw new HttpError(400, 'the file is empty');
-      if (bytes.byteLength > WARRANTY_MAX_BYTES) {
-        throw new HttpError(400, 'the file is larger than 5 MB');
-      }
+      const bytes = fileBytes(body);
 
       const row = w as { asset_id: string; document_bucket: string | null; document_path: string | null };
       const path = warrantyObjectPath(workspaceId, row.asset_id, warrantyId, String(body.filename ?? 'certificate'));
@@ -400,18 +423,18 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
         .upload(path, bytes, { contentType, upsert: true });
       if (upErr) throw new HttpError(400, `upload failed: ${upErr.message}`);
 
-      // Replacing a certificate: drop the old object, but only after the new one landed, and
-      // never let a failed cleanup lose the new path — an orphan is cheap, a lost row is not.
+      const { data: updated, error } = await db.from('customer_asset_warranties')
+        .update({ document_bucket: WARRANTY_BUCKET, document_path: path })
+        .eq('id', warrantyId).eq('workspace_id', workspaceId).select('*').maybeSingle();
+      if (error) throw new HttpError(400, error.message);
+      if (!updated) throw new HttpError(404, 'not found');
+
+      // The old object goes only once the row points at the new one: an orphan is cheap, a lost row is not.
       const previous = warrantyObjectRef(row, workspaceId);
       if (previous && previous.path !== path) {
         await service.storage.from(previous.bucket)
           .remove([previous.path]).catch(() => { /* reaped by the orphan cron */ });
       }
-
-      const { data: updated, error } = await db.from('customer_asset_warranties')
-        .update({ document_bucket: WARRANTY_BUCKET, document_path: path })
-        .eq('id', warrantyId).eq('workspace_id', workspaceId).select('*').maybeSingle();
-      if (error) throw new HttpError(400, error.message);
       return json({ warranty: updated });
     }
 
@@ -467,6 +490,63 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
       return json({ success: true });
     }
 
+    case 'claim.photos': {
+      const claimId = String(body.claim_id ?? '');
+      if (!claimId) throw new HttpError(400, 'claim_id is required');
+      const { data, error } = await db.from('warranty_claim_photos')
+        .select('id, claim_id, kind, caption, storage_bucket, storage_object_path')
+        .eq('claim_id', claimId).eq('workspace_id', workspaceId).order('created_at');
+      if (error) throw new HttpError(400, error.message);
+      const photos = await Promise.all(((data ?? []) as ClaimPhotoRow[]).map(async (row) => {
+        const path = claimPhotoPath(row, workspaceId);
+        const signed = path ? await service.storage.from(WARRANTY_BUCKET).createSignedUrl(path, SIGNED_URL_TTL_SECONDS) : null;
+        return { id: row.id, kind: row.kind, caption: row.caption, url: signed?.data?.signedUrl ?? null };
+      }));
+      return json({ photos });
+    }
+
+    case 'claim.upload_photo': {
+      const claimId = String(body.claim_id ?? '');
+      const kind = String(body.kind ?? '');
+      const contentType = String(body.content_type ?? '');
+      if (!claimId) throw new HttpError(400, 'claim_id is required');
+      if (!CLAIM_PHOTO_KINDS.includes(kind)) throw new HttpError(400, `kind must be one of: ${CLAIM_PHOTO_KINDS.join(', ')}`);
+      if (!CLAIM_PHOTO_MIME.includes(contentType)) throw new HttpError(400, 'a claim photo must be a PNG, JPEG or WebP image');
+      const { data: claim, error: claimErr } = await db.from('warranty_claims').select('id')
+        .eq('id', claimId).eq('workspace_id', workspaceId).maybeSingle();
+      if (claimErr) throw new HttpError(400, claimErr.message);
+      if (!claim) throw new HttpError(404, 'not found');
+
+      const bytes = fileBytes(body);
+      const path = `warranties/${workspaceId}/claims/${claimId}/${crypto.randomUUID()}-${safeFilename(String(body.filename ?? 'photo'))}`;
+      const { error: upErr } = await service.storage.from(WARRANTY_BUCKET).upload(path, bytes, { contentType });
+      if (upErr) throw new HttpError(400, `upload failed: ${upErr.message}`);
+      const { data, error } = await db.from('warranty_claim_photos').insert({
+        workspace_id: workspaceId, claim_id: claimId, kind,
+        storage_bucket: WARRANTY_BUCKET, storage_object_path: path,
+        caption: typeof body.caption === 'string' && body.caption.trim() ? body.caption.trim().slice(0, 300) : null,
+        uploaded_by: userId,
+      }).select('id').single();
+      if (error) {
+        await service.storage.from(WARRANTY_BUCKET).remove([path]).catch(() => { /* reaped by the orphan cron */ });
+        throw new HttpError(400, error.message);
+      }
+      return json({ photo_id: (data as { id: string }).id });
+    }
+
+    case 'claim.delete_photo': {
+      const photoId = String(body.photo_id ?? '');
+      if (!photoId) throw new HttpError(400, 'photo_id is required');
+      const { data, error } = await db.from('warranty_claim_photos').delete()
+        .eq('id', photoId).eq('workspace_id', workspaceId)
+        .select('id, claim_id, kind, caption, storage_bucket, storage_object_path').maybeSingle();
+      if (error) throw new HttpError(400, error.message);
+      if (!data) throw new HttpError(404, 'not found');
+      const path = claimPhotoPath(data as ClaimPhotoRow, workspaceId);
+      if (path) await service.storage.from(WARRANTY_BUCKET).remove([path]).catch(() => { /* reaped by the orphan cron */ });
+      return json({ success: true });
+    }
+
     // ── Service plans ───────────────────────────────────────────────────────
     case 'plan.save': {
       const planId = body.plan_id ? String(body.plan_id) : '';
@@ -486,11 +566,11 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
             db.from('customer_asset_service_events').select('completed_on, due_on')
               .eq('plan_id', plan.id).neq('status', 'due')
               .order('due_on', { ascending: false }).limit(1).maybeSingle(),
-            db.from('customer_assets').select('installed_on, purchased_on').eq('id', plan.asset_id).maybeSingle(),
+            db.from('customer_assets').select('installed_on, delivered_on, purchased_on').eq('id', plan.asset_id).maybeSingle(),
           ]);
           const l = last as { completed_on: string | null; due_on: string } | null;
-          const a = owner as { installed_on: string | null; purchased_on: string | null } | null;
-          const anchor = askedAnchor || l?.completed_on || l?.due_on || a?.installed_on || a?.purchased_on;
+          const a = owner as { installed_on: string | null; delivered_on: string | null; purchased_on: string | null } | null;
+          const anchor = askedAnchor || l?.completed_on || l?.due_on || a?.installed_on || a?.delivered_on || a?.purchased_on;
           if (anchor) await openNextOccurrence(service, plan.id, anchor);
         }
         return json({ plan: data });
@@ -499,7 +579,7 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
       const assetId = String(body.asset_id ?? '');
       if (!assetId) throw new HttpError(400, 'asset_id is required');
       const { data: asset } = await db.from('customer_assets')
-        .select('id, installed_on, purchased_on')
+        .select('id, installed_on, delivered_on, purchased_on')
         .eq('id', assetId).eq('workspace_id', workspaceId).maybeSingle();
       if (!asset) throw new HttpError(404, 'not found');
       if (!patch.title) throw new HttpError(400, 'title is required');
@@ -514,11 +594,12 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
 
       // Open the first occurrence so a brand-new plan shows on the worklist immediately —
       // a plan with no open event would sit at "never due" and remind nobody, forever.
-      const dates = asset as { installed_on?: string | null; purchased_on?: string | null };
+      const dates = asset as { installed_on?: string | null; delivered_on?: string | null; purchased_on?: string | null };
       const anchor = askedAnchor
         || dates.installed_on
+        || dates.delivered_on
         || dates.purchased_on
-        || new Date().toISOString().slice(0, 10);
+        || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens' }).format(new Date());
       await openNextOccurrence(service, (data as { id: string }).id, anchor);
       return json({ plan: data });
     }
@@ -594,6 +675,7 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
     case 'defaults.save': {
       const id = body.default_id ? String(body.default_id) : '';
       const patch = pick(body, DEFAULT_WRITABLE);
+      await assertRefsInWorkspace(db, workspaceId, patch);
       if (id) {
         const { data, error } = await db.from('product_service_defaults').update(patch)
           .eq('id', id).eq('workspace_id', workspaceId).select('*').maybeSingle();
@@ -618,9 +700,10 @@ Deno.serve(withApiLogging('customer-assets-api', async (req: Request) => {
     case 'defaults.delete': {
       const id = String(body.default_id ?? '');
       if (!id) throw new HttpError(400, 'default_id is required');
-      const { error } = await db.from('product_service_defaults').delete()
-        .eq('id', id).eq('workspace_id', workspaceId);
+      const { data, error } = await db.from('product_service_defaults').delete()
+        .eq('id', id).eq('workspace_id', workspaceId).select('id').maybeSingle();
       if (error) throw new HttpError(400, error.message);
+      if (!data) throw new HttpError(404, 'not found');
       return json({ success: true });
     }
 

@@ -29,7 +29,8 @@ export function DimensionsPanel({ schema, values, onChange, disabled }: Dimensio
   if (!schema?.length) return null;
 
   const commit = (key: string, raw: string) => {
-    const num = parseDecimalOr(raw, values[key] ?? 0);
+    const num = Math.max(0, parseDecimalOr(raw, values[key] ?? 0));
+    setLocal((s) => ({ ...s, [key]: String(num) }));
     onChange({ ...values, [key]: num });
   };
 

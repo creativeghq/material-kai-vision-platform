@@ -570,6 +570,14 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "order_id": {
         "type": "string",
         "description": "by_order: the sales order whose installed assets to list"
+      },
+      "claim_id": {
+        "type": "string",
+        "description": "Warranty claim id, for claim.photos / claim.upload_photo (kind: failure | installation | receipt | resolution)."
+      },
+      "photo_id": {
+        "type": "string",
+        "description": "claim.delete_photo: the photo to remove"
       }
     }
   },

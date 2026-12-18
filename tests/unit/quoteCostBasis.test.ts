@@ -13,7 +13,7 @@ const read = (rel: string) => stripComments(readFileSync(join(ROOT, rel), 'utf8'
 const QUOTES_SERVICE = 'src/modules/quotes/services/QuotesService.ts';
 const PDF_SERVICE = 'src/modules/quotes/services/QuotePDFService.ts';
 const QUOTE_TOOLS = 'supabase/functions/_shared/tools/quote-tools.ts';
-const PLAN_ENGINE = 'supabase/functions/project-plan-engine/index.ts';
+const PLAN_LINES = 'supabase/functions/_shared/blueprint/plan-lines.ts';
 const TEMPLATE_SCHEMA = 'src/services/templates/schema.ts';
 const TEMPLATE_ADAPTERS = 'src/services/templates/adapters.ts';
 
@@ -27,7 +27,7 @@ const TEMPLATE_ADAPTERS = 'src/services/templates/adapters.ts';
 const QUOTE_ITEM_PAYLOADS: Array<{ file: string; anchor: string; end: string }> = [
   { file: QUOTES_SERVICE, anchor: "from('quote_items')\n      .insert({", end: '} as any)' },
   { file: QUOTE_TOOLS, anchor: 'const payload: Record<string, unknown> = {', end: '\n  };' },
-  { file: PLAN_ENGINE, anchor: 'function buildQuoteItems', end: '\n}' },
+  { file: PLAN_LINES, anchor: 'function buildQuoteItems', end: '\n}' },
   { file: TEMPLATE_ADAPTERS, anchor: 'const items = rows.map((r) => ({', end: '}));' },
 ];
 
@@ -61,8 +61,8 @@ describe('PQ-2 — the cost basis is not a column on a customer-readable row', (
   });
 
   it('a plan schedule line reaches the quote at its SELL rate, never its raw material_cost', () => {
-    const src = read(PLAN_ENGINE);
-    const block = src.slice(src.indexOf('function buildQuoteItems'), src.indexOf('async function loadPlan'));
+    const src = read(PLAN_LINES);
+    const block = src.slice(src.indexOf('function buildQuoteItems'), src.indexOf('export function isPurchaseLine'));
     expect(block).toContain('is_schedule');
     expect(block, 'buildQuoteItems prices a schedule line from material_cost — that is the cost basis, before margin')
       .not.toMatch(/Number\(it\.material_cost\)/);

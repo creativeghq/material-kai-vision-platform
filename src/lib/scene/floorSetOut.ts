@@ -27,7 +27,7 @@ export function floorSetOutGroups(rooms: PlanRoom[], surfaces: SceneSurface[], p
     const product = products[s.product_id];
     const room = rooms.find((r) => r.id === s.room_id);
     const finish = product ? resolveFinish(s, product) : null;
-    if (!room || room.outline.length < 3 || !finish?.jointed) continue;
+    if (!room || room.floor_void || room.outline.length < 3 || !finish?.jointed) continue;
     const xs = room.outline.map((p) => p[0]);
     const ys = room.outline.map((p) => p[1]);
     const w = Math.max(...xs) - Math.min(...xs);

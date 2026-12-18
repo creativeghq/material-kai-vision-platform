@@ -43,7 +43,8 @@ describe('custom fields · related records and integrations', () => {
 
   it('the record panel never writes a restricted value handed to it back into the row', () => {
     const src = strippedSource('src/components/business/custom-fields/CustomFieldsPanel.tsx');
-    expect(src).toMatch(/d\.field_key === k && d\.access === 'restricted'/);
+    expect(src).not.toMatch(/record\??\.custom_fields/);
+    expect(src).toContain('customFieldsService.loadValues(recordType, recordId)');
   });
 
   it('the agent tool runs as the caller and behind the add-on gate', () => {

@@ -1,5 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { ZoneDef } from '@/utils/blueprintComposition';
+import type { PlanComposition, ZoneDef } from '@/utils/blueprintComposition';
+import { blueprintFromPlan } from '@/utils/planToBlueprint';
+import type { ProjectPlanItem } from '@/services/projectPlansService';
 
 /**
  * Blueprints — reusable, versioned scope-of-works templates. A blueprint is
@@ -202,23 +204,35 @@ class BlueprintsService {
     });
     const idMap: Record<string, string> = {};
     for (const it of input.items) idMap[it.id] = crypto.randomUUID();
-    await this.replaceItems(bp.id, input.items.map((it) => ({
+    return this.fillNew(bp, input.items.map((it) => ({
       ...it,
       id: idMap[it.id],
       parent_id: it.parent_id ? idMap[it.parent_id] ?? null : null,
       source: 'template' as const,
     })));
-    return bp;
   }
 
-  /** Replace the full item tree for a blueprint (editor "Save"). */
+  /** Fill a blueprint just created; one whose items are refused is removed, never left empty. */
+  private async fillNew(bp: Blueprint, items: Parameters<BlueprintsService['replaceItems']>[1]): Promise<Blueprint> {
+    try {
+      await this.replaceItems(bp.id, items);
+      return bp;
+    } catch (e) {
+      await this.remove(bp.id).catch(() => undefined);
+      throw e;
+    }
+  }
+
+  /**
+   * Replace the full item tree for a blueprint (editor "Save"). Write first, delete what is gone
+   * second: a refused row then leaves the saved blueprint as it was instead of empty.
+   */
   async replaceItems(blueprintId: string, items: Array<Partial<BlueprintItem> & { kind: 'section' | 'task'; label: string }>): Promise<void> {
-    const { error: delErr } = await supabase.from('blueprint_items').delete().eq('blueprint_id', blueprintId);
-    if (delErr) throw delErr;
-    if (!items.length) return;
+    const { data: before, error: readErr } = await supabase.from('blueprint_items').select('id').eq('blueprint_id', blueprintId);
+    if (readErr) throw readErr;
     const rows = items.map((it, idx) => ({
       blueprint_id: blueprintId,
-      id: it.id,
+      id: it.id ?? crypto.randomUUID(),
       parent_id: it.parent_id ?? null,
       sub_blueprint_id: it.sub_blueprint_id ?? null,
       sort_order: it.sort_order ?? idx,
@@ -244,8 +258,16 @@ class BlueprintsService {
       default_selected: it.default_selected ?? true,
       source: it.source ?? 'manual',
     }));
-    const { error } = await supabase.from('blueprint_items').insert(rows);
-    if (error) throw error;
+    if (rows.length) {
+      const { error } = await supabase.from('blueprint_items').upsert(rows, { onConflict: 'id' });
+      if (error) throw error;
+    }
+    const kept = new Set(rows.map((r) => r.id));
+    const gone = (before ?? []).map((r) => r.id).filter((id) => !kept.has(id));
+    for (let i = 0; i < gone.length; i += 100) {
+      const { error } = await supabase.from('blueprint_items').delete().in('id', gone.slice(i, i + 100));
+      if (error) throw error;
+    }
   }
 
   /**
@@ -279,22 +301,20 @@ class BlueprintsService {
 
     const idMap: Record<string, string> = {};
     for (const it of items) idMap[it.id] = crypto.randomUUID();
-    await this.replaceItems(bp.id, items.map((it) => ({
+    return this.fillNew(bp, items.map((it) => ({
       ...it,
       id: idMap[it.id],
       parent_id: it.parent_id ? idMap[it.parent_id] ?? null : null,
       source: 'template' as const,
     })));
-    return bp;
   }
 
   /**
    * Save a project plan back into the workspace blueprint library so it can be
-   * reused. Copies the plan's items (stripping resolved prices/quantities — a
-   * blueprint stores formulas + rates, not resolved numbers) into a fresh blueprint.
+   * reused: its zones and their rates, plus the hand-built lines.
    */
   async createFromPlan(input: { workspace_id: string; plan_id: string; title: string; description?: string; project_type?: string; }): Promise<Blueprint> {
-    const { data: plan, error: pErr } = await supabase.from('project_plans').select('source_currency, dimensions').eq('id', input.plan_id).maybeSingle();
+    const { data: plan, error: pErr } = await supabase.from('project_plans').select('source_currency, dimensions, composition').eq('id', input.plan_id).maybeSingle();
     if (pErr) throw pErr;
     const { data: items, error: iErr } = await supabase.from('project_plan_items').select('*').eq('plan_id', input.plan_id).order('sort_order');
     if (iErr) throw iErr;
@@ -303,6 +323,7 @@ class BlueprintsService {
     const dims = (plan?.dimensions ?? {}) as Record<string, number>;
     const dimensions_schema: DimensionDef[] = Object.keys(dims).map((key) => ({ key, label: key, default: Number(dims[key]) }));
 
+    const draft = blueprintFromPlan((items ?? []) as ProjectPlanItem[], plan?.composition as Partial<PlanComposition> | null);
     const bp = await this.create({
       workspace_id: input.workspace_id,
       title: input.title,
@@ -310,43 +331,9 @@ class BlueprintsService {
       project_type: input.project_type,
       source_currency: plan?.source_currency ?? 'EUR',
       dimensions_schema,
+      composition_schema: draft.composition_schema,
     });
-
-    // Re-id items to fresh blueprint_item ids, preserving hierarchy
-    const idMap: Record<string, string> = {};
-    for (const it of (items ?? [])) idMap[it.id] = crypto.randomUUID();
-    const bpItems = (items ?? []).map((it: any) => ({
-      id: idMap[it.id],
-      blueprint_id: bp.id,
-      parent_id: it.parent_id ? idMap[it.parent_id] ?? null : null,
-      sort_order: it.sort_order,
-      kind: it.kind,
-      label: it.label,
-      notes: it.notes,
-      unit: it.unit,
-      quantity_formula: it.quantity_formula,
-      default_quantity: it.quantity ?? 1,
-      line_kind: it.line_kind,
-      service_id: it.service_id,
-      product_id: it.product_id,
-      material_cost: it.material_cost,
-      labor_rate: it.labor_rate,
-      margin_pct: it.margin_pct,
-      option_group: it.option_group,
-      tier: it.tier,
-      is_allowance: it.is_allowance,
-      allowance_amount: it.allowance_amount,
-      // Which optional extras the plan had switched on becomes the template's default.
-      // Option-group members record their state too, but readers ignore it for them
-      // and re-pick the tier:'good' member on import.
-      default_selected: it.is_selected !== false,
-      source: 'template' as const,
-    }));
-    if (bpItems.length) {
-      const { error } = await supabase.from('blueprint_items').insert(bpItems);
-      if (error) throw error;
-    }
-    return bp;
+    return this.fillNew(bp, draft.items);
   }
 }
 

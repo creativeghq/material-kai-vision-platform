@@ -110,7 +110,7 @@ export const RoomViewEditor: React.FC<Props> = ({
     let live = true;
     Promise.all([
       visualizerService.listScenes(workspaceId),
-      visualizerService.listSurfaceProducts(workspaceId, [...moodboardProductIds, ...(initialProductId ? [initialProductId] : [])]),
+      visualizerService.listSurfaceProducts(workspaceId, [...moodboardProductIds, ...(existing?.data.layers ?? []).map((l) => l.product_id), ...(initialProductId ? [initialProductId] : [])]),
       visualizerService.wastageRates(workspaceId).catch(() => ({} as WastageRates)),
     ])
       .then(([s, p, w]) => {

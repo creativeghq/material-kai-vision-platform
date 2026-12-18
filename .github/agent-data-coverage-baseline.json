@@ -23,6 +23,7 @@
     "crm_set_primary_bank_account",
     "custom_field_breakdown",
     "custom_field_match_ids",
+    "custom_field_member_directory",
     "custom_fields_for_records",
     "customer_360",
     "debit_credits",

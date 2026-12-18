@@ -114,6 +114,8 @@ export class MaterialKaiVisualizer extends HTMLElement {
   // A repaint must not replace the control the visitor is holding: dragging the joint slider fires
   // `input` continuously, and rebuilding the panel detached the slider mid-drag.
   private covHost: HTMLDivElement | null = null;
+  private surfaceHost = document.createElement('div');
+  private warnHost = document.createElement('div');
   private quoteHost: HTMLDivElement | null = null;
 
   private asking = false;
@@ -121,6 +123,7 @@ export class MaterialKaiVisualizer extends HTMLElement {
   private sent = false;
   private turnstileToken = '';
   private challengeHost: HTMLDivElement | null = null;
+  private resetChallenge: () => void = () => undefined;
   // The form is built ONCE and kept. Rebuilding it on a failed send blanked what the visitor typed
   // and threw away a solved Turnstile, so the retry could not succeed either.
   private formEl: HTMLDivElement | null = null;
@@ -177,7 +180,10 @@ export class MaterialKaiVisualizer extends HTMLElement {
   }
 
   private async start() {
-    if (this.started) return;
+    if (this.started) {
+      if (!this.base) void this.loadScene();
+      return;
+    }
     this.started = true;
     const key = this.apiKey;
     if (!key) { this.fail('This visualizer is missing its api-key.'); return; }
@@ -218,7 +224,7 @@ export class MaterialKaiVisualizer extends HTMLElement {
       this.fail('Could not reach the catalogue.');
       return;
     }
-    if (this.disposed) return;
+    if (this.disposed) { this.started = false; return; }
 
     if (this.scenes.length === 0) { this.fail('No room scenes have been published yet.'); return; }
     if (this.products.length === 0) { this.fail('No product in this catalogue has an image to lay yet.'); return; }
@@ -245,6 +251,7 @@ export class MaterialKaiVisualizer extends HTMLElement {
     const ctx = this.canvas.getContext('2d');
     if (ctx) ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.status.textContent = message;
+    this.coverage = null;
     if (this.covHost) this.covHost.replaceChildren();
   }
 
@@ -275,6 +282,7 @@ export class MaterialKaiVisualizer extends HTMLElement {
     }
     if (this.disposed || token !== this.sceneToken) return;
     this.base = loaded;
+    this.canvas.style.display = '';
     await this.loadMask();
     await this.loadFace();
     if (this.disposed || token !== this.sceneToken) return;
@@ -424,6 +432,33 @@ export class MaterialKaiVisualizer extends HTMLElement {
     return el;
   }
 
+  private drawSurfacePicker() {
+    const surfaces = this.scene?.surfaces ?? [];
+    if (surfaces.length < 2) { this.surfaceHost.replaceChildren(); return; }
+    this.surfaceHost.replaceChildren(this.field('Surface', this.select(
+      surfaces.map((s) => ({
+        value: s.key,
+        label: `${s.kind} · ${Math.round(s.width_cm / 10) / 10} × ${Math.round(s.depth_cm / 10) / 10} m`,
+      })),
+      this.surfaceKey,
+      (v) => {
+        this.surfaceKey = v;
+        const token = this.maskToken + 1;
+        // Paint only once this surface's own mask is in, or the quad flashes unmasked.
+        void this.loadMask().then(() => { if (token === this.maskToken) this.paint(); });
+      },
+    )));
+  }
+
+  private drawWarning() {
+    const spec = this.currentFormat();
+    const warn = spec ? patternWarning(spec.format, this.pattern) : null;
+    const w = document.createElement('p');
+    w.className = 'warn';
+    w.textContent = warn;
+    this.warnHost.replaceChildren(...(warn ? [w] : []));
+  }
+
   private drawControls() {
     const scene = this.scene;
     if (!scene) return;
@@ -435,47 +470,28 @@ export class MaterialKaiVisualizer extends HTMLElement {
       (v) => {
         this.sceneId = v;
         this.surfaceKey = this.scene?.surfaces[0]?.key ?? null;
+        this.drawSurfacePicker();
         void this.loadScene();
       },
     )));
 
-    if (scene.surfaces.length > 1) {
-      parts.push(this.field('Surface', this.select(
-        scene.surfaces.map((s) => ({
-          value: s.key,
-          label: `${s.kind} · ${Math.round(s.width_cm / 10) / 10} × ${Math.round(s.depth_cm / 10) / 10} m`,
-        })),
-        this.surfaceKey,
-        (v) => {
-          this.surfaceKey = v;
-          const token = this.maskToken + 1;
-          // The mask assignment is already guarded; the PAINT was not, so the previous surface's
-          // load repainted the new one before its own mask arrived — a flash of unmasked quad.
-          void this.loadMask().then(() => { if (token === this.maskToken) this.paint(); });
-        },
-      )));
-    }
+    this.drawSurfacePicker();
+    parts.push(this.surfaceHost);
 
     parts.push(this.field('Product', this.select(
       this.products.map((p) => ({ value: p.id, label: p.name })),
       this.productId,
-      (v) => { this.productId = v; void this.loadFace().then(() => this.paint()); },
+      (v) => { this.productId = v; this.drawWarning(); void this.loadFace().then(() => this.paint()); },
     )));
 
     parts.push(this.field('Pattern', this.select(
       PATTERNS.map((p) => ({ value: p, label: PATTERN_LABELS[p] })),
       this.pattern,
-      (v) => { this.pattern = v as Pattern; this.paint(); },
+      (v) => { this.pattern = v as Pattern; this.drawWarning(); this.paint(); },
     )));
 
-    const spec = this.currentFormat();
-    const warn = spec ? patternWarning(spec.format, this.pattern) : null;
-    if (warn) {
-      const w = document.createElement('p');
-      w.className = 'warn';
-      w.textContent = warn;
-      parts.push(w);
-    }
+    this.drawWarning();
+    parts.push(this.warnHost);
 
     const range = document.createElement('input');
     range.type = 'range';
@@ -499,7 +515,11 @@ export class MaterialKaiVisualizer extends HTMLElement {
       b.style.background = hex;
       b.setAttribute('aria-label', `Joint colour ${hex}`);
       b.setAttribute('aria-pressed', String(this.groutHex === hex));
-      b.addEventListener('click', () => { this.groutHex = hex; this.paint(); });
+      b.addEventListener('click', () => {
+        this.groutHex = hex;
+        for (const other of swatches.children) other.setAttribute('aria-pressed', String(other === b));
+        this.paint();
+      });
       swatches.append(b);
     }
     grout.append(swatches);
@@ -516,10 +536,11 @@ export class MaterialKaiVisualizer extends HTMLElement {
     share.className = 'act';
     share.textContent = 'Copy link';
     share.addEventListener('click', () => {
-      void navigator.clipboard?.writeText(this.shareLink()).catch(() => {});
-      share.textContent = 'Copied';
-      window.setTimeout(() => { share.textContent = 'Copy link'; }, 1600);
-      this.report('embed_visualizer_share');
+      const write = navigator.clipboard?.writeText(this.shareLink()) ?? Promise.reject(new Error('no clipboard'));
+      void write.then(
+        () => { share.textContent = 'Copied'; this.report('embed_visualizer_share'); },
+        () => { share.textContent = 'Could not copy'; },
+      ).then(() => window.setTimeout(() => { share.textContent = 'Copy link'; }, 1600));
     });
     actions.append(share);
 
@@ -657,13 +678,14 @@ export class MaterialKaiVisualizer extends HTMLElement {
     const holder = this.challengeHost;
     loadTurnstile()
       .then((api) => {
-        api.render(holder, {
+        const widget = api.render(holder, {
           sitekey: this.siteKey,
           size: 'flexible',
           callback: (token: string) => { this.turnstileToken = token; },
           'expired-callback': () => { this.turnstileToken = ''; },
           'error-callback': () => { this.turnstileToken = ''; },
         });
+        this.resetChallenge = () => { this.turnstileToken = ''; api.reset(widget); };
       })
       .catch(() => { this.challengeHost = null; });
   }
@@ -717,8 +739,8 @@ export class MaterialKaiVisualizer extends HTMLElement {
       );
       const body = await res.json().catch(() => null);
       if (!res.ok || !body?.ok) {
-        // In place: the form keeps what was typed and the solved challenge, so the retry the
-        // message invites is one the visitor can actually make.
+        // What was typed stays; the challenge token is single use, so the retry needs a new one.
+        this.resetChallenge();
         this.setFormError(typeof body?.error === 'string' ? body.error : 'That did not send. Please try again.');
         this.setSending(false);
         return;
@@ -736,6 +758,7 @@ export class MaterialKaiVisualizer extends HTMLElement {
       this.quoteHost?.replaceChildren(ok);
       this.formEl = null;
     } catch {
+      this.resetChallenge();
       this.setFormError('That did not send. Please try again.');
       this.setSending(false);
     }

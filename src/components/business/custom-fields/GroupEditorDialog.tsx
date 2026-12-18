@@ -17,6 +17,7 @@ import {
 } from '@/config/customFieldVocabulary';
 import { customFieldsService, type CustomFieldDefinition, type CustomFieldGroup, type GroupInput } from '@/services/customFieldsService';
 import { ConditionsEditor } from './ConditionsEditor';
+import { hasIncompleteCondition } from './customFieldDisplay';
 
 export const PLACEMENT_LABELS: Record<CustomFieldPlacement, string> = {
   custom_tab: 'In The Custom Fields Tab',
@@ -60,6 +61,7 @@ export const GroupEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
   const save = async () => {
     if (!form.name.trim()) { toast({ title: 'Give the group a name.', variant: 'destructive' }); return; }
     if (form.applies_to.length === 0) { toast({ title: 'Choose at least one record.', variant: 'destructive' }); return; }
+    if (hasIncompleteCondition(form.conditions)) { toast({ title: 'Choose a value for every condition.', variant: 'destructive' }); return; }
     setSaving(true);
     try {
       const input = { ...form, name: form.name.trim() };
@@ -117,7 +119,7 @@ export const GroupEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
             </FormField>
           </FormSection>
           <FormSection title="Show Only When">
-            <ConditionsEditor value={form.conditions} onChange={(c) => setForm({ ...form, conditions: c })} appliesTo={form.applies_to} fields={fields} />
+            <ConditionsEditor workspaceId={workspaceId} value={form.conditions} onChange={(c) => setForm({ ...form, conditions: c })} appliesTo={form.applies_to} fields={fields} />
           </FormSection>
         </div>
         <DialogFooter>

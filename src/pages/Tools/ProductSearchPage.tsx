@@ -121,7 +121,7 @@ export default function ProductSearchPage() {
               placeholder="e.g. matte black porcelain tile, oak veneer, brass tap…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && turnstileToken) onSearch(); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' && turnstileToken && !scanning) onSearch(); }}
               maxLength={200}
               autoFocus
             />

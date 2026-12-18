@@ -60,6 +60,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   const [saveAsOpen, setSaveAsOpen] = useState(false);
   const [saveAsTitle, setSaveAsTitle] = useState('');
   const rescaleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRescale = useRef<{ planId: string; dims: Record<string, number>; config?: Composition } | null>(null);
 
   const loadPlanFull = useCallback(async (p: ProjectPlan) => {
     setPlan(p);
@@ -106,19 +107,34 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   const derivedComp = useMemo(() => (zoned ? derivePlanComposition(planComp) : null), [zoned, planComp]);
   const compRateItems = useMemo(() => rateItemsFromTables(planComp.rate_tables), [planComp]);
 
+  const flushRescale = async (): Promise<boolean> => {
+    if (rescaleTimer.current) clearTimeout(rescaleTimer.current);
+    const waiting = pendingRescale.current;
+    if (!waiting) return true;
+    pendingRescale.current = null;
+    setBusy(true);
+    try {
+      refreshItems(await projectPlansService.rescale(waiting.planId, waiting.dims, waiting.config));
+      return true;
+    } catch (e) {
+      pendingRescale.current ??= waiting;
+      toast({ title: 'Update failed', description: String((e as Error)?.message ?? e), variant: 'destructive' });
+      return false;
+    } finally { setBusy(false); }
+  };
+
+  const queueRescale = (nextDims: Record<string, number>, config?: Composition) => {
+    if (!plan) return;
+    pendingRescale.current = { planId: plan.id, dims: nextDims, config };
+    if (rescaleTimer.current) clearTimeout(rescaleTimer.current);
+    rescaleTimer.current = setTimeout(() => void flushRescale(), 500);
+  };
+
   /** A zone edit is a rescale: the engine re-derives the metres and regenerates the zone lines. */
   const onCompositionChange = (next: Composition) => {
     if (!plan) return;
     setPlan({ ...plan, composition: { ...planComp, config: next } });
-    if (rescaleTimer.current) clearTimeout(rescaleTimer.current);
-    rescaleTimer.current = setTimeout(async () => {
-      setBusy(true);
-      try {
-        refreshItems(await projectPlansService.rescale(plan.id, dims, next));
-      } catch (e) {
-        toast({ title: 'Update failed', description: String((e as Error)?.message ?? e), variant: 'destructive' });
-      } finally { setBusy(false); }
-    }, 500);
+    queueRescale(dims, next);
   };
 
   const importBlueprint = async (blueprintId: string) => {
@@ -138,22 +154,11 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   const onDimsChange = (next: Record<string, number>) => {
     setDims(next);
     if (!plan) return;
-    if (rescaleTimer.current) clearTimeout(rescaleTimer.current);
-    rescaleTimer.current = setTimeout(async () => {
-      setBusy(true);
-      try {
-        const res = await projectPlansService.rescale(plan.id, next);
-        refreshItems(res);
-      } catch (e) {
-        toast({ title: 'Rescale failed', description: String((e as Error)?.message ?? e), variant: 'destructive' });
-      } finally {
-        setBusy(false);
-      }
-    }, 500);
+    queueRescale(next, zoned ? planComp.config : undefined);
   };
 
   const patchItem = async (id: string, patch: Partial<ProjectPlanItem>) => {
-    if (!plan) return;
+    if (!plan || !(await flushRescale())) return;
     setBusy(true);
     try {
       const res = await projectPlansService.updateItems(plan.id, [{ id, ...patch }]);
@@ -164,7 +169,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const deleteItem = async (id: string) => {
-    if (!plan) return;
+    if (!plan || !(await flushRescale())) return;
     setBusy(true);
     try {
       await projectPlansService.deleteItem(plan.id, id);
@@ -175,7 +180,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const addItem = async (kind: 'section' | 'task', parentId?: string) => {
-    if (!plan) return;
+    if (!plan || !(await flushRescale())) return;
     setBusy(true);
     try {
       const siblings = items.filter((i) => i.kind === kind && (kind === 'section' ? true : i.parent_id === parentId));
@@ -195,7 +200,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   const startBlankPlan = async () => {
     setBusy(true);
     try {
-      const p = await projectPlansService.createBlank({ project_id: projectId, workspace_id: workspaceId, title: 'Project plan' });
+      const p = await projectPlansService.createBlank({ project_id: projectId, workspace_id: workspaceId, title: 'Project plan', source_currency: currency || undefined });
       setPlans((prev) => [p, ...prev]);
       await loadPlanFull(p);
       toast({ title: 'Blank plan created', description: 'Add sections from the library, or build your own.' });
@@ -205,7 +210,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const addSectionFromLibrary = async (blueprintId: string, sectionId: string) => {
-    if (!plan) return;
+    if (!plan || !(await flushRescale())) return;
     setBusy(true);
     try {
       refreshItems(await projectPlansService.addSectionFromBlueprint(plan.id, blueprintId, sectionId));
@@ -215,7 +220,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const selectOption = async (item: ProjectPlanItem) => {
-    if (!plan || !item.option_group) return;
+    if (!plan || !item.option_group || !(await flushRescale())) return;
     const group = items.filter((i) => i.option_group === item.option_group);
     setBusy(true);
     try {
@@ -227,7 +232,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const refreshPricing = async () => {
-    if (!plan) return;
+    if (!plan || !(await flushRescale())) return;
     setBusy(true);
     try {
       refreshItems(await projectPlansService.reprice(plan.id));
@@ -238,7 +243,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const saveVersion = async () => {
-    if (!plan) return;
+    if (!plan || !(await flushRescale())) return;
     setBusy(true);
     try {
       const v = await projectPlansService.saveVersion(plan.id);
@@ -249,7 +254,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const createQuote = async () => {
-    if (!plan) return;
+    if (!plan || !(await flushRescale())) return;
     setBusy(true);
     try {
       const quoteId = await projectPlansService.createQuote(plan.id);
@@ -261,7 +266,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const generateMaterialList = async () => {
-    if (!plan) return;
+    if (!plan || !(await flushRescale())) return;
     setBusy(true);
     try {
       const n = await projectPlansService.generateMaterialList(plan.id);
@@ -280,14 +285,14 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const createChangeOrder = async () => {
-    if (!plan) return;
+    if (!plan || !(await flushRescale())) return;
     setBusy(true);
     try {
       const { quoteId, variation } = await projectPlansService.createChangeOrder(plan.id);
       toast({
         title: 'Change order created',
         description: variation
-          ? `Recorded as ${variation.reference ?? 'a variation'} (${formatMoney(variation.value, currency || plan.source_currency || 'EUR')}) under Changes. It reaches the cost report once approved there.`
+          ? `Recorded as ${variation.reference ?? 'a variation'} (${formatMoney(variation.value, plan.source_currency || currency || 'EUR')}) under Changes. It reaches the cost report once approved there.`
           : undefined,
         action: (
           <ToastAction altText={goToSectionLabel('changes')} onClick={() => navigate(projectSectionPath(projectId, 'changes'))}>
@@ -302,7 +307,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
   };
 
   const saveAsBlueprint = async () => {
-    if (!plan || !saveAsTitle.trim()) return;
+    if (!plan || !saveAsTitle.trim() || !(await flushRescale())) return;
     setBusy(true);
     try {
       await blueprintsService.createFromPlan({ workspace_id: workspaceId, plan_id: plan.id, title: saveAsTitle.trim(), project_type: plan.title });
@@ -368,7 +373,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
             <select
               className="ml-2 text-xs bg-transparent border border-border rounded-md px-2 py-1"
               value={plan.id}
-              onChange={(e) => { const p = plans.find((x) => x.id === e.target.value); if (p) loadPlanFull(p); }}
+              onChange={(e) => { const p = plans.find((x) => x.id === e.target.value); if (p) void flushRescale().then(() => loadPlanFull(p)); }}
             >
               {plans.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
             </select>
@@ -428,7 +433,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
           config={planComp.config ?? {}}
           rateItems={compRateItems}
           derived={derivedComp}
-          currency={currency || plan.source_currency || 'EUR'}
+          currency={plan.source_currency || currency || 'EUR'}
           readOnly={busy}
           onChange={onCompositionChange}
         />
@@ -444,7 +449,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
 
       <PlanTreeEditor
         items={items}
-        currency={currency || plan.source_currency || 'EUR'}
+        currency={plan.source_currency || currency || 'EUR'}
         subtotal={plan.subtotal}
         busy={busy}
         onPatch={patchItem}

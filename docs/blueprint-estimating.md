@@ -50,6 +50,7 @@ Auth: user JWT (or service role). Every write re-checks `userCanAccessWorkspace`
 
 - **`rescale`** = dimensions changed → re-evaluate every formula → re-price.
 - **`reprice`** = dimensions unchanged, underlying costs/rates changed → re-price at current rates.
+- **`create-quote-from-plan`** sends each priced line at its plan total. A schedule line goes over with its count and rate. A line nobody priced, including an appliance we supply with no price, goes over as `call_for_price`, so the quote cannot be accepted until someone prices it or removes it. Lines with a quantity of 0 are left out. Rules: [`plan-lines.ts`](../supabase/functions/_shared/blueprint/plan-lines.ts).
 - **`save-version`** snapshots the whole plan into `project_plan_versions.snapshot`; `restore-version` writes it back. That's the undo story for a plan you've hand-tuned.
 
 ---
@@ -232,6 +233,8 @@ Anonymous lead-gen, same family as the other [public tools](#related):
 | `project_plan_versions` | `plan_id`, `version`, `snapshot`, `note`, `created_by`, `created_at` |
 
 `option_group` + `tier` + `is_selected` are how a plan offers alternatives (good/better/best) without duplicating the tree. `is_allowance` + `allowance_amount` mark a placeholder budget line rather than a real priced item.
+
+**What a visitor is sent.** `foldOverheadsForAnon` merges the firm's own overheads into one "Project Management and Other Costs" line before any anonymous payload or assistant estimate, so the total is unchanged and no margin is named. No column marks an overhead: the rule is a one-sided (`labor` or `materials`) allowance standing alone in its section, outside any option group. Supply-and-fit lumps (`both`) and allowances that share a section stay visible. `starters` is limited per IP (`project_plan_starters`, 60 a minute).
 
 `project_plans.quote_id` is set by `create-quote-from-plan` — that's the link from estimate to real [quote](quotes-system-architecture.md).
 

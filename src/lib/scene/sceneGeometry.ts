@@ -35,7 +35,7 @@ export function rotationToPlan(rad: number): number {
 
 export interface WallPiece { center: [number, number, number]; length: number; height: number; thickness: number; rotationY: number; start: number; bottom: number; wallLength: number }
 
-export function wallPieces(wall: PlanWall, openings: PlanOpening[], f: PlanFrame, defaultHeightMm: number): WallPiece[] {
+export function wallPieces(wall: PlanWall, openings: PlanOpening[], f: PlanFrame, defaultHeightMm: number, run?: { from: number; to: number }): WallPiece[] {
   const dx = wall.x2_mm - wall.x1_mm;
   const dy = wall.y2_mm - wall.y1_mm;
   const len = Math.hypot(dx, dy);
@@ -46,7 +46,9 @@ export function wallPieces(wall: PlanWall, openings: PlanOpening[], f: PlanFrame
   const rotationY = -Math.atan2(dy, dx);
   const thickness = Math.max(wall.thickness_mm, 20) / 1000;
 
-  const piece = (from: number, to: number, bottom: number, top: number): WallPiece | null => {
+  const piece = (start: number, end: number, bottom: number, top: number): WallPiece | null => {
+    const from = Math.max(start, run?.from ?? 0);
+    const to = Math.min(end, run?.to ?? len);
     if (to - from < 1 || top - bottom < 1) return null;
     const mid = (from + to) / 2;
     const [x, z] = toScene(wall.x1_mm + ux * mid, wall.y1_mm + uy * mid, f);

@@ -12,6 +12,7 @@ export interface FlightOffer {
   stops: number | null;
   price: number | null;
   currency: string | null;
+  price_raw?: string | null;
 }
 
 export interface FlightSearch {
@@ -37,6 +38,8 @@ export interface FlightQuota {
   allowance: number | null;
   remaining: number | null;
   reason: string;
+  /** False when neither the workspace nor the platform has a provider key, so no search can run. */
+  available?: boolean;
 }
 
 export interface FlightSearchInput {
@@ -58,7 +61,7 @@ async function call<T>(body: Record<string, unknown>, fallback: string): Promise
   if (error) {
     const ctx = (error as { context?: Response }).context;
     const payload = ctx ? await ctx.clone().json().catch(() => null) : null;
-    if (payload?.code === 'quota_exhausted') throw new FlightSearchRefused(payload.error, payload.code, payload.quota ?? null);
+    if (payload?.code === 'quota_exhausted' || payload?.code === 'rate_limited') throw new FlightSearchRefused(payload.error, payload.code, payload.quota ?? null);
     throw new Error(await edgeErrorMessage(error, fallback));
   }
   if (data?.success === false) throw new FlightSearchRefused(String(data.error ?? fallback), data.code ?? null, data.quota ?? null);

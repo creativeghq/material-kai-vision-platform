@@ -113,10 +113,11 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   // set_customer_custom_fields writes ONLY those keys on THIS quote and refuses anything else.
   if (event === 'custom_fields') {
     if (!values || typeof values !== 'object' || Array.isArray(values)) return jsonResponse({ error: 'values must be an object' }, 400);
-    const { data: allowed } = await supabase.rpc('consume_user_rate_limit', {
+    const { data: allowed, error: limitErr } = await supabase.rpc('consume_user_rate_limit', {
       p_user_id: quote.id, p_bucket: 'quote_customer_fields', p_limit: 30, p_window_seconds: 600,
     });
-    if (allowed === false) return jsonResponse({ error: 'Too many changes in a short time. Please try again in a few minutes.' }, 429);
+    if (limitErr) return jsonResponse({ error: 'Your answer could not be saved just now. Please try again.' }, 503);
+    if (allowed !== true) return jsonResponse({ error: 'Too many changes in a short time. Please try again in a few minutes.' }, 429);
     const { data: form, error: saveErr } = await supabase.rpc('set_customer_custom_fields', {
       p_record_type: 'quote', p_record_id: quote.id, p_values: values,
     });

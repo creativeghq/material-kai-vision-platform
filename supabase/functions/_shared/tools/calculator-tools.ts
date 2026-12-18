@@ -18,6 +18,9 @@ const { z } = await import('npm:zod@3.25.76');
 
 import { kitchenServices } from '../kitchenComposition.generated.ts';
 import { computeBlueprint, resolveSelection } from '../blueprint/compute.ts';
+import { absorbedGroups, deriveComposition, hasComposition, rateChoices, type ZoneDef } from '../blueprint/composition.ts';
+import { foldOverheadsForAnon } from '../blueprint/anon-pricing.ts';
+import { compositionFromLengths } from '../blueprint/run-lengths.ts';
 import {
   computeHeatPumpSizing,
   type ClimateZone, type EmitterType, type GlazingExposure, type InsulationLevel,
@@ -84,7 +87,7 @@ export const createHeatPumpSizingTool = (onChunk: ChunkSink) => {
           // "average" and the call was rejected by zod before the calculator ever ran.
           .describe('One of exactly: none | medium | modern | passive. none = pre-1980 no insulation; medium = post-1980 partial (use this for "average", "typical", "standard", "some insulation"); modern = KENAK well-insulated; passive = passive house / nZEB.'),
         climate_zone: z.enum(['A', 'B', 'C', 'D']).optional().describe('Greek climate zone: A south/islands (warmest) … D mountainous (coldest). Default C.'),
-        design_outdoor_temp_c: z.number().optional().describe('Advanced override: exact winter design outdoor temperature in °C. Supersedes climate_zone when given.'),
+        design_outdoor_temp_c: z.number().min(-30).max(10).optional().describe('Advanced override: exact winter design outdoor temperature in °C. Supersedes climate_zone when given.'),
         emitter: z
           .enum(['underfloor', 'fan_coil', 'low_temp_radiator', 'high_temp_radiator'])
           // "radiators" on its own is NOT mappable and must not be guessed: low-temp runs at
@@ -224,7 +227,7 @@ export const createKitchenCostTool = (supabase: any, onChunk: ChunkSink) => {
     }) => {
       const { data: bp, error: bpError } = await supabase
         .from('blueprints')
-        .select('id, title, source_currency, dimensions_schema, indicative_rate')
+        .select('id, title, source_currency, dimensions_schema, composition_schema, indicative_rate')
         .eq('project_type', KITCHEN_PROJECT_TYPE)
         .eq('is_platform_starter', true)
         .eq('status', 'active')
@@ -269,7 +272,10 @@ export const createKitchenCostTool = (supabase: any, onChunk: ChunkSink) => {
       const extraLines = rows.filter((r) => r.kind === 'task' && !r.option_group);
       const { selected, unmatched } = resolveSelection(rows, { options: input.options, extras: input.extras });
 
-      const computed = computeBlueprint(rows, dims, selected);
+      const zones = (hasComposition(bp.composition_schema) ? bp.composition_schema : []) as ZoneDef[];
+      const stated = { run_length: run, wall_run_length: lengths.wall_run_length.value, worktop_length: lengths.worktop_length.value };
+      const zoned = (ids: Set<string>) => compositionFromLengths(zones, rows as any[], stated, ids);
+      const computed = computeBlueprint(rows, dims, selected, zones.length ? zoned(selected) : null);
       const allTasks = computed.sections.flatMap((s) => s.tasks).concat(computed.ungrouped);
       const byId = new Map(allTasks.map((t) => [t.id, t]));
 
@@ -286,6 +292,20 @@ export const createKitchenCostTool = (supabase: any, onChunk: ChunkSink) => {
           unit_price: t.unit_price,
           unit: t.is_allowance ? null : t.unit,
           total_for_this_kitchen: priceOf(t),
+        });
+      }
+
+      const zoneChoices: { group: string; label: string }[] = [];
+      for (const group of absorbedGroups(zones)) {
+        const members = rateChoices(rows as any[], group);
+        const bound = new Set(zones.filter((z) => (z.globals ?? []).some((g) => g.option_group === group)).map((z) => z.key));
+        const inUse = members.filter((m) => selected.has(m.id));
+        const current = inUse.length === 1 ? inUse[0] : members.find((m) => m.tier === 'good') ?? members[0];
+        if (current) zoneChoices.push({ group, label: current.label });
+        options[group] = members.map((m) => {
+          const { schema: s, config } = zoned(new Set([m.id]));
+          const total = deriveComposition(s, config, rows as any[]).zones.filter((z) => bound.has(z.key)).reduce((sum, z) => sum + z.total, 0);
+          return { label: m.label, unit_price: m.unit_price, unit: m.unit, total_for_this_kitchen: Math.round(total * 100) / 100 };
         });
       }
 
@@ -328,7 +348,7 @@ export const createKitchenCostTool = (supabase: any, onChunk: ChunkSink) => {
         services,
         dimensions: schema.map((d) => ({ label: d.label ?? d.key, value: dims[d.key], unit: d.unit ?? null })),
         subtotal: computed.subtotal,
-        chosen: allTasks.filter((t) => t.selected && t.option_group).map((t) => ({ group: t.option_group, label: t.label })),
+        chosen: [...zoneChoices, ...allTasks.filter((t) => t.selected && t.option_group).map((t) => ({ group: t.option_group, label: t.label }))],
         sections: computed.sections
           .filter((s) => s.tasks.some((t) => t.selected && t.line_total > 0))
           .map((s) => ({
@@ -643,7 +663,7 @@ export const createProjectPlanEstimateTool = (supabase: any, onChunk: ChunkSink)
       const { data: items, error: itemsError } = await supabase
         .from('blueprint_items').select('*').eq('blueprint_id', bp.id).order('sort_order');
       if (itemsError) return JSON.stringify({ success: false, error: `The ${bp.title} price list could not be read: ${itemsError.message}` });
-      const rows = (items ?? []) as Record<string, any>[];
+      const rows = foldOverheadsForAnon((items ?? []) as Record<string, any>[]);
       if (!rows.some((r) => r.kind === 'task')) {
         return JSON.stringify({ success: false, error: `The ${bp.title} price list has no priced lines yet.` });
       }

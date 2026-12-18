@@ -7,9 +7,11 @@
  * a second copy of a derived quantity, which is the bug shape CLAUDE.md's derivation rule exists
  * to prevent. Format the server's answer; never recompute it.
  */
+import { downscaleToJpeg } from '@/utils/pdfSafeImage';
 import { supabase } from '@/integrations/supabase/client';
 import { emitProjectLifecycle } from '@/modules/projects/services/projectsService';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
+import { edgeError } from '@/utils/edgeError';
 import { toLocalISODate, todayLocalISO } from '@/utils/datetime';
 
 export type AssetStatus = 'active' | 'removed' | 'replaced' | 'decommissioned';
@@ -32,6 +34,7 @@ export interface CustomerAsset {
   status: AssetStatus;
   purchased_on: string | null;
   installed_on: string | null;
+  delivered_on: string | null;
   location_note: string | null;
   notes: string | null;
   source_order_id: string | null;
@@ -42,8 +45,22 @@ export interface CustomerAsset {
   /** The order this unit was sold on, embedded by the API. Null for a manually registered unit. */
   source_order?: { id: string; order_number: string | null; order_type: string } | null;
   /** Cover periods, embedded by `list` so the register can show them without a call per row. */
-  warranties?: Array<Pick<AssetWarranty, 'id' | 'kind' | 'starts_on' | 'ends_on'>>;
+  warranties?: Array<Pick<AssetWarranty, 'id' | 'kind' | 'starts_on' | 'ends_on'> & Pick<Partial<AssetWarranty>, 'start_source'>>;
 }
+
+export type ClaimPhotoKind = 'failure' | 'installation' | 'receipt' | 'resolution';
+
+export interface ClaimPhoto { id: string; kind: ClaimPhotoKind; caption: string | null; url: string | null }
+
+const toBase64 = (file: Blob) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onerror = () => reject(new Error('Could not read the file'));
+  reader.onload = () => {
+    const r = String(reader.result ?? '');
+    resolve(r.slice(r.indexOf(',') + 1));
+  };
+  reader.readAsDataURL(file);
+});
 
 /** "Starts on X, runs N months — when does it end?", answered by the DATABASE. */
 export async function warrantyEndDate(startsOn: string, months: number): Promise<string | null> {
@@ -83,7 +100,7 @@ export interface OrderAssetRow {
   status: AssetStatus;
   customer_company_id: string | null;
   customer_contact_id: string | null;
-  warranties: Array<Pick<AssetWarranty, 'id' | 'kind' | 'starts_on' | 'ends_on'>>;
+  warranties: Array<Pick<AssetWarranty, 'id' | 'kind' | 'starts_on' | 'ends_on'> & Pick<Partial<AssetWarranty>, 'start_source'>>;
 }
 
 export interface AssetWarranty {
@@ -96,6 +113,8 @@ export interface AssetWarranty {
   policy_number: string | null;
   starts_on: string;
   ends_on: string;
+  /** `order_date` is provisional: delivery moves both dates. `typed` is never re-derived. */
+  start_source: 'typed' | 'order_date' | 'delivery_date' | 'install_date';
   coverage_notes: string | null;
   document_bucket: string | null;
   document_path: string | null;
@@ -232,10 +251,7 @@ async function call<T>(action: string, payload: Record<string, unknown> = {}): P
   const { data, error } = await supabase.functions.invoke('customer-assets-api', {
     body: { action, ...payload, workspace_id: workspaceId },
   });
-  if (error) {
-    const ctx = (error as { context?: { error?: string } }).context;
-    throw new Error(ctx?.error || error.message || 'Equipment request failed');
-  }
+  if (error) throw await edgeError(error, 'Equipment request failed');
   if (data && (data as { error?: string }).error) throw new Error((data as { error: string }).error);
   return data as T;
 }
@@ -342,9 +358,13 @@ export const customerAssetsService = {
     ends_on: string;
     kind?: WarrantyKind;
     policy_number?: string | null;
+    provisional_months?: number | null;
   }): Promise<{ asset_id: string; warranty: AssetWarranty }> {
     const kind = input.kind ?? 'manufacturer';
-    const assetId = input.asset_id ?? await this.register({
+    // A retry after the cover failed to save finds the unit the first attempt registered.
+    const registered = input.asset_id
+      ?? (await this.listByOrder(input.order_id)).find((a) => a.source_order_item_id === input.order_item_id)?.id;
+    const assetId = registered ?? await this.register({
       name: input.name,
       customer_company_id: input.customer_company_id ?? null,
       customer_contact_id: input.customer_contact_id ?? null,
@@ -353,7 +373,7 @@ export const customerAssetsService = {
       supplier_company_id: input.supplier_company_id ?? null,
       quantity: input.quantity ?? 1,
       purchased_on: input.purchased_on ?? null,
-      installed_on: input.starts_on,
+      installed_on: input.provisional_months ? null : input.starts_on,
       source_order_id: input.order_id,
       source_order_item_id: input.order_item_id,
       apply_defaults: true,
@@ -367,6 +387,7 @@ export const customerAssetsService = {
       starts_on: input.starts_on,
       ends_on: input.ends_on,
       ...(input.policy_number ? { policy_number: input.policy_number } : {}),
+      ...(input.provisional_months ? { provisional: true, cover_months: input.provisional_months } : {}),
     });
     return { asset_id: assetId, warranty };
   },
@@ -396,7 +417,9 @@ export const customerAssetsService = {
     return call<{ created: number }>('apply_defaults', { asset_id: assetId }).then((r) => r.created);
   },
 
-  saveWarranty(input: Partial<AssetWarranty> & { asset_id?: string; warranty_id?: string }) {
+  saveWarranty(input: Partial<AssetWarranty> & {
+    asset_id?: string; warranty_id?: string; provisional?: boolean; cover_months?: number;
+  }) {
     return call<{ warranty: AssetWarranty }>('warranty.save', input).then((r) => r.warranty);
   },
 
@@ -406,15 +429,7 @@ export const customerAssetsService = {
    * instead of by widening client storage policies. 5 MB cap, PDF or image.
    */
   async uploadWarrantyDocument(warrantyId: string, file: File) {
-    const data_base64 = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Could not read the file'));
-      reader.onload = () => {
-        const r = String(reader.result ?? '');
-        resolve(r.slice(r.indexOf(',') + 1));
-      };
-      reader.readAsDataURL(file);
-    });
+    const data_base64 = await toBase64(file);
     return call<{ warranty: AssetWarranty }>('warranty.upload_document', {
       warranty_id: warrantyId,
       filename: file.name,
@@ -430,6 +445,25 @@ export const customerAssetsService = {
 
   deleteWarrantyDocument(warrantyId: string) {
     return call<{ success: true }>('warranty.delete_document', { warranty_id: warrantyId });
+  },
+
+  claimPhotos(claimId: string) {
+    return call<{ photos: ClaimPhoto[] }>('claim.photos', { claim_id: claimId }).then((r) => r.photos);
+  },
+
+  async uploadClaimPhoto(claimId: string, kind: ClaimPhotoKind, file: File) {
+    const { blob } = await downscaleToJpeg(file);
+    return call<{ photo_id: string }>('claim.upload_photo', {
+      claim_id: claimId,
+      kind,
+      filename: `${file.name.replace(/\.[^.]+$/, '') || 'photo'}.jpg`,
+      content_type: 'image/jpeg',
+      data_base64: await toBase64(blob),
+    }).then((r) => r.photo_id);
+  },
+
+  deleteClaimPhoto(photoId: string) {
+    return call<{ success: true }>('claim.delete_photo', { photo_id: photoId });
   },
 
   deleteWarranty(warrantyId: string) {

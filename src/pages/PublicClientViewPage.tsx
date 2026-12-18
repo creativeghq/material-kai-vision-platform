@@ -75,6 +75,7 @@ export default function PublicClientViewPage() {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<ClientViewData | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [lightIdx, setLightIdx] = useState(0);
 
   // Feedback box
@@ -82,6 +83,7 @@ export default function PublicClientViewPage() {
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
   // A question asked from a room-view pin is filed against that sheet.
   const [aboutSheetId, setAboutSheetId] = useState<string | null>(null);
   const feedbackRef = useRef<HTMLTextAreaElement>(null);
@@ -95,14 +97,16 @@ export default function PublicClientViewPage() {
     (async () => {
       if (!token) { setLoading(false); setNotFound(true); return; }
       try {
-        const { data } = await supabase.functions.invoke('moodboard-sheet-share', {
+        const { data, error } = await supabase.functions.invoke('moodboard-sheet-share', {
           body: { token, session_id: sessionId.current },
         });
         if (cancelled) return;
+        const status = (error as { context?: { status?: number } } | null)?.context?.status;
+        if (error && status !== 400 && status !== 404) { setFailed(true); return; }
         setView(data?.client_view ?? null);
         setNotFound(!!data?.not_found || !data?.client_view);
       } catch {
-        if (!cancelled) setNotFound(true);
+        if (!cancelled) setFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -118,6 +122,8 @@ export default function PublicClientViewPage() {
   const submitFeedback = async (kind: 'comment' | 'approval' | 'change_request', status?: 'approved' | 'changes_requested') => {
     if (!token) return;
     setSubmitting(true);
+    setSubmitted(null);
+    setSendError(null);
     try {
       await sendFeedback({ kind, status, author_name: authorName || null, body: comment || null, sheet_id: aboutSheetId });
       setSubmitted(
@@ -127,8 +133,8 @@ export default function PublicClientViewPage() {
       );
       setComment('');
       setAboutSheetId(null);
-    } catch {
-      setSubmitted('Could not send right now — please try again.');
+    } catch (e) {
+      setSendError(e instanceof Error ? e.message : 'Could not send right now. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -147,10 +153,11 @@ export default function PublicClientViewPage() {
       <div className="min-h-screen bg-background flex items-center justify-center px-6">
         <Card className="dashboard-card max-w-md w-full p-8 text-center">
           <FileText className="h-10 w-10 mx-auto mb-4 text-muted-foreground" />
-          <h1 className="text-lg font-semibold mb-2">Presentation not available</h1>
+          <h1 className="text-lg font-semibold mb-2">{failed ? 'The presentation could not be loaded' : 'Presentation not available'}</h1>
           <p className="text-sm text-muted-foreground">
-            This link may have been disabled or has expired. Please ask your designer for an updated link.
+            {failed ? 'Something went wrong on our side or with your connection. The link itself may be fine.' : 'This link may have been disabled or has expired. Please ask your designer for an updated link.'}
           </p>
+          {failed && <Button className="mt-4" variant="outline" onClick={() => window.location.reload()}>Try again</Button>}
         </Card>
       </div>
     );
@@ -402,7 +409,7 @@ export default function PublicClientViewPage() {
                       </div>
                     )}
                   </div>
-                  <span className={`shrink-0 text-xs ${s.resolved ? 'text-emerald-400' : 'text-amber-400'}`}>
+                  <span className={`shrink-0 text-xs ${s.resolved ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-800 dark:text-amber-300'}`}>
                     {s.resolved ? 'Done' : 'In Progress'}
                   </span>
                 </div>
@@ -416,10 +423,8 @@ export default function PublicClientViewPage() {
           <section>
             <h2 className="text-lg font-semibold flex items-center gap-2 mb-3"><MessageSquare className="h-5 w-5 text-primary" /> Your feedback</h2>
             <Card className="dashboard-card p-5 space-y-3">
-              {submitted ? (
-                <p className="text-sm text-emerald-400 flex items-center gap-2"><Check className="h-4 w-4" /> {submitted}</p>
-              ) : (
-                <>
+              {submitted && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400 flex items-center gap-2"><Check className="h-4 w-4" /> {submitted}</p>}
+              {sendError && <p role="alert" className="text-sm text-destructive">{sendError}</p>}
                   <input
                     type="text"
                     value={authorName}
@@ -444,21 +449,19 @@ export default function PublicClientViewPage() {
                     </Button>
                     <Button
                       variant="outline"
-                      disabled={submitting || !comment}
+                      disabled={submitting || !comment.trim()}
                       onClick={() => submitFeedback('change_request', 'changes_requested')}
                     >
                       Request changes
                     </Button>
                     <Button
                       variant="ghost"
-                      disabled={submitting || !comment}
+                      disabled={submitting || !comment.trim()}
                       onClick={() => submitFeedback('comment')}
                     >
                       Send comment
                     </Button>
                   </div>
-                </>
-              )}
             </Card>
           </section>
         )}

@@ -30,8 +30,9 @@ import {
   type ServiceHistoryRow, type WarrantyKind,
 } from '@/services/customerAssetsService';
 import { todayLocalISO } from '@/utils/datetime';
+import { parseDecimal } from '@/utils/decimal';
 import { HubEmptyState } from '@/components/core/hub';
-import { WorkPanelHeader, WorkPanelLoading } from '@/modules/crm/components/WorkPanelHeader';
+import { WorkPanelError, WorkPanelHeader, WorkPanelLoading } from '@/modules/crm/components/WorkPanelHeader';
 
 interface WarrantiesTabProps {
   /** Exactly one of these identifies whose units these are. */
@@ -72,6 +73,8 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
 }) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [logging, setLogging] = useState<ServiceDueRow | null>(null);
   const [assets, setAssets] = useState<CustomerAsset[]>([]);
   const [due, setDue] = useState<ServiceDueRow[]>([]);
   const [history, setHistory] = useState<ServiceHistoryRow[]>([]);
@@ -96,7 +99,9 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
       setAssets(a);
       setDue(d);
       setHistory(h);
+      setFailed(false);
     } catch (err) {
+      setFailed(true);
       toast({
         title: 'Could not load warranties',
         description: err instanceof Error ? err.message : 'Unknown error',
@@ -142,11 +147,13 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
     }
   };
 
-  const completeService = async (eventId: string, skip: boolean) => {
+  const completeService = async (eventId: string, visit: Parameters<typeof customerAssetsService.completeService>[1] | null) => {
     setBusy(true);
+    const skip = visit === null;
     try {
       if (skip) await customerAssetsService.skipService(eventId);
-      else await customerAssetsService.completeService(eventId);
+      else await customerAssetsService.completeService(eventId, visit);
+      setLogging(null);
       toast({ title: skip ? 'Service skipped' : 'Service logged', description: 'The next one has been scheduled.' });
       await load();
       if (openAsset) await openDetail(openAsset.asset.id);
@@ -211,10 +218,10 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
                       {[row.project_name, row.location_note].filter(Boolean).join(' · ') || '—'}
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => void completeService(row.event_id, false)}>
+                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => setLogging(row)}>
                         <CheckCircle2 className="h-4 w-4 mr-1" />Done
                       </Button>
-                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => void completeService(row.event_id, true)}>
+                      <Button size="sm" variant="ghost" disabled={busy} aria-label={`Skip ${row.plan_title}`} onClick={() => void completeService(row.event_id, null)}>
                         <SkipForward className="h-4 w-4" />
                       </Button>
                     </TableCell>
@@ -241,6 +248,11 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
         <CardContent className="p-0">
           {loading ? (
             <WorkPanelLoading />
+          ) : failed ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-4">
+              <WorkPanelError>The units of this customer could not be read just now. That does not mean there are none.</WorkPanelError>
+              <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
+            </div>
           ) : assets.length === 0 ? (
             <HubEmptyState
               icon={ShieldCheck}
@@ -377,12 +389,70 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
         onSaved={() => { setAddOpen(false); void load(); }}
       />
 
+      {logging && (
+        <LogServiceDialog
+          key={logging.event_id}
+          visit={logging}
+          busy={busy}
+          onClose={() => setLogging(null)}
+          onSave={(v) => void completeService(logging.event_id, v)}
+        />
+      )}
+
       <AssetDetailDialog
         detail={openAsset}
         onOpenChange={(o) => { if (!o) setOpenAsset(null); }}
         onChanged={async () => { await load(); if (openAsset) await openDetail(openAsset.asset.id); }}
       />
     </div>
+  );
+};
+
+const LogServiceDialog: React.FC<{
+  visit: ServiceDueRow;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (v: { completed_on: string; performed_by_name?: string; cost?: number; notes?: string }) => void;
+}> = ({ visit, busy, onClose, onSave }) => {
+  const [form, setForm] = useState({ completed_on: today(), performed_by_name: '', cost: '', notes: '' });
+  const cost = parseDecimal(form.cost);
+  const costInvalid = form.cost.trim() !== '' && (cost === null || cost < 0);
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Log service</DialogTitle>
+          <DialogDescription>{visit.plan_title} on {visit.asset_name}, due {visit.due_on}. Saving it schedules the next one.</DialogDescription>
+        </DialogHeader>
+        <FormGrid>
+          <FormField label="Done On" htmlFor="ls-on">
+            <Input id="ls-on" type="date" max={today()} value={form.completed_on} onChange={(e) => setForm({ ...form, completed_on: e.target.value })} />
+          </FormField>
+          <FormField label="Done By" htmlFor="ls-by" optional>
+            <Input id="ls-by" value={form.performed_by_name} onChange={(e) => setForm({ ...form, performed_by_name: e.target.value })} />
+          </FormField>
+          <FormField label="Cost" htmlFor="ls-cost" optional>
+            <Input id="ls-cost" inputMode="decimal" className="text-right tabular-nums" value={form.cost} aria-invalid={costInvalid}
+              onChange={(e) => setForm({ ...form, cost: e.target.value })} />
+          </FormField>
+          <FormField label="Notes" htmlFor="ls-notes" optional className="sm:col-span-2">
+            <Textarea id="ls-notes" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          </FormField>
+        </FormGrid>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button disabled={busy || !form.completed_on || form.completed_on > today() || costInvalid}
+            onClick={() => onSave({
+              completed_on: form.completed_on,
+              performed_by_name: form.performed_by_name.trim() || undefined,
+              cost: cost ?? undefined,
+              notes: form.notes.trim() || undefined,
+            })}>
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Log service
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 
@@ -413,9 +483,13 @@ const AddUnitDialog: React.FC<{
     let cancelled = false;
     ordersService.listCustomerSaleLines({ workspaceId: activeWorkspaceId, companyId, contactId })
       .then((rows) => { if (!cancelled) setSaleLines(rows); })
-      .catch(() => { if (!cancelled) setSaleLines([]); });
+      .catch((err) => {
+        if (cancelled) return;
+        setSaleLines([]);
+        toast({ title: 'Could not read the orders of this customer', description: (err as Error)?.message, variant: 'destructive' });
+      });
     return () => { cancelled = true; };
-  }, [open, activeWorkspaceId, companyId, contactId]);
+  }, [open, activeWorkspaceId, companyId, contactId, toast]);
 
   /** The picked line, and the order it belongs to — both ids get written onto the unit. */
   const picked = useMemo(() => {
@@ -594,16 +668,21 @@ const AssetDetailDialog: React.FC<{
 
   const addPlan = () => {
     const months = Number(plan.interval_months);
-    if (!plan.title.trim() || !Number.isFinite(months) || months <= 0) return;
+    const leadDays = plan.lead_days.trim() === '' ? 14 : Number(plan.lead_days);
+    if (!plan.title.trim()) return;
+    if (!Number.isInteger(months) || months <= 0 || !Number.isInteger(leadDays) || leadDays < 0 || leadDays > 365) {
+      toast({ title: 'Use whole months, and 0 to 365 days of notice.', variant: 'destructive' });
+      return;
+    }
     return run(() => customerAssetsService.savePlan({
       asset_id: asset.id,
       title: plan.title.trim(),
       instructions: plan.instructions.trim() || null,
       interval_months: months,
       interval_days: null,
-      lead_days: Number(plan.lead_days) || 14,
+      lead_days: leadDays,
       notify_customer: plan.notify_customer,
-      anchor_date: asset.installed_on ?? asset.purchased_on ?? today(),
+      anchor_date: asset.installed_on ?? asset.delivered_on ?? asset.purchased_on ?? today(),
     }), 'Schedule added');
   };
 
@@ -665,7 +744,7 @@ const AssetDetailDialog: React.FC<{
                 {warranties.map((w) => (
                   <TableRow key={w.id}>
                     <TableCell className="capitalize">{w.kind}</TableCell>
-                    <TableCell className="text-xs">{w.starts_on} → {w.ends_on}</TableCell>
+                    <TableCell className="text-xs">{w.starts_on} → {w.ends_on}{w.start_source === 'order_date' && <span className="block text-muted-foreground">Provisional until delivery</span>}</TableCell>
                     <TableCell className="font-mono text-xs">{w.policy_number || '—'}</TableCell>
                     <TableCell>
                       <WarrantyDocumentCell warranty={w} busy={busy} onChanged={onChanged} />

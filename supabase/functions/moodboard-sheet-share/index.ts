@@ -143,11 +143,12 @@ Deno.serve(withApiLogging('moodboard-sheet-share', async (req: Request) => {
   }
 
   // ---------- 1. CLIENT VIEW token? ----------
-  const { data: view } = await supabase
+  const { data: view, error: viewError } = await supabase
     .from('project_client_views')
     .select('id, project_id, created_by, title, cover, sheet_ids, pdf_storage_path, public_share_enabled, share_expires_at, embed_lighting, embed_ffe, feedback_enabled, quote_id, embed_walkthrough, walkthrough_floor_plan_id')
     .eq('public_share_token', token)
     .maybeSingle();
+  if (viewError) return jsonResponse({ error: 'The presentation could not be read. Please try again.' }, 503);
 
   if (view) {
     if (!view.public_share_enabled) return jsonResponse({ client_view: null, not_found: true });

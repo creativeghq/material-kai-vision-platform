@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { facadeAreaM2, outdoorAreas, plotAround, roofPlan, wallSidesOf, zoneBeside } from '@/lib/scene/envelope';
+import { facadeAreaM2, outdoorAreas, plotAround, roofPlan, wallRunsOf, zoneBeside } from '@/lib/scene/envelope';
 import { pickMaterial, type SceneMaterial } from '@/lib/scene/sceneMaterials';
 import { levelSummaries } from '@/lib/scene/levels';
 
@@ -47,13 +47,21 @@ describe('roof plan', () => {
 
 describe('outside walls', () => {
   it('a wall onto the garden is a facade; a fence has no sides', () => {
-    const sides = wallSidesOf([wall('s', 0, 8000, 10000, 8000), wall('f', 0, 12000, 10000, 12000, { wall_kind: 'fence' })], [ground, lawn]);
-    expect(sides.get('s')?.exterior).not.toBeNull();
-    expect(sides.get('f')).toEqual({ plus: null, minus: null, exterior: null });
+    expect(wallRunsOf(wall('s', 0, 8000, 10000, 8000), [ground, lawn])).toEqual([{ from: 0, to: 10000, plus: null, minus: 'g', exterior: 'plus' }]);
+    expect(wallRunsOf(wall('f', 0, 12000, 10000, 12000, { wall_kind: 'fence' }), [ground, lawn])).toEqual([{ from: 0, to: 10000, plus: null, minus: null, exterior: null }]);
+  });
+
+  it('a wall running past a crossing wall shows each room its own stretch, and the crossing wall leaves no gap', () => {
+    const inner = (id: string, x0: number, x1: number) => ({ id, outline: rect(x0, 100, x1, 4000), level_index: 0, height_mm: null });
+    const rooms = [inner('a', 100, 5900), inner('b', 6100, 9900)];
+    const runs = wallRunsOf(wall('n', 0, 0, 10000, 0), rooms);
+    expect(runs.map((r) => [r.from, r.to, r.plus, r.exterior])).toEqual([[0, 6000, 'a', 'minus'], [6000, 10000, 'b', 'minus']]);
+    const long = wallRunsOf(wall('n', 0, 0, 14000, 0), rooms);
+    expect(long.map((r) => [r.plus, Math.round(r.to)])).toEqual([['a', 6000], ['b', 9900], [null, 14000]]);
   });
 
   it('the facade is measured net of its openings', () => {
-    const m2 = facadeAreaM2([wall('s', 0, 8000, 10000, 8000)], [{ wall_id: 's', width_mm: 1000, sill_mm: 0, head_mm: 2100 }], [ground], levels);
+    const m2 = facadeAreaM2([wall('s', 0, 8000, 10000, 8000)], [{ wall_id: 's', offset_mm: 2000, width_mm: 1000, sill_mm: 0, head_mm: 2100 }], [ground], levels);
     expect(m2).toBeCloseTo(10 * 2.7 - 2.1);
   });
 });

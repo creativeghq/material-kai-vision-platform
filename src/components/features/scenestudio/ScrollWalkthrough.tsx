@@ -7,6 +7,7 @@ import { Button } from '@/components/core/ui/button';
 import { planBounds, planFrame, pointInPolygon, polygonCentroid, toScene, type PlanOpening, type PlanRoom, type PlanWall } from '@/lib/scene/sceneGeometry';
 import { fitFov, walkthroughStage, type Pose, type WalkRoom } from '@/lib/scene/walkthroughTimeline';
 import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
+import { cameraInRoom, walkableRooms } from '@/lib/scene/cameraRoom';
 import type { SceneFacade, SceneObject, SceneObjectFinish, SceneProduct, SceneRoof, SceneSurface } from '@/services/sceneStudioService';
 import type { TourView } from '@/lib/scene/homeTour';
 import { levelAt, resolveLevels, type PlanLevel } from '@/lib/scene/levels';
@@ -48,10 +49,10 @@ export function payloadLevels(d: WalkthroughPayload): PlanLevel[] {
 /** Pictures a room can end on: a Photo Mode picture of a room that has changed since is left out. */
 export function currentRenders(d: WalkthroughPayload): NonNullable<WalkthroughPayload['renders']> {
   const f = planFrame(planBounds(d.rooms, d.walls));
+  const levels = payloadLevels(d);
   return (d.renders ?? []).filter((r) => {
     if (r.source !== 'photo_mode') return true;
-    const p = r.camera?.position;
-    const room = p && d.rooms.find((q) => pointInPolygon(p[0] * 1000 + f.cx, p[2] * 1000 + f.cy, q.outline));
+    const room = d.rooms.find((q) => cameraInRoom(r.camera?.position, q, levels, f));
     return !!room && r.sig === roomSignature(room.id, d.objects, d.surfaces, d.finishes);
   });
 }
@@ -68,11 +69,10 @@ export function walkPlanOf(
   const b = planBounds(ordered, walls);
   const f = planFrame(b);
   const shots: Array<Shot | null> = [];
-  const walk: WalkRoom[] = ordered.filter((r) => r.outline.length >= 3 && !r.floor_void && !r.outdoor_kind).map((r) => {
+  const walk: WalkRoom[] = walkableRooms(ordered).map((r) => {
     const storey = levelAt(levels, r.level_index ?? 0);
     const base = storey.elevation_mm / 1000;
-    const onStorey = (y: number) => !levels.length || (y >= base && y < base + Math.max(storey.height_mm, r.height_mm ?? 0) / 1000);
-    const shot = renders.find((x) => onStorey(x.camera.position[1]) && pointInPolygon(x.camera.position[0] * 1000 + f.cx, x.camera.position[2] * 1000 + f.cy, r.outline)) ?? null;
+    const shot = renders.find((x) => cameraInRoom(x.camera.position, r, levels, f)) ?? null;
     shots.push(shot);
     const [cx, cy] = polygonCentroid(r.outline);
     const far = r.outline.reduce((best, p) => (Math.hypot(p[0] - cx, p[1] - cy) > Math.hypot(best[0] - cx, best[1] - cy) ? p : best), r.outline[0]);
@@ -102,8 +102,8 @@ export function useWalkthrough(data: WalkthroughPayload) {
     return {
       levels, heightM, ordered, span, walk, shots, hero, heroInRoom, outside,
       finalPose: heroInRoom ? null : hero?.camera ?? null,
-      names: ordered.map((r) => r.name),
-      shotsByRoom: Object.fromEntries(ordered.filter((r) => !r.outdoor_kind).flatMap((r, i) => (shots[i] ? [[r.id, shots[i]!]] : []))) as Record<string, Shot>,
+      names: walkableRooms(ordered).map((r) => r.name),
+      shotsByRoom: Object.fromEntries(walkableRooms(ordered).flatMap((r, i) => (shots[i] ? [[r.id, shots[i]!]] : []))) as Record<string, Shot>,
       lightmap: data.lightmap && data.lightmap.home_sig === homeSignature(data.rooms.map((r) => r.id), data.objects, data.surfaces, data.finishes)
         ? { url: data.lightmap.url, intensity: data.lightmap.intensity, atlasSig: data.lightmap.atlas_sig, roomGain: data.lightmap.room_gain ?? null } : null,
       modelUrls: Object.fromEntries(data.objects.filter((o) => o.model_url).map((o) => [o.id, o.model_url as string])) as Record<string, string>,

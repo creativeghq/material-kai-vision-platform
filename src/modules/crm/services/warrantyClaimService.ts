@@ -6,6 +6,7 @@
  * writes off the supplier recoveries.
  */
 import { supabase } from '@/integrations/supabase/client';
+import { todayLocalISO } from '@/utils/datetime';
 
 import type {
   WarrantyClaim, ClaimPosition, ReworkRate, TaskGate, ClaimCause, ClaimStatus, Urgency,
@@ -25,18 +26,20 @@ export {
 
 const CLAIM_COLUMNS =
   'id, reference, description, reported_on, installed_on, serviced_on, urgency, cause, status, '
-  + 'order_item_id, stock_pool_id, installer_employee_id, trade_partner_company_id, rework_hours, '
+  + 'order_item_id, product_id, stock_pool_id, batch_code, installer_employee_id, trade_partner_company_id, rework_hours, '
   + 'chargeable_amount, supplier_claim_id';
 
+export type ClaimCustomer = { companyId: string } | { contactId: string };
+
 export const warrantyClaimService = {
-  async listForCompany(workspaceId: string, companyId: string): Promise<WarrantyClaim[]> {
+  async listForCustomer(workspaceId: string, customer: ClaimCustomer): Promise<WarrantyClaim[]> {
     const { data, error } = await supabase
       .from('warranty_claims')
       .select(CLAIM_COLUMNS)
       .eq('workspace_id', workspaceId)
-      .eq('customer_company_id', companyId)
+      .eq('companyId' in customer ? 'customer_company_id' : 'customer_contact_id', 'companyId' in customer ? customer.companyId : customer.contactId)
       .order('reported_on', { ascending: false });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return (data ?? []) as unknown as WarrantyClaim[];
   },
 
@@ -44,7 +47,7 @@ export const warrantyClaimService = {
     const { data, error } = await supabase.rpc('warranty_claim_position' as never, {
       p_claim: claimId,
     } as never);
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return data as unknown as ClaimPosition;
   },
 
@@ -52,7 +55,7 @@ export const warrantyClaimService = {
     const { data, error } = await supabase.rpc('installer_rework_rate' as never, {
       p_workspace: workspaceId, p_from: from ?? null, p_to: to ?? null,
     } as never);
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return data as unknown as ReworkRate;
   },
 
@@ -60,13 +63,13 @@ export const warrantyClaimService = {
     const { data, error } = await supabase.rpc('project_task_completion_gate' as never, {
       p_task: taskId,
     } as never);
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return data as unknown as TaskGate;
   },
 
   async create(input: {
     workspaceId: string;
-    customerCompanyId?: string | null;
+    customer: ClaimCustomer;
     description: string;
     urgency?: Urgency;
     orderId?: string | null;
@@ -78,9 +81,11 @@ export const warrantyClaimService = {
     const { data: auth } = await supabase.auth.getUser();
     const { data, error } = await supabase.from('warranty_claims').insert({
       workspace_id: input.workspaceId,
-      customer_company_id: input.customerCompanyId ?? null,
+      customer_company_id: 'companyId' in input.customer ? input.customer.companyId : null,
+      customer_contact_id: 'contactId' in input.customer ? input.customer.contactId : null,
       description: input.description,
       urgency: input.urgency ?? 'normal',
+      reported_on: todayLocalISO(),
       order_id: input.orderId ?? null,
       order_item_id: input.orderItemId ?? null,
       product_id: input.productId ?? null,
@@ -90,7 +95,7 @@ export const warrantyClaimService = {
       serviced_on: input.servicedOn ?? null,
       created_by: auth?.user?.id ?? null,
     }).select('id').single();
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return data.id as string;
   },
 
@@ -102,20 +107,20 @@ export const warrantyClaimService = {
       cause_decided_by: auth?.user?.id ?? null,
       cause_decided_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    }).eq('id', claimId);
-    if (error) throw error;
+    }).eq('id', claimId).select('id').single();
+    if (error) throw new Error(error.message);
   },
 
   async assign(claimId: string, to: {
     installerEmployeeId?: string | null; tradePartnerCompanyId?: string | null;
-  }): Promise<void> {
+  }, from: ClaimStatus): Promise<void> {
     const { error } = await supabase.from('warranty_claims').update({
       installer_employee_id: to.installerEmployeeId ?? null,
       trade_partner_company_id: to.tradePartnerCompanyId ?? null,
-      status: 'assigned',
+      ...(from === 'reported' ? { status: 'assigned' as const } : {}),
       updated_at: new Date().toISOString(),
-    }).eq('id', claimId);
-    if (error) throw error;
+    }).eq('id', claimId).select('id').single();
+    if (error) throw new Error(error.message);
   },
 
   /** Certification and insurance expiry on the people who fit (#437). Verified market gap: no
@@ -126,7 +131,7 @@ export const warrantyClaimService = {
       .select('id, employee_id, company_id, kind, reference, issued_on, expires_on, remind_days_before')
       .eq('workspace_id', workspaceId)
       .order('expires_on', { nullsFirst: false });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
     return (data ?? []) as unknown as WorkerCertification[];
   },
 
@@ -152,13 +157,36 @@ export const warrantyClaimService = {
       remind_days_before: input.remindDaysBefore ?? 30,
       created_by: auth?.user?.id ?? null,
     });
-    if (error) throw error;
+    if (error) throw new Error(error.message);
   },
 
-  async setStatus(claimId: string, status: ClaimStatus, resolution?: string | null): Promise<void> {
+  async setFigures(claimId: string, figures: { rework_hours?: number | null; chargeable_amount?: number | null }): Promise<void> {
     const { error } = await supabase.from('warranty_claims').update({
-      status, resolution: resolution ?? null, updated_at: new Date().toISOString(),
-    }).eq('id', claimId);
-    if (error) throw error;
+      ...('rework_hours' in figures ? { rework_hours: figures.rework_hours } : {}),
+      ...('chargeable_amount' in figures ? { chargeable_amount: figures.chargeable_amount } : {}),
+      updated_at: new Date().toISOString(),
+    }).eq('id', claimId).select('id').single();
+    if (error) throw new Error(error.message);
+  },
+
+  async setSource(claimId: string, source: {
+    order_id?: string; order_item_id?: string; product_id?: string | null; stock_pool_id?: string | null; batch_code?: string | null;
+  }): Promise<void> {
+    const patch: typeof source = {};
+    if (source.order_item_id) {
+      patch.order_id = source.order_id; patch.order_item_id = source.order_item_id; patch.product_id = source.product_id ?? null;
+    }
+    if ('stock_pool_id' in source) patch.stock_pool_id = source.stock_pool_id;
+    if ('batch_code' in source) patch.batch_code = source.batch_code?.trim().slice(0, 120) || null;
+    const { error } = await supabase.from('warranty_claims')
+      .update({ ...patch, updated_at: new Date().toISOString() }).eq('id', claimId).select('id').single();
+    if (error) throw new Error(error.message);
+  },
+
+  async setStatus(claimId: string, status: ClaimStatus): Promise<void> {
+    const { error } = await supabase.from('warranty_claims').update({
+      status, updated_at: new Date().toISOString(),
+    }).eq('id', claimId).select('id').single();
+    if (error) throw new Error(error.message);
   },
 };

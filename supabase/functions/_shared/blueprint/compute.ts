@@ -1,5 +1,6 @@
 /** The ONE place a blueprint + dimensions becomes money on the edge. */
 
+import { foldForSearch } from '../searchFold.ts';
 import { evaluateFormula, computeLinePricing, round2 } from './formula.ts';
 import { deriveComposition, hasComposition, optionFlags } from './composition.ts';
 import type { Composition, DerivedComposition, ZoneDef } from './composition.ts';
@@ -124,7 +125,7 @@ export function computeBlueprint(
       : null;
     const task: ComputedTask = {
       id: r.id, label: r.label, unit: r.unit, quantity: qty,
-      unit_price: isSchedule ? (r.material_cost != null ? unit_price : 0) : unit_price,
+      unit_price,
       line_total: isSchedule ? 0 : line_total,
       is_allowance: !!r.is_allowance, option_group: r.option_group ?? null,
       tier: r.tier ?? null, selected, ...(isSchedule ? { is_schedule: true } : {}),
@@ -198,15 +199,32 @@ export function computeBlueprint(
   };
 }
 
+const MAX_LINE_QUANTITY = 999;
+
+/**
+ * A visitor's counts ("three wire baskets") laid over the blueprint rows. UNTRUSTED: only an
+ * ungrouped line with no formula takes one, and only a finite count from above 0 to the cap.
+ */
+export function withChosenQuantities<T extends Record<string, any>>(rows: T[], quantities: unknown): T[] {
+  if (!quantities || typeof quantities !== 'object' || Array.isArray(quantities)) return rows;
+  const wanted = quantities as Record<string, unknown>;
+  return rows.map((r) => {
+    const id = String(r.source_item_id ?? r.id);
+    if (r.kind !== 'task' || r.option_group || r.is_allowance || String(r.quantity_formula ?? '').trim() || !Object.hasOwn(wanted, id)) return r;
+    const n = Number(wanted[id]);
+    return Number.isFinite(n) && n > 0 && n <= MAX_LINE_QUANTITY ? { ...r, default_quantity: round2(n) } : r;
+  });
+}
+
 /** Loose label match: exact fold first, then containment, so "fenix" finds "Fenix". */
-const foldLabel = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+const foldLabel = (s: string) => foldForSearch(s).replace(/[^\p{L}\p{N}]+/gu, '');
 
 export function matchByLabel<T extends { label: string }>(candidates: T[], query: string): T | null {
   const q = foldLabel(query);
   if (!q) return null;
   return candidates.find((c) => foldLabel(c.label) === q)
     ?? candidates.find((c) => foldLabel(c.label).includes(q))
-    ?? candidates.find((c) => q.includes(foldLabel(c.label)))
+    ?? candidates.find((c) => foldLabel(c.label) !== '' && q.includes(foldLabel(c.label)))
     ?? null;
 }
 

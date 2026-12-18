@@ -6,7 +6,7 @@ export interface EnvWall {
   id: string; x1_mm: number; y1_mm: number; x2_mm: number; y2_mm: number; thickness_mm: number;
   level_index?: number; wall_kind?: string | null; height_mm: number | null;
 }
-export interface EnvOpening { wall_id: string; width_mm: number; sill_mm: number; head_mm: number }
+export interface EnvOpening { wall_id: string; offset_mm: number; width_mm: number; sill_mm: number; head_mm: number }
 export interface EnvRoof {
   level_index: number; shape: string; pitch_deg: number; overhang_mm: number;
   ridge_axis: 'x' | 'y' | null; parapet_mm: number; outline: Pt[] | null;
@@ -56,24 +56,84 @@ function areaM2(outline: Pt[]): number {
   return Math.abs(a) / 2 / 1e6;
 }
 
-export function wallSidesOf(walls: EnvWall[], rooms: EnvRoom[]): Map<string, WallSides> {
-  const out = new Map<string, WallSides>();
-  const indoor = rooms.filter((r) => !isOutdoor(r) && r.outline.length > 2);
-  for (const w of walls) {
-    if (!isBuildingWall(w)) { out.set(w.id, { plus: null, minus: null, exterior: null }); continue; }
-    const len = Math.hypot(w.x2_mm - w.x1_mm, w.y2_mm - w.y1_mm) || 1;
-    const nx = -(w.y2_mm - w.y1_mm) / len;
-    const ny = (w.x2_mm - w.x1_mm) / len;
-    const mx = (w.x1_mm + w.x2_mm) / 2;
-    const my = (w.y1_mm + w.y2_mm) / 2;
-    const off = w.thickness_mm / 2 + 60;
-    const li = w.level_index ?? 0;
-    const at = (sx: number, sy: number) => indoor.find((r) => (r.level_index ?? 0) === li && pointInOutline(sx, sy, r.outline))?.id ?? null;
-    const plus = at(mx + nx * off, my + ny * off);
-    const minus = at(mx - nx * off, my - ny * off);
-    out.set(w.id, { plus, minus, exterior: plus && !minus ? 'minus' : minus && !plus ? 'plus' : null });
-  }
+export interface WallRun extends WallSides { from: number; to: number }
+interface SideRun { from: number; to: number; room: string | null }
+
+const MIN_ROOM_RUN_MM = 150;
+const MIN_OPEN_RUN_MM = 1000;
+
+const joined = (runs: SideRun[]): SideRun[] => runs.reduce<SideRun[]>((out, r) => {
+  const last = out[out.length - 1];
+  if (last && last.room === r.room) last.to = r.to; else out.push({ ...r });
   return out;
+}, []);
+
+function closedGaps(runs: SideRun[]): SideRun[] {
+  const all = joined(runs.length > 1 ? runs.map((r) => (r.room && r.to - r.from < MIN_ROOM_RUN_MM ? { ...r, room: null } : r)) : runs);
+  const kept = all.filter((r) => r.room || r.to - r.from >= MIN_OPEN_RUN_MM);
+  if (!kept.length) return all.length ? [{ from: all[0].from, to: all[all.length - 1].to, room: null }] : [];
+  const out = kept.map((r) => ({ ...r }));
+  out[0].from = all[0].from;
+  out[out.length - 1].to = all[all.length - 1].to;
+  for (let i = 1; i < out.length; i++) {
+    const meet = (out[i - 1].to + out[i].from) / 2;
+    out[i - 1].to = meet;
+    out[i].from = meet;
+  }
+  return joined(out);
+}
+
+/** The stretches of one wall, in mm from its start, each with the room on either face. Its SQL twin is `_scene_wall_runs`. */
+export function wallRunsOf(w: EnvWall, rooms: EnvRoom[]): WallRun[] {
+  const len = Math.hypot(w.x2_mm - w.x1_mm, w.y2_mm - w.y1_mm) || 1;
+  if (!isBuildingWall(w)) return [{ from: 0, to: len, plus: null, minus: null, exterior: null }];
+  const ux = (w.x2_mm - w.x1_mm) / len;
+  const uy = (w.y2_mm - w.y1_mm) / len;
+  const off = w.thickness_mm / 2 + 60;
+  const beside = rooms.filter((r) => !isOutdoor(r) && r.outline.length > 2 && (r.level_index ?? 0) === (w.level_index ?? 0));
+  const side = (dir: 1 | -1): SideRun[] => {
+    const ox = w.x1_mm - uy * off * dir;
+    const oy = w.y1_mm + ux * off * dir;
+    const cuts = [0, len];
+    for (const r of beside) {
+      r.outline.forEach(([ax, ay], i) => {
+        const [bx, by] = r.outline[(i + 1) % r.outline.length];
+        const da = ux * (ay - oy) - uy * (ax - ox);
+        const db = ux * (by - oy) - uy * (bx - ox);
+        if ((da > 0) === (db > 0)) return;
+        const s = da / (da - db);
+        const at = ux * (ax + s * (bx - ax) - ox) + uy * (ay + s * (by - ay) - oy);
+        if (at > 0 && at < len) cuts.push(at);
+      });
+    }
+    cuts.sort((a, b) => a - b);
+    const runs: SideRun[] = [];
+    for (let i = 1; i < cuts.length; i++) {
+      if (cuts[i] - cuts[i - 1] < 0.01) continue;
+      const mid = (cuts[i] + cuts[i - 1]) / 2;
+      runs.push({ from: cuts[i - 1], to: cuts[i], room: beside.find((r) => pointInOutline(ox + ux * mid, oy + uy * mid, r.outline))?.id ?? null });
+    }
+    return closedGaps(runs);
+  };
+  const plus = side(1);
+  const minus = side(-1);
+  const ends = [...new Set([...plus, ...minus].map((r) => r.to))].sort((a, b) => a - b);
+  let from = 0;
+  return ends.flatMap((to) => {
+    if (to - from < 0.01) return [];
+    const mid = (from + to) / 2;
+    const at = (runs: SideRun[]) => runs.find((r) => mid >= r.from && mid <= r.to)?.room ?? null;
+    const run = { from, to, plus: at(plus), minus: at(minus) };
+    from = to;
+    return [{ ...run, exterior: run.plus && !run.minus ? 'minus' as const : run.minus && !run.plus ? 'plus' as const : null }];
+  });
+}
+
+/** A wall with no height of its own stands to its storey's ceiling, or to a taller space beside it (a double-height room). */
+export function wallHeightOf(w: EnvWall, runs: WallRun[], rooms: EnvRoom[], storeyMm: number): number {
+  if (w.height_mm != null) return w.height_mm;
+  const beside = new Set(runs.flatMap((r) => [r.plus, r.minus]));
+  return Math.max(storeyMm, ...rooms.filter((r) => beside.has(r.id)).map((r) => r.height_mm ?? 0));
 }
 
 export function roofPlan(roof: EnvRoof, levels: EnvLevel[], rooms: EnvRoom[]): RoofPlan | null {
@@ -109,15 +169,16 @@ export function roofPlan(roof: EnvRoof, levels: EnvLevel[], rooms: EnvRoom[]): R
 }
 
 export function facadeAreaM2(walls: EnvWall[], openings: EnvOpening[], rooms: EnvRoom[], levels: EnvLevel[]): number {
-  const sides = wallSidesOf(walls, rooms);
   let total = 0;
   for (const w of walls) {
-    if (!sides.get(w.id)?.exterior) continue;
-    const level = levels.find((l) => l.level_index === (w.level_index ?? 0));
-    const h = w.height_mm ?? level?.height_mm ?? 2700;
-    const len = Math.hypot(w.x2_mm - w.x1_mm, w.y2_mm - w.y1_mm);
-    const holes = openings.filter((o) => o.wall_id === w.id).reduce((s, o) => s + o.width_mm * Math.max(0, o.head_mm - o.sill_mm), 0);
-    total += Math.max(0, len * h - holes);
+    const runs = wallRunsOf(w, rooms);
+    const h = wallHeightOf(w, runs, rooms, levels.find((l) => l.level_index === (w.level_index ?? 0))?.height_mm ?? 2700);
+    for (const run of runs) {
+      if (!run.exterior) continue;
+      const holes = openings.filter((o) => o.wall_id === w.id).reduce((s, o) => s
+        + Math.max(0, Math.min(run.to, o.offset_mm + o.width_mm) - Math.max(run.from, o.offset_mm)) * Math.max(0, Math.min(h, o.head_mm) - o.sill_mm), 0);
+      total += Math.max(0, (run.to - run.from) * h - holes);
+    }
   }
   return total / 1e6;
 }
@@ -144,6 +205,16 @@ export function houseBounds(rooms: EnvRoom[], walls: Array<EnvWall & { level_ind
   if (!pts.length) return null;
   const xs = pts.map((p) => p[0]); const ys = pts.map((p) => p[1]);
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+export function boundaryAlong<K extends string>(outline: Pt[], walls: Array<EnvWall & { wall_kind?: K | null }>): K | null {
+  const near = (a: number, b: number) => Math.abs(a - b) <= 10;
+  const at = (x: number, y: number, p: Pt) => near(x, p[0]) && near(y, p[1]);
+  const hit = walls.find((w) => !isBuildingWall(w) && outline.some((a, i) => {
+    const b = outline[(i + 1) % outline.length];
+    return (at(w.x1_mm, w.y1_mm, a) && at(w.x2_mm, w.y2_mm, b)) || (at(w.x1_mm, w.y1_mm, b) && at(w.x2_mm, w.y2_mm, a));
+  }));
+  return hit?.wall_kind ?? null;
 }
 
 /** A strip `depthMm` deep along one side of the house, as wide as the house; front is the plan's bottom edge. */
