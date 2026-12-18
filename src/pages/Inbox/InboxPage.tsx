@@ -129,7 +129,7 @@ const InboxPage: React.FC = () => {
       )}
       {showScheduled && <ScheduledDialog onClose={() => setShowScheduled(false)} />}
       {showRules && activeWorkspaceId && (
-        <MailRulesDialog workspaceId={activeWorkspaceId} source="inbox" sourceLabel="your Inbox" canManage={can('workspace.manage')}
+        <MailRulesDialog workspaceId={activeWorkspaceId} canManage={can('workspace.manage')}
           onClose={() => setShowRules(false)} onWaitingChanged={reloadRulesWaiting} />
       )}
       {showNew && activeWorkspaceId && (

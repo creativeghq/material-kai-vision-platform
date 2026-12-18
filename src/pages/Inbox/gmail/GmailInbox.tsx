@@ -407,7 +407,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
       {composing && <ComposeGmailDialog g={g} onClose={() => setComposing(false)} />}
       {showScheduled && <ScheduledDialog onClose={() => setShowScheduled(false)} />}
       {showRules && account && (
-        <MailRulesDialog workspaceId={account.workspace_id} source={account.id} sourceLabel={account.email} canManage={can('workspace.manage')}
+        <MailRulesDialog workspaceId={account.workspace_id} canManage={can('workspace.manage')}
           onClose={() => setShowRules(false)} onWaitingChanged={reloadWaiting} />
       )}
       {sharing && account && <GmailShareDialog account={account} onClose={() => setSharing(false)} onSaved={() => { setSharing(false); void g.reloadAccounts(); }} />}

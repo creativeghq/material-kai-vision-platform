@@ -41,6 +41,13 @@ describe('which emails a rule is for', () => {
     expect(matchMailRule(foreignInvoices, email({ from: copy.to }), [copy.to]).match).toBe('no');
   });
 
+  it('one rule can work on several mailboxes', () => {
+    const both = { ...foreignInvoices, sources: ['inbox', 'gmail-1'] };
+    expect(matchMailRule(both, email()).match).toBe('yes');
+    expect(matchMailRule(both, email({ source_key: 'gmail-1' })).match).toBe('yes');
+    expect(matchMailRule(both, email({ source_key: 'gmail-2' })).match).toBe('no');
+  });
+
   it('reads the Greek VAT prefix as Greece', () => {
     expect(documentCountry({ issuer_vat: 'EL123456789' })).toBe('GR');
     expect(documentCountry({ issuer_vat: '123456789' })).toBeNull();

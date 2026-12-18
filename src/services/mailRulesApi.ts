@@ -24,7 +24,22 @@ export interface MailRuleDraft {
 
 export interface MailRuleMatch { id: string; title: string | null; from_label: string | null; reason: string | null; created_at: string; rule_name: string; action_url: string | null }
 
+/** `id` is what a rule keeps in `sources`. */
+export interface MailRuleMailbox { id: string; label: string; personal: boolean }
+
+export const INBOX_MAILBOX: MailRuleMailbox = { id: 'inbox', label: 'Platform Inbox', personal: false };
+
 export const mailRulesApi = {
+  /** The platform Inbox and every connected mailbox the caller may make a rule for. */
+  async mailboxes(workspaceId: string): Promise<MailRuleMailbox[]> {
+    const { data: { session } } = await supabase.auth.getSession();
+    const { data, error } = await supabase.from('mail_accounts').select('id, email, is_shared, user_id')
+      .eq('workspace_id', workspaceId).neq('status', 'disconnected').order('created_at');
+    if (error) throw new Error(error.message);
+    return [INBOX_MAILBOX, ...(data ?? []).filter((m) => m.is_shared || m.user_id === session?.user.id)
+      .map((m) => ({ id: m.id, label: m.email, personal: !m.is_shared }))];
+  },
+
   async documentContext(workspaceId: string, d: InboxAttachmentDocument | null, senderEmail: string | null, threadId: string | null): Promise<MailDocumentContext> {
     const { data, error } = await supabase.rpc('mail_document_context', {
       p_workspace_id: workspaceId, p_issuer_vat: d?.issuer_vat, p_issuer_name: d?.issuer, p_document_number: d?.document_number,
@@ -43,8 +58,8 @@ export const mailRulesApi = {
     }));
   },
 
-  async draft(workspaceId: string, words: string, source: string): Promise<MailRuleDraft> {
-    const { data, error } = await supabase.functions.invoke('inbox-api', { body: { action: 'draft_mail_rule', workspace_id: workspaceId, words, source } });
+  async draft(workspaceId: string, words: string): Promise<MailRuleDraft> {
+    const { data, error } = await supabase.functions.invoke('inbox-api', { body: { action: 'draft_mail_rule', workspace_id: workspaceId, words } });
     if (error) throw await edgeError(error, 'The rule could not be worked out');
     return (data as { draft: MailRuleDraft }).draft;
   },

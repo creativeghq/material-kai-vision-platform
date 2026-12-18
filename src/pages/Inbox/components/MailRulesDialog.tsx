@@ -5,6 +5,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card } from '@/components/core/ui/card';
+import { Checkbox } from '@/components/core/ui/checkbox';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Switch } from '@/components/core/ui/switch';
@@ -16,7 +17,7 @@ import {
   MAIL_RULE_RUN_CREDITS, mailRuleProblem, ruleConditions, ruleSteps,
   type MailRuleSpec, type MailRuleStep, type MailRuleWhen, type RuleWords,
 } from '@/modules/messaging/mailRules';
-import { mailRulesApi, type MailRule, type MailRuleMatch } from '@/services/mailRulesApi';
+import { INBOX_MAILBOX, mailRulesApi, type MailRule, type MailRuleMailbox, type MailRuleMatch } from '@/services/mailRulesApi';
 import { countryName } from '@/lib/vatCountries';
 import { stamp } from './SendLater';
 
@@ -40,7 +41,7 @@ const Chip: React.FC<{ children: React.ReactNode; onRemove?: () => void }> = ({ 
   </span>
 );
 
-const Sentence: React.FC<{ rule: MailRuleSpec; steps: MailRuleStep[] | null; onDropCondition?: (k: keyof MailRuleWhen) => void; onDropStep?: (i: number) => void }> = ({ rule, steps, onDropCondition, onDropStep }) => (
+const Sentence: React.FC<{ rule: MailRuleSpec; steps: MailRuleStep[] | null; onDropCondition?: (k: keyof MailRuleWhen) => void; onDropStep?: (i: number) => void; workflow?: string }> = ({ rule, steps, workflow, onDropCondition, onDropStep }) => (
   <div className="flex flex-wrap items-center gap-1.5 text-sm">
     <span className="text-muted-foreground">{ruleConditions(rule, words).length ? 'When an email' : 'When any email arrives'}</span>
     {ruleConditions(rule, words).map((c, i) => (
@@ -55,7 +56,7 @@ const Sentence: React.FC<{ rule: MailRuleSpec; steps: MailRuleStep[] | null; onD
         {i > 0 && <span className="text-muted-foreground">and</span>}
         <Chip onRemove={onDropStep && (() => onDropStep(i))}>{s}</Chip>
       </React.Fragment>
-    )) : <Link to="/flows" className="text-primary hover:underline">do what is set in Automations</Link>}
+    )) : <Link to={workflow ?? '/automations'} className="text-primary hover:underline">do what is set in Automations</Link>}
   </div>
 );
 
@@ -69,12 +70,13 @@ const AskFirst: React.FC<{ id: string; checked: boolean; disabled?: boolean; onC
   </div>
 );
 
-/** Email rules for one mailbox, and what waits for a decision. `source` is `inbox` or a Gmail mailbox id. */
+/** The workspace's email rules, the mailboxes each works on, and what waits for a decision. */
 export const MailRulesDialog: React.FC<{
-  workspaceId: string; source: string; sourceLabel: string; canManage: boolean; onClose: () => void; onWaitingChanged: () => void;
-}> = ({ workspaceId, source, sourceLabel, canManage, onClose, onWaitingChanged }) => {
+  workspaceId: string; canManage: boolean; onClose: () => void; onWaitingChanged: () => void;
+}> = ({ workspaceId, canManage, onClose, onWaitingChanged }) => {
   const { toast } = useToast();
   const [rules, setRules] = useState<MailRule[] | null>(null);
+  const [mailboxes, setMailboxes] = useState<MailRuleMailbox[]>([INBOX_MAILBOX]);
   const [waiting, setWaiting] = useState<MailRuleMatch[]>([]);
   const [said, setSaid] = useState('');
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -83,13 +85,13 @@ export const MailRulesDialog: React.FC<{
 
   const load = useCallback(async () => {
     try {
-      const [r, w] = await Promise.all([mailRulesApi.list(workspaceId), mailRulesApi.waiting(workspaceId)]);
-      setRules(r.filter((x) => x.rule.sources.includes(source))); setWaiting(w);
+      const [r, w, m] = await Promise.all([mailRulesApi.list(workspaceId), mailRulesApi.waiting(workspaceId), mailRulesApi.mailboxes(workspaceId)]);
+      setRules(r); setWaiting(w); setMailboxes(m);
     } catch (e) {
       toast({ title: 'Could not load the rules', description: (e as Error).message, variant: 'destructive' });
       setRules((cur) => cur ?? []);
     }
-  }, [workspaceId, source, toast]);
+  }, [workspaceId, toast]);
   useEffect(() => { void load(); }, [load]);
 
   const act = async (key: string, failed: string, fn: () => Promise<void>) => {
@@ -100,9 +102,9 @@ export const MailRulesDialog: React.FC<{
   };
 
   const draft = () => act('draft', 'Could not make the rule', async () => {
-    const d = await mailRulesApi.draft(workspaceId, said.trim(), source);
+    const d = await mailRulesApi.draft(workspaceId, said.trim());
     if (!d.understood) { toast({ title: 'That is not clear enough yet', description: d.problem ?? 'Say which emails, and what should happen.', variant: 'destructive' }); return; }
-    setEditing({ id: editing?.id, name: d.name, rule: d.rule, steps: d.steps, active: true, missing: d.missing_address_for });
+    setEditing({ id: editing?.id, name: d.name, rule: { ...d.rule, sources: editing?.rule.sources ?? mailboxes.map((m) => m.id) }, steps: d.steps, active: editing?.active ?? true, missing: d.missing_address_for });
   });
 
   const save = () => act('save', 'Could not save the rule', async () => {
@@ -120,6 +122,7 @@ export const MailRulesDialog: React.FC<{
 
   const problem = editing ? mailRuleProblem(editing.rule, editing.steps) : null;
   const patch = (p: Partial<Editing>) => setEditing((e) => (e ? { ...e, ...p } : e));
+  const mailboxNames = (r: MailRuleSpec) => r.sources.map((s) => mailboxes.find((m) => m.id === s)?.label ?? 'A mailbox you cannot see').join(', ');
   const patchStep = (i: number, s: MailRuleStep) => editing && patch({ steps: editing.steps.map((x, j) => (j === i ? s : x)) });
 
   return (
@@ -127,7 +130,7 @@ export const MailRulesDialog: React.FC<{
       <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Email Rules</DialogTitle>
-          <DialogDescription>Say what should happen to emails that arrive in {sourceLabel}. Each email a rule acts on costs {MAIL_RULE_RUN_CREDITS} credits.</DialogDescription>
+          <DialogDescription>Say what should happen to emails that arrive. Each email a rule acts on costs {MAIL_RULE_RUN_CREDITS} credits.</DialogDescription>
         </DialogHeader>
 
         {waiting.length > 0 && (
@@ -185,6 +188,21 @@ export const MailRulesDialog: React.FC<{
             <Sentence rule={editing.rule} steps={editing.steps}
               onDropCondition={(k) => { const when = { ...editing.rule.when }; delete when[k]; patch({ rule: { ...editing.rule, when } }); }}
               onDropStep={(i) => patch({ steps: editing.steps.filter((_, j) => j !== i) })} />
+            <div className="space-y-1.5">
+              <span className="text-xs font-semibold">Mailboxes</span>
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {mailboxes.map((m) => (
+                  <label key={m.id} className="inline-flex items-center gap-1.5 text-sm">
+                    <Checkbox checked={editing.rule.sources.includes(m.id)} onCheckedChange={(v) => patch({ rule: { ...editing.rule,
+                      sources: v === true ? [...editing.rule.sources, m.id] : editing.rule.sources.filter((x) => x !== m.id) } })} />
+                    {m.label}
+                  </label>
+                ))}
+              </div>
+              {mailboxes.some((m) => m.personal && editing.rule.sources.includes(m.id)) && (
+                <p className="text-xs text-muted-foreground">A rule on your own Gmail is seen and approved only by you.</p>
+              )}
+            </div>
             {editing.steps.map((s, i) => (s.do === 'forward' ? (
               <div key={i} className="space-y-1">
                 <Label htmlFor={`mail-rule-to-${i}`}>Send the Copy To</Label>
@@ -221,6 +239,7 @@ export const MailRulesDialog: React.FC<{
                     {r.isPrivate && <Lock className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-label="Only you see this rule" />}
                     {!r.active && <Badge variant="neutral">Off</Badge>}
                   </div>
+                  <p className="text-xs text-muted-foreground">{r.rule.sources.length > 1 ? 'Mailboxes' : 'Mailbox'}: {mailboxNames(r.rule)}</p>
                   {r.rule.words && <p className="text-xs text-muted-foreground">Your first words: “{r.rule.words}”</p>}
                 </div>
                 {canManage && (
@@ -245,14 +264,17 @@ export const MailRulesDialog: React.FC<{
                   </>
                 )}
               </div>
-              <Sentence rule={r.rule} steps={r.steps} />
+              <Sentence rule={r.rule} steps={r.steps} workflow={`/automations?flow=${r.id}`} />
               <div className="flex flex-wrap items-start justify-between gap-3 border-t border-hairline pt-3">
                 <AskFirst id={`ask-${r.id}`} checked={!!r.rule.ask_first} disabled={!canManage || !r.steps || busy === r.id}
                   onChange={(v) => { void act(r.id, 'Could not change the rule', async () => {
                     await mailRulesApi.save(workspaceId, { id: r.id, name: r.name, rule: { ...r.rule, ask_first: v }, steps: r.steps!, active: r.active });
                     await load();
                   }); }} />
-                <span className="text-xs text-muted-foreground">Last 30 days: {r.matched30d} {r.matched30d === 1 ? 'email' : 'emails'}</span>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span>Last 30 days: {r.matched30d} {r.matched30d === 1 ? 'email' : 'emails'}</span>
+                  {canManage && <Link to={`/automations?flow=${r.id}`} onClick={onClose} className="inline-flex items-center gap-1 text-primary hover:underline"><Workflow className="w-3.5 h-3.5" />Open the workflow</Link>}
+                </div>
               </div>
             </Card>
           ))}

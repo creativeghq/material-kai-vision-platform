@@ -1409,7 +1409,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     params: [
       { name: 'action', type: 'enum', enum: ['list', 'create', 'pause', 'resume', 'remove', 'waiting', 'approve', 'dismiss'], optional: false },
       { name: 'words', type: 'string', optional: true, description: 'create: the rule in the user\'s own words, with any email address they gave.' },
-      { name: 'mailbox', type: 'string', optional: true, description: 'create: "inbox" (default) or a connected Gmail address.' },
+      { name: 'mailbox', type: 'string', optional: true, description: 'create: "all" (default: the platform Inbox and every connected Gmail), "inbox", or one connected Gmail address.' },
       { name: 'rule_id', type: 'string', optional: true, description: 'pause / resume / remove: from action "list".' },
       { name: 'match_id', type: 'string', optional: true, description: 'approve / dismiss: from action "waiting".' },
       { name: 'saved_rule', type: 'unknown', optional: true, description: 'Do NOT set — carried by the Approve card.' },

@@ -498,6 +498,7 @@ An attached PDF or photo is read once by `inbox-attachment-intelligence.ts`: kin
 
 A rule is an automation with the trigger `mail.arrived`, made from one sentence in **Inbox → Rules** or by the agent. `inbox-api` `draft_mail_rule` turns the sentence into conditions and steps, the person checks them, and `save_mail_rule` stores the flow.
 
+- **Mailboxes**: one rule works on any of the platform Inbox and the connected mailboxes; a new one starts with all of them ticked. **Open the workflow** shows the same rule in Automations.
 - **Conditions**: address delivered to, sender, document kind, issuer's country (inside or outside a list), words, has an attachment. `src/modules/messaging/mailRules.ts` is the one matcher, mirrored to Deno.
 - **Steps**: send a copy to an address, add a label, file the supplier document, notify.
 - A country nobody states, or a document read with low confidence, is **unsure**: the email waits for a person rather than being sent or skipped.

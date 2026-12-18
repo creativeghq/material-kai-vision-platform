@@ -124,10 +124,10 @@ async function gate(ctx: Ctx, source: 'inbox' | 'gmail' | 'viber' | 'all'): Prom
   return null;
 }
 
-async function gmailAccounts(ctx: Ctx): Promise<Array<{ id: string; email: string }>> {
+async function gmailAccounts(ctx: Ctx): Promise<Array<{ id: string; email: string; workspace_id?: string }>> {
   const r = await callFn('gmail-api', 'status', { workspace_id: ctx.workspaceId }, ctx.jwt);
   if (!r.ok) return [];
-  return ((r.data?.accounts ?? []) as Array<{ id: string; email: string; status: string }>).filter((a) => a.status === 'active');
+  return ((r.data?.accounts ?? []) as Array<{ id: string; email: string; status: string; workspace_id?: string }>).filter((a) => a.status === 'active');
 }
 
 /** Bytes of one attachment, from whichever mailbox holds it. */
@@ -713,19 +713,21 @@ export const createMailRulesTool = (ctx: Ctx) =>
         return error ? fail(error.message) : JSON.stringify({ success: true, rule_id: data, where: 'Inbox → Rules' });
       }
       if (!a.words?.trim()) return fail('Say in words what should happen and to which emails.');
-      const boxes = ctx.isOperator ? await gmailAccounts(ctx) : [];
+      const boxes = ctx.isOperator ? (await gmailAccounts(ctx)).filter((b) => b.workspace_id === ctx.workspaceId) : [];
       const wanted = a.mailbox?.trim().toLowerCase();
-      const box = wanted && wanted !== 'inbox' ? boxes.find((b) => b.email.toLowerCase() === wanted || b.id === wanted) : null;
-      if (wanted && wanted !== 'inbox' && !box) return fail(`No connected mailbox "${a.mailbox}". Connected: ${['inbox', ...boxes.map((b) => b.email)].join(', ')}.`);
-      const r = await callFn('inbox-api', 'draft_mail_rule', { workspace_id: ctx.workspaceId, words: a.words, source: box?.id ?? 'inbox' }, ctx.jwt);
+      const everywhere = !wanted || wanted === 'all';
+      const box = !everywhere && wanted !== 'inbox' ? boxes.find((b) => b.email.toLowerCase() === wanted || b.id === wanted) : null;
+      if (!everywhere && wanted !== 'inbox' && !box) return fail(`No connected mailbox "${a.mailbox}". Connected: ${['inbox', ...boxes.map((b) => b.email)].join(', ')}.`);
+      const r = await callFn('inbox-api', 'draft_mail_rule', { workspace_id: ctx.workspaceId, words: a.words }, ctx.jwt);
       if (!r.ok) return fail(r.error ?? 'The rule could not be worked out.');
       const d = r.data.draft as { understood: boolean; problem: string | null; name: string; rule: MailRuleSpec; steps: MailRuleStep[]; missing_address_for: string | null };
       if (!d.understood) return fail(d.problem ?? 'That does not describe a rule about arriving email.');
       if (d.missing_address_for) return fail(`Ask the user for the email address of: ${d.missing_address_for}. Then call again with the address in words.`);
+      d.rule.sources = everywhere ? ['inbox', ...boxes.map((b) => b.id)] : [box?.id ?? 'inbox'];
       const problem = mailRuleProblem(d.rule, d.steps);
       if (problem) return fail(problem);
       return ask(ctx, 'mail_rules', { action: 'create', saved_rule: { name: d.name, rule: d.rule, steps: d.steps } }, `Turn on the rule "${d.name}"?`,
-        `${ruleInWords(d.rule, d.steps)} Mailbox: ${box?.email ?? 'the workspace Inbox'}. Each email it acts on costs ${MAIL_RULE_RUN_CREDITS} credits.`);
+        `${ruleInWords(d.rule, d.steps)} Mailboxes: ${everywhere ? ['the platform Inbox', ...boxes.map((b) => b.email)].join(', ') : box?.email ?? 'the platform Inbox'}. Each email it acts on costs ${MAIL_RULE_RUN_CREDITS} credits.`);
     }
 
     if (!UUID.test(a.rule_id ?? '')) return fail('rule_id is required; find it with action "list".');
@@ -743,7 +745,7 @@ export const createMailRulesTool = (ctx: Ctx) =>
     schema: z.object({
       action: z.enum(['list', 'create', 'pause', 'resume', 'remove', 'waiting', 'approve', 'dismiss']),
       words: z.string().optional().describe('create: the rule in the user\'s own words, with any email address they gave.'),
-      mailbox: z.string().optional().describe('create: "inbox" (default) or a connected Gmail address.'),
+      mailbox: z.string().optional().describe('create: "all" (default: the platform Inbox and every connected Gmail), "inbox", or one connected Gmail address.'),
       rule_id: z.string().optional().describe('pause / resume / remove: from action "list".'),
       match_id: z.string().optional().describe('approve / dismiss: from action "waiting".'),
       saved_rule: z.any().optional().describe('Do NOT set — carried by the Approve card.'),
