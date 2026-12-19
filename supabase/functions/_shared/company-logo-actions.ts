@@ -38,9 +38,11 @@ async function store(admin: DbClient, company: LogoCompany, png: Uint8Array | nu
   return path;
 }
 
-async function ownerOf(admin: DbClient, workspaceId: string): Promise<string | null> {
-  const { data, error } = await admin.from('workspace_members').select('user_id')
-    .eq('workspace_id', workspaceId).eq('role', 'owner').eq('status', 'active').order('joined_at', { ascending: true }).limit(1).maybeSingle();
+/** Some workspaces have an admin and no owner. */
+async function payerOf(admin: DbClient, workspaceId: string): Promise<string | null> {
+  const { data, error } = await admin.from('workspace_members').select('user_id, role')
+    .eq('workspace_id', workspaceId).in('role', ['owner', 'admin']).eq('status', 'active')
+    .order('role', { ascending: false }).order('joined_at', { ascending: true }).limit(1).maybeSingle();
   if (error) throw new Error(`workspace_members read failed: ${error.message}`);
   return (data as { user_id: string } | null)?.user_id ?? null;
 }
@@ -59,7 +61,7 @@ export async function findCompanyLogo(admin: DbClient, company: LogoCompany, ask
   const web = await import('./company-logo-web.ts');
   const search = {
     admin, domain, website: /^https?:\/\//i.test(company.website) ? company.website : `https://${company.website}`, name: company.name ?? domain,
-    workspaceId: company.workspace_id, companyId: company.id, payerId: askedBy ?? await ownerOf(admin, company.workspace_id),
+    workspaceId: company.workspace_id, companyId: company.id, payerId: askedBy ?? await payerOf(admin, company.workspace_id),
   };
   const warn = (e: unknown) => console.warn(`[company-logo] ${domain}:`, e instanceof Error ? e.message : e);
   let read = true;

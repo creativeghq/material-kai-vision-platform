@@ -16,12 +16,12 @@ const MAX_FOUND = 5;
 
 export interface LogoSearch { admin: DbClient; name: string; website: string; domain: string; workspaceId: string; companyId: string; payerId: string | null }
 
-async function firecrawl(s: LogoSearch, path: string, units: number, body: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+async function firecrawl(s: LogoSearch, path: string, units: number, body: Record<string, unknown>): Promise<Record<string, unknown>> {
   const { value: key } = await resolveSecret(s.admin, 'FIRECRAWL_API_KEY');
-  if (!key || !s.payerId) return null;
+  if (!key || !s.payerId) throw new Error(key ? 'no owner or admin to charge the search to' : 'FIRECRAWL_API_KEY is not set');
   await assertSafeUrl(s.website, { allowSchemes: ['https:', 'http:'] });
   const { refusal, usageLogId } = await debitOrRefuseTracked(s.admin, s.payerId, SERVICE, 'company_logo_search', units, { company_id: s.companyId, path }, s.workspaceId);
-  if (refusal) return null;
+  if (refusal) throw new Error(`search not paid for: ${refusal}`);
   const res = await fetch(`https://api.firecrawl.dev/v2/${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
@@ -51,13 +51,13 @@ async function usable(urls: unknown[]): Promise<FoundLogo[]> {
 
 export async function logosOnRenderedSite(s: LogoSearch): Promise<FoundLogo[]> {
   const data = await firecrawl(s, 'scrape', 1, { url: s.website, formats: ['branding'], proxy: 'basic', timeout: 35_000 });
-  const branding = data?.branding as { logo?: string; images?: { logo?: string } } | undefined;
+  const branding = data.branding as { logo?: string; images?: { logo?: string } } | undefined;
   return await usable([branding?.logo, branding?.images?.logo]);
 }
 
 export async function logosInImageSearch(s: LogoSearch): Promise<FoundLogo[]> {
   const data = await firecrawl(s, 'search', SEARCH_UNITS, { query: `${s.domain} ${s.name} logo`, sources: ['images'], limit: 10 });
-  return await usable(((data?.images ?? []) as Array<{ imageUrl?: string }>).map((i) => i.imageUrl));
+  return await usable(((data.images ?? []) as Array<{ imageUrl?: string }>).map((i) => i.imageUrl));
 }
 
 /** A transparent PNG reads as black on black to the model, so it sees the logo on paper, small. */
