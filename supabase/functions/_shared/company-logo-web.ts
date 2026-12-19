@@ -1,4 +1,3 @@
-/** Second and third place to look for a company's logo: its site as a browser shows it, then an image search. */
 import { Buffer } from 'node:buffer';
 import { callClaudeMessages } from './ai-client.ts';
 import { CLAUDE_HAIKU } from './claude-models.ts';

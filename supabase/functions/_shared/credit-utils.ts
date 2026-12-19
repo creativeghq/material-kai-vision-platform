@@ -246,10 +246,6 @@ export async function debitExternalServiceCredits(
 
     const { data: logRow, error: logError } = await supabase.from('ai_usage_logs').insert({
       user_id: userId,
-      // The same value the debit above used. It was in scope the whole time and simply never
-      // reached the log row, so the spend was billed to a workspace pool and then reported
-      // against nobody — invisible to per-tenant cost views and to this table's own
-      // `is_workspace_admin(workspace_id)` policy.
       workspace_id: workspaceId ?? null,
       // Provenance the table has always had columns for and this writer never filled.
       job_id: provenance.jobId ?? null,
