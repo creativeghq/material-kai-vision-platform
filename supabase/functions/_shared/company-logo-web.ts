@@ -6,13 +6,16 @@ import { type FoundLogo, logoFromUrl } from './company-logo.ts';
 import { debitOrRefuseTracked, recordExternalServiceOutcome } from './credit-utils.ts';
 import { pngSync } from './image-pixels.ts';
 import { getToolPrompt } from './prompt-utils.ts';
+import { retryAfterMs } from './scrape-markdown.ts';
 import { resolveSecret } from './secrets.ts';
 import { assertSafeUrl } from './ssrf-guard.ts';
 import type { DbClient } from './supabase-client.ts';
 
 const SERVICE = 'firecrawl-scrape';
 const SEARCH_UNITS = 2;
-const MAX_FOUND = 5;
+const MAX_FOUND = 3;
+/** Decoding a few large photos alone uses up the CPU an edge call is given. */
+const MAX_SEARCH_PIXELS = 1_200_000;
 
 export interface LogoSearch { admin: DbClient; name: string; website: string; domain: string; workspaceId: string; companyId: string; payerId: string | null }
 
@@ -22,12 +25,18 @@ async function firecrawl(s: LogoSearch, path: string, units: number, body: Recor
   await assertSafeUrl(s.website, { allowSchemes: ['https:', 'http:'] });
   const { refusal, usageLogId } = await debitOrRefuseTracked(s.admin, s.payerId, SERVICE, 'company_logo_search', units, { company_id: s.companyId, path }, s.workspaceId);
   if (refusal) throw new Error(`search not paid for: ${refusal}`);
-  const res = await fetch(`https://api.firecrawl.dev/v2/${path}`, {
+  const ask = () => fetch(`https://api.firecrawl.dev/v2/${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(45_000),
   });
+  let res = await ask();
+  if (res.status === 429) {
+    const wait = retryAfterMs(res, await res.text());
+    await new Promise((r) => setTimeout(r, Math.min(wait, 30_000)));
+    res = await ask();
+  }
   const json = await res.json().catch(() => ({}));
   const problem = res.ok && json?.data ? null : `${path} HTTP ${res.status}: ${String(json?.error ?? '').slice(0, 160)}`;
   await recordExternalServiceOutcome(s.admin, usageLogId, !problem, problem);
@@ -57,7 +66,8 @@ export async function logosOnRenderedSite(s: LogoSearch): Promise<FoundLogo[]> {
 
 export async function logosInImageSearch(s: LogoSearch): Promise<FoundLogo[]> {
   const data = await firecrawl(s, 'search', SEARCH_UNITS, { query: `${s.domain} ${s.name} logo`, sources: ['images'], limit: 10 });
-  return await usable(((data.images ?? []) as Array<{ imageUrl?: string }>).map((i) => i.imageUrl));
+  const images = (data.images ?? []) as Array<{ imageUrl?: string; imageWidth?: number; imageHeight?: number }>;
+  return await usable(images.filter((i) => (i.imageWidth ?? 0) * (i.imageHeight ?? 0) <= MAX_SEARCH_PIXELS).slice(0, 6).map((i) => i.imageUrl));
 }
 
 /** A transparent PNG reads as black on black to the model, so it sees the logo on paper, small. */
