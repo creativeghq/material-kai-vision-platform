@@ -1,16 +1,17 @@
 import { formatMoney } from '@/utils/decimal';
 import {
   computeTileQuantity, layoutsForSize, parseTileSizes, tilePriceBand, TILE_MAX_OVERAGE_PCT, TILE_OVERAGE_PCT,
-  type TileLayout, type TileQuantityResult, type TileSize,
+  type TileQuantityResult, type TileSize,
 } from '@/lib/calculators/tileQuantity';
+import { TILE_LAYOUT_ICON_PATHS, type TileLayoutChoice as Choice } from '@/lib/calculators/tileLayoutIcons';
 import type { AssistantCopy } from './assistantCopy';
-
-type Choice = TileLayout | 'other';
 
 export const TILE_CALCULATOR_TOOL = 'calculate_tile_quantity';
 
 export const TILE_CALCULATOR_STYLE = `
-.tile { display:grid; gap:18px; }
+:host([hide-title]) h3 { display:none; }
+.tile { container-type:inline-size; }
+.tile .cols, .tile .side { display:grid; gap:18px; align-content:start; min-width:0; }
 .tile .step { display:grid; gap:8px; min-width:0; }
 .tile .step > .q { font-size:13px; color:var(--mk-ink-2); }
 .tile .pair { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; }
@@ -31,16 +32,12 @@ export const TILE_CALCULATOR_STYLE = `
 .tile .check { display:flex; align-items:center; gap:10px; font-size:14px; cursor:pointer; }
 .tile .check input { width:18px; height:18px; flex:none; accent-color:var(--mk-ink); }
 .tile [hidden] { display:none; }
+@container (min-width: 820px) {
+  .tile .cols { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:40px; }
+  .tile .side + .side { border-left:1px solid var(--mk-line); padding-left:40px; }
+  .tile .answer { border-top:0; padding-top:0; }
+}
 `;
-
-const ICONS: Record<Choice, string> = {
-  none: 'M3 3h18v18H3zM8 12h8',
-  straight: 'M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18',
-  offset: 'M3 3h18v18H3zM3 9h18M3 15h18M12 3v6M7 9v6M17 9v6M12 15v6',
-  diagonal: 'M3 3h18v18H3zM12 3l9 9-9 9-9-9z',
-  herringbone: 'M3 3h18v18H3zM3 13l4.5-4.5L12 13l4.5-4.5L21 13M3 18l4.5-4.5L12 18l4.5-4.5L21 18M7.5 3.5v5M16.5 3.5v5M12 13v5',
-  other: 'M6 18L18 6M8 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM16 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
-};
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -55,7 +52,7 @@ function icon(choice: Choice): SVGSVGElement {
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', ICONS[choice]);
+  path.setAttribute('d', TILE_LAYOUT_ICON_PATHS[choice]);
   svg.appendChild(path);
   return svg;
 }
@@ -178,10 +175,15 @@ export function createTileCalculator(host: HTMLElement, copy: AssistantCopy): HT
   quote.type = 'button';
   quote.addEventListener('click', sendQuote);
 
-  box.append(sizeStep, areaStep, layStep);
-  if (ownPrice) box.appendChild(priceStep);
-  box.appendChild(answer);
-  if (canQuote) box.append(extras, quote);
+  const cols = el('div', 'cols');
+  const inputs = el('div', 'side');
+  const outcome = el('div', 'side');
+  inputs.append(sizeStep, areaStep, layStep);
+  if (ownPrice) inputs.appendChild(priceStep);
+  outcome.appendChild(answer);
+  if (canQuote) outcome.append(extras, quote);
+  cols.append(inputs, outcome);
+  box.appendChild(cols);
 
   function overage(): number {
     return choice === 'other' ? parse(other.input.value || 'x') : TILE_OVERAGE_PCT[choice];

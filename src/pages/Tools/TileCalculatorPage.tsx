@@ -8,8 +8,10 @@ import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 import { Input } from '@/components/core/ui/input';
 import { TileQuantityResultCard } from '@/components/features/ai/TileQuantityResultCard';
 import {
-  computeTileQuantity, layoutsForSize, tilePriceBand, TILE_LAYOUT_LABELS, TILE_OVERAGE_PCT, type TileLayout,
+  computeTileQuantity, layoutsForSize, tilePriceBand, TILE_LAYOUT_LABELS, TILE_OVERAGE_PCT,
 } from '@/lib/calculators/tileQuantity';
+import { TILE_LAYOUT_ICON_PATHS, type TileLayoutChoice } from '@/lib/calculators/tileLayoutIcons';
+import { cn } from '@/lib/utils';
 import { ToolsShell } from './toolsShared';
 
 const parse = (raw: string) => Number(raw.trim().replace(',', '.'));
@@ -18,12 +20,12 @@ export default function TileCalculatorPage() {
   const [width, setWidth] = useState('60');
   const [length, setLength] = useState('120');
   const [quantity, setQuantity] = useState<{ by: 'area' | 'pieces'; value: string }>({ by: 'area', value: '20' });
-  const [layout, setLayout] = useState<TileLayout>('straight');
+  const [layout, setLayout] = useState<TileLayoutChoice>('straight');
   const [overage, setOverage] = useState(String(TILE_OVERAGE_PCT.straight));
   const [price, setPrice] = useState('');
 
   const size = useMemo(() => ({ widthCm: parse(width), lengthCm: parse(length) }), [width, length]);
-  const layouts = size.widthCm > 0 && size.lengthCm > 0 ? layoutsForSize(size) : [];
+  const layouts: TileLayoutChoice[] = [...(size.widthCm > 0 && size.lengthCm > 0 ? layoutsForSize(size) : []), 'other'];
   const result = useMemo(() => computeTileQuantity({
     size,
     areaM2: quantity.by === 'area' ? parse(quantity.value) : null,
@@ -32,9 +34,9 @@ export default function TileCalculatorPage() {
     price: tilePriceBand(parse(price)),
   }), [size, quantity, overage, price]);
 
-  const pick = (l: TileLayout) => {
+  const pick = (l: TileLayoutChoice) => {
     setLayout(l);
-    setOverage(String(TILE_OVERAGE_PCT[l]));
+    if (l !== 'other') setOverage(String(TILE_OVERAGE_PCT[l]));
   };
   const netPieces = result ? String(Math.ceil(result.netM2 / result.pieceM2 - 1e-6)) : '';
   const netArea = result ? String(Math.round(result.netM2 * 100) / 100) : '';
@@ -79,20 +81,28 @@ export default function TileCalculatorPage() {
             </FormGrid>
             <div className="space-y-2" role="group" aria-label="Laying pattern">
               <p className="text-xs font-medium">Laying Pattern</p>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {layouts.map((l) => (
-                  <Button
-                    key={l} type="button" size="sm" variant={layout === l ? 'secondary' : 'outline'}
-                    aria-pressed={layout === l} onClick={() => pick(l)}
+                  <button
+                    key={l} type="button" aria-pressed={layout === l} onClick={() => pick(l)}
+                    className={cn(
+                      'flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-sm border px-1 py-2.5 text-xs transition-colors',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      layout === l ? 'border-primary bg-primary/10' : 'border-hairline hover:border-primary/40',
+                    )}
                   >
-                    {TILE_LAYOUT_LABELS[l]} {TILE_OVERAGE_PCT[l]}%
-                  </Button>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 fill-none stroke-current" strokeWidth={1.3}>
+                      <path d={TILE_LAYOUT_ICON_PATHS[l]} />
+                    </svg>
+                    <span className="font-medium">{l === 'other' ? 'Other' : TILE_LAYOUT_LABELS[l]}</span>
+                    <span className="text-muted-foreground tabular-nums">{l === 'other' ? '…%' : `${TILE_OVERAGE_PCT[l]}%`}</span>
+                  </button>
                 ))}
               </div>
             </div>
             <FormGrid>
               <FormField label="Overage (%)" htmlFor="tile-overage">
-                <Input id="tile-overage" inputMode="decimal" value={overage} onChange={(e) => setOverage(e.target.value)} />
+                <Input id="tile-overage" inputMode="decimal" value={overage} onChange={(e) => { setLayout('other'); setOverage(e.target.value); }} />
               </FormField>
               <FormField label="Price per m² (€, optional)" htmlFor="tile-price">
                 <Input id="tile-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
