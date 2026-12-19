@@ -11,7 +11,7 @@ const UA = 'Mozilla/5.0 (compatible; MaterialKaiBot/1.0)';
 const MAX_HTML = 3_000_000;
 const MAX_IMAGE = 4_000_000;
 const MAX_SIDE = 1600;
-const MIN_WIDTH = 90;
+const MIN_WIDTH = 80;
 const MIN_HEIGHT = 24;
 const TRIES = 6;
 const IMAGE_TYPES = 'image/svg+xml,image/png,image/jpeg,image/*;q=0.5';
@@ -202,14 +202,14 @@ async function pixelsOf(bytes: Uint8Array, type: string): Promise<Pixels | null>
   return null;
 }
 
-/** A logo saved on a flat background loses it: filled in from the edges, so colour inside the mark is untouched. */
-function removeBackground(p: Pixels): void {
+/** A logo saved on white paper loses the paper, from the edges in. A coloured box is part of the logo and stays. */
+function removeBackground(p: Pixels): boolean {
   const { data, width: w, height: h } = p;
-  for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return;
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return false;
   const corners = [0, w - 1, (h - 1) * w, h * w - 1].map((i) => i * 4);
   const bg = [0, 1, 2].map((c) => Math.round(corners.reduce((s, i) => s + data[i + c], 0) / 4));
   const distance = (i: number) => Math.max(Math.abs(data[i] - bg[0]), Math.abs(data[i + 1] - bg[1]), Math.abs(data[i + 2] - bg[2]));
-  if (corners.some((i) => distance(i) > 14)) return;
+  if (Math.min(...bg) < 225 || corners.some((i) => distance(i) > 14)) return true;
   const queue = new Int32Array(w * h);
   const seen = new Uint8Array(w * h);
   let head = 0, tail = 0;
@@ -228,10 +228,11 @@ function removeBackground(p: Pixels): void {
     if (i >= w) push(i - w);
     if (i < w * (h - 1)) push(i + w);
   }
+  return true;
 }
 
-/** Null when it cannot be read on white paper. An all-white logo is drawn dark instead, the way its owner prints it. */
-function readableOnWhite(p: Pixels): Pixels | null {
+/** Null when it cannot be read on white paper. White lettering made for a dark page is drawn dark, its coloured parts kept. */
+function readableOnWhite(p: Pixels, wasOpaque: boolean): Pixels | null {
   let seen = 0, pale = 0;
   for (let i = 0; i < p.data.length; i += 4) {
     if (p.data[i + 3] < 128) continue;
@@ -242,7 +243,13 @@ function readableOnWhite(p: Pixels): Pixels | null {
   if (pale / seen > 0.97) {
     if (seen > p.width * p.height * 0.9) return null;
     for (let i = 0; i < p.data.length; i += 4) p.data[i] = p.data[i + 1] = p.data[i + 2] = 31;
-  } else if (pale / seen > 0.45) return null;
+  } else if (pale / seen > 0.45 && !wasOpaque) {
+    if (seen > p.width * p.height * 0.9) return null;
+    for (let i = 0; i < p.data.length; i += 4) {
+      const low = Math.min(p.data[i], p.data[i + 1], p.data[i + 2]), high = Math.max(p.data[i], p.data[i + 1], p.data[i + 2]);
+      if (low > 200 && high - low < 24) p.data[i] = p.data[i + 1] = p.data[i + 2] = 31;
+    }
+  }
   return p;
 }
 
@@ -299,12 +306,12 @@ function isMenuIcon({ data, width: w, height: h }: Pixels): boolean {
 }
 
 /** Any image a person or a website gives us, made into the one form every document can print. */
-export async function prepareLogo(bytes: Uint8Array, type = '', fromWebsite = false): Promise<{ png: Uint8Array; width: number; height: number; vector: boolean } | null> {
+export async function prepareLogo(bytes: Uint8Array, type = '', fromWebsite = false, photoIsFine = !fromWebsite): Promise<{ png: Uint8Array; width: number; height: number; vector: boolean } | null> {
   const p = await pixelsOf(bytes, type);
   if (!p) return null;
-  removeBackground(p);
-  if (fromWebsite && (isPhoto(p) || isMenuIcon(p))) return null;
-  const readable = readableOnWhite(p);
+  const wasOpaque = removeBackground(p);
+  if ((!photoIsFine && isPhoto(p)) || (fromWebsite && isMenuIcon(p))) return null;
+  const readable = readableOnWhite(p, wasOpaque);
   const out = readable && trimAndEncode(readable);
   return out ? { ...out, vector: p.vector } : null;
 }
@@ -326,12 +333,19 @@ async function readHomePage(url: string) {
   throw first;
 }
 
+function inlineImage(url: string): { bytes: Uint8Array; type: string } {
+  const comma = url.indexOf(',');
+  const body = decodeURIComponentSafe(url.slice(comma + 1));
+  const base64 = /;base64$/i.test(url.slice(0, comma));
+  return { type: url.slice(5, comma), bytes: new Uint8Array(base64 ? Buffer.from(body, 'base64') : new TextEncoder().encode(body)) };
+}
+
 /** One image address, when it is usable as a logo. */
 export async function logoFromUrl(url: string): Promise<FoundLogo | null> {
-  const raw = await readCapped(url, MAX_IMAGE, IMAGE_TYPES);
-  const logo = await prepareLogo(raw.bytes, raw.type, true);
+  const raw = url.startsWith('data:image/') ? inlineImage(url) : await readCapped(url, MAX_IMAGE, IMAGE_TYPES);
+  const logo = await prepareLogo(raw.bytes, raw.type, true, true);
   if (!logo || logo.width < MIN_WIDTH || logo.height < MIN_HEIGHT || logo.width / logo.height > 16) return null;
-  return { png: logo.png, width: logo.width, height: logo.height, sourceUrl: url, kind: 'logo' };
+  return { png: logo.png, width: logo.width, height: logo.height, sourceUrl: url.slice(0, 500), kind: 'logo' };
 }
 
 /** Null when the site has no logo that could be used; throws when the site itself could not be read. */

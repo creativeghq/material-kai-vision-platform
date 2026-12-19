@@ -38,7 +38,7 @@ async function firecrawl(s: LogoSearch, path: string, units: number, body: Recor
 async function usable(urls: unknown[]): Promise<FoundLogo[]> {
   const out: FoundLogo[] = [];
   for (const url of new Set(urls)) {
-    if (typeof url !== 'string' || !/^https?:/i.test(url) || out.length >= MAX_FOUND) continue;
+    if (typeof url !== 'string' || !/^(https?:|data:image\/)/i.test(url) || out.length >= MAX_FOUND) continue;
     try {
       const logo = await logoFromUrl(url);
       if (logo) out.push(logo);
