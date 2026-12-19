@@ -1263,7 +1263,7 @@ async function handleLogo(admin: any, action: string, body: any, userId: string 
       && await userHasWorkspaceCapability(admin, userId, company.workspace_id, 'crm.view');
     if (!allowed) throw new HttpError(404, 'not found');
   }
-  if (action === 'logo-find') return jsonResponse({ ok: true, ...(await findCompanyLogo(admin, company, !!userId)) });
+  if (action === 'logo-find') return jsonResponse({ ok: true, ...(await findCompanyLogo(admin, company, userId)) });
   if (action === 'logo-upload') return jsonResponse({ ok: true, ...(await uploadCompanyLogo(admin, company, body)) });
   if (action === 'logo-remove') return jsonResponse({ ok: true, ...(await removeCompanyLogo(admin, company)) });
   throw new HttpError(400, 'Unknown logo action');

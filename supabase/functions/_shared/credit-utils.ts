@@ -519,7 +519,6 @@ export function invalidatePricingCache(): void {
   _pricingCache = null;
 }
 
-/** Debit BEFORE the paid upstream call, and REFUSE the work when the debit fails. */
 /** Stamp the OUTCOME of an external-service call onto the `ai_usage_logs` row its debit wrote. */
 export async function recordExternalServiceOutcome(
   supabase: DbClient,
@@ -529,11 +528,7 @@ export async function recordExternalServiceOutcome(
 ): Promise<void> {
   if (!usageLogId) return;
   try {
-    // Supabase resolves with `{ error }` rather than throwing, so the try/catch alone saw
-    // nothing. A refused read left `meta` empty and the update then OVERWROTE the row's
-    // metadata with just `{success}`; a refused update left `success` unset while the caller
-    // believed the outcome was recorded — which is exactly the state the provider-failure
-    // probe cannot distinguish from a quiet week.
+    // A refused read must not go on: the update below would overwrite the row's metadata.
     const { data: row, error: readErr } = await supabase
       .from('ai_usage_logs').select('metadata').eq('id', usageLogId).maybeSingle();
     if (readErr) {

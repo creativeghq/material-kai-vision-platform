@@ -14,6 +14,7 @@ const MAX_SIDE = 1600;
 const MIN_WIDTH = 90;
 const MIN_HEIGHT = 24;
 const TRIES = 6;
+const IMAGE_TYPES = 'image/svg+xml,image/png,image/jpeg,image/*;q=0.5';
 const MAX_PIXELS = 5_000_000;
 
 export interface FoundLogo { png: Uint8Array; width: number; height: number; sourceUrl: string; kind: 'logo' | 'icon' }
@@ -325,6 +326,14 @@ async function readHomePage(url: string) {
   throw first;
 }
 
+/** One image address, when it is usable as a logo. */
+export async function logoFromUrl(url: string): Promise<FoundLogo | null> {
+  const raw = await readCapped(url, MAX_IMAGE, IMAGE_TYPES);
+  const logo = await prepareLogo(raw.bytes, raw.type, true);
+  if (!logo || logo.width < MIN_WIDTH || logo.height < MIN_HEIGHT || logo.width / logo.height > 16) return null;
+  return { png: logo.png, width: logo.width, height: logo.height, sourceUrl: url, kind: 'logo' };
+}
+
 /** Null when the site has no logo that could be used; throws when the site itself could not be read. */
 export async function findLogo(website: string): Promise<FoundLogo | null> {
   const page = await readHomePage(/^https?:\/\//i.test(website) ? website : `https://${website}`);
@@ -336,7 +345,7 @@ export async function findLogo(website: string): Promise<FoundLogo | null> {
     if (tried >= TRIES || (best && c.score + 15 <= best.worth)) break;
     tried++;
     try {
-      const raw = c.svg ? { bytes: new TextEncoder().encode(c.svg), type: 'image/svg+xml' } : await readCapped(c.url!, MAX_IMAGE, 'image/svg+xml,image/png,image/jpeg,image/*;q=0.5');
+      const raw = c.svg ? { bytes: new TextEncoder().encode(c.svg), type: 'image/svg+xml' } : await readCapped(c.url!, MAX_IMAGE, IMAGE_TYPES);
       const logo = await prepareLogo(raw.bytes, raw.type, true);
       if (!logo || logo.width < MIN_WIDTH || logo.height < MIN_HEIGHT) continue;
       const ratio = logo.width / logo.height;
