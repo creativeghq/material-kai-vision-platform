@@ -41,7 +41,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   },
   'calculators': {
     alwaysOn: true,
-    tool_ids: ['calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost', 'plan_tile_installation', 'estimate_project_plan'],
+    tool_ids: ['calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost', 'plan_tile_installation', 'estimate_project_plan'],
   },
   'catalogs': {
     adminOnly: true,
