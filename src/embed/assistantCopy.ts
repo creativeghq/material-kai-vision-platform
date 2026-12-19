@@ -45,6 +45,38 @@ export interface AssistantCopy {
     houseNote: string;
     note: string;
   };
+  tile: {
+    title: string;
+    size: string;
+    width: string;
+    length: string;
+    areaStep: string;
+    area: string;
+    areaExample: string;
+    count: string;
+    countHint: string;
+    tiles: string;
+    layoutStep: string;
+    layouts: Record<'straight' | 'offset' | 'diagonal' | 'herringbone' | 'none' | 'other', string>;
+    honeycomb: string;
+    otherPct: string;
+    ownPrice: string;
+    empty: string;
+    badOverage: string;
+    pieces: (n: string) => string;
+    withOverage: (order: string, net: string, pct: string) => string;
+    noOverage: (order: string) => string;
+    total: string;
+    from: (price: string) => string;
+    vatIncluded: string;
+    vatExcluded: string;
+    priceNote: string;
+    priceOnRequest: string;
+    adhesive: string;
+    quote: string;
+    topic: (subject: string) => string;
+    summary: Record<'product' | 'size' | 'area' | 'layout' | 'quantity' | 'total' | 'adhesive' | 'yes', string>;
+  };
   kitchen: {
     estimated: string;
     note: string | null;
@@ -131,6 +163,38 @@ const EN: AssistantCopy = {
     houseNote: 'Every house or villa is different, so it gets its own quote instead of a rate per m².',
     note: 'A rough guide to the design fee. Construction and furniture are not included. The final price depends on the scope of work.',
   },
+  tile: {
+    title: 'How many tiles do you need?',
+    size: 'Tile Size',
+    width: 'Width (cm)',
+    length: 'Length (cm)',
+    areaStep: 'Area to cover',
+    area: 'Area (m²)',
+    areaExample: 'e.g. 25',
+    count: 'Number of tiles',
+    countHint: 'Or enter the number of tiles, if you know it.',
+    tiles: 'tiles',
+    layoutStep: 'How will they be laid? The overage for cuts is added for you.',
+    layouts: { straight: 'Straight', offset: 'Offset', diagonal: 'Diagonal', herringbone: 'Herringbone', none: 'No Overage', other: 'Other' },
+    honeycomb: 'Honeycomb',
+    otherPct: 'Overage (%)',
+    ownPrice: 'Price per m² (optional)',
+    empty: 'Enter the area to see how many tiles you need.',
+    badOverage: 'Enter an overage between 0 and 100%.',
+    pieces: (n) => `${n} tiles`,
+    withOverage: (order, net, pct) => `${order} m² to order: ${net} m² plus ${pct}% for cuts, in whole tiles.`,
+    noOverage: (order) => `${order} m² in whole tiles, with nothing spare for cuts or breakages.`,
+    total: 'Estimated total',
+    from: (price) => `from ${price}`,
+    vatIncluded: ' including VAT',
+    vatExcluded: ' excluding VAT',
+    priceNote: 'Tiles only. The final price is a written quote, rounded to full boxes.',
+    priceOnRequest: 'We send the price for this quantity in a written quote.',
+    adhesive: 'Include adhesive and grout in the quote',
+    quote: 'Request a Quote',
+    topic: (subject) => `Price: ${subject}`,
+    summary: { product: 'Product', size: 'Size', area: 'Net area', layout: 'Layout', quantity: 'Quantity', total: 'Estimated total', adhesive: 'Adhesive and grout', yes: 'Yes' },
+  },
   kitchen: {
     estimated: 'Estimated total',
     note: null,
@@ -162,6 +226,7 @@ const EL: AssistantCopy = {
     calculate_heating_cost_comparison: 'Σύγκριση κόστους θέρμανσης',
     calculate_interior_design_cost: 'Κόστος μελέτης διακόσμησης',
     calculate_kitchen_cost: 'Εκτίμηση κόστους κουζίνας',
+    calculate_tile_quantity: 'Πόσα πλακάκια χρειάζεστε',
     price_my_spec: 'Πόσο κοστίζει αυτό',
     material_search: 'Τι ταιριάζει με αυτό',
   },
@@ -239,6 +304,38 @@ const EL: AssistantCopy = {
     individually: 'Κατόπιν προσφοράς',
     houseNote: 'Κάθε μονοκατοικία ή βίλα είναι διαφορετική, γι’ αυτό κοστολογείται με ξεχωριστή προσφορά και όχι ανά m².',
     note: 'Ενδεικτική αμοιβή μελέτης. Δεν περιλαμβάνει κατασκευή και έπιπλα. Η τελική τιμή εξαρτάται από το εύρος των εργασιών.',
+  },
+  tile: {
+    title: 'Πόσα πλακάκια χρειάζεστε',
+    size: 'Διάσταση πλακιδίου',
+    width: 'Πλάτος (cm)',
+    length: 'Μήκος (cm)',
+    areaStep: 'Επιφάνεια που θα καλύψετε',
+    area: 'Επιφάνεια (m²)',
+    areaExample: 'π.χ. 25',
+    count: 'Αριθμός πλακιδίων',
+    countHint: 'Ή γράψτε τα κομμάτια, αν τα γνωρίζετε.',
+    tiles: 'κομμάτια',
+    layoutStep: 'Πώς θα τοποθετηθούν; Η φύρα κοπής προστίθεται αυτόματα.',
+    layouts: { straight: 'Ευθεία', offset: 'Σταυρωτή', diagonal: 'Διαγώνια', herringbone: 'Ψαροκόκαλο', none: 'Χωρίς φύρα', other: 'Άλλη φύρα' },
+    honeycomb: 'Κυψέλη',
+    otherPct: 'Φύρα (%)',
+    ownPrice: 'Τιμή ανά m² (προαιρετικά)',
+    empty: 'Γράψτε τα τετραγωνικά για να δείτε πόσα πλακάκια χρειάζεστε.',
+    badOverage: 'Γράψτε φύρα από 0 έως 100%.',
+    pieces: (n) => `${n} κομμάτια`,
+    withOverage: (order, net, pct) => `${order} m² για παραγγελία: ${net} m² και ${pct}% φύρα κοπής, σε ολόκληρα κομμάτια.`,
+    noOverage: (order) => `${order} m² σε ολόκληρα κομμάτια, χωρίς περίσσευμα για κοψίματα ή σπασίματα.`,
+    total: 'Ενδεικτικό σύνολο',
+    from: (price) => `από ${price}`,
+    vatIncluded: ' με ΦΠΑ',
+    vatExcluded: ' χωρίς ΦΠΑ',
+    priceNote: 'Μόνο για το πλακάκι. Η τελική τιμή δίνεται με γραπτή προσφορά, σε ολόκληρα κουτιά.',
+    priceOnRequest: 'Η τιμή για αυτή την ποσότητα δίνεται με γραπτή προσφορά.',
+    adhesive: 'Να περιλαμβάνει η προσφορά κόλλα και αρμόστοκο',
+    quote: 'Ζητήστε Προσφορά',
+    topic: (subject) => `Τιμή: ${subject}`,
+    summary: { product: 'Προϊόν', size: 'Διάσταση', area: 'Καθαρή επιφάνεια', layout: 'Τοποθέτηση', quantity: 'Ποσότητα', total: 'Ενδεικτικό σύνολο', adhesive: 'Κόλλα και αρμόστοκος', yes: 'Ναι' },
   },
   kitchen: {
     estimated: 'Εκτιμώμενο σύνολο',

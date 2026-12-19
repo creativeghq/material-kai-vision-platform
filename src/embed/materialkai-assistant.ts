@@ -2,6 +2,7 @@
 import { formatMoney } from '@/utils/decimal';
 import { referralLink } from './appOrigin';
 import { brandStyle, loadBrandFonts } from './theme';
+import { createTileCalculator, TILE_CALCULATOR_STYLE, TILE_CALCULATOR_TOOL } from './tileCalculator';
 import { ASSISTANT_COPY, SHOWN_OPTIONAL_FIELDS, resolveAssistantLang, type AssistantCopy } from './assistantCopy';
 
 const DEFAULT_API_BASE = 'https://bgbavxtjlbvgplozizxu.supabase.co';
@@ -36,7 +37,7 @@ ul.rows .n { font-variant-numeric:tabular-nums; color:var(--mk-ink-2); }
 .kv .k { color:var(--mk-ink-2); }
 .attrib { margin:0; font-size:11px; color:var(--mk-ink-2); }
 .attrib a { color:inherit; }
-`);
+${TILE_CALCULATOR_STYLE}`);
 
 export class MaterialKaiAssistant extends HTMLElement {
   private root: ShadowRoot;
@@ -58,6 +59,7 @@ export class MaterialKaiAssistant extends HTMLElement {
   private started = false;
   private disposed = false;
   private observer: IntersectionObserver | null = null;
+  private tileCalculator: HTMLElement | null = null;
 
   constructor() {
     super();
@@ -66,6 +68,10 @@ export class MaterialKaiAssistant extends HTMLElement {
 
   connectedCallback() {
     loadBrandFonts();
+    if (this.pinnedTool === TILE_CALCULATOR_TOOL) {
+      this.showTileCalculator();
+      return;
+    }
     this.render();
     this.observer = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) {
@@ -111,6 +117,27 @@ export class MaterialKaiAssistant extends HTMLElement {
 
   private url(action: string): string {
     return `${this.apiBase}/functions/v1/embed-agent?action=${action}&key=${encodeURIComponent(this.apiKey)}`;
+  }
+
+  /** Pure arithmetic, so it renders at once; the key is read when the visitor starts using it. */
+  private showTileCalculator() {
+    this.active = TILE_CALCULATOR_TOOL;
+    this.tools = [{ name: TILE_CALCULATOR_TOOL, label: this.copy.tile.title, writes: false }];
+    this.render();
+    this.root.addEventListener('focusin', () => void this.checkKey(), { once: true });
+  }
+
+  private async checkKey() {
+    const res = this.apiKey ? await fetch(this.url('capabilities')).catch(() => null) : null;
+    if (!this.apiKey || res?.status === 401 || res?.status === 403) {
+      this.failure = !this.apiKey ? this.copy.missingKey : res?.status === 403 ? this.copy.originRefused : this.copy.invalidKey;
+      this.render();
+      return;
+    }
+    const body = res?.ok ? await res.json().catch(() => null) : null;
+    this.referralCode = typeof body?.referral_code === 'string' ? body.referral_code : null;
+    const link = this.root.querySelector<HTMLAnchorElement>('.attrib a');
+    if (link) link.href = referralLink('/tools', this.referralCode);
   }
 
   private async start() {
@@ -565,6 +592,11 @@ export class MaterialKaiAssistant extends HTMLElement {
   /** The inputs a quick-start needs, rendered from the TOOL'S OWN SCHEMA. */
   private renderInput(host: HTMLElement) {
     if (!this.active) return;
+    if (this.active === TILE_CALCULATOR_TOOL) {
+      this.tileCalculator ??= createTileCalculator(this, this.copy);
+      host.appendChild(this.tileCalculator);
+      return;
+    }
     const tool = this.tools.find((t) => t.name === this.active);
     const optional = SHOWN_OPTIONAL_FIELDS[this.active] ?? {};
     const fields = (tool?.fields ?? []).filter((f) => f.required || f.name in optional);

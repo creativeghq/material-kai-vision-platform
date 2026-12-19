@@ -27,6 +27,7 @@ import {
 } from '../calculators/heatPumpSizing.generated.ts';
 import { computeHeatingCostComparison, HEATING_COST_DEFAULTS, type AcType } from '../calculators/heatingCostComparison.generated.ts';
 import { computeInteriorDesignCost, type InteriorPackage, type InteriorPropertyType } from '../calculators/interiorDesignCost.generated.ts';
+import { computeTileQuantity, TILE_LAYOUTS, TILE_OVERAGE_PCT, tilePriceBand, type TileLayout } from '../calculators/tileQuantity.generated.ts';
 import {
   buildTileFloorPlan, DEFAULT_TILE_FLOOR, floorMaterialsKg, suggestBackButter, suggestedTrowelNotchMm, TILE_FLOOR_LIMITS, tileSetOut, type TileCheck,
 } from '../installation/tileFloorTemplate.generated.ts';
@@ -207,6 +208,53 @@ export const createInteriorDesignCostTool = (onChunk: ChunkSink) => {
         property_type: z.enum(['apartment', 'commercial', 'house']).describe('Property type. commercial = restaurant, café, hotel, shop or office; house = house or villa, quoted individually.'),
         project_area_m2: z.number().positive().describe('Area to be designed in m².'),
         design_package: z.enum(['basic', 'full', 'supervised']).describe('Project package. basic = layouts and visualizations; full = plus construction drawings and specification; supervised = plus supervision of the client\'s own contractor (we do not build).'),
+      }),
+    },
+  );
+};
+
+// ── Tile quantity ─────────────────────────────────────────────────────────
+export const createTileQuantityTool = (onChunk: ChunkSink) => {
+  return tool(
+    async (input: {
+      tile_width_cm: number; tile_length_cm: number; laying_pattern: TileLayout; area_m2?: number;
+      tile_count?: number; overage_percent?: number; price_per_m2?: number; hexagon?: boolean;
+    }) => {
+      const result = computeTileQuantity({
+        size: { widthCm: input.tile_width_cm, lengthCm: input.tile_length_cm, ...(input.hexagon ? { hexagon: true } : {}) },
+        areaM2: input.area_m2,
+        pieces: input.tile_count,
+        overagePct: input.overage_percent ?? TILE_OVERAGE_PCT[input.laying_pattern],
+        price: tilePriceBand(input.price_per_m2 ?? 0),
+      });
+      if (!result) {
+        return JSON.stringify({ success: false, error: 'Give the area in m² or the number of tiles.' });
+      }
+
+      try {
+        onChunk?.({ type: 'tile_quantity', input, result });
+      } catch {
+        /* stream may be closed */
+      }
+
+      return JSON.stringify({ success: true, ...result });
+    },
+    {
+      name: 'calculate_tile_quantity',
+      description:
+        'Work out how many tiles and m² to order for an area, from the tile SIZE alone, with the cutting overage of the laying pattern. Deterministic, free, instant. ' +
+        'Converts both ways: m² to tiles, or a number of tiles to m². With a price per m² it also returns the cost of the tiles. ' +
+        'Use when the user gives a size and an area and no catalogue product. For a product in the catalogue, whole boxes, rooms or a floor plan use plan_tile_installation. ' +
+        'Never invent a price: pass price_per_m2 only when the user or the catalogue gave one.',
+      schema: z.object({
+        tile_width_cm: z.number().positive().describe('Tile width in cm.'),
+        tile_length_cm: z.number().positive().describe('Tile length in cm.'),
+        laying_pattern: z.enum(TILE_LAYOUTS).describe('Laying pattern. Sets the overage: straight or offset 10%, diagonal or herringbone 15%, none 0%.'),
+        area_m2: z.number().positive().optional().describe('Net area to cover in m².'),
+        tile_count: z.number().positive().optional().describe('Number of tiles, when the area is not known.'),
+        overage_percent: z.number().min(0).max(100).optional().describe('Overage in %, only when the user states one.'),
+        price_per_m2: z.number().positive().optional().describe('Price per m² in EUR.'),
+        hexagon: z.boolean().optional().describe('True for a hexagonal tile.'),
       }),
     },
   );

@@ -388,6 +388,22 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'calculate_tile_quantity',
+    file: 'supabase/functions/_shared/tools/calculator-tools.ts',
+    factory: 'createTileQuantityTool',
+    description: 'Work out how many tiles and m² to order for an area, from the tile SIZE alone, with the cutting overage of the laying pattern.',
+    params: [
+      { name: 'tile_width_cm', type: 'number', optional: false, description: 'Tile width in cm.' },
+      { name: 'tile_length_cm', type: 'number', optional: false, description: 'Tile length in cm.' },
+      { name: 'laying_pattern', type: 'enum', enum: ['straight', 'offset', 'diagonal', 'herringbone', 'none'], optional: false, description: 'Laying pattern. Sets the overage: straight or offset 10%, diagonal or herringbone 15%, none 0%.' },
+      { name: 'area_m2', type: 'number', optional: true, description: 'Net area to cover in m².' },
+      { name: 'tile_count', type: 'number', optional: true, description: 'Number of tiles, when the area is not known.' },
+      { name: 'overage_percent', type: 'number', optional: true, description: 'Overage in %, only when the user states one.' },
+      { name: 'price_per_m2', type: 'number', optional: true, description: 'Price per m² in EUR.' },
+      { name: 'hexagon', type: 'boolean', optional: true, description: 'True for a hexagonal tile.' },
+    ],
+  },
+  {
     name: 'call_platform_api',
     file: 'supabase/functions/_shared/tools/platform-api-tools.ts',
     factory: 'createCallPlatformApiTool',

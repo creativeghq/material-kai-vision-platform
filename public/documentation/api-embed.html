@@ -147,7 +147,7 @@
 &lt;materialkai-assistant api-key="mk_embed_…"&gt;&lt;/materialkai-assistant&gt;</code></pre>
 
   <h3>One calculator, inside an article</h3>
-  <p>Add <code>tool</code> and the widget shows that one calculator with its form already open, with no row of buttons: the shape for a blog post or a product page that is about one question. Add <code>lang="el"</code> for Greek labels, numbers and results; without it the widget follows the page's own <code>lang</code>. A page that only needs the calculators can load <code>materialkai-tools.js</code>, which is about 10&nbsp;kB instead of the full bundle.</p>
+  <p>Add <code>tool</code> and the widget shows that one calculator with its form already open, with no row of buttons: the shape for a blog post or a product page that is about one question. Add <code>lang="el"</code> for Greek labels, numbers and results; without it the widget follows the page's own <code>lang</code>. A page that only needs the calculators can load <code>materialkai-tools.js</code>, which is about 15&nbsp;kB instead of the full bundle.</p>
   <pre><code>&lt;script src="https://app.materialshub.gr/embed/materialkai-tools.js" defer&gt;&lt;/script&gt;
 
 &lt;materialkai-assistant
@@ -155,7 +155,7 @@
   tool="calculate_heat_pump_sizing"
   lang="el"&gt;
 &lt;/materialkai-assistant&gt;</code></pre>
-  <p>The values for <code>tool</code> are <code>calculate_heat_pump_sizing</code>, <code>calculate_heating_cost_comparison</code>, <code>calculate_interior_design_cost</code> and <code>calculate_kitchen_cost</code>. The Add widget flow writes this snippet for you: pick the calculator and the language on its last step.</p>
+  <p>The values for <code>tool</code> are <code>calculate_heat_pump_sizing</code>, <code>calculate_heating_cost_comparison</code>, <code>calculate_interior_design_cost</code>, <code>calculate_kitchen_cost</code> and <code>calculate_tile_quantity</code>. The Add widget flow writes this snippet for you: pick the calculator and the language on its last step.</p>
 
   <div class="callout"><p><strong>It opens as buttons, not a chat box — and that is deliberate.</strong> Most visitors don't know what to type at a blinking cursor, and every keystroke at one would bill you for a model turn. Pressing a button runs a single calculation directly: <strong>no AI, no tokens, nothing to pay</strong>. A visitor's first useful answer costs you nothing.</p></div>
 
@@ -166,6 +166,7 @@
       <tr><td>Compare heating costs</td><td>Running costs across fuels.</td><td>Nothing</td></tr>
       <tr><td>Price an interior design project</td><td>A starting design fee from area, property type and package.</td><td>Nothing</td></tr>
       <tr><td>Estimate a kitchen</td><td>A ballpark from size and finish level.</td><td>Nothing</td></tr>
+      <tr><td>Work out how many tiles</td><td>Tiles and m² to order, with the overage for cuts, and their cost.</td><td>Nothing</td></tr>
       <tr><td>What would this cost</td><td>Prices a written spec against your catalogue.</td><td>Nothing</td></tr>
       <tr><td>Request a quote</td><td>Hands you the enquiry.</td><td>Nothing</td></tr>
       <tr><td>Show me what works with this</td><td>Searches your materials by description.</td><td>A fraction of a cent — <strong>off by default</strong></td></tr>
@@ -173,6 +174,30 @@
   </table></div>
 
   <p>The form under each button is built from what that calculation actually accepts, so the options offered are always the options it takes. Nothing is typed in by hand on our side and then left to drift.</p>
+
+  <h3>The tile calculator, on a product page or in an article</h3>
+  <p>With no extra attributes the visitor types the tile size, and a price per m² if they have one: the shape for an article. On a product page, tell it about the product and it shows the total as they type:</p>
+  <pre><code>&lt;materialkai-assistant
+  api-key="mk_embed_…"
+  tool="calculate_tile_quantity"
+  product="Terrazzo Blue"
+  sizes="20x20, 60x120"
+  price="32.50"
+  vat="included"
+  quote-url="/contact"&gt;
+&lt;/materialkai-assistant&gt;</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Attribute</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>sizes</code></td><td>The sizes offered, in centimetres. Add <code>hex</code> after a hexagon: <code>14x16hex</code>.</td></tr>
+      <tr><td><code>price</code>, <code>price-max</code></td><td>Price per m², or the lowest and highest for a range. Leave both out and no total is shown.</td></tr>
+      <tr><td><code>price-from</code></td><td>Shows the price and the total as “from”.</td></tr>
+      <tr><td><code>vat</code>, <code>currency</code></td><td><code>included</code> or <code>excluded</code> is written beside the price. The currency is EUR unless you set another.</td></tr>
+      <tr><td><code>area</code></td><td>The m² it opens with.</td></tr>
+      <tr><td><code>quote-url</code></td><td>Your contact page. Adds a <strong>Request a Quote</strong> button and an adhesive-and-grout tick box. The page opens with <code>topic</code> and <code>message</code> in its address, holding the product, size, quantity and total.</td></tr>
+    </tbody>
+  </table></div>
+  <p>The button fires <code>materialkai:quote</code> first, with the same figures in <code>event.detail</code>; call <code>event.preventDefault()</code> to handle it yourself. The overage is 10% for straight and offset, 15% for diagonal and herringbone, and the visitor can set their own.</p>
 
   <h3>The one place AI is involved</h3>
   <p>After a result, a visitor can ask for it to be <strong>explained</strong> — two sentences, in plain language. That single turn is the only model call on this surface, and it <em>cannot</em> search, price, or write anything: it only reads the answer the button already produced. A public text box is safe here because there is nothing behind it to reach.</p>

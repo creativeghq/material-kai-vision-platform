@@ -351,6 +351,10 @@ export const VOCABULARIES = [
     'supabase/functions/_shared/calculators/interiorDesignCost.generated.ts',
   ],
   [
+    'src/lib/calculators/tileQuantity.ts',
+    'supabase/functions/_shared/calculators/tileQuantity.generated.ts',
+  ],
+  [
     // The IBAN normaliser + mod-97 check. NOT a value-set, and mirrored for the reason the
     // escapeHtml twins exist: this rule already lives twice (here and `public.iban_is_valid`,
     // which backs the CHECK on `crm_bank_accounts`), and the document readers now need it in

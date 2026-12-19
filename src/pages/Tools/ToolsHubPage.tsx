@@ -93,6 +93,14 @@ const TOOLS: ToolEntry[] = [
     badge: 'Free · instant',
   },
   {
+    slug: 'tile-calculator',
+    title: 'Tile Calculator',
+    description:
+      'Turn m² into tiles, or tiles into m², with the overage your laying pattern needs, and see what they cost.',
+    icon: Calculator,
+    badge: 'Free · instant',
+  },
+  {
     slug: 'tile-installation',
     title: 'Tile Installation Guide',
     description:

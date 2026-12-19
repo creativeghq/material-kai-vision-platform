@@ -127,6 +127,15 @@ const KAI_TOOLS: AgentToolEntry[] = [
     ],
   },
   {
+    id: 'calculate_tile_quantity', name: 'Tile Quantity', category: 'Calculators',
+    credits: 0,
+    desc: 'Work out how many tiles and m² to order from a tile size and an area, with the overage of the laying pattern, and what they cost at a price per m². Free, instant, no upstream API.',
+    examples: [
+      'How many 60×120 tiles do I need for 25 m² laid diagonally?',
+      'What do 18 m² of 20×20 tiles cost at €32 per m², with 10% overage?',
+    ],
+  },
+  {
     id: 'calculate_kitchen_cost', name: 'Kitchen Cost', category: 'Calculators',
     credits: 0,
     desc: 'Price a fitted kitchen from its running metres and finishes, off the live blueprint price list. Lists every model, worktop and add-on with what each costs for that kitchen. Free, instant, no upstream API.',
@@ -1767,7 +1776,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     // — an SEO agent — they read as the app having no idea what it is for.
     starterAgents: ['erp', 'interior-designer', 'property-advisor'],
     tool_ids: [
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
     ],
     quick_starts: [
@@ -1809,6 +1818,20 @@ export const TOOLKITS: ToolkitDefinition[] = [
         autoFields: true,
         form: [
           { key: 'project_area_m2', label: 'Area (m²)', kind: 'number', required: true, placeholder: '80' },
+        ],
+      },
+      {
+        label: 'Work out how many tiles',
+        description: 'Tiles and m² to order from a size and an area, with the overage for cuts',
+        icon: 'Grid3x3',
+        prompt: 'How many 60×120 tiles do I need for 25 m² laid diagonally?',
+        done: 'I\'ve worked out the tiles to order.',
+        run: { tool: 'calculate_tile_quantity' },
+        autoFields: true,
+        form: [
+          { key: 'area_m2', label: 'Area (m²)', kind: 'number', required: true, placeholder: '25' },
+          { key: 'tile_width_cm', label: 'Tile Width (cm)', kind: 'number', required: true, placeholder: '60' },
+          { key: 'tile_length_cm', label: 'Tile Length (cm)', kind: 'number', required: true, placeholder: '120' },
         ],
       },
       {

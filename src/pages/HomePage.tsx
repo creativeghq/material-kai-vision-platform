@@ -260,6 +260,7 @@ const TOOLS: { label: string; to: string }[] = [
   { label: 'Heating Cost Comparison', to: '/tools/heating-cost' },
   { label: 'Interior Design Cost', to: '/tools/interior-design-cost' },
   { label: 'Kitchen Cost Calculator', to: '/tools/kitchen-cost' },
+  { label: 'Tile Calculator', to: '/tools/tile-calculator' },
   { label: 'Price Scan', to: '/tools/price-scan' },
   { label: 'Mention Scan', to: '/tools/mention-scan' },
   { label: 'Project Plan Estimator', to: '/tools/project-plan' },

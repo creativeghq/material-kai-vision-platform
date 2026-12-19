@@ -124,6 +124,7 @@ import { InspirationCard } from './InspirationCard';
 import { HeatPumpResultCard } from './HeatPumpResultCard';
 import { HeatingCostResultCard } from './HeatingCostResultCard';
 import { InteriorCostResultCard } from './InteriorCostResultCard';
+import { TileQuantityResultCard } from './TileQuantityResultCard';
 import { KitchenCostResultCard, type KitchenCostResult } from './KitchenCostResultCard';
 import { TileInstallationResultCard, type TileInstallationResult } from './TileInstallationResultCard';
 import { ProjectPlanEstimateCard, type ProjectPlanEstimateResult } from './ProjectPlanEstimateCard';
@@ -788,6 +789,10 @@ interface Message {
   interiorCostData?: {
     input: Record<string, unknown>;
     result: import('@/lib/calculators/interiorDesignCost').InteriorCostResult;
+  };
+  tileQuantityData?: {
+    input: Record<string, unknown>;
+    result: import('@/lib/calculators/tileQuantity').TileQuantityResult;
   };
   kitchenCostData?: {
     input: Record<string, unknown>;
@@ -3615,6 +3620,26 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                     metadata: { agentId: selectedAgent, model: selectedModel, interiorCostData: interiorMsg.interiorCostData },
                   });
                 }
+              } else if (chunk.type === 'tile_quantity') {
+                const r = chunk.result;
+                const tileMsg: Message = {
+                  id: `msg-tilequantity-${Date.now()}`,
+                  role: 'assistant',
+                  content: `${r.pieces} tiles to order (${formatNumber(r.orderM2)} m²), with ${r.overagePct}% overage.`,
+                  timestamp: new Date(),
+                  agentId: selectedAgent,
+                  model: selectedModel,
+                  tileQuantityData: { input: chunk.input, result: r },
+                };
+                setMessages(prev => [...prev, tileMsg]);
+                if (conversationId) {
+                  await saveAndLinkMessage(tileMsg.id, {
+                    conversationId,
+                    role: 'assistant',
+                    content: tileMsg.content,
+                    metadata: { agentId: selectedAgent, model: selectedModel, tileQuantityData: tileMsg.tileQuantityData },
+                  });
+                }
               // Handle kitchen_cost — fitted-kitchen price off the live blueprint price list
               } else if (chunk.type === 'kitchen_cost') {
                 const r = chunk.result;
@@ -4962,6 +4987,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
           heatPumpData: msg.metadata?.heatPumpData as any | undefined,
           heatingCostData: msg.metadata?.heatingCostData as any | undefined,
           interiorCostData: msg.metadata?.interiorCostData as Message['interiorCostData'],
+          tileQuantityData: msg.metadata?.tileQuantityData as Message['tileQuantityData'],
           kitchenCostData: msg.metadata?.kitchenCostData as any | undefined,
           tileInstallationData: msg.metadata?.tileInstallationData as any | undefined,
           projectPlanData: msg.metadata?.projectPlanData as any | undefined,
@@ -5128,6 +5154,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     if (m.heatPumpData) return { id: m.id, kind: 'calc', title: 'Heat-pump sizing' };
     if (m.heatingCostData) return { id: m.id, kind: 'calc', title: 'Heating Cost Comparison' };
     if (m.interiorCostData) return { id: m.id, kind: 'calc', title: 'Interior Design Cost' };
+    if (m.tileQuantityData) return { id: m.id, kind: 'calc', title: 'Tile Quantity' };
     // The third calculator. `renderCanvasArtifact` has drawn a KitchenCostResultCard since the day
     // the canvas shipped, and nothing could ever reach it: the canvas only renders a message that
     // got a TAB here, and this branch was missing. Two registries, and the complete-looking one
@@ -6055,6 +6082,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     if (message.heatPumpData) return <HeatPumpResultCard result={message.heatPumpData.result} />;
     if (message.heatingCostData) return <HeatingCostResultCard result={message.heatingCostData.result} />;
     if (message.interiorCostData) return <InteriorCostResultCard result={message.interiorCostData.result} />;
+    if (message.tileQuantityData) return <TileQuantityResultCard result={message.tileQuantityData.result} />;
     if (message.kitchenCostData) return <KitchenCostResultCard result={message.kitchenCostData.result} />;
     if (message.tileInstallationData) return <TileInstallationResultCard result={message.tileInstallationData.result} />;
     if (message.projectPlanData) return <ProjectPlanEstimateCard result={message.projectPlanData.result} />;

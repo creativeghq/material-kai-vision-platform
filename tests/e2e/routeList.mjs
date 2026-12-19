@@ -4,7 +4,7 @@ export const ROUTE_LIST = [
   '/tools', '/tools/price-scan', '/tools/mention-scan',
   '/tools/project-plan', '/tools/heat-pump', '/tools/heating-cost',
   '/tools/interior-design-cost',
-  '/tools/tile-installation',
+  '/tools/tile-calculator', '/tools/tile-installation',
   '/knowledge-base', '/brands',
   // Core authed
   '/', '/profile', '/moodboard', '/agent-hub', '/compare',

@@ -173,6 +173,7 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
     { label: 'Heat-Pump Sizer', to: '/tools/heat-pump', icon: Flame },
     { label: 'Heating Cost Compare', to: '/tools/heating-cost', icon: Thermometer },
     { label: 'Interior Design Cost', to: '/tools/interior-design-cost', icon: Calculator },
+    { label: 'Tile Calculator', to: '/tools/tile-calculator', icon: Calculator },
     { label: 'Tile Installation Guide', to: '/tools/tile-installation', icon: Grid3x3 },
     { label: 'Installation Guides', to: '/guides', icon: BookOpen, moduleSlug: 'installation-guides' },
   ],

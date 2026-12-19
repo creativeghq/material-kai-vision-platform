@@ -45,7 +45,7 @@ export const EMBED_WIDGETS: EmbedWidgetDef[] = [
     id: 'assistant',
     tag: 'materialkai-assistant',
     title: 'Calculators',
-    summary: 'Heat-pump sizing, heating-cost, interior-design-cost and kitchen-cost calculators. Shows none of your catalogue; every enquiry lands in this workspace.',
+    summary: 'Heat-pump sizing, heating-cost, interior-design-cost, kitchen-cost and tile-quantity calculators. Shows none of your catalogue; every enquiry lands in this workspace.',
   },
 ];
 
@@ -83,6 +83,7 @@ export const ASSISTANT_TOOLS = [
   { name: 'calculate_heating_cost_comparison', title: 'Heating Cost Comparison' },
   { name: 'calculate_interior_design_cost', title: 'Interior Design Cost' },
   { name: 'calculate_kitchen_cost', title: 'Kitchen Cost Calculator' },
+  { name: 'calculate_tile_quantity', title: 'Tile Calculator' },
 ] as const;
 export type AssistantToolName = typeof ASSISTANT_TOOLS[number]['name'];
 
