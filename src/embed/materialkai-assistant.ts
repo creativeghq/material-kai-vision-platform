@@ -592,10 +592,11 @@ export class MaterialKaiAssistant extends HTMLElement {
   /** The inputs a quick-start needs, rendered from the TOOL'S OWN SCHEMA. */
   private renderInput(host: HTMLElement) {
     if (!this.active) return;
-    if (this.active === TILE_CALCULATOR_TOOL) {
-      this.tileCalculator ??= createTileCalculator(this, this.copy);
-      host.appendChild(this.tileCalculator);
-      return;
+    switch (this.active) {
+      case 'calculate_tile_quantity':
+        this.tileCalculator ??= createTileCalculator(this, this.copy);
+        host.appendChild(this.tileCalculator);
+        return;
     }
     const tool = this.tools.find((t) => t.name === this.active);
     const optional = SHOWN_OPTIONAL_FIELDS[this.active] ?? {};
