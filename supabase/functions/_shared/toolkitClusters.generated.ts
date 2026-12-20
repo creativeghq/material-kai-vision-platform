@@ -121,7 +121,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   },
   'crm': {
     capability: ['crm.view'],
-    tool_ids: ['create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health', 'manage_counterparty_bank_account', 'manage_service_visits', 'manage_warranties'],
+    tool_ids: ['create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health', 'manage_counterparty_bank_account', 'manage_service_visits', 'manage_warranties', 'manage_merchandise'],
   },
   'finance': {
     capability: ['finance.manage'],

@@ -66,7 +66,7 @@ async function callEdge(path: string, body: AnyRow, jwt: string | undefined): Pr
  * types Latin. Scoping to `workspaceId` IS the ownership check (invariant 1), not a convenience:
  * the caller is service-role and `assert_workspace_member` deliberately lets that through.
  */
-async function resolveCompanyInWorkspace(
+export async function resolveCompanyInWorkspace(
   workspaceId: string,
   company_id: string | undefined,
   company_query: string | undefined,

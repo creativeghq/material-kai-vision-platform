@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation, useSearchParams } from 'react-rout
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
-import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge } from 'lucide-react';
+import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift } from 'lucide-react';
 import { MergeRecordsDialog } from '@/components/business/crm/MergeRecordsDialog';
 import { crmMergeService } from '@/services/crmMergeService';
 import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
@@ -64,6 +64,7 @@ import { AddressMapLink } from '@/components/business/crm/AddressMapLink';
 import { FactoryLinkCard } from '@/modules/crm/components/FactoryLinkCard';
 import { usePermissions } from '@/hooks/usePermissions';
 import { FactoryPricePanel } from '@/components/features/pricing/FactoryPricePanel';
+import { MerchandiseCard } from '@/modules/crm/components/MerchandiseCard';
 import { CustomerPriceTermsCard } from '@/components/features/pricing/CustomerPriceTermsCard';
 import { SupplierProfileCard, type SupplierProfile } from '@/modules/crm/components/SupplierProfileCard';
 import { CompanyRepresentationsCard, useRepresentationContactIds } from '@/modules/crm/components/CompanyRepresentationsCard';
@@ -1483,6 +1484,13 @@ export const CompanyDetailPage: React.FC = () => {
                   ...(activeWorkspaceId ? [{
                     id: 'samples', label: 'Samples', icon: PackageOpen, group: 'Showroom',
                     node: <SampleLoansCard workspaceId={activeWorkspaceId} companyId={company.id} />,
+                  }] : []),
+                  ...(activeWorkspaceId ? [{
+                    id: 'merchandise', label: 'Merchandise', icon: Gift, group: 'Showroom',
+                    node: (
+                      <MerchandiseCard workspaceId={activeWorkspaceId} companyId={company.id}
+                        isFactory={!!company.is_supplier && !company.is_customer} />
+                    ),
                   }] : []),
                   /* #454 -- PPWR art. 19(2)(a) makes verifying their producer registration a
                      precondition to selling their packaging on, not an audit finding. */

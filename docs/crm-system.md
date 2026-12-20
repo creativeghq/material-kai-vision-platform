@@ -8,7 +8,7 @@ Customer Relationship Management — leads, contacts, companies, the workspace t
 
 The CRM gives a workspace one place for its leads, contacts, companies and team. It integrates with the messaging system (WhatsApp via Zernio / email campaigns), the quotes system, and the [Finance / Orders](orders-system.md) layer.
 
-**Route:** `/crm` (tabs `?tab=pipeline|leads|users|contacts|companies|categories`), record pages `/crm/leads/:id`, `/crm/contacts/:id`, `/crm/companies/:id`, `/crm/users/:id`. Gated by the `crm.view` capability.
+**Route:** `/crm` (tabs `?tab=pipeline|leads|users|contacts|companies|merchandise|categories`), record pages `/crm/leads/:id`, `/crm/contacts/:id`, `/crm/companies/:id`, `/crm/users/:id`. Gated by the `crm.view` capability.
 
 ### Finance / Orders integration
 - **Account tab** (`PartyAccountTabs`, the same component on companies and contacts): a pinned `CustomerAccountOverview`, then one `OpeningBalanceCard` per side the party is on (customer / supplier) — **Set opening balance** (as of, direction, amount, currency, source, note; entries dated on or before it are shown but not counted again) and **Record payment on account** (`RecordPaymentDialog`, seeded with the opening date) — then tabs **Orders**, **Payments**, **Issued Invoices** (every party, with **New invoice** prefilled to the party), **Received Invoices** (supplier companies: what they filed on myDATA, flagging rows not yet in Expenses), **Top Items** and **Payment Rules**. The net figure is **"Account balance (they owe us / we owe them / settled)"**.
@@ -221,6 +221,19 @@ payments never appeared at all and the rows it did write outlived the documents 
 Do not re-introduce a trigger that logs a business event, and do not re-assemble the feed in
 TypeScript — [tests/unit/crmTimelineDerivation.test.ts](../tests/unit/crmTimelineDerivation.test.ts)
 fails the build for both.
+
+---
+
+## Merchandise
+
+Promotional material factories send out: display stands, sample boards, catalogues, signs. `crm_merchandise` holds one row per thing sent: the factory, who has it (a company, a contact, or us when both are empty), type, quantity, total cost, date sent, and whether it is in place, returned or gone.
+
+- **Where:** `/crm?tab=merchandise` for everything, with a By Company view of who has how much. The same card is on a company or contact under Work → Merchandise. On a company it lists what that company sent and what it has.
+- **Totals** come from `get_merchandise_register(workspace, company?, contact?)`. Currencies are never added together, and an item with no cost is counted as unknown, not zero.
+- **Types** are the `merchandise_types` rows in `reference_vocabularies`.
+- **Not sample loans.** `sample_loans` is something lent to a customer with a return date.
+- **Not accounting.** The cost here is a record. It creates no expense and no stock movement.
+- **Agent:** `manage_merchandise` lists, adds and closes items. Every change waits for approval.
 
 ---
 

@@ -62,6 +62,7 @@
     "get_inbound_doc_attachments",
     "get_invoice_item_costs",
     "get_keyword_rank_history",
+    "get_merchandise_register",
     "get_monthly_pnl",
     "get_order_customs_preview",
     "get_order_item_costs",

@@ -8,6 +8,7 @@ export const CRM_TAB = {
   users: 'users',
   contacts: 'contacts',
   companies: 'companies',
+  merchandise: 'merchandise',
   categories: 'categories',
   settings: 'settings',
 } as const;

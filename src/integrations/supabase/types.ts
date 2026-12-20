@@ -6597,6 +6597,66 @@ export type Database = {
           },
         ]
       }
+      crm_merchandise: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          currency: string
+          ended_on: string | null
+          factory_company_id: string | null
+          holder_company_id: string | null
+          holder_contact_id: string | null
+          id: string
+          item_name: string
+          merch_type: string
+          notes: string | null
+          quantity: number
+          sent_on: string
+          status: string
+          total_cost: number | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          ended_on?: string | null
+          factory_company_id?: string | null
+          holder_company_id?: string | null
+          holder_contact_id?: string | null
+          id?: string
+          item_name: string
+          merch_type: string
+          notes?: string | null
+          quantity?: number
+          sent_on: string
+          status?: string
+          total_cost?: number | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          ended_on?: string | null
+          factory_company_id?: string | null
+          holder_company_id?: string | null
+          holder_contact_id?: string | null
+          id?: string
+          item_name?: string
+          merch_type?: string
+          notes?: string | null
+          quantity?: number
+          sent_on?: string
+          status?: string
+          total_cost?: number | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       customer_price_terms: {
         Row: {
           category_key: string | null
@@ -42417,6 +42477,10 @@ export type Database = {
       }
       get_factory_pricing: {
         Args: { p_company_id?: string | null; p_supplier?: string | null; p_workspace_id: string }
+        Returns: Json
+      }
+      get_merchandise_register: {
+        Args: { p_company_id?: string | null; p_contact_id?: string | null; p_workspace_id: string }
         Returns: Json
       }
       list_customer_price_terms: { Args: { p_subject_id: string; p_subject_type: string }; Returns: Json }

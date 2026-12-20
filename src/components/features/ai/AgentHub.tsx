@@ -551,6 +551,7 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   service_visit_charge_saved: 'Visit Charge Saved',
   service_visits_invoiced: 'Draft Invoice Created',
   customer_problem_reports: 'Problems Customers Reported',
+  merchandise_list: 'Merchandise',
   warranty_programs_list: 'Warranty Programs',
   warranty_terms_ready: 'Warranty Terms',
   warranty_units_list: 'Units and Their Cover',

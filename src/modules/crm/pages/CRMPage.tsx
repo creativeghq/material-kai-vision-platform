@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { Users, Building2, Image as ImageIcon, Trash2, Tags, Plus, Kanban, UserPlus, Settings } from 'lucide-react';
+import { Users, Building2, Image as ImageIcon, Trash2, Tags, Plus, Kanban, UserPlus, Settings, Gift } from 'lucide-react';
+import { MerchandiseCard } from '@/modules/crm/components/MerchandiseCard';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { customFieldFilterSpecs, useCustomFieldFilters, useCustomFieldMatchIds } from '@/components/business/custom-fields/customFieldFilters';
@@ -52,7 +53,7 @@ import { HubCellEmpty, HubCellLink, HubEmptyState } from '@/components/core/hub'
 // Pipeline renders FIRST, but contacts is the landing tab: bare `/crm` is the main nav target,
 // and defaulting to a module-gated tab would show an upsell as the front door of a free module.
 const TAB_VALUES = [
-  CRM_TAB.pipeline, CRM_TAB.leads, CRM_TAB.users, CRM_TAB.contacts, CRM_TAB.companies, CRM_TAB.categories, CRM_TAB.settings,
+  CRM_TAB.pipeline, CRM_TAB.leads, CRM_TAB.users, CRM_TAB.contacts, CRM_TAB.companies, CRM_TAB.merchandise, CRM_TAB.categories, CRM_TAB.settings,
 ] as const;
 type TabValue = typeof TAB_VALUES[number];
 
@@ -121,11 +122,7 @@ export const CRMManagement: React.FC = () => {
   // the RLS on crm_deal_types.
   const isWsAdmin = workspaceRole === 'owner' || workspaceRole === 'admin';
 
-  // The URL IS the tab — not a seed for it. Held in `useState` this read the param once, at
-  // mount, so a `?tab=companies` link followed from a page that already had CRM mounted (the
-  // dashboard's Customers block, a notification, the app launcher) changed the address bar and
-  // left the operator staring at whichever tab was already open. Nothing failed; the link just
-  // did nothing. Same reason FinancePage drives its tab off `?tab=` directly.
+  // The URL IS the tab: held in `useState`, a `?tab=` link followed while CRM is mounted did nothing.
   const activeTab: TabValue = (() => {
     const t = searchParams.get('tab');
     return (TAB_VALUES as readonly string[]).includes(t || '') ? (t as TabValue) : defaultTab;
@@ -566,6 +563,7 @@ export const CRMManagement: React.FC = () => {
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-2" />Users</TabsTrigger>
             <TabsTrigger value="contacts"><Building2 className="h-4 w-4 mr-2" />Contacts</TabsTrigger>
             <TabsTrigger value="companies"><Building2 className="h-4 w-4 mr-2" />Companies</TabsTrigger>
+            <TabsTrigger value="merchandise"><Gift className="h-4 w-4 mr-2" />Merchandise</TabsTrigger>
             <TabsTrigger value="categories"><Tags className="h-4 w-4 mr-2" />Categories</TabsTrigger>
             {isWsAdmin && <TabsTrigger value="settings"><Settings className="h-4 w-4 mr-2" />Settings</TabsTrigger>}
           </TabsList>
@@ -716,6 +714,10 @@ export const CRMManagement: React.FC = () => {
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="merchandise" className="space-y-4 mt-6">
+            {activeWorkspaceId && <MerchandiseCard workspaceId={activeWorkspaceId} />}
           </TabsContent>
 
           {/* Companies Tab */}

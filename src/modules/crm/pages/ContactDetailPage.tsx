@@ -1,7 +1,7 @@
 import React, { useId, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Merge, Home, Package, ListPlus, LifeBuoy } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Merge, Home, Package, ListPlus, LifeBuoy, Gift } from 'lucide-react';
 import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
 import { PartyAccountTabs } from '@/modules/finance/components/PartyAccountTabs';
@@ -50,6 +50,7 @@ import { MYDATA_EXEMPTION_CATEGORIES } from '@/lib/mydataExemptionCategories';
 import { InlineText, InlineSelect } from '@/components/business/crm/inline/InlineFields';
 import { LeadFieldSelect } from '@/components/business/crm/LeadFieldSelect';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { MerchandiseCard } from '@/modules/crm/components/MerchandiseCard';
 import { CustomerPriceTermsCard } from '@/components/features/pricing/CustomerPriceTermsCard';
 import { useCanInvite } from '@/components/core/Team/useOfferableInviteRoles';
 import { InvitePartyDialog } from '@/modules/crm/components/InvitePartyDialog';
@@ -1329,6 +1330,10 @@ export const ContactDetailPage: React.FC = () => {
                       ...(activeWorkspaceId ? [{
                         id: 'callbacks', label: 'Callbacks', icon: LifeBuoy, group: 'After sale',
                         node: <WarrantyClaimsCard workspaceId={activeWorkspaceId} contactId={contact.id} />,
+                      }] : []),
+                      ...(activeWorkspaceId ? [{
+                        id: 'merchandise', label: 'Merchandise', icon: Gift, group: 'Showroom',
+                        node: <MerchandiseCard workspaceId={activeWorkspaceId} contactId={contact.id} />,
                       }] : []),
                       // Behind its module gate as before — the gate is what upsells a workspace
                       // that has not enabled Real Estate, so the section appears and explains

@@ -2538,7 +2538,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     description: 'Add companies from a VAT/ΑΦΜ (ΑΑΔΕ/VIES) and refresh existing companies from ΑΑΔΕ.',
     icon: 'Building2',
     moduleSlug: 'crm',
-    tool_ids: ['create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health', 'manage_counterparty_bank_account', 'manage_service_visits', 'manage_warranties'],
+    tool_ids: ['create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health', 'manage_counterparty_bank_account', 'manage_service_visits', 'manage_warranties', 'manage_merchandise'],
     quick_starts: [
       { label: 'Company from VAT', description: 'Look up a VAT/ΑΦΜ and add the company', prompt: 'Add a company to the CRM from a VAT or ΑΦΜ number — ask me for it.', icon: 'Plus' },
       {
@@ -2580,6 +2580,13 @@ export const TOOLKITS: ToolkitDefinition[] = [
         done: 'Here are the warranties we give.',
         promptTemplate: 'Which warranties do we give, and for which brands?',
         run: { tool: 'manage_warranties', fixedArgs: { action: 'list_programs' } },
+      },
+      {
+        label: 'Merchandise', description: 'Who has which stands, boards and catalogues', icon: 'Package',
+        prompt: 'Which merchandise do we have out, and who has it?',
+        done: 'Here is the merchandise and who has it.',
+        promptTemplate: 'Which merchandise do we have out, and who has it?',
+        run: { tool: 'manage_merchandise', fixedArgs: { action: 'list' } },
       },
       { label: 'Refresh from ΑΑΔΕ', description: 'Update an existing company from ΑΑΔΕ', prompt: 'Refresh a company\'s details from ΑΑΔΕ — I\'ll tell you which one.', icon: 'RefreshCw' },
       {
