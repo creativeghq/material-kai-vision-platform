@@ -21,6 +21,9 @@ import {
   Timer,
   Wrench, AlarmClock, ShieldCheck, Coins, ReceiptText, MessagesSquare, PhoneOff, Link2, Unlink, FolderKanban, FolderPlus, Flag, AlertTriangle, BadgeCheck, CalendarClock, FileMinus, ClipboardList} from 'lucide-react';
 import type { TriggerNodeData, TriggerType } from '@/services/flows/types';
+import { useFlowBuilder } from '../hooks/useFlowBuilder';
+import { flowInWords } from '../utils/flowInWords';
+import { nodeDescription } from '../utils/paletteItems';
 
 export const triggerIcons: Record<TriggerType, React.ElementType> = {
   manual: Hand,
@@ -206,10 +209,12 @@ export const triggerIcons: Record<TriggerType, React.ElementType> = {
 function TriggerNodeComponent({ data, selected }: NodeProps) {
   const nodeData = data as unknown as TriggerNodeData;
   const Icon = triggerIcons[nodeData.triggerType] || Zap;
+  const mailboxes = useFlowBuilder((s) => s.mailboxes);
+  const mail = nodeData.triggerType === 'mail.arrived' ? flowInWords([{ type: 'triggerNode', data }], mailboxes) : null;
 
   return (
     <div
-      className={`min-w-[200px] rounded-lg border-2 bg-background shadow-sm transition-colors ${
+      className={`min-w-[200px] max-w-[320px] rounded-lg border-2 bg-background shadow-sm transition-colors ${
         selected ? 'border-emerald-500 shadow-emerald-500/20' : 'border-emerald-500/30'
       }`}
     >
@@ -222,10 +227,15 @@ function TriggerNodeComponent({ data, selected }: NodeProps) {
       </div>
 
       {/* Body */}
-      <div className="px-3 py-2">
-        <p className="text-xs text-muted-foreground">
-          {nodeData.description || `Trigger: ${nodeData.triggerType}`}
-        </p>
+      <div className="px-3 py-2 space-y-1 text-xs text-muted-foreground">
+        {(nodeData.description || !mail) && <p>{nodeData.description || nodeDescription(nodeData.triggerType)}</p>}
+        {mail && (
+          <>
+            <p className="text-foreground">{mail.when}</p>
+            <p className="break-words">In: {mail.where}</p>
+            {mail.asksFirst && <p>Waits for your approval each time</p>}
+          </>
+        )}
       </div>
 
       {/* Output handle */}

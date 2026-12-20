@@ -16,6 +16,8 @@ import type {
   WebSearchConfig, FirecrawlScrapeConfig, ApolloEnrichConfig,
   HunterFindContactsConfig, ZeroBounceValidateConfig,
 } from '@/services/flows/types';
+import { mailStepInWords } from '../utils/flowInWords';
+import { nodeDescription } from '../utils/paletteItems';
 
 const actionIcons: Record<ActionType, React.ElementType> = {
   send_sms: MessageSquare,
@@ -117,7 +119,7 @@ function getActionSummary(data: ActionNodeData): string {
       return cfg.email ? `Validate: ${cfg.email}` : 'Configure email...';
     }
     default:
-      return data.description || `Action: ${data.actionType}`;
+      return data.description || mailStepInWords(data) || nodeDescription(data.actionType);
   }
 }
 
@@ -128,7 +130,7 @@ function ActionNodeComponent({ data, selected }: NodeProps) {
 
   return (
     <div
-      className={`min-w-[200px] rounded-lg border-2 bg-background shadow-sm transition-colors ${
+      className={`min-w-[200px] max-w-[320px] rounded-lg border-2 bg-background shadow-sm transition-colors ${
         selected ? 'border-blue-500 shadow-blue-500/20' : 'border-blue-500/30'
       }`}
     >
@@ -150,7 +152,7 @@ function ActionNodeComponent({ data, selected }: NodeProps) {
 
       {/* Body */}
       <div className="px-3 py-2">
-        <p className="text-xs text-muted-foreground truncate">{summary}</p>
+        <p className="text-xs text-muted-foreground break-words line-clamp-3">{summary}</p>
       </div>
 
       {/* Output handle (for chaining) */}

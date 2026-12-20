@@ -162,7 +162,7 @@ Implemented in [`maybeRunAgentReply()`](../supabase/functions/inbox-api/index.ts
 
 ### Per-workspace settings
 
-Stored at `workspaces.settings.inbox_agent = { auto_respond, allow_account_data }` — **both default ON** (a workspace opts out by setting either to `false`). Read via `get_agent_settings` (any member); written via `set_agent_settings` (owner/admin only). The frontend surfaces both toggles in the `InboxAgentSettingsButton` popover on the conversation header.
+Stored at `workspaces.settings.inbox_agent = { auto_respond, allow_account_data }` — **both default ON** (a workspace opts out by setting either to `false`). Read via `get_agent_settings` (any member); written via `set_agent_settings` (owner/admin only). The frontend surfaces both toggles in **Inbox → Settings → Assistant** and in the `InboxAgentSettingsButton` popover on the conversation header (the same `InboxAssistantSettings` body).
 
 ---
 
@@ -497,8 +497,11 @@ An attached PDF or photo is read once by `inbox-attachment-intelligence.ts`: kin
 
 ### Email rules
 
-A rule is an automation with the trigger `mail.arrived`, made from one sentence in **Inbox → Rules** or by the agent. `inbox-api` `draft_mail_rule` turns the sentence into conditions and steps, the person checks them, and `save_mail_rule` stores the flow.
+A rule is an automation with the trigger `mail.arrived`, made from one sentence in **Inbox → Settings → Email Rules**, in the Automations builder, or by the agent. `inbox-api` `draft_mail_rule` turns the sentence into conditions and steps, the person checks them, and `save_mail_rule` stores the flow.
 
+- **Where it shows**: the trigger decides. Every `mail.arrived` automation is listed in Inbox Settings and carries the tag **Inbox Rule** in Automations (`flowTag` in `paletteItems.ts`), however it was made. The tag is derived, never typed.
+- **One editor**: `MailRuleFields` edits mailboxes and conditions in both screens, and `flowInWords` writes the When / Mailboxes / Then lines. The builder refuses to save an Email Arrived trigger with no condition, because it would run on every email.
+- **Mailbox ownership** is checked by the `flows_mail_rule_guard` trigger on every save path, which also sets `private_to` when a personal mailbox is picked.
 - **Mailboxes**: one rule works on any of the platform Inbox and the connected mailboxes; a new one starts with all of them ticked. **Open the workflow** shows the same rule in Automations.
 - **Conditions**: address delivered to, sender, document kind, issuer's country (inside or outside a list), words, has an attachment. `src/modules/messaging/mailRules.ts` is the one matcher, mirrored to Deno.
 - **Steps**: send a copy to up to 10 addresses separated by commas (one email, so recipients see each other), add a label, file the supplier document, notify.

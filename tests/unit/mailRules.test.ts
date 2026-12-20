@@ -7,6 +7,10 @@ import {
 } from '@/modules/messaging/mailRules';
 import { hasMailCard, mayHoldMailCard } from '@/modules/messaging/mailCards';
 import { documentOrderLines, documentSplit, isCardDocument, orderTypeFor } from '@/pages/Inbox/documentPrefill';
+import { flowInWords } from '@/components/Admin/FlowsManagement/utils/flowInWords';
+import { flowTag, nodeDescription, triggerPaletteItems, actionPaletteItems } from '@/components/Admin/FlowsManagement/utils/paletteItems';
+import { validateGraph } from '@/components/Admin/FlowsManagement/utils/validation';
+import type { FlowGraphDefinition } from '@/services/flows/types';
 import { stripComments } from '../helpers/stripComments';
 
 const read = (p: string) => stripComments(readFileSync(join(process.cwd(), p), 'utf8'));
@@ -84,6 +88,36 @@ describe('what a rule does', () => {
     const w = { kind: (k: string) => k, country: (c: string) => (c === 'GR' ? 'Greece' : c) };
     expect(ruleConditions(foreignInvoices, w).map((c) => c.text)).toEqual(['brings an invoice', 'is from outside Greece']);
     expect(ruleSteps([copy])).toEqual([`send a copy to ${copy.to}`]);
+  });
+});
+
+describe('an automation says what it does', () => {
+  const graph = (config: Record<string, unknown>) => ({
+    nodes: [
+      { id: 't', type: 'triggerNode', position: { x: 0, y: 0 }, data: { label: 'Email Arrived', category: 'trigger', triggerType: 'mail.arrived', config } },
+      ...stepsToFlowActions([copy]).map((a, i) => ({ id: `a${i}`, type: 'actionNode', position: { x: 0, y: 0 }, data: { label: a.label, category: 'action', actionType: a.action_type, config: a.config } })),
+    ],
+    edges: [{ id: 'e', source: 't', target: 'a0' }], viewport: { x: 0, y: 0, zoom: 1 },
+  }) as unknown as FlowGraphDefinition;
+
+  it('names the emails, every mailbox and the recipient', () => {
+    const rule = { ...foreignInvoices, sources: ['inbox', 'g1', 'gone'] };
+    const said = flowInWords(graph({ rule }).nodes, [{ id: 'inbox', label: 'Platform Inbox', personal: false }, { id: 'g1', label: 'me@mail.example', personal: true }]);
+    expect(said.when).toBe('An email arrives that brings an invoice and is from outside Greece');
+    expect(said.where).toBe('Platform Inbox, me@mail.example, A mailbox you cannot see');
+    expect(said.then).toEqual([`Send a copy to ${copy.to}`]);
+  });
+
+  it('cannot be saved from the builder while it would take every email', () => {
+    expect(validateGraph(graph({})).valid).toBe(false);
+    expect(validateGraph(graph({ rule: foreignInvoices })).errors).toEqual([]);
+  });
+
+  it('is tagged by its trigger, and no node falls back to an internal code', () => {
+    expect(flowTag('mail.arrived')).toBe('Inbox Rule');
+    expect(flowTag('inbox.message_received')).toBe('Inbox');
+    for (const i of [...triggerPaletteItems, ...actionPaletteItems]) expect(nodeDescription(i.subType), i.subType).not.toBe(i.subType);
+    for (const f of ['TriggerNode', 'ActionNode']) expect(read(`src/components/Admin/FlowsManagement/nodes/${f}.tsx`)).not.toMatch(/`(Trigger|Action): \$\{/);
   });
 });
 

@@ -16,6 +16,8 @@ export function signaturePreviewText(settings: ComposerSettings): string {
   return settings.signature_card ? renderSignatureText(settings.signature_card) : settings.email_signature.trim();
 }
 
+const CHANGED = 'inbox-composer-settings-changed';
+
 /** One person's reply-box preferences in one workspace. A missing row means the defaults. */
 export function useComposerSettings(workspaceId: string | null | undefined, userId: string | null) {
   const [settings, setSettings] = useState<ComposerSettings>(DEFAULTS);
@@ -45,7 +47,8 @@ export function useComposerSettings(workspaceId: string | null | undefined, user
     // The signature is edited in Profile, often in another tab.
     const onFocus = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', onFocus);
-    return () => { live = false; document.removeEventListener('visibilitychange', onFocus); };
+    window.addEventListener(CHANGED, load);
+    return () => { live = false; document.removeEventListener('visibilitychange', onFocus); window.removeEventListener(CHANGED, load); };
   }, [workspaceId, userId]);
 
   const save = useCallback(async (patch: Partial<ComposerSettings>): Promise<string | null> => {
@@ -61,6 +64,7 @@ export function useComposerSettings(workspaceId: string | null | undefined, user
     const { error } = await supabase.from('inbox_composer_settings').upsert(row);
     if (error) return error.message;
     setSettings((cur) => ({ ...cur, ...patch, ...(card !== undefined ? { signature_card: card } : {}) }));
+    window.dispatchEvent(new Event(CHANGED));
     return null;
   }, [workspaceId, userId]);
 

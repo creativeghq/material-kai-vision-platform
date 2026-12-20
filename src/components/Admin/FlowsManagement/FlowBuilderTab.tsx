@@ -30,6 +30,9 @@ import { nodeTypes } from './nodes/nodeTypes';
 import { edgeTypes } from './edges/edgeTypes';
 import { NodePalette } from './panels/NodePalette';
 import { NodeConfigPanel } from './panels/NodeConfigPanel';
+import { flowInWords } from './utils/flowInWords';
+import { flowTag } from './utils/paletteItems';
+import { INBOX_MAILBOX, mailRulesApi } from '@/services/mailRulesApi';
 import { runOutcomeToast } from './utils/runOutcome';
 import type { Flow, FlowNodeData, FlowStatus, TriggerNodeData } from '@/services/flows/types';
 
@@ -67,7 +70,7 @@ function FlowBuilderCanvas({ flowId, tenantMode = false, flows, onSelectFlow, on
 
   const {
     nodes, edges, flowName, isDirty, isSaving, selectedNodeId,
-    onNodesChange, onEdgesChange, onConnect, addNode, selectNode, loadGraph, saveGraph, validateGraph, resetBuilder,
+    mailboxes, onNodesChange, onEdgesChange, onConnect, addNode, selectNode, loadGraph, saveGraph, validateGraph, resetBuilder,
   } = useFlowBuilder();
 
   useEffect(() => {
@@ -103,6 +106,21 @@ function FlowBuilderCanvas({ flowId, tenantMode = false, flows, onSelectFlow, on
     const t = nodes.find((n) => n.type === 'triggerNode');
     return (t?.data as TriggerNodeData | undefined)?.triggerType ?? flow?.trigger_type;
   }, [nodes, flow]);
+
+  const workspaceId = flow?.workspace_id ?? null;
+  const readsMail = triggerType === 'mail.arrived';
+  useEffect(() => {
+    useFlowBuilder.setState({ mailboxes: [INBOX_MAILBOX] });
+    if (!workspaceId || !readsMail) return;
+    let live = true;
+    mailRulesApi.mailboxes(workspaceId).then(
+      (m) => { if (live) useFlowBuilder.setState({ mailboxes: m }); },
+      (e: Error) => { if (live) toast({ title: 'Could not load your mailboxes', description: e.message, variant: 'destructive' }); },
+    );
+    return () => { live = false; };
+  }, [workspaceId, readsMail, toast]);
+
+  const said = useMemo(() => flowInWords(nodes, mailboxes, triggerType), [nodes, mailboxes, triggerType]);
 
   const onDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -220,6 +238,7 @@ function FlowBuilderCanvas({ flowId, tenantMode = false, flows, onSelectFlow, on
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {flowPicker}
           {!flowPicker && <h3 className="text-sm font-medium">{flowName || 'Untitled Flow'}</h3>}
+          {triggerType && <Badge variant="info">{flowTag(triggerType)}</Badge>}
           {flow && <Badge variant={flow.status === 'active' ? 'success' : flow.status === 'paused' ? 'warning' : 'neutral'}>{humanizeLabel(flow.status)}</Badge>}
           {isDirty
             ? <Badge variant="warning"><AlertTriangle className="h-3 w-3 mr-1" />Unsaved</Badge>
@@ -255,6 +274,16 @@ function FlowBuilderCanvas({ flowId, tenantMode = false, flows, onSelectFlow, on
         </div>
       </div>
 
+      {nodes.length > 0 && (
+        <dl className="grid gap-x-3 gap-y-1 rounded-sm border border-hairline bg-card px-3 py-2.5 text-sm sm:grid-cols-[5rem_1fr]">
+          <dt className="text-muted-foreground">When</dt><dd>{said.when}</dd>
+          {said.where && <><dt className="text-muted-foreground">Mailboxes</dt><dd className="break-words">{said.where}</dd></>}
+          {said.checks.length > 0 && <><dt className="text-muted-foreground">If</dt><dd>{said.checks.join(', ')}</dd></>}
+          <dt className="text-muted-foreground">Then</dt>
+          <dd className="break-words">{said.then.length ? said.then.join(', then ') : 'Nothing yet. Add an action.'}{said.asksFirst ? ' (after you approve each one)' : ''}</dd>
+        </dl>
+      )}
+
       <div ref={reactFlowWrapper} className="h-[calc(100vh-340px)] min-h-[420px] border border-hairline rounded-sm overflow-hidden flex">
         <NodePalette tenantMode={tenantMode} onAddNode={handleAddNodeFromPalette} />
         <div className="flex-1">
@@ -272,6 +301,7 @@ function FlowBuilderCanvas({ flowId, tenantMode = false, flows, onSelectFlow, on
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             fitView
+            fitViewOptions={{ maxZoom: 1 }}
             snapToGrid
             snapGrid={[16, 16]}
             defaultEdgeOptions={{ type: 'flowEdge', animated: true }}

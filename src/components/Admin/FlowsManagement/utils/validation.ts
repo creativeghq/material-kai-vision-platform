@@ -1,4 +1,5 @@
-import type { FlowGraphDefinition } from '@/services/flows/types';
+import type { FlowGraphDefinition, TriggerNodeData } from '@/services/flows/types';
+import { mailRuleSpecProblem, type MailRuleSpec } from '@/modules/messaging/mailRules';
 
 export interface ValidationResult {
   valid: boolean;
@@ -26,6 +27,13 @@ export function validateGraph(graph: FlowGraphDefinition): ValidationResult {
   }
   if (triggerNodes.length === 0) {
     warnings.push('No trigger node — this flow runs only on demand via "Run Now"');
+  }
+
+  // With no rule of its own this trigger takes every email, each one a paid run.
+  const trigger = triggerNodes[0]?.data as TriggerNodeData | undefined;
+  if (trigger?.triggerType === 'mail.arrived') {
+    const problem = mailRuleSpecProblem((trigger.config as { rule?: MailRuleSpec } | undefined)?.rule);
+    if (problem) errors.push(problem);
   }
 
   // Check for orphan nodes (no connections)

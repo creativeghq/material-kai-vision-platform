@@ -14,23 +14,21 @@ import { inboxApi, type InboxAgentSettings, type UserEmailAddress } from '@/serv
 // ──────────────────────────────────────────────────────────────────────────
 
 /** Per-workspace AI-assistant settings, read/written via inbox-api. Edits gated to owner/admin. */
-export const InboxAgentSettingsButton: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+export const InboxAssistantSettings: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const uid = useId();
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [settings, setSettings] = useState<InboxAgentSettings | null>(null);
   const [canEdit, setCanEdit] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
     setLoading(true);
     inboxApi.getAgentSettings(workspaceId)
       .then((r) => { setSettings(r.settings); setCanEdit(r.can_edit); })
       .catch((e) => toast({ title: 'Failed to load settings', description: (e as Error).message, variant: 'destructive' }))
       .finally(() => setLoading(false));
-  }, [open, workspaceId, toast]);
+  }, [workspaceId, toast]);
 
   const update = async (key: keyof InboxAgentSettings, value: boolean) => {
     if (!settings) return;
@@ -47,72 +45,74 @@ export const InboxAgentSettingsButton: React.FC<{ workspaceId: string }> = ({ wo
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="outline" size="icon" className="h-9 w-9" title="AI assistant settings">
-          <Settings2 className="w-4 h-4" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-80">
-        <div className="space-y-4">
-          <div>
-            <div className="text-sm font-medium">AI assistant</div>
-            <div className="text-xs text-muted-foreground">
-              Applies to every customer conversation in this workspace. Replies run on the full
-              assistant and are metered per turn, like a chat in the Studio — a short answer costs
-              a fraction of a researched one.
-            </div>
-          </div>
-          {loading || !settings ? (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading…
-            </div>
-          ) : (
-            <>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <Label htmlFor={`${uid}-auto-respond`} className="text-sm">Auto-Respond to New Chats</Label>
-                  {/* Off by default and spelled out, because the cost of a wrong guess here is
-                      paid by the CUSTOMER, not by the operator: the assistant writes to them
-                      under the business's name and a sent message cannot be unsent. */}
-                  <div className="text-xs text-muted-foreground">
-                    The assistant answers first, on its own, on every new customer conversation —
-                    WhatsApp, social DMs, and email to addresses that have “Assistant answers email”
-                    on. Off unless you turn it on.
-                  </div>
-                </div>
-                <Switch id={`${uid}-auto-respond`}
-                  checked={settings.auto_respond}
-                  disabled={!canEdit || saving === 'auto_respond'}
-                  onCheckedChange={(v) => update('auto_respond', v)}
-                />
-              </div>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <Label htmlFor={`${uid}-allow-account-data`} className="text-sm">Answer account &amp; billing</Label>
-                  <div className="text-xs text-muted-foreground">
-                    Let it share the customer’s own statement, open invoices, and pay links. On WhatsApp the
-                    customer is identified by phone number.
-                  </div>
-                </div>
-                <Switch id={`${uid}-allow-account-data`}
-                  checked={settings.allow_account_data}
-                  disabled={!canEdit || saving === 'allow_account_data'}
-                  onCheckedChange={(v) => update('allow_account_data', v)}
-                />
-              </div>
-              {!canEdit && (
-                <div className="text-xs text-muted-foreground">Only a workspace owner or admin can change these.</div>
-              )}
-            </>
-          )}
-          <Separator className="bg-hairline" />
-          <MyEmailAddressSection workspaceId={workspaceId} />
+    <div className="space-y-4">
+      <div>
+        <div className="text-sm font-medium">AI assistant</div>
+        <div className="text-xs text-muted-foreground">
+          Applies to every customer conversation in this workspace. Replies run on the full
+          assistant and are metered per turn, like a chat in the Studio — a short answer costs
+          a fraction of a researched one.
         </div>
-      </PopoverContent>
-    </Popover>
+      </div>
+      {loading || !settings ? (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading…
+        </div>
+      ) : (
+        <>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <Label htmlFor={`${uid}-auto-respond`} className="text-sm">Auto-Respond to New Chats</Label>
+              {/* Off by default and spelled out, because the cost of a wrong guess here is
+                  paid by the CUSTOMER, not by the operator: the assistant writes to them
+                  under the business's name and a sent message cannot be unsent. */}
+              <div className="text-xs text-muted-foreground">
+                The assistant answers first, on its own, on every new customer conversation —
+                WhatsApp, social DMs, and email to addresses that have “Assistant answers email”
+                on. Off unless you turn it on.
+              </div>
+            </div>
+            <Switch id={`${uid}-auto-respond`}
+              checked={settings.auto_respond}
+              disabled={!canEdit || saving === 'auto_respond'}
+              onCheckedChange={(v) => update('auto_respond', v)}
+            />
+          </div>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <Label htmlFor={`${uid}-allow-account-data`} className="text-sm">Answer account &amp; billing</Label>
+              <div className="text-xs text-muted-foreground">
+                Let it share the customer’s own statement, open invoices, and pay links. On WhatsApp the
+                customer is identified by phone number.
+              </div>
+            </div>
+            <Switch id={`${uid}-allow-account-data`}
+              checked={settings.allow_account_data}
+              disabled={!canEdit || saving === 'allow_account_data'}
+              onCheckedChange={(v) => update('allow_account_data', v)}
+            />
+          </div>
+          {!canEdit && (
+            <div className="text-xs text-muted-foreground">Only a workspace owner or admin can change these.</div>
+          )}
+        </>
+      )}
+      <Separator className="bg-hairline" />
+      <MyEmailAddressSection workspaceId={workspaceId} />
+    </div>
   );
 };
+
+export const InboxAgentSettingsButton: React.FC<{ workspaceId: string }> = ({ workspaceId }) => (
+  <Popover>
+    <PopoverTrigger asChild>
+      <Button variant="outline" size="icon" className="h-9 w-9" title="AI assistant settings">
+        <Settings2 className="w-4 h-4" />
+      </Button>
+    </PopoverTrigger>
+    <PopoverContent align="end" className="w-80"><InboxAssistantSettings workspaceId={workspaceId} /></PopoverContent>
+  </Popover>
+);
 
 /**
  * The user's own inbound email address (#342). Their address, not the workspace's — mail sent to it

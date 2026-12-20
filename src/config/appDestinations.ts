@@ -34,6 +34,8 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
   { id: 'modules', breadcrumb: 'Profile → Modules', route: '/profile?tab=modules', aliases: ['Settings → Modules', 'Profile → Apps'] },
   { id: 'workspace-keys', breadcrumb: 'Profile → Keys', route: '/profile?tab=keys', aliases: ['Settings → Keys'] },
   { id: 'quick-fill', breadcrumb: 'Profile → Keys → Quick Fill', route: '/profile?tab=keys&section=quick-fill' },
+  { id: 'inbox-email-rules', breadcrumb: 'Inbox → Settings → Email Rules', route: '/inbox?settings=rules', aliases: ['Settings → Email Rules', 'Inbox → Rules', 'Inbox → Email Rules'] },
+  { id: 'inbox-settings', breadcrumb: 'Inbox → Settings', route: '/inbox?settings=assistant' },
   { id: 'team', breadcrumb: 'Profile → Team', route: '/profile?tab=team' },
   { id: 'agent-lessons', breadcrumb: 'Profile → Agent Lessons', route: '/profile?tab=agent-lessons' },
   // Calendar and Appointments are SECTIONS of the Schedule tab now, and the breadcrumb keeps

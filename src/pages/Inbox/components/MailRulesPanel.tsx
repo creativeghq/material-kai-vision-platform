@@ -6,20 +6,18 @@ import { useEntitlements } from '@/hooks/useEntitlements';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card } from '@/components/core/ui/card';
-import { Checkbox } from '@/components/core/ui/checkbox';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Switch } from '@/components/core/ui/switch';
 import { Textarea } from '@/components/core/ui/textarea';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { HubEmptyState } from '@/components/core/hub';
-import { INBOX_DOCUMENT_KIND_LABELS, type InboxDocumentKind } from '@/modules/messaging/inboxDocumentKinds';
+import { MailRuleFields } from '@/modules/messaging/components/MailRuleFields';
+import { MAIL_RULE_WORDS as words, mailboxLabels } from '@/modules/messaging/mailRuleWords';
 import {
   MAIL_RULE_RUN_CREDITS, mailRuleProblem, ruleConditions, ruleSteps,
-  type MailRuleSpec, type MailRuleStep, type MailRuleWhen, type RuleWords,
+  type MailRuleSpec, type MailRuleStep, type MailRuleWhen,
 } from '@/modules/messaging/mailRules';
 import { INBOX_MAILBOX, mailRulesApi, type MailRule, type MailRuleMailbox, type MailRuleMatch } from '@/services/mailRulesApi';
-import { countryName } from '@/lib/vatCountries';
 import { stamp } from './SendLater';
 
 const EXAMPLES = [
@@ -27,11 +25,6 @@ const EXAMPLES = [
   'File every invoice from a supplier in Supplier Documents and label it Accounting',
   'Notify me when an email mentions a delivery delay',
 ];
-
-const words: RuleWords = {
-  kind: (k) => INBOX_DOCUMENT_KIND_LABELS[k as InboxDocumentKind] ?? k,
-  country: (c) => countryName(c) ?? c,
-};
 
 interface Editing { id?: string; name: string; rule: MailRuleSpec; steps: MailRuleStep[]; active: boolean; missing: string | null }
 
@@ -72,7 +65,7 @@ const AskFirst: React.FC<{ id: string; checked: boolean; disabled?: boolean; onC
 );
 
 /** The workspace's email rules, the mailboxes each works on, and what waits for a decision. */
-export const MailRulesDialog: React.FC<{
+export const MailRulesPanel: React.FC<{
   workspaceId: string; canManage: boolean; onClose: () => void; onWaitingChanged: () => void;
 }> = ({ workspaceId, canManage, onClose, onWaitingChanged }) => {
   const { toast } = useToast();
@@ -124,16 +117,14 @@ export const MailRulesDialog: React.FC<{
 
   const problem = editing ? mailRuleProblem(editing.rule, editing.steps) : null;
   const patch = (p: Partial<Editing>) => setEditing((e) => (e ? { ...e, ...p } : e));
-  const mailboxNames = (r: MailRuleSpec) => r.sources.map((s) => mailboxes.find((m) => m.id === s)?.label ?? 'A mailbox you cannot see').join(', ');
+  const mailboxNames = (r: MailRuleSpec) => mailboxLabels(r.sources, mailboxes).join(', ');
   const patchStep = (i: number, s: MailRuleStep) => editing && patch({ steps: editing.steps.map((x, j) => (j === i ? s : x)) });
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Email Rules</DialogTitle>
-          <DialogDescription>Say what should happen to emails that arrive. Each email a rule acts on costs {MAIL_RULE_RUN_CREDITS} credits.</DialogDescription>
-        </DialogHeader>
+    <div className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Say what should happen to emails that arrive in the platform Inbox or a connected Gmail. Each rule is an automation tagged Inbox Rule, and each email it acts on costs {MAIL_RULE_RUN_CREDITS} credits.
+        </p>
 
         {waiting.length > 0 && (
           <section className="space-y-2">
@@ -190,21 +181,7 @@ export const MailRulesDialog: React.FC<{
             <Sentence rule={editing.rule} steps={editing.steps}
               onDropCondition={(k) => { const when = { ...editing.rule.when }; delete when[k]; patch({ rule: { ...editing.rule, when } }); }}
               onDropStep={(i) => patch({ steps: editing.steps.filter((_, j) => j !== i) })} />
-            <div className="space-y-1.5">
-              <span className="text-xs font-semibold">Mailboxes</span>
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
-                {mailboxes.map((m) => (
-                  <label key={m.id} className="inline-flex items-center gap-1.5 text-sm">
-                    <Checkbox checked={editing.rule.sources.includes(m.id)} onCheckedChange={(v) => patch({ rule: { ...editing.rule,
-                      sources: v === true ? [...editing.rule.sources, m.id] : editing.rule.sources.filter((x) => x !== m.id) } })} />
-                    {m.label}
-                  </label>
-                ))}
-              </div>
-              {mailboxes.some((m) => m.personal && editing.rule.sources.includes(m.id)) && (
-                <p className="text-xs text-muted-foreground">A rule on your own Gmail is seen and approved only by you.</p>
-              )}
-            </div>
+            <MailRuleFields rule={editing.rule} mailboxes={mailboxes} onChange={(rule) => patch({ rule })} />
             {editing.steps.map((s, i) => (s.do === 'forward' ? (
               <div key={i} className="space-y-1">
                 <Label htmlFor={`mail-rule-to-${i}`}>Send the Copy To</Label>
@@ -282,8 +259,7 @@ export const MailRulesDialog: React.FC<{
             </Card>
           ))}
         </section>
-      </DialogContent>
-    </Dialog>
+    </div>
   );
 };
 

@@ -149,21 +149,11 @@ export const LabelSidebarRow: React.FC<{
   );
 };
 
-export const LabelManagerPopover: React.FC<{
-  workspaceId: string;
-  labels: InboxLabel[];
-  onChanged: () => void;
-  /**
-   * What opens it. Defaults to the `+` beside the heading, which is the right control once there
-   * are labels and the wrong one when there are none — an empty surface has to OFFER the way out
-   * of being empty, not point at a 14px glyph and say "use the + above".
-   */
-  trigger?: React.ReactNode;
-}> = ({ workspaceId, labels, onChanged, trigger }) => {
-  const [open, setOpen] = useState(false);
+export const LabelManager: React.FC<{
+  workspaceId: string; labels: InboxLabel[]; onChanged: () => void; onEditRule: (l: InboxLabel) => void;
+}> = ({ workspaceId, labels, onChanged, onEditRule }) => {
   const [newName, setNewName] = useState('');
   const [newColor, setNewColor] = useState(LABEL_COLORS[0].key);
-  const [rulesFor, setRulesFor] = useState<InboxLabel | null>(null);
   const { busy, create: createLabel, recolor, remove } = useLabelCrud(workspaceId, onChanged);
 
   const create = async () => {
@@ -172,21 +162,8 @@ export const LabelManagerPopover: React.FC<{
     if (await createLabel(name, newColor)) setNewName('');
   };
 
-  return (<>
-    {rulesFor && <LabelRulesDialog label={rulesFor} onClose={() => setRulesFor(null)} onSaved={onChanged} />}
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        {trigger ?? (
-          <button className="text-muted-foreground hover:text-foreground p-0.5 rounded" title="Manage labels">
-            <Plus className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0">
-        <div className="p-3 border-b border-border">
-          <div className="text-sm font-medium">Manage labels</div>
-          <div className="text-xs text-muted-foreground">Create, recolor or delete labels. <Zap className="inline w-3 h-3" /> applies one automatically.</div>
-        </div>
+  return (
+    <>
         <div className="max-h-52 overflow-y-auto p-1.5 space-y-0.5">
           {labels.length === 0 ? (
             <div className="text-xs text-muted-foreground px-2 py-2">No labels yet.</div>
@@ -212,7 +189,7 @@ export const LabelManagerPopover: React.FC<{
               </Popover>
               <span className="text-sm flex-1 truncate">{l.name}</span>
               <button
-                onClick={() => { setOpen(false); setRulesFor(l); }}
+                onClick={() => onEditRule(l)}
                 className={`shrink-0 ${labelHasRules(l) ? 'text-primary' : 'opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground'}`}
                 title={labelHasRules(l) ? 'Auto-applied — edit the rule' : 'Apply this label automatically'}
               >
@@ -249,6 +226,36 @@ export const LabelManagerPopover: React.FC<{
             </Button>
           </div>
         </div>
+    </>
+  );
+};
+
+/** `trigger` defaults to the + beside the heading. */
+export const LabelManagerPopover: React.FC<{
+  workspaceId: string;
+  labels: InboxLabel[];
+  onChanged: () => void;
+  trigger?: React.ReactNode;
+}> = ({ workspaceId, labels, onChanged, trigger }) => {
+  const [open, setOpen] = useState(false);
+  const [rulesFor, setRulesFor] = useState<InboxLabel | null>(null);
+
+  return (<>
+    {rulesFor && <LabelRulesDialog label={rulesFor} onClose={() => setRulesFor(null)} onSaved={onChanged} />}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        {trigger ?? (
+          <button className="text-muted-foreground hover:text-foreground p-0.5 rounded" title="Manage labels">
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 p-0">
+        <div className="p-3 border-b border-border">
+          <div className="text-sm font-medium">Manage labels</div>
+          <div className="text-xs text-muted-foreground">Create, recolor or delete labels. <Zap className="inline w-3 h-3" /> applies one automatically.</div>
+        </div>
+        <LabelManager workspaceId={workspaceId} labels={labels} onChanged={onChanged} onEditRule={(l) => { setOpen(false); setRulesFor(l); }} />
       </PopoverContent>
     </Popover>
   </>);

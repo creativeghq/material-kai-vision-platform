@@ -213,7 +213,7 @@ export const paletteItems: NodePaletteItem[] = [
     label: 'Email Received (Shared Gmail)', description: 'New mail arrived in a shared Gmail mailbox of this workspace', icon: 'Mail', color: 'green',
     defaultData: { label: 'Email Received (Shared Gmail)', category: 'trigger', triggerType: 'mail.received', config: {} } as TriggerNodeData },
   { type: 'triggerNode', category: 'trigger', subType: 'mail.arrived', group: 'Inbox',
-    label: 'Email Arrived', description: 'An email reached one of your addresses and its attachments have been read. Set which emails in Inbox → Rules.', icon: 'Mail', color: 'green',
+    label: 'Email Arrived', description: 'An email reached one of your addresses and its attachments have been read', icon: 'Mail', color: 'green',
     defaultData: { label: 'Email Arrived', category: 'trigger', triggerType: 'mail.arrived', config: {} } as TriggerNodeData },
   { type: 'triggerNode', category: 'trigger', subType: 'inbox.follow_up_due', group: 'Inbox',
     label: 'Inbox Follow-Up Due', icon: 'BellRing', color: 'emerald',
@@ -730,7 +730,7 @@ export const paletteItems: NodePaletteItem[] = [
     defaultData: { label: 'Label / Archive Email', category: 'action', actionType: 'gmail_modify', config: { account_id: '{{trigger.data.account_id}}', thread_id: '{{trigger.data.gmail_thread_id}}' } } as ActionNodeData },
 
   { type: 'actionNode', category: 'action', subType: 'forward_message', group: 'Inbox',
-    label: 'Send a Copy of the Email', description: 'Send the email that started this, with its attachments, to another address', icon: 'Mail', color: 'blue',
+    label: 'Send a Copy of the Email', description: 'Send the email that started this, with its attachments, to one or more addresses', icon: 'Mail', color: 'blue',
     defaultData: { label: 'Send a Copy of the Email', category: 'action', actionType: 'forward_message', config: { to: '' } } as ActionNodeData },
 
   { type: 'actionNode', category: 'action', subType: 'label_message', group: 'Inbox',
@@ -801,6 +801,17 @@ export function triggerLabel(triggerType: string): string {
     (i) => (i.defaultData as { triggerType?: string }).triggerType === triggerType,
   );
   return hit?.label ?? triggerType.replace(/[_.]/g, ' ');
+}
+
+/** Where an automation belongs. Derived from its trigger, so it cannot disagree with what runs. */
+export function flowTag(triggerType: string): string {
+  if (triggerType === 'mail.arrived') return 'Inbox Rule';
+  if (triggerType === 'manual') return 'On Demand';
+  return triggerPaletteItems.find((i) => i.subType === triggerType)?.group ?? 'Other';
+}
+
+export function nodeDescription(subType: string): string {
+  return paletteItems.find((i) => i.subType === subType)?.description ?? subType.replace(/[_.]/g, ' ');
 }
 
 /** The tenant-safe subset a workspace user may drop in the visual builder — DERIVED, not restated. */

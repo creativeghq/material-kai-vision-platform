@@ -140,7 +140,7 @@ export function stepsToFlowActions(steps: readonly MailRuleStep[]): FlowActionSp
   return steps.map((s): FlowActionSpec => {
     if (s.do === 'forward') {
       const to = splitAddresses(s.to).join(', ');
-      return { action_type: 'forward_message', label: `Send a Copy to ${to}`, config: { to, ...(s.note ? { note: s.note } : {}) } };
+      return { action_type: 'forward_message', label: 'Send a Copy of the Email', config: { to, ...(s.note ? { note: s.note } : {}) } };
     }
     if (s.do === 'label') return { action_type: 'label_message', label: `Label: ${s.label}`, config: { label: s.label } };
     if (s.do === 'file_document') return { action_type: 'file_supplier_document', label: 'File the Supplier Document', config: {} };
@@ -176,12 +176,17 @@ export function isFullAddress(v: string): boolean {
   return ADDRESS.test(v.trim());
 }
 
+export function mailRuleSpecProblem(rule: MailRuleSpec | null | undefined): string | null {
+  const w = rule?.when ?? {};
+  if (!rule?.sources?.length) return 'Pick a mailbox.';
+  const narrowed = !!(w.delivered_to?.length || w.from?.length || w.kinds?.length || w.country?.codes?.length || w.keywords?.length || typeof w.has_attachment === 'boolean');
+  return narrowed ? null : 'Say which emails the rule is for.';
+}
+
 /** The one thing still missing before the rule can be saved, or null. */
 export function mailRuleProblem(rule: MailRuleSpec, steps: readonly MailRuleStep[]): string | null {
-  const w = rule.when ?? {};
-  if (!rule.sources?.length) return 'Pick a mailbox.';
-  const narrowed = !!(w.delivered_to?.length || w.from?.length || w.kinds?.length || w.country?.codes?.length || w.keywords?.length || typeof w.has_attachment === 'boolean');
-  if (!narrowed) return 'Say which emails the rule is for.';
+  const problem = mailRuleSpecProblem(rule);
+  if (problem) return problem;
   if (!steps.length) return 'Say what the rule should do.';
   for (const s of steps) {
     if (s.do === 'forward') {

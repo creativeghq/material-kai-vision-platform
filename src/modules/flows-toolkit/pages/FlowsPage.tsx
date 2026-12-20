@@ -1,8 +1,8 @@
 /** Automations — the workspace-owner surface for the Flows toolkit. */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Workflow, Play, Pause, Trash2, Sparkles, Clock, Zap, Plus, Pencil, ArrowLeft, AlertTriangle, Mail } from 'lucide-react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Workflow, Play, Pause, Trash2, Sparkles, Zap, Plus, Pencil, ArrowLeft, AlertTriangle, Mail } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
@@ -12,6 +12,10 @@ import { statusTone } from '@/utils/statusTone';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { FlowBuilderTab } from '@/components/Admin/FlowsManagement/FlowBuilderTab';
+import { flowInWords } from '@/components/Admin/FlowsManagement/utils/flowInWords';
+import { flowTag } from '@/components/Admin/FlowsManagement/utils/paletteItems';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { INBOX_MAILBOX, mailRulesApi, type MailRuleMailbox } from '@/services/mailRulesApi';
 import { flowService } from '@/services/flows';
 import type { FlowRunStats } from '@/services/flows/flowService';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -24,22 +28,8 @@ interface WorkspaceFlow {
   trigger_type: string;
   status: string;
   created_at: string;
+  graph_definition: { nodes?: Array<{ type?: string; data?: unknown }> } | null;
 }
-
-const TRIGGER_LABELS: Record<string, string> = {
-  manual: 'Manual',
-  scheduled: 'On a schedule',
-  invoice_paid: 'Invoice Paid',
-  payment_received: 'Payment Received',
-  payment_reversed: 'Payment Reversed',
-  quote_approved: 'Quote Approved',
-  deal_stage_changed: 'Deal Moved Stage',
-  custom_field_changed: 'Custom Field Changed',
-  deal_won: 'Deal Won',
-  deal_lost: 'Deal Lost',
-  'inbox.message_received': 'Inbox Message',
-  appointment_booked: 'Appointment Booked',
-};
 
 export default function FlowsPage() {
   const { activeWorkspaceId } = useWorkspace();
@@ -50,6 +40,8 @@ export default function FlowsPage() {
   const canManage = can('workspace.manage');
 
   const [flows, setFlows] = useState<WorkspaceFlow[]>([]);
+  const [mailboxes, setMailboxes] = useState<MailRuleMailbox[]>([INBOX_MAILBOX]);
+  const [tag, setTag] = useState('all');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   // ?flow=<id> = the builder open on that flow; absent = list view. In the URL so a menu can link it.
@@ -76,7 +68,7 @@ export default function FlowsPage() {
     setLoading(true);
     const { data, error } = await supabase
       .from('flows')
-      .select('id, name, trigger_type, status, created_at')
+      .select('id, name, trigger_type, status, created_at, graph_definition')
       .eq('workspace_id', activeWorkspaceId)
       .eq('is_global', false)
       .order('created_at', { ascending: false });
@@ -85,8 +77,11 @@ export default function FlowsPage() {
       setLoading(false);
       return;
     }
-    const rows = (data ?? []) as WorkspaceFlow[];
+    const rows = (data ?? []) as unknown as WorkspaceFlow[];
     setFlows(rows);
+    if (rows.some((f) => f.trigger_type === 'mail.arrived')) {
+      mailRulesApi.mailboxes(activeWorkspaceId).then(setMailboxes, (e: Error) => console.error('[automations] mailboxes', e.message));
+    }
 
     // Latest run per flow → surface the last failure reason inline.
     const ids = rows.map((f) => f.id);
@@ -194,6 +189,9 @@ export default function FlowsPage() {
     );
   }
 
+  const tags = [...new Set(flows.map((f) => flowTag(f.trigger_type)))].sort();
+  const shown = flows.filter((f) => !tags.includes(tag) || flowTag(f.trigger_type) === tag);
+
   // ── List view ───────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen">
@@ -257,7 +255,17 @@ export default function FlowsPage() {
           />
         ) : (
           <div className="space-y-3">
-            {flows.map((flow) => {
+            {tags.length > 1 && (
+              <Select value={tags.includes(tag) ? tag : 'all'} onValueChange={setTag}>
+                <SelectTrigger className="h-9 w-full sm:w-56" aria-label="Show"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Every Automation</SelectItem>
+                  {tags.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+            {shown.map((flow) => {
+              const said = flowInWords(flow.graph_definition?.nodes ?? [], mailboxes, flow.trigger_type);
               const run = lastRuns[flow.id];
               const runs30d = runStats.get(flow.id)?.runs30d ?? 0;
               const failed = run?.status === 'failed';
@@ -274,6 +282,7 @@ export default function FlowsPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <h3 className="font-medium truncate">{flow.name}</h3>
+                        <Badge variant="info">{flowTag(flow.trigger_type)}</Badge>
                         <span className={`text-xs capitalize ${statusTone(flow.status)}`}>{flow.status}</span>
                         {failed && (
                           <Badge variant="outline" className="gap-1 bg-red-500/10 text-red-500">
@@ -282,11 +291,12 @@ export default function FlowsPage() {
                           </Badge>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {TRIGGER_LABELS[flow.trigger_type] || flow.trigger_type}
-                        </span>
+                      <p className="mt-1 text-sm break-words">
+                        <span className="text-muted-foreground">When:</span> {said.when}{said.where ? ` (${said.where})` : ''}{'. '}
+                        <span className="text-muted-foreground">Then:</span> {said.then.length ? said.then.join(', then ') : 'nothing yet'}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-muted-foreground">
+                        {flow.trigger_type === 'mail.arrived' && <Link to="/inbox?settings=rules" className="text-primary hover:underline">Open in Inbox Settings</Link>}
                         <span>{runs30d === 1 ? '1 run' : `${runs30d} runs`} in the last 30 days</span>
                       </div>
                     </div>

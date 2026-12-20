@@ -710,7 +710,7 @@ export const createMailRulesTool = (ctx: Ctx) =>
         const problem = mailRuleProblem(rule, steps);
         if (problem) return fail(problem);
         const { data, error } = await db.rpc('save_mail_rule', { p_workspace_id: ctx.workspaceId, p_name: name, p_rule: rule, p_actions: stepsToFlowActions(steps) });
-        return error ? fail(error.message) : JSON.stringify({ success: true, rule_id: data, where: 'Inbox → Rules' });
+        return error ? fail(error.message) : JSON.stringify({ success: true, rule_id: data, where: 'Inbox → Settings → Email Rules' });
       }
       if (!a.words?.trim()) return fail('Say in words what should happen and to which emails.');
       const boxes = ctx.isOperator ? (await gmailAccounts(ctx)).filter((b) => b.workspace_id === ctx.workspaceId) : [];
@@ -733,7 +733,7 @@ export const createMailRulesTool = (ctx: Ctx) =>
     if (!UUID.test(a.rule_id ?? '')) return fail('rule_id is required; find it with action "list".');
     if (a.confirm !== true) {
       return ask(ctx, 'mail_rules', { action: a.action, rule_id: a.rule_id }, a.action === 'remove' ? 'Delete this email rule?' : a.action === 'pause' ? 'Pause this email rule?' : 'Turn this email rule on?',
-        a.action === 'remove' ? 'Emails it has already handled stay as they are.' : 'You can change this at any time in Inbox → Rules.', a.action !== 'pause');
+        a.action === 'remove' ? 'Emails it has already handled stay as they are.' : 'You can change this at any time in Inbox → Settings → Email Rules.', a.action !== 'pause');
     }
     const { error } = a.action === 'remove'
       ? await db.rpc('delete_simple_flow', { p_workspace_id: ctx.workspaceId, p_flow_id: a.rule_id })

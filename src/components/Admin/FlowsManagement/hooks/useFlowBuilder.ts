@@ -12,6 +12,7 @@ import {
 } from '@xyflow/react';
 import type { FlowNodeData, FlowGraphDefinition } from '@/services/flows/types';
 import { flowService } from '@/services/flows';
+import { INBOX_MAILBOX, type MailRuleMailbox } from '@/services/mailRulesApi';
 import { validateGraph, type ValidationResult } from '../utils/validation';
 
 interface FlowBuilderState {
@@ -26,6 +27,7 @@ interface FlowBuilderState {
   selectedNodeId: string | null;
   isDirty: boolean;
   isSaving: boolean;
+  mailboxes: MailRuleMailbox[];
 
   // xyflow callbacks
   onNodesChange: OnNodesChange;
@@ -84,19 +86,21 @@ export const useFlowBuilder = create<FlowBuilderState>((set, get) => ({
   selectedNodeId: null,
   isDirty: false,
   isSaving: false,
+  mailboxes: [INBOX_MAILBOX],
 
   onNodesChange: (changes) => {
     set((state) => ({
       // applyNodeChanges erases the data generic; reassert it.
       nodes: applyNodeChanges(changes, state.nodes) as Node<FlowNodeData>[],
-      isDirty: true,
+      // React Flow reports measuring and selecting as changes too; neither is an edit.
+      isDirty: state.isDirty || changes.some((c) => c.type !== 'dimensions' && c.type !== 'select'),
     }));
   },
 
   onEdgesChange: (changes) => {
     set((state) => ({
       edges: applyEdgeChanges(changes, state.edges),
-      isDirty: true,
+      isDirty: state.isDirty || changes.some((c) => c.type !== 'select'),
     }));
   },
 

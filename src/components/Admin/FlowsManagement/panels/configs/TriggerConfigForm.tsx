@@ -27,7 +27,7 @@ import type {
 } from '@/services/flows/types';
 import { EntityPicker } from './EntityPicker';
 import { InquiryTriggerFields } from './InquiryTriggerFields';
-import { MailRuleSummary } from './MailRuleSummary';
+import { MailRuleTriggerFields } from './MailRuleTriggerFields';
 
 /**
  * Which star ratings a review trigger fires on.
@@ -255,7 +255,7 @@ export function TriggerConfigForm({ data, onChange, flowId }: TriggerConfigFormP
       );
 
     case 'mail.arrived':
-      return <MailRuleSummary config={config as Record<string, unknown>} />;
+      return <MailRuleTriggerFields config={config as Record<string, unknown>} onChange={onChange as (c: Record<string, unknown>) => void} />;
 
     case 'quote_requested':
       return (
