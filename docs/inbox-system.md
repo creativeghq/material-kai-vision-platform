@@ -501,7 +501,7 @@ A rule is an automation with the trigger `mail.arrived`, made from one sentence 
 
 - **Mailboxes**: one rule works on any of the platform Inbox and the connected mailboxes; a new one starts with all of them ticked. **Open the workflow** shows the same rule in Automations.
 - **Conditions**: address delivered to, sender, document kind, issuer's country (inside or outside a list), words, has an attachment. `src/modules/messaging/mailRules.ts` is the one matcher, mirrored to Deno.
-- **Steps**: send a copy to an address, add a label, file the supplier document, notify.
+- **Steps**: send a copy to up to 10 addresses separated by commas (one email, so recipients see each other), add a label, file the supplier document, notify.
 - A country nobody states, or a document read with low confidence, is **unsure**: the email waits for a person rather than being sent or skipped.
 - **Ask me first**, and every unsure match, leaves a `mail_rule_matches` row at `awaiting`. Nothing runs and nothing is charged until someone with `workspace.manage` approves it (`flow-engine` `decide-match`, which claims the row). One row exists per rule and message, so an email is never acted on twice.
 - An address the person did not write and the workspace does not hold is dropped from the draft; the form asks for it.

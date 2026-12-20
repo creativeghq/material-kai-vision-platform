@@ -117,6 +117,15 @@ export function matchMailRule(rule: MailRuleSpec, ev: MailRuleEvent, forwardsTo:
   return unsure ? { match: 'unsure', reason: unsure } : { match: 'yes' };
 }
 
+/** The most addresses one copy goes to. */
+export const MAIL_COPY_MAX_ADDRESSES = 10;
+
+/** "a@x.com, b@y.com" as separate addresses, each once. */
+export function splitAddresses(v: string | null | undefined): string[] {
+  return [...new Set((v ?? '').split(/[\s,;]+/).map((a) => a.trim().toLowerCase()).filter(Boolean))];
+}
+
+/** `to` holds one address or several separated by commas. */
 export type MailRuleStep =
   | { do: 'forward'; to: string; note?: string }
   | { do: 'label'; label: string }
@@ -133,7 +142,8 @@ export interface FlowActionSpec { action_type: string; label: string; config: Re
 export function stepsToFlowActions(steps: readonly MailRuleStep[]): FlowActionSpec[] {
   return steps.map((s): FlowActionSpec => {
     if (s.do === 'forward') {
-      return { action_type: 'forward_message', label: `Send a Copy to ${s.to}`, config: { to: s.to, ...(s.note ? { note: s.note } : {}) } };
+      const to = splitAddresses(s.to).join(', ');
+      return { action_type: 'forward_message', label: `Send a Copy to ${to}`, config: { to, ...(s.note ? { note: s.note } : {}) } };
     }
     if (s.do === 'label') return { action_type: 'label_message', label: `Label: ${s.label}`, config: { label: s.label } };
     if (s.do === 'file_document') return { action_type: 'file_supplier_document', label: 'File the Supplier Document', config: {} };
@@ -177,7 +187,13 @@ export function mailRuleProblem(rule: MailRuleSpec, steps: readonly MailRuleStep
   if (!narrowed) return 'Say which emails the rule is for.';
   if (!steps.length) return 'Say what the rule should do.';
   for (const s of steps) {
-    if (s.do === 'forward' && !isFullAddress(s.to)) return 'Add the address the copy goes to.';
+    if (s.do === 'forward') {
+      const to = splitAddresses(s.to);
+      const wrong = to.find((a) => !isFullAddress(a));
+      if (!to.length) return 'Add the address the copy goes to.';
+      if (wrong) return `“${wrong}” is not a full email address.`;
+      if (to.length > MAIL_COPY_MAX_ADDRESSES) return `A copy can go to at most ${MAIL_COPY_MAX_ADDRESSES} addresses.`;
+    }
     if (s.do === 'label' && !s.label.trim()) return 'Name the label.';
   }
   return null;
@@ -185,7 +201,8 @@ export function mailRuleProblem(rule: MailRuleSpec, steps: readonly MailRuleStep
 
 export interface RuleWords { kind: (k: string) => string; country: (code: string) => string; mailbox?: (source: string) => string }
 
-const anyOf = (v: string[]) => (v.length > 1 ? `${v.slice(0, -1).join(', ')} or ${v[v.length - 1]}` : v[0] ?? '');
+const listed = (v: string[], word: 'or' | 'and') => (v.length > 1 ? `${v.slice(0, -1).join(', ')} ${word} ${v[v.length - 1]}` : v[0] ?? '');
+const anyOf = (v: string[]) => listed(v, 'or');
 
 const withArticle = (noun: string) => `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`;
 
@@ -202,7 +219,7 @@ export function ruleConditions(rule: MailRuleSpec, w: RuleWords): Array<{ key: k
 }
 
 export function ruleSteps(steps: readonly MailRuleStep[]): string[] {
-  return steps.map((s) => (s.do === 'forward' ? `send a copy to ${s.to || '…'}`
+  return steps.map((s) => (s.do === 'forward' ? `send a copy to ${listed(splitAddresses(s.to), 'and') || '…'}`
     : s.do === 'label' ? `add the label ${s.label || '…'}`
     : s.do === 'file_document' ? 'file it in Supplier Documents' : 'notify me'));
 }

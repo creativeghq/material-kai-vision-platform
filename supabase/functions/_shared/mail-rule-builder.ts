@@ -5,7 +5,7 @@ import { callClaudeMessages } from './ai-client.ts';
 import { wrapUntrusted } from './untrusted.ts';
 import { settleAgainstUsage } from './inbox-attachment-intelligence.ts';
 import { INBOX_DOCUMENT_KINDS } from './inboxDocumentKinds.generated.ts';
-import { countryCode, isFullAddress, MAIL_RULE_STEPS, type MailRuleSpec, type MailRuleStep, type MailRuleWhen } from './mailRules.generated.ts';
+import { countryCode, isFullAddress, MAIL_RULE_STEPS, splitAddresses, type MailRuleSpec, type MailRuleStep, type MailRuleWhen } from './mailRules.generated.ts';
 
 // deno-lint-ignore no-explicit-any
 type Db = any;
@@ -36,7 +36,7 @@ const RULE_TOOL = {
           type: 'object',
           properties: {
             do: { type: 'string', enum: [...MAIL_RULE_STEPS] },
-            to: { type: 'string', description: 'forward: the address the copy goes to. Empty when not known.' },
+            to: { type: 'string', description: 'forward: the address the copy goes to; several separated by commas, in one step. Empty when not known.' },
             missing_address_for: { type: 'string', description: 'forward: who the copy is for, when no address is known.' },
             note: { type: 'string' },
             label: { type: 'string' },
@@ -146,11 +146,11 @@ export function toDraft(input: Record<string, unknown>, ctx: { words: string; so
   const steps = (Array.isArray(input.steps) ? input.steps : []).slice(0, 5).flatMap((raw): MailRuleStep[] => {
     const s = (raw ?? {}) as Record<string, unknown>;
     if (s.do === 'forward') {
-      const to = String(s.to ?? '').trim().toLowerCase();
-      const ok = isFullAddress(to) && trusted(to);
-      if (!ok) missing = String(s.missing_address_for ?? '').trim().slice(0, 60) || 'the copy';
+      const asked = splitAddresses(String(s.to ?? ''));
+      const to = asked.filter((a) => isFullAddress(a) && trusted(a));
+      if (!to.length || to.length < asked.length) missing = String(s.missing_address_for ?? '').trim().slice(0, 60) || 'the copy';
       const note = String(s.note ?? '').trim().slice(0, 500);
-      return [{ do: 'forward', to: ok ? to : '', ...(note ? { note } : {}) }];
+      return [{ do: 'forward', to: to.join(', '), ...(note ? { note } : {}) }];
     }
     if (s.do === 'label') return String(s.label ?? '').trim() ? [{ do: 'label', label: String(s.label).trim().slice(0, 60) }] : [];
     if (s.do === 'file_document') return [{ do: 'file_document' }];

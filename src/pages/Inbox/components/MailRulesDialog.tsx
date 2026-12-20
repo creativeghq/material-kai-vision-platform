@@ -208,7 +208,8 @@ export const MailRulesDialog: React.FC<{
             {editing.steps.map((s, i) => (s.do === 'forward' ? (
               <div key={i} className="space-y-1">
                 <Label htmlFor={`mail-rule-to-${i}`}>Send the Copy To</Label>
-                <Input id={`mail-rule-to-${i}`} type="email" value={s.to} onChange={(e) => patchStep(i, { ...s, to: e.target.value.trim() })} placeholder="name@company.com" />
+                <Input id={`mail-rule-to-${i}`} type="text" inputMode="email" autoComplete="off" value={s.to} onChange={(e) => patchStep(i, { ...s, to: e.target.value })} placeholder="name@company.com, other@company.com" />
+                <p className="text-xs text-muted-foreground">Separate several addresses with a comma. Everyone gets the same email and sees the other addresses.</p>
                 {!s.to && editing.missing && <p className="text-xs text-muted-foreground">We have no address for {editing.missing}. Type it here.</p>}
               </div>
             ) : s.do === 'label' ? (

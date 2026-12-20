@@ -889,7 +889,8 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
           <p className="text-[11px] text-muted-foreground">Works after an &ldquo;Email Arrived&rdquo; trigger.</p>
           <div className="space-y-1.5">
             <Label htmlFor={`${uid}-copy-to`} className="text-xs">Send To</Label>
-            <Input id={`${uid}-copy-to`} type="email" value={cfg.to || ''} onChange={(e) => onChange({ ...cfg, to: e.target.value })} placeholder="accounts@example.com" />
+            <Input id={`${uid}-copy-to`} type="text" inputMode="email" value={cfg.to || ''} onChange={(e) => onChange({ ...cfg, to: e.target.value })} placeholder="accounts@example.com, office@example.com" />
+            <p className="text-[11px] text-muted-foreground">Separate several addresses with a comma.</p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor={`${uid}-copy-note`} className="text-xs">Note (optional)</Label>

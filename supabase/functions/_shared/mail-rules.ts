@@ -1,6 +1,6 @@
 /** An email has arrived: find the rules it could match, read its documents only if one needs them, and raise `mail.arrived`. */
 import { emitFlowEvent } from './flow-events.ts';
-import { matchMailRule, type MailRuleDocument, type MailRuleEvent, type MailRuleSpec } from './mailRules.generated.ts';
+import { matchMailRule, splitAddresses, type MailRuleDocument, type MailRuleEvent, type MailRuleSpec } from './mailRules.generated.ts';
 
 // deno-lint-ignore no-explicit-any
 type Db = any;
@@ -26,7 +26,7 @@ export function ruleOf(cfg: { rule?: MailRuleSpec } | null | undefined): MailRul
 }
 
 export function forwardsOf(graph: FlowRow['graph_definition']): string[] {
-  return (graph?.nodes ?? []).filter((n) => n.data?.actionType === 'forward_message').map((n) => String(n.data?.config?.to ?? '')).filter(Boolean);
+  return (graph?.nodes ?? []).filter((n) => n.data?.actionType === 'forward_message').flatMap((n) => splitAddresses(String(n.data?.config?.to ?? '')));
 }
 
 export async function activeMailRules(db: Db, workspaceId?: string): Promise<MailRuleFlow[]> {

@@ -7,6 +7,7 @@ import { htmlToText } from './crm/leadCapture.ts';
 import { operatorInboxFrom } from './operator-inbox-from.ts';
 import { resolveWorkspaceEmailSender } from './email-sender.ts';
 import { RULE_COPY_HEADER } from './mail-rules.ts';
+import { MAIL_COPY_MAX_ADDRESSES, splitAddresses } from './mailRules.generated.ts';
 import { INVOICE_MIME, ingestSupplierDocument } from './finance/invoice-extraction.ts';
 
 // deno-lint-ignore no-explicit-any
@@ -85,8 +86,10 @@ async function loadMail(db: Db, scope: MailActionScope, data: Record<string, unk
 }
 
 export async function forwardMessage(db: DbClient, scope: MailActionScope, config: Record<string, unknown>, data: Record<string, unknown>): Promise<Outcome> {
-  const to = String(config.to ?? '').trim().toLowerCase();
-  if (!EMAIL_ADDRESS.test(to)) return skip('no_valid_address_to_copy_to');
+  const asked = splitAddresses(String(config.to ?? ''));
+  const to = asked.filter((a) => EMAIL_ADDRESS.test(a)).slice(0, MAIL_COPY_MAX_ADDRESSES);
+  const notSentTo = asked.filter((a) => !to.includes(a));
+  if (!to.length) return skip('no_valid_address_to_copy_to');
   const mail = await loadMail(db, scope, data, config.with_attachments !== false);
   if (!mail) return skip('email_not_found_or_not_allowed');
   let total = 0;
@@ -111,10 +114,10 @@ export async function forwardMessage(db: DbClient, scope: MailActionScope, confi
 
   if (mail.account) {
     const sent = await sendPreparedGmail(db, mail.account, {
-      to: [to], cc: [], bcc: [], subject, text, thread_id: null, reply_to_message_id: null, headers,
+      to, cc: [], bcc: [], subject, text, thread_id: null, reply_to_message_id: null, headers,
       attachments: files.map((f) => ({ filename: f.name, contentType: f.mime, base64: bytesToBase64(f.bytes) })),
     });
-    return { sent: true, to, from: mail.account.email, attachments: files.length, message_id: sent.message_id, left_out: left };
+    return { sent: true, to, not_sent_to: notSentTo, from: mail.account.email, attachments: files.length, message_id: sent.message_id, left_out: left };
   }
   const personal = mail.ourMailbox ? await operatorInboxFrom(db, scope.workspaceId, mail.ourMailbox) : null;
   if (!personal && (await resolveWorkspaceEmailSender(db, scope.workspaceId)).source !== 'workspace') {
@@ -131,8 +134,8 @@ export async function forwardMessage(db: DbClient, scope: MailActionScope, confi
     }),
   });
   const out = await res.json().catch(() => ({})) as { success?: boolean; error?: string };
-  if (!res.ok || out.success === false) throw new Error(`The copy to ${to} was not sent: ${out.error ?? res.status}`);
-  return { sent: true, to, attachments: files.length, left_out: left };
+  if (!res.ok || out.success === false) throw new Error(`The copy to ${to.join(', ')} was not sent: ${out.error ?? res.status}`);
+  return { sent: true, to, not_sent_to: notSentTo, attachments: files.length, left_out: left };
 }
 
 export async function labelMessage(db: Db, scope: MailActionScope, config: Record<string, unknown>, data: Record<string, unknown>): Promise<Outcome> {

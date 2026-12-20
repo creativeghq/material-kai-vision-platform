@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  documentCountry, flowActionsToSteps, mailRuleProblem, matchMailRule, ruleConditions, ruleSteps, stepsToFlowActions,
+  documentCountry, flowActionsToSteps, mailRuleProblem, matchMailRule, ruleConditions, ruleSteps, splitAddresses, stepsToFlowActions,
   type MailRuleEvent, type MailRuleSpec, type MailRuleStep,
 } from '@/modules/messaging/mailRules';
 import { hasMailCard, mayHoldMailCard } from '@/modules/messaging/mailCards';
@@ -67,6 +67,17 @@ describe('what a rule does', () => {
     expect(mailRuleProblem(foreignInvoices, [{ do: 'forward', to: '' }])).toMatch(/address/);
     expect(mailRuleProblem({ sources: ['inbox'], when: {} }, [copy])).toMatch(/which emails/);
     expect(mailRuleProblem(foreignInvoices, [])).toMatch(/should do/);
+  });
+
+  it('a copy can go to several addresses separated by commas', () => {
+    const many: MailRuleStep = { do: 'forward', to: 'a@books.example, B@books.example;a@books.example, ' };
+    expect(splitAddresses(many.to)).toEqual(['a@books.example', 'b@books.example']);
+    expect(mailRuleProblem(foreignInvoices, [many])).toBeNull();
+    expect(stepsToFlowActions([many])[0].config.to).toBe('a@books.example, b@books.example');
+    expect(ruleSteps([many])).toEqual(['send a copy to a@books.example and b@books.example']);
+    expect(mailRuleProblem(foreignInvoices, [{ do: 'forward', to: 'a@books.example, bob' }])).toMatch(/bob/);
+    expect(mailRuleProblem(foreignInvoices, [{ do: 'forward', to: Array.from({ length: 11 }, (_, i) => `a${i}@books.example`).join(',') }])).toMatch(/at most/);
+    expect(read('supabase/functions/_shared/mail-rules.ts')).toMatch(/flatMap\(\(n\) => splitAddresses/);
   });
 
   it('reads back as a sentence', () => {
