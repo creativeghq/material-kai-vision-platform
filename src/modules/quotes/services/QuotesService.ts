@@ -976,13 +976,12 @@ export class QuotesService {
           const basis = p.cost_basis != null ? Number(p.cost_basis) : null;
           const sell = p.suggested_sell != null ? Number(p.suggested_sell) : null;
           const retail = p.retail != null ? Number(p.retail) : null;
-          // Prefill the sell price (retail × customer discount); fall back to bare cost.
+          // Our cost is never a fallback selling price: an unpriced line stays call-for-price.
           if (sell != null && !Number.isNaN(sell)) unitPrice = sell;
-          else if (basis != null && !Number.isNaN(basis)) unitPrice = basis;
           // Store the pre-discount retail anchor for the line breakdown (ex-VAT).
           if (retail != null && !Number.isNaN(retail)) retailPrice = retail;
           // Snapshot the procurement cost so the margin/profit block is honest.
-          if (p.mode === 'operator_catalog' && basis != null && !Number.isNaN(basis)) costSnapshot = basis;
+          if (basis != null && !Number.isNaN(basis)) costSnapshot = basis;
           // Resolver couldn't produce a sell price → flag the line for pricing.
           if (p.unpriced === true) pricingStatus = 'call_for_price';
         }

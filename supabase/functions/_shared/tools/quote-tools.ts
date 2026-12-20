@@ -377,11 +377,19 @@ export const createCreateQuoteTool = (
           subtotal += resolved.line_total ?? 0; // call-for-price lines contribute 0 to the total
         }
         if (payloads.length > 0) {
-          const { data: inserted, error: itemsErr } = await sb.from('quote_items').insert(payloads).select('id');
+          const { data: inserted, error: itemsErr } = await sb.from('quote_items').insert(payloads).select('id, pricing_status');
           if (itemsErr) {
             await rollback();
             return JSON.stringify({ success: false, error: `Failed to add items: ${itemsErr.message}` });
           }
+          // The database leaves a line unpriced rather than store it below our cost.
+          (inserted ?? []).forEach((row: { pricing_status: string }, i: number) => {
+            if (payloads[i].pricing_status !== 'priced' || row.pricing_status === 'priced') return;
+            subtotal -= lineSummaries[i].line_total;
+            lineSummaries[i].line_total = 0;
+            lineSummaries[i].pricing_status = row.pricing_status;
+            lineNotes.push(`${lineSummaries[i].label} was left without a price: the price given is below what we pay. Ask for a higher one.`);
+          });
           const costRows = (inserted ?? [])
             .map((row: { id: string }, i: number) => ({
               quote_item_id: row.id,

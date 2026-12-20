@@ -62,6 +62,9 @@ import { AddressUnitsManager } from '@/modules/crm/components/AddressUnitsManage
 import { GoogleBusinessCard } from '@/modules/crm/components/GoogleBusinessCard';
 import { AddressMapLink } from '@/components/business/crm/AddressMapLink';
 import { FactoryLinkCard } from '@/modules/crm/components/FactoryLinkCard';
+import { usePermissions } from '@/hooks/usePermissions';
+import { FactoryPricePanel } from '@/components/features/pricing/FactoryPricePanel';
+import { CustomerPriceTermsCard } from '@/components/features/pricing/CustomerPriceTermsCard';
 import { SupplierProfileCard, type SupplierProfile } from '@/modules/crm/components/SupplierProfileCard';
 import { CompanyRepresentationsCard, useRepresentationContactIds } from '@/modules/crm/components/CompanyRepresentationsCard';
 import { SupplyCategorySelect } from '@/components/business/crm/SupplyCategorySelect';
@@ -208,6 +211,7 @@ export const CompanyDetailPage: React.FC = () => {
   const location = useLocation();
   const { toast } = useToast();
   const { activeWorkspaceId, activeWorkspace } = useWorkspace();
+  const { can } = usePermissions();
   const [pricingLevels, setPricingLevels] = useState<Array<{ level_key: string; label: string }>>([]);
   const isNew = id === 'new';
   // The role-first Add Company modal hands off a prefill (chosen role + any VIES/ΑΑΔΕ lookup)
@@ -973,6 +977,9 @@ export const CompanyDetailPage: React.FC = () => {
                     {showSupplierFeatures && (
                       <TabsTrigger value="factory" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Package className="h-4 w-4 mr-2"/>Supplier profile</TabsTrigger>
                     )}
+                    {showSupplierFeatures && !isNew && can('pricing.manage') && (
+                      <TabsTrigger value="price_lists" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><Percent className="h-4 w-4 mr-2"/>Price Lists</TabsTrigger>
+                    )}
                     {showSupplierFeatures && !isNew && (
                       <TabsTrigger value="warranty" className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"><ShieldCheck className="h-4 w-4 mr-2"/>Warranty</TabsTrigger>
                     )}
@@ -1125,6 +1132,7 @@ export const CompanyDetailPage: React.FC = () => {
                             </div>
                           </CardContent>
                         </Card>
+                        {!isNew && id && <CustomerPriceTermsCard subject="company" subjectId={id} />}
                         <Card>
                           <CardHeader><CardTitle className="flex items-center gap-2"><Receipt className="h-4 w-4"/>Invoicing &amp; VAT</CardTitle></CardHeader>
                           <CardContent className="space-y-4">
@@ -1210,6 +1218,11 @@ export const CompanyDetailPage: React.FC = () => {
                       <TabsContent value="factory" className="mt-0 space-y-4">
                         <SupplierProfileCard value={company} filled={company as unknown as Record<string, unknown>} onSave={(patch) => patchInline(patch)} />
                         <FactoryLinkCard value={company.factory_names ?? []} supplierName={company.name} workspaceId={activeWorkspaceId ?? ''} onChange={handleFactoryPinChange} />
+                      </TabsContent>
+                    )}
+                    {showSupplierFeatures && !isNew && id && activeWorkspaceId && can('pricing.manage') && (
+                      <TabsContent value="price_lists" className="mt-0">
+                        <FactoryPricePanel workspaceId={activeWorkspaceId} companyId={id} />
                       </TabsContent>
                     )}
                     {showSupplierFeatures && !isNew && activeWorkspaceId && (

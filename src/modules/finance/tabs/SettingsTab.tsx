@@ -25,6 +25,7 @@ import { PaymentProvidersCard } from '@/modules/payments/components/PaymentProvi
 import { BusinessIdentityCard } from '@/modules/finance/components/BusinessIdentityCard';
 import { DocumentSetupCard } from '@/modules/finance/components/DocumentSetupCard';
 import { InvoiceTemplateCard } from '@/modules/finance/components/InvoiceTemplateCard';
+import { FactoryPriceListsCard } from '@/modules/finance/components/FactoryPriceListsCard';
 import { PricingRulesCard } from '@/modules/finance/components/PricingRulesCard';
 import { BrandMarkupCard } from '@/modules/finance/components/BrandMarkupCard';
 import { SupplierMarkupCard } from '@/modules/finance/components/SupplierMarkupCard';
@@ -301,6 +302,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
 
         <TabsContent value="pricing" className="mt-0 space-y-4">
           <PendingDiscountApprovalsCard workspaceId={workspaceId} />
+          <FactoryPriceListsCard workspaceId={workspaceId} />
           <PricingRulesCard workspaceId={workspaceId} />
           <BrandMarkupCard workspaceId={workspaceId} />
           <SupplierMarkupCard workspaceId={workspaceId} />
@@ -636,7 +638,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
               <label className="flex items-center justify-between gap-3">
                 <span className="text-xs">
                   <strong>Block</strong> saving a quote line that sells below cost
-                  <span className="block text-[11px] text-muted-foreground">Off = warn only. The margin is still shown either way.</span>
+                  <span className="block text-[11px] text-muted-foreground">On: a lower price is refused, and a discount never takes a price under what we pay. Off: the margin is only shown.</span>
                 </span>
                 <Switch
                   checked={settings.negative_margin_policy === 'block'}

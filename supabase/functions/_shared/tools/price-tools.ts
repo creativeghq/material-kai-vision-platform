@@ -683,3 +683,157 @@ export const createSetProductPriceTool = (
     }),
   },
 );
+
+const APPLY_LIMIT = 400;
+
+async function findFactory(db: any, workspaceId: string, name: string) {
+  const { data, error } = await db.rpc('list_workspace_makers', { p_workspace_id: workspaceId });
+  if (error) return { error: error.message };
+  const q = name.trim().toLowerCase();
+  const all = ((data ?? []) as Array<{ factory_name: string; brand_company_id: string | null }>).filter((m) => m.brand_company_id);
+  const exact = all.filter((m) => m.factory_name.toLowerCase() === q);
+  const hits = exact.length ? exact : all.filter((m) => m.factory_name.toLowerCase().includes(q));
+  if (hits.length === 1) return { id: hits[0].brand_company_id as string, name: hits[0].factory_name };
+  return { error: hits.length ? `Several factories match: ${hits.slice(0, 8).map((m) => m.factory_name).join(', ')}. Ask which one.` : `No factory with products here is called "${name}".` };
+}
+
+async function applyFactoryPrices(db: any, workspaceId: string, companyId: string, dryRun: boolean, onlyApplied: boolean) {
+  const { data: products, error } = await db.from('products').select('id')
+    .eq('workspace_id', workspaceId).eq('brand_company_id', companyId).order('id').limit(APPLY_LIMIT + 1);
+  if (error) throw new Error(error.message);
+  if ((products ?? []).length > APPLY_LIMIT) throw new Error('This factory has too many products for the chat. Use Price Lists on its CRM page.');
+  const counts: Record<string, number> = {};
+  for (let i = 0; i < products.length; i += 10) {
+    const { data, error: applyErr } = await db.rpc('apply_factory_prices', {
+      p_workspace_id: workspaceId, p_company_id: companyId, p_product_ids: products.slice(i, i + 10).map((p: any) => p.id),
+      p_dry_run: dryRun, p_only_applied: onlyApplied,
+    });
+    if (applyErr) throw new Error(applyErr.message);
+    for (const r of data ?? []) counts[r.status] = (counts[r.status] ?? 0) + 1;
+  }
+  return counts;
+}
+
+export const createFactoryPricingTool = (
+  userId: string,
+  workspaceId: string,
+  userJwt: string | undefined,
+  onChunk?: (chunk: any) => void,
+) => tool(
+  async (input) => {
+    const db = callerDbClient(userJwt, userId);
+    const factory = await findFactory(db, workspaceId, input.factory);
+    if ('error' in factory) return JSON.stringify({ error: factory.error });
+    const { data: now, error } = await db.rpc('get_factory_pricing', { p_workspace_id: workspaceId, p_company_id: factory.id, p_supplier: null });
+    if (error) return JSON.stringify({ error: error.message });
+    if (input.action === 'view') return JSON.stringify({ factory: factory.name, ...now });
+    if (!now.lists?.length) return JSON.stringify({ error: 'No price list is linked to this factory. Link one under Price Lists on its CRM page.' });
+
+    const list = input.price_list ? now.lists.filter((l: any) => l.title.toLowerCase().includes(input.price_list!.trim().toLowerCase())) : [];
+    if (input.price_list && list.length !== 1) return JSON.stringify({ error: 'Name exactly one price list.', price_lists: now.lists.map((l: any) => l.title) });
+    if (input.action === 'set_discount' && !input.our_discounts) return JSON.stringify({ error: 'State our discount.' });
+    if (input.action === 'set_discount' && !list.length && now.suppliers.length > 1) return JSON.stringify({ error: 'This factory has lists from several suppliers. Name the price list.', price_lists: now.lists.map((l: any) => l.title) });
+    if (input.action === 'set_retail' && input.retail_basis === 'markup' && input.margin_pct == null) return JSON.stringify({ error: 'State the margin.' });
+
+    const what = input.action === 'set_discount'
+      ? `Our discount ${input.our_discounts!.length ? `${input.our_discounts!.join('% + ')}%` : 'removed'} on ${list.length ? list[0].title : 'every list without its own discount'}`
+      : input.action === 'set_retail'
+        ? (input.retail_basis === 'markup' ? `Retail is our cost plus ${input.margin_pct}%` : 'Retail is the factory list price')
+        : 'Save cost and retail on its products from the price lists. Prices typed by hand are kept.';
+    try {
+      if (input.confirm !== true) {
+        const { confirm: _confirm, ...args } = input;
+        const counts = input.action === 'apply_prices' ? await applyFactoryPrices(db, workspaceId, factory.id, true, false) : null;
+        return stageApproval(onChunk ?? (() => {}), {
+          tool: 'factory_pricing', toolkit_id: 'admin-misc', input: args,
+          title: `Change the pricing of ${factory.name}?`,
+          summary: counts ? `${what} New: ${counts.new ?? 0}, changed: ${counts.change ?? 0}, need a choice: ${counts.choose ?? 0}, not in the list: ${counts.none ?? 0}.` : `${what}.`,
+        });
+      }
+      if (input.action === 'set_discount') {
+        const { error: e } = await db.rpc('set_price_list_terms', {
+          p_workspace_id: workspaceId, p_supplier: list[0]?.supplier ?? now.suppliers[0], p_doc_id: list[0]?.doc_id ?? null,
+          p_percents: input.our_discounts, p_role: null,
+        });
+        if (e) return JSON.stringify({ error: e.message });
+      }
+      if (input.action === 'set_retail') {
+        const { error: e } = await db.rpc('save_factory_price_terms', {
+          p_workspace_id: workspaceId, p_company_id: factory.id, p_retail_basis: input.retail_basis ?? now.retail_basis,
+          p_markup_pct: input.margin_pct ?? now.markup_pct, p_price_label: now.price_label, p_suppliers: now.linked_by_hand ? now.suppliers : null,
+        });
+        if (e) return JSON.stringify({ error: e.message });
+      }
+      const all = input.action === 'apply_prices';
+      const counts = all || now.applied > 0 ? await applyFactoryPrices(db, workspaceId, factory.id, false, !all) : {};
+      return JSON.stringify({ success: true, factory: factory.name, change: what, product_prices: counts });
+    } catch (e) {
+      return JSON.stringify({ error: e instanceof Error ? e.message : 'The prices could not be updated.' });
+    }
+  },
+  {
+    name: 'factory_pricing',
+    description: 'View or change how a factory is priced from its ingested price lists (owner/admin only): the discount we buy at, whether retail is the factory list price or our cost plus a margin, and saving those prices on its products. Never invent a discount or margin: the user states it. The user approves every change.',
+    schema: z.object({
+      action: z.enum(['view', 'set_discount', 'set_retail', 'apply_prices']).describe('view; set_discount = what the factory takes off its list for us; set_retail = how our selling price is set; apply_prices = save the list prices on its products.'),
+      factory: z.string().min(2).describe('Factory name.'),
+      our_discounts: z.array(z.number().gt(0).lt(100)).max(6).optional().describe('Our discount steps in order, e.g. [50] or [50,10]. An empty list removes the discount.'),
+      price_list: z.string().optional().describe('Part of one price list title. Omit for the default of the whole supplier.'),
+      retail_basis: z.enum(['list_price', 'markup']).optional().describe('list_price = sell at the factory list price; markup = our cost plus margin_pct.'),
+      margin_pct: z.number().nonnegative().optional().describe('Margin on our cost, in percent.'),
+      confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
+    }),
+  },
+);
+
+export const createCustomerDiscountsTool = (
+  userId: string,
+  workspaceId: string,
+  userJwt: string | undefined,
+  onChunk?: (chunk: any) => void,
+) => tool(
+  async (input) => {
+    const db = callerDbClient(userJwt, userId);
+    const { data: before, error } = await db.rpc('list_customer_price_terms', { p_subject_type: input.customer_type, p_subject_id: input.customer_id });
+    if (error) return JSON.stringify({ error: error.message });
+    if (input.action === 'view') return JSON.stringify(before);
+    if (!input.factory && !input.category_key) return JSON.stringify({ error: 'State a factory, a category, or both.' });
+    if (input.action === 'set' && input.discount_pct == null) return JSON.stringify({ error: 'State the discount.' });
+    const factory = input.factory ? await findFactory(db, workspaceId, input.factory) : null;
+    if (factory && 'error' in factory) return JSON.stringify({ error: factory.error });
+    const pct = input.action === 'set' ? input.discount_pct! : null;
+    if (input.confirm !== true) {
+      const { confirm: _confirm, ...args } = input;
+      const { data: room } = await db.rpc('discount_floor_check', {
+        p_workspace_id: workspaceId, p_factory_company_id: factory?.id ?? null, p_category_key: input.category_key ?? null, p_pct: pct,
+      });
+      const scope = [factory?.name, input.category_key?.replace(/_/g, ' ')].filter(Boolean).join(', ');
+      return stageApproval(onChunk ?? (() => {}), {
+        tool: 'customer_discounts', toolkit_id: 'admin-misc', input: args,
+        title: pct == null ? `Remove the discount on ${scope}?` : `Give ${pct}% off ${scope}?`,
+        summary: pct != null && Number(room?.below_cost) > 0
+          ? `${room.below_cost} of ${room.priced} prices would fall below our cost. The most for all of them is ${room.max_pct}%.`
+          : 'Taken off our retail price for this customer.',
+      });
+    }
+    const { error: saveErr } = await db.rpc('set_customer_price_term', {
+      p_subject_type: input.customer_type, p_subject_id: input.customer_id, p_factory_company_id: factory?.id ?? null,
+      p_category_key: input.category_key ?? null, p_discount_pct: pct,
+    });
+    if (saveErr) return JSON.stringify({ error: saveErr.message });
+    return JSON.stringify({ success: true });
+  },
+  {
+    name: 'customer_discounts',
+    description: 'View, set or remove the discount one customer gets on a factory or a product category, off our retail price (owner/admin only). The customer is a CRM company, a CRM contact, or a sub-account workspace. Never invent a percentage: the user states it. The user approves every change.',
+    schema: z.object({
+      action: z.enum(['view', 'set', 'remove']).describe('What to do.'),
+      customer_type: z.enum(['company', 'contact', 'workspace']).describe('company or contact from the CRM, or workspace for a sub-account.'),
+      customer_id: z.string().uuid().describe('Id of that company, contact or workspace.'),
+      factory: z.string().optional().describe('Factory name. Omit for every factory.'),
+      category_key: z.string().optional().describe('Product category key, e.g. tiles. Omit for every category.'),
+      discount_pct: z.number().min(0).max(100).optional().describe('Percent off retail.'),
+      confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
+    }),
+  },
+);

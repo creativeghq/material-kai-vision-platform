@@ -636,6 +636,21 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'customer_discounts',
+    file: 'supabase/functions/_shared/tools/price-tools.ts',
+    factory: 'createCustomerDiscountsTool',
+    description: 'View, set or remove the discount one customer gets on a factory or a product category, off our retail price (owner/admin only).',
+    params: [
+      { name: 'action', type: 'enum', enum: ['view', 'set', 'remove'], optional: false, description: 'What to do.' },
+      { name: 'customer_type', type: 'enum', enum: ['company', 'contact', 'workspace'], optional: false, description: 'company or contact from the CRM, or workspace for a sub-account.' },
+      { name: 'customer_id', type: 'string', optional: false, description: 'Id of that company, contact or workspace.' },
+      { name: 'factory', type: 'string', optional: true, description: 'Factory name. Omit for every factory.' },
+      { name: 'category_key', type: 'string', optional: true, description: 'Product category key, e.g. tiles. Omit for every category.' },
+      { name: 'discount_pct', type: 'number', optional: true, description: 'Percent off retail.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'customer_health',
     file: 'supabase/functions/_shared/tools/crm-tools.ts',
     factory: 'createCustomerHealthTool',
@@ -799,6 +814,21 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'query', type: 'string', optional: false, description: 'Free-form description of what to extract, e.g. "white porcelain tiles, large format"' },
       { name: 'max_results', type: 'number', optional: true, description: 'Max candidates returned. Default 12.' },
       { name: 'auto_add', type: 'boolean', optional: true, description: 'If true, every candidate is added to a new section in the catalog body without approval. Default false.' },
+    ],
+  },
+  {
+    name: 'factory_pricing',
+    file: 'supabase/functions/_shared/tools/price-tools.ts',
+    factory: 'createFactoryPricingTool',
+    description: 'View or change how a factory is priced from its ingested price lists (owner/admin only): the discount we buy at, whether retail is the factory list price or our cost plus a margin, and saving those prices on its produ…',
+    params: [
+      { name: 'action', type: 'enum', enum: ['view', 'set_discount', 'set_retail', 'apply_prices'], optional: false, description: 'view; set_discount = what the factory takes off its list for us; set_retail = how our selling price is set; apply_prices = save the list prices on its products.' },
+      { name: 'factory', type: 'string', optional: false, description: 'Factory name.' },
+      { name: 'our_discounts', type: 'array', optional: true, description: 'Our discount steps in order, e.g. [50] or [50,10]. An empty list removes the discount.' },
+      { name: 'price_list', type: 'string', optional: true, description: 'Part of one price list title. Omit for the default of the whole supplier.' },
+      { name: 'retail_basis', type: 'enum', enum: ['list_price', 'markup'], optional: true, description: 'list_price = sell at the factory list price; markup = our cost plus margin_pct.' },
+      { name: 'margin_pct', type: 'number', optional: true, description: 'Margin on our cost, in percent.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
     ],
   },
   {

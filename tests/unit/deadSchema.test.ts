@@ -52,6 +52,10 @@ const DB_ONLY: Record<string, string> = {
   warehouse_coverage: 'referenced by 1 SQL function',
   product_configurations:
     'read by add_configuration_to_quote; quote/order/invoice_items FK into it. Its UI was removed, so dropping it means first dropping those three columns.',
+  customer_price_terms:
+    'written by set_customer_price_term, read by _party_discount and list_customer_price_terms',
+  factory_price_terms:
+    'written by save_factory_price_terms, read by apply_factory_prices and get_factory_pricing',
   product_option_rules:
     'read by get_configured_product_price; its UI was removed and the table is empty',
 };

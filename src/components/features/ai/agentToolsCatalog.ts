@@ -1190,6 +1190,16 @@ const KAI_TOOLS: AgentToolEntry[] = [
     desc: 'Save the purchase cost and retail price of a product, for all sizes or one, after you approve.',
   },
   {
+    id: 'factory_pricing', name: 'Factory Pricing', category: 'Admin',
+    adminOnly: true,
+    desc: 'See or set the discount we buy at from a factory, how its retail price is set, and fill its product prices from the price list.',
+  },
+  {
+    id: 'customer_discounts', name: 'Customer Discounts', category: 'Admin',
+    adminOnly: true,
+    desc: 'See or set the discount a customer gets per factory or category, with a warning when it goes below our cost.',
+  },
+  {
     id: 'seo_dataforseo_call', name: 'DataForSEO Escape Hatch', category: 'Admin',
     adminOnly: true,
     desc: 'Call any DataForSEO endpoint by name when no specific tool fits. Advanced.',
@@ -4697,7 +4707,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
     // got "not available for this agent or your role" for all three as an ADMIN.
     tool_ids: [
       'workspace_capabilities',
-      'dispatch_background_task', 'price_lookup', 'submit_price_proposal', 'set_product_price', 'seo_dataforseo_call',
+      'dispatch_background_task', 'price_lookup', 'submit_price_proposal', 'set_product_price', 'factory_pricing', 'customer_discounts', 'seo_dataforseo_call',
       'checkServerHealth', 'querySentry', 'queryDatabase',
     ],
     quick_starts: [
@@ -4709,6 +4719,24 @@ export const TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'price_lookup', argMap: { query: 'product_name' } },
         form: [
           { key: 'query', label: 'Product / SKU', kind: 'text', required: true, placeholder: 'Crema Marfil 600x600' },
+        ],
+      },
+      {
+        label: 'Factory Pricing', description: 'Our discount and selling price per factory', icon: 'Wrench',
+        prompt: 'Show how a factory is priced. Ask me which one.',
+        promptTemplate: 'Show the price lists, our discount and the retail rule for the factory "{{factory}}".',
+        form: [
+          { key: 'factory', label: 'Factory', kind: 'text', required: true, placeholder: 'Keros' },
+        ],
+      },
+      {
+        label: 'Customer Discount', description: 'A discount on a factory or a category', icon: 'Wrench',
+        prompt: 'Give a customer a discount on a factory or a category. Ask me for the details.',
+        promptTemplate: 'Give the customer "{{customer}}" {{percent}}% off {{scope}}.',
+        form: [
+          { key: 'customer', label: 'Customer', kind: 'text', required: true, placeholder: 'Company or contact name' },
+          { key: 'scope', label: 'Factory or Category', kind: 'text', required: true, placeholder: 'Keros' },
+          { key: 'percent', label: 'Discount %', kind: 'number', required: true, placeholder: '20' },
         ],
       },
     ],

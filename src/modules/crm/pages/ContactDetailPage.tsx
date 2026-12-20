@@ -50,6 +50,7 @@ import { MYDATA_EXEMPTION_CATEGORIES } from '@/lib/mydataExemptionCategories';
 import { InlineText, InlineSelect } from '@/components/business/crm/inline/InlineFields';
 import { LeadFieldSelect } from '@/components/business/crm/LeadFieldSelect';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { CustomerPriceTermsCard } from '@/components/features/pricing/CustomerPriceTermsCard';
 import { useCanInvite } from '@/components/core/Team/useOfferableInviteRoles';
 import { InvitePartyDialog } from '@/modules/crm/components/InvitePartyDialog';
 import { useModule } from '@/modules/_core';
@@ -1175,6 +1176,8 @@ export const ContactDetailPage: React.FC = () => {
                             <InlineText alwaysEdit={isNew} type="number" label="Credit Limit" value={contact.credit_limit ?? undefined} onSave={(v) => patchInline({ credit_limit: v })} placeholder="e.g. 5000" copy={false} hint="Max outstanding receivable; finance flags this customer when exceeded." />
                           </CardContent>
                         </Card>
+
+                        {!isNew && id && <CustomerPriceTermsCard subject="contact" subjectId={id} />}
 
                         <Card>
                           <CardHeader><CardTitle className="flex items-center gap-2"><Receipt className="h-4 w-4 text-muted-foreground" />Invoicing &amp; VAT</CardTitle></CardHeader>

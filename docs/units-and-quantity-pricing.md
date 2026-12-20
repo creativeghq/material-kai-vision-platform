@@ -96,7 +96,9 @@ ladder, not a second pricing path.
 
 | Source | |
 |---|---|
-| `customer_override` | a per-contact / per-company negotiated rate |
+| `customer_factory` | this customer's discount on one factory (with a category: the narrower row wins) |
+| `customer_category` | this customer's discount on a category, nearest ancestor first |
+| `customer_override` | the customer's one general discount |
 | `level_category` → `level_all` → `level_default` | the customer's pricing tier |
 | `quantity_break` | a percentage break, applied when it beats the above |
 | `quantity_break_price` | a fixed unit price — **replaces** the computed sell outright |
@@ -181,6 +183,32 @@ existed at once — one reading `finance_categories.margin_pct` (a *second* mark
 accounting taxonomy; now dropped), one in the browser, one seeding from `default_markup_pct` alone.
 All three produced a valid number, so nothing complained. Arithmetic on a markup the **operator typed**
 is fine; fetching the policy is not.
+
+## Factory price lists, customer terms and the cost floor
+
+Three facts, one place each:
+
+- **What we pay.** `kb_price_rules` holds our discount on a supplier's price list (`supplier_discount_cascade`,
+  steps in order). A rule with `is_default` is the operator's own whole-list or whole-supplier discount; an item
+  rule still wins over it. `resolve_purchase_prices` turns list price and steps into our net cost.
+- **What we sell for.** `factory_price_terms` says per factory whether retail is the factory's list price or our
+  cost plus the factory margin (the `brand` rung above), and which price level we buy at when a list prints
+  several. `apply_factory_prices` saves cost and retail on the products. It only fills a size with exactly one
+  matching price: several matches come back as `choose`, and a price typed by a person (`price_list_applied =
+  false`) is never overwritten. Changing a discount re-applies only the rows that came from the list.
+- **What a customer gets off it.** `customer_price_terms` holds one discount per factory and/or category for a
+  CRM company, a CRM contact, or a sub-account. `_party_discount` is the one resolver.
+
+**Cost is never a selling price.** A product with a cost and no margin, no list price and no rule has **no**
+price (`rung = 'unpriced'`), not a price equal to cost. With *Block selling below cost* on
+(`finance_settings.negative_margin_policy = 'block'`) a discount stops at our cost (`held_at_cost`), and the
+`quote_items` price floor trigger refuses a typed price below it. The floor is per line: the paid-upfront
+discount on a whole quote is not part of it.
+
+Screens: *Finance → Settings → Pricing* (Factory Price Lists), the *Price Lists* section of a supplier in the
+CRM, the customer's *Commercial* section, and *Discounts* on a sub-account in the Network page. Agent tools:
+`factory_pricing`, `customer_discounts`. Guarded by
+[tests/unit/priceTerms.test.ts](../tests/unit/priceTerms.test.ts).
 
 ## Supplier minimums (MOQ)
 

@@ -144,7 +144,6 @@ export const QuoteDetailPage: React.FC = () => {
   // order-level paid-upfront (cash) discount
   const [paidUpfront, setPaidUpfront] = useState(false);
   const [cashPct, setCashPct] = useState(0);
-  const [negMarginPolicy, setNegMarginPolicy] = useState<string>('warn');
   const [salesCanSeeCost, setSalesCanSeeCost] = useState(true);
   const [costAllowed, setCostAllowed] = useState(false);
   const showCost = salesCanSeeCost && costAllowed;
@@ -171,16 +170,14 @@ export const QuoteDetailPage: React.FC = () => {
     if (ws) {
       financeService.getActiveCashDiscountPct(ws).then(setCashPct).catch(() => {});
       financeService.getSettings(ws).then((s) => {
-        setNegMarginPolicy((s as any)?.negative_margin_policy || 'warn');
         setSalesCanSeeCost((s as any)?.sales_can_see_cost !== false);
       }).catch(() => {
         // Fail SAFE instead of silently keeping the permissive defaults: hide cost from sales (rather
-        // than defaulting to visible) and tell the operator the finance policy didn't load — so a
-        // workspace configured to BLOCK negative-margin quotes isn't silently shown as warn-only.
+        // than defaulting to visible) and tell the operator the finance policy didn't load.
         setSalesCanSeeCost(false);
         toast({
           title: 'Finance settings could not be loaded',
-          description: 'Cost is hidden and margin controls may be limited until this loads — refresh to retry.',
+          description: 'Cost is hidden until this loads — refresh to retry.',
           variant: 'destructive',
         });
       });
@@ -570,23 +567,6 @@ export const QuoteDetailPage: React.FC = () => {
 
   const handleSavePrices = async () => {
     if (!quote?.id || !quote.items) return;
-    // negative-margin guardrail (block / require_approval prevent saving below cost)
-    if (negMarginPolicy === 'block' || negMarginPolicy === 'require_approval') {
-      const neg = (quote.items || []).filter((item) => {
-        const price = inclVat ? getItemEffectivePrice(item.id) / inclFactor : getItemEffectivePrice(item.id);
-        const cost = (item as any).cost_snapshot != null ? Number((item as any).cost_snapshot)
-          : (item.product as any)?.cost != null ? Number((item.product as any).cost) : null;
-        return cost != null && price > 0 && price < cost;
-      });
-      if (neg.length > 0) {
-        toast({
-          title: 'Below-cost pricing blocked',
-          description: `${neg.length} line(s) are priced below cost. ${negMarginPolicy === 'require_approval' ? 'Finance approval is required for negative margin.' : 'Adjust the price, or change the policy in Finance → Settings → Pricing.'}`,
-          variant: 'destructive',
-        });
-        return;
-      }
-    }
     try {
       setSavingPrices(true);
       const items = quote.items.filter((item) => !quoteLinesLocked(quote.status) || !isPricedLine(item)).map(item => {

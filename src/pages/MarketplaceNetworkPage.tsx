@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, Network, Save, Link2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Input } from '@/components/core/ui/input';
+import { CustomerPriceTermsCard } from '@/components/features/pricing/CustomerPriceTermsCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Switch } from '@/components/core/ui/switch';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
@@ -37,6 +39,7 @@ const MarketplaceNetworkPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [discountsFor, setDiscountsFor] = useState<WsRow | null>(null);
 
   // Workspaces the caller owns/admins → their direct children are editable.
   const ownedIds = useMemo(
@@ -204,6 +207,7 @@ const MarketplaceNetworkPage: React.FC = () => {
                               <Link2 className="h-3 w-3" />
                             </Button>
                           )}
+                          {canEdit && <Button size="sm" variant="ghost" onClick={() => setDiscountsFor(r)}>Discounts</Button>}
                           {canEdit && (
                             <Button size="sm" variant="outline" onClick={() => save(r)} disabled={savingId === r.id}>
                               {savingId === r.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
@@ -226,6 +230,12 @@ const MarketplaceNetworkPage: React.FC = () => {
           they are the fine-grained version of the same decision: "Full Catalog" is the
           all-factories case, a grant is one factory. */}
       <CatalogGrantRequestsCard workspaceIds={childRows.map((r) => r.id)} />
+      <Dialog open={!!discountsFor} onOpenChange={(v) => { if (!v) setDiscountsFor(null); }}>
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+          <DialogHeader><DialogTitle>{discountsFor?.name}</DialogTitle></DialogHeader>
+          {discountsFor && <CustomerPriceTermsCard subject="workspace" subjectId={discountsFor.id} />}
+        </DialogContent>
+      </Dialog>
       </div>
     </div>
   );

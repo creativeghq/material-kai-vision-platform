@@ -96,6 +96,8 @@ const OPTIONS_EXEMPT = new Set([
   'mail_update', 'mail_attachment',
   // A rule or a waiting email named by `list` / `waiting`; a new rule is one sentence, asked for in the quick-start.
   'mail_rules',
+  // A discount is one sentence naming a factory or customer, asked for in the quick-start; every change is approved.
+  'factory_pricing', 'customer_discounts',
   // A template is named by `list`; saving one is a name and a text, asked for in the quick-start.
   'mail_templates',
   // Driven by an attached image or a guided wizard, not by a field form.

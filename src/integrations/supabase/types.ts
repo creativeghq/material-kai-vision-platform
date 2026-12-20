@@ -6597,6 +6597,48 @@ export type Database = {
           },
         ]
       }
+      customer_price_terms: {
+        Row: {
+          category_key: string | null
+          child_workspace_id: string | null
+          company_id: string | null
+          contact_id: string | null
+          created_at: string
+          discount_pct: number
+          factory_company_id: string | null
+          id: string
+          updated_at: string
+          updated_by: string | null
+          workspace_id: string
+        }
+        Insert: {
+          category_key?: string | null
+          child_workspace_id?: string | null
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          discount_pct: number
+          factory_company_id?: string | null
+          id?: string
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          category_key?: string | null
+          child_workspace_id?: string | null
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          discount_pct?: number
+          factory_company_id?: string | null
+          id?: string
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       dashboard_insights_cache: {
         Row: {
           expires_at: string
@@ -9158,6 +9200,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      factory_price_terms: {
+        Row: {
+          company_id: string
+          created_at: string
+          price_label: string | null
+          retail_basis: string
+          suppliers: string[] | null
+          updated_at: string
+          updated_by: string | null
+          workspace_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          price_label?: string | null
+          retail_basis?: string
+          suppliers?: string[] | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          price_label?: string | null
+          retail_basis?: string
+          suppliers?: string[] | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: []
       }
       factory_registration_requests: {
         Row: {
@@ -22187,6 +22262,7 @@ export type Database = {
           list_price: number | null
           moq: number | null
           notes: string | null
+          price_list_applied: boolean
           price_lookup_call_id: string | null
           product_id: string
           source_kb_doc_ids: Json | null
@@ -22211,6 +22287,7 @@ export type Database = {
           list_price?: number | null
           moq?: number | null
           notes?: string | null
+          price_list_applied?: boolean
           price_lookup_call_id?: string | null
           product_id: string
           source_kb_doc_ids?: Json | null
@@ -22235,6 +22312,7 @@ export type Database = {
           list_price?: number | null
           moq?: number | null
           notes?: string | null
+          price_list_applied?: boolean
           price_lookup_call_id?: string | null
           product_id?: string
           source_kb_doc_ids?: Json | null
@@ -42328,6 +42406,62 @@ export type Database = {
           p_pdf_idle_days?: number
         }
         Returns: Json
+      }
+      apply_factory_prices: {
+        Args: { p_company_id: string; p_dry_run?: boolean; p_only_applied?: boolean; p_product_ids: string[]; p_workspace_id: string }
+        Returns: Json
+      }
+      discount_floor_check: {
+        Args: { p_category_key?: string | null; p_factory_company_id?: string | null; p_pct?: number | null; p_workspace_id: string }
+        Returns: Json
+      }
+      get_factory_pricing: {
+        Args: { p_company_id?: string | null; p_supplier?: string | null; p_workspace_id: string }
+        Returns: Json
+      }
+      list_customer_price_terms: { Args: { p_subject_id: string; p_subject_type: string }; Returns: Json }
+      list_price_suppliers: { Args: { p_workspace_id: string }; Returns: Json }
+      save_factory_price_terms: {
+        Args: {
+          p_company_id: string
+          p_markup_pct?: number | null
+          p_price_label?: string | null
+          p_retail_basis: string
+          p_suppliers?: string[] | null
+          p_workspace_id: string
+        }
+        Returns: undefined
+      }
+      search_factory_prices: {
+        Args: {
+          p_doc_id?: string | null
+          p_limit?: number
+          p_offset?: number
+          p_search?: string | null
+          p_suppliers: string[]
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      set_customer_price_term: {
+        Args: {
+          p_category_key?: string | null
+          p_discount_pct?: number | null
+          p_factory_company_id?: string | null
+          p_subject_id: string
+          p_subject_type: string
+        }
+        Returns: undefined
+      }
+      set_price_list_terms: {
+        Args: {
+          p_doc_id?: string | null
+          p_percents?: number[] | null
+          p_role?: string | null
+          p_supplier: string
+          p_workspace_id: string
+        }
+        Returns: undefined
       }
       save_product_price: {
         Args: {

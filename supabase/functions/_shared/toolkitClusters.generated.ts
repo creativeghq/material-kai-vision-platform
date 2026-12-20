@@ -281,7 +281,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   'admin-misc': {
     adminOnly: true,
     capability: ['workspace.manage'],
-    tool_ids: ['workspace_capabilities', 'dispatch_background_task', 'price_lookup', 'submit_price_proposal', 'set_product_price', 'seo_dataforseo_call', 'checkServerHealth', 'querySentry', 'queryDatabase'],
+    tool_ids: ['workspace_capabilities', 'dispatch_background_task', 'price_lookup', 'submit_price_proposal', 'set_product_price', 'factory_pricing', 'customer_discounts', 'seo_dataforseo_call', 'checkServerHealth', 'querySentry', 'queryDatabase'],
   },
   'catalog-ingestion': {
     adminOnly: true,

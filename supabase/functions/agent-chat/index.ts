@@ -1162,7 +1162,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Background task dispatch (admin/owner only)
       'workspace_capabilities', 'dispatch_background_task',
       // Price lookup from Pricing KB category (admin/owner only)
-      'price_lookup', 'submit_price_proposal', 'set_product_price',
+      'price_lookup', 'submit_price_proposal', 'set_product_price', 'factory_pricing', 'customer_discounts',
       // Mention monitoring (all users; per-tool credit cost gated inside the tool)
       'track_product_mentions', 'get_mention_summary', 'check_llm_visibility', 'find_negative_mentions',
       'propose_brand_change',
@@ -1418,7 +1418,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'field_review_queue', 'field_review_apply',
       'track_job_search', 'list_my_job_searches', 'find_jobs', 'get_job_digest_preview', 'manage_job_sites',
       'find_hiring_companies', 'find_companies_using_technology', 'find_companies_in_market', 'company_signals', 'manage_signal', 'describe_signal',
-      'price_lookup', 'submit_price_proposal', 'set_product_price', 'product_analysis', 'business_analysis', 'dispatch_background_task',
+      'price_lookup', 'submit_price_proposal', 'set_product_price', 'factory_pricing', 'customer_discounts', 'product_analysis', 'business_analysis', 'dispatch_background_task',
       // Price monitoring + CRM-from-VAT (Pepper is the product/business agent)
       'track_product_prices', 'get_price_summary', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health',
       // Pepper is a declared OWNER of the crm cluster, and a cluster is the unit the picker
@@ -1500,7 +1500,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // "your customers could have done that themselves on your website".
       'embed_readiness', 'embed_overview',
       'customer_overview', 'supplier_overview', 'product_price_history',
-      'products_in_project', 'projects_using_product', 'price_lookup', 'submit_price_proposal', 'set_product_price',
+      'products_in_project', 'projects_using_product', 'price_lookup', 'submit_price_proposal', 'set_product_price', 'factory_pricing', 'customer_discounts',
       // The rest of the knowledge-graph cluster. Trinity was DECLARED an owner of it while
       // binding half — so "Product provenance", "Brand overview" and "Search by ΚΑΔ" were
       // offered on Trinity and answered "not available for this agent". A cluster is the unit
@@ -2575,6 +2575,8 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   const createPriceLookupTool = priceMod?.createPriceLookupTool;
   const createSubmitPriceProposalTool = priceMod?.createSubmitPriceProposalTool;
   const createSetProductPriceTool = priceMod?.createSetProductPriceTool;
+  const createFactoryPricingTool = priceMod?.createFactoryPricingTool;
+  const createCustomerDiscountsTool = priceMod?.createCustomerDiscountsTool;
   const createPresentationSheetTool = presentationMod?.createPresentationSheetTool;
   const createTrackProductMentionsTool = mentionMod?.createTrackProductMentionsTool;
   const createGetMentionSummaryTool = mentionMod?.createGetMentionSummaryTool;
@@ -3595,6 +3597,12 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
     }
     if (config.tools.includes('set_product_price') && createSetProductPriceTool) {
       tools.push(createSetProductPriceTool(userId, workspaceId, userJwt, onChunk));
+    }
+    if (config.tools.includes('factory_pricing') && createFactoryPricingTool) {
+      tools.push(createFactoryPricingTool(userId, workspaceId, userJwt, onChunk));
+    }
+    if (config.tools.includes('customer_discounts') && createCustomerDiscountsTool) {
+      tools.push(createCustomerDiscountsTool(userId, workspaceId, userJwt, onChunk));
     }
 
     // Presentation catalogs (admin-only) — 8 tools driving the catalog builder

@@ -2300,6 +2300,8 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       price_lookup: 'Checking Prices',
       submit_price_proposal: 'Preparing the price proposal',
       set_product_price: 'Saving the Price',
+      factory_pricing: 'Factory Pricing',
+      customer_discounts: 'Customer Discounts',
       create_quote: 'Drafting the quote',
       list_my_quotes: 'Fetching Quotes',
       manage_finance: 'Working Through the Finances',
