@@ -78,7 +78,7 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
     return () => { cancelled = true; };
   }, [mode, activeWorkspaceId]);
   return (
-    <aside ref={asideRef} className={drawer ? 'h-full flex flex-col overflow-hidden bg-card' : 'dashboard-card md:col-span-3 lg:col-span-2 hidden md:flex flex-col overflow-hidden p-0'}>
+    <aside ref={asideRef} onClickCapture={(e) => { if (inboxSettings.tab && (e.target as HTMLElement).closest('[data-nav-row]')) inboxSettings.close(); }} className={drawer ? 'h-full flex flex-col overflow-hidden bg-card' : 'dashboard-card md:col-span-3 lg:col-span-2 hidden md:flex flex-col overflow-hidden p-0'}>
       {/* Workspace header. Flat: the ladder is bg-background → bg-card → bg-surface-sunken,
           and a gradient block here would be the only thing on the page that is not on it. */}
       <div className="px-3 py-2.5 flex items-center gap-2 border-b border-hairline bg-surface-sunken shrink-0">
@@ -133,28 +133,28 @@ export const InboxSidebar: React.FC<{ s: InboxPageState; variant?: 'rail' | 'dra
           <NavRow
             icon={<InboxIcon className="w-4 h-4 shrink-0" />}
             label="Inbox"
-            active={view === 'all'}
+            active={!inboxSettings.tab && view === 'all'}
             count={view === 'all' ? threadTotal : null}
             onClick={() => goToView('all')}
           />
-          <NavRow icon={<AlarmClock className="w-4 h-4 shrink-0" />} label="Follow Up" active={view === 'followup'} onClick={() => goToView('followup')} />
+          <NavRow icon={<AlarmClock className="w-4 h-4 shrink-0" />} label="Follow Up" active={!inboxSettings.tab && view === 'followup'} onClick={() => goToView('followup')} />
           <NavRow
             icon={<Mail className="w-4 h-4 shrink-0" />}
             label="Unread"
-            active={view === 'unread'}
+            active={!inboxSettings.tab && view === 'unread'}
             count={inboxUnread > 0 && view === 'all' ? `${inboxUnread}${nextCursor ? '+' : ''}` : null}
             emphasiseCount
             onClick={() => goToView('unread')}
           />
-          <NavRow icon={<Star className="w-4 h-4 shrink-0" />} label="Starred" active={view === 'starred'} onClick={() => goToView('starred')} />
-          <NavRow icon={<FilePen className="w-4 h-4 shrink-0" />} label="Drafts" active={view === 'drafts'} onClick={() => goToView('drafts')} />
-          <NavRow icon={<Send className="w-4 h-4 shrink-0" />} label="Sent" active={view === 'sent'} onClick={() => goToView('sent')} />
+          <NavRow icon={<Star className="w-4 h-4 shrink-0" />} label="Starred" active={!inboxSettings.tab && view === 'starred'} onClick={() => goToView('starred')} />
+          <NavRow icon={<FilePen className="w-4 h-4 shrink-0" />} label="Drafts" active={!inboxSettings.tab && view === 'drafts'} onClick={() => goToView('drafts')} />
+          <NavRow icon={<Send className="w-4 h-4 shrink-0" />} label="Sent" active={!inboxSettings.tab && view === 'sent'} onClick={() => goToView('sent')} />
           <NavRow icon={<CalendarClock className="w-4 h-4 shrink-0" />} label="Scheduled" active={false} onClick={thenClose(() => setShowScheduled(true))} />
           {isMember && mode !== 'whatsapp' && rulesWaiting > 0 && (
             <NavRow icon={<ShieldQuestion className="w-4 h-4 shrink-0" />} label="To Approve" active={false} count={String(rulesWaiting)} emphasiseCount onClick={thenClose(() => inboxSettings.open('rules'))} />
           )}
-          <NavRow icon={<TextSearch className="w-4 h-4 shrink-0" />} label="Search messages" active={showMessageSearch} onClick={() => setShowMessageSearch(!showMessageSearch)} />
-          <NavRow icon={<Archive className="w-4 h-4 shrink-0" />} label="Archived" active={view === 'archived'} onClick={() => goToView('archived')} />
+          <NavRow icon={<TextSearch className="w-4 h-4 shrink-0" />} label="Search messages" active={!inboxSettings.tab && showMessageSearch} onClick={() => setShowMessageSearch(!showMessageSearch)} />
+          <NavRow icon={<Archive className="w-4 h-4 shrink-0" />} label="Archived" active={!inboxSettings.tab && view === 'archived'} onClick={() => goToView('archived')} />
           {isMember && (
             <NavRow icon={<Settings2 className="w-4 h-4 shrink-0" />} label="Settings" active={!!inboxSettings.tab} onClick={thenClose(() => inboxSettings.open('rules'))} />
           )}

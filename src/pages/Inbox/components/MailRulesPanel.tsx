@@ -66,8 +66,8 @@ const AskFirst: React.FC<{ id: string; checked: boolean; disabled?: boolean; onC
 
 /** The workspace's email rules, the mailboxes each works on, and what waits for a decision. */
 export const MailRulesPanel: React.FC<{
-  workspaceId: string; canManage: boolean; onClose: () => void; onWaitingChanged: () => void;
-}> = ({ workspaceId, canManage, onClose, onWaitingChanged }) => {
+  workspaceId: string; canManage: boolean; onWaitingChanged: () => void;
+}> = ({ workspaceId, canManage, onWaitingChanged }) => {
   const { toast } = useToast();
   const { isModuleAvailable } = useEntitlements();
   const [rules, setRules] = useState<MailRule[] | null>(null);
@@ -134,7 +134,7 @@ export const MailRulesPanel: React.FC<{
                 <div key={m.id} className="flex items-start gap-3 px-3 py-2.5 text-sm">
                   <div className="min-w-0 flex-1">
                     {m.action_url
-                      ? <Link to={m.action_url} onClick={onClose} className="font-medium hover:underline break-words">{m.title}</Link>
+                      ? <Link to={m.action_url} className="font-medium hover:underline break-words">{m.title}</Link>
                       : <span className="font-medium break-words">{m.title}</span>}
                     <div className="text-xs text-muted-foreground">{[m.from_label, m.rule_name, stamp(m.created_at)].filter(Boolean).join(' · ')}</div>
                     {m.reason && <div className="text-xs text-muted-foreground">{m.reason}</div>}
@@ -253,7 +253,7 @@ export const MailRulesPanel: React.FC<{
                   }); }} />
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span>Last 30 days: {r.matched30d} {r.matched30d === 1 ? 'email' : 'emails'}</span>
-                  {canManage && isModuleAvailable('flows-toolkit') && <Link to={`/automations?flow=${r.id}`} onClick={onClose} className="inline-flex items-center gap-1 text-primary hover:underline"><Workflow className="w-3.5 h-3.5" />Open the workflow</Link>}
+                  {canManage && isModuleAvailable('flows-toolkit') && <Link to={`/automations?flow=${r.id}`} className="inline-flex items-center gap-1 text-primary hover:underline"><Workflow className="w-3.5 h-3.5" />Open the workflow</Link>}
                 </div>
               </div>
             </Card>

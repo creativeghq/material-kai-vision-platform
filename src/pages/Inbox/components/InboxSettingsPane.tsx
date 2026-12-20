@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
+import { X } from 'lucide-react';
+import { HubTabNav } from '@/components/core/hub/HubTabNav';
+import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { inboxApi, type InboxLabel } from '@/services/inboxApi';
 import { useComposerSettings } from '../useComposerSettings';
@@ -12,23 +13,24 @@ import { LabelRulesDialog } from './LabelRulesDialog';
 import { MailRulesPanel } from './MailRulesPanel';
 
 const TABS = [
-  { key: 'rules', label: 'Email Rules' },
-  { key: 'assistant', label: 'Assistant' },
-  { key: 'replies', label: 'Replies' },
-  { key: 'labels', label: 'Labels' },
+  { id: 'rules', label: 'Email Rules' },
+  { id: 'assistant', label: 'Assistant' },
+  { id: 'replies', label: 'Replies' },
+  { id: 'labels', label: 'Labels' },
 ] as const;
 
-export type InboxSettingsTab = (typeof TABS)[number]['key'];
+export type InboxSettingsTab = (typeof TABS)[number]['id'];
 
 /** Open state lives in `?settings=`, so Automations and a reply can link straight to a tab. */
 export function useInboxSettings(): { tab: InboxSettingsTab | null; open: (tab: InboxSettingsTab) => void; close: () => void } {
   const [params, setParams] = useSearchParams();
-  const tab = TABS.find((t) => t.key === params.get('settings'))?.key ?? null;
+  const tab = TABS.find((t) => t.id === params.get('settings'))?.id ?? null;
+  const isOpen = tab !== null;
   const set = useCallback((next: InboxSettingsTab | null) => setParams((prev) => {
     const p = new URLSearchParams(prev);
     if (next) p.set('settings', next); else p.delete('settings');
     return p;
-  }, { replace: true }), [setParams]);
+  }, { replace: isOpen || !next }), [setParams, isOpen]);
   return { tab, open: set, close: useCallback(() => set(null), [set]) };
 }
 
@@ -56,24 +58,29 @@ const LabelsTab: React.FC<{ workspaceId: string; canManage: boolean; onChanged?:
   );
 };
 
-/** Everything about how the Inbox behaves, in one place. */
-export const InboxSettingsDialog: React.FC<{
+/** Everything about how the Inbox behaves, shown beside the mailbox sidebar. */
+export const InboxSettingsPane: React.FC<{
   workspaceId: string; userId: string | null; canManage: boolean; tab: InboxSettingsTab;
   onTab: (tab: InboxSettingsTab) => void; onClose: () => void; onWaitingChanged: () => void; onLabelsChanged?: () => void;
 }> = ({ workspaceId, userId, canManage, tab, onTab, onClose, onWaitingChanged, onLabelsChanged }) => (
-  <Dialog open onOpenChange={(o) => !o && onClose()}>
-    <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>Inbox Settings</DialogTitle>
-        <DialogDescription>Rules for arriving emails, the assistant, your replies and labels.</DialogDescription>
-      </DialogHeader>
-      <Tabs value={tab} onValueChange={(v) => onTab(v as InboxSettingsTab)}>
-        <TabsList>{TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
-        <TabsContent value="rules" className="pt-2"><MailRulesPanel workspaceId={workspaceId} canManage={canManage} onClose={onClose} onWaitingChanged={onWaitingChanged} /></TabsContent>
-        <TabsContent value="assistant" className="pt-2"><InboxAssistantSettings workspaceId={workspaceId} /></TabsContent>
-        <TabsContent value="replies" className="pt-2"><RepliesTab workspaceId={workspaceId} userId={userId} /></TabsContent>
-        <TabsContent value="labels" className="pt-2"><LabelsTab workspaceId={workspaceId} canManage={canManage} onChanged={onLabelsChanged} /></TabsContent>
-      </Tabs>
-    </DialogContent>
-  </Dialog>
+  <section className="dashboard-card md:col-span-9 lg:col-span-10 flex-1 min-h-0 flex flex-col overflow-hidden p-0">
+    <div className="px-4 pt-4 shrink-0 space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold">Inbox Settings</h3>
+          <p className="text-sm text-muted-foreground">Rules for arriving emails, the assistant, your replies and labels.</p>
+        </div>
+        <Button size="sm" variant="ghost" className="shrink-0" onClick={onClose}><X className="w-4 h-4 mr-1.5" />Close</Button>
+      </div>
+      <HubTabNav aria-label="Inbox Settings" items={[...TABS]} activeId={tab} onSelect={(id) => onTab(id as InboxSettingsTab)} />
+    </div>
+    <div className="flex-1 min-h-0 overflow-y-auto p-4">
+      <div className="max-w-3xl">
+        {tab === 'rules' && <MailRulesPanel workspaceId={workspaceId} canManage={canManage} onWaitingChanged={onWaitingChanged} />}
+        {tab === 'assistant' && <InboxAssistantSettings workspaceId={workspaceId} />}
+        {tab === 'replies' && <RepliesTab workspaceId={workspaceId} userId={userId} />}
+        {tab === 'labels' && <LabelsTab workspaceId={workspaceId} canManage={canManage} onChanged={onLabelsChanged} />}
+      </div>
+    </div>
+  </section>
 );

@@ -27,7 +27,7 @@ import { useTrackOpens, type MailOpens } from './components/OpenTracking';
 import { encodeAttachments } from './composerAttachments';
 import { useComposerSettings } from './useComposerSettings';
 import { useMailRulesWaiting } from './components/MailRulesPanel';
-import { useInboxSettings } from './components/InboxSettingsDialog';
+import { useInboxSettings } from './components/InboxSettingsPane';
 import { takeComposeEmailSeed, type ComposeEmailSeed } from './composeLink';
 
 
@@ -376,7 +376,7 @@ export function useInboxPage() {
 
   useEffect(() => { if (isExternalMode(mode)) setShowMailbox(false); }, [mode]);
   const setMode = useCallback((next: InboxMode) => {
-    setSearchParams((p) => { if (next === 'all') p.delete('src'); else p.set('src', next); return p; }, { replace: true });
+    setSearchParams((p) => { p.delete('settings'); if (next === 'all') p.delete('src'); else p.set('src', next); return p; }, { replace: true });
     const allowed = modeSources(next);
     if (sourceFilter && allowed && !allowed.includes(sourceFilter as never)) setSourceFilter(null);
   }, [setSearchParams, sourceFilter, setSourceFilter]);

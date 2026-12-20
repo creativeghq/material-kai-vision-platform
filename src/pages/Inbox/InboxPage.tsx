@@ -17,7 +17,7 @@ import { GmailInbox } from './gmail/GmailInbox';
 import { ViberInbox } from './viber/ViberInbox';
 import { isExternalMode } from './inboxModes';
 import { ScheduledDialog } from './components/SendLater';
-import { InboxSettingsDialog } from './components/InboxSettingsDialog';
+import { InboxSettingsPane } from './components/InboxSettingsPane';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MessageSearchPanel } from './components/MessageSearchPanel';
 
@@ -95,7 +95,11 @@ const InboxPage: React.FC = () => {
         <InboxSidebar s={s} />
 
         {/* ── Column 1 · Message list ── */}
-        {showMessageSearch && activeWorkspaceId ? (
+        {inboxSettings.tab && isMember && activeWorkspaceId ? (
+          <InboxSettingsPane workspaceId={activeWorkspaceId} userId={s.myUserId} canManage={can('workspace.manage')} tab={inboxSettings.tab}
+            onTab={inboxSettings.open} onClose={inboxSettings.close} onWaitingChanged={reloadRulesWaiting}
+            onLabelsChanged={() => { s.loadLabels(); void loadThreads({ silent: true }); }} />
+        ) : showMessageSearch && activeWorkspaceId ? (
           <MessageSearchPanel
             workspaceId={activeWorkspaceId}
             labels={wsLabels}
@@ -127,11 +131,6 @@ const InboxPage: React.FC = () => {
         </Sheet>
       )}
       {showScheduled && <ScheduledDialog onClose={() => setShowScheduled(false)} />}
-      {inboxSettings.tab && isMember && activeWorkspaceId && mode !== 'gmail' && (
-        <InboxSettingsDialog workspaceId={activeWorkspaceId} userId={s.myUserId} canManage={can('workspace.manage')} tab={inboxSettings.tab}
-          onTab={inboxSettings.open} onClose={inboxSettings.close} onWaitingChanged={reloadRulesWaiting}
-          onLabelsChanged={() => { s.loadLabels(); void loadThreads({ silent: true }); }} />
-      )}
       {showNew && activeWorkspaceId && (
         <NewThreadDialog
           workspaceId={activeWorkspaceId}

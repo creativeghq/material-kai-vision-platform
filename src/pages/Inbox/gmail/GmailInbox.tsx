@@ -29,7 +29,7 @@ const FOLLOW_UP_TABS = [
 ];
 import { GmailShareDialog } from './GmailShareDialog';
 import { MailAvatar, RecipientInput } from './mailParts';
-import { InboxSettingsDialog, useInboxSettings } from '../components/InboxSettingsDialog';
+import { InboxSettingsPane, useInboxSettings } from '../components/InboxSettingsPane';
 import { useMailRulesWaiting } from '../components/MailRulesPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -225,7 +225,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
 
   return (
     <>
-      <aside className="dashboard-card md:col-span-3 lg:col-span-2 hidden md:flex flex-col overflow-hidden p-0">
+      <aside onClickCapture={(e) => { if (inboxSettings.tab && (e.target as HTMLElement).closest('[data-nav-row]')) inboxSettings.close(); }} className="dashboard-card md:col-span-3 lg:col-span-2 hidden md:flex flex-col overflow-hidden p-0">
         {modeTabs}
         <div className="flex-1 min-h-0 overflow-y-auto">
           <div className="p-3 space-y-2">
@@ -261,13 +261,13 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
               return (
                 <React.Fragment key={id}>
                   <NavRow icon={<Icon className="w-4 h-4 shrink-0" />} label={label}
-                    active={!g.appliedQuery && g.labelId === id}
+                    active={!inboxSettings.tab && !g.appliedQuery && g.labelId === id}
                     count={id === 'INBOX' && l?.unread ? String(l.unread) : id === 'DRAFT' && l?.total ? String(l.total) : null}
                     emphasiseCount={id === 'INBOX'}
                     onClick={() => { g.setQuery(''); g.setLabelId(id); }} />
                   {id === 'INBOX' && (
                     <NavRow icon={<AlarmClock className="w-4 h-4 shrink-0" />} label="Follow Up"
-                      active={!g.appliedQuery && followUpView}
+                      active={!inboxSettings.tab && !g.appliedQuery && followUpView}
                       onClick={() => { g.setQuery(''); g.setLabelId(SNOOZED_VIEW); }} />
                   )}
                 </React.Fragment>
@@ -275,7 +275,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
             })}
             <NavRow icon={<CalendarClock className="w-4 h-4 shrink-0" />} label="Scheduled" active={false} onClick={() => setShowScheduled(true)} />
             {waiting > 0 && <NavRow icon={<ShieldQuestion className="w-4 h-4 shrink-0" />} label="To Approve" active={false} count={String(waiting)} emphasiseCount onClick={() => inboxSettings.open('rules')} />}
-            <NavRow icon={<Archive className="w-4 h-4 shrink-0" />} label="All Mail" active={!g.appliedQuery && g.labelId === ''}
+            <NavRow icon={<Archive className="w-4 h-4 shrink-0" />} label="All Mail" active={!inboxSettings.tab && !g.appliedQuery && g.labelId === ''}
               onClick={() => { g.setQuery(''); g.setLabelId(''); }} />
             <NavRow icon={<Settings2 className="w-4 h-4 shrink-0" />} label="Settings" active={!!inboxSettings.tab} onClick={() => inboxSettings.open('rules')} />
           </nav>
@@ -284,7 +284,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
               <SidebarHeading>Labels</SidebarHeading>
               <nav className="px-2 pb-3 space-y-0.5">
                 {userLabels.map((l) => (
-                  <NavRow key={l.id} dense label={l.name} active={!g.appliedQuery && g.labelId === l.id}
+                  <NavRow key={l.id} dense label={l.name} active={!inboxSettings.tab && !g.appliedQuery && g.labelId === l.id}
                     icon={<Tag className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />}
                     count={l.unread ? String(l.unread) : null}
                     onClick={() => { g.setQuery(''); g.setLabelId(l.id); }} />
@@ -295,6 +295,10 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
         </div>
       </aside>
 
+      {inboxSettings.tab && account ? (
+        <InboxSettingsPane workspaceId={account.workspace_id} userId={user?.id ?? null} canManage={can('workspace.manage')} tab={inboxSettings.tab}
+          onTab={inboxSettings.open} onClose={inboxSettings.close} onWaitingChanged={reloadWaiting} />
+      ) : (<>
       <div className={`dashboard-card md:col-span-4 lg:col-span-3 flex-1 min-h-0 md:flex-none flex flex-col overflow-hidden p-0 ${g.openId ? 'hidden md:flex' : 'flex'}`}>
         <div className="md:hidden">{modeTabs}</div>
         <div className="p-3 border-b border-hairline bg-surface-sunken flex items-center gap-2 shrink-0">
@@ -408,12 +412,9 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
       </div>
 
       <GmailThreadPane g={g} />
+      </>)}
       {composing && <ComposeGmailDialog g={g} onClose={() => setComposing(false)} />}
       {showScheduled && <ScheduledDialog onClose={() => setShowScheduled(false)} />}
-      {inboxSettings.tab && account && (
-        <InboxSettingsDialog workspaceId={account.workspace_id} userId={user?.id ?? null} canManage={can('workspace.manage')} tab={inboxSettings.tab}
-          onTab={inboxSettings.open} onClose={inboxSettings.close} onWaitingChanged={reloadWaiting} />
-      )}
       {sharing && account && <GmailShareDialog account={account} onClose={() => setSharing(false)} onSaved={() => { setSharing(false); void g.reloadAccounts(); }} />}
     </>
   );
