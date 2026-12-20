@@ -77,6 +77,7 @@ export const DocumentCard: React.FC<DocumentActionsInput & { onOpen?: () => void
           {d.document_date && <Fact label="Date">{formatDate(d.document_date)}</Fact>}
           {d.due_date && <Fact label="Due">{formatDate(d.due_date)}</Fact>}
           {d.valid_until && <Fact label="Valid Until">{formatDate(d.valid_until)}</Fact>}
+          {d.recipient && <Fact label="Billed To">{d.recipient}</Fact>}
           {country && <Fact label="Country">{country}</Fact>}
           {d.issuer_vat && <Fact label="VAT Number">{d.issuer_vat}</Fact>}
           {d.payment_method && <Fact label="Payment">{d.payment_method}</Fact>}

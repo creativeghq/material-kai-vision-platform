@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  documentCountry, flowActionsToSteps, mailRuleProblem, matchMailRule, ruleConditions, ruleSteps, splitAddresses, stepsToFlowActions,
+  billedTo, documentCountry, flowActionsToSteps, mailRuleProblem, matchMailRule, ruleConditions, ruleSteps, splitAddresses, stepsToFlowActions,
   type MailRuleEvent, type MailRuleSpec, type MailRuleStep,
 } from '@/modules/messaging/mailRules';
 import { hasMailCard, mayHoldMailCard } from '@/modules/messaging/mailCards';
@@ -38,6 +38,32 @@ describe('which emails a rule is for', () => {
     expect(matchMailRule(foreignInvoices, email({ documents_read: false, documents: [] })).match).toBe('needs_documents');
     expect(matchMailRule(foreignInvoices, email({ documents: [{ kind: 'quote', issuer_country: 'IT' }] })).match).toBe('no');
     expect(matchMailRule(foreignInvoices, email({ documents: [{ kind: 'invoice', confidence: 0.3, issuer_country: 'IT' }] })).match).toBe('unsure');
+  });
+
+  it('knows one company by every way its name is printed, and never takes another for it', () => {
+    const ours = ['Nordic Tiles EE', 'Nordic Tiles SP', 'EL123456789'];
+    for (const recipient of ['NORDIC TILES ΕΕ', 'Nordic Tiles Ε.Ε.', 'NORDIC TILES E. E.', 'NordicTiles S.P.', 'ΝΟRDIC ΤILΕS', 'Nordic-Tiles Ltd, Athens', 'Maria P., Nordic Tiles']) {
+      expect(billedTo(ours, { recipient }), recipient).toBe('yes');
+    }
+    expect(billedTo(ours, { recipient: 'SOUTHERN LTD' })).toBe('no');
+    expect(billedTo(ours, { recipient: 'Supernordic Tilestone' })).toBe('no');
+    expect(billedTo(ours, { recipient: 'Nordic Tile EE' })).toBe('unsure');
+    expect(billedTo(['Atlas Bank EE'], { recipient: 'ΑΤΛΑΣ ΜΠΑΝΚ Ε.Ε.' })).toBe('yes');
+    expect(billedTo(ours, {})).toBe('unsure');
+    expect(billedTo(ours, { recipient: 'Maria P.', recipient_vat: '123456789' })).toBe('yes');
+    expect(billedTo(['Ltd'], { recipient: 'SOUTHERN LTD' })).toBe('no');
+  });
+
+  it('sends only the files of the named company, and asks when a document names nobody', () => {
+    const rule: MailRuleSpec = { sources: ['inbox'], when: { kinds: ['invoice'], billed_to: ['Nordic Tiles EE'] } };
+    const a = { kind: 'invoice', recipient: 'NORDIC TILES ΕΕ', file: 'a.pdf|1' };
+    const b = { kind: 'invoice', recipient: 'SOUTHERN LTD', file: 'b.pdf|2' };
+    expect(matchMailRule(rule, email({ documents: [b] })).match).toBe('no');
+    expect(matchMailRule(rule, email({ documents: [a, b] }))).toEqual({ match: 'yes', leave_out: ['b.pdf|2'] });
+    expect(matchMailRule(rule, email({ documents: [{ kind: 'invoice' }] })).match).toBe('unsure');
+    expect(matchMailRule(rule, email({ documents: [], documents_read: false })).match).toBe('needs_documents');
+    expect(read('supabase/functions/_shared/mail-actions.ts').match(/others\.has\(f\.key\)/g)).toHaveLength(2);
+    expect(read('supabase/functions/flow-engine/index.ts')).toContain('event_data: eventData');
   });
 
   it('a rule works only on its own mailbox, and never on what its own recipient sends back', () => {

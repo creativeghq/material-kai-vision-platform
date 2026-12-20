@@ -9,7 +9,7 @@ import { emitFlowEvent, emitFlowEventToWorkspaceRoles, emitInboxMessageEvent } f
 import { inboxAutopilotSettings } from './inbox-autopilot.ts';
 import { billingUser, enrichInboundAttachments } from './inbox-attachment-intelligence.ts';
 import { readMailCard } from './mail-card.ts';
-import { activeMailRules, RULE_COPY_HEADER, runMailRules } from './mail-rules.ts';
+import { activeMailRules, mailFileKey, RULE_COPY_HEADER, runMailRules } from './mail-rules.ts';
 import type { MailRuleDocument } from './mailRules.generated.ts';
 import { htmlToText } from './crm/leadCapture.ts';
 import { runInBackground } from './background.ts';
@@ -875,7 +875,7 @@ export async function deliverToInbox(
       let documents: MailRuleDocument[] = [];
       try {
         const read = await enrichInboundAttachments(db, { messageId, threadId, workspaceId, attachments });
-        documents = read.flatMap((r) => (r.document?.status === 'ok' ? [r.document] : []));
+        documents = read.flatMap((r) => (r.document?.status === 'ok' ? [{ ...r.document, file: mailFileKey(attachments[r.index]) }] : []));
       } catch (err) {
         console.warn('[inbound-email] attachment enrichment failed:', err instanceof Error ? err.message : String(err));
       }

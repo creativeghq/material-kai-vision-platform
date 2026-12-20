@@ -741,7 +741,7 @@ export const createMailRulesTool = (ctx: Ctx) =>
     return error ? fail(error.message) : JSON.stringify({ success: true, done: a.action });
   }, {
     name: 'mail_rules',
-    description: 'Email rules: what happens by itself when a certain email arrives, e.g. "when an invoice comes from outside Greece, send it to my accountant". A rule can match on the address it was delivered to, the sender, the kind of attached document (invoice, receipt, quote…), the sender\'s country, words and attachments; it can send a copy, add a label, file the supplier document or notify. action "create" takes the user\'s own sentence in `words` and shows the finished rule to Approve. "waiting" lists emails held for approval; "approve"/"dismiss" decides one.',
+    description: 'Email rules: what happens by itself when a certain email arrives, e.g. "when an invoice comes from outside Greece, send it to my accountant". A rule can match on the address it was delivered to, the sender, the kind of attached document (invoice, receipt, quote…), the company it is billed to, the sender\'s country, words and attachments; it can send a copy, add a label, file the supplier document or notify. action "create" takes the user\'s own sentence in `words` and shows the finished rule to Approve. "waiting" lists emails held for approval; "approve"/"dismiss" decides one.',
     schema: z.object({
       action: z.enum(['list', 'create', 'pause', 'resume', 'remove', 'waiting', 'approve', 'dismiss']),
       words: z.string().optional().describe('create: the rule in the user\'s own words, with any email address they gave.'),

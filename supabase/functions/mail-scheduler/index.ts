@@ -327,10 +327,10 @@ async function ruleOnGmail(
     attachmentCount: parsed.attachments.filter((a) => !a.inline).length, documents: null,
     ref: { account_id: account.id, gmail_message_id: m.id, gmail_thread_id: m.threadId },
     actionUrl: `/inbox?src=gmail&account=${account.id}&gmailThread=${m.threadId}`,
-    readDocuments: async () => Object.values((await readGmailMessage(db, token, {
+    readDocuments: async () => Object.entries((await readGmailMessage(db, token, {
       accountId: account.id, workspaceId: account.workspace_id, payerUserId: account.user_id, messageId: m.id,
       sentAt: full.internalDate ? new Date(Number(full.internalDate)).toISOString() : null, parsed, card: false,
-    })).documents).filter((d) => d.status === 'ok'),
+    })).documents).filter(([, d]) => d.status === 'ok').map(([file, d]) => ({ ...d, file })),
   });
 }
 

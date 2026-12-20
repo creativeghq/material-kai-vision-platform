@@ -78,6 +78,8 @@ export interface AttachmentDocument {
   issuer_vat?: string;
   /** ISO 3166-1 alpha-2. */
   issuer_country?: string;
+  recipient?: string;
+  recipient_vat?: string;
   net?: number;
   vat?: number;
   due_date?: string;
@@ -291,6 +293,8 @@ const CLASSIFY_TOOL = {
       currency: { type: 'string', description: 'ISO 4217 code of the total, e.g. EUR. Omit if not printed.' },
       issuer_vat: { type: 'string', description: "The issuer's VAT number as printed. Omit if not printed." },
       issuer_country: { type: 'string', description: "The issuer's country, ISO 3166-1 alpha-2. Omit if the document does not show it." },
+      recipient: { type: 'string', description: 'The customer the document is made out to, as printed, legal form included. When a person and a company are both printed there, the company. Omit if not printed.' },
+      recipient_vat: { type: 'string', description: "The customer's VAT number as printed. Omit if not printed." },
       net: { type: 'number', description: 'Total before VAT, as printed.' },
       vat: { type: 'number', description: 'Total VAT, as printed.' },
       due_date: { type: 'string', description: 'YYYY-MM-DD the payment is due. Omit if not printed.' },
@@ -456,6 +460,7 @@ export async function classifyOne(
   const extra: Partial<AttachmentDocument> = {
     issuer_vat: cleanString(input.issuer_vat, 30),
     issuer_country: country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase().replace(/^EL$/, 'GR') : undefined,
+    recipient: cleanString(input.recipient, 160), recipient_vat: cleanString(input.recipient_vat, 30),
     net: finite(input.net), vat: finite(input.vat),
     due_date: isoDate(input.due_date), valid_until: isoDate(input.valid_until),
     is_paid: typeof input.is_paid === 'boolean' ? input.is_paid : undefined,

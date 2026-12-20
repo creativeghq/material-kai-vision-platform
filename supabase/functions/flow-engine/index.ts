@@ -2407,7 +2407,7 @@ async function runMailMatch(supabase: DbClient, matchId: string, flowId: string,
 /** One row per rule and email: it stops a second run, and holds the ones a person decides. */
 async function handleMailArrived(supabase: DbClient, workspaceId: string, raw: Record<string, unknown>): Promise<Response> {
   const { rule_matches, ...data } = raw;
-  const matches = (Array.isArray(rule_matches) ? rule_matches : []) as Array<{ flow_id: string; match: string; reason?: string }>;
+  const matches = (Array.isArray(rule_matches) ? rule_matches : []) as Array<{ flow_id: string; match: string; reason?: string; leave_out?: string[] }>;
   const key = String(data.message_key ?? '');
   if (!matches.length || !key) return jsonResponse({ success: true, data: { triggered: 0 } });
   const { data: flows, error } = await supabase.from('flows').select('id, private_to, trigger_config')
@@ -2418,18 +2418,19 @@ async function handleMailArrived(supabase: DbClient, workspaceId: string, raw: R
   for (const f of flows ?? []) {
     if (privateTo && f.private_to !== privateTo) continue;
     const m = matches.find((x) => x.flow_id === f.id)!;
+    const eventData = m.leave_out?.length ? { ...data, leave_out: m.leave_out } : data;
     const ask = m.match !== 'yes' || (f.trigger_config as { rule?: { ask_first?: boolean } } | null)?.rule?.ask_first === true;
     const { data: row, error: claimErr } = await supabase.from('mail_rule_matches').insert({
       flow_id: f.id, workspace_id: workspaceId, private_to: f.private_to, message_key: key, status: ask ? 'awaiting' : 'running',
       reason: m.reason ?? null, title: String(data.subject || '(no subject)').slice(0, 300),
-      from_label: String(data.from_name || data.from_address || '').slice(0, 200) || null, event_data: data,
+      from_label: String(data.from_name || data.from_address || '').slice(0, 200) || null, event_data: eventData,
     }).select('id').single();
     if (claimErr) {
       if (claimErr.code !== '23505') { failed++; console.error('[flow-engine] email rule match not recorded', f.id, claimErr.message); }
       continue;
     }
     if (ask) { waiting++; continue; }
-    if ((await runMailMatch(supabase, row.id, f.id, data)).ok) succeeded++; else failed++;
+    if ((await runMailMatch(supabase, row.id, f.id, eventData)).ok) succeeded++; else failed++;
   }
   return jsonResponse({ success: true, data: { triggered: succeeded + failed, succeeded, failed, waiting } });
 }

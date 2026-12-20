@@ -229,6 +229,8 @@ export interface InboxAttachmentDocument {
   vat?: number;
   issuer_vat?: string;
   issuer_country?: string;
+  recipient?: string;
+  recipient_vat?: string;
   due_date?: string;
   valid_until?: string;
   is_paid?: boolean;

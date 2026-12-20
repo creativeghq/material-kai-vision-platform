@@ -26,6 +26,7 @@ const RULE_TOOL = {
       delivered_to: { type: 'array', items: { type: 'string' } },
       from: { type: 'array', items: { type: 'string' } },
       kinds: { type: 'array', items: { type: 'string', enum: [...INBOX_DOCUMENT_KINDS] } },
+      billed_to: { type: 'array', items: { type: 'string' }, description: 'The companies the document must be made out to: names or VAT numbers, as the sentence writes them.' },
       country_mode: { type: 'string', enum: ['outside', 'inside'] },
       country_codes: { type: 'array', items: { type: 'string' } },
       keywords: { type: 'array', items: { type: 'string' } },
@@ -133,11 +134,13 @@ export function toDraft(input: Record<string, unknown>, ctx: { words: string; so
   const deliveredTo = list(input.delivered_to).filter(trusted);
   const from = list(input.from).filter(trusted);
   const kinds = list(input.kinds).filter((k) => (INBOX_DOCUMENT_KINDS as readonly string[]).includes(k));
+  const billed = list(input.billed_to, 10).map((b) => b.replace(/,/g, ' ').slice(0, 120));
   const codes = list(input.country_codes).map(countryCode).filter((c): c is string => !!c);
   const keywords = list(input.keywords, 10);
   if (deliveredTo.length) when.delivered_to = deliveredTo;
   if (from.length) when.from = from;
   if (kinds.length) when.kinds = kinds;
+  if (billed.length) when.billed_to = billed;
   if (codes.length) when.country = { mode: input.country_mode === 'inside' ? 'inside' : 'outside', codes };
   if (keywords.length) when.keywords = keywords;
   if (typeof input.has_attachment === 'boolean' && !kinds.length) when.has_attachment = input.has_attachment;

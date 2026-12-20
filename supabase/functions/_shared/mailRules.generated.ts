@@ -11,6 +11,7 @@ export interface MailRuleWhen {
   delivered_to?: string[];
   from?: string[];
   kinds?: string[];
+  billed_to?: string[];
   country?: MailRuleCountry;
   keywords?: string[];
   has_attachment?: boolean;
@@ -30,6 +31,9 @@ export interface MailRuleDocument {
   issuer?: string | null;
   issuer_vat?: string | null;
   issuer_country?: string | null;
+  recipient?: string | null;
+  recipient_vat?: string | null;
+  file?: string;
   document_number?: string | null;
   total?: number | null;
   currency?: string | null;
@@ -48,8 +52,8 @@ export interface MailRuleEvent {
   sender_country?: string | null;
 }
 
-/** `unsure` waits for a person; `needs_documents` means the attachments must be read first. */
-export interface MailRuleVerdict { match: 'yes' | 'no' | 'unsure' | 'needs_documents'; reason?: string }
+/** `unsure` waits for a person; `leave_out` names the files made out to another company. */
+export interface MailRuleVerdict { match: 'yes' | 'no' | 'unsure' | 'needs_documents'; reason?: string; leave_out?: string[] }
 
 const CONFIDENT = 0.6;
 
@@ -80,8 +84,70 @@ export function documentCountry(d: MailRuleDocument): string | null {
   return prefix ? countryCode(prefix) : null;
 }
 
-export function ruleNeedsDocuments(when: MailRuleWhen): boolean {
-  return !!when.kinds?.length || !!when.country?.codes?.length;
+const SOUNDS: Record<string, string> = {
+  α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o',
+  π: 'p', ρ: 'r', σ: 's', τ: 't', υ: 'y', φ: 'f', χ: 'ch', ψ: 'ps', ω: 'o',
+};
+/** Greek capitals typed inside a Latin name because they look the same. */
+const LOOKS: Record<string, string> = { ...SOUNDS, β: 'b', η: 'h', ρ: 'p', χ: 'x' };
+
+const LEGAL_FORMS = new Set([
+  'ee', 'oe', 'ae', 'ave', 'aeve', 'epe', 'ike', 'mike', 'mepe', 'sp', 'lp', 'gp', 'llp', 'pc', 'sa', 'ltd', 'limited', 'llc', 'inc', 'co', 'corp', 'plc',
+  'gmbh', 'ag', 'kg', 'srl', 'spa', 'sarl', 'sas', 'bv', 'nv', 'ood', 'eood', 'ad', 'sia', 'kai',
+]);
+
+const spell = (folded: string, map: Record<string, string>) => [...folded].map((c) => map[c] ?? c).join('');
+
+/** The words of a company name without its legal form: "Materials Bank Ε.Ε." and "MATERIALS BANK SP" give the same. */
+function nameWords(name: string, map: Record<string, string>): string[] {
+  const text = fold(name).replace(/[.'’]/g, '').replace(/μπ/g, 'b').replace(/ντ/g, 'd').replace(/γκ/g, 'g');
+  const words: string[] = [];
+  let letters = '';
+  for (const w of [...spell(text, map).split(/[^a-z0-9]+/), '']) {
+    if (w.length === 1) { letters += w; continue; }
+    if (letters) words.push(letters);
+    letters = '';
+    if (w) words.push(w);
+  }
+  return words.filter((w) => !LEGAL_FORMS.has(w));
+}
+
+function oneLetterApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const [x, y] = a.length >= b.length ? [a, b] : [b, a];
+  return x.slice(i + 1) === (x.length === y.length ? y.slice(i + 1) : y.slice(i));
+}
+
+export function companyNameMatches(wanted: string, printed: string): 'yes' | 'no' | 'nearly' {
+  let nearly = false;
+  for (const map of [SOUNDS, LOOKS]) {
+    const want = nameWords(wanted, map).join('');
+    if (!want) return 'no';
+    const words = nameWords(printed, map);
+    for (let i = 0; i < words.length; i++) {
+      for (let j = i + 1; j <= words.length; j++) {
+        const run = words.slice(i, j).join('');
+        if (run === want) return 'yes';
+        if (want.length >= 8 && oneLetterApart(run, want)) nearly = true;
+      }
+    }
+  }
+  return nearly ? 'nearly' : 'no';
+}
+
+const vatDigits = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^[A-Z]{2}(?=[0-9])/, '');
+const isVatNumber = (v: string) => /^([A-Za-z]{2})?[0-9][0-9A-Za-z]{6,13}$/.test(v.replace(/[\s.-]/g, ''));
+
+export function billedTo(wanted: readonly string[], d: MailRuleDocument): 'yes' | 'no' | 'unsure' {
+  const vats = wanted.filter(isVatNumber);
+  if (d.recipient_vat && vats.some((v) => vatDigits(v) === vatDigits(d.recipient_vat!))) return 'yes';
+  if (!d.recipient) return d.recipient_vat && vats.length === wanted.length ? 'no' : 'unsure';
+  const names = wanted.filter((v) => !isVatNumber(v));
+  if (!names.length) return d.recipient_vat ? 'no' : 'unsure';
+  const seen = names.map((n) => companyNameMatches(n, d.recipient!));
+  return seen.includes('yes') ? 'yes' : seen.includes('nearly') ? 'unsure' : 'no';
 }
 
 export function matchMailRule(rule: MailRuleSpec, ev: MailRuleEvent, forwardsTo: readonly string[] = []): MailRuleVerdict {
@@ -107,14 +173,26 @@ export function matchMailRule(rule: MailRuleSpec, ev: MailRuleEvent, forwardsTo:
     if (!docs.length) return no;
     if (!docs.some((d) => (d.confidence ?? 1) >= CONFIDENT)) unsure = 'The document could not be read clearly.';
   }
+  let leave_out: string[] = [];
+  if (w.billed_to?.length) {
+    if (ev.attachment_count === 0) return no;
+    if (!ev.documents_read) return { match: 'needs_documents' };
+    const ours = docs.filter((d) => billedTo(w.billed_to!, d) === 'yes');
+    const unclear = docs.filter((d) => billedTo(w.billed_to!, d) === 'unsure');
+    if (!ours.length && !unclear.length) return no;
+    if (unclear.length) unsure = unclear[0].recipient ? `It is made out to “${unclear[0].recipient}”. Check that this is the right company.` : 'A document does not say which company it is made out to.';
+    leave_out = docs.filter((d) => d.file && billedTo(w.billed_to!, d) === 'no').map((d) => d.file!);
+    docs = [...ours, ...unclear];
+  }
+  const extra = leave_out.length ? { leave_out } : {};
   if (w.country?.codes?.length) {
     if (ev.attachment_count > 0 && !ev.documents_read) return { match: 'needs_documents' };
     const country = docs.map(documentCountry).find((c): c is string => !!c) ?? countryCode(ev.sender_country);
-    if (!country) return { match: 'unsure', reason: 'The sender’s country is not stated anywhere.' };
+    if (!country) return { match: 'unsure', reason: 'The sender’s country is not stated anywhere.', ...extra };
     const listed = w.country.codes.map(countryCode).includes(country);
     if ((w.country.mode === 'outside') === listed) return no;
   }
-  return unsure ? { match: 'unsure', reason: unsure } : { match: 'yes' };
+  return unsure ? { match: 'unsure', reason: unsure, ...extra } : { match: 'yes', ...extra };
 }
 
 export const MAIL_COPY_MAX_ADDRESSES = 10;
@@ -179,7 +257,7 @@ export function isFullAddress(v: string): boolean {
 export function mailRuleSpecProblem(rule: MailRuleSpec | null | undefined): string | null {
   const w = rule?.when ?? {};
   if (!rule?.sources?.length) return 'Pick a mailbox.';
-  const narrowed = !!(w.delivered_to?.length || w.from?.length || w.kinds?.length || w.country?.codes?.length || w.keywords?.length || typeof w.has_attachment === 'boolean');
+  const narrowed = !!(w.delivered_to?.length || w.from?.length || w.kinds?.length || w.billed_to?.length || w.country?.codes?.length || w.keywords?.length || typeof w.has_attachment === 'boolean');
   return narrowed ? null : 'Say which emails the rule is for.';
 }
 
@@ -214,6 +292,7 @@ export function ruleConditions(rule: MailRuleSpec, w: RuleWords): Array<{ key: k
   if (c.delivered_to?.length) out.push({ key: 'delivered_to', text: `is delivered to ${anyOf(c.delivered_to)}` });
   if (c.from?.length) out.push({ key: 'from', text: `is from ${anyOf(c.from)}` });
   if (c.kinds?.length) out.push({ key: 'kinds', text: `brings ${anyOf(c.kinds.map((k) => withArticle(w.kind(k).toLowerCase())))}` });
+  if (c.billed_to?.length) out.push({ key: 'billed_to', text: `is billed to ${anyOf(c.billed_to)}` });
   if (c.country?.codes?.length) out.push({ key: 'country', text: `${c.country.mode === 'outside' ? 'is from outside' : 'is from'} ${anyOf(c.country.codes.map(w.country))}` });
   if (c.keywords?.length) out.push({ key: 'keywords', text: `mentions ${anyOf(c.keywords.map((k) => `“${k}”`))}` });
   if (typeof c.has_attachment === 'boolean') out.push({ key: 'has_attachment', text: c.has_attachment ? 'has an attachment' : 'has no attachment' });

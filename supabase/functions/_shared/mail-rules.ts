@@ -11,6 +11,8 @@ export const RULE_COPY_HEADER = 'X-MaterialsHub-Rule';
 /** A flow with no rule of its own takes every email that reaches the workspace's addresses. */
 export const ANY_INBOX_EMAIL: MailRuleSpec = { sources: ['inbox'], when: {} };
 
+export const mailFileKey = (a: { name?: unknown; size?: unknown }) => `${a.name ?? 'attachment'}|${a.size ?? ''}`;
+
 export interface MailRuleFlow {
   id: string; workspace_id: string; private_to: string | null; created_by: string | null; rule: MailRuleSpec; forwards_to: string[];
 }

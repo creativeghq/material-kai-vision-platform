@@ -3,10 +3,11 @@ import type { DbClient } from './supabase-client.ts';
 import { escapeHtml } from './html.ts';
 import { base64UrlToBytes, bytesToBase64, parseGmailPayload, parseAddress, type GmailPart } from './mail-mime.ts';
 import { EMAIL_ADDRESS, gmailAccessToken, gmailFetch, gmailHeader, gmailLabelId, sendPreparedGmail } from './gmail-client.ts';
+import { gmailAttachmentKey } from './gmail-reads.ts';
 import { htmlToText } from './crm/leadCapture.ts';
 import { operatorInboxFrom } from './operator-inbox-from.ts';
 import { resolveWorkspaceEmailSender } from './email-sender.ts';
-import { RULE_COPY_HEADER } from './mail-rules.ts';
+import { mailFileKey, RULE_COPY_HEADER } from './mail-rules.ts';
 import { MAIL_COPY_MAX_ADDRESSES, splitAddresses } from './mailRules.generated.ts';
 import { INVOICE_MIME, ingestSupplierDocument } from './finance/invoice-extraction.ts';
 
@@ -20,7 +21,7 @@ const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 export interface MailActionScope { workspaceId: string; privateTo: string | null; ownerUserId: string | null }
 
 interface Account { id: string; user_id: string; workspace_id: string; email: string; display_name: string | null; status: string; is_shared: boolean }
-interface MailFile { name: string; mime: string; bytes: Uint8Array }
+interface MailFile { key: string; name: string; mime: string; bytes: Uint8Array }
 interface LoadedMail {
   from: string; sentAt: string | null; subject: string; text: string; files: MailFile[]; ourMailbox: string | null;
   account: Account | null; inboxMessageId: string | null;
@@ -29,6 +30,8 @@ interface LoadedMail {
 type Outcome = Record<string, unknown>;
 const skip = (reason: string): Outcome => ({ skipped: true, reason });
 const id = (v: unknown) => (typeof v === 'string' && v && !v.includes('{{') ? v : null);
+
+const otherCompany = (data: Record<string, unknown>) => new Set(Array.isArray(data.leave_out) ? data.leave_out.map(String) : []);
 
 /** The mailbox the email came from, when this rule may act on it. */
 async function accountOf(db: Db, scope: MailActionScope, data: Record<string, unknown>): Promise<Account | null> {
@@ -52,7 +55,7 @@ async function loadMail(db: Db, scope: MailActionScope, data: Record<string, unk
     if (wantFiles) {
       for (const a of parsed.attachments.filter((x) => !x.inline)) {
         const r = await gmailFetch(token, `/messages/${messageId}/attachments/${encodeURIComponent(a.attachmentId)}`);
-        files.push({ name: a.filename, mime: a.mimeType || 'application/octet-stream', bytes: base64UrlToBytes(String(r.data ?? '')) });
+        files.push({ key: gmailAttachmentKey(a), name: a.filename, mime: a.mimeType || 'application/octet-stream', bytes: base64UrlToBytes(String(r.data ?? '')) });
       }
     }
     const from = parseAddress(gmailHeader(m, 'From'));
@@ -75,7 +78,7 @@ async function loadMail(db: Db, scope: MailActionScope, data: Record<string, unk
       if (!a.storage_bucket || !a.storage_object_path) continue;
       const { data: blob, error } = await db.storage.from(String(a.storage_bucket)).download(String(a.storage_object_path));
       if (error || !blob) throw new Error(`"${String(a.name ?? 'attachment')}" could not be read`);
-      files.push({ name: String(a.name ?? 'attachment'), mime: String(a.content_type ?? 'application/octet-stream'), bytes: new Uint8Array(await blob.arrayBuffer()) });
+      files.push({ key: mailFileKey(a), name: String(a.name ?? 'attachment'), mime: String(a.content_type ?? 'application/octet-stream'), bytes: new Uint8Array(await blob.arrayBuffer()) });
     }
   }
   return {
@@ -94,7 +97,9 @@ export async function forwardMessage(db: DbClient, scope: MailActionScope, confi
   if (!mail) return skip('email_not_found_or_not_allowed');
   let total = 0;
   const left: string[] = [];
+  const others = otherCompany(data);
   const files = mail.files.filter((f) => {
+    if (others.has(f.key)) return false;
     if (total + f.bytes.byteLength > COPY_LIMIT_BYTES) { left.push(f.name); return false; }
     total += f.bytes.byteLength;
     return true;
@@ -117,7 +122,7 @@ export async function forwardMessage(db: DbClient, scope: MailActionScope, confi
       to, cc: [], bcc: [], subject, text, thread_id: null, reply_to_message_id: null, headers,
       attachments: files.map((f) => ({ filename: f.name, contentType: f.mime, base64: bytesToBase64(f.bytes) })),
     });
-    return { sent: true, to, not_sent_to: notSentTo, from: mail.account.email, attachments: files.length, message_id: sent.message_id, left_out: left };
+    return { sent: true, to, not_sent_to: notSentTo, from: mail.account.email, attachments: files.length, message_id: sent.message_id, left_out: left, other_company: [...others] };
   }
   const personal = mail.ourMailbox ? await operatorInboxFrom(db, scope.workspaceId, mail.ourMailbox) : null;
   if (!personal && (await resolveWorkspaceEmailSender(db, scope.workspaceId)).source !== 'workspace') {
@@ -135,7 +140,7 @@ export async function forwardMessage(db: DbClient, scope: MailActionScope, confi
   });
   const out = await res.json().catch(() => ({})) as { success?: boolean; error?: string };
   if (!res.ok || out.success === false) throw new Error(`The copy to ${to.join(', ')} was not sent: ${out.error ?? res.status}`);
-  return { sent: true, to, not_sent_to: notSentTo, attachments: files.length, left_out: left };
+  return { sent: true, to, not_sent_to: notSentTo, attachments: files.length, left_out: left, other_company: [...others] };
 }
 
 export async function labelMessage(db: Db, scope: MailActionScope, config: Record<string, unknown>, data: Record<string, unknown>): Promise<Outcome> {
@@ -175,8 +180,9 @@ export async function fileSupplierDocument(db: DbClient, scope: MailActionScope,
   const mail = await loadMail(db, scope, data, true);
   if (!mail) return skip('email_not_found_or_not_allowed');
   const filed: Array<{ name: string; outcome: string; doc_id?: string }> = [];
+  const others = otherCompany(data);
   for (const [index, f] of mail.files.entries()) {
-    if (!INVOICE_MIME.test(f.mime)) continue;
+    if (others.has(f.key) || !INVOICE_MIME.test(f.mime)) continue;
     const r = await ingestSupplierDocument(db, db, {
       workspaceId: scope.workspaceId, userId: scope.ownerUserId, bytes: f.bytes, mime: f.mime, name: f.name,
       target: { kind: 'create', source: 'email', ...(mail.inboxMessageId ? { origin: { inbox_message_id: mail.inboxMessageId, attachment_index: index } } : {}) },

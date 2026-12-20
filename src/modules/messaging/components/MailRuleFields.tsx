@@ -75,6 +75,7 @@ export const MailRuleFields: React.FC<{
         <FormField label="Document Attached">
           <PickMany value={when.kinds ?? []} options={KINDS} name={MAIL_RULE_WORDS.kind} placeholder={when.kinds?.length ? 'Add another' : 'Any'} onChange={(v) => set('kinds', v)} />
         </FormField>
+        <FormField label="Billed To" hint="Company names or VAT numbers on the document, separated by commas. Greek or English spelling and EE, SP or LTD make no difference."><ListInput value={when.billed_to ?? []} placeholder="Any company" onChange={(v) => set('billed_to', v)} /></FormField>
         <div className="space-y-1.5">
           <FormField label="Sender's Country">
             <Select value={country ? country.mode : 'any'} onValueChange={(v) => set('country', v === 'any' ? undefined : { mode: v as 'outside' | 'inside', codes: country?.codes ?? [] })}>
