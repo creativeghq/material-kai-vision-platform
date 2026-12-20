@@ -117,15 +117,12 @@ export function matchMailRule(rule: MailRuleSpec, ev: MailRuleEvent, forwardsTo:
   return unsure ? { match: 'unsure', reason: unsure } : { match: 'yes' };
 }
 
-/** The most addresses one copy goes to. */
 export const MAIL_COPY_MAX_ADDRESSES = 10;
 
-/** "a@x.com, b@y.com" as separate addresses, each once. */
 export function splitAddresses(v: string | null | undefined): string[] {
   return [...new Set((v ?? '').split(/[\s,;]+/).map((a) => a.trim().toLowerCase()).filter(Boolean))];
 }
 
-/** `to` holds one address or several separated by commas. */
 export type MailRuleStep =
   | { do: 'forward'; to: string; note?: string }
   | { do: 'label'; label: string }
