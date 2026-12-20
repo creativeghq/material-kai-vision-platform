@@ -77,7 +77,7 @@ export const RewriteMenu: React.FC<{ text: string; onReplace: (text: string) => 
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}Improve
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent side="top" avoidCollisions align="start">
         <DropdownMenuItem onSelect={() => { void go('rewrite'); }}>Rewrite clearly</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => { void go('shorten'); }}>Make it shorter</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => { void go('formal'); }}>Make it formal</DropdownMenuItem>

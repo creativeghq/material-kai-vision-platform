@@ -69,7 +69,7 @@ export const FollowUpOnSend: React.FC<{
             <span className="hidden sm:inline ml-1.5 max-w-[11rem] truncate">{value ? describePlan(value) : 'Follow Up'}</span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuContent side="top" avoidCollisions align="end" className="w-64">
           {REMIND_DAYS.map((d) => (
             <DropdownMenuItem key={d} onSelect={() => onChange({ kind: 'remind', days: d })}>
               <span className="flex-1">Back on top if no reply in {dayWord(d)}</span>

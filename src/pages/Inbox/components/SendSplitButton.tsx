@@ -38,7 +38,7 @@ export const SendSplitButton: React.FC<{
               <ChevronDown className="w-3.5 h-3.5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuContent side="top" avoidCollisions align="end" className="w-64">
             {onSendAndClose && (
               <DropdownMenuItem onSelect={onSendAndClose}>
                 <CheckCheck className="w-4 h-4 mr-2" /> {label} and mark done

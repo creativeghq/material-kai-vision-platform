@@ -234,7 +234,7 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
                   <ChevronDown className="w-3 h-3 text-muted-foreground" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-56">
+              <DropdownMenuContent side="top" avoidCollisions align="start" className="w-56">
                 <DropdownMenuItem onSelect={() => pickMode('reply')}>
                   <Reply className="w-4 h-4 mr-2" /> Reply
                 </DropdownMenuItem>

@@ -7510,7 +7510,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                         <ChevronDown className="h-3.5 w-3.5 opacity-60" />
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-72">
+                    <DropdownMenuContent side="top" avoidCollisions align="start" className="w-72">
                       <div className="px-2 py-1.5">
                         <p className="text-xs font-semibold">Choose an agent</p>
                         <p className="text-[11px] text-muted-foreground leading-snug">

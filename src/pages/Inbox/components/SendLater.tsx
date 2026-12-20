@@ -52,7 +52,7 @@ export const SendLaterMenu: React.FC<{ disabled?: boolean; onPick: (at: Date) =>
           <CalendarClock className="w-4 h-4" /><ChevronDown className="w-3 h-3" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent side="top" avoidCollisions align="end" className="w-60">
         {sendLaterPresets().map((p) => (
           <DropdownMenuItem key={p.label} onSelect={() => onPick(p.at)}>
             <span className="flex-1">{p.label}</span>

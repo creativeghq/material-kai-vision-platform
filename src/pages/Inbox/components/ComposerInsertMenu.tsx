@@ -88,7 +88,7 @@ export const ComposerInsertMenu: React.FC<{
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}Insert
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-72 max-h-96 overflow-y-auto">
+        <DropdownMenuContent side="top" avoidCollisions align="start" className="w-72">
           <DropdownMenuItem onSelect={() => { void insertBookingLink(); }}><CalendarCheck className="w-3.5 h-3.5 mr-2" />My booking link</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => { void insertFreeTimes(); }}><CalendarClock className="w-3.5 h-3.5 mr-2" />Propose meeting times</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setTaskOpen(true)}><ListTodo className="w-3.5 h-3.5 mr-2" />A project task</DropdownMenuItem>
