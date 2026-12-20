@@ -3780,6 +3780,7 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                   {priceLookupLine !== null && editItems[priceLookupLine] && (
                     <PriceLookupDrawer
                       open
+                      purpose={order.order_type === 'purchase' ? 'cost' : 'sale'}
                       onOpenChange={(o) => { if (!o) setPriceLookupLine(null); }}
                       productId={editItems[priceLookupLine].product_id ?? undefined}
                       productName={editItems[priceLookupLine].description || 'Order line'}

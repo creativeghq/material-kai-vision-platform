@@ -106,8 +106,8 @@ interface PriceLookupDrawerProps {
   customerContactId?: string | null;
   /** Called when the admin clicks "Use this price" — returns the committed values to the caller. */
   onConfirm?: (payload: PriceConfirmPayload) => void | Promise<void>;
-  /** When true, the drawer additionally upserts to product_prices after confirm. Defaults to false (quote flow). */
-  commitToProductPrices?: boolean;
+  /** What the confirmed number becomes. Supplier lists hold what WE pay, so `sale` warns before one is used. */
+  purpose?: 'sale' | 'cost';
   /** Default mode. Quick pick skips the agent and queries MIVAA directly — faster + no LLM cost. */
   defaultMode?: LookupMode;
 }
@@ -142,7 +142,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
   customerCompanyId,
   customerContactId,
   onConfirm,
-  commitToProductPrices = false,
+  purpose = 'sale',
   defaultMode = 'ai',
 }) => {
   const [mode, setMode] = useState<LookupMode>(defaultMode);
@@ -488,7 +488,9 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
       // passing it on as one is what made quote lines render a struck-through price identical to
       // the price beside it.
       const proposalList = proposal?.list_price != null ? Number(proposal.list_price) : null;
-      const list_price = proposalList != null && proposalList > parsedPrice ? proposalList : null;
+      const list_price = purpose === 'cost' && resolutionPick
+        ? resolutionPick.list_net
+        : proposalList != null && proposalList > parsedPrice ? proposalList : null;
 
       const source_doc_ids = resolutionPick?.doc_id
         ? [resolutionPick.doc_id]
@@ -520,72 +522,9 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
         price_source: priceSource,
       };
 
-      // Optionally upsert to product_prices for the ACTIVE workspace — used when
-      // triggered from the product detail page (per-workspace catalog price).
-      if (commitToProductPrices && productId && activeWorkspaceId) {
-        // Both halves matter. `getUser()`'s error was discarded and the `if (user)` had no
-        // `else`, so an expired session meant no write, no error, and the "Price confirmed"
-        // toast below firing anyway — the same outcome the upsert's error check was added to
-        // stop, reached through the one door that fix did not cover.
-        const { data: userData, error: userErr } = await supabase.auth.getUser();
-        if (userErr || !userData?.user) {
-          throw new Error(
-            `Could not save the catalog price: not signed in${userErr ? ` (${userErr.message})` : ''}`,
-          );
-        }
-        const user = userData.user;
-
-        // The catalog row must be internally coherent: `discount_price` is GENERATED from
-        // `list_price` and `discount_percent`, so storing the proposal's list next to a price the
-        // operator overrode would derive a third number agreeing with neither. Keep the pair only
-        // when it reproduces the confirmed price; otherwise the override IS the price.
-        const derived = list_price != null && discount_percent != null
-          ? Math.round(list_price * (1 - discount_percent / 100) * 100) / 100
-          : null;
-        const coherent = derived != null && Math.abs(derived - parsedPrice) < 0.005;
-
-        // The error MUST be destructured and thrown. supabase-js RESOLVES on an RLS denial
-        // rather than throwing, so discarding it let a rejected write flow straight into the
-        // "Price confirmed" toast below and close the drawer — the user saw a price they
-        // believed was saved, the catalog was unchanged, and no second signal existed
-        // anywhere. The enclosing try/catch could not help: nothing threw. The other two
-        // product_prices call sites both check.
-        const { error: priceErr } = await supabase.from('product_prices').upsert(
-          {
-            workspace_id: activeWorkspaceId,
-            product_id: productId,
-            // #374 — the KB proposal is for the product, not one of its variants, so this is
-            // deliberately the "applies to any variant" row. Stated rather than omitted: the
-            // column defaults to null either way, and an unstated default is indistinguishable
-            // from having forgotten to think about it.
-            variant_key: null,
-            // Never NULL. This used to be `proposal?.list_price ?? null`, so a quick-mode pick or
-            // a proposal without a list wrote a catalog row with no price at all — the one thing
-            // the button exists to do.
-            list_price: coherent ? list_price : parsedPrice,
-            discount_percent: coherent ? discount_percent : null,
-            // discount_price is GENERATED ALWAYS in Postgres — sending it raises 428C9.
-            currency: payload.currency,
-            unit: payload.unit,
-            source_kb_doc_ids: payload.source_doc_ids,
-            source_snippet: matches[0]?.snippet ?? null,
-            price_lookup_call_id: priceLookupCallId,
-            confirmed_by: user.id,
-            confirmed_at: new Date().toISOString(),
-            notes: notes || null,
-          },
-          // The unique index is (workspace_id, product_id, variant_key) NULLS NOT DISTINCT. Naming
-          // only the first two is not a narrower match, it is 42P10 "no unique or exclusion
-          // constraint matching the ON CONFLICT specification" — every save failed, which is why
-          // product_prices held a single row platform-wide.
-          { onConflict: 'workspace_id,product_id,variant_key' },
-        );
-        if (priceErr) throw new Error(`Could not save the catalog price: ${priceErr.message}`);
-      }
-
       await onConfirm?.(payload);
       toast({
-        title: 'Price confirmed',
+        title: purpose === 'cost' ? 'Price filled in. Check it and save.' : 'Price confirmed',
         description: `${payload.unit_price.toFixed(2)} ${payload.currency}${payload.unit ? ` / ${payload.unit}` : ''}`,
       });
       onOpenChange(false);
@@ -702,6 +641,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
             <PriceResolutionCard
               rows={resolution.rows}
               workspaceId={resolution.workspaceId}
+              netOnly={purpose === 'cost'}
               onUse={(pick) => {
                 setResolutionPick(pick);
                 setFinalPrice(String(pick.value));
@@ -841,12 +781,23 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
           <div className="space-y-3">
             <h3 className="font-semibold text-sm">Commit Price</h3>
             <p className="text-xs text-muted-foreground">
-              Review the proposal and sources above, then enter the final values. Nothing is saved until you click
-              "Use this price".
+              {purpose === 'cost'
+                ? 'Check the proposal and sources above. This is what we pay, before VAT.'
+                : 'Review the proposal and sources above, then enter the final values. Nothing is saved until you click "Use this price".'}
             </p>
+            {purpose === 'sale' && resolutionPick && parsedPrice === resolutionPick.value && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+                <span>This is what we pay the supplier. Your margin is not in it.</span>
+                {resolutionPick.list_net != null && (
+                  <Button size="sm" variant="outline" onClick={() => setFinalPrice(String(resolutionPick.list_net))}>
+                    Use the list price, {resolutionPick.list_net.toFixed(2)} {resolutionPick.currency}
+                  </Button>
+                )}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="price-unit-price">Unit Price *</Label>
+                <Label htmlFor="price-unit-price">{purpose === 'cost' ? 'Our Cost *' : 'Unit Price *'}</Label>
                 <Input
                   id="price-unit-price"
                   type="number"
@@ -903,7 +854,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
             </Button>
             <Button onClick={handleConfirm} disabled={!canConfirm || committing}>
               {committing ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}
-              Use this price
+              {purpose === 'cost' ? 'Use as our cost' : 'Use this price'}
             </Button>
           </div>
         </div>

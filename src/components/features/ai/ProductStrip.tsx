@@ -46,6 +46,8 @@ type ViewerPrice = {
    *  sub-account at 0% discount "Retail" when it was their buy price (#405). */
   kind: 'your_price' | 'retail' | 'seller';
   unpriced: boolean;
+  /** Priced per size only: this is the lowest of them. */
+  from: boolean;
 };
 
 const sym = (c: string) => (c === 'EUR' ? '€' : c === 'USD' ? '$' : c === 'GBP' ? '£' : `${c} `);
@@ -122,6 +124,7 @@ export const ProductStrip: React.FC<ProductStripProps> = ({
             discount_pct: Number(r.discount_pct) || 0,
             currency: r.currency || 'EUR',
             kind: r.kind ?? 'retail',
+            from: !!r.from,
             unpriced: !!r.unpriced,
           };
         }
@@ -260,7 +263,7 @@ export const ProductStrip: React.FC<ProductStripProps> = ({
                   const cur = vp?.currency ?? 'EUR';
                   const disc = vp?.discount_pct ?? 0;
                   // The LABEL comes from `kind`, not from whether there is a discount.
-                  const label = vp?.kind === 'your_price' ? 'Your Price' : 'Retail';
+                  const label = `${vp?.kind === 'your_price' ? 'Your Price' : 'Retail'}${vp?.from ? ' From' : ''}`;
                   return (
                     <p className="text-sm font-semibold text-foreground mt-1.5">
                       <span className="mr-1 text-[11px] font-normal text-muted-foreground">{label}</span>

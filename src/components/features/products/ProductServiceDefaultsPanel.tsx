@@ -10,6 +10,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/core/ui/table';
 import { useToast } from '@/hooks/use-toast';
+import { ProductWarrantyNote } from './ProductWarrantyNote';
 import {
   customerAssetsService, describeInterval, type ProductServiceDefault,
 } from '@/services/customerAssetsService';
@@ -159,6 +160,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
 
   return (
     <div className="space-y-4">
+      <ProductWarrantyNote productId={productId} refreshKey={savedMonths} />
       <Card className="dashboard-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" />After the sale</CardTitle>

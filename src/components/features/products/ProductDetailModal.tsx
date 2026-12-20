@@ -77,6 +77,9 @@ import { DollarSign, Ship, Boxes } from 'lucide-react';
 import { ProductRecommendationsPanel } from './ProductRecommendationsPanel';
 import { SupplierPricingSection } from './SupplierPricingSection';
 import { ProductPriceLine } from './ProductPriceLine';
+import { ProductWarrantyNote } from './ProductWarrantyNote';
+import { SupplierPriceListSection } from '@/components/features/pricing/SupplierPriceListSection';
+import type { PriceDraft } from '@/services/productPricingService';
 import { supabase } from '@/integrations/supabase/client';
 import { generateGroutRecommendations, formatGroutSuggestion, type GroutSuggestion } from '@/utils/groutSuggestions';
 import {
@@ -302,6 +305,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [stackedError, setStackedError] = useState<string | null>(null);
   // Price lookup drawer (admin-only)
   const [priceLookupOpen, setPriceLookupOpen] = useState(false);
+  const [priceDraft, setPriceDraft] = useState<PriceDraft | null>(null);
+  const passedProductId = passedProduct?.id;
+  useEffect(() => { setPriceDraft(null); }, [passedProductId]);
 
   // The catalogue's item tables carry every colour x size x code; the rough model list then repeats them.
   const [skuTableCount, setSkuTableCount] = useState(0);
@@ -2063,6 +2069,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                 <ProductPriceLine workspaceId={activeWorkspaceId} productId={product.id} />
               </div>
             )}
+            <ProductWarrantyNote productId={product.id} definedOnly />
             {/* Availability, for people who quote but do not run the warehouse. A total and a
                 word — no warehouses, no locations, no ledger, no listings. Rendered for anyone
                 with availability access; those who also hold `warehouse.manage` get the full
@@ -2386,13 +2393,6 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                   palletKg && { label: 'Pallet Weight', value: `${palletKg} kg` },
                   palletDims && { label: 'Pallet Dimensions', value: `${palletDims} cm` },
                 ].filter(Boolean) as Array<{ label: string; value: string }>;
-              }
-
-              // ── Warranty ──
-              // `products.warranty` is the registry's `warranty` field: ingest routes it to the column.
-              const warrantyCol = (product as any)?.warranty as string | null | undefined;
-              if (warrantyCol) {
-                categorySpecRows.push({ label: 'Warranty', value: String(warrantyCol) });
               }
 
               // Reference fields captured at intake. Shown here so they are not write-only.
@@ -3099,41 +3099,38 @@ It becomes searchable from this product and by the agents. Its visibility stays 
       {isAdmin && (
         <TabsContent value="pricing" className="mt-6">
           <div className="space-y-4">
-            {/* Multi-supplier price list (#324 phase 5). Own products only — a supplier row is
-                this workspace's negotiated deal, so there is nothing to show on someone
-                else's catalog product. */}
-            {isOwnProduct && activeWorkspaceId && (
-              <SupplierPricingSection productId={product.id} workspaceId={activeWorkspaceId} />
-            )}
-            <div className="flex items-center justify-between gap-2">
+            <div>
               <h3 className="text-sm font-semibold text-primary flex items-center gap-2">
                 <DollarSign className="h-4 w-4" />
                 Pricing
               </h3>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs"
-                onClick={() => setPriceLookupOpen(true)}
-                title="Get price from Pricing Knowledge Base"
-              >
-                <DollarSign className="h-3.5 w-3.5 mr-1" />
-                Get price
-              </Button>
+              <p className="text-xs text-muted-foreground mt-1">
+                Only owners and admins see this tab. Everyone else sees the retail price, or their own price, on Details.
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground -mt-2">
-              Internal pricing — visible to admins and operators only.
-            </p>
-            <ProductPricePanel productId={product.id} />
-            <ProductPricingCard productId={product.id} />
-            {/* Cost carries a NARROWER gate than the rest of this tab: the tab opens on
-                pricing.manage, but what we paid a supplier is owner/admin + sales-manager only. */}
-            {canSeeCost && <ProductCostCard productId={product.id} />}
+            <ProductPricePanel productId={product.id} draft={priceDraft} />
+            {isOwnProduct && (
+              <SupplierPriceListSection
+                productId={product.id}
+                onUse={setPriceDraft}
+                onAskAi={() => setPriceLookupOpen(true)}
+              />
+            )}
             {/* Breaks resolve inside the same RPC quotes and orders already call, so this is
                 configuration of the existing ladder rather than a second pricing path. */}
             {activeWorkspaceId && (
               <ProductPriceBreaksCard productId={product.id} workspaceId={activeWorkspaceId} />
             )}
+            <details className="rounded-md border border-hairline bg-card">
+              <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Suppliers &amp; Selling Settings</summary>
+              <div className="space-y-4 border-t border-hairline p-3">
+                {canSeeCost && <ProductCostCard productId={product.id} />}
+                {isOwnProduct && activeWorkspaceId && (
+                  <SupplierPricingSection productId={product.id} workspaceId={activeWorkspaceId} />
+                )}
+                <ProductPricingCard productId={product.id} />
+              </div>
+            </details>
           </div>
         </TabsContent>
       )}
@@ -3209,7 +3206,7 @@ It becomes searchable from this product and by the agents. Its visibility stays 
       />
     )}
 
-    {/* Price lookup drawer (admin only) — writes to product_prices on confirm */}
+    {/* Price lookup drawer (admin only): its result fills the price card, which saves it. */}
     {isAdmin && (
       <PriceLookupDrawer
         open={priceLookupOpen}
@@ -3218,7 +3215,11 @@ It becomes searchable from this product and by the agents. Its visibility stays 
         productName={product.name}
         sku={safeString(product.sku) || undefined}
         manufacturer={(product as any).manufacturer_name || (product.metadata as any)?.factory?.factory_name}
-        commitToProductPrices
+        purpose="cost"
+        onConfirm={(p) => setPriceDraft({
+          cost: p.unit_price, retail: p.list_price, unit: p.unit, currency: p.currency,
+          variant: {}, docId: p.source_doc_ids[0] ?? null, source: p.source_titles[0] ?? 'the price lookup',
+        })}
       />
     )}
       </DialogContent>

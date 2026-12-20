@@ -13,6 +13,7 @@ import { VAT_CATEGORIES } from '@/modules/finance/services/financeService';
 import { warehouseService, type ProductFiscalFields } from '@/services/warehouseService';
 import { taricService, formatTaricCode } from '@/services/taricService';
 import { productDetailService } from '@/services/productDetailService';
+import { productPricingService, type FiscalSuggestion } from '@/services/productPricingService';
 import { TaricCombobox } from '@/components/core/TaricCombobox';
 import { OriginCountryCombobox } from '@/components/core/OriginCountryCombobox';
 import { RegulatoryRoleNotice } from '@/components/business/marketplace/RegulatoryRoleNotice';
@@ -71,6 +72,17 @@ const EMPTY: State = {
   speciesCommon: '', speciesScientific: '', firstPlacedOn: '', discontinuedOn: '',
 };
 
+/** Form field ← suggested column. TARIC is absent: a customs code is only ever accepted by hand. */
+const PREFILL: Array<[keyof State, string]> = [
+  ['unitCode', 'measurement_unit_code'],
+  ['vat', 'mydata_vat_category'],
+  ['incCat', 'mydata_income_classification_category'],
+  ['incType', 'mydata_income_classification_type'],
+  ['incCatRetail', 'mydata_income_classification_category_retail'],
+  ['incTypeRetail', 'mydata_income_classification_type_retail'],
+  ['origin', 'country_of_origin'],
+];
+
 export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }) => {
   const { toast } = useToast();
   const [form, setForm] = useState<State>(EMPTY);
@@ -98,6 +110,8 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
   // rather than guessing from the form.
   const [savedAt, setSavedAt] = useState(0);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  /** Values offered for fields nobody has filled in, with where each came from. */
+  const [hints, setHints] = useState<Record<string, FiscalSuggestion>>({});
 
   const set = (patch: Partial<State>) => setForm((f) => ({ ...f, ...patch }));
 
@@ -105,13 +119,14 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
     let cancelled = false;
     (async () => {
       setLoading(true);
-      const [{ data: p, error: readError }, types, cats, matCats, costs] = await Promise.all([
+      const [{ data: p, error: readError }, types, cats, matCats, costs, offered] = await Promise.all([
         supabase.from('products').select(SELECT_COLUMNS).eq('id', productId).maybeSingle(),
         invoicingSetupService.listReference('income_classification_type').catch(() => [] as RefRow[]),
         invoicingSetupService.listReference('income_classification_category').catch(() => [] as RefRow[]),
         supabase.from('material_categories').select('id, name').order('name').limit(200)
           .then((r) => (r.data ?? []) as { id: string; name: string }[], () => []),
         productDetailService.costs([productId]),
+        productPricingService.fiscalSuggestions(productId).catch(() => ({} as Record<string, FiscalSuggestion>)),
       ]);
       if (cancelled) return;
       setLoadError(readError ? readError.message : !p ? 'Product not found' : null);
@@ -119,7 +134,8 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
       const cost = costs.get(productId);
       setMarkupKnown(!!cost);
       setLoadedTaric((row?.taric_code ?? '').replace(/[^0-9]/g, ''));
-      setForm({
+      setHints(offered);
+      const stored: State = {
         barcode: row?.barcode ?? '',
         cpv: row?.cpv_code ?? '',
         itemType: row?.item_type ?? 'good',
@@ -143,7 +159,11 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
         speciesScientific: row?.wood_species_scientific ?? '',
         firstPlacedOn: row?.first_placed_on_eu_market_at ?? '',
         discontinuedOn: row?.discontinued_by_supplier_on ?? '',
-      });
+      };
+      const prefill = Object.fromEntries(
+        PREFILL.filter(([k, col]) => !stored[k] && offered[col]).map(([k, col]) => [k, offered[col].value]),
+      ) as Partial<State>;
+      setForm({ ...stored, ...prefill });
       setWorkspaceId(row?.workspace_id ?? null);
       setProvenance(
         row?.taric_code && row?.taric_source
@@ -221,6 +241,7 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
       await ageingService.markDiscontinued(productId, form.discontinuedOn || null);
       if (taricChanged) { setSuggestion(null); setProvenance(form.taric ? { source: 'manual', reasoning: null } : null); }
       setSavedAt((n) => n + 1);
+      setHints((h) => (h.taric_code && !form.taric ? { taric_code: h.taric_code } : {}));
       toast({ title: 'Product data saved' });
     } catch (err: any) {
       toast({ title: 'Save failed', description: err?.message, variant: 'destructive' });
@@ -280,6 +301,13 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
     }
   };
 
+  /** Where a prefilled value came from, while the field still holds it. */
+  const hint = (key: keyof State) => {
+    const s = hints[PREFILL.find(([k]) => k === key)?.[1] ?? ''];
+    return s && form[key] === s.value ? s.source : undefined;
+  };
+  const prefilled = PREFILL.filter(([k]) => hint(k)).map(([k]) => k);
+
   if (loading) {
     return (
       <div className="flex justify-center py-6">
@@ -290,6 +318,18 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
 
   return (
     <div className="space-y-3">
+      {prefilled.length > 0 && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-xs">
+          <span>
+            {prefilled.length} empty {prefilled.length === 1 ? 'field was' : 'fields were'} filled in for you, marked Suggested.
+            Change anything you like. Nothing is stored until you save.
+          </span>
+          <Button type="button" size="sm" variant="ghost" className="h-7 text-xs"
+            onClick={() => set(Object.fromEntries(prefilled.map((k) => [k, ''])) as Partial<State>)}>
+            Clear suggestions
+          </Button>
+        </div>
+      )}
       <Section icon={<Tag className="h-3.5 w-3.5 text-primary" />} title="Catalog identity">
         <Grid>
           <FieldBox label="Barcode (EAN / UPC)">
@@ -323,7 +363,7 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
         <Grid>
           {/* The INVOICING unit, which legitimately differs from the warehouse counting unit
               (buy by pallet, sell by m²) — that one lives on the stock row. */}
-          <FieldBox label="Invoicing Unit">
+          <FieldBox label="Invoicing Unit" suggested={hint('unitCode')}>
             <Select value={form.unitCode || NONE} onValueChange={(v) => set({ unitCode: v === NONE ? '' : v })}>
               <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Not set" /></SelectTrigger>
               <SelectContent>
@@ -334,7 +374,7 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
               </SelectContent>
             </Select>
           </FieldBox>
-          <FieldBox label="VAT category (sale)">
+          <FieldBox label="VAT category (sale)" suggested={hint('vat')}>
             <Select value={form.vat || NONE} onValueChange={(v) => set({ vat: v === NONE ? '' : v })}>
               <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Not set" /></SelectTrigger>
               <SelectContent>
@@ -343,18 +383,18 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
               </SelectContent>
             </Select>
           </FieldBox>
-          <FieldBox label="Income Category (Wholesale)">
+          <FieldBox label="Income Category (Wholesale)" suggested={hint('incCat')}>
             <RefSelect value={form.incCat} options={incCats} onChange={(v) => set({ incCat: v })} />
           </FieldBox>
-          <FieldBox label="Income Type (Wholesale)">
+          <FieldBox label="Income Type (Wholesale)" suggested={hint('incType')}>
             <RefSelect value={form.incType} options={incTypes} onChange={(v) => set({ incType: v })} />
           </FieldBox>
           {/* Retail is a DIFFERENT E3 code for the same article — collected on intake but never
               previously visible here, so a wrong one could not be corrected. */}
-          <FieldBox label="Income Category (Retail)">
+          <FieldBox label="Income Category (Retail)" suggested={hint('incCatRetail')}>
             <RefSelect value={form.incCatRetail} options={incCats} onChange={(v) => set({ incCatRetail: v })} />
           </FieldBox>
-          <FieldBox label="Income Type (Retail)">
+          <FieldBox label="Income Type (Retail)" suggested={hint('incTypeRetail')}>
             <RefSelect value={form.incTypeRetail} options={incTypes} onChange={(v) => set({ incTypeRetail: v })} />
           </FieldBox>
           <FieldBox label="Default Markup %">
@@ -388,7 +428,7 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
             <TaricCombobox value={form.taric} onChange={(code) => set({ taric: code })}
               triggerClassName="h-8 text-xs w-full" />
           </FieldBox>
-          <FieldBox label="Country of Origin">
+          <FieldBox label="Country of Origin" suggested={hint('origin')}>
             <OriginCountryCombobox value={form.origin} onChange={(code) => set({ origin: code })}
               triggerClassName="h-8 text-xs w-full" />
           </FieldBox>
@@ -402,6 +442,19 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
             </Button>
           </div>
         </Grid>
+
+        {hints.taric_code && !form.taric && !suggestion && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 px-2.5 py-2 text-xs">
+            <span>
+              Suggested: <span className="font-mono font-medium">{formatTaricCode(hints.taric_code.value)}</span>
+              <span className="text-muted-foreground"> · {hints.taric_code.source}</span>
+            </span>
+            <Button type="button" size="sm" variant="outline" className="h-7 text-xs"
+              onClick={() => set({ taric: hints.taric_code.value })}>
+              <Check className="h-3 w-3 mr-1" /> Use this code
+            </Button>
+          </div>
+        )}
 
         {/* Provenance of a code that is already applied. */}
         {provenance && !suggestion && (
@@ -565,11 +618,12 @@ const Grid: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-4">{children}</div>
 );
 
-const FieldBox: React.FC<{ label: string; className?: string; children: React.ReactNode }> =
-  ({ label, className, children }) => (
+const FieldBox: React.FC<{ label: string; className?: string; suggested?: string; children: React.ReactNode }> =
+  ({ label, className, suggested, children }) => (
     <div className={`space-y-1 ${className ?? ''}`}>
       <Label className="text-xs text-muted-foreground">{label}</Label>
       {children}
+      {suggested && <p className="text-xs text-primary">Suggested · {suggested}</p>}
     </div>
   );
 

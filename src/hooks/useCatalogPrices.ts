@@ -2,9 +2,7 @@
  * Each viewer's OWN price for a set of products, in one call (#405).
  *
  * There is ONE price ladder — `get_product_price_for_workspace` — and
- * `get_catalog_prices_for_workspace` loops it. Nothing here recomputes a price from parts: a
- * second derivation is how a list and a detail screen start disagreeing about what a product
- * costs, and a wrong price is a valid number.
+ * `get_catalog_prices_for_workspace` loops it. Nothing here recomputes a price from parts.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,6 +13,11 @@ export interface CatalogPrice {
   currency: string;
   /** What the number IS, said by the resolver — never inferred from `discount_pct > 0`. */
   kind: 'your_price' | 'retail' | 'seller';
+  /** The shelf price, when it is above the viewer's own. */
+  retail: number | null;
+  /** Priced per size only: this is the lowest of them. */
+  from: boolean;
+  unit: string | null;
   /** No price has been set. Rendered as `—` with a reason, never as 0 (rule 3). */
   unpriced: boolean;
 }
@@ -73,6 +76,9 @@ export function useCatalogPrices(
             discount_pct: Number(r.discount_pct) || 0,
             currency: String(r.currency || 'EUR'),
             kind: (r.kind as CatalogPrice['kind']) ?? 'retail',
+            retail: r.retail != null ? Number(r.retail) : null,
+            from: !!r.from,
+            unit: (r.unit as string | null) ?? null,
             unpriced: !!r.unpriced,
           };
         }

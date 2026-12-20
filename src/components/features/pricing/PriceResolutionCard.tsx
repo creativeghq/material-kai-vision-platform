@@ -58,6 +58,8 @@ export interface ResolutionPick {
   basis: 'net' | 'gross';
   net: number;
   gross: number | null;
+  /** The supplier's printed list price, when the row is a list price. */
+  list_net: number | null;
   currency: string;
   unit: string | null;
   doc_id: string | null;
@@ -95,7 +97,8 @@ const RowCard: React.FC<{
   row: ResolutionRow;
   workspaceId: string;
   onUse: (pick: ResolutionPick) => void;
-}> = ({ row, workspaceId, onUse }) => {
+  netOnly?: boolean;
+}> = ({ row, workspaceId, onUse, netOnly }) => {
   const options = useMemo(() => uniqueOptions(row.conditional_options ?? []), [row.conditional_options]);
   const [selected, setSelected] = useState<number[]>([]);
   const [computed, setComputed] = useState<Computed | null>(null);
@@ -143,6 +146,7 @@ const RowCard: React.FC<{
       basis,
       net: net as number,
       gross,
+      list_net: row.price_role === 'list_net' ? Number(row.printed_net) : null,
       currency: row.currency || 'EUR',
       unit: row.unit ?? null,
       doc_id: row.doc_id ?? null,
@@ -219,7 +223,7 @@ const RowCard: React.FC<{
 
         <div className="flex justify-end gap-2">
           <Button size="sm" variant="outline" disabled={!readyToUse || busy} onClick={() => use('net')}>Use net</Button>
-          <Button size="sm" disabled={!readyToUse || busy || gross == null} onClick={() => use('gross')}>Use incl. VAT</Button>
+          {!netOnly && <Button size="sm" disabled={!readyToUse || busy || gross == null} onClick={() => use('gross')}>Use incl. VAT</Button>}
         </div>
       </CardContent>
     </Card>
@@ -230,11 +234,13 @@ export const PriceResolutionCard: React.FC<{
   rows: ResolutionRow[];
   workspaceId: string;
   onUse: (pick: ResolutionPick) => void;
-}> = ({ rows, workspaceId, onUse }) => (
+  /** A cost is always before VAT. */
+  netOnly?: boolean;
+}> = ({ rows, workspaceId, onUse, netOnly }) => (
   <div className="space-y-2">
     <h3 className="font-semibold text-sm">Calculation ({rows.length})</h3>
     {rows.map((r) => (
-      <RowCard key={r.row_id} row={r} workspaceId={workspaceId} onUse={onUse} />
+      <RowCard key={r.row_id} row={r} workspaceId={workspaceId} onUse={onUse} netOnly={netOnly} />
     ))}
   </div>
 );

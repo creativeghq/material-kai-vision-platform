@@ -16,6 +16,8 @@ export interface WorkspacePrice {
   margin_amount: number | null;
   margin_pct: number | null;
   currency: string;
+  /** Unit the price is per, stated by the resolver; null when nobody stated one. */
+  price_unit?: string | null;
   supply_mode?: string;
   /** True when no sell price can be produced (no explicit list, no markupable cost).
    *  The line becomes a "call for price" candidate. */

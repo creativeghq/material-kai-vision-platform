@@ -36,13 +36,19 @@ export const ProductPriceLine: React.FC<{ workspaceId: string; productId: string
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline bg-surface-sunken px-3 py-2">
       <Tag className="h-3.5 w-3.5 text-muted-foreground" />
       <span className="text-xs text-muted-foreground">
-        {price?.kind === 'your_price' ? 'Your Price' : 'Retail'}
+        {price?.kind === 'your_price' ? 'Your Price' : 'Retail'}{price?.from ? ' From' : ''}
       </span>
       {price?.price != null ? (
         <>
           <span className="text-sm font-semibold tabular-nums text-foreground">
             {price.currency === 'EUR' ? '€' : `${price.currency} `}{price.price.toFixed(2)}
           </span>
+          {price.unit && <span className="text-xs text-muted-foreground">per {price.unit}</span>}
+          {price.kind === 'your_price' && price.retail != null && (
+            <span className="text-xs text-muted-foreground line-through tabular-nums">
+              {price.currency === 'EUR' ? '€' : `${price.currency} `}{price.retail.toFixed(2)}
+            </span>
+          )}
           {price.discount_pct > 0 && (
             <span className="text-xs text-primary">({price.discount_pct}% off)</span>
           )}

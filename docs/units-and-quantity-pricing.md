@@ -292,3 +292,26 @@ grant — the claim check is the second layer so a future re-grant cannot quietl
   to carry a unit through.
 - **AADE codes for box/pallet.** `UNITS` gives them `mydataCode: null` by design; a line must be
   converted to a coded unit before transmission, and nothing enforces that yet.
+
+## The product Pricing tab
+
+One card holds **Our Cost**, **Retail Price** and the margin, for the whole product or one size.
+`save_product_price` writes it: the product-wide cost lands on `products.cost`, a size's cost on
+`product_prices.cost_basis`, and an untouched half is left alone so a markup-derived retail is never
+pinned by accident.
+
+- **A price saved for a size covers every line of that size**, whatever colour the line names
+  (`_variant_key_covers`, most specific row first). A special piece is priced only by a row naming
+  that piece type. A size with its own cost but no retail keeps the product's fixed retail.
+- **Supplier Price List** comes from `product_supplier_prices`: rows of the product's factory matched
+  by code, then name, then size, priced by `resolve_purchase_prices`. Net is our cost; the printed
+  list price is the suggested retail. Picking a row fills the card and saves nothing.
+- **A purchase price is never a selling price.** `PriceLookupDrawer` takes `purpose`; on a sale it
+  warns that the figure carries no margin.
+- **A customer sees their own price.** `get_catalog_prices_for_workspace` finds the party from the
+  confirmed login (`_viewer_customer`), never from an argument. A product priced only per size shows
+  the lowest with "From".
+
+Fiscal fields nobody filled in are offered by `suggest_product_fiscal`, each with its source, and
+stored only on save. A TARIC code is offered beside the field and never prefilled.
+`get_product_warranty` states the warranty and which rule gave it, in the order `brand_cover_months` uses.

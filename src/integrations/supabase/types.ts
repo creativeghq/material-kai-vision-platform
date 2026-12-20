@@ -39865,6 +39865,7 @@ export type Database = {
         Returns: Json
       }
       get_product_uom: { Args: { p_product_id: string }; Returns: Json }
+      get_product_warranty: { Args: { p_product_id: string }; Returns: Json }
       get_products_by_brand: {
         Args: { p_company_id: string; p_workspace_id: string }
         Returns: Json
@@ -41651,6 +41652,7 @@ export type Database = {
         Args: { p_product_id: string; p_variant_key: string | null; p_workspace_id: string | null }
         Returns: Json
       }
+      product_supplier_prices: { Args: { p_product_id: string }; Returns: Json }
       promote_agent_memory: {
         Args: {
           p_agent_id: string
@@ -42327,6 +42329,22 @@ export type Database = {
         }
         Returns: Json
       }
+      save_product_price: {
+        Args: {
+          p_cost?: number | null
+          p_currency?: string
+          p_kb_doc_id?: string | null
+          p_product_id: string
+          p_retail?: number | null
+          p_set_cost?: boolean
+          p_set_retail?: boolean
+          p_source?: string | null
+          p_unit?: string | null
+          p_variant_key?: string | null
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       save_mail_rule: {
         Args: {
           p_actions: Json
@@ -42722,6 +42740,7 @@ export type Database = {
         Args: { p_company_id: string; p_workspace_id: string }
         Returns: Json
       }
+      suggest_product_fiscal: { Args: { p_product_id: string }; Returns: Json }
       supplier_handoff_available: { Args: { p_order: string }; Returns: Json }
       supplier_publishing_allowed: {
         Args: { p_workspace_id: string }

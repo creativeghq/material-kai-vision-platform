@@ -8,6 +8,8 @@
 import { resolveContactPricingSource } from '../crm/party-inheritance.ts';
 import { supplierLinesNote } from './price-supplier-lines.ts';
 import { wrapUntrusted } from '../untrusted.ts';
+import { stageApproval } from './approval-gate.ts';
+import { callerDbClient } from '../caller-client.ts';
 
 // `tool` is typed non-generically ON PURPOSE. Inferring it pulls @langchain/core's generic
 // graph into every module that defines a tool, and that instantiation — not file size — is what
@@ -620,3 +622,64 @@ export const createSubmitPriceProposalTool = (
     },
   );
 };
+
+/** Save what we pay and what we sell for, as the signed-in owner/admin, after they approve. */
+export const createSetProductPriceTool = (
+  userId: string,
+  workspaceId: string,
+  userJwt: string | undefined,
+  onChunk?: (chunk: any) => void,
+) => tool(
+  async (input) => {
+    if (input.cost == null && input.retail == null) return JSON.stringify({ error: 'State a cost, a retail price, or both.' });
+    const db = callerDbClient(userJwt, userId);
+    const { data: list, error: readErr } = await db.rpc('product_supplier_prices', { p_product_id: input.product_id });
+    if (readErr) return JSON.stringify({ error: readErr.message });
+    const row = (list?.rows ?? []).find((r: any) => r.row_id === input.price_row_id);
+    if (input.price_row_id != null && !row) return JSON.stringify({ error: 'That price list row does not apply to this product.' });
+    const size = input.size?.trim().toLowerCase();
+    const variant = size ? (list?.rows ?? []).map((r: any) => r.variant).find((v: any) => v && Object.values(v)[0] === size) : null;
+    if (size && !variant) return JSON.stringify({ error: `This product has no size "${size}" to price on its own. Save it for the whole product, or use the Pricing tab.` });
+    const { data: product } = await db.from('products').select('name').eq('id', input.product_id).maybeSingle();
+    if (input.confirm !== true) {
+      const { confirm: _confirm, ...args } = input;
+      return stageApproval(onChunk ?? (() => {}), {
+        tool: 'set_product_price', toolkit_id: 'admin-misc', input: args,
+        title: `Save the price of ${product?.name ?? 'this product'}${size ? ` ${size}` : ''}?`,
+        summary: [
+          input.cost != null ? `Our cost ${input.cost} ${input.currency}` : null,
+          input.retail != null ? `Retail ${input.retail} ${input.currency}` : null,
+          row ? `From ${row.supplier}: ${row.item_text}` : null,
+        ].filter(Boolean).join('. '),
+      });
+    }
+    const { data, error } = await db.rpc('save_product_price', {
+      p_workspace_id: workspaceId, p_product_id: input.product_id,
+      p_variant_key: variant ? Object.entries(variant).map(([k, v]) => `${k}=${v}`)[0] : null,
+      p_set_cost: input.cost != null, p_cost: input.cost ?? null,
+      p_set_retail: input.retail != null, p_retail: input.retail ?? null,
+      p_unit: input.unit ?? row?.unit ?? null, p_currency: input.currency,
+      p_kb_doc_id: row?.doc_id ?? null, p_source: row ? `${row.supplier}: ${row.item_text}` : null,
+    });
+    if (error) return JSON.stringify({ error: error.message });
+    return JSON.stringify({
+      success: true, our_cost: data?.cost_basis, retail: data?.retail, margin_pct: data?.margin_pct, currency: data?.currency,
+      note: data?.retail != null && data?.cost_basis != null && Number(data.retail) <= Number(data.cost_basis)
+        ? 'Retail is not above cost: no markup is set. Tell the user.' : undefined,
+    });
+  },
+  {
+    name: 'set_product_price',
+    description: 'Save the purchase cost and/or the retail price of one catalogue product, for the whole product or one size (owner/admin only). Use it when the user asks to set, save or use a price. A supplier net price is the COST; a supplier list price is the usual RETAIL. Never invent either: take them from price_lookup or from the user. The user approves before anything is saved.',
+    schema: z.object({
+      product_id: z.string().uuid().describe('The catalogue product.'),
+      cost: z.number().nonnegative().optional().describe('What we pay per unit, before VAT.'),
+      retail: z.number().nonnegative().optional().describe('What we sell for per unit. Omit to keep the current price.'),
+      size: z.string().optional().describe('A size of this product in cm, like "60x120". Omit for the whole product.'),
+      unit: z.string().optional().describe('Unit the price is per (m2, pcs). Omit when it is not stated.'),
+      currency: z.string().length(3).default('EUR').describe('ISO currency.'),
+      price_row_id: z.number().int().optional().describe('The supplier price list row the numbers came from.'),
+      confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
+    }),
+  },
+);

@@ -3201,6 +3201,22 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     params: [],
   },
   {
+    name: 'set_product_price',
+    file: 'supabase/functions/_shared/tools/price-tools.ts',
+    factory: 'createSetProductPriceTool',
+    description: 'Save the purchase cost and/or the retail price of one catalogue product, for the whole product or one size (owner/admin only).',
+    params: [
+      { name: 'product_id', type: 'string', optional: false, description: 'The catalogue product.' },
+      { name: 'cost', type: 'number', optional: true, description: 'What we pay per unit, before VAT.' },
+      { name: 'retail', type: 'number', optional: true, description: 'What we sell for per unit. Omit to keep the current price.' },
+      { name: 'size', type: 'string', optional: true, description: 'A size of this product in cm, like "60x120". Omit for the whole product.' },
+      { name: 'unit', type: 'string', optional: true, description: 'Unit the price is per (m2, pcs). Omit when it is not stated.' },
+      { name: 'currency', type: 'string', optional: true, description: 'ISO currency.' },
+      { name: 'price_row_id', type: 'number', optional: true, description: 'The supplier price list row the numbers came from.' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'social_ab_test',
     file: 'supabase/functions/_shared/tools/social-research-tools.ts',
     factory: 'createSocialAbTestTool',

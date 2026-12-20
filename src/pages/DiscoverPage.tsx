@@ -286,7 +286,7 @@ function ProductTile({ product, onView, surplus, price }: {
                 )}
               </span>
               <span className="text-[10px] text-muted-foreground">
-                {price.kind === 'your_price' ? 'Your Price' : 'Retail'}
+                {price.kind === 'your_price' ? 'Your Price' : 'Retail'}{price.from ? ' From' : ''}
               </span>
             </>
           ) : (
