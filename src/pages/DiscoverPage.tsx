@@ -56,6 +56,7 @@ import { getOptimizedImageUrl } from '@/utils/imageUrl';
 
 const PER_PAGE = 24;
 const CATALOGUE_PAGE_SIZE = 100;
+const CATALOGUE_PARALLEL_PAGES = 4;
 
 type ProductMode = 'browse' | 'smart';
 
@@ -487,14 +488,21 @@ export const DiscoverPage: React.FC = () => {
     // membership, so a direct read shows a signed-up architect only their own company.
     setProductsError(null);
     const loaded = new Map<string, RawProduct>();
-    for (let offset = 0; ; offset += CATALOGUE_PAGE_SIZE) {
-      const { data, error } = await supabase.rpc('search_catalogue', {
-        p_limit: CATALOGUE_PAGE_SIZE,
-        p_offset: offset,
-      });
-      if (error) { setProductsError(error.message); return; }
-      for (const row of data ?? []) loaded.set(row.id, toRawProduct(row));
-      if ((data?.length ?? 0) < CATALOGUE_PAGE_SIZE) break;
+    // Published once, complete: the grid sorts A–Z, so a partial list would reshuffle under the reader.
+    for (let start = 0, more = true; more; start += CATALOGUE_PAGE_SIZE * CATALOGUE_PARALLEL_PAGES) {
+      const pages = await Promise.all(
+        Array.from({ length: CATALOGUE_PARALLEL_PAGES }, (_, i) =>
+          supabase.rpc('search_catalogue', {
+            p_limit: CATALOGUE_PAGE_SIZE,
+            p_offset: start + i * CATALOGUE_PAGE_SIZE,
+          }),
+        ),
+      );
+      for (const { data, error } of pages) {
+        if (error) { setProductsError(error.message); return; }
+        for (const row of data ?? []) loaded.set(row.id, toRawProduct(row));
+        more = (data?.length ?? 0) === CATALOGUE_PAGE_SIZE;
+      }
     }
     setProducts([...loaded.values()]);
   }
