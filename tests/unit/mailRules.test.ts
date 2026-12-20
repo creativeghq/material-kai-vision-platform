@@ -60,6 +60,7 @@ describe('which emails a rule is for', () => {
     const b = { kind: 'invoice', recipient: 'SOUTHERN LTD', file: 'b.pdf|2' };
     expect(matchMailRule(rule, email({ documents: [b] })).match).toBe('no');
     expect(matchMailRule(rule, email({ documents: [a, b] }))).toEqual({ match: 'yes', leave_out: ['b.pdf|2'] });
+    expect(matchMailRule(rule, email({ documents: [a, { ...b, kind: 'receipt' }] })).leave_out).toEqual(['b.pdf|2']);
     expect(matchMailRule(rule, email({ documents: [{ kind: 'invoice' }] })).match).toBe('unsure');
     expect(matchMailRule(rule, email({ documents: [], documents_read: false })).match).toBe('needs_documents');
     expect(read('supabase/functions/_shared/mail-actions.ts').match(/others\.has\(f\.key\)/g)).toHaveLength(2);

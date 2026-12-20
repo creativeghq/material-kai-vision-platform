@@ -181,7 +181,7 @@ export function matchMailRule(rule: MailRuleSpec, ev: MailRuleEvent, forwardsTo:
     const unclear = docs.filter((d) => billedTo(w.billed_to!, d) === 'unsure');
     if (!ours.length && !unclear.length) return no;
     if (unclear.length) unsure = unclear[0].recipient ? `It is made out to “${unclear[0].recipient}”. Check that this is the right company.` : 'A document does not say which company it is made out to.';
-    leave_out = docs.filter((d) => d.file && billedTo(w.billed_to!, d) === 'no').map((d) => d.file!);
+    leave_out = ev.documents.filter((d) => d.file && billedTo(w.billed_to!, d) === 'no').map((d) => d.file!);
     docs = [...ours, ...unclear];
   }
   const extra = leave_out.length ? { leave_out } : {};
