@@ -5,6 +5,7 @@ import { gmailAccessToken, gmailFetch } from '../gmail-client.ts';
 import { parseAddress, parseGmailPayload, type GmailPart } from '../mail-mime.ts';
 import { htmlToText } from '../crm/leadCapture.ts';
 import { deriveEnquiryQuestions } from './enquiry-questions.ts';
+import { HttpError } from '../api-logger.ts';
 
 const SyncVerdict = z.object({
   summary: z.string().describe('Where the conversation stands: what they want, what we offered (prices, sizes, quantities), open questions, and the next step for us.'),
@@ -70,6 +71,7 @@ export class LeadConversationSyncAgent implements AgentRunner {
     let outputTokens = 0;
     const updated: Array<Record<string, unknown>> = [];
     const failed: Array<Record<string, unknown>> = [];
+    const conversationGone: Array<Record<string, unknown>> = [];
     let unchanged = 0;
 
     for (const lead of candidates) {
@@ -125,6 +127,10 @@ export class LeadConversationSyncAgent implements AgentRunner {
         }
         updated.push({ lead_id: lead.id, name: lead.name, notes_added: recorded, ...applied });
       } catch (e) {
+        if (e instanceof HttpError && e.status === 404 && lead.source_ref.startsWith('gmail:')) {
+          const { error: stopErr } = await supabase.from('crm_leads').update({ auto_tracking: false }).eq('id', lead.id);
+          if (!stopErr) { conversationGone.push({ lead_id: lead.id, name: lead.name, reason: 'Gmail thread deleted; tracking stopped' }); continue; }
+        }
         failed.push({ lead_id: lead.id, reason: e instanceof Error ? e.message : String(e) });
       }
     }
@@ -134,9 +140,9 @@ export class LeadConversationSyncAgent implements AgentRunner {
     outputTokens += enquiry.outputTokens;
     const enquiryQuestions = { recorded: enquiry.recorded, none: enquiry.none, rejected_personal_data: enquiry.rejected, failed: enquiry.failed };
 
-    await log(failed.length || enquiry.failed.length ? 'warn' : 'info',
-      `Lead sync: ${updated.length} updated, ${unchanged} unchanged, ${failed.length} failed; enquiry questions ${enquiry.recorded} recorded`, { updated, failed, enquiryQuestions });
-    return { success: failed.length === 0 || updated.length > 0, output: { updated, unchanged, failed, enquiry_questions: enquiryQuestions }, inputTokens, outputTokens, creditsDebited: 0 };
+    await log(failed.length || enquiry.failed.length || conversationGone.length ? 'warn' : 'info',
+      `Lead sync: ${updated.length} updated, ${unchanged} unchanged, ${failed.length} failed, ${conversationGone.length} conversation deleted; enquiry questions ${enquiry.recorded} recorded`, { updated, failed, conversationGone, enquiryQuestions });
+    return { success: failed.length === 0 || updated.length > 0, output: { updated, unchanged, failed, conversation_gone: conversationGone, enquiry_questions: enquiryQuestions }, inputTokens, outputTokens, creditsDebited: 0 };
   }
 
   private async whatsappTurns(supabase: AgentRunContext['supabase'], threadId: string): Promise<Turn[] | null> {
