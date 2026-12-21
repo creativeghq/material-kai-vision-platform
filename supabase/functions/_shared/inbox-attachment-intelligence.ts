@@ -7,6 +7,7 @@ import { normalizeUsage, resolveTokenPrice, tokenCostUsd, type UsageLike } from 
 import { callClaudeMessages, transcribeAudioWithGemini } from './ai-client.ts';
 import { ingestSupplierDocument, INVOICE_MIME } from './finance/invoice-extraction.ts';
 import { INBOX_DOCUMENT_KINDS, type InboxDocumentKind } from './inboxDocumentKinds.generated.ts';
+import { attachmentKindVerdict, recordClassifierVerdict } from './classifier-outcomes.ts';
 import {
   describeDocumentBankDetails, documentBankToolProperties, readDocumentBankDetails,
   type DocumentBankDetails,
@@ -542,6 +543,7 @@ export async function enrichInboundAttachments(
     } else {
       const document = await classifyOne(db, att, family, bytes, ctx);
       await patchAttachment(db, args.messageId, index, { document });
+      await recordClassifierVerdict(db, attachmentKindVerdict(args.workspaceId, args.messageId, index, att, document as unknown as Record<string, unknown>));
       results.push({ index, family, wrote: 'document', status: document.status, document });
       if (document.status === 'ok' && (document.kind === 'invoice' || document.kind === 'credit_note')) {
         await captureSupplierDocument(db, { ...args, index, att, bytes, payer });

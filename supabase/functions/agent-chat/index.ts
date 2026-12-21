@@ -1016,7 +1016,7 @@ const ROUTABLE_SPECIALISTS: { slug: string; name: string; blurb: string }[] = [
  * below `system_settings.agent_router.min_confidence` the generalist keeps the turn.
  */
 async function routeToSpecialist(
-  supabase: any, userInput: string, ids: { userId?: string; workspaceId?: string } = {},
+  supabase: any, userInput: string, ids: { userId?: string; workspaceId?: string; turnId?: string | null } = {},
 ): Promise<{ slug: string; name: string } | null> {
   try {
     if (!userInput || !userInput.trim()) return null;
@@ -1059,6 +1059,16 @@ async function routeToSpecialist(
       task: 'agent_router', userId: ids.userId, workspaceId: ids.workspaceId,
     });
     const { specialist, confidence } = res.output as { specialist: string; confidence: number };
+    if (ids.workspaceId) {
+      const { recordClassifierVerdict } = await import('../_shared/classifier-outcomes.ts');
+      await recordClassifierVerdict(supabase, {
+        classifier: 'agent_router', workspace_id: ids.workspaceId,
+        subject_ref: `agent_turn:${ids.turnId ?? crypto.randomUUID()}`,
+        model_verdict: specialist, model_confidence: confidence, model: CLAUDE_HAIKU,
+        verdict_at: new Date().toISOString(),
+        inputs: { question: userInput.slice(0, 600), min_confidence: minConfidence, options: ['none', ...slugs] },
+      });
+    }
     if (specialist === 'none' || confidence < minConfidence) return null;
     const hit = ROUTABLE_SPECIALISTS.find((s) => s.slug === specialist);
     return hit ? { slug: hit.slug, name: hit.name } : null;
@@ -1758,7 +1768,7 @@ async function executeAgent(
   if (directTool && ORCHESTRATOR_IDS.has(agentId)) {
     agentId = 'kai';
   } else if (ORCHESTRATOR_IDS.has(agentId)) {
-    const routed = await routeToSpecialist(supabase, userInput, { userId, workspaceId });
+    const routed = await routeToSpecialist(supabase, userInput, { userId, workspaceId, turnId });
     // The handler admitted the ORCHESTRATOR; a specialist this role may not open is not run, the generalist is.
     if (routed && AGENT_CONFIGS[routed.slug] && checkAgentAccess(userRole, routed.slug).allowed) {
       onChunk?.({ type: 'agent_routed', to: routed.slug, name: routed.name, timestamp: Date.now() });

@@ -25,6 +25,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { formatDate, timeAgo } from '@/utils/datetime';
 
 import { AgentUnmetRequestsPanel } from './AgentUnmetRequestsPanel';
+import { ClassifierReviewPanel } from './ClassifierReviewPanel';
 import { AgentLessonsPanel } from './AgentLessonsPanel';
 import { ConversationTraceSheet } from './ConversationTraceSheet';
 import {
@@ -408,6 +409,7 @@ const AgentHarnessDashboard: React.FC = () => {
                 onRan={() => void load()}
               />
               <AgentUnmetRequestsPanel onOpenConversation={openTrace} />
+              <ClassifierReviewPanel />
               <AgentLessonsPanel days={Number(days)} />
             </HarnessSection>
 

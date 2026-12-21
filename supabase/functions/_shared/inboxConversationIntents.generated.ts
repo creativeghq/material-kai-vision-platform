@@ -25,6 +25,7 @@ export const INBOX_CONVERSATION_INTENT_LABELS: Record<InboxConversationIntent, s
 export const CLASSIFIER_OUTCOME_CLASSIFIERS = [
   'inbox_document_kind',
   'inbox_conversation_intent',
+  'agent_router',
 ] as const;
 
 export type ClassifierOutcomeClassifier = (typeof CLASSIFIER_OUTCOME_CLASSIFIERS)[number];

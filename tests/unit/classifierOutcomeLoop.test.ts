@@ -7,6 +7,7 @@ import { INBOX_CONVERSATION_INTENTS } from '../../src/modules/messaging/inboxCon
 
 const read = (p: string) => blankComments(readFileSync(join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n'));
 const inboxApi = read('supabase/functions/inbox-api/index.ts');
+const outcomes = read('supabase/functions/_shared/classifier-outcomes.ts');
 const between = (src: string, from: string, to: string) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
 
 describe('#463 / #506 — a classifier verdict a person judges is recorded with what the model said', () => {
@@ -18,14 +19,45 @@ describe('#463 / #506 — a classifier verdict a person judges is recorded with 
   });
 
   it('snapshots the verdict and confidence from the stored record, never from the request', () => {
-    expect(action).toMatch(/model_confidence: d\.confidence/);
-    expect(action).toMatch(/model_confidence: s\.intent_confidence/);
+    expect(action).toMatch(/attachmentKindVerdict\(/);
+    expect(action).toMatch(/conversationIntentVerdict\(/);
+    expect(outcomes).toMatch(/model_confidence: d\.confidence/);
+    expect(outcomes).toMatch(/model_confidence: s\.intent_confidence/);
     expect(action, 'the client sends only what the person picked').not.toMatch(/payload\.(model_|confidence|verdict_at|inputs)/);
   });
 
   it('accepts only values from the mirrored vocabularies', () => {
     expect(action).toMatch(/INBOX_DOCUMENT_KINDS as readonly string\[\]\)\.includes\(human\)/);
     expect(action).toMatch(/INBOX_CONVERSATION_INTENTS as readonly string\[\]\)\.includes\(human\)/);
+  });
+});
+
+describe('#463 — every verdict is stored when the model makes it, so calibration has a sample', () => {
+  it('each row carries the answer set a person may pick from', () => {
+    expect(outcomes).toMatch(/options: INBOX_DOCUMENT_KINDS/);
+    expect(outcomes).toMatch(/options: INBOX_CONVERSATION_INTENTS/);
+  });
+
+  it('the attachment classifier records its verdict right after storing it', () => {
+    const intel = read('supabase/functions/_shared/inbox-attachment-intelligence.ts');
+    const store = intel.indexOf('await patchAttachment(db, args.messageId, index, { document });');
+    const record = intel.indexOf('await recordClassifierVerdict(db, attachmentKindVerdict(');
+    expect(store).toBeGreaterThan(-1);
+    expect(record).toBeGreaterThan(store);
+  });
+
+  it('the conversation reader records the intent it just cached', () => {
+    const reader = between(inboxApi, 'async function readConversationSentiment(', 'async function handler(');
+    expect(reader).toMatch(/recordClassifierVerdict\(db, conversationIntentVerdict\(workspaceId, threadId, threadType, SENTIMENT_MODEL, sentiment\)\)/);
+  });
+
+  it('the router records every pick, including none and below-threshold ones, before acting on it', () => {
+    const chat = read('supabase/functions/agent-chat/index.ts');
+    const router = between(chat, 'async function routeToSpecialist(', 'interface AgentConfig');
+    const record = router.indexOf("classifier: 'agent_router'");
+    expect(record).toBeGreaterThan(-1);
+    expect(record).toBeLessThan(router.indexOf("if (specialist === 'none' || confidence < minConfidence) return null;"));
+    expect(router).toMatch(/options: \['none', \.\.\.slugs\]/);
   });
 });
 

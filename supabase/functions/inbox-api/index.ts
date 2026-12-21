@@ -79,6 +79,7 @@ import { runAgentTurn } from '../_shared/agent-chat-once.ts';
 import { callClaudeMessages } from '../_shared/ai-client.ts';
 import { INBOX_CONVERSATION_INTENTS } from '../_shared/inboxConversationIntents.generated.ts';
 import { INBOX_DOCUMENT_KINDS } from '../_shared/inboxDocumentKinds.generated.ts';
+import { attachmentKindVerdict, conversationIntentVerdict, recordClassifierVerdict, type ClassifierVerdict } from '../_shared/classifier-outcomes.ts';
 import { handoffSince, stripQuotedEmail, TRANSCRIPT_MESSAGE_MAX } from '../_shared/inbox-conversation.ts';
 import { escapeHtml } from '../_shared/html.ts';
 import { hasEmailMarkup, renderEmailMarkup } from '../_shared/emailMarkup.generated.ts';
@@ -4031,7 +4032,7 @@ async function handleJwtAction(
       assertThreadVisible(access);
       if (!access.isMember) throw new HttpError(404, 'Conversation not found');
 
-      let row: Record<string, unknown>;
+      let row: ClassifierVerdict | null;
       if (classifier === 'inbox_document_kind') {
         if (!(INBOX_DOCUMENT_KINDS as readonly string[]).includes(human)) throw new HttpError(400, 'Unknown document kind');
         const messageId = String(payload.message_id || '');
@@ -4042,40 +4043,18 @@ async function handleJwtAction(
         const list = Array.isArray((msg as { attachments?: unknown } | null)?.attachments)
           ? (msg as { attachments: Array<Record<string, unknown>> }).attachments : [];
         const att = list[index];
-        const d = (att?.document ?? null) as Record<string, unknown> | null;
-        if (!att || d?.status !== 'ok' || typeof d.kind !== 'string' || typeof d.confidence !== 'number') {
-          throw new HttpError(409, 'There is no reading of this attachment to confirm or correct');
-        }
-        row = {
-          subject_ref: `inbox_message:${messageId}:${index}`,
-          model_verdict: d.kind, model_confidence: d.confidence, model: String(d.model ?? 'unknown'),
-          verdict_at: String(d.classified_at),
-          inputs: {
-            name: att.name ?? null, content_type: att.content_type ?? null, size: att.size ?? null,
-            storage_bucket: att.storage_bucket ?? null, storage_object_path: att.storage_object_path ?? null,
-            reason: d.reason ?? null,
-          },
-        };
+        row = att ? attachmentKindVerdict(String(thread.workspace_id), messageId, index, att, (att.document ?? {}) as Record<string, unknown>) : null;
+        if (!row) throw new HttpError(409, 'There is no reading of this attachment to confirm or correct');
       } else if (classifier === 'inbox_conversation_intent') {
         if (!(INBOX_CONVERSATION_INTENTS as readonly string[]).includes(human)) throw new HttpError(400, 'Unknown intent');
         const s = ((thread.metadata ?? {}) as Record<string, unknown>).sentiment as Record<string, unknown> | undefined;
-        if (!s || typeof s.intent !== 'string' || typeof s.intent_confidence !== 'number') {
-          throw new HttpError(409, 'This conversation has no intent reading to confirm or correct');
-        }
-        row = {
-          subject_ref: `inbox_thread:${threadId}`,
-          model_verdict: s.intent, model_confidence: s.intent_confidence, model: SENTIMENT_MODEL,
-          verdict_at: String(s.analysed_at),
-          inputs: {
-            last_message_id: s.last_message_id ?? null, message_count: s.message_count ?? null,
-            thread_type: thread.thread_type ?? null, summary: s.summary ?? null,
-          },
-        };
+        row = conversationIntentVerdict(String(thread.workspace_id), threadId, thread.thread_type, SENTIMENT_MODEL, s);
+        if (!row) throw new HttpError(409, 'This conversation has no intent reading to confirm or correct');
       } else {
         throw new HttpError(400, 'Unknown classifier');
       }
       const { error: outErr } = await db.from('classifier_outcomes').upsert({
-        ...row, classifier, workspace_id: thread.workspace_id, human_verdict: human,
+        ...row, human_verdict: human,
         decided_by: userId, decided_at: new Date().toISOString(),
       }, { onConflict: 'classifier,subject_ref,verdict_at' });
       if (outErr) throw new HttpError(500, `Could not record that: ${outErr.message}`);
@@ -7007,6 +6986,7 @@ The other party in this conversation is ${relationship}
     p_patch: { sentiment },
   });
   if (saveErr) console.warn('[inbox-api] sentiment cache write failed:', saveErr.message);
+  if (workspaceId) await recordClassifierVerdict(db, conversationIntentVerdict(workspaceId, threadId, threadType, SENTIMENT_MODEL, sentiment));
 
   return { sentiment, cached: false };
 }
