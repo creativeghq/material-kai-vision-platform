@@ -211,10 +211,13 @@ export interface Payment {
   counterparty_contact_id: string | null;
   counterparty_company_id: string | null;
   bank_account_id: string | null;
+  settled_outside?: boolean;
   reference: string | null;
   notes: string | null;
   created_at: string;
 }
+
+export const SETTLED_OUTSIDE_LABEL = 'Settled Outside Our Accounts';
 
 export type BankAccountKind = 'bank' | 'cash' | 'card' | 'online' | 'other';
 
@@ -1098,7 +1101,7 @@ const _financeServiceCore = {
         } else {
           byPayment.set(a.payment.id, {
             ...a.payment,
-            bank_account_name: a.payment.bank_account?.name ?? null,
+            bank_account_name: a.payment.settled_outside ? SETTLED_OUTSIDE_LABEL : (a.payment.bank_account?.name ?? null),
             allocations: [{ ...a, payment: undefined } as unknown as PaymentAllocation],
           });
         }
@@ -1250,6 +1253,8 @@ const _financeServiceCore = {
     /** Link the payment to an order (drives orders.payment_status). Optional — also back-filled
      *  by the DB when the payment is allocated to that order's invoice/bill. */
     orderId?: string | null;
+    /** Settles the documents but never passed through an account tracked here: not counted as cash, no receipt sent. */
+    settledOutside?: boolean;
     /**
      * Allocations may sum to LESS than the payment (remainder = customer credit) but not
      * more. `amount` is the value applied to the target in the TARGET's currency; for a
@@ -1282,6 +1287,7 @@ const _financeServiceCore = {
       p_category_id: input.categoryId ?? null,
       p_bank_account_id: input.bankAccountId ?? null,
       p_order_id: input.orderId ?? null,
+      p_settled_outside: input.settledOutside ?? false,
     });
     if (error) throw error;
     // The RPC doesn't carry the counterparty bank / ad-hoc payee name — stamp them on the created row.
@@ -1305,7 +1311,7 @@ const _financeServiceCore = {
     // Payment received → generate the receipt + notify/email the customer via the seeded
     // flow (fire-and-forget). Only for inbound money, and only when sendReceipt isn't
     // opted out — when false the payment is recorded silently.
-    if (input.direction === 'in' && input.sendReceipt !== false) {
+    if (input.direction === 'in' && input.sendReceipt !== false && !input.settledOutside) {
       const paymentId = data as string;
       void (async () => {
         try {
@@ -2025,7 +2031,7 @@ const _financeServiceCore = {
       ...r,
       unallocated: remainders.get(r.id)?.unallocated ?? 0,
       order_number: r.order?.order_number ?? null,
-      bank_account_name: r.bank_account?.name ?? null,
+      bank_account_name: r.settled_outside ? SETTLED_OUTSIDE_LABEL : (r.bank_account?.name ?? null),
       party_name: r.counterparty_company_id
         ? (companyName.get(r.counterparty_company_id) ?? null)
         : (r.counterparty_contact_id ? (contactName.get(r.counterparty_contact_id) ?? null) : null),

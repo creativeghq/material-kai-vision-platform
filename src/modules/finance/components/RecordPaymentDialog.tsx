@@ -118,6 +118,7 @@ export const RecordPaymentDialog: React.FC<{
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [bankAccounts, setBankAccounts] = useState<BankAccountBalance[]>([]);
   const [bankAccountId, setBankAccountId] = useState<string>('');
+  const [settledOutside, setSettledOutside] = useState(false);
   // Order to attach the payment to (drives orders.payment_status). Offered inside the same
   // "For" picker as the invoices, and only when the caller didn't already fix an order
   // (OrdersPanel passes `orderId`).
@@ -614,7 +615,8 @@ export const RecordPaymentDialog: React.FC<{
         counterpartyCompanyId,
         counterpartyContactId,
         allocations,
-        bankAccountId: bankAccountId || null,
+        bankAccountId: settledOutside ? null : (bankAccountId || null),
+        settledOutside: kind === 'received' && settledOutside,
         orderId: effectiveOrderId ?? null,
         sendReceipt: kind === 'received' && issueChoice === 'payment_receipt',
       });
@@ -921,6 +923,18 @@ export const RecordPaymentDialog: React.FC<{
           </FormSection>
 
           <FormSection title="Account">
+          {kind === 'received' && sendState.intent !== 'send' && (
+            <label className="flex items-start justify-between gap-3 text-xs cursor-pointer">
+              <span>
+                <span className="font-medium">Settled outside our accounts</span>
+                <span className="block text-[11px] text-muted-foreground">
+                  The invoice is paid, but the money never reached an account tracked here. It is not counted in Cash in Bank and no receipt is emailed.
+                </span>
+              </span>
+              <Switch checked={settledOutside} onCheckedChange={setSettledOutside} />
+            </label>
+          )}
+          {!(kind === 'received' && settledOutside) && (
           <PaidFromSelect
             workspaceId={workspaceId}
             label={kind === 'received' ? 'Deposit to account' : 'Pay from account'}
@@ -931,6 +945,7 @@ export const RecordPaymentDialog: React.FC<{
             accounts={bankAccounts}
 
           />
+          )}
           {bankAccounts.length === 0 && (
             // Naming the place is linking to it: this sentence is the one moment somebody needs
             // Finance → Settings, and it used to make them go and find it.

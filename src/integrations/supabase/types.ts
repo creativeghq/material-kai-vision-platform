@@ -19756,6 +19756,7 @@ export type Database = {
           provider_ref: string | null
           receipt_number: string | null
           reference: string | null
+          settled_outside: boolean
           stripe_checkout_session_id: string | null
           stripe_payment_intent_id: string | null
           workspace_id: string
@@ -19786,6 +19787,7 @@ export type Database = {
           provider_ref?: string | null
           receipt_number?: string | null
           reference?: string | null
+          settled_outside?: boolean
           stripe_checkout_session_id?: string | null
           stripe_payment_intent_id?: string | null
           workspace_id: string
@@ -19816,6 +19818,7 @@ export type Database = {
           provider_ref?: string | null
           receipt_number?: string | null
           reference?: string | null
+          settled_outside?: boolean
           stripe_checkout_session_id?: string | null
           stripe_payment_intent_id?: string | null
           workspace_id?: string
@@ -41977,6 +41980,7 @@ export type Database = {
           p_order_id?: string
           p_paid_at: string
           p_reference: string
+          p_settled_outside?: boolean
           p_workspace_id: string
         }
         Returns: string

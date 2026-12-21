@@ -103,15 +103,51 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
     ? Number(overview.aade_income_vat) - Number(overview.aade_expense_vat)
     : null;
   const periodClosed = overview != null && overview.period_to < todayLocalISO();
-  const aadeVatCertain = overview?.aade_status !== 'partial' && periodClosed;
   const settleCcy = overview?.settlement_currency && overview.settlement_currency !== 'MIXED'
     ? overview.settlement_currency
     : ccy;
 
   const ownerPaid = (overview?.owner_payments ?? 0) !== 0;
-  const supplierActivity = overview != null && (
-    overview.billed_total !== 0 || overview.paid_total !== 0 || overview.ap_outstanding_now !== 0
-  );
+  const money = (v: number | null | undefined, c: string, verdict: PnlVerdict, signed = false) =>
+    verdict.hasFigures && v != null ? (
+      <span className={signed && v < 0 ? 'text-red-700 dark:text-red-400' : undefined}>{formatMoney(v, c)}</span>
+    ) : (
+      <span className="text-xs text-muted-foreground" title={verdict.detail}>{verdict.label}</span>
+    );
+
+  const rows: Array<{ label: string; books: React.ReactNode; aade: React.ReactNode; note: React.ReactNode; strong?: boolean }> = overview ? [
+    {
+      label: 'Income',
+      books: money(overview.books_income, ccy, books),
+      aade: money(overview.aade_income_net, 'EUR', aade),
+      note: 'What you invoiced, before VAT.' + (overview.aade_income_docs != null ? ` ΑΑΔΕ holds ${docCount(overview.aade_income_docs)}.` : ''),
+    },
+    {
+      label: 'Expenses',
+      books: money(overview.books_expenses, ccy, books),
+      aade: money(overview.aade_expense_net, 'EUR', aade),
+      note: showGap
+        ? (overview.unbooked_docs > 0
+          ? <span className="text-amber-800 dark:text-amber-300">{docCount(overview.unbooked_docs)} worth {formatMoney(overview.unbooked_total, 'EUR')} filed by suppliers are not booked here yet.</span>
+          : <span className="text-amber-800 dark:text-amber-300">ΑΑΔΕ holds {formatMoney(gap, 'EUR')} more expense than your books.</span>)
+        : 'Costs before VAT. Supplier documents filed with ΑΑΔΕ, and the ones you booked here.',
+    },
+    {
+      label: 'Profit',
+      books: money(overview.books_net, ccy, books, true),
+      aade: money(overview.aade_net, 'EUR', aade, true),
+      note: showGap
+        ? <span className="text-amber-800 dark:text-amber-300">Your books show too much profit until those expenses are booked. ΑΑΔΕ&apos;s figure is the closer one.</span>
+        : 'Income less expenses.',
+      strong: true,
+    },
+    {
+      label: vatLabel(overview.books_vat_payable ?? null, books.hasFigures && periodClosed),
+      books: money(overview.books_vat_payable, ccy, books),
+      aade: money(aadeVatReturn, 'EUR', aade),
+      note: `VAT charged on sales less VAT paid on purchases${periodClosed ? '' : ', so far this period'}.`,
+    },
+  ] : [];
 
   return (
     <Card>
@@ -119,7 +155,9 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
         <CardTitle className="flex items-center gap-2 text-sm">
           <Scale className="h-4 w-4 text-muted-foreground" /> Profit &amp; loss
         </CardTitle>
-        <p className="pt-1 text-[11px] text-muted-foreground">{periodLabel} · what you invoiced, less the expenses you have booked.</p>
+        <p className="pt-1 text-[11px] text-muted-foreground">
+          {periodLabel} · your books beside what ΑΑΔΕ holds for your ΑΦΜ. ΑΑΔΕ checks the books; it is never added to them.
+        </p>
       </CardHeader>
 
       <CardContent className="p-0">
@@ -127,37 +165,41 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
           <div className="p-6 text-center text-sm text-muted-foreground">Reading the books…</div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-4 px-5 py-4 sm:grid-cols-4">
-              <Figure label="Income" value={overview?.books_income ?? null} currency={ccy} verdict={books} emphasis />
-              <Figure label="Expenses" value={overview?.books_expenses ?? null} currency={ccy} verdict={books} emphasis
-                sub={showGap && overview ? `${overview.unbooked_docs.toLocaleString()} more not booked yet` : undefined} />
-              <Figure label="Profit" value={overview?.books_net ?? null} currency={ccy} verdict={books} emphasis signed
-                sub={showGap ? 'Not final: expenses are missing' : undefined} />
-              <Figure
-                label={vatLabel(overview?.books_vat_payable ?? null, books.hasFigures && periodClosed)}
-                value={overview?.books_vat_payable ?? null}
-                currency={ccy}
-                verdict={books}
-                sub={books.hasFigures && overview
-                  ? `${formatMoney(overview.books_vat_income, ccy)} on sales − ${formatMoney(overview.books_vat_expense, ccy)} on purchases${periodClosed ? '' : ' · so far'}`
-                  : undefined}
-              />
-            </div>
+            {overview && (
+              <div className="table-scroll">
+                <table className="w-full text-sm">
+                  <thead className="bg-surface-sunken">
+                    <tr className="text-[11px] font-semibold text-muted-foreground">
+                      <th className="px-5 py-2 text-left font-semibold">Figure</th>
+                      <th className="px-4 py-2 text-right font-semibold">
+                        Your Books <Badge variant={TONE_BADGE[books.tone]} title={books.detail} className="ml-1">{books.label}</Badge>
+                      </th>
+                      <th className="px-4 py-2 text-right font-semibold">
+                        ΑΑΔΕ <Badge variant={TONE_BADGE[aade.tone]} title={aade.detail} className="ml-1">{aade.label}</Badge>
+                      </th>
+                      <th className="px-5 py-2 text-left font-semibold">What It Means</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.label} className="border-t border-hairline align-top">
+                        <td className={`px-5 py-2.5 ${r.strong ? 'font-semibold' : 'font-medium'}`}>{r.label}</td>
+                        <td className={`px-4 py-2.5 text-right tabular-nums ${r.strong ? 'text-base font-semibold' : ''}`}>{r.books}</td>
+                        <td className={`px-4 py-2.5 text-right tabular-nums ${r.strong ? 'text-base font-semibold' : ''}`}>{r.aade}</td>
+                        <td className="min-w-[16rem] px-5 py-2.5 text-xs text-muted-foreground">{r.note}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             {showGap && overview && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-amber-500/40 bg-amber-500/10 px-5 py-3">
-                <div className="flex min-w-0 items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800 dark:text-amber-300" />
-                  <p className="text-xs text-amber-800 dark:text-amber-300">
-                    <strong>Expenses are incomplete.</strong>{' '}
-                    {overview.unbooked_docs > 0 ? (
-                      <>{overview.unbooked_docs.toLocaleString()} supplier document{overview.unbooked_docs === 1 ? '' : 's'} worth {formatMoney(overview.unbooked_total, 'EUR')} filed with ΑΑΔΕ {overview.unbooked_docs === 1 ? 'is' : 'are'} not booked here yet, so profit above is too high.</>
-                    ) : (
-                      <>ΑΑΔΕ holds {formatMoney(gap, 'EUR')} more expense than your books, so profit above is too high.</>
-                    )}
-                    {overview.aade_net != null && <> By ΑΑΔΕ&apos;s figures the period&apos;s profit is <strong>{formatMoney(overview.aade_net, 'EUR')}</strong>.</>}
-                  </p>
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-amber-500/40 bg-amber-500/10 px-5 py-2.5">
+                <p className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  Book the missing supplier documents and the two columns will agree.
+                </p>
                 <Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)} className="shrink-0 text-xs font-medium text-amber-800 underline-offset-2 hover:underline dark:text-amber-300">
                   Book them →
                 </Link>
@@ -171,11 +213,39 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
               </div>
             )}
 
+            {expenseMix && expenseMix.length > 0 && (
+              <div className="border-t border-hairline px-5 py-4">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">What the expenses are made of</p>
+                <p className="text-[11px] text-muted-foreground">The supplier documents ΑΑΔΕ holds for this period, grouped by how VAT applies to them.</p>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {expenseMix.map((g) => (
+                    <div key={g.treatment} title={g.detail}>
+                      <p className="text-xs font-medium">{g.label}</p>
+                      <p className="mt-0.5 text-base font-semibold tabular-nums">{formatMoney(g.net, 'EUR')}</p>
+                      <p className="text-[11px] text-muted-foreground">{docCount(g.docs)}{g.vat > 0 ? ` · ${formatMoney(g.vat, 'EUR')} VAT` : ''}</p>
+                    </div>
+                  ))}
+                  {expenseOrigins && expenseOrigins.length > 1 && expenseOrigins.map((o) => (
+                    <div key={o.origin}>
+                      <p className="text-xs font-medium">{o.label}</p>
+                      <p className="mt-0.5 text-base font-semibold tabular-nums">{formatMoney(o.net, 'EUR')}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {segments === null && (
+              <p className="border-t border-hairline px-5 py-3 text-[11px] text-amber-800 dark:text-amber-300">
+                The make-up of the expenses could not be read. That is not a statement that every expense carried VAT.
+              </p>
+            )}
+
             {overview && (settle.hasFigures ? (
-              supplierActivity ? (
-                <div className="grid grid-cols-2 gap-4 border-t border-hairline px-5 py-3 sm:grid-cols-4">
+              <div className="border-t border-hairline px-5 py-3">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Supplier bills in your books</p>
+                <div className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div>
-                    <div className="text-[11px] font-semibold text-muted-foreground">Supplier Bills — {periodLabel.toLowerCase()}</div>
+                    <div className="text-[11px] font-semibold text-muted-foreground">Billed to Us — {periodLabel.toLowerCase()}</div>
                     <div className="mt-0.5 text-sm font-medium tabular-nums">{formatMoney(overview.billed_total, settleCcy)}</div>
                     <div className="text-[11px] text-muted-foreground">{overview.bills_issued} bill{overview.bills_issued === 1 ? '' : 's'}</div>
                   </div>
@@ -199,11 +269,7 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
                     </div>
                   </div>
                 </div>
-              ) : (
-                <p className="border-t border-hairline px-5 py-2 text-[11px] text-muted-foreground">
-                  No supplier bills booked this period, and nothing is owed to suppliers in your books.
-                </p>
-              )
+              </div>
             ) : (
               <p className="border-t border-hairline px-5 py-2 text-[11px] text-muted-foreground">
                 Supplier bills: {settle.detail}
@@ -218,67 +284,15 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
               </p>
             )}
 
-            {!books.hasFigures && (
-              <p className="border-t border-hairline px-5 py-2 text-[11px] text-muted-foreground">{books.detail}</p>
-            )}
-
-            <details className="group border-t border-hairline">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 bg-surface-sunken px-5 py-2.5 text-xs font-medium">
-                <span>Compare with ΑΑΔΕ</span>
-                <Badge variant={TONE_BADGE[aade.tone]} title={aade.detail}>ΑΑΔΕ: {aade.label}</Badge>
-              </summary>
-              <div className="grid grid-cols-2 gap-4 px-5 py-4 sm:grid-cols-4">
-                <Figure label="Income — ΑΑΔΕ" value={overview?.aade_income_net ?? null} currency="EUR" verdict={aade}
-                  sub={overview?.aade_income_docs != null ? docCount(overview.aade_income_docs) : undefined} />
-                <Figure label="Expenses — ΑΑΔΕ" value={overview?.aade_expense_net ?? null} currency="EUR" verdict={aade}
-                  sub={overview?.aade_expense_docs != null ? docCount(overview.aade_expense_docs) : undefined} />
-                <Figure label="Profit — ΑΑΔΕ" value={overview?.aade_net ?? null} currency="EUR" verdict={aade} signed
-                  sub={overview && aade.hasFigures ? `${overview.aade_months_with_figures} of ${overview.aade_months_total} month(s) read` : undefined} />
-                <Figure
-                  label={vatLabel(aadeVatReturn, aadeVatCertain && aade.hasFigures)}
-                  value={aadeVatReturn}
-                  currency="EUR"
-                  verdict={aade}
-                  sub={aade.hasFigures && overview
-                    ? `${formatMoney(overview.aade_income_vat, 'EUR')} on sales − ${formatMoney(overview.aade_expense_vat, 'EUR')} on purchases${aadeVatCertain ? '' : ' · so far'}`
-                    : undefined}
-                />
-              </div>
-              {expenseMix && expenseMix.length > 0 && (
-                <div className="border-t border-hairline px-5 py-4">
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">What the expenses are made of</p>
-                  <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {expenseMix.map((g) => (
-                      <div key={g.treatment} title={g.detail}>
-                        <p className="text-xs font-medium">{g.label}</p>
-                        <p className="mt-0.5 text-base font-semibold tabular-nums">{formatMoney(g.net, 'EUR')}</p>
-                        <p className="text-[11px] text-muted-foreground">{docCount(g.docs)}{g.vat > 0 ? ` · ${formatMoney(g.vat, 'EUR')} VAT` : ''}</p>
-                      </div>
-                    ))}
-                    {expenseOrigins && expenseOrigins.length > 1 && expenseOrigins.map((o) => (
-                      <div key={o.origin}>
-                        <p className="text-xs font-medium">{o.label}</p>
-                        <p className="mt-0.5 text-base font-semibold tabular-nums">{formatMoney(o.net, 'EUR')}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {segments === null && (
-                <p className="border-t border-hairline px-5 py-3 text-[11px] text-amber-800 dark:text-amber-300">
-                  The make-up of the expenses could not be read. That is not a statement that every expense carried VAT.
-                </p>
-              )}
-              <p className="flex flex-wrap items-center gap-x-2 border-t border-hairline px-5 py-3 text-[11px] text-muted-foreground">
-                <span>Documents filed against your ΑΦΜ, paid or not — not money received or paid. They check your books and are never added to them.</span>
-                <Link to={financeTabUrl(FINANCE_TAB.mydataBook)} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-                  Open the ΑΑΔΕ book <ArrowRight className="h-3 w-3" />
-                </Link>
-                <Link to={financeTabUrl(FINANCE_TAB.vatReturn)} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-                  Open the VAT return <ArrowRight className="h-3 w-3" />
-                </Link>
-              </p>
-            </details>
+            <p className="flex flex-wrap items-center gap-x-2 border-t border-hairline px-5 py-3 text-[11px] text-muted-foreground">
+              <span>ΑΑΔΕ figures are documents filed against your ΑΦΜ, paid or not — not money received or paid.</span>
+              <Link to={financeTabUrl(FINANCE_TAB.mydataBook)} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                Open the ΑΑΔΕ book <ArrowRight className="h-3 w-3" />
+              </Link>
+              <Link to={financeTabUrl(FINANCE_TAB.vatReturn)} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                Open the VAT return <ArrowRight className="h-3 w-3" />
+              </Link>
+            </p>
           </>
         )}
       </CardContent>
