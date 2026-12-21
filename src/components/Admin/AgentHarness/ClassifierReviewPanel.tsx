@@ -1,6 +1,6 @@
 /**
- * A person checks a sample of classifier verdicts, so confidence becomes a measured number.
- * Queue, calibration and the recommended threshold are all derived in SQL; this file formats them.
+ * A stronger model checks classifier verdicts as they are made, so confidence becomes a measured
+ * number; a person's answer overrides the judge. Everything is derived in SQL; this file formats it.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Loader2, RefreshCw } from 'lucide-react';
@@ -28,8 +28,19 @@ interface QueueRow {
   verdict_at: string;
   confidence_band: string;
   inputs: Record<string, unknown> & { options?: string[] };
+  judge_verdict: string | null;
+  judge_confidence: number | null;
 }
-interface Band { confidence_band: string; verdicts: number; correct: number; accuracy: number; mean_confidence: number }
+interface Band { confidence_band: string; verdicts: number; correct: number; accuracy: number; mean_confidence: number; by_person: number }
+interface JudgePlan { rate: number; reason: string; model?: string; spent_usd?: number; cap_usd?: number }
+interface RouterThreshold { min_confidence: number; source: 'calibrated' | 'setting'; recommended: number | null; setting: number }
+
+const JUDGE_STATE: Record<string, string> = {
+  collecting: 'Checking every verdict until each band has enough checks',
+  calibrated: 'Checking a sample: every band has enough checks',
+  monthly_cap_reached: 'Stopped for this month: the spending cap is reached',
+  disabled: 'Switched off',
+};
 interface Recommendation {
   decided: number;
   target_accuracy: number;
@@ -66,7 +77,8 @@ export const ClassifierReviewPanel: React.FC = () => {
   const [queue, setQueue] = useState<QueueRow[] | null>(null);
   const [bands, setBands] = useState<Band[]>([]);
   const [rec, setRec] = useState<Recommendation | null>(null);
-  const [routerMin, setRouterMin] = useState<number | null>(null);
+  const [router, setRouter] = useState<RouterThreshold | null>(null);
+  const [judge, setJudge] = useState<JudgePlan | null>(null);
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,19 +88,20 @@ export const ClassifierReviewPanel: React.FC = () => {
     setLoading(true);
     setError(null);
     const rpc = (fn: string, args: Record<string, unknown>) => supabase.rpc(fn as never, args as never);
-    const [q, c, r, s] = await Promise.all([
+    const [q, c, r, t, j] = await Promise.all([
       rpc('classifier_review_queue', { p_classifier: classifier, p_per_band: 5 }),
       rpc('classifier_calibration', { p_classifier: classifier, p_days: 90 }),
       rpc('classifier_threshold_recommendation', { p_classifier: classifier, p_days: 90 }),
-      supabase.from('system_settings').select('setting_value').eq('setting_key', 'agent_router').maybeSingle(),
+      rpc('agent_router_min_confidence', {}),
+      rpc('classifier_judge_sample_rate', { p_classifier: classifier }),
     ]);
-    const failed = q.error ?? c.error ?? r.error;
+    const failed = q.error ?? c.error ?? r.error ?? t.error ?? j.error;
     if (failed) setError(failed.message);
     setQueue((q.data ?? []) as unknown as QueueRow[]);
     setBands((c.data ?? []) as unknown as Band[]);
     setRec((r.data ?? null) as unknown as Recommendation | null);
-    const min = Number((s.data?.setting_value as { min_confidence?: unknown } | null)?.min_confidence);
-    setRouterMin(Number.isFinite(min) ? min : null);
+    setRouter((t.data ?? null) as unknown as RouterThreshold | null);
+    setJudge((j.data ?? null) as unknown as JudgePlan | null);
     setPicks({});
     setLoading(false);
   }, [classifier]);
@@ -103,15 +116,6 @@ export const ClassifierReviewPanel: React.FC = () => {
     setQueue((prev) => (prev ?? []).filter((r) => r.id !== row.id));
   };
 
-  const applyThreshold = async (value: number) => {
-    setBusy('threshold');
-    const { error: err } = await supabase.rpc('apply_agent_router_threshold' as never, { p_min_confidence: value } as never);
-    setBusy(null);
-    if (err) { toast({ title: 'Could not apply the threshold', description: err.message, variant: 'destructive' }); return; }
-    toast({ title: `Router threshold set to ${pct(value)}` });
-    void load();
-  };
-
   const recommended = rec?.recommended_min_confidence ?? null;
 
   return (
@@ -120,9 +124,17 @@ export const ClassifierReviewPanel: React.FC = () => {
         <div>
           <CardTitle>Check the Classifiers</CardTitle>
           <CardDescription>
-            A sample of verdicts the models made, spread across confidence bands. Mark each right or pick the
-            correct answer; enough checks turn the model&apos;s self-reported confidence into a measured accuracy.
+            A stronger model re-reads every verdict as it is made, so each confidence band gets a measured accuracy
+            and the router sets its own threshold. Nothing here needs you; a disagreement below is worth a look, and
+            your answer overrides the judge.
           </CardDescription>
+          {judge && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Judge{judge.model ? ` (${judge.model})` : ''}: {JUDGE_STATE[judge.reason] ?? titleCase(judge.reason)}
+              {judge.rate > 0 && judge.rate < 1 ? ` (${pct(judge.rate)} of verdicts)` : ''}
+              {judge.cap_usd != null ? `. Spent $${Number(judge.spent_usd ?? 0).toFixed(2)} of $${Number(judge.cap_usd).toFixed(2)} this month.` : '.'}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <HubSegmented options={CLASSIFIERS} value={classifier} onChange={setClassifier} aria-label="Classifier" />
@@ -143,11 +155,12 @@ export const ClassifierReviewPanel: React.FC = () => {
                 <TableHead className="text-right">Right</TableHead>
                 <TableHead className="text-right">Accuracy</TableHead>
                 <TableHead className="text-right">Mean Confidence</TableHead>
+                <TableHead className="text-right">By a Person</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {bands.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="text-center text-sm text-muted-foreground">No verdict has been checked yet.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground">No verdict has been checked yet.</TableCell></TableRow>
               ) : bands.map((b) => (
                 <TableRow key={b.confidence_band}>
                   <TableCell>{b.confidence_band}</TableCell>
@@ -155,6 +168,7 @@ export const ClassifierReviewPanel: React.FC = () => {
                   <TableCell className="text-right tabular-nums">{b.correct}</TableCell>
                   <TableCell className="text-right tabular-nums">{pct(b.accuracy)}</TableCell>
                   <TableCell className="text-right tabular-nums">{pct(b.mean_confidence)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{b.by_person}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -168,15 +182,13 @@ export const ClassifierReviewPanel: React.FC = () => {
                 Target {pct(rec.target_accuracy)} accuracy, at least {rec.min_decided_per_band} checks per band. {rec.decided} checked in 90 days.
               </p>
             )}
-            {classifier === 'agent_router' && (
-              <div className="flex items-center justify-between gap-2 pt-2">
-                <span>Current router threshold: <span className="tabular-nums">{pct(routerMin)}</span></span>
-                {recommended != null && recommended !== routerMin && (
-                  <Button size="sm" variant="secondary" disabled={busy === 'threshold'} onClick={() => void applyThreshold(recommended)}>
-                    Apply {pct(recommended)}
-                  </Button>
-                )}
-              </div>
+            {classifier === 'agent_router' && router && (
+              <p className="pt-2">
+                Router uses <span className="tabular-nums">{pct(router.min_confidence)}</span>
+                {router.source === 'calibrated'
+                  ? ': measured, applied automatically.'
+                  : ': the configured default, until the bands have enough checks.'}
+              </p>
             )}
           </div>
         </div>
@@ -185,8 +197,8 @@ export const ClassifierReviewPanel: React.FC = () => {
           <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin" /></div>
         ) : (queue ?? []).length === 0 ? (
           <HubEmptyState
-            title="Nothing waiting to be checked"
-            description="Verdicts appear here as the classifier makes them. Every one in the sample has been checked."
+            title="Nothing to look at"
+            description="Verdicts appear here as the classifier makes them, disagreements with the judge first."
             action={<Button variant="outline" size="sm" onClick={() => void load()}>Refresh</Button>}
           />
         ) : (
@@ -195,6 +207,7 @@ export const ClassifierReviewPanel: React.FC = () => {
               <TableRow>
                 <TableHead>What It Read</TableHead>
                 <TableHead>Model Said</TableHead>
+                <TableHead>Judge Said</TableHead>
                 <TableHead className="text-right">Confidence</TableHead>
                 <TableHead>When</TableHead>
                 <TableHead className="text-right">Your Answer</TableHead>
@@ -208,6 +221,13 @@ export const ClassifierReviewPanel: React.FC = () => {
                   <TableRow key={row.id}>
                     <TableCell className="max-w-md"><span className="line-clamp-3 text-sm">{subject(classifier, row.inputs)}</span></TableCell>
                     <TableCell><Badge variant="neutral">{verdictLabel(classifier, row.model_verdict)}</Badge></TableCell>
+                    <TableCell>
+                      {row.judge_verdict == null ? <span className="text-muted-foreground">—</span> : (
+                        <Badge variant={row.judge_verdict === row.model_verdict ? 'success' : 'warning'}>
+                          {verdictLabel(classifier, row.judge_verdict)}
+                        </Badge>
+                      )}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">{pct(row.model_confidence)}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{formatDate(row.verdict_at)}</TableCell>
                     <TableCell>

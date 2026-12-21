@@ -41,14 +41,17 @@ describe('#463 — every verdict is stored when the model makes it, so calibrati
   it('the attachment classifier records its verdict right after storing it', () => {
     const intel = read('supabase/functions/_shared/inbox-attachment-intelligence.ts');
     const store = intel.indexOf('await patchAttachment(db, args.messageId, index, { document });');
-    const record = intel.indexOf('await recordClassifierVerdict(db, attachmentKindVerdict(');
+    const built = intel.indexOf('const verdict = attachmentKindVerdict(');
+    const record = intel.indexOf('await recordClassifierVerdict(db, verdict);');
     expect(store).toBeGreaterThan(-1);
-    expect(record).toBeGreaterThan(store);
+    expect(built).toBeGreaterThan(store);
+    expect(record).toBeGreaterThan(built);
   });
 
   it('the conversation reader records the intent it just cached', () => {
     const reader = between(inboxApi, 'async function readConversationSentiment(', 'async function handler(');
-    expect(reader).toMatch(/recordClassifierVerdict\(db, conversationIntentVerdict\(workspaceId, threadId, threadType, SENTIMENT_MODEL, sentiment\)\)/);
+    expect(reader).toMatch(/conversationIntentVerdict\(workspaceId, threadId, threadType, SENTIMENT_MODEL, sentiment\)/);
+    expect(reader).toMatch(/await recordClassifierVerdict\(db, intentVerdict\)/);
   });
 
   it('the router records every pick, including none and below-threshold ones, before acting on it', () => {
@@ -89,6 +92,42 @@ describe('#506 — an agent run states its model and its cost comes from the usa
     for (const f of ['lead-conversation-sync-agent', 'material-tagger-agent', 'product-enrichment-agent']) {
       const src = read(`supabase/functions/_shared/agents/${f}.ts`);
       expect(src, `${f} does not attribute its model calls to the run`).toMatch(/agentRunId:\s+ctx\.run\.id/);
+    }
+  });
+});
+
+describe('#463 — a stronger model judges each verdict, in the background, at the platform\'s cost', () => {
+  const judge = read('supabase/functions/_shared/classifier-judge.ts');
+  const intel = read('supabase/functions/_shared/inbox-attachment-intelligence.ts');
+  const chat = read('supabase/functions/agent-chat/index.ts');
+  const reader = between(inboxApi, 'async function readConversationSentiment(', 'async function handler(');
+  const router = between(chat, 'async function routeToSpecialist(', 'interface AgentConfig');
+
+  it('asks the database for the rate and model, and never blocks the caller', () => {
+    expect(judge).toMatch(/rpc\('classifier_judge_sample_rate'/);
+    expect(judge).toMatch(/runInBackground\(judge\(db, v, ask\)/);
+    expect(judge, 'the model comes from system_settings, never code').not.toMatch(/claude-opus|CLAUDE_OPUS/);
+  });
+
+  it('stores only an answer from the verdict\'s own option set, and records a failure as one', () => {
+    expect(judge).toMatch(/v\.inputs\.options\.includes\(a\.verdict\)/);
+    expect(judge).toMatch(/judge_error:/);
+  });
+
+  it('is wired into all three classifiers, after the verdict is recorded', () => {
+    expect(intel.indexOf('judgeVerdict(db, verdict,')).toBeGreaterThan(intel.indexOf('await recordClassifierVerdict(db, verdict);'));
+    expect(reader.indexOf('judgeVerdict(db, intentVerdict,')).toBeGreaterThan(reader.indexOf('await recordClassifierVerdict(db, intentVerdict)'));
+    expect(router.indexOf('judgeVerdict(supabase, verdict,')).toBeGreaterThan(router.indexOf('await recordClassifierVerdict(supabase, verdict)'));
+  });
+
+  it('debits nobody: every judge call is logged as system-initiated platform spend', () => {
+    for (const [name, src] of [['attachments', intel], ['conversation', reader], ['router', router]] as const) {
+      const at = src.indexOf('task: JUDGE_TASK');
+      expect(at, name).toBeGreaterThan(-1);
+      const call = src.slice(at - 300, at + 200);
+      expect(call, name).toMatch(/task: JUDGE_TASK/);
+      expect(call, name).toMatch(/unbilledReason: 'system_initiated'/);
+      expect(call, `${name}: a userId would bill a person for the platform's quality check`).not.toMatch(/userId/);
     }
   });
 });

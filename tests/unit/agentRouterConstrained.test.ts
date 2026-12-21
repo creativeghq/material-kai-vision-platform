@@ -26,8 +26,8 @@ describe('#463 — routeToSpecialist is constrained by the server and logged (in
     expect(body).not.toMatch(/modelHaiku\.invoke/);
   });
 
-  it('gates on a confidence threshold read from system_settings, with no default', () => {
-    expect(body).toMatch(/setting_key', 'agent_router'/);
+  it('gates on the calibrated threshold from the database, with no default', () => {
+    expect(body).toMatch(/rpc\('agent_router_min_confidence'\)/);
     expect(body).toMatch(/confidence < minConfidence/);
     expect(body).toMatch(/Number\.isFinite\(minConfidence\)/);
   });

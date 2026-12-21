@@ -1040,11 +1040,10 @@ async function routeToSpecialist(
       return null;
     }
 
-    const { data: cfg } = await supabase.from('system_settings').select('setting_value')
-      .eq('setting_key', 'agent_router').maybeSingle();
-    const minConfidence = Number(cfg?.setting_value?.min_confidence);
-    if (!Number.isFinite(minConfidence)) {
-      console.error('[agent-chat] orchestrator routing DISABLED — system_settings.agent_router.min_confidence is missing.');
+    const { data: threshold, error: thresholdErr } = await supabase.rpc('agent_router_min_confidence');
+    const minConfidence = Number(threshold?.min_confidence);
+    if (thresholdErr || !Number.isFinite(minConfidence)) {
+      console.error('[agent-chat] orchestrator routing DISABLED — agent_router_min_confidence():', thresholdErr?.message ?? 'no value');
       return null;
     }
 
@@ -1054,19 +1053,30 @@ async function routeToSpecialist(
       specialist: z.enum(['none', ...slugs]),
       confidence: z.number().min(0).max(1),
     });
-    const res = await generateStructuredWithClaude(userInput.slice(0, 2000), schema, {
+    const question = userInput.slice(0, 2000);
+    const res = await generateStructuredWithClaude(question, schema, {
       model: CLAUDE_HAIKU, systemPrompt: routerPrompt, maxTokens: 200,
       task: 'agent_router', userId: ids.userId, workspaceId: ids.workspaceId,
     });
     const { specialist, confidence } = res.output as { specialist: string; confidence: number };
     if (ids.workspaceId) {
       const { recordClassifierVerdict } = await import('../_shared/classifier-outcomes.ts');
-      await recordClassifierVerdict(supabase, {
-        classifier: 'agent_router', workspace_id: ids.workspaceId,
+      const { JUDGE_TASK, judgeVerdict } = await import('../_shared/classifier-judge.ts');
+      const verdict = {
+        classifier: 'agent_router' as const, workspace_id: ids.workspaceId,
         subject_ref: `agent_turn:${ids.turnId ?? crypto.randomUUID()}`,
         model_verdict: specialist, model_confidence: confidence, model: CLAUDE_HAIKU,
         verdict_at: new Date().toISOString(),
         inputs: { question: userInput.slice(0, 600), min_confidence: minConfidence, options: ['none', ...slugs] },
+      };
+      await recordClassifierVerdict(supabase, verdict);
+      judgeVerdict(supabase, verdict, async (model) => {
+        const j = await generateStructuredWithClaude(question, schema, {
+          model, systemPrompt: routerPrompt, maxTokens: 2000,
+          task: JUDGE_TASK, workspaceId: ids.workspaceId, unbilledReason: 'system_initiated',
+        });
+        const out = j.output as { specialist: string; confidence: number };
+        return { verdict: out.specialist, confidence: out.confidence };
       });
     }
     if (specialist === 'none' || confidence < minConfidence) return null;

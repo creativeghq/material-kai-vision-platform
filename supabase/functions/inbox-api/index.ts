@@ -80,6 +80,7 @@ import { callClaudeMessages } from '../_shared/ai-client.ts';
 import { INBOX_CONVERSATION_INTENTS } from '../_shared/inboxConversationIntents.generated.ts';
 import { INBOX_DOCUMENT_KINDS } from '../_shared/inboxDocumentKinds.generated.ts';
 import { attachmentKindVerdict, conversationIntentVerdict, recordClassifierVerdict, type ClassifierVerdict } from '../_shared/classifier-outcomes.ts';
+import { JUDGE_TASK, judgeVerdict } from '../_shared/classifier-judge.ts';
 import { handoffSince, stripQuotedEmail, TRANSCRIPT_MESSAGE_MAX } from '../_shared/inbox-conversation.ts';
 import { escapeHtml } from '../_shared/html.ts';
 import { hasEmailMarkup, renderEmailMarkup } from '../_shared/emailMarkup.generated.ts';
@@ -6904,25 +6905,24 @@ async function readConversationSentiment(
     },
   };
 
-  let verdict: Record<string, unknown>;
-  try {
-    const body = await callClaudeMessages({
-      // Haiku: this runs on every thread open and every assistant reply.
-      model: SENTIMENT_MODEL,
-      max_tokens: 700,
-      tools: [TOOL],
-      // FORCED (invariant 9): the verdict drives a stored field and a UI state.
-      tool_choice: { type: 'tool', name: TOOL.name },
-      messages: [{
-        role: 'user',
-        content: `${rubric}
+  const request = {
+    max_tokens: 700,
+    tools: [TOOL],
+    // FORCED (invariant 9): the verdict drives a stored field and a UI state.
+    tool_choice: { type: 'tool', name: TOOL.name },
+    messages: [{
+      role: 'user',
+      content: `${rubric}
 
 The other party in this conversation is ${relationship}
 
 `
-          + wrapUntrusted('conversation', transcript),
-      }],
-    }, {
+        + wrapUntrusted('conversation', transcript),
+    }],
+  };
+  let verdict: Record<string, unknown>;
+  try {
+    const body = await callClaudeMessages({ ...request, model: SENTIMENT_MODEL }, {
       userId: actorUserId ?? undefined,
       workspaceId: workspaceId ?? null,
       timeoutMs: 60_000,
@@ -6986,7 +6986,16 @@ The other party in this conversation is ${relationship}
     p_patch: { sentiment },
   });
   if (saveErr) console.warn('[inbox-api] sentiment cache write failed:', saveErr.message);
-  if (workspaceId) await recordClassifierVerdict(db, conversationIntentVerdict(workspaceId, threadId, threadType, SENTIMENT_MODEL, sentiment));
+  const intentVerdict = workspaceId ? conversationIntentVerdict(workspaceId, threadId, threadType, SENTIMENT_MODEL, sentiment) : null;
+  await recordClassifierVerdict(db, intentVerdict);
+  judgeVerdict(db, intentVerdict, async (model) => {
+    const res = await callClaudeMessages({ ...request, model, max_tokens: 2000 }, {
+      task: JUDGE_TASK, workspaceId, timeoutMs: 60_000, unbilledReason: 'system_initiated',
+    });
+    const input = (res.content || []).find((c) => c.type === 'tool_use')?.input as Record<string, unknown> | undefined;
+    if (!input) throw new Error('the judge returned no verdict');
+    return { verdict: String(input.intent ?? ''), confidence: Number(input.intent_confidence) };
+  });
 
   return { sentiment, cached: false };
 }

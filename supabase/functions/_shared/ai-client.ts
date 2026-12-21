@@ -126,6 +126,7 @@ async function _logTrackedCall(opts: {
   userId?: string;
   workspaceId?: string;
   agentRunId?: string;
+  unbilledReason?: string;
 }): Promise<void> {
   const _log = _logClient();
   if (!_log) return;
@@ -172,6 +173,7 @@ async function _logTrackedCall(opts: {
       // NOT NULL columns: an unpriced call says so in raw_cost_usd.
       input_cost_usd: parts ? parts.input * markup : 0,
       output_cost_usd: parts ? parts.output * markup : 0,
+      unbilled_reason: opts.unbilledReason ?? null,
       // DECLARE THE OUTCOME. `ops.silent_zero_provider` judges a provider only on rows
       // carrying `success`, and skips any row without it — correctly, since a row that
       // never claimed to succeed is not evidence that it failed. This chokepoint set it
@@ -329,6 +331,7 @@ export interface AIGenerateConfig {
   userId?: string;
   workspaceId?: string;
   agentRunId?: string;
+  unbilledReason?: string;
 }
 
 export interface AIGenerateResult<T = string> {
@@ -777,6 +780,7 @@ export async function generateStructuredWithClaude<T>(
       userId: config?.userId,
       workspaceId: config?.workspaceId,
       agentRunId: config?.agentRunId,
+      unbilledReason: config?.unbilledReason,
       model: modelId,
       inputTokens,
       outputTokens,
@@ -804,6 +808,7 @@ export async function generateStructuredWithClaude<T>(
       userId: config?.userId,
       workspaceId: config?.workspaceId,
       agentRunId: config?.agentRunId,
+      unbilledReason: config?.unbilledReason,
       model: modelId,
       inputTokens: 0,
       outputTokens: 0,
@@ -957,6 +962,7 @@ export async function callClaudeMessages(
      * two-derivations-of-one-money-quantity shape in a new costume.
      */
     costLoggedByCaller?: boolean;
+    unbilledReason?: string;
     /**
      * Extra request headers, for the beta opt-ins the Messages API gates behind one —
      * `{'anthropic-beta': 'web-search-2025-03-05'}` for the server-side web_search tool, which is
@@ -973,6 +979,7 @@ export async function callClaudeMessages(
       task: config.task,
       userId: config.userId,
       workspaceId: config.workspaceId ?? undefined,
+      unbilledReason: config.unbilledReason,
       model: modelId,
       inputTokens: 0,
       outputTokens: 0,
@@ -1015,6 +1022,7 @@ export async function callClaudeMessages(
     task: config.task,
     userId: config.userId,
     workspaceId: config.workspaceId ?? undefined,
+    unbilledReason: config.unbilledReason,
     model: modelId,
     inputTokens: Number(response.usage?.input_tokens ?? 0),
     outputTokens: Number(response.usage?.output_tokens ?? 0),
