@@ -98,7 +98,7 @@ describe('inbox attachment intelligence — the verdict is forced, sourced and p
     const transcribeReserve = MODULE.indexOf('reserveCredits(db, ctx.userId, ctx.workspaceId, TRANSCRIPTION_CEILING');
     const transcribeCall = MODULE.indexOf('transcribeAudioWithGemini(bytes');
     const classifyReserve = MODULE.indexOf('reserveCredits(db, ctx.userId, ctx.workspaceId, CLASSIFICATION_CEILING');
-    const classifyCall = MODULE.indexOf('callClaudeMessages({');
+    const classifyCall = MODULE.indexOf('callClaudeMessages(classificationRequest(CLASSIFICATION_MODEL');
     expect(transcribeReserve).toBeGreaterThan(-1);
     expect(transcribeCall).toBeGreaterThan(transcribeReserve);
     expect(classifyReserve).toBeGreaterThan(-1);
