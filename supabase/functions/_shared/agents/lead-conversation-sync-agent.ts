@@ -20,7 +20,7 @@ const SyncVerdict = z.object({
 
 interface TrackedLead {
   id: string; name: string; status: string; title: string | null; request: string | null;
-  source_ref: string; conversation_synced_at: string | null; capture_flow_id: string | null;
+  source_ref: string; conversation_synced_at: string | null; conversation_summary: string | null; capture_flow_id: string | null;
   workspace_id: string; owner_user_id: string | null; auto_tracking: boolean; conversation_noted_at: string | null;
 }
 
@@ -56,7 +56,7 @@ export class LeadConversationSyncAgent implements AgentRunner {
     const model = agentConfig.model || this.defaultModel;
 
     const { data: leads, error } = await supabase.from('crm_leads')
-      .select('id, workspace_id, owner_user_id, name, status, title, request, source_ref, conversation_synced_at, capture_flow_id, auto_tracking, conversation_noted_at')
+      .select('id, workspace_id, owner_user_id, name, status, title, request, source_ref, conversation_synced_at, conversation_summary, capture_flow_id, auto_tracking, conversation_noted_at')
       .eq('workspace_id', workspaceId).is('converted_at', null)
       .or('source_ref.like.gmail:%,source_ref.like.whatsapp:%')
       .order('conversation_synced_at', { ascending: true, nullsFirst: true });
@@ -128,8 +128,8 @@ export class LeadConversationSyncAgent implements AgentRunner {
         updated.push({ lead_id: lead.id, name: lead.name, notes_added: recorded, ...applied });
       } catch (e) {
         if (e instanceof HttpError && e.status === 404 && lead.source_ref.startsWith('gmail:')) {
-          const { error: stopErr } = await supabase.from('crm_leads').update({ auto_tracking: false }).eq('id', lead.id);
-          if (!stopErr) { conversationGone.push({ lead_id: lead.id, name: lead.name, reason: 'Gmail thread deleted; tracking stopped' }); continue; }
+          const gone = await this.conversationDeleted(supabase, lead);
+          if (gone) { conversationGone.push(gone); continue; }
         }
         failed.push({ lead_id: lead.id, reason: e instanceof Error ? e.message : String(e) });
       }
@@ -143,6 +143,20 @@ export class LeadConversationSyncAgent implements AgentRunner {
     await log(failed.length || enquiry.failed.length || conversationGone.length ? 'warn' : 'info',
       `Lead sync: ${updated.length} updated, ${unchanged} unchanged, ${failed.length} failed, ${conversationGone.length} conversation deleted; enquiry questions ${enquiry.recorded} recorded`, { updated, failed, conversationGone, enquiryQuestions });
     return { success: failed.length === 0 || updated.length > 0, output: { updated, unchanged, failed, conversation_gone: conversationGone, enquiry_questions: enquiryQuestions }, inputTokens, outputTokens, creditsDebited: 0 };
+  }
+
+  /** A deleted Gmail thread: an open, tracked lead becomes lost; anything else is marked read so it is not retried. */
+  private async conversationDeleted(supabase: AgentRunContext['supabase'], lead: TrackedLead): Promise<Record<string, unknown> | null> {
+    if (lead.auto_tracking && OPEN.has(lead.status)) {
+      const { data, error } = await supabase.rpc('apply_lead_conversation_sync', {
+        p_lead_id: lead.id, p_summary: lead.conversation_summary, p_status: 'lost',
+        p_follow_up_on: null, p_lost_reason: 'Conversation deleted from Gmail', p_synced_at: lead.conversation_synced_at,
+      });
+      if (error) return null;
+      if ((data as { applied?: boolean } | null)?.applied) return { lead_id: lead.id, name: lead.name, previous_status: lead.status, status: 'lost' };
+    }
+    const { error } = await supabase.from('crm_leads').update({ conversation_noted_at: lead.conversation_noted_at ?? new Date().toISOString() }).eq('id', lead.id);
+    return error ? null : { lead_id: lead.id, name: lead.name, previous_status: lead.status, status: lead.status };
   }
 
   private async whatsappTurns(supabase: AgentRunContext['supabase'], threadId: string): Promise<Turn[] | null> {
