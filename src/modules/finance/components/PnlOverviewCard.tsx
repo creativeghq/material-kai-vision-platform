@@ -103,6 +103,7 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
     ? Number(overview.aade_income_vat) - Number(overview.aade_expense_vat)
     : null;
   const periodClosed = overview != null && overview.period_to < todayLocalISO();
+  const aadeVatCertain = overview?.aade_status !== 'partial' && periodClosed;
   const settleCcy = overview?.settlement_currency && overview.settlement_currency !== 'MIXED'
     ? overview.settlement_currency
     : ccy;
@@ -145,7 +146,8 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
       label: vatLabel(overview.books_vat_payable ?? null, books.hasFigures && periodClosed),
       books: money(overview.books_vat_payable, ccy, books),
       aade: money(aadeVatReturn, 'EUR', aade),
-      note: `VAT charged on sales less VAT paid on purchases${periodClosed ? '' : ', so far this period'}.`,
+      note: `VAT charged on sales less VAT paid on purchases${periodClosed ? '' : ', so far this period'}.`
+        + (aade.hasFigures && !aadeVatCertain ? ' The ΑΑΔΕ figure is incomplete, so it is not yet a payable or a refund.' : ''),
     },
   ] : [];
 
