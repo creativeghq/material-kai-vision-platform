@@ -145,7 +145,6 @@ export class LeadConversationSyncAgent implements AgentRunner {
     return { success: failed.length === 0 || updated.length > 0, output: { updated, unchanged, failed, conversation_gone: conversationGone, enquiry_questions: enquiryQuestions }, inputTokens, outputTokens, creditsDebited: 0 };
   }
 
-  /** A deleted Gmail thread: an open, tracked lead becomes lost; anything else is marked read so it is not retried. */
   private async conversationDeleted(supabase: AgentRunContext['supabase'], lead: TrackedLead): Promise<Record<string, unknown> | null> {
     if (lead.auto_tracking && OPEN.has(lead.status)) {
       const { data, error } = await supabase.rpc('apply_lead_conversation_sync', {
