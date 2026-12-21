@@ -129,8 +129,10 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
           <>
             <div className="grid grid-cols-2 gap-4 px-5 py-4 sm:grid-cols-4">
               <Figure label="Income" value={overview?.books_income ?? null} currency={ccy} verdict={books} emphasis />
-              <Figure label="Expenses" value={overview?.books_expenses ?? null} currency={ccy} verdict={books} emphasis />
-              <Figure label="Profit" value={overview?.books_net ?? null} currency={ccy} verdict={books} emphasis signed />
+              <Figure label="Expenses" value={overview?.books_expenses ?? null} currency={ccy} verdict={books} emphasis
+                sub={showGap && overview ? `${overview.unbooked_docs.toLocaleString()} more not booked yet` : undefined} />
+              <Figure label="Profit" value={overview?.books_net ?? null} currency={ccy} verdict={books} emphasis signed
+                sub={showGap ? 'Not final: expenses are missing' : undefined} />
               <Figure
                 label={vatLabel(overview?.books_vat_payable ?? null, books.hasFigures && periodClosed)}
                 value={overview?.books_vat_payable ?? null}
