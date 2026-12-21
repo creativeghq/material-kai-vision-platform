@@ -39,3 +39,39 @@ export type TripLineCommitment = typeof TRIP_LINE_COMMITMENTS[number];
 
 export const FLIGHT_SEARCH_MODES = ['root', 'byok', 'free'] as const;
 export type FlightSearchMode = typeof FLIGHT_SEARCH_MODES[number];
+
+/** `trip_bookings.kind` CHECK, written ONCE. */
+export const TRIP_BOOKING_KINDS = ['flight', 'hotel', 'rail', 'car_rental', 'other'] as const;
+export type TripBookingKind = typeof TRIP_BOOKING_KINDS[number];
+
+export const TRIP_BOOKING_KIND_LABELS: Record<TripBookingKind, string> = {
+  flight: 'Flight',
+  hotel: 'Hotel',
+  rail: 'Train',
+  car_rental: 'Car Rental',
+  other: 'Other',
+};
+
+export const TRAVEL_LINE_STAGES = ['planned', 'approved_to_book', 'booked', 'travelled', 'rejected'] as const;
+export type TravelLineStage = typeof TRAVEL_LINE_STAGES[number];
+
+export const TRAVEL_LINE_STAGE_LABELS: Record<TravelLineStage, string> = {
+  planned: 'Awaiting Approval',
+  approved_to_book: 'Approved to Book',
+  booked: 'Booked',
+  travelled: 'Travelled',
+  rejected: 'Rejected',
+};
+
+export const TRAVEL_TRIP_PHASES = ['upcoming', 'ongoing', 'past', 'undated'] as const;
+export type TravelTripPhase = typeof TRAVEL_TRIP_PHASES[number];
+
+export const TRAVEL_TRIP_PHASE_LABELS: Record<TravelTripPhase, string> = {
+  upcoming: 'Upcoming',
+  ongoing: 'Travelling Now',
+  past: 'Past',
+  undated: 'No Dates',
+};
+
+export const bookingTime = (s: string | null | undefined): string =>
+  (!s ? '—' : s.replace('T', ' ').slice(0, 16));

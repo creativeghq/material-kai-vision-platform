@@ -2342,10 +2342,17 @@ export const TOOLKITS: ToolkitDefinition[] = [
     capability: 'workspace.read',
     moduleSlug: 'travel',
     name: 'Travel',
-    description: 'Find flight fares and cost one onto your trip card as a planned line for finance to approve. Never books.',
+    description: 'Find flight fares, cost one onto your trip card for finance to approve, see your trips and record what you booked. Never books with an airline.',
     icon: 'Plane',
-    tool_ids: ['search_flights', 'add_flight_to_trip_card'],
+    tool_ids: ['search_flights', 'add_flight_to_trip_card', 'list_my_trips', 'record_trip_booking'],
     quick_starts: [
+      {
+        label: 'My Trips', description: 'Upcoming trips and bookings', icon: 'CalendarDays',
+        prompt: 'Show my upcoming trips.',
+        done: 'Here are your trips.',
+        run: { tool: 'list_my_trips' },
+        autoFields: true,
+      },
       {
         label: 'Find a flight', description: 'Fares for a route and dates', icon: 'Plane',
         prompt: 'Find me a flight.',

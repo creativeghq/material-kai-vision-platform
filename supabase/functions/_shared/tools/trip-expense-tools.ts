@@ -23,7 +23,6 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
 const MODULE_SLUG = 'sales-finance';
-const CATEGORIES = ['transport', 'fuel', 'hotel', 'meals', 'parking', 'tolls', 'supplies', 'other'];
 
 function svc() { return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY); }
 
@@ -40,7 +39,7 @@ async function resolveCard(userId: string, workspaceId: string, cardId?: string,
   return (data && data[0]) || null;
 }
 
-import { isExpenseCardType } from '../tripExpenseVocabulary.generated.ts';
+import { isExpenseCardType, isTripExpenseCategory } from '../tripExpenseVocabulary.generated.ts';
 
 export const createCreateTripCardTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
   tool(async ({ title, card_type, destination, purpose, trip_start, trip_end, currency }: {
@@ -93,7 +92,8 @@ export const createAddTripExpenseTool = (userId: string, workspaceId: string, to
       if (lineCurrency !== cardCurrency) {
         return JSON.stringify({ success: false, error: `Card "${card.title}" is in ${cardCurrency}; this expense is in ${lineCurrency}. Convert it to ${cardCurrency} first, or put it on a ${lineCurrency} card.` });
       }
-      const cat = CATEGORIES.includes((category || '').toLowerCase()) ? category!.toLowerCase() : 'other';
+      const lowered = (category || '').toLowerCase();
+      const cat = isTripExpenseCategory(lowered) ? lowered : 'other';
       const { error } = await svc().from('trip_expense_items').insert({
         report_id: card.id, expense_date: expense_date || today,
         category: cat, description: description ?? null, vendor: vendor ?? null,
@@ -108,12 +108,12 @@ export const createAddTripExpenseTool = (userId: string, workspaceId: string, to
     }
   }, {
     name: 'add_trip_expense',
-    description: 'Add a single day expense line (transport/hotel/meals/etc.) to one of the user\'s DRAFT trip cards. Resolve the card by card_id or card_title; defaults to the most recent draft.',
+    description: 'Add a single day expense line (flight/transport/hotel/meals/etc.) to one of the user\'s DRAFT trip cards. Resolve the card by card_id or card_title; defaults to the most recent draft.',
     schema: z.object({
       card_id: z.string().optional().describe('Target card id (preferred)'),
       card_title: z.string().optional().describe('Or a fuzzy card title to match'),
       amount: z.number().describe('Expense amount'),
-      category: z.string().optional().describe('One of: transport, fuel, hotel, meals, parking, tolls, supplies, other'),
+      category: z.string().optional().describe('One of: flight, transport, fuel, hotel, meals, parking, tolls, supplies, other'),
       description: z.string().optional(),
       vendor: z.string().optional(),
       expense_date: z.string().optional().describe('YYYY-MM-DD (defaults to today)'),

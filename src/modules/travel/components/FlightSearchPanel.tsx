@@ -108,7 +108,7 @@ export const FlightSearchPanel: React.FC<{
         setCardId(card.id);
       }
       await tripExpenseService.addItem({
-        report_id: reportId, expense_date: s.departure_date, category: 'transport', vendor: offer.airline,
+        report_id: reportId, expense_date: s.departure_date, category: 'flight', vendor: offer.airline,
         amount: offer.price, estimated_amount: offer.price, currency: offer.currency, commitment: 'planned',
         flight_search_id: s.id, description: flightLineDescription(s, offer),
       });

@@ -579,6 +579,8 @@ const AGENT_RESULT_TITLES: Record<string, string> = {
   // Trip / expense cards
   trip_card_created: 'Trip Card Created',
   flight_offers_card: 'Flight Fares',
+  travel_itinerary: 'Trips',
+  trip_booking_recorded: 'Booking Recorded',
   trip_expense_added: 'Expense Added',
   trip_cards_list: 'Trip Cards',
   trip_card_submitted: 'Trip Card Submitted',

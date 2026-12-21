@@ -92,7 +92,7 @@ export const createAddFlightToTripCardTool = (userId: string, workspaceId: strin
     }
 
     const { error } = await sb.from('trip_expense_items').insert({
-      report_id: card.id, expense_date: search.departure_date, category: 'transport',
+      report_id: card.id, expense_date: search.departure_date, category: 'flight',
       vendor: offer.airline, amount: offer.price, estimated_amount: offer.price, currency: offer.currency,
       description: flightLineDescription(search, offer),
       commitment: 'planned', flight_search_id: search.id, payment_method: 'personal',
@@ -111,5 +111,107 @@ export const createAddFlightToTripCardTool = (userId: string, workspaceId: strin
       search_id: z.string().describe('search_id returned by search_flights'),
       offer_index: z.number().int().describe('Index of the offer in that search (0 = cheapest)'),
       card_id: z.string().optional().describe('Draft trip card id; defaults to the user\'s latest draft card'),
+    }),
+  });
+
+const BOOKING_KINDS = ['flight', 'hotel', 'rail', 'car_rental', 'other'] as const;
+
+export const createListMyTripsTool = (userId: string, workspaceId: string, today: string, onChunk?: (c: any) => void) =>
+  tool(async ({ scope, include_past }) => {
+    const denied = await moduleGate(workspaceId, TRAVEL_MODULE);
+    if (denied) return denied;
+    const { data, error } = await serviceClient().rpc('_travel_itinerary', {
+      p_actor: userId, p_workspace_id: workspaceId, p_scope: scope ?? 'mine', p_today: today,
+    });
+    if (error) return JSON.stringify({ success: false, error: error.message });
+    const trips = ((data?.trips ?? []) as any[]).filter((t) => include_past || t.phase !== 'past');
+    const summary = trips.map((t) => ({
+      card_id: t.id, title: t.title, destination: t.destination, from: t.trip_start, to: t.trip_end, phase: t.phase,
+      traveller_card_of: t.is_mine ? null : t.owner_name,
+      lines: (t.lines ?? []).map((l: any) => ({
+        item_id: l.item_id, what: l.description || l.vendor, stage: l.stage, amount: l.amount, currency: l.currency,
+        missing_booking_details: l.missing_details,
+        legs: (l.segments ?? []).map((s: any) => ({
+          kind: s.kind, provider: s.provider, number: s.service_number, from: s.origin, to: s.destination,
+          departs_local: s.departs_local, arrives_local: s.arrives_local, reference: s.booking_reference, seat: s.seat,
+          travellers: (s.travellers ?? []).map((p: any) => p.name),
+        })),
+      })),
+    }));
+    onChunk?.({ type: 'travel_itinerary', data: { scope: scope ?? 'mine', count: summary.length, trips: summary } });
+    return JSON.stringify({
+      success: true, today, trips: summary,
+      note: 'Times are local at each place, as printed on the ticket. stage: planned = awaiting approval, approved_to_book = finance approved, book it then record it; booked; travelled. amount is null where the user may not see that card\'s money.',
+    });
+  }, {
+    name: 'list_my_trips',
+    description: 'The user\'s trips (or, for finance and sales managers, the team\'s): each trip card with its flights and stays, the stage of each (awaiting approval, approved to book, booked, travelled), and the booked legs with times, references and travellers.',
+    schema: z.object({
+      scope: z.enum(['mine', 'team']).optional().describe('mine (default): the user\'s own trips and those they travel on. team: everyone\'s, only for finance or a sales manager.'),
+      include_past: z.boolean().optional().describe('Include trips that have ended (default false).'),
+    }),
+  });
+
+const legSchema = z.object({
+  kind: z.enum(BOOKING_KINDS).describe('flight | hotel | rail | car_rental | other'),
+  provider: z.string().max(120).optional().describe('Airline, hotel, rail operator or rental company'),
+  service_number: z.string().max(40).optional().describe('Flight or train number, e.g. A3 650'),
+  origin: z.string().max(120).optional().describe('Flights: 3-letter IATA code'),
+  destination: z.string().max(120).optional().describe('Flights: 3-letter IATA code; hotels: address or city'),
+  departs_local: z.string().optional().describe('Local time at the place, as on the ticket: YYYY-MM-DDTHH:mm (check-in for a hotel)'),
+  arrives_local: z.string().optional().describe('Local time at the place: YYYY-MM-DDTHH:mm (check-out for a hotel)'),
+  booking_reference: z.string().max(60).optional(),
+  ticket_number: z.string().max(60).optional(),
+  seat: z.string().max(20).optional(),
+  cabin: z.enum(FLIGHT_CABINS).optional(),
+  notes: z.string().max(1000).optional(),
+});
+
+export const createRecordTripBookingTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
+  tool(async ({ item_id, amount_paid, legs, confirm }) => {
+    const denied = await moduleGate(workspaceId, TRAVEL_MODULE);
+    if (denied) return denied;
+    const sb = serviceClient();
+    const { data: line, error: lineErr } = await sb.from('trip_expense_items')
+      .select('id, description, vendor, amount, currency, commitment, approval_status, workspace_id').eq('id', item_id).eq('workspace_id', workspaceId).maybeSingle();
+    if (lineErr) return JSON.stringify({ success: false, error: `Could not read that line: ${lineErr.message}` });
+    if (!line) return JSON.stringify({ success: false, error: 'That trip line was not found. Call list_my_trips for its item_id.' });
+    const planned = line.commitment === 'planned';
+    if (planned && !(amount_paid && amount_paid > 0)) {
+      return JSON.stringify({ success: false, error: 'This line is still a planned estimate. Ask the user what they actually paid, then pass amount_paid.' });
+    }
+    if (confirm !== true) {
+      const what = line.description || line.vendor || 'this trip line';
+      onChunk?.({
+        type: 'action_confirmation',
+        tool: 'record_trip_booking',
+        input: { item_id, amount_paid, legs, confirm: true },
+        title: planned ? `Record the booking of ${what}?` : `Save the booking details of ${what}?`,
+        summary: `${planned ? `The planned line becomes a booked cost of ${amount_paid} ${line.currency}, which finance reviews before reimbursing. ` : ''}${legs.length} leg${legs.length === 1 ? '' : 's'} recorded; any earlier details on this line are replaced.`,
+        danger: false,
+        toolkit_id: 'travel',
+        timestamp: Date.now(),
+      });
+      return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Waiting for the user to approve on the card. Do not retry.' });
+    }
+    const { data, error } = await sb.rpc('_trip_record_booking_core', {
+      p_actor: userId, p_item_id: item_id, p_amount: planned ? amount_paid : null, p_segments: legs, p_traveller_ids: null,
+    });
+    if (error) return JSON.stringify({ success: false, error: error.message });
+    onChunk?.({ type: 'trip_booking_recorded', data: { item_id, legs: legs.length, amount: data?.amount, currency: data?.currency } });
+    return JSON.stringify({
+      success: true, ...data,
+      message: planned
+        ? 'Booked cost recorded. Finance reviews the price paid before reimbursing. Ask the user to attach the ticket on the card (Travel or My Expenses).'
+        : 'Booking details saved.',
+    });
+  }, {
+    name: 'record_trip_booking',
+    description: 'Record what the user booked for one travel line of their trip card: the legs or stays (times, flight numbers, references, seats). On an approved planned line it also records the price actually paid, turning the estimate into the booked cost. The user approves on a card first. Never books with an airline.',
+    schema: z.object({
+      item_id: z.string().uuid().describe('The trip line, from list_my_trips'),
+      amount_paid: z.number().optional().describe('Required when the line is still planned: what the booking actually cost, in the card currency'),
+      legs: z.array(legSchema).max(12).describe('Every leg or stay of this booking; replaces any recorded before'),
+      confirm: z.boolean().optional().describe('Leave unset; the Approve button re-invokes with confirm:true.'),
     }),
   });

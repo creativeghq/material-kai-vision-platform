@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Plus, Loader2, Trash2, Paperclip, Send, FileText, Check, X, ExternalLink, MapPin, UserPlus,
   ShoppingCart, Receipt, ScanLine, BadgeCheck, Plane,
@@ -36,6 +37,7 @@ import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { receiptScanService, splitForForm, RECEIPT_ACCEPT, ReceiptTooLargeError } from '@/services/receiptScanService';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { FlightSearchPanel } from '@/modules/travel/components/FlightSearchPanel';
+import { BookingDialog, type BookingTarget } from '@/modules/travel/components/BookingDialog';
 import { PnlExclusionToggle } from '@/modules/finance/components/PnlExclusionToggle';
 interface Props {
   workspaceId: string;
@@ -48,6 +50,8 @@ const APPROVAL_VARIANT: Record<ExpenseApproval, 'success' | 'error' | 'warning'>
 };
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const isTravelLine = (i: TripExpenseItem) => i.category === 'flight' || i.category === 'hotel' || !!i.flight_search_id;
 
 const ITEM_FIELDS: HubTableField<TripExpenseItem>[] = [
   { id: 'date', sortValue: (i) => i.expense_date },
@@ -85,7 +89,8 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [uid, setUid] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('card'));
   const [newOpen, setNewOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -238,6 +243,7 @@ const TripCardDetail: React.FC<{
   const [busy, setBusy] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [flightOpen, setFlightOpen] = useState(false);
+  const [booking, setBooking] = useState<BookingTarget | null>(null);
   const travelAvailable = useEntitlements().isModuleAvailable('travel');
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
   /** What has been FILED against this card — see `tripExpenseService.cardLinks`. */
@@ -251,6 +257,11 @@ const TripCardDetail: React.FC<{
   const isDraft = report?.status === 'draft';
   const canEditItems = isOwner && isDraft;
   const canReviewNow = canReview && !!report && report.status !== 'draft';
+  const bookingTarget = (it: TripExpenseItem): BookingTarget | null => (report ? {
+    itemId: it.id, workspaceId: report.workspace_id, ownerId: report.user_id, commitment: it.commitment,
+    amount: Number(it.amount), currency: it.currency, category: it.category, description: it.description,
+    vendor: it.vendor, flightSearchId: it.flight_search_id, hasReceipt: !!it.receipt_path,
+  } : null);
 
   const reload = async () => {
     try {
@@ -292,25 +303,6 @@ const TripCardDetail: React.FC<{
       await refreshAll();
     } catch (err: any) {
       toast({ title: 'Review failed', description: err?.message, variant: 'destructive' });
-    } finally { setBusy(false); }
-  };
-
-  /** The rep booked an approved planned line: enter what was actually paid. */
-  const bookPlanned = async (item: TripExpenseItem) => {
-    const typed = window.prompt(`What did you pay for this, in ${item.currency}? The approved estimate was ${formatMoney(Number(item.amount), item.currency)}.`);
-    if (typed == null) return;
-    const amount = parseDecimal(typed) ?? 0;
-    if (!(amount > 0)) { toast({ title: 'Enter the amount you paid', variant: 'destructive' }); return; }
-    try {
-      setBusy(true);
-      await tripExpenseService.bookPlanned(item.id, amount);
-      toast({
-        title: 'Booked',
-        description: `${amount > Number(item.amount) ? 'Above the approved estimate. ' : ''}Attach the receipt on the line; finance reviews the price you paid before it is reimbursed.`,
-      });
-      await refreshAll();
-    } catch (err: any) {
-      toast({ title: 'Could not record the booking', description: err?.message, variant: 'destructive' });
     } finally { setBusy(false); }
   };
 
@@ -607,6 +599,12 @@ const TripCardDetail: React.FC<{
                         <Badge variant="warning" className="shrink-0 text-[9px]">Check</Badge>
                       )}
                       {it.commitment === 'planned' && <Badge variant="info" className="shrink-0 text-[9px]">Planned</Badge>}
+                      {it.commitment === 'actual' && isTravelLine(it) && (isOwner || canReview) && it.approval_status !== 'rejected' && (
+                        <Button size="sm" variant="ghost" className="h-6 shrink-0 px-1.5 text-[10px]" title="What was booked: legs, references, travellers"
+                          onClick={() => setBooking(bookingTarget(it))}>
+                          <Plane className="mr-1 h-3 w-3" /> Booking
+                        </Button>
+                      )}
                     </div>
                     {it.vendor && <div className="max-w-[16rem] truncate text-[10px] text-muted-foreground" title={it.vendor}>{it.vendor}</div>}
                     {it.review_notes && it.approval_status === 'rejected' && <div className="max-w-[20rem] break-words text-[10px] text-destructive">Rejected: {it.review_notes}</div>}
@@ -640,7 +638,7 @@ const TripCardDetail: React.FC<{
                   </TableCell>
                   <TableCell className="text-right">
                     {isOwner && it.commitment === 'planned' && it.approval_status === 'approved' ? (
-                      <Button size="sm" variant="outline" className="h-7" disabled={busy} onClick={() => void bookPlanned(it)}>
+                      <Button size="sm" variant="outline" className="h-7" disabled={busy} onClick={() => setBooking(bookingTarget(it))}>
                         <BadgeCheck className="h-3.5 w-3.5 mr-1" /> Booked it
                       </Button>
                     ) : canReviewNow ? (
@@ -672,6 +670,8 @@ const TripCardDetail: React.FC<{
           </>
         )}
       </CardContent>
+
+      <BookingDialog target={booking} onOpenChange={(o) => { if (!o) setBooking(null); }} onSaved={() => void refreshAll()} />
 
       <Dialog open={flightOpen} onOpenChange={setFlightOpen}>
         <DialogContent className="max-w-4xl">

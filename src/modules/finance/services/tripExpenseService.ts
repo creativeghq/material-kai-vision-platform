@@ -16,10 +16,8 @@ export type TripStatus =
 export type ExpenseApproval = 'pending' | 'approved' | 'rejected';
 export type ExpensePaymentMethod = 'cash' | 'card' | 'personal' | 'company_card' | 'other';
 
-export const TRIP_EXPENSE_CATEGORIES = [
-  'transport', 'fuel', 'hotel', 'meals', 'parking', 'tolls', 'supplies', 'other',
-] as const;
-export type TripExpenseCategory = (typeof TRIP_EXPENSE_CATEGORIES)[number];
+export { TRIP_EXPENSE_CATEGORIES } from '../tripExpenseVocabulary';
+export type { TripExpenseCategory } from '../tripExpenseVocabulary';
 
 // One source for the VALUES (#391). The label list below keeps the name
 // `EXPENSE_CARD_TYPES` because that is what the UI already imports; the raw array lives
@@ -340,13 +338,6 @@ export const tripExpenseService = {
     return data as TripExpenseItem;
   },
 
-  // ---------- project attribution (#285) ----------
-  //
-  // An expense item is the claim; the PROJECT says which job bears its cost. These let a project
-  // pull costs to itself without leaving the job — the claim still lives in Expenses, keeps its
-  // receipt, and still goes through the same approval, because that is where reimbursement and
-  // review belong. Nothing here approves anything.
-
   /** Every claim attributed to this project, newest first. */
   async listByProject(projectId: string): Promise<TripExpenseItem[]> {
     const { data, error } = await supabase
@@ -439,13 +430,6 @@ export const tripExpenseService = {
     if (error) throw new Error(billingErrorMessage(error.message));
     if (!data) throw new Error('The invoice was not created');
     return data as string;
-  },
-
-  /** The rep booked an approved planned line: it becomes spend at the real price. */
-  async bookPlanned(itemId: string, amount: number): Promise<TripExpenseReport> {
-    const { data, error } = await supabase.rpc('trip_expense_book_planned_item' as never, { p_item_id: itemId, p_amount: amount } as never);
-    if (error) throw error;
-    return data as TripExpenseReport;
   },
 
   async submit(reportId: string): Promise<TripExpenseReport> {

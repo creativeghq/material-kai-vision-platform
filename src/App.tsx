@@ -168,6 +168,7 @@ const ProviderReturnPage = lazy(() => import('./pages/ProviderReturnPage'));
 const PublicAccountStatementPage = lazy(() => import('./pages/PublicAccountStatementPage'));
 const PublicDocumentPage = lazy(() => import('./pages/PublicDocumentPage'));
 const TripExpensesPage = lazy(() => import('./pages/TripExpensesPage'));
+const TravelPage = lazy(() => import('./pages/Travel/TravelPage'));
 const ClientPortalPage = lazy(() => import('./pages/ClientPortalPage'));
 const MyPropertiesPage = lazy(() => import('./pages/MyPropertiesPage'));
 const SharedWithMePage = lazy(() => import('./pages/SharedWithMePage'));
@@ -385,6 +386,20 @@ const App = () => (
                       <Layout>
                         <TripExpensesPage />
                       </Layout>
+                    </AuthGuard>
+                  }
+                />
+                <Route
+                  path="/travel"
+                  element={
+                    <AuthGuard>
+                      <CapabilityGuard capability="workspace.read">
+                        <EntitlementGuard moduleSlug="travel" moduleName="Travel">
+                          <Layout>
+                            <TravelPage />
+                          </Layout>
+                        </EntitlementGuard>
+                      </CapabilityGuard>
                     </AuthGuard>
                   }
                 />

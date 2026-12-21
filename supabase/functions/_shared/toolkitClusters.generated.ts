@@ -101,7 +101,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   },
   'travel': {
     capability: ['workspace.read'],
-    tool_ids: ['search_flights', 'add_flight_to_trip_card'],
+    tool_ids: ['search_flights', 'add_flight_to_trip_card', 'list_my_trips', 'record_trip_booking'],
   },
   'expenses': {
     capability: ['finance.manage'],

@@ -20,6 +20,8 @@ import { quotesService, type QuoteWithItems } from '@/modules/quotes/services/Qu
 import { StatementActions } from '@/modules/finance/components/StatementActions';
 import { formatDate } from '@/utils/datetime';
 import { NewOrderDialog } from '@/modules/quotes/components/NewOrderDialog';
+import { useEntitlements } from '@/hooks/useEntitlements';
+import { TravelItinerary } from '@/modules/travel/components/TravelItinerary';
 
 
 export const SalesPage: React.FC = () => {
@@ -30,6 +32,7 @@ export const SalesPage: React.FC = () => {
   // so this only decides whether to label + total it as a team view.
   const { can } = usePermissions();
   const canSeeTeam = can('sales.team.view');
+  const { isModuleAvailable } = useEntitlements();
 
   const [orders, setOrders] = useState<QuoteWithItems[]>([]);
   const [loading, setLoading] = useState(true);
@@ -246,6 +249,10 @@ export const SalesPage: React.FC = () => {
             )}
           </div>
         </div>
+
+        {activeWorkspaceId && isModuleAvailable('travel') && (
+          <TravelItinerary workspaceId={activeWorkspaceId} compactLimit={3} onPlanTrip={() => navigate('/travel?view=search')} />
+        )}
       </div>
 
       <NewOrderDialog

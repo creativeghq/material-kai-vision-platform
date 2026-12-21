@@ -123,12 +123,12 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'add_trip_expense',
     file: 'supabase/functions/_shared/tools/trip-expense-tools.ts',
     factory: 'createAddTripExpenseTool',
-    description: 'Add a single day expense line (transport/hotel/meals/etc.) to one of the user\'s DRAFT trip cards.',
+    description: 'Add a single day expense line (flight/transport/hotel/meals/etc.) to one of the user\'s DRAFT trip cards.',
     params: [
       { name: 'card_id', type: 'string', optional: true, description: 'Target card id (preferred)' },
       { name: 'card_title', type: 'string', optional: true, description: 'Or a fuzzy card title to match' },
       { name: 'amount', type: 'number', optional: false, description: 'Expense amount' },
-      { name: 'category', type: 'string', optional: true, description: 'One of: transport, fuel, hotel, meals, parking, tolls, supplies, other' },
+      { name: 'category', type: 'string', optional: true, description: 'One of: flight, transport, fuel, hotel, meals, parking, tolls, supplies, other' },
       { name: 'description', type: 'string', optional: true },
       { name: 'vendor', type: 'string', optional: true },
       { name: 'expense_date', type: 'string', optional: true, description: 'YYYY-MM-DD (defaults to today)' },
@@ -1329,6 +1329,16 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'list_my_trips',
+    file: 'supabase/functions/_shared/tools/travel-tools.ts',
+    factory: 'createListMyTripsTool',
+    description: 'The user\'s trips (or, for finance and sales managers, the team\'s): each trip card with its flights and stays, the stage of each (awaiting approval, approved to book, booked, travelled), and the booked legs with times,…',
+    params: [
+      { name: 'scope', type: 'enum', enum: ['mine', 'team'], optional: true, description: 'mine (default): the user\'s own trips and those they travel on. team: everyone\'s, only for finance or a sales manager.' },
+      { name: 'include_past', type: 'boolean', optional: true, description: 'Include trips that have ended (default false).' },
+    ],
+  },
+  {
     name: 'list_mydata_expenses',
     file: 'supabase/functions/_shared/tools/expense-tools.ts',
     factory: 'createMydataExpensesTool',
@@ -2449,6 +2459,18 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'trip', type: 'string', optional: true, description: 'File it against an existing trip / monthly expense card, by name. Must already exist — never created.' },
       { name: 'property', type: 'string', optional: true, description: 'The building this cost is for, by name or address. Must already exist — never created.' },
       { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
+    name: 'record_trip_booking',
+    file: 'supabase/functions/_shared/tools/travel-tools.ts',
+    factory: 'createRecordTripBookingTool',
+    description: 'Record what the user booked for one travel line of their trip card: the legs or stays (times, flight numbers, references, seats).',
+    params: [
+      { name: 'item_id', type: 'string', optional: false, description: 'The trip line, from list_my_trips' },
+      { name: 'amount_paid', type: 'number', optional: true, description: 'Required when the line is still planned: what the booking actually cost, in the card currency' },
+      { name: 'legs', type: 'array', optional: false, description: 'Every leg or stay of this booking; replaces any recorded before' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Leave unset; the Approve button re-invokes with confirm:true.' },
     ],
   },
   {

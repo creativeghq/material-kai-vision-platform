@@ -132,9 +132,11 @@ describe('flight search allowance (#398)', () => {
     expect(edge.indexOf("supabase.rpc('claim_flight_search'")).toBeLessThan(edge.indexOf('await runSearch('));
   });
 
-  it('booking is never an agent tool, and both tools ask the travel module gate', () => {
+  it('booking is never an agent tool, and every travel tool asks the travel module gate', () => {
     const tools = strippedSource(TOOLS);
     expect(tools).not.toMatch(/name: 'book_/);
-    expect((tools.match(/moduleGate\(workspaceId, TRAVEL_MODULE\)/g) ?? []).length).toBe(2);
+    const toolCount = (tools.match(/\btool\(async/g) ?? []).length;
+    expect(toolCount).toBe(4);
+    expect((tools.match(/moduleGate\(workspaceId, TRAVEL_MODULE\)/g) ?? []).length).toBe(toolCount);
   });
 });

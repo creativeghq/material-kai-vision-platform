@@ -9,6 +9,7 @@ import {
   Wallet,
   Contact,
   Briefcase,
+  Plane,
   Inbox,
   UserCircle,
   Megaphone,
@@ -162,6 +163,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   { id: 'quotes', label: 'Quotes', path: '/quotes', icon: FileText, requireCapability: 'quotes.use', moduleSlug: 'quotes', surface: 'app', hub: 'sales', description: 'Build and send client quotes.' },
   // Sales portal for invited reps (persona 'sales').
   { id: 'sales', label: 'Sales', path: '/sales', icon: Briefcase, requireCapability: 'sales.portal', surface: 'app', hub: 'sales', description: 'Sales-rep portal for quotes.' },
+  { id: 'travel', label: 'Travel', path: '/travel', icon: Plane, requireCapability: 'workspace.read', moduleSlug: 'travel', surface: 'app', hub: 'sales', description: 'Plan trips, get them approved, record bookings and see who travels where.' },
   // Business-workspace surfaces — gated through the capability layer, so end-users
   // (project clients / referral members) never see CRM or Finance.
   { id: 'crm', label: 'CRM', path: '/crm', icon: Contact, requireCapability: 'crm.view', moduleSlug: 'crm', surface: 'app', hub: 'sales', description: 'Contacts, companies, and leads.' },
@@ -312,7 +314,7 @@ export function filterNavItems(
     // The Sales portal itself MUST be in this subset: `sales.portal` is held by no other persona,
     // so omitting it here made the "Sales" entry unreachable for everyone — reps landed on /sales
     // only via the Index redirect and had no way back to it.
-    if (ctx.isSalesRep && item.id !== 'dashboard' && item.id !== 'sales' && item.id !== 'quotes') return false;
+    if (ctx.isSalesRep && item.id !== 'dashboard' && item.id !== 'sales' && item.id !== 'quotes' && item.id !== 'travel') return false;
     // Estate Agent: Real Estate surface only (their own listings/leads + open-for-all).
     if (ctx.isRealEstateAgent && item.id !== 'dashboard' && item.id !== 'real-estate') return false;
     if (ctx.isGuest && item.id !== 'dashboard' && item.id !== 'shared') return false;
@@ -351,6 +353,7 @@ export const BOTTOM_NAV_PRIORITY: readonly string[] = [
   'finance',
   'pos',
   'sales',
+  'travel',
   // Scheduling & operations
   'appointments',
   'projects',

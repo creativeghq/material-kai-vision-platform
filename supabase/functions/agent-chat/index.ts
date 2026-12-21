@@ -1269,7 +1269,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Trip cards / sales expenses (all users; 0 cr — DB-only)
       'create_trip_card', 'add_trip_expense', 'list_trip_cards', 'submit_trip_card',
       // Travel (#398): fares only, never a booking; free allowance or the workspace's own key
-      'search_flights', 'add_flight_to_trip_card',
+      'search_flights', 'add_flight_to_trip_card', 'list_my_trips', 'record_trip_booking',
       // Business operating expenses → categorized supplier bill (Payables/AP + P&L); 0 cr
       'record_expense', 'list_recent_expenses', 'pay_expense', 'get_expense_payments', 'pay_bill_via_revolut', 'attach_expense_document',
       // The myDATA/ΑΑΔΕ expenses feed itself — a much larger set than what we have booked.
@@ -3341,11 +3341,13 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
       console.warn('⚠️ Could not register trip-expense tools:', tripErr);
     }
   }
-  if (config.tools.some((t: string) => ['search_flights', 'add_flight_to_trip_card'].includes(t))) {
+  if (config.tools.some((t: string) => ['search_flights', 'add_flight_to_trip_card', 'list_my_trips', 'record_trip_booking'].includes(t))) {
     try {
       const travelMod = await import('../_shared/tools/travel-tools.ts');
       if (config.tools.includes('search_flights')) tools.push(travelMod.createSearchFlightsTool(userId, workspaceId, clock.today, onChunk));
       if (config.tools.includes('add_flight_to_trip_card')) tools.push(travelMod.createAddFlightToTripCardTool(userId, workspaceId, onChunk));
+      if (config.tools.includes('list_my_trips')) tools.push(travelMod.createListMyTripsTool(userId, workspaceId, clock.today, onChunk));
+      if (config.tools.includes('record_trip_booking')) tools.push(travelMod.createRecordTripBookingTool(userId, workspaceId, onChunk));
     } catch (travelErr) {
       console.warn('⚠️ Could not register travel tools:', travelErr);
     }
