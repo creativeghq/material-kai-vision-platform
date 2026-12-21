@@ -10,7 +10,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { ensureInvoiceRf } from '../_shared/payments/invoice-rf.ts';
-import { invoiceRevtag } from '../_shared/payments/buyer-options.ts';
+import { invoicePaymentPolicy, invoiceRevtag } from '../_shared/payments/buyer-options.ts';
 import { PDFDocument, rgb, degrees, type PDFFont, type PDFPage, type RGB } from 'pdf-lib';
 import { embedOpenSans } from '../_shared/fonts/open-sans.ts';
 import qrcode from 'qrcode-generator';
@@ -480,7 +480,10 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
     // "Show on invoice" (Settings → Bank accounts) — the single source of truth. The old
     // Business Identity list + legacy bank_* columns were retired. Always override so the
     // legacy finance_settings.bank_accounts jsonb is never printed.
-    if (fs) {
+    const payPolicy = await invoicePaymentPolicy(supabase, inv.id).catch(() => null);
+    if (fs && payPolicy?.bankTransfer === false) {
+      (fs as any).bank_accounts = [];
+    } else if (fs) {
       const { data: treasuryAccts } = await supabase
         .from('finance_bank_accounts')
         .select('name, kind, iban, account_ref')

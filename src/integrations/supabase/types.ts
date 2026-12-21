@@ -9953,6 +9953,8 @@ export type Database = {
           psda_event_route: string | null
           psda_route_confirmed_on: string | null
           quote_validity_days: number | null
+          quote_pay_bank_transfer: boolean
+          quote_pay_providers: string[] | null
           default_markup_pct: number
           default_payment_terms_days: number
           default_vat_rate: number
@@ -10079,6 +10081,8 @@ export type Database = {
           psda_event_route?: string | null
           psda_route_confirmed_on?: string | null
           quote_validity_days?: number | null
+          quote_pay_bank_transfer?: boolean
+          quote_pay_providers?: string[] | null
           default_markup_pct?: number
           default_payment_terms_days?: number
           default_vat_rate?: number
@@ -10205,6 +10209,8 @@ export type Database = {
           psda_event_route?: string | null
           psda_route_confirmed_on?: string | null
           quote_validity_days?: number | null
+          quote_pay_bank_transfer?: boolean
+          quote_pay_providers?: string[] | null
           default_markup_pct?: number
           default_payment_terms_days?: number
           default_vat_rate?: number
@@ -28162,6 +28168,8 @@ export type Database = {
           currency: string | null
           custom_request_text: string | null
           terms: string | null
+          pay_bank_transfer: boolean | null
+          pay_providers: string[] | null
           show_prices_incl_vat: boolean
           customer_address_unit_id: string | null
           customer_company_id: string | null
@@ -28216,6 +28224,8 @@ export type Database = {
           currency?: string | null
           custom_request_text?: string | null
           terms?: string | null
+          pay_bank_transfer?: boolean | null
+          pay_providers?: string[] | null
           show_prices_incl_vat?: boolean
           customer_address_unit_id?: string | null
           customer_company_id?: string | null
@@ -28270,6 +28280,8 @@ export type Database = {
           currency?: string | null
           custom_request_text?: string | null
           terms?: string | null
+          pay_bank_transfer?: boolean | null
+          pay_providers?: string[] | null
           show_prices_incl_vat?: boolean
           customer_address_unit_id?: string | null
           customer_company_id?: string | null
@@ -40709,6 +40721,14 @@ export type Database = {
       is_workspace_finance_viewer: {
         Args: { p_workspace_id: string }
         Returns: boolean
+      }
+      invoice_payment_policy: {
+        Args: { p_invoice_id: string }
+        Returns: {
+          bank_transfer: boolean
+          providers: string[] | null
+          source: string
+        }[]
       }
       is_workspace_member: { Args: { workspace_id: string }; Returns: boolean }
       is_workspace_owner: {

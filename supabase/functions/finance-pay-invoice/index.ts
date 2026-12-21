@@ -10,7 +10,7 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 // re-checked server-side at charge time; the client only expresses an intent.
 import { dispatchToProvider, resolveWorkspacePaymentProviders } from '../_shared/payments/registry.ts';
 import { ensureInvoiceRf } from '../_shared/payments/invoice-rf.ts';
-import { bankTransferDetails, buyerPaymentProviders } from '../_shared/payments/buyer-options.ts';
+import { bankTransferDetails, buyerPaymentProviders, invoicePaymentPolicy, policyAllowsProvider } from '../_shared/payments/buyer-options.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
 import { recordInvoicePayment } from '../_shared/payments/record-payment.ts';
 import { runInBackground } from '../_shared/background.ts';
@@ -456,6 +456,7 @@ Deno.serve(withApiLogging('finance-pay-invoice', async (req) => {
     const totalAmt = r2(Number((extra as any)?.total ?? amountDue));
     const depositPct = (extra as any)?.deposit_pct != null ? Number((extra as any).deposit_pct) : null;
     const isPreInvoice = (extra as any)?.status === 'draft';
+    const policy = await invoicePaymentPolicy(supabase, row.invoice_id);
     // A deposit floor only applies to the FIRST payment; once part is paid, the rest is due in full.
     const untouched = amountDue >= totalAmt - 0.005;
     const depositAmount = depositPct && untouched ? Math.min(r2(totalAmt * depositPct / 100), amountDue) : null;
@@ -473,7 +474,7 @@ Deno.serve(withApiLogging('finance-pay-invoice', async (req) => {
       if (bytes.length > PROOF_MAX_BYTES) return json({ error: 'the file is larger than 5 MB' }, 413);
       const kind = sniffProof(bytes);
       if (!kind) return json({ error: 'upload a PDF or an image (JPG, PNG, WEBP, HEIC)' }, 415);
-      if (!(await bankTransferDetails(supabase, row.workspace_id, row.currency))) {
+      if (!(await bankTransferDetails(supabase, row.workspace_id, row.currency, policy))) {
         return json({ error: 'this seller does not take bank transfers' }, 409);
       }
       const { count, error: countErr } = await supabase.from('invoice_payment_proofs')
@@ -517,9 +518,9 @@ Deno.serve(withApiLogging('finance-pay-invoice', async (req) => {
       // Which providers can this seller actually charge with right now?
       // `configuredOnly` matters on a customer-facing surface: a buyer must never be
       // offered a method that cannot take their money.
-      const providers = await buyerPaymentProviders(supabase, row.workspace_id, !!stripe);
+      const providers = await buyerPaymentProviders(supabase, row.workspace_id, !!stripe, policy);
       const [bankTransfer, { data: lines }, { data: head }, proofs] = await Promise.all([
-        bankTransferDetails(supabase, row.workspace_id, row.currency),
+        bankTransferDetails(supabase, row.workspace_id, row.currency, policy),
         supabase.from('invoice_items').select('description, sku, quantity, unit, unit_price, discounted_price, line_total')
           .eq('invoice_id', row.invoice_id).order('added_at', { ascending: true }),
         supabase.from('invoices').select('created_at, subtotal_net, vat_amount, total_withheld_amount, total_fees_amount, total_stamp_duty_amount, total_other_taxes_amount, total_deductions_amount').eq('id', row.invoice_id).maybeSingle(),
@@ -597,7 +598,10 @@ Deno.serve(withApiLogging('finance-pay-invoice', async (req) => {
     let providerSlug = pb.provider;
     if (!providerSlug) {
       const avail = await resolveWorkspacePaymentProviders(supabase, row.workspace_id, { configuredOnly: true });
-      providerSlug = avail[0]?.slug ?? 'stripe';
+      providerSlug = avail.find((p) => policyAllowsProvider(policy, p.slug))?.slug ?? 'stripe';
+    }
+    if (!policyAllowsProvider(policy, providerSlug)) {
+      return json({ error: 'the seller does not take this payment method for this order', code: 'method_not_offered' }, 400);
     }
     const method = pb.method || 'card';
     const currency = String(row.currency || 'EUR').toUpperCase();

@@ -2117,6 +2117,13 @@ const _financeServiceCore = {
     return (data ?? []) as Array<{ name: string; kind: string; iban: string | null; account_ref: string | null }>;
   },
 
+  async invoicePaymentPolicy(invoiceId: string): Promise<{ providers: string[] | null; bank_transfer: boolean } | null> {
+    const { data, error } = await supabase.rpc('invoice_payment_policy', { p_invoice_id: invoiceId });
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    return row ? { providers: row.providers ?? null, bank_transfer: row.bank_transfer !== false } : null;
+  },
+
   /** Per-account running balances (opening + Σ in − Σ out). */
   async getBankAccountBalances(
     workspaceId: string,
@@ -3559,6 +3566,8 @@ export interface FinanceSettings {
   default_quote_terms: string | null;
   /** Days a new quote stays valid; null = platform default. */
   quote_validity_days: number | null;
+  quote_pay_providers: string[] | null;
+  quote_pay_bank_transfer: boolean;
   /** Print a "Pay / view online" link + QR (→ /pay/{token}) on payable invoices. */
   invoice_show_pay_link: boolean;
   /** Print the customer's carry-forward (previous balance / credit) below the total. */
@@ -3932,7 +3941,7 @@ const _financeServiceV2 = {
       'min_order_value','default_credit_limit','risk_block_min_order','risk_block_unpaid_invoice',
       'negative_margin_policy','sales_can_see_cost',
       'invoice_template_id','invoice_template_colors','default_invoice_notes',
-      'default_quote_terms','quote_validity_days',
+      'default_quote_terms','quote_validity_days','quote_pay_providers','quote_pay_bank_transfer',
       'invoice_show_pay_link','invoice_show_previous_balance',
       'trip_expense_reimbursement_mode', 'vat_filing_frequency',
     ] as const) {

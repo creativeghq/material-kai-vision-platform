@@ -12,7 +12,7 @@ import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
 import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
-import { bankTransferDetails, buyerPaymentProviders } from '../_shared/payments/buyer-options.ts';
+import { bankTransferDetails, buyerPaymentProviders, invoicePaymentPolicy } from '../_shared/payments/buyer-options.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { getStripe } from '../_shared/stripe-clients.ts';
 
@@ -158,9 +158,10 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
 
   if (reminder) {
     await bootstrapForFunction();
+    const policy = await invoicePaymentPolicy(supabase, invoice_id);
     const [providers, bank] = await Promise.all([
-      buyerPaymentProviders(supabase, inv.workspace_id, !!(await getStripe())),
-      bankTransferDetails(supabase, inv.workspace_id, inv.currency || 'EUR'),
+      buyerPaymentProviders(supabase, inv.workspace_id, !!(await getStripe()), policy),
+      bankTransferDetails(supabase, inv.workspace_id, inv.currency || 'EUR', policy),
     ]);
     const amountDue = money(outstanding, inv.currency);
     const todayAthens = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens' }).format(new Date());

@@ -11,6 +11,7 @@ import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { QuoteTermsCard } from '../components/QuoteTermsCard';
+import { QuotePaymentDefaultsCard } from '../components/QuotePaymentOptions';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 
 interface QuoteSettingsProps {
@@ -178,6 +179,8 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
       )}
 
       {activeWorkspaceId && <QuoteTermsCard workspaceId={activeWorkspaceId} />}
+
+      {activeWorkspaceId && <QuotePaymentDefaultsCard workspaceId={activeWorkspaceId} />}
 
       <CustomFieldsManager module="quotes" />
 

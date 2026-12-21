@@ -20,7 +20,26 @@ export async function invoiceRevtag(supabase: any, workspaceId: string): Promise
   return String((rev as any)?.revtag ?? '').trim().replace(/^@/, '') || null;
 }
 
-export async function bankTransferDetails(supabase: any, workspaceId: string, currency: string): Promise<BankTransferDetails | null> {
+export interface PaymentPolicy {
+  providers: string[] | null;
+  bankTransfer: boolean;
+}
+
+export async function invoicePaymentPolicy(supabase: any, invoiceId: string): Promise<PaymentPolicy> {
+  const { data, error } = await supabase.rpc('invoice_payment_policy', { p_invoice_id: invoiceId });
+  if (error) throw new Error(`payment policy unreadable: ${error.message}`);
+  const row = (Array.isArray(data) ? data[0] : data) as { providers: string[] | null; bank_transfer: boolean } | null;
+  return { providers: row?.providers ?? null, bankTransfer: row?.bank_transfer !== false };
+}
+
+export function policyAllowsProvider(policy: PaymentPolicy | undefined, slug: string): boolean {
+  return !policy?.providers || policy.providers.includes(slug);
+}
+
+export async function bankTransferDetails(
+  supabase: any, workspaceId: string, currency: string, policy?: PaymentPolicy,
+): Promise<BankTransferDetails | null> {
+  if (policy && !policy.bankTransfer) return null;
   const [{ data: accts }, { data: fs }, revtag] = await Promise.all([
     supabase.from('finance_bank_accounts')
       .select('name, iban, bic, currency, is_default, sort_order')
@@ -37,7 +56,7 @@ export async function bankTransferDetails(supabase: any, workspaceId: string, cu
 }
 
 /** Providers a buyer may actually be charged through. Stripe counts only when the platform key resolves. */
-export async function buyerPaymentProviders(supabase: any, workspaceId: string, stripeAvailable: boolean) {
+export async function buyerPaymentProviders(supabase: any, workspaceId: string, stripeAvailable: boolean, policy?: PaymentPolicy) {
   const available = await resolveWorkspacePaymentProviders(supabase, workspaceId, { configuredOnly: true });
-  return available.filter((p) => p.slug !== 'stripe' || stripeAvailable);
+  return available.filter((p) => (p.slug !== 'stripe' || stripeAvailable) && policyAllowsProvider(policy, p.slug));
 }

@@ -558,9 +558,9 @@ export const PublicPaymentPanel: React.FC<{
 
           {payOptions.length === 0 ? (
             <div className="rounded-md border border-hairline bg-surface-sunken p-3 text-center">
-              <p className="text-sm">Online payment isn&apos;t available yet</p>
+              <p className="text-sm">Payment is arranged directly with the seller</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                The seller hasn&apos;t finished setting up a way to pay. Please contact them to arrange payment.
+                There is no online payment for this order. Please contact the seller to agree how to pay.
               </p>
             </div>
           ) : !isManual && (

@@ -188,7 +188,8 @@ export function InvoicePreviewModal({
         const templateId = invoice.template_id || settings?.invoice_template_id || DEFAULT_TEMPLATE_ID;
         const spec = getTemplateSpec(templateId);
         const colors = resolveColors(templateId, invoice.template_colors ?? settings?.invoice_template_colors);
-        const bankAccounts = await financeService.listInvoiceBankAccounts(workspaceId);
+        const payPolicy = await financeService.invoicePaymentPolicy(invoice.id).catch(() => null);
+        const bankAccounts = payPolicy?.bank_transfer === false ? [] : await financeService.listInvoiceBankAccounts(workspaceId);
 
         // Pay/view-online link — reuse an existing, unexpired token (the PDF step is what
         // mints; the preview just reflects what's already there).

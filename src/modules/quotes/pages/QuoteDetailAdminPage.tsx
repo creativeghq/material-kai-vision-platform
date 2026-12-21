@@ -34,6 +34,7 @@ import { AddProductsSheet } from '../components/AddProductsSheet';
 import { QuoteShippingCard } from '../components/QuoteShippingCard';
 import { QuoteRoadFreightCard } from '../components/QuoteRoadFreightCard';
 import { QuoteTermsEditor } from '../components/QuoteTermsEditor';
+import { QuotePaymentOptionsEditor } from '../components/QuotePaymentOptions';
 import { QuoteStatusMenu } from '../components/QuoteStatusActions';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { HubRecordPage, HubPanel, HubProperty, HubPropertyList } from '@/components/core/hub';
@@ -1063,7 +1064,7 @@ export const QuoteDetailPage: React.FC = () => {
             </TabsTrigger>
             <TabsTrigger value="terms" className="flex items-center gap-2">
               <ScrollText className="h-4 w-4" />
-              Terms
+              Terms &amp; Payment
             </TabsTrigger>
             <TabsTrigger value="contracts" className="flex items-center gap-2">
               <FileSignature className="h-4 w-4" />
@@ -1857,13 +1858,22 @@ export const QuoteDetailPage: React.FC = () => {
           <TabsContent value="docs" className="mt-5">
             {quote.workspace_id && <QuoteDocumentsPanel quoteId={quote.id} workspaceId={quote.workspace_id} />}
           </TabsContent>
-          <TabsContent value="terms" className="mt-5">
+          <TabsContent value="terms" className="mt-5 space-y-4">
             <QuoteTermsEditor
               quoteId={quote.id}
               terms={quote.terms}
               readOnly={quote.status === 'accepted' || quote.status === 'rejected'}
               onSaved={loadQuoteDetails}
             />
+            {quote.workspace_id && quote.status !== 'rejected' && quote.status !== 'superseded' && (
+              <QuotePaymentOptionsEditor
+                quoteId={quote.id}
+                workspaceId={quote.workspace_id}
+                providers={quote.pay_providers}
+                bankTransfer={quote.pay_bank_transfer}
+                onSaved={loadQuoteDetails}
+              />
+            )}
           </TabsContent>
         </Tabs>
     </HubRecordPage>

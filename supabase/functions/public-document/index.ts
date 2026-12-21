@@ -12,6 +12,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
+import { invoicePaymentPolicy } from '../_shared/payments/buyer-options.ts';
 import { customFieldsForSurface } from '../_shared/custom-fields-surface.ts';
 
 export const DOC_FIELDS = [
@@ -188,7 +189,9 @@ async function loadDocument(db: any, kind: Kind, id: string) {
   ]);
 
   let bankAccounts: any[] = [];
-  if (kind === 'invoice' || kind === 'sales_order') {
+  const bankHidden = kind === 'invoice'
+    && (await invoicePaymentPolicy(db, id).catch(() => null))?.bankTransfer === false;
+  if ((kind === 'invoice' || kind === 'sales_order') && !bankHidden) {
     const { data } = await db.from('finance_bank_accounts').select('name, kind, iban, account_ref')
       .eq('workspace_id', ws).eq('is_active', true).eq('show_on_invoice', true).order('sort_order');
     bankAccounts = data ?? [];
