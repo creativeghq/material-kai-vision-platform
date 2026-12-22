@@ -28,6 +28,8 @@ export type { HubNavItem, HubNavGroup } from './HubSideNav';
 
 export { HubTabNav, HubTabAddAction } from './HubTabNav';
 export type { HubTabItem } from './HubTabNav';
+export { HubSubViews } from './HubSubViews';
+export type { HubSubView } from './HubSubViews';
 
 export { HubSegmented } from './HubSegmented';
 export type { HubSegment } from './HubSegmented';

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Home, Loader2, Search, ShieldCheck, ShieldAlert, ExternalLink, Package, KeyRound } from 'lucide-react';
+import { Building2, Home, Loader2, Search, ShieldCheck, ShieldAlert, ExternalLink, Package, KeyRound, ChevronDown } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -65,52 +66,53 @@ const MyAadeModulePage: React.FC = () => {
       />
 
       <div className="px-3 sm:px-6 py-4 sm:py-8 space-y-6">
-        {/* Per-workspace credentials live in Profile → Keys */}
         <Card>
-          <CardContent className="flex items-start gap-2 p-4 text-sm text-muted-foreground">
-            <KeyRound className="h-4 w-4 shrink-0 mt-0.5" />
-            <span>
-              Your ΑΑΔΕ Special Access Codes are managed in{' '}
-              <Link to="/profile?tab=keys" className="text-primary underline">Profile → Keys</Link>. Set them there, then use the test lookup below.
-            </span>
-          </CardContent>
-        </Card>
-
-        {/* Registration hint */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Don't Have Credentials Yet?</CardTitle>
-            <CardDescription>
-              AADE requires a separate <strong>Special Access Codes</strong> credential pair — distinct from your regular TAXISnet login — created specifically for software to use on your behalf.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <ol className="list-decimal pl-5 space-y-2">
-              <li>
-                Open <a href={TOKEN_SERVICES_APP_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline inline-flex items-center gap-1">
-                  AADE Special Access Codes portal <ExternalLink className="h-3 w-3" />
-                </a> and sign in with your <strong>regular TAXISnet</strong> credentials.
-              </li>
-              <li>
-                Inside the app, create a new username + password pair and authorize it for the <strong>RgWsPublic2</strong> service (business details by VAT number).
-              </li>
-              <li>
-                Paste the new pair into the <strong>credentials card above</strong>. (Optional: also set your own company VAT as the caller VAT so the lookup audit trail names it.)
-              </li>
-              <li>
-                Click <strong>Look up</strong> below with any 9-digit VAT number to confirm the credentials work end-to-end.
-              </li>
-            </ol>
-            <p className="text-xs text-muted-foreground pt-2">
-              📖 Background reading:{' '}
-              <a href={EXPLAINER_URL_EN} target="_blank" rel="noopener noreferrer" className="text-primary underline">What special access codes are (EN)</a>{' · '}
-              <a href={EXPLAINER_URL_EL} target="_blank" rel="noopener noreferrer" className="text-primary underline">Greek version</a>{' · '}
-              <a href={FAQ_PDF_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline">Official FAQ (PDF, Greek)</a>
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Heads-up: every successful lookup writes an audit entry into the looked-up VAT number's TAXISnet inbox. This is expected and per AADE policy — we only call the service when a user verifies their <strong>own</strong> business.
-            </p>
-          </CardContent>
+          <Collapsible>
+            <CardContent className="space-y-3 p-4 text-sm text-muted-foreground">
+              <div className="flex flex-wrap items-start gap-2">
+                <KeyRound className="h-4 w-4 shrink-0 mt-0.5" />
+                <span className="min-w-0 flex-1">
+                  Your ΑΑΔΕ Special Access Codes are managed in{' '}
+                  <Link to="/profile?tab=keys" className="text-primary underline">Profile → Keys</Link>. Set them there, then use the test lookup below.
+                </span>
+                <CollapsibleTrigger asChild>
+                  <Button size="sm" variant="ghost" className="h-7 px-2 text-xs">
+                    Don't have credentials yet? <ChevronDown className="ml-1 h-3 w-3" />
+                  </Button>
+                </CollapsibleTrigger>
+              </div>
+              <CollapsibleContent className="space-y-3 text-foreground">
+                <p className="text-muted-foreground">
+                  AADE requires a separate <strong>Special Access Codes</strong> credential pair — distinct from your regular TAXISnet login — created specifically for software to use on your behalf.
+                </p>
+                <ol className="list-decimal pl-5 space-y-2">
+                  <li>
+                    Open <a href={TOKEN_SERVICES_APP_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline inline-flex items-center gap-1">
+                      AADE Special Access Codes portal <ExternalLink className="h-3 w-3" />
+                    </a> and sign in with your <strong>regular TAXISnet</strong> credentials.
+                  </li>
+                  <li>
+                    Inside the app, create a new username + password pair and authorize it for the <strong>RgWsPublic2</strong> service (business details by VAT number).
+                  </li>
+                  <li>
+                    Paste the new pair into <strong>Profile → Keys</strong>. (Optional: also set your own company VAT as the caller VAT so the lookup audit trail names it.)
+                  </li>
+                  <li>
+                    Click <strong>Look up</strong> below with any 9-digit VAT number to confirm the credentials work end-to-end.
+                  </li>
+                </ol>
+                <p className="text-xs text-muted-foreground pt-2">
+                  📖 Background reading:{' '}
+                  <a href={EXPLAINER_URL_EN} target="_blank" rel="noopener noreferrer" className="text-primary underline">What special access codes are (EN)</a>{' · '}
+                  <a href={EXPLAINER_URL_EL} target="_blank" rel="noopener noreferrer" className="text-primary underline">Greek version</a>{' · '}
+                  <a href={FAQ_PDF_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline">Official FAQ (PDF, Greek)</a>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Heads-up: every successful lookup writes an audit entry into the looked-up VAT number's TAXISnet inbox. This is expected and per AADE policy — we only call the service when a user verifies their <strong>own</strong> business.
+                </p>
+              </CollapsibleContent>
+            </CardContent>
+          </Collapsible>
         </Card>
 
         {/* Connection test */}

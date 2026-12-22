@@ -1,6 +1,7 @@
 import React, { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plug, Plus, Trash2, KeyRound, AlertTriangle, Rss, Copy, RefreshCw } from 'lucide-react';
+import { Plug, Plus, Trash2, KeyRound, AlertTriangle, Rss, Copy, RefreshCw, Banknote, BarChart3 } from 'lucide-react';
+import { useUrlTab } from '@/hooks/useUrlTab';
 
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -15,7 +16,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/t
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import {
-  HubCellEmpty, HubCellLink, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, HUB_FILTER_ALL, useHubTable,
+  HubCellEmpty, HubCellLink, HubFilterSelect, HubResetFilters, HubSortButton, HubTabNav, HubToolbar, HUB_FILTER_ALL, useHubTable,
   type HubTableField,
 } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
@@ -85,12 +86,15 @@ const FEED_GAP_LABEL: Record<string, string> = {
   unit_per_measure: 'withheld: sold per measure this listing cannot express',
 };
 
+const CHANNEL_VIEWS = ['connections', 'feeds', 'orders', 'payouts', 'comparison'] as const;
+
 export default function SalesChannelsPage() {
   const uid = useId();
   const { activeWorkspaceId, loading: wsLoading } = useWorkspace();
   const ws = activeWorkspaceId ?? '';
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [view, setView] = useUrlTab(CHANNEL_VIEWS, 'connections', 'view');
 
   const [rows, setRows] = useState<StoreConnection[]>([]);
   const [log, setLog] = useState<StoreSyncLogRow[]>([]);
@@ -157,6 +161,7 @@ export default function SalesChannelsPage() {
   );
 
   const startAdd = () => {
+    setView('connections');
     setAdding(true);
     setNewPlatform((platformFilter as CommercePlatform) || 'shopify');
     setNewName(''); setNewUrl(''); setCreds({}); setSecret(generateWebhookSecret());
@@ -267,8 +272,21 @@ export default function SalesChannelsPage() {
         </TabsList>
 
         <TabsContent value={platformFilter ?? 'all'} className="mt-4 space-y-4">
-          <ChannelOverviewCard workspaceId={ws} />
+          <HubTabNav
+            aria-label="Channel views"
+            activeId={view}
+            onSelect={setView}
+            items={[
+              { id: 'connections', label: 'Connections', icon: Plug, count: visible.length },
+              { id: 'feeds', label: 'Product Feeds', icon: Rss },
+              { id: 'orders', label: 'Orders & Sync', icon: RefreshCw },
+              { id: 'payouts', label: 'Payouts', icon: Banknote },
+              { id: 'comparison', label: 'Comparison', icon: BarChart3 },
+            ]}
+          />
+          {view === 'comparison' && <ChannelOverviewCard workspaceId={ws} />}
 
+          {view === 'connections' && (<>
           {adding && (
             <Card>
               <CardHeader>
@@ -435,7 +453,9 @@ export default function SalesChannelsPage() {
               </CardContent>
             </Card>
           ))}
+          </>)}
 
+          {view === 'feeds' && (
           <Card>
             <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
               <div>
@@ -543,13 +563,15 @@ export default function SalesChannelsPage() {
               ))}
             </CardContent>
           </Card>
+          )}
 
-          {rows.filter((c) => c.platform === 'skroutz' && c.enabled).map((c) => (
+          {view === 'orders' && rows.filter((c) => c.platform === 'skroutz' && c.enabled).map((c) => (
             <SkroutzQueueCard key={c.id} connection={c} />
           ))}
 
-          <PayoutsCard workspaceId={ws} connections={rows} />
+          {view === 'payouts' && <PayoutsCard workspaceId={ws} connections={rows} />}
 
+          {view === 'orders' && (<>
           <Card>
             <CardHeader>
               <CardTitle>Sync activity</CardTitle>
@@ -623,6 +645,7 @@ export default function SalesChannelsPage() {
               )}
             </CardContent>
           </Card>
+          </>)}
         </TabsContent>
       </Tabs>
     </div>

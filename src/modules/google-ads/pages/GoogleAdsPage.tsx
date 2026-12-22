@@ -61,6 +61,7 @@ export const GoogleAdsPage: React.FC = () => {
     setSearchParams((prev) => {
       const params = new URLSearchParams(prev);
       if (tab === 'overview') params.delete('tab'); else params.set('tab', tab);
+      params.delete('view');
       return params;
     });
   }, [setSearchParams]);

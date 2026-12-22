@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Copy, Loader2, Megaphone, Plus, RefreshCw, Target } from 'lucide-react';
+import { AlertTriangle, Copy, Link2, Loader2, Megaphone, Plus, RefreshCw, ShieldCheck, Target } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/core/ui/badge';
@@ -11,7 +11,7 @@ import { Input } from '@/components/core/ui/input';
 import { MoneyInput } from '@/components/core/ui/money-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubSubViews } from '@/components/core/hub';
 
 import { GOOGLE_ADS_CONVERSION_CATEGORIES, type GoogleAdsConversionCategory } from '../campaignSpec';
 import {
@@ -432,6 +432,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, o
         </div>
       )}
 
+      <HubSubViews
+        aria-label="Google Ads settings"
+        views={[
+          { id: 'connection', label: 'Connection', icon: Link2, content: (
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
@@ -479,8 +483,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, o
           </div>
         )}
       </Card>
-
-      {connection.customer_id && (
+          ) },
+          { id: 'spending', label: 'Spending Guard', icon: ShieldCheck, hidden: !connection.customer_id, content: (
         <Card>
           <CardHeader>
             <CardTitle>Spending Guard</CardTitle>
@@ -529,9 +533,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, o
             )}
           </CardContent>
         </Card>
-      )}
-
-      {usable && <ConversionActions workspaceId={workspaceId} connection={connection} />}
+          ) },
+          { id: 'conversions', label: 'Conversions', icon: Target, hidden: !usable, content: <ConversionActions workspaceId={workspaceId} connection={connection} /> },
+        ]}
+      />
 
       <ConfirmDialog
         open={confirmDisconnect}

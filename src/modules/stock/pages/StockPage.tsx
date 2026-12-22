@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Warehouse as WarehouseIcon, ScanLine, LayoutDashboard, Boxes, ArrowLeftRight, ClipboardList, TrendingUp, Ship, Truck, Coins, MapPin } from 'lucide-react';
+import { Warehouse as WarehouseIcon, ScanLine, LayoutDashboard, Boxes, ArrowLeftRight, ClipboardList, TrendingUp, Ship, Truck, Coins, MapPin, Layers, FolderOpen, BadgePercent, Hourglass, FileSignature, AlertTriangle, Route, PackageCheck, ScrollText } from 'lucide-react';
+import { HubSubViews } from '@/components/core/hub';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -43,6 +44,7 @@ export default function StockPage() {
   const setTab = (v: string) => {
     const p = new URLSearchParams(searchParams);
     p.set('tab', v);
+    p.delete('view');
     setSearchParams(p, { replace: true });
   };
 
@@ -106,43 +108,57 @@ export default function StockPage() {
             {/* #421 -- stock was a quantity and not a value, so neither the balance sheet
                 nor a gross margin could be derived from it. */}
             <TabsContent value="valuation" className="mt-0 space-y-4">
-              <StockValuationSection workspaceId={ws} />
-              <StockPoolsPanel workspaceId={ws} />
-              {/* #422 -- the on-costs that never reached cost per m2. They belong beside the cost
-                  layer because they are the other half of it. */}
-              <ImportFoldersPanel workspaceId={ws} />
-              {/* #425 -- the other thing that moves landed cost after the fact. */}
-              <RebatesPanel workspaceId={ws} />
-              {/* #438 -- the write-down nobody else can post, because nobody else owns the
-                  ledger AND computes the buckets. */}
-              <StockAgeingPanel workspaceId={ws} />
+              <HubSubViews
+                aria-label="Valuation views"
+                views={[
+                  { id: 'value', label: 'Value', icon: Coins, content: <StockValuationSection workspaceId={ws} /> },
+                  { id: 'lots', label: 'Lots & Tones', icon: Layers, content: <StockPoolsPanel workspaceId={ws} /> },
+                  { id: 'folders', label: 'Import Folders', icon: FolderOpen, content: <ImportFoldersPanel workspaceId={ws} /> },
+                  { id: 'rebates', label: 'Rebates', icon: BadgePercent, content: <RebatesPanel workspaceId={ws} /> },
+                  { id: 'ageing', label: 'Ageing', icon: Hourglass, content: <StockAgeingPanel workspaceId={ws} /> },
+                ]}
+              />
             </TabsContent>
             <TabsContent value="resupply" className="mt-0 space-y-4">
-              <ResupplySection workspaceId={ws} />
-              {/* #442 -- a container committed now and drawn down for months, stock held with a
-                  date on it, and material out being cut. All three were integers or nothing. */}
-              <VerticalGapsPanel workspaceId={ws} />
+              <HubSubViews
+                aria-label="Resupply views"
+                views={[
+                  { id: 'forecast', label: 'Forecast', icon: TrendingUp, content: <ResupplySection workspaceId={ws} /> },
+                  { id: 'contracts', label: 'Contracts, Holds & Processing', icon: FileSignature, content: <VerticalGapsPanel workspaceId={ws} /> },
+                ]}
+              />
             </TabsContent>
             <TabsContent value="inbound" className="mt-0 space-y-4">
-              {can('movement.record') && <InboundMovementsPanel workspaceId={ws} />}
-              {(can('movement.record') || can('finance.operate')) && (
-                <ReceivingDifferencesPanel workspaceId={ws} canFile={can('finance.operate')} />
-              )}
-              <InboundSection workspaceId={ws} />
+              <HubSubViews
+                aria-label="Inbound views"
+                views={[
+                  { id: 'shipments', label: 'Shipments', icon: Ship, content: <InboundSection workspaceId={ws} /> },
+                  { id: 'supplier', label: 'Supplier Movements', icon: ArrowLeftRight, hidden: !can('movement.record'), content: <InboundMovementsPanel workspaceId={ws} /> },
+                  { id: 'differences', label: 'Receiving Differences', icon: AlertTriangle, hidden: !(can('movement.record') || can('finance.operate')), content: <ReceivingDifferencesPanel workspaceId={ws} canFile={can('finance.operate')} /> },
+                ]}
+              />
             </TabsContent>
             <TabsContent value="dispatch" className="mt-0 space-y-4">
-              {can('movement.record') && <VanRunsCard workspaceId={ws} />}
-              {can('movement.record') && <MovementsInTransitCard workspaceId={ws} />}
-              <DispatchBoard workspaceId={ws} readOnly={!can('finance.manage')} />
+              <HubSubViews
+                aria-label="Dispatch views"
+                views={[
+                  { id: 'board', label: 'Board', icon: PackageCheck, content: <DispatchBoard workspaceId={ws} readOnly={!can('finance.manage')} /> },
+                  { id: 'vans', label: 'Van Runs', icon: Route, hidden: !can('movement.record'), content: <VanRunsCard workspaceId={ws} /> },
+                  { id: 'transit', label: 'In Transit', icon: Truck, hidden: !can('movement.record'), content: <MovementsInTransitCard workspaceId={ws} /> },
+                ]}
+              />
             </TabsContent>
             <TabsContent value="movements" className="mt-0 space-y-4">
               <MovementsSection workspaceId={ws} />
             </TabsContent>
             <TabsContent value="counts" className="mt-0 space-y-4">
-              <StockCountsSection workspaceId={ws} />
-              {/* #452 -- the year-end version of the same act, which is a legal record with
-                  defined content and a myDATA submission rather than a report. */}
-              <ApografiPanel workspaceId={ws} />
+              <HubSubViews
+                aria-label="Stock count views"
+                views={[
+                  { id: 'stocktakes', label: 'Stocktakes', icon: ClipboardList, content: <StockCountsSection workspaceId={ws} /> },
+                  { id: 'apografi', label: 'Year-End Inventory (Απογραφή)', icon: ScrollText, content: <ApografiPanel workspaceId={ws} /> },
+                ]}
+              />
             </TabsContent>
           </div>
         </Tabs>

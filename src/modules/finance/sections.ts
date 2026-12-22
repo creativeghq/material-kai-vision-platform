@@ -74,11 +74,6 @@ export const FINANCE_SECTIONS: readonly FinanceSection[] = [
   { value: FINANCE_TAB.travel, label: 'Travel', icon: Plane, group: 'tools', hideForAccountant: true },
   { value: FINANCE_TAB.assets, label: 'Assets', icon: Boxes, group: 'tools' },
   { value: FINANCE_TAB.time, label: 'Time & Billing', icon: Clock, group: 'tools', hideForAccountant: true },
-  // AI Assessment sits above Reports on purpose: everything below is a number you read yourself,
-  // and this is the one that reads them for you and says what to do. Its own paid module, so the
-  // PANE gates rather than the entry — a hidden entry cannot explain what it is you are not being
-  // offered. The launcher chip is ungated for the same reason.
-  { value: FINANCE_TAB.assessment, label: 'AI Assessment', icon: Gauge, group: 'tools' },
   { value: FINANCE_TAB.reports, label: 'Reports', icon: BarChart3, group: 'tools' },
   { value: FINANCE_TAB.vatReturn, label: 'VAT Return', icon: Scale, group: 'tools' },
   // Deliberately its own entry and not a 25th line in Reports: everything in that dropdown is
@@ -91,6 +86,8 @@ export const FINANCE_SECTIONS: readonly FinanceSection[] = [
   { value: FINANCE_TAB.followUps, label: 'Follow-Ups', icon: Bell, group: 'tools', count: 'followups' },
   { value: FINANCE_TAB.sourcing, label: 'Sourcing', icon: PackageSearch, group: 'tools', hideForAccountant: true },
   { value: FINANCE_TAB.settings, label: 'Settings', icon: Settings, group: 'tools', hideForAccountant: true },
+  // Its own paid module, so the PANE gates rather than the entry: a hidden entry cannot explain what is not offered.
+  { value: FINANCE_TAB.assessment, label: 'AI Assessment', icon: Gauge, group: 'tools' },
 ];
 
 /** The document panes, in rail order — `DocumentsView`'s catalog. */

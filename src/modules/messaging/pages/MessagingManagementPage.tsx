@@ -107,7 +107,52 @@ export const MessagingManagement: React.FC = () => {
           </Button>
         </div>
 
-        {/* Stats Cards */}
+        {/* Main Content Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="w-full h-auto flex-wrap justify-start gap-2 p-2">
+            <TabsTrigger value="channels">
+              <Settings className="h-4 w-4 mr-2" />
+              Channels
+            </TabsTrigger>
+            <TabsTrigger value="templates">
+              <FileText className="h-4 w-4 mr-2" />
+              Templates
+            </TabsTrigger>
+            <TabsTrigger value="campaigns">
+              <Send className="h-4 w-4 mr-2" />
+              Campaigns
+            </TabsTrigger>
+            <TabsTrigger value="logs">
+              <MessageCircle className="h-4 w-4 mr-2" />
+              Message Logs
+            </TabsTrigger>
+            <TabsTrigger value="analytics">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Analytics
+            </TabsTrigger>
+            <TabsTrigger value="optouts">
+              <Users className="h-4 w-4 mr-2" />
+              Opt-Outs
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="channels" className="space-y-4">
+            <MessagingChannelsTab />
+          </TabsContent>
+
+          <TabsContent value="templates" className="space-y-4">
+            <MessagingTemplatesTab />
+          </TabsContent>
+
+          <TabsContent value="campaigns" className="space-y-4">
+            <MessagingCampaignsTab />
+          </TabsContent>
+
+          <TabsContent value="logs" className="space-y-4">
+            <MessagingLogsTab />
+          </TabsContent>
+
+          <TabsContent value="analytics" className="space-y-4">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {/* Total Sent Card */}
           <div className="dashboard-card" style={{ padding: 'var(--card-padding)' }}>
@@ -207,53 +252,6 @@ export const MessagingManagement: React.FC = () => {
             </div>
           </div>
         </div>
-
-        {/* Main Content Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="w-full h-auto flex-wrap justify-start gap-2 p-2">
-            <TabsTrigger value="channels">
-              <Settings className="h-4 w-4 mr-2" />
-              Channels
-            </TabsTrigger>
-            <TabsTrigger value="templates">
-              <FileText className="h-4 w-4 mr-2" />
-              Templates
-            </TabsTrigger>
-            <TabsTrigger value="campaigns">
-              <Send className="h-4 w-4 mr-2" />
-              Campaigns
-            </TabsTrigger>
-            <TabsTrigger value="logs">
-              <MessageCircle className="h-4 w-4 mr-2" />
-              Message Logs
-            </TabsTrigger>
-            <TabsTrigger value="analytics">
-              <BarChart3 className="h-4 w-4 mr-2" />
-              Analytics
-            </TabsTrigger>
-            <TabsTrigger value="optouts">
-              <Users className="h-4 w-4 mr-2" />
-              Opt-Outs
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="channels" className="space-y-4">
-            <MessagingChannelsTab />
-          </TabsContent>
-
-          <TabsContent value="templates" className="space-y-4">
-            <MessagingTemplatesTab />
-          </TabsContent>
-
-          <TabsContent value="campaigns" className="space-y-4">
-            <MessagingCampaignsTab />
-          </TabsContent>
-
-          <TabsContent value="logs" className="space-y-4">
-            <MessagingLogsTab />
-          </TabsContent>
-
-          <TabsContent value="analytics" className="space-y-4">
             <MessagingAnalyticsTab />
           </TabsContent>
 
