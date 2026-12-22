@@ -1,7 +1,8 @@
 import React, { useId, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Merge, Home, Package, ListPlus, LifeBuoy, Gift } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, User, FileText, Save, Link as LinkIcon, Unlink, UserPlus, Receipt, Percent, Tag, Tags, Send, Wallet, Clock, MessageSquare, MessageCircle, X, ChevronDown, Sparkles, Loader2, RefreshCw, FolderKanban , Wrench, Merge, Home, Package, ListPlus, LifeBuoy, Gift, Globe, Landmark } from 'lucide-react';
+import { HubSubViews } from '@/components/core/hub';
 import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/core/ui/collapsible';
 import { PartyAccountTabs } from '@/modules/finance/components/PartyAccountTabs';
@@ -879,6 +880,9 @@ export const ContactDetailPage: React.FC = () => {
                   record). forceMount keeps its portalled email dialog reachable from the
                   sidebar / Details quick-actions on any tab. */}
               <TabsContent value="activity" forceMount className="space-y-4 data-[state=inactive]:hidden">
+                {contact.id ? <FollowUpsCard contactId={contact.id} /> : (
+                  <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Create this contact to start logging activity.</CardContent></Card>
+                )}
                 {contact.id ? (
                   <CrmRecordActivity
                     ref={activityRef}
@@ -892,9 +896,6 @@ export const ContactDetailPage: React.FC = () => {
                       : undefined}
                   />
                 ) : null}
-                {contact.id ? <FollowUpsCard contactId={contact.id} /> : (
-                  <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Create this contact to start logging activity.</CardContent></Card>
-                )}
               </TabsContent>
 
               {/* Details — section nav (left) + property panel (right). */}
@@ -1016,6 +1017,10 @@ export const ContactDetailPage: React.FC = () => {
                     {!isNew && contact.id && <CustomFieldTabContents recordType="contact" recordId={contact.id} record={contact as unknown as Record<string, unknown>} contentClassName="mt-0" />}
 
                     <TabsContent value="address" className="mt-0 space-y-4">
+                      <HubSubViews
+                        aria-label="Address sections"
+                        views={[
+                          { id: 'address', label: 'Address', icon: MapPin, content: (<>
                       <Card>
                         <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
                           <div className="min-w-0">
@@ -1046,16 +1051,19 @@ export const ContactDetailPage: React.FC = () => {
                         </CardContent>
                       </Card>
                       <AddressUnitsManager contactId={isNew ? undefined : contact.id} />
-                      {activeWorkspaceId && !isNew && contact.id && (
+                          </>) },
+                          { id: 'phones', label: 'Phones', icon: Phone, hidden: !activeWorkspaceId, content: (
+                            <CrmPhonesCard workspaceId={activeWorkspaceId!} contactId={isNew ? undefined : contact.id} />
+                          ) },
+                          { id: 'google', label: 'Google Profile', icon: Globe, hidden: !activeWorkspaceId || isNew || !contact.id, content: (
                         <GoogleBusinessCard
                           contactId={contact.id}
                           partyName={contact.name || contact.company || ''}
                           address={contact}
                         />
-                      )}
-                      {activeWorkspaceId && (
-                        <CrmPhonesCard workspaceId={activeWorkspaceId} contactId={isNew ? undefined : contact.id} />
-                      )}
+                          ) },
+                        ]}
+                      />
                     </TabsContent>
 
                     {contact.id && (
@@ -1126,6 +1134,10 @@ export const ContactDetailPage: React.FC = () => {
 
                     {!hasCompany && (
                       <TabsContent value="commercial" className="mt-0 space-y-4">
+                        <HubSubViews
+                          aria-label="Commercial sections"
+                          views={[
+                            { id: 'invoicing', label: 'Role & Invoicing', icon: Receipt, content: (<>
                         <Card>
                           <CardHeader>
                             <CardTitle className="flex items-center gap-2"><Tag className="h-4 w-4 text-muted-foreground"/>Role</CardTitle>
@@ -1163,23 +1175,6 @@ export const ContactDetailPage: React.FC = () => {
                           </div>
                           </CardContent>
                         </Card>
-
-                        <Card>
-                          <CardHeader><CardTitle className="flex items-center gap-2"><Percent className="h-4 w-4 text-muted-foreground" />Pricing</CardTitle></CardHeader>
-                          <CardContent className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
-                              <InlineSelect alwaysEdit={isNew} label="Pricing Level" value={contact.user_level_key ?? undefined} unsetValue="__default__" placeholder="Standard" options={pricingLevels.map((l) => ({ value: l.level_key, label: l.label }))} onSave={(v) => savePricing({ user_level_key: v })} hint="Tier this customer buys at — discount applies off retail on quotes." />
-                              <InlineText alwaysEdit={isNew} type="number" label="Customer Discount % (Override)" value={contact.discount_percent ?? undefined} onSave={(v) => savePricing({ discount_percent: v })} placeholder="e.g. 30" copy={false} hint="Applied automatically by the AI price lookup. Empty = none." />
-                              <div className="md:col-span-2">
-                                <InlineText alwaysEdit={isNew} multiline label="Discount Notes" value={contact.discount_notes} onSave={(v) => patchInline({ discount_notes: v })} placeholder="e.g. Long-term partner — 30% per 2025 agreement." copy={false} />
-                              </div>
-                            </div>
-                            <InlineText alwaysEdit={isNew} type="number" label="Credit Limit" value={contact.credit_limit ?? undefined} onSave={(v) => patchInline({ credit_limit: v })} placeholder="e.g. 5000" copy={false} hint="Max outstanding receivable; finance flags this customer when exceeded." />
-                          </CardContent>
-                        </Card>
-
-                        {!isNew && id && <CustomerPriceTermsCard subject="contact" subjectId={id} />}
-
                         <Card>
                           <CardHeader><CardTitle className="flex items-center gap-2"><Receipt className="h-4 w-4 text-muted-foreground" />Invoicing &amp; VAT</CardTitle></CardHeader>
                           <CardContent className="space-y-4">
@@ -1216,11 +1211,29 @@ export const ContactDetailPage: React.FC = () => {
                             </Collapsible>
                           </CardContent>
                         </Card>
-
                         <ContactTaxVatCard vatNumber={contact.vat_number ?? null} countryCode={contact.country_code ?? null} taxOffice={contact.tax_office ?? null} onPatch={(updates) => patchInline(updates as Partial<Contact>)} />
-                        {!isNew && contact.id && activeWorkspaceId && (
-                          <CrmBankAccountsCard workspaceId={activeWorkspaceId} contactId={contact.id} />
-                        )}
+                            </>) },
+                            { id: 'pricing', label: 'Pricing', icon: Percent, content: (<>
+                        <Card>
+                          <CardHeader><CardTitle className="flex items-center gap-2"><Percent className="h-4 w-4 text-muted-foreground" />Pricing</CardTitle></CardHeader>
+                          <CardContent className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
+                              <InlineSelect alwaysEdit={isNew} label="Pricing Level" value={contact.user_level_key ?? undefined} unsetValue="__default__" placeholder="Standard" options={pricingLevels.map((l) => ({ value: l.level_key, label: l.label }))} onSave={(v) => savePricing({ user_level_key: v })} hint="Tier this customer buys at — discount applies off retail on quotes." />
+                              <InlineText alwaysEdit={isNew} type="number" label="Customer Discount % (Override)" value={contact.discount_percent ?? undefined} onSave={(v) => savePricing({ discount_percent: v })} placeholder="e.g. 30" copy={false} hint="Applied automatically by the AI price lookup. Empty = none." />
+                              <div className="md:col-span-2">
+                                <InlineText alwaysEdit={isNew} multiline label="Discount Notes" value={contact.discount_notes} onSave={(v) => patchInline({ discount_notes: v })} placeholder="e.g. Long-term partner — 30% per 2025 agreement." copy={false} />
+                              </div>
+                            </div>
+                            <InlineText alwaysEdit={isNew} type="number" label="Credit Limit" value={contact.credit_limit ?? undefined} onSave={(v) => patchInline({ credit_limit: v })} placeholder="e.g. 5000" copy={false} hint="Max outstanding receivable; finance flags this customer when exceeded." />
+                          </CardContent>
+                        </Card>
+                        {!isNew && id && <CustomerPriceTermsCard subject="contact" subjectId={id} />}
+                            </>) },
+                            { id: 'bank', label: 'Bank Accounts', icon: Landmark, hidden: isNew || !contact.id || !activeWorkspaceId, content: (
+                              <CrmBankAccountsCard workspaceId={activeWorkspaceId!} contactId={contact.id} />
+                            ) },
+                          ]}
+                        />
                       </TabsContent>
                     )}
                   </div>

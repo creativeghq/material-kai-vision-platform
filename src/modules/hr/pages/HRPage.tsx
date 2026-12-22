@@ -2,14 +2,14 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Users, LayoutDashboard, CalendarDays, Network, Briefcase, ClipboardCheck, FolderOpen, Wallet, Clock, Receipt, Landmark, Package,
-  CalendarClock, Timer, UserMinus, Settings,
+  CalendarClock, Timer, UserMinus, Settings, FileText as FileTextIcon, BadgeCheck,
 } from 'lucide-react';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
-import { HubRailSectionLabel } from '@/components/core/hub';
+import { HubRailSectionLabel, HubSubViews } from '@/components/core/hub';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { OverviewSection } from '../components/OverviewSection';
 import { InstallerQualityCard } from '../components/InstallerQualityCard';
@@ -52,6 +52,7 @@ export default function HRPage() {
     setMountedTabs((prev) => (prev.has(v) ? prev : new Set(prev).add(v)));
     const p = new URLSearchParams(searchParams);
     p.set('tab', v);
+    p.delete('view');
     setSearchParams(p, { replace: true });
   };
 
@@ -127,10 +128,13 @@ export default function HRPage() {
             <TabsContent value="recruitment" forceMount={fm('recruitment')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><RecruitmentSection {...sectionProps} /></TabsContent>
             <TabsContent value="onboarding" forceMount={fm('onboarding')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><OnboardingSection {...sectionProps} /></TabsContent>
             <TabsContent value="documents" forceMount={fm('documents')} className="mt-0 space-y-4 data-[state=inactive]:hidden">
-              <DocumentsSection {...sectionProps} />
-              {/* #437 -- rework per fitter and the documents that lapse. No field-service product
-                  tracks certification expiry, and both Greek ενημερότητες stop a site. */}
-              <InstallerQualityCard workspaceId={ws} canManage={canManage} />
+              <HubSubViews
+                aria-label="Document views"
+                views={[
+                  { id: 'files', label: 'Files', icon: FileTextIcon, content: <DocumentsSection {...sectionProps} /> },
+                  { id: 'quality', label: 'Rework & Certification', icon: BadgeCheck, content: <InstallerQualityCard workspaceId={ws} canManage={canManage} /> },
+                ]}
+              />
             </TabsContent>
             <TabsContent value="assets" forceMount={fm('assets')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><CompanyAssetsPanel workspaceId={ws} canManage={canManage} context="hr" /></TabsContent>
             <TabsContent value="payroll" forceMount={fm('payroll')} className="mt-0 space-y-4 data-[state=inactive]:hidden"><PayrollSection {...sectionProps} /></TabsContent>

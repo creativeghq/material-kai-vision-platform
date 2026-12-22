@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BarChart3, Filter, Info, Loader2, TrendingUp } from 'lucide-react';
+import { BarChart3, Filter, Info, Loader2, Timer, TrendingUp, Users } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -29,6 +29,7 @@ import {
   useHubTable,
   type HubColumn,
   type HubTableField,
+  HubSubViews,
 } from '@/components/core/hub';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { formatMoney } from '@/utils/decimal';
@@ -333,7 +334,10 @@ export default function PipelineAnalyticsPage() {
               />
             </HubStatGrid>
 
-            {/* ── Funnel ───────────────────────────────────────────────────────────── */}
+            <HubSubViews
+              aria-label="Pipeline analytics views"
+              views={[
+                { id: 'funnel', label: 'Funnel', icon: Filter, content: (
             <section>
               <SectionHeader
                 title="Stage Funnel"
@@ -389,8 +393,8 @@ export default function PipelineAnalyticsPage() {
                 </Card>
               </div>
             </section>
-
-            {/* ── Outcomes over time ───────────────────────────────────────────────── */}
+                ) },
+                { id: 'outcomes', label: 'Outcomes', icon: TrendingUp, content: (
             <section>
               <SectionHeader
                 title="Outcomes Over Time"
@@ -433,8 +437,8 @@ export default function PipelineAnalyticsPage() {
                 </CardContent>
               </Card>
             </section>
-
-            {/* ── Velocity ─────────────────────────────────────────────────────────── */}
+                ) },
+                { id: 'velocity', label: 'Velocity', icon: Timer, content: (
             <section>
               <SectionHeader
                 title="Time in Stage"
@@ -479,8 +483,8 @@ export default function PipelineAnalyticsPage() {
                 </CardContent>
               </Card>
             </section>
-
-            {/* ── Owners ───────────────────────────────────────────────────────────── */}
+                ) },
+                { id: 'owners', label: 'Owners', icon: Users, content: (
             <section>
               <SectionHeader title="By Owner" subtitle="All-time, every currency on its own row: who is carrying what, and how much of it closes." />
               {failed.has('owners') ? (
@@ -502,6 +506,9 @@ export default function PipelineAnalyticsPage() {
               />
               )}
             </section>
+                ) },
+              ]}
+            />
           </>
         )}
       </div>

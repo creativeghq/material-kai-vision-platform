@@ -2,7 +2,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { ArrowLeft, Loader2, Trophy, XCircle, Building2, User, Home, FolderKanban, Percent, CalendarClock } from 'lucide-react';
+import { ArrowLeft, Loader2, Trophy, XCircle, Building2, User, Home, FolderKanban, Percent, CalendarClock, FileText, Bell, Users, ListChecks, StickyNote } from 'lucide-react';
+import { HubSubViews } from '@/components/core/hub';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
@@ -190,31 +191,32 @@ export const DealDetailPage: React.FC = () => {
             </CardContent>
           </Card>
 
-          {/* What the deal actually turned into (#378 C3) — so the pipeline's forecast and the
-              invoiced revenue stop being two unrelated numbers. */}
-          <DealDocumentsCard
-            dealId={deal.id}
-            workspaceId={activeWorkspaceId}
-            companyId={deal.company_id ?? null}
-            contactId={deal.contact_id ?? null}
-          />
-
           <CustomFieldsGateNotice recordType="deal" recordId={deal.id} watch={[deal.status, deal.stage]} />
 
-          <RelatedPartyFields companyId={deal.company_id} contactId={deal.contact_id} />
-
-          <CustomFieldsPanel recordType="deal" recordId={deal.id} record={deal as unknown as Record<string, unknown>} placement="all" asCard />
-
-          <DealTeamCard dealId={deal.id} workspaceId={activeWorkspaceId} />
-
-          <FollowUpsCard dealId={deal.id} />
-
-          {deal.notes && (
-            <Card>
-              <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle className="text-base">Notes</CardTitle></CardHeader>
-              <CardContent className="p-4 text-sm whitespace-pre-wrap">{deal.notes}</CardContent>
-            </Card>
-          )}
+          <HubSubViews
+            aria-label="Deal sections"
+            views={[
+              { id: 'documents', label: 'Documents', icon: FileText, content: (
+                <DealDocumentsCard
+                  dealId={deal.id}
+                  workspaceId={activeWorkspaceId}
+                  companyId={deal.company_id ?? null}
+                  contactId={deal.contact_id ?? null}
+                />
+              ) },
+              { id: 'followups', label: 'Follow-Ups', icon: Bell, content: <FollowUpsCard dealId={deal.id} /> },
+              { id: 'team', label: 'Team', icon: Users, content: <DealTeamCard dealId={deal.id} workspaceId={activeWorkspaceId} /> },
+              { id: 'fields', label: 'Fields', icon: ListChecks, content: (<>
+                <RelatedPartyFields companyId={deal.company_id} contactId={deal.contact_id} />
+                <CustomFieldsPanel recordType="deal" recordId={deal.id} record={deal as unknown as Record<string, unknown>} placement="all" asCard />
+              </>) },
+              { id: 'notes', label: 'Notes', icon: StickyNote, hidden: !deal.notes, content: (
+                <Card>
+                  <CardContent className="p-4 text-sm whitespace-pre-wrap">{deal.notes}</CardContent>
+                </Card>
+              ) },
+            ]}
+          />
         </div>
       </div>
     </div>

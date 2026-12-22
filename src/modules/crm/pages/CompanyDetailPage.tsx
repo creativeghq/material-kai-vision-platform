@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation, useSearchParams } from 'react-rout
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { CompanySignalsPanel } from '@/components/signals/CompanySignalsPanel';
-import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift } from 'lucide-react';
+import { ArrowLeft, Building2, MapPin, Globe, Save, Users, Trash2, Plus, Receipt, Percent, Package, Tag, Tags, Send, ShieldCheck, Loader2, Wallet, MessageSquare, Phone, ChevronDown, Clock, TrendingUp, RefreshCw, FolderKanban, Layers , Wrench, Kanban, PackageOpen, Radar, ListPlus, Merge, Gift, Landmark } from 'lucide-react';
 import { MergeRecordsDialog } from '@/components/business/crm/MergeRecordsDialog';
 import { crmMergeService } from '@/services/crmMergeService';
 import { CustomFieldTabContents, CustomFieldTabTriggers, CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
@@ -92,7 +92,7 @@ import { InlineText, InlineSelect } from '@/components/business/crm/inline/Inlin
 import { formatDate } from '@/utils/datetime';
 import { formatAddressOneLine } from '@/utils/address';
 import {
-  HubCellEmpty, HubCellLink, HubEmptyState, HubSortButton, HubToolbar, useHubTable, type HubTableField,
+  HubCellEmpty, HubCellLink, HubEmptyState, HubSortButton, HubSubViews, HubToolbar, useHubTable, type HubTableField,
 } from '@/components/core/hub';
 
 interface AttachedContactRow {
@@ -989,6 +989,10 @@ export const CompanyDetailPage: React.FC = () => {
 
                   <div className="min-w-0 w-full flex-1 space-y-4">
                     <TabsContent value="address" className="mt-0 space-y-4">
+                      <HubSubViews
+                        aria-label="Address sections"
+                        views={[
+                          { id: 'address', label: 'Address', icon: MapPin, content: (<>
                       <Card>
                         <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
                           <div className="min-w-0">
@@ -1017,17 +1021,24 @@ export const CompanyDetailPage: React.FC = () => {
                         </CardContent>
                       </Card>
                       <AddressUnitsManager companyId={isNew ? undefined : id} />
-                      {activeWorkspaceId && !isNew && id && (
-                        <GoogleBusinessCard companyId={id} partyName={company.name} address={company} />
-                      )}
-                      {activeWorkspaceId && (
-                        <CrmPhonesCard workspaceId={activeWorkspaceId} companyId={isNew ? undefined : id} />
-                      )}
                       {isNew && newCustomFields.section}
                       {!isNew && company.id && <CustomFieldsPanel recordType="company" recordId={company.id} record={company as unknown as Record<string, unknown>} placement="details" />}
+                          </>) },
+                          { id: 'phones', label: 'Phones', icon: Phone, hidden: !activeWorkspaceId, content: (
+                        <CrmPhonesCard workspaceId={activeWorkspaceId} companyId={isNew ? undefined : id} />
+                          ) },
+                          { id: 'google', label: 'Google Profile', icon: Globe, hidden: !activeWorkspaceId || isNew || !id, content: (
+                        <GoogleBusinessCard companyId={id} partyName={company.name} address={company} />
+                          ) },
+                        ]}
+                      />
                     </TabsContent>
 
                     <TabsContent value="tax" className="mt-0 space-y-4">
+                      <HubSubViews
+                        aria-label="Tax sections"
+                        views={[
+                          { id: 'tax', label: 'Tax & VAT', icon: Receipt, content: (<>
                       {!company.aade_data_at && (
                       <Card className="border-primary/30 bg-primary/5">
                         <CardContent className="p-4 flex flex-col sm:flex-row sm:items-end gap-3">
@@ -1100,9 +1111,12 @@ export const CompanyDetailPage: React.FC = () => {
                           )}
                         </CardContent>
                       </Card>
-                      {!isNew && id && activeWorkspaceId && (
+                          </>) },
+                          { id: 'bank', label: 'Bank Accounts', icon: Landmark, hidden: isNew || !id || !activeWorkspaceId, content: (
                         <CrmBankAccountsCard workspaceId={activeWorkspaceId} companyId={id} onPartyUpdated={() => void loadCompany()} />
-                      )}
+                          ) },
+                        ]}
+                      />
                     </TabsContent>
 
                     {showCommercial && (
@@ -1267,9 +1281,10 @@ export const CompanyDetailPage: React.FC = () => {
           )}
 
           <TabsContent value="contacts" className="space-y-4">
-            {company?.id && activeWorkspaceId && showSupplierFeatures && (
-              <CompanyRepresentationsCard companyId={company.id} workspaceId={activeWorkspaceId} isAgency={company.supplier_type === 'agent'} onChange={() => setRepsVersion((v) => v + 1)} />
-            )}
+            <HubSubViews
+              aria-label="Company people"
+              views={[
+                { id: 'people', label: 'People', icon: Users, content: (
             <Card>
               <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
                 <div>
@@ -1390,6 +1405,12 @@ export const CompanyDetailPage: React.FC = () => {
                 )}
               </CardContent>
             </Card>
+                ) },
+                { id: 'representation', label: 'Representation', icon: Building2, hidden: !(company?.id && activeWorkspaceId && showSupplierFeatures), content: (
+              <CompanyRepresentationsCard companyId={company.id} workspaceId={activeWorkspaceId} isAgency={company.supplier_type === 'agent'} onChange={() => setRepsVersion((v) => v + 1)} />
+                ) },
+              ]}
+            />
           </TabsContent>
 
           {/* Social & Web Tab */}

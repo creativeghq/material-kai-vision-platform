@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRightCircle, FileText, Link2, Loader2, Mail, MessagesSquare, Pencil, Phone, Plus, Trash2, Unlink, UserPlus } from 'lucide-react';
+import { ArrowRightCircle, FileText, Link2, Loader2, Mail, MessagesSquare, Pencil, Phone, Plus, Trash2, Unlink, UserPlus, Package, ListChecks } from 'lucide-react';
 import { CustomFieldsPanel } from '@/components/business/custom-fields/CustomFieldsPanel';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -13,6 +13,7 @@ import {
 } from '@/components/core/ui/dialog';
 import {
   HubEmptyState, HubPanel, HubProperty, HubPropertyList, HubRecordIdentity, HubRecordPage,
+  HubSubViews,
 } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
@@ -460,18 +461,27 @@ export const LeadDetailPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      <LeadSuggestedProducts leadId={lead.id} canQuote={!converted} busy={busy} onCreateQuote={(ids) => void createQuote(ids)} />
-
       <CustomFieldsGateNotice recordType="lead" recordId={lead.id} watch={[lead.status, lead.converted_at]} />
 
-      <CustomFieldsPanel recordType="lead" recordId={lead.id} record={lead as unknown as Record<string, unknown>} placement="all" asCard canEdit={!converted} />
-
-      <CrmRecordActivity
-        target={{ kind: 'lead', id: lead.id }}
-        workspaceId={lead.workspace_id}
-        people={[{ id: lead.id, name: lead.name, email: lead.email, kind: 'lead' }]}
-        recordLabel={lead.name}
-        onComposeEmail={emailInInbox}
+      <HubSubViews
+        aria-label="Lead sections"
+        views={[
+          { id: 'activity', label: 'Activity', icon: MessagesSquare, content: (
+            <CrmRecordActivity
+              target={{ kind: 'lead', id: lead.id }}
+              workspaceId={lead.workspace_id}
+              people={[{ id: lead.id, name: lead.name, email: lead.email, kind: 'lead' }]}
+              recordLabel={lead.name}
+              onComposeEmail={emailInInbox}
+            />
+          ) },
+          { id: 'products', label: 'Suggested Products', icon: Package, content: (
+            <LeadSuggestedProducts leadId={lead.id} canQuote={!converted} busy={busy} onCreateQuote={(ids) => void createQuote(ids)} />
+          ) },
+          { id: 'fields', label: 'Fields', icon: ListChecks, content: (
+            <CustomFieldsPanel recordType="lead" recordId={lead.id} record={lead as unknown as Record<string, unknown>} placement="all" asCard canEdit={!converted} />
+          ) },
+        ]}
       />
     </HubRecordPage>
   );

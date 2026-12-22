@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { Users, Building2, Image as ImageIcon, Trash2, Tags, Plus, Kanban, UserPlus, Settings, Gift } from 'lucide-react';
+import { Users, Building2, Image as ImageIcon, Trash2, Tags, Plus, Kanban, UserPlus, Settings, Gift, Globe } from 'lucide-react';
 import { MerchandiseCard } from '@/modules/crm/components/MerchandiseCard';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
@@ -132,6 +132,7 @@ export const CRMManagement: React.FC = () => {
     setContactsPage(1); setCompaniesPage(1);
     const params = new URLSearchParams(searchParams);
     if (next === defaultTab) params.delete('tab'); else params.set('tab', next);
+    params.delete('view'); params.delete('team');
     setSearchParams(params, { replace: true });
   };
 
@@ -546,6 +547,7 @@ export const CRMManagement: React.FC = () => {
       />
 
       <div className="p-3 sm:p-6 space-y-6">
+        {(activeTab === 'contacts' || activeTab === 'companies') && (<>
         <div className="flex justify-end">
           <WorkspaceQuotaBadge table="crm_contacts" quotaKey="max_contacts" label="contacts" />
         </div>
@@ -555,6 +557,7 @@ export const CRMManagement: React.FC = () => {
           <AdminStatCard title="Total Contacts" value={contactsTotal} icon={Building2} description="CRM contacts" help="Contacts matching the current search and filters, counted across every page of the table." variant="glass" />
           <AdminStatCard title="Total Companies" value={companiesTotal} icon={Building2} description="CRM companies" help="Companies matching the current search and filters, counted across every page of the table." variant="glass" />
         </div>
+        </>)}
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
           <TabsList className="w-full h-auto flex-wrap justify-start gap-2 p-2">
@@ -591,8 +594,13 @@ export const CRMManagement: React.FC = () => {
 
           {/* Contacts Tab */}
           <TabsContent value="users" className="space-y-6 mt-6">
-            {activeWorkspaceId && <TeamPanel workspaceId={activeWorkspaceId} workspaceName={activeWorkspace?.name} />}
-            {isPlatformOperator && <PlatformAccountsPanel />}
+            {activeWorkspaceId && (
+              <TeamPanel
+                workspaceId={activeWorkspaceId}
+                workspaceName={activeWorkspace?.name}
+                extraViews={[{ id: 'platform', label: 'Platform Accounts', icon: Globe, hidden: !isPlatformOperator, content: <PlatformAccountsPanel /> }]}
+              />
+            )}
           </TabsContent>
 
           <TabsContent value="contacts" className="space-y-4 mt-6">

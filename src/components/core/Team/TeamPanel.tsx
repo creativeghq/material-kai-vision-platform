@@ -24,7 +24,7 @@ import {
   WORKSPACE_ROLE_META, workspaceRoleLabel,
   type WorkspaceInviteRole, type WorkspaceMemberRole,
 } from '@/auth/workspaceRoles';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubSubViews, type HubSubView } from '@/components/core/hub';
 import { SupportAccessPanel } from './SupportAccessPanel';
 import { SUPPORT_ACCESS_DURATIONS, DEFAULT_SUPPORT_ACCESS_MINUTES } from '@/services/supportAccessService';
 
@@ -39,8 +39,8 @@ interface MemberRow {
 /** Owners and admins are managed by an owner only — `set_workspace_member_role` refuses an admin. */
 const OWNER_MANAGED_ROLES = new Set(['owner', 'admin']);
 
-export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string }> = ({
-  workspaceId, workspaceName,
+export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string; extraViews?: HubSubView[] }> = ({
+  workspaceId, workspaceName, extraViews = [],
 }) => {
   const uid = useId();
   const { toast } = useToast();
@@ -179,8 +179,92 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string }
 
   return (
     <div className="space-y-6">
-      {/* ── Invite ─────────────────────────────────────────────────────────── */}
-      {canManage && <Card>
+      <HubSubViews
+        aria-label="Team sections"
+        param="team"
+        className="space-y-6"
+        views={[
+          { id: 'members', label: 'Members', icon: Users, count: members.length, content: (
+          <>
+      <Card>
+        <CardHeader className="border-b border-border/60 px-5 py-3">
+          <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4" /> Members ({members.length})</CardTitle>
+          <p className="text-xs text-muted-foreground pt-1">
+            Changing a role changes the portal that person sees on their next page load.
+          </p>
+        </CardHeader>
+        <CardContent className="p-0">
+          {loading ? (
+            <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          ) : members.length === 0 ? (
+            <HubEmptyState
+              icon={Users}
+              title="No members yet"
+              description="A member is someone with a seat in this workspace. Invite them by email, or hand out a one-time link — their role decides which portal they land on."
+              action={<Button size="sm" onClick={generateLink} disabled={!!busy}><Link2 /> Generate an invite link</Button>}
+            />
+          ) : (
+            <div className="divide-y divide-border/40">
+              {members.map((m) => {
+                const isOwner = m.role === 'owner';
+                const locked = !canManage || isOwner || (!viewerIsOwner && OWNER_MANAGED_ROLES.has(m.role));
+                return (
+                  <div key={m.user_id} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <UserAvatar userId={m.user_id} name={m.full_name || m.email} className="h-8 w-8 shrink-0" />
+                      <div className="min-w-0">
+                      <div className="text-sm font-medium truncate">
+                        {m.full_name || m.email || m.user_id.slice(0, 8)}
+                      </div>
+                      <div className="text-xs text-muted-foreground truncate">
+                        {m.email}
+                        {m.status !== 'active' && <span className="ml-2 text-amber-700 dark:text-amber-300">{m.status}</span>}
+                      </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {locked ? (
+                        <span className="text-xs text-muted-foreground">{workspaceRoleLabel(m.role)}</span>
+                      ) : (
+                        <Select
+                          value={assignableRoles.includes(m.role as WorkspaceMemberRole) ? m.role : undefined}
+                          onValueChange={(v: WorkspaceMemberRole) => changeRole(m, v)}
+                          disabled={busy === `role-${m.user_id}`}
+                        >
+                          <SelectTrigger className="h-8 w-[190px] text-xs">
+                            <SelectValue placeholder={workspaceRoleLabel(m.role)} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {assignableRoles.map((r) => (
+                              <SelectItem key={r} value={r} className="text-xs">
+                                {WORKSPACE_ROLE_META[r].label} — {WORKSPACE_ROLE_META[r].portal}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                      <Button
+                        variant="ghost" size="icon" className="h-8 w-8"
+                        title="Remove from workspace" aria-label="Remove from workspace"
+                        onClick={() => remove(m)} disabled={busy === `remove-${m.user_id}` || locked}
+                      >
+                        {busy === `remove-${m.user_id}`
+                          ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          : <Trash2 className="h-3.5 w-3.5 text-destructive" />}
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+          </>
+          ) },
+          { id: 'invite', label: 'Invitations', icon: Mail, count: invites.length, hidden: !canManage, content: (
+          <div className="space-y-6">
+      <Card>
         <CardHeader className="border-b border-border/60 px-5 py-3">
           <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4" /> Invite a Team Member</CardTitle>
           <p className="text-xs text-muted-foreground pt-1">
@@ -259,10 +343,8 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string }
             </div>
           )}
         </CardContent>
-      </Card>}
-
-      {/* ── Outstanding invitations ────────────────────────────────────────── */}
-      {canManage && invites.length > 0 && (
+      </Card>
+      {invites.length > 0 && (
         <Card>
           <CardHeader className="border-b border-border/60 px-5 py-3">
             <CardTitle className="flex items-center gap-2"><Clock className="h-4 w-4" /> Awaiting Acceptance ({invites.length})</CardTitle>
@@ -307,84 +389,12 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string }
           </CardContent>
         </Card>
       )}
-
-      {canManage && <SupportAccessPanel workspaceId={workspaceId} members={members} onChanged={load} />}
-
-      {/* ── Members ────────────────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader className="border-b border-border/60 px-5 py-3">
-          <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4" /> Members ({members.length})</CardTitle>
-          <p className="text-xs text-muted-foreground pt-1">
-            Changing a role changes the portal that person sees on their next page load.
-          </p>
-        </CardHeader>
-        <CardContent className="p-0">
-          {loading ? (
-            <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-          ) : members.length === 0 ? (
-            <HubEmptyState
-              icon={Users}
-              title="No members yet"
-              description="A member is someone with a seat in this workspace. Invite them by email, or hand out a one-time link — their role decides which portal they land on."
-              action={<Button size="sm" onClick={generateLink} disabled={!!busy}><Link2 /> Generate an invite link</Button>}
-            />
-          ) : (
-            <div className="divide-y divide-border/40">
-              {members.map((m) => {
-                const isOwner = m.role === 'owner';
-                const locked = !canManage || isOwner || (!viewerIsOwner && OWNER_MANAGED_ROLES.has(m.role));
-                return (
-                  <div key={m.user_id} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <UserAvatar userId={m.user_id} name={m.full_name || m.email} className="h-8 w-8 shrink-0" />
-                      <div className="min-w-0">
-                      <div className="text-sm font-medium truncate">
-                        {m.full_name || m.email || m.user_id.slice(0, 8)}
-                      </div>
-                      <div className="text-xs text-muted-foreground truncate">
-                        {m.email}
-                        {m.status !== 'active' && <span className="ml-2 text-amber-700 dark:text-amber-300">{m.status}</span>}
-                      </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {locked ? (
-                        <span className="text-xs text-muted-foreground">{workspaceRoleLabel(m.role)}</span>
-                      ) : (
-                        <Select
-                          value={assignableRoles.includes(m.role as WorkspaceMemberRole) ? m.role : undefined}
-                          onValueChange={(v: WorkspaceMemberRole) => changeRole(m, v)}
-                          disabled={busy === `role-${m.user_id}`}
-                        >
-                          <SelectTrigger className="h-8 w-[190px] text-xs">
-                            <SelectValue placeholder={workspaceRoleLabel(m.role)} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {assignableRoles.map((r) => (
-                              <SelectItem key={r} value={r} className="text-xs">
-                                {WORKSPACE_ROLE_META[r].label} — {WORKSPACE_ROLE_META[r].portal}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      )}
-                      <Button
-                        variant="ghost" size="icon" className="h-8 w-8"
-                        title="Remove from workspace" aria-label="Remove from workspace"
-                        onClick={() => remove(m)} disabled={busy === `remove-${m.user_id}` || locked}
-                      >
-                        {busy === `remove-${m.user_id}`
-                          ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          : <Trash2 className="h-3.5 w-3.5 text-destructive" />}
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+          ) },
+          { id: 'support', label: 'Support Access', icon: ShieldCheck, hidden: !canManage, content: <SupportAccessPanel workspaceId={workspaceId} members={members} onChanged={load} /> },
+          ...extraViews,
+        ]}
+      />
     </div>
   );
 };
