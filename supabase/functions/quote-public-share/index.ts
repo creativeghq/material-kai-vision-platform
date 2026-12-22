@@ -128,7 +128,6 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     return jsonResponse({ customer_form: form ?? [] });
   }
 
-  // ── An accepted quote with no buyer: the signer says who to bill, before any payment is offered ──
   if (event === 'billing_details') {
     if (!party || typeof party !== 'object' || Array.isArray(party)) return jsonResponse({ error: 'party must be an object' }, 400);
     const { data: allowed, error: limitErr } = await supabase.rpc('consume_user_rate_limit', {
@@ -493,7 +492,6 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
 
   // The quote's invoice (a draft pre-invoice is created on acceptance) carries its own pay_token,
   // so the signed quote is paid from this page. Surfaced only while there is a balance to collect.
-  // No buyer on the quote means no one to invoice: billing details come first, payment after.
   const needsBilling = !quote.customer_company_id && !quote.customer_contact_id;
   let payable: any = null;
   if (!needsBilling) {
