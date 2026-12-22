@@ -32,6 +32,14 @@ let root: Root | null = null;
 afterEach(async () => { await act(async () => { root?.unmount(); }); root = null; });
 
 describe('connecting a Viber phone', () => {
+  it('the copied guide carries the exact body and the key only once there is one', async () => {
+    const { guideAsText, VIBER_BODY_TEMPLATE, KEY_PLACEHOLDER } = await import('@/pages/Inbox/viber/viberSetupGuide');
+    expect(guideAsText(null)).toContain(`\n${VIBER_BODY_TEMPLATE}\n`);
+    expect(guideAsText(null)).toContain(KEY_PLACEHOLDER);
+    expect(guideAsText(KEY)).toContain(`Header Value: ${KEY}`);
+  });
+
+
   it('keeps the key on screen after the first phone is created, and after closing and reopening', async () => {
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.body.appendChild(document.createElement('div'));
@@ -41,9 +49,12 @@ describe('connecting a Viber phone', () => {
 
     await click(button('Connect a phone'));
     const dialog = () => document.querySelector('[role="dialog"]')!;
+    expect(dialog().textContent).toContain('Notification Received');
+    expect(dialog().textContent).toContain('x-viber-key');
+    expect(dialog().textContent).not.toContain(KEY);
     await click(button('Connect a phone', dialog()));
     expect(dialog().textContent).toContain(KEY);
-    expect(button('Copy all', dialog())).toBeTruthy();
+    expect(button('Copy guide', dialog())).toBeTruthy();
 
     await click(button('Close', dialog()));
     expect(document.querySelector('[role="dialog"]')).toBeNull();

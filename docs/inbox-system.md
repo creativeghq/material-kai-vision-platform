@@ -517,7 +517,7 @@ Guarded by [tests/unit/mailRules.test.ts](../tests/unit/mailRules.test.ts).
 
 ## 10d. Viber
 
-Viber has no API for a personal account, so the operator's Android phone forwards its Viber **notifications** to [`viber-ingest`](../supabase/functions/viber-ingest/index.ts) (MacroDroid: Notification Received → HTTP Request). Inbox → Viber → Phone mints the key and shows the steps.
+Viber has no API for a personal account, so the operator's Android phone forwards its Viber **notifications** to [`viber-ingest`](../supabase/functions/viber-ingest/index.ts) (MacroDroid: Notification Received → HTTP Request). Inbox → Viber → Phone mints the key and shows the full setup guide (Viber preview setting, MacroDroid permissions, both triggers, the HTTP Request fields, testing, troubleshooting); **Copy guide** copies it as text, with the key once one exists. The guide is declared once in [`viberSetupGuide.ts`](../src/pages/Inbox/viber/viberSetupGuide.ts).
 
 - **Private and apart.** `viber_devices` / `viber_chats` / `viber_messages` are their own tables, readable only by the owner while they are a platform operator. Nothing is written to `inbox_threads`, so AI replies, order intake, flows and follow-ups never see a Viber message, and no CRM contact is created.
 - **Read only.** Incoming text only: no history, media, muted chats or own replies. The chat is the notification title, stored as it arrives.

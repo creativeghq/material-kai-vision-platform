@@ -4,10 +4,10 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
-import { VIBER_INGEST_URL, viberApi, viberDeviceState, type ViberDevice } from '@/services/viberApi';
+import { viberApi, viberDeviceState, type ViberDevice } from '@/services/viberApi';
 import { timeAgo } from '../inboxFormat';
+import { GUIDE_STEPS, guideAsText, guideDetails } from './viberSetupGuide';
 
-const BODY_TEMPLATE = 'title: {not_title}\ntext: {notification}';
 const STATE_BADGE = {
   waiting: { variant: 'neutral', label: 'Waiting for the Phone' },
   live: { variant: 'success', label: 'Connected' },
@@ -40,27 +40,28 @@ const CopyValue: React.FC<{ label: string; value: string }> = ({ label, value })
   );
 };
 
-const allDetails = (key: string) => [
-  `URL: ${VIBER_INGEST_URL}`, 'Method: POST', 'Header name: x-viber-key', `Header value: ${key}`, 'Content type: text/plain', 'Content body:', BODY_TEMPLATE,
-].join('\n');
-
-const Steps: React.FC<{ deviceKey: string }> = ({ deviceKey }) => (
+const Guide: React.FC<{ deviceKey: string | null }> = ({ deviceKey }) => (
   <ol className="space-y-4 text-sm list-decimal pl-5">
-    <li>On the phone, install <b>MacroDroid</b> from Google Play. Allow notification access, and turn battery optimisation off for it.</li>
-    <li>Add a macro. Trigger: <b>Notification Received</b>, application <b>Viber</b>, any content.</li>
-    <li>In the same macro, add a second trigger: <b>Regular Interval</b>, every hour. It tells you here if the phone stops forwarding.</li>
-    <li>
-      Action: <b>HTTP Request</b>, method <b>POST</b>.
-      <div className="mt-2 space-y-2">
-        <CopyValue label="URL" value={VIBER_INGEST_URL} />
-        <CopyValue label="Header Name" value="x-viber-key" />
-        <CopyValue label="Header Value (Shown Once)" value={deviceKey} />
-        <CopyValue label="Content Type" value="text/plain" />
-        <CopyValue label="Content Body" value={BODY_TEMPLATE} />
-      </div>
-      <p className="mt-2 text-xs text-muted-foreground">If your version names the two fields in the body differently, pick <b>Notification Title</b> and <b>Notification Text</b> from the “…” button instead.</p>
-    </li>
-    <li>Save the macro, then ask someone to send you a Viber message.</li>
+    {GUIDE_STEPS.map((step) => (
+      <li key={step.title}>
+        <div className="font-medium">{step.title}</div>
+        <ul className="mt-1 space-y-1 list-disc pl-4 text-muted-foreground">
+          {step.points.map((p) => <li key={p}>{p}</li>)}
+        </ul>
+        {step.details && (
+          <div className="mt-2 space-y-2">
+            {guideDetails(deviceKey).map((d) => (deviceKey || !d.secret
+              ? <CopyValue key={d.label} label={d.secret ? `${d.label} (Shown Once)` : d.label} value={d.value} />
+              : (
+                <div key={d.label} className="space-y-1">
+                  <div className="text-xs text-muted-foreground">{d.label}</div>
+                  <div className="rounded-sm border border-dashed border-hairline px-2 py-1.5 text-xs text-muted-foreground">The key appears here once you press Connect a phone.</div>
+                </div>
+              )))}
+          </div>
+        )}
+      </li>
+    ))}
   </ol>
 );
 
@@ -75,6 +76,7 @@ export const ViberSetupDialog: React.FC<{
   const [busy, setBusy] = useState(false);
   const showingKey = !!created && !devices.find((d) => d.id === created.device_id)?.last_seen_at;
   const createdDevice = created ? devices.find((d) => d.id === created.device_id) : undefined;
+  const anyLive = devices.some((d) => !!d.last_seen_at);
 
   useEffect(() => {
     if (!created) return;
@@ -91,7 +93,7 @@ export const ViberSetupDialog: React.FC<{
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => { if (showingKey) e.preventDefault(); }}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => { if (showingKey) e.preventDefault(); }}>
         <DialogHeader>
           <DialogTitle>Viber Phone</DialogTitle>
           <DialogDescription>Your Android phone forwards new Viber notifications here. Only you can see them. Muted chats, photos and your own replies do not arrive.</DialogDescription>
@@ -119,17 +121,23 @@ export const ViberSetupDialog: React.FC<{
             })}
           </div>
         )}
-        {created && (createdDevice?.last_seen_at ? (
+        {created && createdDevice?.last_seen_at && (
           <p className="flex items-center gap-2 text-sm text-success">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             {createdDevice.last_message_at ? 'The phone is connected and the first message arrived.' : 'The phone reached us. Waiting for the first message.'}
           </p>
-        ) : <Steps deviceKey={created.key} />)}
-        {showingKey && (
-          <p className="text-xs text-muted-foreground">Use Copy All and send the details to your phone, for example in a note to yourself. Delete the note once the phone is connected: anyone with the key can post messages here. The key is gone once you leave or reload this page.</p>
         )}
+        {showingKey && (
+          <p className="text-xs text-muted-foreground">Use Copy guide to send these steps with the key to the phone, for example in a note to yourself. The key is gone once you leave or reload this page.</p>
+        )}
+        {anyLive && !showingKey ? (
+          <details className="rounded-sm border border-hairline px-3 py-2">
+            <summary className="cursor-pointer text-sm font-medium">Setup Guide</summary>
+            <div className="mt-3"><Guide deviceKey={null} /></div>
+          </details>
+        ) : <Guide deviceKey={showingKey && created ? created.key : null} />}
         <DialogFooter>
-          {showingKey && <Button onClick={() => copy(allDetails(created.key))}><Copy className="w-4 h-4 mr-1.5" />Copy all</Button>}
+          <Button variant={showingKey ? 'default' : 'outline'} onClick={() => copy(guideAsText(showingKey && created ? created.key : null))}><Copy className="w-4 h-4 mr-1.5" />Copy guide</Button>
           {!created && (
             <Button disabled={busy} onClick={() => { void run(async () => { onCreated(await viberApi.connect('Android phone')); }); }}>
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : devices.length ? 'Connect another phone' : 'Connect a phone'}
