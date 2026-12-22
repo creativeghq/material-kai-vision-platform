@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, PackageCheck, Truck, RefreshCw, Inbox, FileText } from 'lucide-react';
+import { Loader2, PackageCheck, Truck, RefreshCw, Inbox, FileText, Megaphone } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { statusTone } from '@/utils/statusTone';
 import { Button } from '@/components/core/ui/button';
@@ -11,6 +11,12 @@ import { supplierClaimsService, type SupplierInboundOrder } from '@/services/sup
 import { FilterBar, optionsFromRows, useFilters, type FilterGroupDef } from '@/components/core/filters';
 import { formatDate } from '@/utils/datetime';
 import { BrandAmbassadorsPanel } from '@/components/features/profile/BrandAmbassadorsPanel';
+import { HubTabNav } from '@/components/core/hub';
+import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
+import { useUrlTab } from '@/hooks/useUrlTab';
+
+const PORTAL_VIEWS = ['orders', 'ambassadors'] as const;
+const ORDERS_PER_PAGE = 10;
 
 /**
  * Supplier portal. A claimed supplier sees the purchase
@@ -28,6 +34,8 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
   const [loading, setLoading] = useState(true);
   const [notClaimed, setNotClaimed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [view, setView] = useUrlTab(PORTAL_VIEWS, 'orders', 'view');
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     if (!activeWorkspaceId) return;
@@ -52,6 +60,7 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
   }], [orders]);
   const { values: filterValues, setValues: setFilterValues, filtered: ordersView, previewCount } =
     useFilters<SupplierInboundOrder>(orders, filterGroups);
+  useEffect(() => { setPage((p) => clampPage(p, ordersView.length, ORDERS_PER_PAGE)); }, [ordersView.length]);
 
   const act = async (orderId: string, status: 'acknowledged' | 'shipped') => {
     if (!activeWorkspaceId) return;
@@ -78,11 +87,7 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
 
   const body = (
     <div className="space-y-4">
-      {/* Standalone gets its own page hero; embedded (Profile / Finance tab) sits under the tab that
-          already names it, so it keeps only the toolbar. */}
-      {embedded ? (
-        <div className="flex justify-end">{headerActions}</div>
-      ) : (
+      {!embedded && (
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-primary/[0.12] border border-primary/20 flex items-center justify-center shrink-0">
@@ -96,7 +101,23 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
           {headerActions}
         </div>
       )}
+      {embedded && notClaimed && <div className="flex justify-end">{headerActions}</div>}
 
+      {!notClaimed && (
+        <HubTabNav
+          aria-label="Supplier portal sections"
+          activeId={view}
+          onSelect={setView}
+          items={[
+            { id: 'orders', label: 'Incoming Orders', icon: Inbox, count: orders.length },
+            { id: 'ambassadors', label: 'Ambassadors', icon: Megaphone },
+          ]}
+          trailing={embedded && view === 'orders' ? headerActions : undefined}
+        />
+      )}
+      {view === 'ambassadors' && !notClaimed ? (
+        <BrandAmbassadorsPanel mode="supplier" workspaceId={activeWorkspaceId} />
+      ) : (<>
       {loading ? (
         <Card className="dashboard-card border-0">
           <CardContent className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
@@ -117,7 +138,7 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
         <Card className="dashboard-card border-0">
           <CardContent className="py-10 text-center text-sm text-muted-foreground">No orders match the filter.</CardContent>
         </Card>
-      ) : ordersView.map((o) => (
+      ) : (<>{paginate(ordersView, page, ORDERS_PER_PAGE).map((o) => (
         <Card key={o.order_id} className="dashboard-card border-0">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
             <CardTitle className="font-medium">
@@ -158,11 +179,9 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
           </CardContent>
         </Card>
       ))}
-
-      {/* The other half of a supplier's presence here: not what was ordered, but who is out
-          there recommending you. Rendered for a claimed supplier only — the RPC returns nothing
-          for an unclaimed workspace, and the banner above already explains that state. */}
-      {!notClaimed && <BrandAmbassadorsPanel mode="supplier" workspaceId={activeWorkspaceId} />}
+      <TablePagination page={page} total={ordersView.length} pageSize={ORDERS_PER_PAGE} onPageChange={setPage} label="orders" />
+      </>)}
+      </>)}
     </div>
   );
 

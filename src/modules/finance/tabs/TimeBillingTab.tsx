@@ -7,7 +7,8 @@ import { Loader2, Plus, Trash2, Clock, Search, FilePlus2, CheckCircle2, BarChart
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Button } from '@/components/core/ui/button';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubTabNav } from '@/components/core/hub';
+import { useUrlTab } from '@/hooks/useUrlTab';
 import { Input } from '@/components/core/ui/input';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 import { useToast } from '@/hooks/use-toast';
@@ -29,7 +30,10 @@ type Customer = { type: 'company' | 'contact'; id: string; label: string };
 const partyKey = (e: TimeEntry) => e.customer_company_id ? `c:${e.customer_company_id}` : e.customer_contact_id ? `p:${e.customer_contact_id}` : '';
 const hoursOf = (m: number) => Math.round((m / 60) * 100) / 100;
 
+const TIME_VIEWS = ['unbilled', 'reports', 'billed'] as const;
+
 export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
+  const [view, setView] = useUrlTab(TIME_VIEWS, 'unbilled', 'view');
   const { toast } = useToast();
   const [entries, setEntries] = useState<TimeEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -222,7 +226,18 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
 
   return (
     <div className="space-y-4">
-      {/* Log form */}
+      <HubTabNav
+        aria-label="Time sections"
+        activeId={view}
+        onSelect={setView}
+        items={[
+          { id: 'unbilled', label: 'Unbilled', icon: Clock },
+          { id: 'reports', label: 'Reports', icon: BarChart3 },
+          { id: 'billed', label: 'Billed', icon: CheckCircle2, count: billed.length },
+        ]}
+      />
+      {view === 'unbilled' && (
+      <>
       <Card>
         <CardHeader className="border-b border-border/60 px-5 py-3">
           <CardTitle className="flex items-center gap-2"><Clock className="h-4 w-4" /> Log time</CardTitle>
@@ -356,7 +371,10 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
       </Card>
 
       <UnbilledVisitsCard workspaceId={workspaceId} />
+      </>
+      )}
 
+      {view === 'reports' && (
       <Card>
         <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0 flex-wrap gap-2">
           <CardTitle className="flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Time reports</CardTitle>
@@ -438,9 +456,12 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
           )}
         </CardContent>
       </Card>
+      )}
 
-      {/* Billed history */}
-      {billed.length > 0 && (
+
+      {view === 'billed' && (billed.length === 0 ? (
+        <HubEmptyState icon={CheckCircle2} title="Nothing billed yet" description="Time entries move here once they are billed onto an invoice." />
+      ) : (
         <Card>
           <CardHeader className="border-b border-border/60 px-5 py-3"><CardTitle className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500" /> Billed</CardTitle></CardHeader>
           <CardContent className="p-0">
@@ -459,7 +480,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
             <TablePagination page={billedPage} total={billed.length} onPageChange={setBilledPage} label="entries" />
           </CardContent>
         </Card>
-      )}
+      ))}
     </div>
   );
 };

@@ -1,5 +1,7 @@
 /** Team cards + card expenses (#315 phase 4); receipts are fetched live, never persisted. */
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { FINANCE_BASE } from '@/modules/finance/routes';
 import { CreditCard, Download, Loader2, Plus, Receipt } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -10,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { callRevolutApi, getRevolutStatus } from '../services/revolutConfigService';
 import { formatDate } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
+import { HubEmptyState } from '@/components/core/hub';
 
 interface Member { id: string; email?: string; first_name?: string; last_name?: string }
 interface CardRow { id: string; label?: string; state?: string; virtual?: boolean; holder_id?: string; last_digits?: string }
@@ -24,9 +27,9 @@ interface ExpenseRow {
   receiptIds: string[];
 }
 
-export const CardsExpensesCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+export const CardsExpensesCard: React.FC<{ workspaceId: string; standalone?: boolean }> = ({ workspaceId, standalone = false }) => {
   const { toast } = useToast();
-  const [connected, setConnected] = React.useState(false);
+  const [connected, setConnected] = React.useState<boolean | null>(null);
   const [members, setMembers] = React.useState<Member[]>([]);
   const [cards, setCards] = React.useState<CardRow[]>([]);
   const [expenses, setExpenses] = React.useState<ExpenseRow[]>([]);
@@ -100,7 +103,17 @@ export const CardsExpensesCard: React.FC<{ workspaceId: string }> = ({ workspace
     return m ? `${m.first_name ?? ''} ${m.last_name ?? ''}`.trim() || m.email || id : id;
   };
 
-  if (!connected) return null;
+  if (!connected) {
+    if (!standalone || connected === null) return null;
+    return (
+      <HubEmptyState
+        icon={CreditCard}
+        title="Revolut Business is not connected"
+        description="Team cards are issued, frozen and limited through Revolut Business. Connect it to manage cards here."
+        action={<Button size="sm" variant="outline" asChild><Link to={`${FINANCE_BASE}?tab=settings&section=banks&pane=providers`}>Connect Revolut</Link></Button>}
+      />
+    );
+  }
 
   return (
     <Card>

@@ -1,5 +1,7 @@
 import React, { useId, useEffect, useMemo, useState } from 'react';
-import { Loader2, Download, AlertTriangle } from 'lucide-react';
+import { Loader2, Download, AlertTriangle, BarChart3 } from 'lucide-react';
+import { HubTabNav } from '@/components/core/hub';
+import { useUrlTab } from '@/hooks/useUrlTab';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -112,8 +114,11 @@ function rangeForPeriod(p: Period): { from: string; to: string } {
 
 interface Props { workspaceId: string }
 
+const REPORT_VIEWS = ['reports', 'export'] as const;
+
 export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
   const uid = useId();
+  const [view, setView] = useUrlTab(REPORT_VIEWS, 'reports', 'view');
   const { toast } = useToast();
   const [report, setReport] = useState<ReportKind>('cashflow_per_day');
   const [period, setPeriod] = useState<Period>('this_month');
@@ -272,8 +277,16 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
 
   return (
     <div className="space-y-4">
-      {/* Accounting export bridges (γέφυρες): download journals for the accountant. */}
-      <AccountingExportCard workspaceId={workspaceId} />
+      <HubTabNav
+        aria-label="Report views"
+        activeId={view}
+        onSelect={setView}
+        items={[
+          { id: 'reports', label: 'Reports', icon: BarChart3 },
+          { id: 'export', label: 'Accounting Export', icon: Download },
+        ]}
+      />
+      {view === 'export' ? <AccountingExportCard workspaceId={workspaceId} /> : (<>
 
       {/* Filter bar */}
       <Card>
@@ -388,6 +401,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
       <p className="text-xs text-muted-foreground">
         {isSnapshot ? 'Snapshot — current state, no period.' : `Period: ${range.from} → ${range.to}`}
       </p>
+      </>)}
     </div>
   );
 };

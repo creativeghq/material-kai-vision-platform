@@ -119,7 +119,8 @@ export const ExpenseSuppliersTab: React.FC<{
   categories: CategoryOption[];
   /** Refresh the host's own document lists after a bulk file moves rows between buckets. */
   onFiled?: () => void;
-}> = ({ workspaceId, categories, onFiled }) => {
+  pane?: 'suppliers' | 'backlog';
+}> = ({ workspaceId, categories, onFiled, pane = 'suppliers' }) => {
   const { toast } = useToast();
   const { isAccountant } = usePermissions();
   const [rows, setRows] = useState<ExpenseIssuerRow[]>([]);
@@ -215,15 +216,16 @@ export const ExpenseSuppliersTab: React.FC<{
 
   return (
     <>
-    {/* Filing and booking are one errand: a document books into the category its supplier is
-        filed to, so doing either alone produces work nobody can see or Uncategorized expenses. */}
-    <ExpenseBacklogCard
-      workspaceId={workspaceId}
-      categories={categories}
-      canBook={!isAccountant}
-      onBooked={() => { void load(true); onFiled?.(); }}
-    />
-    <Card className="mt-4">
+    {pane === 'backlog' && (
+      <ExpenseBacklogCard
+        workspaceId={workspaceId}
+        categories={categories}
+        canBook={!isAccountant}
+        onBooked={() => { void load(true); onFiled?.(); }}
+      />
+    )}
+    {pane === 'suppliers' && (
+    <Card>
       <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-start justify-between gap-3 flex-wrap space-y-0">
         <div className="min-w-0">
           <CardTitle className="flex items-center gap-2 text-sm">
@@ -428,6 +430,7 @@ export const ExpenseSuppliersTab: React.FC<{
         )}
       </CardContent>
     </Card>
+    )}
 
     {/* One supplier's whole run of documents. Keyed on the ΑΦΜ so switching suppliers starts a
         fresh list rather than showing the previous one's page number over new rows. Opening a

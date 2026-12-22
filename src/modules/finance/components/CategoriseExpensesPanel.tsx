@@ -14,6 +14,7 @@ import {
   HUB_FILTER_ALL, useHubTable, type HubTableField,
 } from '@/components/core/hub';
 import { formatMoney } from '@/utils/decimal';
+import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { useToast } from '@/hooks/use-toast';
 import { financeService, type ExpenseCategorySuggestions } from '@/modules/finance/services/financeService';
 import { EXPENSE_CATEGORY_CHART, expenseCategoryByName } from '@/modules/finance/expenseCategoryVocabulary';
@@ -144,6 +145,10 @@ export const CategoriseExpensesPanel: React.FC<{
 
   const selected = rows.filter((r) => state[r.key]?.on && state[r.key]?.categoryKey);
   const t = useHubTable(rows, FIELDS);
+  const [page, setPage] = React.useState(1);
+  const ordered = React.useMemo(() => [...t.rows.filter((r) => !r.inForce), ...t.rows.filter((r) => r.inForce)], [t.rows]);
+  React.useEffect(() => { setPage((p) => clampPage(p, ordered.length)); }, [ordered.length]);
+  const pageRows = paginate(ordered, page);
   const sortHead = (id: string, label: string, align?: 'right', className?: string) => (
     <th
       className={`px-3 py-2${align === 'right' ? ' text-right' : ''}${className ? ` ${className}` : ''}`}
@@ -387,7 +392,7 @@ export const CategoriseExpensesPanel: React.FC<{
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
-                {renderRows(t.rows.filter((r) => !r.inForce))}
+                {renderRows(pageRows.filter((r) => !r.inForce))}
                 {rows.length > 0 && t.rows.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-3 py-6 text-center text-sm text-muted-foreground">
@@ -396,17 +401,18 @@ export const CategoriseExpensesPanel: React.FC<{
                     </td>
                   </tr>
                 )}
-                {t.rows.some((r) => r.inForce) && (
+                {pageRows.some((r) => r.inForce) && (
                   <tr className="bg-surface-sunken">
                     <td colSpan={6} className="px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
                       Already in force — change one to correct it, including the documents it filed
                     </td>
                   </tr>
                 )}
-                {renderRows(t.rows.filter((r) => r.inForce))}
+                {renderRows(pageRows.filter((r) => r.inForce))}
               </tbody>
             </table>
           </div>
+          <TablePagination page={page} total={ordered.length} onPageChange={setPage} label="suppliers" />
 
           {data.unresolved.length > 0 && (
             <p className="flex items-start gap-2 text-[11px] text-muted-foreground">

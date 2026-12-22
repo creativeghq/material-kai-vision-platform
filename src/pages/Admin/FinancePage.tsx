@@ -87,7 +87,8 @@ import { InvoiceActionsMenu } from '@/modules/finance/components/InvoiceActionsM
 import DocumentsView from '@/modules/finance/pages/DocumentsPage';
 import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
 import SupplierPortalPage from '@/pages/SupplierPortalPage';
-import { FileText, FileMinus, Banknote, PackageCheck, ShoppingCart, Pencil, Layers, CheckCircle2 } from 'lucide-react';
+import { FileText, FileMinus, Banknote, PackageCheck, ShoppingCart, Pencil, Layers, CheckCircle2, Building2, Inbox, Sparkles, CreditCard } from 'lucide-react';
+import { useUrlTab } from '@/hooks/useUrlTab';
 import { HubEmptyState, HubRailSectionLabel } from '@/components/core/hub';
 import { EditSupplierBillDialog } from '@/modules/finance/components/EditSupplierBillDialog';
 import { inboundService } from '@/modules/finance/services/inboundService';
@@ -156,6 +157,9 @@ function agingScope(side: 'ar' | 'ap', rows: AgingRow[], values: FilterValues, c
   };
 }
 
+const SUPPLIER_VIEWS = ['suppliers', 'backlog', 'categorise'] as const;
+const CARD_VIEWS = ['reports', 'cards'] as const;
+
 function expenseScopePrefill(scope: NewDocScope) {
   if (!scope.categoryId && !scope.party) return undefined;
   return {
@@ -207,10 +211,13 @@ const FinancePage: React.FC = () => {
     const p = new URLSearchParams(searchParams);
     p.set('tab', v);
     if (v !== 'parties') p.delete('party');
+    p.delete('view');
     setSearchParams(p, { replace: true });
   };
   /** Open ONE order on its own page. This used to switch to the Orders tab and pop a modal over
    *  the list, which is not "the details of that order" — no URL, nothing to bookmark or send. */
+  const [supplierView, setSupplierView] = useUrlTab(SUPPLIER_VIEWS, 'suppliers', 'view');
+  const [cardView, setCardView] = useUrlTab(CARD_VIEWS, 'reports', 'view');
   const openOrder = (orderId: string) => navigate(`${financeBase}/orders/${orderId}`);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1380,13 +1387,31 @@ const FinancePage: React.FC = () => {
 
           {/* ─────────── EXPENSES BY SUPPLIER (the same inbox, grouped by issuer) ─────────── */}
           <TabsContent value={FINANCE_TAB.expenseSuppliers} className="space-y-4">
-            {workspaceId && (
-              <CategoriseExpensesPanel
+            <HubTabNav
+              aria-label="Supplier expense views"
+              activeId={supplierView}
+              onSelect={setSupplierView}
+              items={[
+                { id: 'suppliers', label: 'By Supplier', icon: Building2 },
+                { id: 'backlog', label: 'Waiting to Book', icon: Inbox },
+                { id: 'categorise', label: 'Auto-Categorise', icon: Sparkles },
+              ]}
+            />
+            {supplierView === 'categorise' ? (
+              workspaceId && (
+                <CategoriseExpensesPanel
+                  workspaceId={workspaceId}
+                  onApplied={() => loadAll(workspaceId)}
+                />
+              )
+            ) : (
+              <ExpenseSuppliersTab
                 workspaceId={workspaceId}
-                onApplied={() => loadAll(workspaceId)}
+                categories={categories}
+                onFiled={() => loadAll(workspaceId)}
+                pane={supplierView}
               />
             )}
-            <ExpenseSuppliersTab workspaceId={workspaceId} categories={categories} onFiled={() => loadAll(workspaceId)} />
           </TabsContent>
 
           <TabsContent value={FINANCE_TAB.expenseKinds} className="space-y-4">
@@ -1400,10 +1425,20 @@ const FinancePage: React.FC = () => {
 
           {/* ─────────── EXPENSE CARDS (finance review) ─────────── */}
           <TabsContent value="trip_cards" className="space-y-4">
-            {/* Revolut team cards live NEXT TO their statements: issue/freeze/limit cards
-                here, and the imported card expenses land in the reports below. */}
-            {!isAccountant && workspaceId && <CardsExpensesCard workspaceId={workspaceId} />}
-            <TripExpensesPanel workspaceId={workspaceId} canReview={!isAccountant} />
+            {!isAccountant && (
+              <HubTabNav
+                aria-label="Expense card views"
+                activeId={cardView}
+                onSelect={setCardView}
+                items={[
+                  { id: 'reports', label: 'Expense Reports', icon: Receipt },
+                  { id: 'cards', label: 'Team Cards', icon: CreditCard },
+                ]}
+              />
+            )}
+            {cardView === 'cards' && !isAccountant
+              ? workspaceId && <CardsExpensesCard workspaceId={workspaceId} standalone />
+              : <TripExpensesPanel workspaceId={workspaceId} canReview={!isAccountant} />}
           </TabsContent>
 
           {/* ─────────── TIME & BILLING ─────────── */}

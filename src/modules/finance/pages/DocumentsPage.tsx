@@ -199,6 +199,8 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
    * never be listed, opened, PDF'd or corrected — write-only data.
    */
   const [creditSide, setCreditSide] = useState<'customer' | 'supplier'>('customer');
+  const [chequeView, setChequeView] = useState<'list' | 'portfolio'>('list');
+  const showChequePortfolio = type === 'cheques' && chequeView === 'portfolio';
   const [supplierCreditNotes, setSupplierCreditNotes] = useState<SupplierCreditNote[]>([]);
   const categoryName = (id: any) => (id && categoryMap[id]) || '—';
   const [newInvoiceOpen, setNewInvoiceOpen] = useState(false);
@@ -553,7 +555,18 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
           ]}
         />
       )}
-      {type !== 'dispatch' && filterGroups.length > 0 && (
+      {type === 'cheques' && (
+        <HubSegmented
+          aria-label="Cheque view"
+          value={chequeView}
+          onChange={setChequeView}
+          options={[
+            { value: 'list', label: 'List' },
+            { value: 'portfolio', label: 'Portfolio' },
+          ]}
+        />
+      )}
+      {type !== 'dispatch' && !showChequePortfolio && filterGroups.length > 0 && (
         <FilterBar
           groups={filterGroups}
           values={filterValues}
@@ -727,18 +740,14 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                   <PaymentsTable rows={paginate(filteredPayments, page)} categoryName={categoryName} financeBase={financeBase} {...emptyState} />
                 ) : type === 'delivery_notes' ? (
                   <DeliveryNotesTable rows={paginate(activeRows as DeliveryNote[], page)} readOnly={isAccountant} onChanged={load} {...emptyState} onNew={() => setNewDeliveryOpen(true)} />
+                ) : showChequePortfolio ? (
+                  activeWorkspaceId && (
+                    <div className="p-4">
+                      <ChequePortfolioCard workspaceId={activeWorkspaceId} />
+                    </div>
+                  )
                 ) : type === 'cheques' ? (
-                  <>
-                    <ChequesTable rows={paginate(activeRows as Cheque[], page)} readOnly={isAccountant} onChanged={load} {...emptyState} onNew={() => setNewChequeOpen(true)} />
-                    {/* #423 -- a cheque is an asset that changes hands. The table above is the
-                        list; this is where it moves, and where a pledged one stops being
-                        spendable. */}
-                    {activeWorkspaceId && (
-                      <div className="p-4">
-                        <ChequePortfolioCard workspaceId={activeWorkspaceId} />
-                      </div>
-                    )}
-                  </>
+                  <ChequesTable rows={paginate(activeRows as Cheque[], page)} readOnly={isAccountant} onChanged={load} {...emptyState} onNew={() => setNewChequeOpen(true)} />
                 ) : (
                   <div className="table-scroll">
                   <table className="w-full text-sm">
@@ -801,7 +810,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                 )}
                 {/* One footer for whichever document table is active — they all render inside
                     this CardContent, so the border lines up with the last row. */}
-                {!loading && !wsLoading && (
+                {!loading && !wsLoading && !showChequePortfolio && (
                   <TablePagination page={page} total={activeRows.length} onPageChange={setPage} label={DOC_LABEL[type].toLowerCase()} />
                 )}
               </CardContent>
