@@ -57,6 +57,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
   const [busy, setBusy] = useState(false);
   const [guideOpen, setGuideOpen] = useState<boolean | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(async () => {
     if (!workspaceId) return;
@@ -77,6 +78,8 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
   const unconfirmed = useMemo(() => rates.filter(rateNeedsAttention), [rates]);
   const prefillable = useMemo(() => prefillableCategories(rates), [rates]);
   const nothingOnFile = rates.length > 0 && rates.every((r) => r.history_count === 0);
+  const relevant = useMemo(() => rates.filter((r) => r.asset_count > 0 || r.history_count > 0), [rates]);
+  const shownRates = showAll ? rates : relevant;
   const showGuide = guideOpen ?? nothingOnFile;
   const examples = rates
     .filter((r) => r.statutory_rate_percent != null && Number(r.statutory_rate_percent) > 0)
@@ -153,8 +156,8 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
         </CardTitle>
         <CardDescription>
           The yearly write-off the tax office accepts for your fixed assets: a fixed percentage of cost
-          per category, set by law. It runs beside the book depreciation above, and the gap between
-          the two is an adjustment on the income-tax return.
+          per category, set by law. It runs beside the book depreciation in the register, and the gap
+          between the two is an adjustment on the income-tax return.
         </CardDescription>
       </CardHeader>
 
@@ -207,6 +210,34 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
 
         {!loading && !failed && (
           <>
+            {diff && (
+              <div className="space-y-1 rounded-md border border-hairline bg-surface-sunken p-3 text-xs">
+                <p className="flex items-center gap-2 font-medium">
+                  <Calculator className="h-3.5 w-3.5" /> Book vs Tax
+                </p>
+                {differenceIsReportable(diff) ? (
+                  <dl className="grid grid-cols-3 gap-2 tabular-nums">
+                    <div><dt className="text-muted-foreground">Book Depreciation</dt><dd className="font-medium">{fmt(diff.book_total)}</dd></div>
+                    <div><dt className="text-muted-foreground">Tax Depreciation</dt><dd className="font-medium">{fmt(diff.tax_total)}</dd></div>
+                    <div><dt className="text-muted-foreground">Adjustment</dt><dd className="font-medium">{fmt(diff.difference)}</dd></div>
+                  </dl>
+                ) : (
+                  <p className="text-muted-foreground">No adjustment can be worked out yet.</p>
+                )}
+                <p className="text-muted-foreground">{diff.reason}</p>
+                {differenceIsReportable(diff) && <p className="text-muted-foreground">{ADJUSTMENT_DOCUMENT}</p>}
+                {(diff.unknown_assets ?? 0) > 0 && (
+                  <p className="text-amber-800 dark:text-amber-300">
+                    {diff.unknown_assets} asset(s) are left out of the totals. {diff.unknown_reason}
+                  </p>
+                )}
+                {diff.assets.filter((a) => taxBasisIsUnknown(a.tax_status)).slice(0, 6).map((a) => (
+                  <p key={a.asset_id} className="text-muted-foreground">
+                    {a.name} — {TAX_STATUS_LABEL[a.tax_status]}: {a.tax_reason}
+                  </p>
+                ))}
+              </div>
+            )}
             {canManage && prefillable.length > 0 && (
               <div className="flex flex-wrap items-center gap-3 rounded-md border border-primary/30 bg-primary/[0.05] p-3 text-xs">
                 <Wand2 className="h-4 w-4 shrink-0 text-primary" />
@@ -231,6 +262,11 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
               </p>
             )}
 
+            {shownRates.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No rate on file and no asset given a tax category yet.
+              </p>
+            ) : (
             <div className="table-scroll">
               <Table>
                 <TableHeader>
@@ -245,7 +281,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rates.map((r) => (
+                  {shownRates.map((r) => (
                     <TableRow
                       key={r.code}
                       className={canManage ? 'cursor-pointer' : undefined}
@@ -296,35 +332,14 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
                 </TableBody>
               </Table>
             </div>
-
-            {diff && (
-              <div className="space-y-1 rounded-md border border-hairline bg-surface-sunken p-3 text-xs">
-                <p className="flex items-center gap-2 font-medium">
-                  <Calculator className="h-3.5 w-3.5" /> Book vs Tax
-                </p>
-                {differenceIsReportable(diff) ? (
-                  <dl className="grid grid-cols-3 gap-2 tabular-nums">
-                    <div><dt className="text-muted-foreground">Book Depreciation</dt><dd className="font-medium">{fmt(diff.book_total)}</dd></div>
-                    <div><dt className="text-muted-foreground">Tax Depreciation</dt><dd className="font-medium">{fmt(diff.tax_total)}</dd></div>
-                    <div><dt className="text-muted-foreground">Adjustment</dt><dd className="font-medium">{fmt(diff.difference)}</dd></div>
-                  </dl>
-                ) : (
-                  <p className="text-muted-foreground">No adjustment can be worked out yet.</p>
-                )}
-                <p className="text-muted-foreground">{diff.reason}</p>
-                {differenceIsReportable(diff) && <p className="text-muted-foreground">{ADJUSTMENT_DOCUMENT}</p>}
-                {(diff.unknown_assets ?? 0) > 0 && (
-                  <p className="text-amber-800 dark:text-amber-300">
-                    {diff.unknown_assets} asset(s) are left out of the totals. {diff.unknown_reason}
-                  </p>
-                )}
-                {diff.assets.filter((a) => taxBasisIsUnknown(a.tax_status)).slice(0, 6).map((a) => (
-                  <p key={a.asset_id} className="text-muted-foreground">
-                    {a.name} — {TAX_STATUS_LABEL[a.tax_status]}: {a.tax_reason}
-                  </p>
-                ))}
-              </div>
             )}
+            {relevant.length < rates.length && (
+              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setShowAll((v) => !v)}>
+                <ChevronDown className={`mr-1 h-3 w-3 transition-transform ${showAll ? 'rotate-180' : ''}`} />
+                {showAll ? 'Show only categories in use' : `Show all ${rates.length} categories`}
+              </Button>
+            )}
+
           </>
         )}
       </CardContent>

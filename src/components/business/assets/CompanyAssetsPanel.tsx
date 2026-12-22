@@ -2,7 +2,8 @@
 // and the HR module (who-holds-what angle). One data model, one component; the `context` prop only
 // shifts the emphasis (subtitle + default column focus). No dedicated /assets page by design.
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, Trash2, Pencil, UserCheck, Undo2, Car, Smartphone, Laptop, CreditCard, Wrench, Box, Package } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Loader2, Plus, Trash2, Pencil, UserCheck, Undo2, Car, Smartphone, Laptop, CreditCard, Wrench, Box, Package, List, Scale } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -19,13 +20,13 @@ import {
   type AssetInput, type EmployeeOption, type ContactOption, type RecurringExpenseOption, type CompanyOption,
 } from '@/services/assetsService';
 import {
-  HubDataTable, HubCellLink, HubCellEmpty, HubEmptyState, HubToolbar, HubFilterSelect, HubResetFilters,
+  HubDataTable, HubCellLink, HubCellEmpty, HubEmptyState, HubToolbar, HubFilterSelect, HubResetFilters, HubTabNav,
   useHubTable, HUB_FILTER_ALL, type HubColumn, type HubTableField,
 } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { TaxDepreciationCard } from './TaxDepreciationCard';
 import {
-  taxDepreciationService, TAX_STATUS_LABEL, taxBasisIsUnknown, suggestTaxCategory, formatRate,
+  taxDepreciationService, TAX_STATUS_LABEL, taxBasisIsUnknown, suggestTaxCategory, formatRate, rateNeedsAttention,
   type TaxRateRow, type AssetTaxDepreciation,
 } from '@/modules/finance/services/taxDepreciationService';
 
@@ -54,9 +55,11 @@ const ASSET_FIELDS: HubTableField<CompanyAsset>[] = [
     filterOptionLabel: (v) => ASSET_STATUS_LABEL[v as AssetStatus] ?? v,
   },
   {
-    id: 'acquisition', sortValue: (a) => a.acquisition_cost, filterValue: (a) => a.acquisition_type,
+    id: 'acquisition', sortValue: (a) => ACQUISITION_LABEL[a.acquisition_type], filterValue: (a) => a.acquisition_type,
     filterLabel: 'Acquisition', filterOptionLabel: (v) => ACQUISITION_LABEL[v as AcquisitionType] ?? v,
   },
+  { id: 'cost', sortValue: (a) => a.acquisition_cost },
+  { id: 'book', sortValue: (a) => a.book_value },
   { id: 'holder', sortValue: (a) => a.current_holder?.assignee_name },
   { id: 'recurring', sortValue: (a) => a.recurring_expense_label },
 ];
@@ -91,6 +94,8 @@ const EMPTY_FORM: AssetInput = {
 
 export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = true, context = 'finance' }) => {
   const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pane: 'register' | 'tax' = context === 'finance' && searchParams.get('view') === 'tax' ? 'tax' : 'register';
   const [assets, setAssets] = useState<CompanyAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
@@ -145,6 +150,17 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
   };
 
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [workspaceId]);
+
+  const selectPane = (next: string) => {
+    if (next === pane) return;
+    setSearchParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (next === 'tax') p.set('view', 'tax'); else p.delete('view');
+      return p;
+    }, { replace: true });
+    if (next === 'register') void load();
+  };
+  const ratesNeedingAttention = taxCategories.filter(rateNeedsAttention).length;
 
   const filtered = t.rows;
 
@@ -273,17 +289,26 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
     },
     {
       id: 'acquisition', header: 'Acquisition', sortable: true, hideBelow: 'sm',
-      cell: (a) => (
-        <>
-          <div>{ACQUISITION_LABEL[a.acquisition_type]}</div>
-          <div className="text-xs text-muted-foreground tabular-nums">{money(a.acquisition_cost, a.currency)}</div>
-          {a.book_value != null && <div className="text-xs text-muted-foreground tabular-nums">Book: {money(a.book_value, a.currency)}</div>}
-          {taxBasis[a.id] && (taxBasisIsUnknown(taxBasis[a.id].status)
-            ? <div className="text-xs text-amber-800 dark:text-amber-300">Tax: {TAX_STATUS_LABEL[taxBasis[a.id].status]}</div>
-            : <div className="text-xs text-muted-foreground tabular-nums">Tax: {money(taxBasis[a.id].written_down_value, a.currency)}</div>)}
-        </>
-      ),
+      cell: (a) => ACQUISITION_LABEL[a.acquisition_type],
     },
+    {
+      id: 'cost', header: 'Cost', sortable: true, align: 'right',
+      cell: (a) => (a.acquisition_cost != null ? <span className="tabular-nums">{money(a.acquisition_cost, a.currency)}</span> : <HubCellEmpty />),
+    },
+    {
+      id: 'book', header: 'Book Value', sortable: true, align: 'right', hideBelow: 'md',
+      cell: (a) => (a.book_value != null ? <span className="tabular-nums">{money(a.book_value, a.currency)}</span> : <HubCellEmpty />),
+    },
+    ...(context === 'finance' ? [{
+      id: 'tax', header: 'Tax Value', align: 'right' as const, hideBelow: 'lg' as const,
+      cell: (a: CompanyAsset) => {
+        const b = taxBasis[a.id];
+        if (!b) return <HubCellEmpty />;
+        return taxBasisIsUnknown(b.status)
+          ? <span className="text-xs text-amber-800 dark:text-amber-300">{TAX_STATUS_LABEL[b.status]}</span>
+          : <span className="tabular-nums">{money(b.written_down_value, a.currency)}</span>;
+      },
+    }] : []),
     {
       id: 'holder', header: 'Held By', sortable: true, hideBelow: 'md',
       cell: (a) => (a.current_holder?.assignee_name
@@ -315,6 +340,18 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
 
   return (
     <div className="space-y-4">
+    {context === 'finance' && (
+      <HubTabNav
+        aria-label="Asset sections"
+        activeId={pane}
+        onSelect={selectPane}
+        items={[
+          { id: 'register', label: 'Register', icon: List, count: assets.length },
+          { id: 'tax', label: 'Tax Depreciation', icon: Scale, count: ratesNeedingAttention },
+        ]}
+      />
+    )}
+    {pane === 'tax' ? <TaxDepreciationCard workspaceId={workspaceId} canManage={canManage} /> : (
     <Card>
       <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between gap-3 flex-wrap space-y-0">
         <div>
@@ -566,9 +603,7 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
         </DialogContent>
       </Dialog>
     </Card>
-    {/* #451 -- the book basis above is one of TWO. The tax one is a statutory rate on cost, and
-        the difference between them is a real adjustment on the income-tax return. */}
-    {context === 'finance' && <TaxDepreciationCard workspaceId={workspaceId} canManage={canManage} />}
+    )}
     </div>
   );
 };
