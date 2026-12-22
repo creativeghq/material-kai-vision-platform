@@ -92,7 +92,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   if (req.method !== 'POST') return jsonResponse({ error: 'POST only' }, 405);
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-  const { token, event, session_id, signer_name, signer_email, values, version_hash: body_version_hash } = await req.json().catch(() => ({}));
+  const { token, event, session_id, signer_name, signer_email, values, party, version_hash: body_version_hash } = await req.json().catch(() => ({}));
 
   if (!token || typeof token !== 'string' || token.length < 32) {
     return jsonResponse({ error: 'Invalid token' }, 400);
@@ -126,6 +126,33 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
       return jsonResponse({ error: saveErr.message }, status);
     }
     return jsonResponse({ customer_form: form ?? [] });
+  }
+
+  // ── An accepted quote with no buyer: the signer says who to bill, before any payment is offered ──
+  if (event === 'billing_details') {
+    if (!party || typeof party !== 'object' || Array.isArray(party)) return jsonResponse({ error: 'party must be an object' }, 400);
+    const { data: allowed, error: limitErr } = await supabase.rpc('consume_user_rate_limit', {
+      p_user_id: quote.id, p_bucket: 'quote_billing_details', p_limit: 10, p_window_seconds: 600,
+    });
+    if (limitErr) return jsonResponse({ error: 'Your details could not be saved just now. Please try again.' }, 503);
+    if (allowed !== true) return jsonResponse({ error: 'Too many attempts in a short time. Please try again in a few minutes.' }, 429);
+    const p = party as Record<string, unknown>;
+    const str = (k: string) => (typeof p[k] === 'string' ? (p[k] as string).slice(0, 300) : null);
+    const { data: res, error: attachErr } = await supabase.rpc('attach_quote_billing_party', {
+      p_share_token: token,
+      p_party: {
+        kind: str('kind'), name: str('name'), vat_number: str('vat_number'), tax_office: str('tax_office'),
+        street: str('street'), street_number: str('street_number'), postal_code: str('postal_code'),
+        city: str('city'), country_code: str('country_code'), email: str('email'), phone: str('phone'),
+      },
+    });
+    if (attachErr) {
+      if (attachErr.code === '22023') return jsonResponse({ error: attachErr.message }, 400);
+      if (attachErr.code === 'P0002') return jsonResponse({ error: 'Quote not found' }, 404);
+      console.error('[quote-public-share] billing details failed', attachErr.message);
+      return jsonResponse({ error: 'Your details could not be saved. Please try again or contact the sender.' }, 500);
+    }
+    return jsonResponse({ ok: true, ...(res as Record<string, unknown>) });
   }
 
   // Fetch items (catalog + custom).
@@ -466,8 +493,10 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
 
   // The quote's invoice (a draft pre-invoice is created on acceptance) carries its own pay_token,
   // so the signed quote is paid from this page. Surfaced only while there is a balance to collect.
+  // No buyer on the quote means no one to invoice: billing details come first, payment after.
+  const needsBilling = !quote.customer_company_id && !quote.customer_contact_id;
   let payable: any = null;
-  {
+  if (!needsBilling) {
     const { data: pre } = await supabase
       .from('invoices')
       .select('id, internal_number, currency, total, amount_due, deposit_pct, pay_token, pay_token_expires_at')
@@ -497,15 +526,16 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   // Latest signature (if accepted) — for the public "Accepted" banner.
   let signed_by: string | null = null;
   let signed_at: string | null = null;
+  let signed_email: string | null = null;
   {
     const { data: appr } = await supabase
       .from('quote_approvals')
-      .select('signer_name, signed_at')
+      .select('signer_name, signer_email, signed_at')
       .eq('quote_id', quote.id)
       .order('signed_at', { ascending: false })
       .limit(1)
       .maybeSingle();
-    if (appr) { signed_by = appr.signer_name; signed_at = appr.signed_at; }
+    if (appr) { signed_by = appr.signer_name; signed_at = appr.signed_at; signed_email = appr.signer_email ?? null; }
   }
 
   const [custom_fields, customer_fields, customerForm] = await Promise.all([
@@ -563,6 +593,10 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
     documents,
     issued_document,
     payable,
+    billing: {
+      required: needsBilling,
+      prefill: needsBilling ? { name: signed_by, email: signed_email } : null,
+    },
     not_found: false,
   });
 }));

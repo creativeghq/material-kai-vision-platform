@@ -21,6 +21,7 @@ import { CustomFieldFactList, CustomFieldFactsCard, type SurfaceField } from '@/
 import { CustomerFieldsForm, type CustomerFormField } from '@/components/business/custom-fields/CustomerFieldsForm';
 import { parseEdgeError } from '@/utils/edgeError';
 import { useToast } from '@/hooks/use-toast';
+import { PublicBillingDetailsCard, type BillingParty } from '@/modules/quotes/components/PublicBillingDetailsCard';
 
 // /q/:token — the public page of a shared quote: review, sign, then pay, all in one place.
 
@@ -120,13 +121,19 @@ const STATUS_TAG: Record<string, { label: string; variant: BadgeVariant }> = {
   superseded: { label: 'Replaced', variant: 'neutral' },
 };
 
+interface BillingState {
+  required: boolean;
+  prefill: { name: string | null; email: string | null } | null;
+}
+
 const STEPS = ['Review', 'Sign & Accept', 'Payment', 'Confirmed'];
+const STEPS_WITH_BILLING = ['Review', 'Sign & Accept', 'Billing Details', 'Payment', 'Confirmed'];
 
 /** Where the customer is: `done` steps are behind them, the next one is current. */
-function StepTrack({ done }: { done: number }) {
+function StepTrack({ done, steps }: { done: number; steps: string[] }) {
   return (
     <ol className="flex items-center gap-2 overflow-x-auto border-t border-hairline bg-surface-sunken px-4 py-2.5 text-xs">
-      {STEPS.map((label, i) => {
+      {steps.map((label, i) => {
         const state = i < done ? 'done' : i === done ? 'current' : 'todo';
         return (
           <li key={label} className="flex shrink-0 items-center gap-2">
@@ -229,6 +236,7 @@ export default function PublicQuotePage() {
   const [issuedDoc, setIssuedDoc] = useState<IssuedDocument | null>(null);
   const [documents, setDocuments] = useState<QuoteDocumentLink[]>([]);
   const [payable, setPayable] = useState<Payable | null>(null);
+  const [billing, setBilling] = useState<BillingState | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [pay, setPay] = useState<{ info: PayInfo; proofs: PublicPaymentProof[] } | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
@@ -261,6 +269,7 @@ export default function PublicQuotePage() {
       setIssuedDoc(data?.issued_document ?? null);
       setDocuments(Array.isArray(data?.documents) ? data.documents : []);
       setPayable(data?.payable ?? null);
+      setBilling(data?.billing ?? null);
       setNotFound(!!data?.not_found || !data?.quote);
     } catch {
       setNotFound(true);
@@ -300,6 +309,12 @@ export default function PublicQuotePage() {
     paymentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [pay]);
 
+  useEffect(() => {
+    if (!billing?.required || quote?.status !== 'accepted' || !justAccepted.current) return;
+    justAccepted.current = false;
+    paymentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [billing, quote]);
+
   const handleAccept = async () => {
     if (!signerName.trim()) { setAcceptError('Please enter your name to sign.'); return; }
     setAccepting(true);
@@ -317,6 +332,16 @@ export default function PublicQuotePage() {
     } finally {
       setAccepting(false);
     }
+  };
+
+  const saveBillingDetails = async (party: BillingParty) => {
+    const { data, error } = await supabase.functions.invoke('quote-public-share', {
+      body: { token, event: 'billing_details', party },
+    });
+    if (error) throw new Error((await parseEdgeError(error, 'Your details could not be saved.')).message);
+    if (data?.error) throw new Error(data.error);
+    justAccepted.current = true;
+    await load();
   };
 
   const saveCustomerFields = async (values: Record<string, unknown>): Promise<CustomerFormField[]> => {
@@ -388,7 +413,10 @@ export default function PublicQuotePage() {
   const expired = !accepted && (quote.status === 'expired' || pastValidity);
   const canAccept = !accepted && !expired && (quote.can_accept ?? ['submitted', 'quoted'].includes(quote.status));
   const paid = accepted && !payable && issuedDoc?.amount_due != null && issuedDoc.amount_due <= 0.005;
-  const stepsDone = !accepted ? 1 : paid ? 4 : 2;
+  const needsBilling = !!billing?.required;
+  const billingNow = accepted && needsBilling;
+  const steps = needsBilling ? STEPS_WITH_BILLING : STEPS;
+  const stepsDone = !accepted ? 1 : paid ? steps.length : 2;
   const tag = expired ? STATUS_TAG.expired : (STATUS_TAG[quote.status] ?? { label: quote.status, variant: 'neutral' as BadgeVariant });
   const partPaid = !!payable && payable.amount_due < payable.total - 0.005;
 
@@ -455,7 +483,7 @@ export default function PublicQuotePage() {
             <Fact label="Valid Until">{quote.expires_at ? formatDate(quote.expires_at) : '—'}</Fact>
             <Fact label="Total" strong>{money(finalRow?.value ?? quote.grand_total, currency)}</Fact>
           </dl>
-          <StepTrack done={stepsDone} />
+          <StepTrack done={stepsDone} steps={steps} />
         </Card>
 
         {accepted && (
@@ -465,7 +493,7 @@ export default function PublicQuotePage() {
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="font-semibold">
-                    {paid ? 'Accepted and paid in full' : 'Quote accepted — thank you'}
+                    {paid ? 'Accepted and paid in full' : billingNow ? 'Quote accepted — one more step' : 'Quote accepted — thank you'}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {quote.signed_by && <>Signed by {quote.signed_by}</>}
@@ -493,7 +521,11 @@ export default function PublicQuotePage() {
               </CardContent>
             </Card>
 
-            {payable && (
+            {billingNow && (
+              <PublicBillingDetailsCard prefill={billing?.prefill ?? null} onSubmit={saveBillingDetails} />
+            )}
+
+            {!billingNow && payable && (
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
                 <div className="min-w-0">
                   {pay ? (
@@ -533,7 +565,7 @@ export default function PublicQuotePage() {
               </div>
             )}
 
-            {!payable && !paid && (
+            {!billingNow && !payable && !paid && (
               <Card>
                 <CardContent className="space-y-1 text-sm">
                   <p>{seller?.name ?? 'The seller'} has been notified and will be in touch about the next steps.</p>
@@ -700,7 +732,8 @@ export default function PublicQuotePage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2"><PenLine className="h-4 w-4 text-primary" /> Sign &amp; Accept</CardTitle>
                   <CardDescription>
-                    Type your name to sign. Your signature is recorded with a timestamp, and the ways to pay appear right after.
+                    Type your name to sign. Your signature is recorded with a timestamp
+                    {needsBilling ? '; next you enter the billing details, then the ways to pay appear.' : ', and the ways to pay appear right after.'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
