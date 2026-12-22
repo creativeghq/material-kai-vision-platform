@@ -527,23 +527,6 @@ export default function PropertyWorkbench() {
               </div>
             )}
 
-            {/* What has been bought, sold and spent ON this building — the read side of
-                `orders.property_id` / `supplier_bills.property_id`. Renders nothing until
-                something is linked, and the linking happens on the order or the expense, so this
-                never asks the agent to do anything. Not gated on `canManage`: an agent who can see
-                the listing can see what it cost, and the RPC is SECURITY INVOKER, so the real
-                boundary is each table's own RLS rather than this condition. */}
-            <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2">
-            <PropertyCommercialCard propertyId={id} />
-
-            {/* The read side of `projects.property_id` — the picker that writes it is on the
-                project's Overview tab, so until now the link only worked in one direction.
-                Same rule as the card above: renders nothing until something is linked. */}
-            <PropertyProjectsCard propertyId={id} />
-            </div>
-
-            {id && <CustomFieldsPanel recordType="property" recordId={id} record={property as unknown as Record<string, unknown>} placement="all" asCard canEdit={canManage} />}
-
             {/* Form sections as a side rail beside the fields. */}
             <Tabs value={stepId} onValueChange={(v) => setStep(Math.max(0, STEPS.findIndex((x) => x.id === v)))} orientation="vertical" className="flex flex-col gap-4 lg:flex-row lg:items-start">
               <TabsList aria-label="Listing sections" className="section-rail flex h-auto w-full shrink-0 flex-row flex-wrap gap-1 bg-transparent p-0 lg:w-56 lg:flex-col lg:flex-nowrap">
@@ -797,6 +780,14 @@ export default function PropertyWorkbench() {
             </div>
               </div>
             </Tabs>
+
+            <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2">
+            {/* Read side of orders/bills/projects linked to this property; each renders nothing until linked. */}
+            <PropertyCommercialCard propertyId={id} />
+            <PropertyProjectsCard propertyId={id} />
+            </div>
+
+            {id && <CustomFieldsPanel recordType="property" recordId={id} record={property as unknown as Record<string, unknown>} placement="all" asCard canEdit={canManage} />}
           </TabsContent>
 
           {/* ── Media ── */}

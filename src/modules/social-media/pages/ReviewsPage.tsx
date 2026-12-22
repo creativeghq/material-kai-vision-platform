@@ -22,6 +22,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/core/ui/avatar';
 import { Tabs, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { HubEmptyState } from '@/components/core/hub';
+import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { formatDate } from '@/utils/datetime';
 
 interface ExternalReview {
@@ -75,6 +76,7 @@ export const ReviewsPage: React.FC = () => {
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
   const [posting, setPosting] = useState(false);
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     if (!activeWorkspaceId) { setReviews([]); setLoading(false); return; }
@@ -239,8 +241,9 @@ export const ReviewsPage: React.FC = () => {
               )}
             </div>
           ) : (
+            <>
             <div className="divide-y divide-hairline">
-              {shown.map((r) => (
+              {paginate(shown, clampPage(page, shown.length)).map((r) => (
                 <div key={r.id} className="p-4">
                   <div className="flex items-start gap-3">
                     <Avatar className="h-9 w-9 shrink-0">
@@ -310,6 +313,8 @@ export const ReviewsPage: React.FC = () => {
                 </div>
               ))}
             </div>
+            <TablePagination page={clampPage(page, shown.length)} total={shown.length} onPageChange={setPage} label="reviews" />
+            </>
           )}
         </CardContent>
       </Card>

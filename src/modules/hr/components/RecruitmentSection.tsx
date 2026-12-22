@@ -1,4 +1,5 @@
 import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { Plus, Loader2, Sparkles, Briefcase, ChevronLeft, UserPlus, GraduationCap, ExternalLink, FileUp, FileText, Wand2, Zap, Trash2, Lock, LockOpen, Pencil, Link as LinkIcon } from 'lucide-react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { Card, CardContent } from '@/components/core/ui/card';
@@ -36,6 +37,7 @@ export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: st
   // so editing a job doesn't leave a stale copy on screen.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [posFilter, setPosFilter] = useState<PostingStatus | 'all'>('open');
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     if (!workspaceId) { setLoading(false); return; }
@@ -143,8 +145,9 @@ export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: st
           )}
         </CardContent></Card>
       ) : (
+        <>
         <div className="grid gap-3 sm:grid-cols-2">
-          {shown.map((p) => (
+          {paginate(shown, clampPage(page, shown.length)).map((p) => (
             <button key={p.id} onClick={() => setSelectedId(p.id)} className="text-left rounded-2xl border border-border/60 bg-card p-4 hover:border-primary/40 hover:shadow-sm transition-all cursor-pointer">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -162,6 +165,8 @@ export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: st
             </button>
           ))}
         </div>
+        <TablePagination page={clampPage(page, shown.length)} total={shown.length} onPageChange={setPage} label="positions" className="border-t-0 px-0" />
+        </>
       )}
     </div>
   );
@@ -171,6 +176,7 @@ export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: st
 function ApplicationsPipeline({ workspaceId, posting, departments, canManage, careersSlug, onRefresh, onBack }: { workspaceId: string; posting: JobPosting; departments: Department[]; canManage: boolean; careersSlug: string | null; onRefresh: () => void; onBack: () => void }) {
   const { toast } = useToast();
   const [apps, setApps] = useState<Application[]>([]);
+  const [appPage, setAppPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -242,8 +248,9 @@ function ApplicationsPipeline({ workspaceId, posting, departments, canManage, ca
       ) : (
         <>
           <div className="grid gap-2">
-            {apps.map((a) => <ApplicantRow key={a.id} app={a} workspaceId={workspaceId} canManage={canManage} onChanged={load} />)}
+            {paginate(apps, clampPage(appPage, apps.length)).map((a) => <ApplicantRow key={a.id} app={a} workspaceId={workspaceId} canManage={canManage} onChanged={load} />)}
           </div>
+          <TablePagination page={clampPage(appPage, apps.length)} total={apps.length} onPageChange={setAppPage} label="applicants" className="border-t-0 px-0" />
           {canManage && <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Zap className="h-3.5 w-3.5" />Moving an applicant between stages fires the <strong>“HR — Applicant Stage Changed”</strong> Flow trigger — build a flow (in Flows) to auto-schedule interviews, email the candidate, or notify the team.</p>}
         </>
       )}

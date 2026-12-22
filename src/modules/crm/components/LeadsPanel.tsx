@@ -8,6 +8,7 @@ import { Input } from '@/components/core/ui/input';
 import { Badge } from '@/components/core/ui/badge';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
+import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
@@ -91,6 +92,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   const ownerName = useMemo(() => new Map(teammates.map((t) => [t.user_id, t.label])), [teammates]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<LeadFormState>(EMPTY_LEAD_FORM);
   const [saving, setSaving] = useState(false);
@@ -170,6 +172,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
   const dueCount = useMemo(() => leads.filter((l) => needsAttention(l) && (ownerFilter !== 'mine' || l.owner_user_id === myId)).length,
     [leads, ownerFilter, myId, needsAttention]);
 
+  const curPage = clampPage(page, shown.length);
   const shownIds = useMemo(() => new Set(shown.map((l) => l.id)), [shown]);
   const selectedIds = useMemo(() => [...selected].filter((id) => shownIds.has(id)), [selected, shownIds]);
   const allSelected = shown.length > 0 && selectedIds.length === shown.length;
@@ -371,7 +374,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shown.map((l) => {
+              {paginate(shown, curPage).map((l) => {
                 const fu = leadFollowUpState(l.follow_up_on, OPEN.has(l.status));
                 const quotes = quoteCounts.get(l.id) ?? 0;
                 return (
@@ -425,6 +428,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null }> = ({ workspace
               })}
             </TableBody>
           </Table>
+          <TablePagination page={curPage} total={shown.length} onPageChange={setPage} label="leads" />
           </>
         )}
       </CardContent>

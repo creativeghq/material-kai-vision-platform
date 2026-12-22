@@ -1,4 +1,6 @@
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
+import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
+import { HubSubViews } from '@/components/core/hub';
 import { Plus, Loader2, ClipboardCheck, Circle, CheckCircle2, Trash2, Layers } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -21,6 +23,8 @@ export function OnboardingSection({ workspaceId, canManage }: { workspaceId: str
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const [activePage, setActivePage] = useState(1);
+  const [donePage, setDonePage] = useState(1);
   /** Checklists as templates (#322): apply a saved one to an employee, or keep one you have built. */
   const [applyTo, setApplyTo] = useState<{ id: string; name: string } | null>(null);
   const [saveFrom, setSaveFrom] = useState<{ id: string; name: string } | null>(null);
@@ -57,16 +61,7 @@ export function OnboardingSection({ workspaceId, canManage }: { workspaceId: str
     catch (e) { toast({ title: 'Delete failed', description: (e as Error).message, variant: 'destructive' }); }
   };
 
-  if (loading) return <Skeleton className="h-64 w-full" />;
-
-  return (
-    <div className="space-y-4">
-      <SectionHeader title="Onboarding" subtitle={`${tasks.filter((t) => t.status === 'pending').length} pending tasks`} actions={canManage && workspaceId && employees.length > 0 ? <AddTaskDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
-      {byEmployee.length === 0 ? (
-        <Card><CardContent><EmptyState icon={ClipboardCheck} title="No onboarding in progress" hint="Hiring a candidate seeds a default checklist automatically." /></CardContent></Card>
-      ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {byEmployee.map(([empId, { name, tasks: list }]) => {
+  const renderCard = ([empId, { name, tasks: list }]: (typeof byEmployee)[number]) => {
             const done = list.filter((t) => t.status === 'done').length;
             const pct = list.length ? Math.round((done / list.length) * 100) : 0;
             return (
@@ -111,8 +106,34 @@ export function OnboardingSection({ workspaceId, canManage }: { workspaceId: str
                 </CardContent>
               </Card>
             );
-          })}
-        </div>
+  };
+  const isComplete = (e: (typeof byEmployee)[number]) => e[1].tasks.every((t) => t.status === 'done');
+  const inProgress = byEmployee.filter((e) => !isComplete(e));
+  const completed = byEmployee.filter(isComplete);
+  const cardGrid = (rows: typeof byEmployee, pg: number, setPg: (n: number) => void) => (
+    <>
+      <div className="grid gap-3 lg:grid-cols-2">{paginate(rows, clampPage(pg, rows.length, 10), 10).map(renderCard)}</div>
+      <TablePagination page={clampPage(pg, rows.length, 10)} pageSize={10} total={rows.length} onPageChange={setPg} label="people" className="border-t-0 px-0" />
+    </>
+  );
+
+  if (loading) return <Skeleton className="h-64 w-full" />;
+
+  return (
+    <div className="space-y-4">
+      <SectionHeader title="Onboarding" subtitle={`${tasks.filter((t) => t.status === 'pending').length} pending tasks`} actions={canManage && workspaceId && employees.length > 0 ? <AddTaskDialog workspaceId={workspaceId} employees={employees} onDone={load} /> : undefined} />
+      {byEmployee.length === 0 ? (
+        <Card><CardContent><EmptyState icon={ClipboardCheck} title="No onboarding in progress" hint="Hiring a candidate seeds a default checklist automatically." /></CardContent></Card>
+      ) : (
+        <HubSubViews
+          aria-label="Onboarding sections"
+          views={[
+            { id: 'active', label: 'In Progress', icon: Circle, count: inProgress.length, content: inProgress.length === 0
+              ? <Card><CardContent><EmptyState icon={ClipboardCheck} title="Everyone is onboarded" hint="Every checklist is complete." /></CardContent></Card>
+              : cardGrid(inProgress, activePage, setActivePage) },
+            { id: 'done', label: 'Completed', icon: CheckCircle2, count: completed.length, hidden: completed.length === 0, content: cardGrid(completed, donePage, setDonePage) },
+          ]}
+        />
       )}
 
       {applyTo && (

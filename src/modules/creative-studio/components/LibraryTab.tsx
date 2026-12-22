@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { Link } from 'react-router-dom';
 import { Images, Loader2 } from 'lucide-react';
 
@@ -34,6 +35,7 @@ export const LibraryTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) =
   const [assets, setAssets] = useState<LibraryAsset[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let live = true;
@@ -74,7 +76,7 @@ export const LibraryTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) =
         />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 px-6 pb-6">
-          {shown.map((a) => (
+          {paginate(shown, clampPage(page, shown.length, 24), 24).map((a) => (
             <div key={a.id} className="space-y-2 rounded-md border border-hairline bg-card p-2">
               <Preview asset={a} />
               <div className="flex items-center gap-1.5 text-xs">
@@ -89,6 +91,7 @@ export const LibraryTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) =
           ))}
         </div>
       )}
+      {shown.length > 0 && <TablePagination page={clampPage(page, shown.length, 24)} pageSize={24} total={shown.length} onPageChange={setPage} label="assets" />}
     </Card>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Plus, Loader2, Eye, Trash2, Upload, ExternalLink, MessageSquare } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -20,6 +21,7 @@ export const CatalogsListPage: React.FC = () => {
   const { activeWorkspaceId } = useWorkspace();
   const [catalogs, setCatalogs] = useState<PresentationCatalog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
   const [handle, setHandle] = useState<string | null>(null);
   const [savingHandle, setSavingHandle] = useState(false);
@@ -137,8 +139,9 @@ export const CatalogsListPage: React.FC = () => {
           </CardContent>
         </Card>
       ) : (
+        <>
         <div className="grid gap-3">
-          {catalogs.map((c) => {
+          {paginate(catalogs, clampPage(page, catalogs.length)).map((c) => {
             const sectionsCount = c.body_data?.sections?.length || 0;
             const materialsCount = (c.body_data?.sections || []).reduce((acc, s) => acc + (s.materials?.length || 0), 0);
             return (
@@ -179,6 +182,8 @@ export const CatalogsListPage: React.FC = () => {
             );
           })}
         </div>
+        <TablePagination page={clampPage(page, catalogs.length)} total={catalogs.length} onPageChange={setPage} label="catalogs" className="border-t-0 px-0" />
+        </>
       )}
 
       {showCreate && (

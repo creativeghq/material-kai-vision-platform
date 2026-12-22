@@ -7,8 +7,6 @@ import {
   Eye,
   Trash2,
   FileText,
-  Clock,
-  CheckCircle,
   ArrowDownUp,
   Settings,
   Inbox,
@@ -84,7 +82,6 @@ export const QuotesPage: React.FC = () => {
   const [quotes, setQuotes] = useState<QuoteWithItems[]>([]);
   const quoteCf = useCustomFieldColumns('quote', quotes);
   const [loading, setLoading] = useState(true);
-  const [counts, setCounts] = useState<Awaited<ReturnType<typeof quotesService.getStatusCounts>> | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [page, setPage] = useState(1);
   const [pipelineQuote, setPipelineQuote] = useState<QuoteWithItems | null>(null);
@@ -105,14 +102,8 @@ export const QuotesPage: React.FC = () => {
   const loadQuotes = useCallback(async () => {
     try {
       setLoading(true);
-      const [data, c] = await Promise.all([
-        quotesService.getUserQuotes(),
-        activeWorkspaceId ? quotesService.getStatusCounts(activeWorkspaceId).catch(() => null) : Promise.resolve(null),
-      ]);
-      setQuotes(data);
-      setCounts(c);
+      setQuotes(await quotesService.getUserQuotes());
     } catch (error) {
-      setCounts(null);
       console.error('Error loading quotes:', error);
       toast({
         title: 'Error',
@@ -259,53 +250,6 @@ export const QuotesPage: React.FC = () => {
             ) : (
               <>
         {activeWorkspaceId && <QuotePipelineSummaryPanel workspaceId={activeWorkspaceId} refreshKey={quotes} />}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center flex-shrink-0 w-10 h-10 rounded-xl bg-primary/10">
-                <ShoppingCart className="h-5 w-5 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Total Quotes</p>
-                <p className="text-lg font-semibold">{counts ? counts.total : '—'}</p>
-              </div>
-            </div>
-          </div>
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center flex-shrink-0 w-10 h-10 rounded-xl bg-primary/10">
-                <Clock className="h-5 w-5 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Pending</p>
-                <p className="text-lg font-semibold">{counts ? counts.open : '—'}</p>
-              </div>
-            </div>
-          </div>
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center flex-shrink-0 w-10 h-10 rounded-xl bg-primary/10">
-                <CheckCircle className="h-5 w-5 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Accepted</p>
-                <p className="text-lg font-semibold">{counts ? counts.accepted : '—'}</p>
-              </div>
-            </div>
-          </div>
-          <div className="dashboard-card rounded-2xl border-0 shadow-sm p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center flex-shrink-0 w-10 h-10 rounded-xl bg-primary/10">
-                <FileText className="h-5 w-5 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Drafts</p>
-                <p className="text-lg font-semibold">{counts ? counts.draft : '—'}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Quotes Table */}
         <div className="dashboard-card rounded-2xl border-0 shadow-sm p-3 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">

@@ -19,6 +19,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/core/ui/table';
+import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { useToast } from '@/hooks/use-toast';
 import {
   crmCategoriesService,
@@ -112,6 +113,8 @@ export const CategoriesPanel: React.FC = () => {
   useEffect(() => { load(); }, [load]);
 
   const { values, setValues, filtered, previewCount } = useFilters(categories, CRM_CATEGORY_FILTERS);
+  const [page, setPage] = useState(1);
+  const curPage = clampPage(page, filtered.length);
   const ownCount = categories.filter((c) => c.workspace_id).length;
 
   const canEdit = (c: CrmCategorySummary) => (c.workspace_id ? canManageOwn : isOperator);
@@ -290,7 +293,7 @@ export const CategoriesPanel: React.FC = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((c) => {
+              {paginate(filtered, curPage).map((c) => {
                 const vocab = VOCAB_KINDS.includes(c.kind);
                 const parent = c.parent_id ? categories.find((p) => p.id === c.parent_id) : undefined;
                 const children = categories.filter((k) => k.parent_id === c.id);
@@ -348,6 +351,7 @@ export const CategoriesPanel: React.FC = () => {
             </TableBody>
           </Table>
         )}
+        <TablePagination page={curPage} total={filtered.length} onPageChange={setPage} label="categories" />
       </CardContent>
 
       <Dialog open={!!form} onOpenChange={(v) => !v && setForm(null)}>

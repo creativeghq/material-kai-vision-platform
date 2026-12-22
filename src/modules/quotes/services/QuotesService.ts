@@ -594,16 +594,6 @@ export class QuotesService {
     }));
   }
 
-  async getStatusCounts(workspaceId: string): Promise<{ total: number; draft: number; open: number; accepted: number; superseded: number }> {
-    const { data, error } = await supabase.rpc('quote_status_counts' as never, { p_workspace_id: workspaceId } as never);
-    if (error) throw error;
-    const d = (data ?? {}) as Record<string, number>;
-    return {
-      total: Number(d.total ?? 0), draft: Number(d.draft ?? 0), open: Number(d.open ?? 0),
-      accepted: Number(d.accepted ?? 0), superseded: Number(d.superseded ?? 0),
-    };
-  }
-
   /** Get a specific quote with its items */
   async getQuote(quoteId: string, opts?: { includeCost?: boolean }): Promise<QuoteWithItems> {
     const { data: quote, error: quoteError } = await supabase

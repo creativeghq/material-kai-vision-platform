@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 
@@ -22,6 +23,7 @@ const credits = (n: number | null) => formatNumber(n == null ? null : Number(n))
 export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const [plans, setPlans] = useState<PlanSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
   const [open, setOpen] = useState<CreativePlanViewModel | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [editing, setEditing] = useState<CreativeAssetView | null>(null);
@@ -86,7 +88,7 @@ export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {plans.map((p) => {
+            {paginate(plans, clampPage(page, plans.length)).map((p) => {
               const status = (p.status ?? 'draft') as CreativePlanStatus;
               return (
                 <TableRow key={p.id ?? ''} className="cursor-pointer" onClick={() => p.id && void openPlan(p.id)}>
@@ -106,6 +108,7 @@ export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
           </TableBody>
         </Table>
       )}
+      {plans && <TablePagination page={clampPage(page, plans.length)} total={plans.length} onPageChange={setPage} label="plans" />}
     </Card>
   );
 };
