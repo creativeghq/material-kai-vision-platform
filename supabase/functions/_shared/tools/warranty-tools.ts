@@ -74,7 +74,7 @@ export const createManageWarrantiesTool = (userId: string, workspaceId: string, 
       if (!args.asset_id) return refuse('Which unit? Use action "find_units" first and pass its asset_id. A unit that is not registered yet is added from the customer record or the order line.');
       const { draft } = await call('certificate.prepare', { asset_id: args.asset_id });
       const programId = args.program_id ?? draft.program_id;
-      if (!programId) return refuse(`No warranty program matches "${draft.unit}". Pass a program_id from "list_programs", or set the program up in Finance → Settings → Warranties.`);
+      if (!programId) return refuse(`No warranty program matches "${draft.unit}". Pass a program_id from "list_programs", or set the program up in Finance → Settings → Catalogue → Warranties.`);
       const purchasedOn = args.purchased_on ?? draft.purchased_on;
       if (!purchasedOn) return refuse('When was it bought? The cover starts on the purchase date, so ask for it.');
       const issuedOn = args.issued_on ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens' }).format(new Date());

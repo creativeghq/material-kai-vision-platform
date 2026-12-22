@@ -112,7 +112,7 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
   // The Orders pane is keyed `doc_orders`, not `orders` — read from the module's own constant so
   // this cannot become the "valid URL, blank pane" link that FINANCE_TAB was written to stop.
   { id: 'finance-settings', breadcrumb: 'Finance → Settings', route: `${FINANCE_BASE}?tab=${FINANCE_TAB.settings}` },
-  { id: 'finance-warranties', breadcrumb: 'Finance → Settings → Warranties', route: `${FINANCE_BASE}?tab=${FINANCE_TAB.settings}&section=warranties` },
+  { id: 'finance-warranties', breadcrumb: 'Finance → Settings → Catalogue → Warranties', route: `${FINANCE_BASE}?tab=${FINANCE_TAB.settings}&section=catalogue&pane=warranties` },
   { id: 'finance-orders', breadcrumb: 'Finance → Orders', route: `${FINANCE_BASE}?tab=${FINANCE_TAB.orders}` },
   { id: 'finance-payables', breadcrumb: 'Finance → Payables', route: `${FINANCE_BASE}?tab=${FINANCE_TAB.payables}` },
   // Where a supplier invoice that arrived in the Inbox is booked. The attachment card links here.

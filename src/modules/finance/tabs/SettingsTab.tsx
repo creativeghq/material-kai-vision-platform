@@ -70,11 +70,7 @@ const SETTINGS_SECTIONS = [
   { value: 'einvoicing', label: 'e-Invoicing', icon: FileSignature },
   { value: 'compliance', label: 'Compliance', icon: ShieldCheck },
   { value: 'pricing', label: 'Pricing', icon: Tag },
-  { value: 'categories', label: 'Categories', icon: Tags },
-  { value: 'costcodes', label: 'Cost Codes', icon: Ruler },
-  { value: 'services', label: 'Services', icon: Wrench },
-  { value: 'warranties', label: 'Warranties', icon: BadgeCheck },
-  { value: 'custom_fields', label: 'Custom Fields', icon: ListPlus },
+  { value: 'catalogue', label: 'Catalogue', icon: Tags },
   { value: 'team', label: 'Team', icon: Users },
   { value: 'storefront', label: 'Store', icon: Store },
   { value: 'banks', label: 'Accounts', icon: Landmark },
@@ -88,6 +84,16 @@ const MONEY_PANES = [
   { id: 'digest', label: 'Digest', icon: Mail },
 ] as const;
 type MoneyPane = (typeof MONEY_PANES)[number]['id'];
+
+const CATALOGUE_PANES = [
+  { id: 'categories', label: 'Categories', icon: Tags },
+  { id: 'costcodes', label: 'Cost Codes', icon: Ruler },
+  { id: 'services', label: 'Services', icon: Wrench },
+  { id: 'warranties', label: 'Warranties', icon: BadgeCheck },
+  { id: 'custom_fields', label: 'Custom Fields', icon: ListPlus },
+] as const;
+type CataloguePane = (typeof CATALOGUE_PANES)[number]['id'];
+const asCataloguePane = (v: string | null) => CATALOGUE_PANES.find((p) => p.id === v)?.id;
 
 /** Sections that were folded into Accounts; old links land on their pane. */
 const LEGACY_SECTION_PANE: Record<string, MoneyPane> = { digest: 'statements', payments: 'providers' };
@@ -114,8 +120,11 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
   const [searchParams, setSearchParams] = useSearchParams();
   const rawSection = searchParams.get('section');
   const legacyPane = rawSection ? LEGACY_SECTION_PANE[rawSection] : undefined;
+  // Links sent before Catalogue existed name the pane as the section.
+  const legacyCatalogue = asCataloguePane(rawSection);
   const [activeTab, setActiveTab] = useState(
     () => (legacyPane ? 'banks'
+      : legacyCatalogue ? 'catalogue'
       : rawSection === 'approvals' ? 'team'
       : SETTINGS_SECTIONS.some((s) => s.value === rawSection) ? rawSection! : 'general'),
   );
@@ -123,16 +132,19 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
   const [moneyPane, setMoneyPane] = useState<MoneyPane>(
     () => legacyPane ?? MONEY_PANES.find((p) => p.id === rawPane)?.id ?? 'accounts',
   );
+  const [cataloguePane, setCataloguePane] = useState<CataloguePane>(
+    () => legacyCatalogue ?? asCataloguePane(rawPane) ?? 'categories',
+  );
   // Round-trip it, so the pane you are looking at is the pane a copied URL reopens.
   useEffect(() => {
-    const wantPane = activeTab === 'banks' ? moneyPane : null;
+    const wantPane = activeTab === 'banks' ? moneyPane : activeTab === 'catalogue' ? cataloguePane : null;
     if (searchParams.get('section') === activeTab && searchParams.get('pane') === wantPane) return;
     const next = new URLSearchParams(searchParams);
     next.set('section', activeTab);
     if (wantPane) next.set('pane', wantPane); else next.delete('pane');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, moneyPane]);
+  }, [activeTab, moneyPane, cataloguePane]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<'cover' | 'footer' | null>(null);
@@ -242,12 +254,12 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-      <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
+      <TabsList className="flex h-auto w-full flex-nowrap justify-start gap-2 overflow-x-auto bg-transparent p-0">
         {SETTINGS_SECTIONS.map((s) => (
           <TabsTrigger
             key={s.value}
             value={s.value}
-            className="flex items-center gap-2"
+            className="flex shrink-0 items-center gap-2"
           >
             <s.icon className="h-4 w-4" /> {s.label}
           </TabsTrigger>
@@ -311,25 +323,23 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           <CustomPricingRulesCard workspaceId={workspaceId} />
         </TabsContent>
 
-        <TabsContent value="categories" className="mt-0">
-          <CategoriesCard workspaceId={workspaceId} />
-        </TabsContent>
-
-        <TabsContent value="costcodes" className="mt-0">
-          <CostCodesPanel workspaceId={workspaceId} />
-        </TabsContent>
-
-        <TabsContent value="services" className="mt-0">
-          <ServicesCard workspaceId={workspaceId} />
-        </TabsContent>
-
-        <TabsContent value="warranties" className="mt-0 space-y-4">
-          <StandardCoverCard workspaceId={workspaceId} />
-          <WarrantyProgramsCard workspaceId={workspaceId} />
-        </TabsContent>
-
-        <TabsContent value="custom_fields" className="mt-0">
-          <CustomFieldsManager module="finance" />
+        <TabsContent value="catalogue" className="mt-0 space-y-4">
+          <HubTabNav
+            aria-label="Catalogue sections"
+            activeId={cataloguePane}
+            onSelect={(id) => setCataloguePane(id as CataloguePane)}
+            items={[...CATALOGUE_PANES]}
+          />
+          {cataloguePane === 'categories' && <CategoriesCard workspaceId={workspaceId} />}
+          {cataloguePane === 'costcodes' && <CostCodesPanel workspaceId={workspaceId} />}
+          {cataloguePane === 'services' && <ServicesCard workspaceId={workspaceId} />}
+          {cataloguePane === 'warranties' && (
+            <>
+              <StandardCoverCard workspaceId={workspaceId} />
+              <WarrantyProgramsCard workspaceId={workspaceId} />
+            </>
+          )}
+          {cataloguePane === 'custom_fields' && <CustomFieldsManager module="finance" />}
         </TabsContent>
 
         <TabsContent value="team" className="mt-0 space-y-4">

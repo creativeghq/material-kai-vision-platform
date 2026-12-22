@@ -377,7 +377,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
               <h3 className="mb-2 text-sm font-semibold">Why they differ</h3>
               {diffLines.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Nothing is sitting unbooked, untransmitted or undeclared for this period.
+                  Nothing is sitting unbooked, unimported, untransmitted or undeclared for this period.
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -399,7 +399,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                 {(['income', 'expense'] as const).map((side) => {
                   const residual = side === 'income'
                     ? snap.difference.income_residual : snap.difference.expense_residual;
-                  const v = residualVerdict(residual);
+                  const v = residualVerdict(residual, side);
                   return (
                     <p key={side} className={TONE_CLASS[v.tone]}>
                       <span className="font-medium">{side === 'income' ? 'Income' : 'Expenses'} left unexplained: </span>

@@ -475,7 +475,7 @@ function ServiceCard({
               <Pencil className="h-3.5 w-3.5" />
             </Button>
             <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive" onClick={onUnlist}
-              aria-label="Remove from profile" title="Remove from your profile (it stays sellable under Finance → Settings → Services)">
+              aria-label="Remove from profile" title="Remove from your profile (it stays sellable under Finance → Settings → Catalogue → Services)">
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -879,7 +879,7 @@ export const ProfileTab: React.FC = () => {
       await loadServices();
       toast({
         title: listed ? 'Listed on your profile' : 'Removed from your profile',
-        description: listed ? undefined : 'It stays sellable under Finance → Settings → Services.',
+        description: listed ? undefined : 'It stays sellable under Finance → Settings → Catalogue → Services.',
       });
     } catch (err) {
       toast({ title: 'Could not update the listing', description: (err as Error)?.message, variant: 'destructive' });
@@ -1174,7 +1174,7 @@ export const ProfileTab: React.FC = () => {
           {unlistedWorkspaceServices.length > 0 && (
             <div className="rounded-sm border border-dashed p-3 space-y-2">
               <p className="text-xs text-muted-foreground">
-                Already under Finance → Settings → Services, not on your profile yet:
+                Already under Finance → Settings → Catalogue → Services, not on your profile yet:
               </p>
               <div className="space-y-1">
                 {unlistedWorkspaceServices.map((s) => (

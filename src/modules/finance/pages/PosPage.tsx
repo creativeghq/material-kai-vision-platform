@@ -864,7 +864,7 @@ const PosPage: React.FC = () => {
             ) : filtered.length === 0 ? (
               <div className="py-10 text-center text-sm text-muted-foreground">
                 <p>No products with a price for the register.</p>
-                <p className="mt-1 text-xs">Add prices to products (Materials) or services (Finance → Settings → Services). You can still punch a free amount on the keypad.</p>
+                <p className="mt-1 text-xs">Add prices to products (Materials) or services (Finance → Settings → Catalogue → Services). You can still punch a free amount on the keypad.</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">

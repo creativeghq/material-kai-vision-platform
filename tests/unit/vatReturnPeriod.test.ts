@@ -122,6 +122,22 @@ describe('the difference is explained, or explicitly not', () => {
     expect(residualVerdict(-100).text).toMatch(/ΑΑΔΕ holds value your books do not/);
   });
 
+  it('reads the expense residual the other way round, because that gap is ΑΑΔΕ minus books', () => {
+    expect(residualVerdict(-100, 'expense').text).toMatch(/your books hold value ΑΑΔΕ does not/);
+    expect(residualVerdict(100, 'expense').text).toMatch(/ΑΑΔΕ holds value your books do not/);
+  });
+
+  it('names documents issued elsewhere, unbooked supplier credits and unclassified acquisitions', () => {
+    const term = { count: 1, net: 10, vat: 2.4 };
+    const keys = vatDifferenceLines(snapshot({
+      explained: {
+        ...snapshot().explained,
+        issued_elsewhere: term, unbooked_supplier_credits: term, unclassified_acquisitions: term,
+      },
+    })).map((l) => l.key);
+    expect(keys).toEqual(['issued_elsewhere', 'unbooked_supplier_credits', 'unclassified_acquisitions']);
+  });
+
   it('an empty term is dropped rather than printed as "0 documents"', () => {
     expect(vatDifferenceLines(snapshot())).toEqual([]);
   });

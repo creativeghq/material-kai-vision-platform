@@ -33,6 +33,10 @@ export interface VatReturnSnapshot {
     unbooked_expenses: VatExplainTerm;
     untransmitted_invoices: VatExplainTerm;
     bills_without_inbound: VatExplainTerm;
+    /** Absent from a snapshot read before these terms existed. */
+    issued_elsewhere?: VatExplainTerm;
+    unbooked_supplier_credits?: VatExplainTerm;
+    unclassified_acquisitions?: VatExplainTerm;
     deviations: {
       declared_count: number; declared_amount: number;
       undeclared_count: number; undeclared_amount: number;
@@ -88,7 +92,8 @@ export function vatPayableLabel(payable: number | null | undefined): string {
 }
 
 export interface VatDifferenceLine {
-  key: 'unbooked_expenses' | 'untransmitted_invoices' | 'bills_without_inbound' | 'deviations';
+  key: 'unbooked_expenses' | 'untransmitted_invoices' | 'issued_elsewhere' | 'unbooked_supplier_credits'
+    | 'unclassified_acquisitions' | 'bills_without_inbound' | 'deviations';
   label: string;
   detail: string;
   count: number;
@@ -114,6 +119,30 @@ export function vatDifferenceLines(snap: VatReturnSnapshot): VatDifferenceLine[]
       label: 'Issued Invoices with No MARK',
       detail: 'In your books and not at ΑΑΔΕ — either not transmitted yet, or the transmission failed.',
       count: e.untransmitted_invoices.count, net: e.untransmitted_invoices.net, explains: 'income',
+    });
+  }
+  if (e.issued_elsewhere && e.issued_elsewhere.count > 0) {
+    out.push({
+      key: 'issued_elsewhere',
+      label: 'Documents Issued Outside the Platform',
+      detail: 'Filed with ΑΑΔΕ under your ΑΦΜ but recorded nowhere here, so they are in their income and not in yours. Import them under myDATA Book → Documents Issued Elsewhere.',
+      count: e.issued_elsewhere.count, net: e.issued_elsewhere.net, explains: 'income',
+    });
+  }
+  if (e.unbooked_supplier_credits && e.unbooked_supplier_credits.count > 0) {
+    out.push({
+      key: 'unbooked_supplier_credits',
+      label: 'Supplier Credit Notes Nobody Has Booked',
+      detail: 'ΑΑΔΕ already subtracts these from your purchases. Until they are booked here, your figure does not.',
+      count: e.unbooked_supplier_credits.count, net: e.unbooked_supplier_credits.net, explains: 'expense',
+    });
+  }
+  if (e.unclassified_acquisitions && e.unclassified_acquisitions.count > 0) {
+    out.push({
+      key: 'unclassified_acquisitions',
+      label: 'Intra-EU and Foreign Purchases ΑΑΔΕ Has Not Classified',
+      detail: 'Filed under your own ΑΦΜ (13.x / 14.x), and ΑΑΔΕ holds them, but they have no expense classification (E3) yet, so its book leaves them out. Your figure counts them. Whoever files the VAT return classifies them in myDATA.',
+      count: e.unclassified_acquisitions.count, net: e.unclassified_acquisitions.net, explains: 'expense',
     });
   }
   if (e.bills_without_inbound.count > 0) {
@@ -143,7 +172,10 @@ export function vatDifferenceLines(snap: VatReturnSnapshot): VatDifferenceLine[]
 /** A residual small enough to be rounding, rather than a document nobody has found. */
 export const RESIDUAL_EPSILON = 0.5;
 
-export function residualVerdict(residual: number | null | undefined): {
+export function residualVerdict(
+  residual: number | null | undefined,
+  side: 'income' | 'expense' = 'income',
+): {
   tone: 'ok' | 'warn' | 'unknown'; text: string;
 } {
   if (residual == null) {
@@ -154,7 +186,8 @@ export function residualVerdict(residual: number | null | undefined): {
   }
   return {
     tone: 'warn',
-    text: residual > 0
+    // Income is books minus ΑΑΔΕ; expenses are ΑΑΔΕ minus books.
+    text: (side === 'income' ? residual > 0 : residual < 0)
       ? 'That much of the difference is not explained by anything listed above — your books hold value ΑΑΔΕ does not.'
       : 'That much of the difference is not explained by anything listed above — ΑΑΔΕ holds value your books do not.',
   };

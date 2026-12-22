@@ -87,7 +87,7 @@ export const WarrantyCertificateDialog: React.FC<{
             icon={FileCheck2}
             title="No active warranty program"
             description="A program holds what a brand promises: the text, the years, who guarantees it and the logos."
-            action={<Button size="sm" asChild><Link to="/finance?tab=settings&section=warranties">Set up a program</Link></Button>}
+            action={<Button size="sm" asChild><Link to="/finance?tab=settings&section=catalogue&pane=warranties">Set up a program</Link></Button>}
           />
         ) : (
           <>

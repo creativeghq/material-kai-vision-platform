@@ -129,7 +129,7 @@ export const CatalogPicker: React.FC<{
               {query
                 ? 'Nothing matches that name or SKU.'
                 : kind === 'service'
-                  ? 'You have not listed any services. Add them under Finance → Settings → Services.'
+                  ? 'You have not listed any services. Add them under Finance → Settings → Catalogue → Services.'
                   : 'The catalog is empty. Import or add products under Products first.'}
             </CommandEmpty>
           )}
