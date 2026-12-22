@@ -2,7 +2,7 @@
 import React, { useId, useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Link2Off, Loader2, Paperclip, Plus, ArrowRight, Receipt } from 'lucide-react';
+import { FileText, Link2Off, Loader2, Paperclip, Plus, ArrowRight, Receipt, ShoppingCart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -16,7 +16,7 @@ import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
 import { projectsService, type ProjectFinanceSummary, type QuoteBillingProgress } from '../../services/projectsService';
 import { goToSectionLabel, projectSectionPath } from '../../projectSections';
 import { formatDate } from '@/utils/datetime';
-import { HubEmptyState, HubStatGrid, HubStatTile } from '@/components/core/hub';
+import { HubEmptyState, HubStatGrid, HubStatTile, HubSubViews } from '@/components/core/hub';
 import { ApplicationsCard } from '../ApplicationsCard';
 import { AttachFinanceDialog } from '../AttachFinanceDialog';
 
@@ -144,6 +144,10 @@ export const InvoicingTab: React.FC<{
         </HubStatGrid>
       )}
 
+      <HubSubViews
+        aria-label="Billing sections"
+        views={[
+          { id: 'invoices', label: 'Invoices', icon: Receipt, content: (
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 flex-wrap">
           <CardTitle className="flex items-center gap-2"><Receipt className="h-4 w-4" /> Invoices</CardTitle>
@@ -200,10 +204,11 @@ export const InvoicingTab: React.FC<{
           )}
         </CardContent>
       </Card>
-
-      {showApplications && <ApplicationsCard projectId={projectId} workspaceId={workspaceId} currency={currency} isOwner={canManage} />}
-
-      <OrdersPanel workspaceId={workspaceId ?? ''} projectId={projectId} projectName={projectName} orderType="sales" />
+          ) },
+          { id: 'applications', label: 'Applications for Payment', icon: FileText, hidden: !showApplications, content: <ApplicationsCard projectId={projectId} workspaceId={workspaceId} currency={currency} isOwner={canManage} /> },
+          { id: 'orders', label: 'Sales Orders', icon: ShoppingCart, content: <OrdersPanel workspaceId={workspaceId ?? ''} projectId={projectId} projectName={projectName} orderType="sales" /> },
+        ]}
+      />
 
       {attaching && (
         <AttachFinanceDialog

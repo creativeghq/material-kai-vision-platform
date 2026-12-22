@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, Link2, Copy, ScrollText, Sparkles, ListPlus, Files, Lock } from 'lucide-react';
+import { ArrowLeft, FileText, Package, DollarSign, Loader2, Plus, X, GitBranch, CheckCircle, Circle, PlayCircle, SkipForward, Gift, ListChecks, MessageSquare, Boxes, Milestone, Activity, Save, Send, Truck, FilePlus2, Eye, BookmarkPlus, FileSignature, Receipt, MoreHorizontal, Download, Link2, Copy, ScrollText, Sparkles, ListPlus, Files, Lock, Ship, CalendarClock } from 'lucide-react';
 import { CustomFieldTabContents, CustomFieldTabTriggers } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { marketplacePricingService } from '@/services/marketplacePricingService';
 
@@ -37,7 +37,7 @@ import { QuoteTermsEditor } from '../components/QuoteTermsEditor';
 import { QuotePaymentOptionsEditor } from '../components/QuotePaymentOptions';
 import { QuoteStatusMenu } from '../components/QuoteStatusActions';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
-import { HubRecordPage, HubPanel, HubProperty, HubPropertyList } from '@/components/core/hub';
+import { HubRecordPage, HubPanel, HubProperty, HubPropertyList, HubSubViews } from '@/components/core/hub';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -1376,19 +1376,11 @@ export const QuoteDetailPage: React.FC = () => {
 
           {/* Extras Tab */}
           <TabsContent value="extras" className="space-y-5 mt-5">
-            <QuoteRoadFreightCard
-              quoteId={quote.id}
-              editable={!linesLocked}
-              onApplied={() => { void loadQuoteDetails(); void loadQuoteUpsells(); }}
-            />
-
-            {/* Shipping — freight quote (SeaRates BYOK → instant; else operator) → add as a quote line */}
-            <QuoteShippingCard
-              quoteId={quote.id}
-              editable={!linesLocked}
-              onAdded={loadQuoteDetails}
-            />
-
+            <HubSubViews
+              aria-label="Extras sections"
+              className="space-y-5"
+              views={[
+                { id: 'extras', label: 'Extras', icon: Gift, content: (<>
             {!linesLocked && (
             <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
               <div className="mb-5">
@@ -1472,7 +1464,6 @@ export const QuoteDetailPage: React.FC = () => {
               </div>
             </div>
             )}
-
             <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
               <div className="flex items-center justify-between mb-5">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
@@ -1554,138 +1545,32 @@ export const QuoteDetailPage: React.FC = () => {
                 </p>
               )}
             </div>
+                </>) },
+                { id: 'road', label: 'Road Freight', icon: Truck, content: (
+            <QuoteRoadFreightCard
+              quoteId={quote.id}
+              editable={!linesLocked}
+              onApplied={() => { void loadQuoteDetails(); void loadQuoteUpsells(); }}
+            />
+                ) },
+                { id: 'shipping', label: 'Shipping', icon: Ship, content: (
+            <QuoteShippingCard
+              quoteId={quote.id}
+              editable={!linesLocked}
+              onAdded={loadQuoteDetails}
+            />
+                ) },
+              ]}
+            />
           </TabsContent>
 
           {/* Timeline Tab */}
           <TabsContent value="timeline" className="space-y-5 mt-5">
-            {/* Expected Deliveries Summary */}
-            {(quote.items || []).some((item: any) => item.delivery_date) && (
-              <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary mb-4">
-                  <Truck className="h-4 w-4" /> Expected Deliveries
-                </h3>
-                <div className="space-y-2">
-                  {(quote.items || []).filter((item: any) => item.delivery_date).map((item: any) => {
-                    const name = !item.product_id
-                      ? (item.custom_product_name || 'Custom Item')
-                      : (item.product?.name || 'Product');
-                    return (
-                      <div key={item.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border border-border/50">
-                        <div className="flex items-center gap-2">
-                          <Package className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm font-medium">{name}</span>
-                          {item.room && <Badge variant="secondary" className="text-[10px]">{item.room}</Badge>}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Truck className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span className="text-sm">{formatDate(item.delivery_date)}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Add Timeline Step Dropdown Section */}
-            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
-              <div className="mb-5">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
-                  <ListChecks className="h-4 w-4" /> Add Timeline Entry
-                </h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Add a step to the timeline, optionally linked to a specific product</p>
-              </div>
-              <div>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                  {/* Timeline Step Dropdown */}
-                  <div>
-                    <label htmlFor="quotedetailadminpage-step" className="text-sm font-medium mb-2 block">Step</label>
-                    <Select value={selectedTimelineStepId} onValueChange={setSelectedTimelineStepId}>
-                      <SelectTrigger id="quotedetailadminpage-step" className="w-full">
-                        <SelectValue placeholder="Choose step..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {timelineSteps
-                          .sort((a, b) => a.display_order - b.display_order)
-                          .map((step) => (
-                            <SelectItem key={step.id} value={step.id}>
-                              {step.name}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Product (optional) */}
-                  <div>
-                    <label htmlFor="quotedetailadminpage-product-optional" className="text-sm font-medium mb-2 block">Product (optional)</label>
-                    <Select value={selectedTimelineItemId} onValueChange={setSelectedTimelineItemId}>
-                      <SelectTrigger id="quotedetailadminpage-product-optional" className="w-full">
-                        <SelectValue placeholder="All Products" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__none__">All Products</SelectItem>
-                        {(quote.items || []).map((item: any) => {
-                          const name = !item.product_id
-                            ? (item.custom_product_name || 'Custom Item')
-                            : (item.product?.name || 'Product');
-                          return (
-                            <SelectItem key={item.id} value={item.id}>
-                              {name}
-                            </SelectItem>
-                          );
-                        })}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Note */}
-                  <div className="md:col-span-2">
-                    <label htmlFor="quotedetailadminpage-note-optional" className="text-sm font-medium mb-2 block">
-                      <MessageSquare className="h-3 w-3 inline mr-1" />
-                      Note (optional)
-                    </label>
-                    <Textarea id="quotedetailadminpage-note-optional"
-                      placeholder="Add a note for this timeline step..."
-                      value={timelineNote}
-                      onChange={(e) => setTimelineNote(e.target.value)}
-                      rows={2}
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleAddTimelineFromDropdown}
-                  disabled={!selectedTimelineStepId || addingTimeline}
-                  className="mt-4"
-                >
-                  {addingTimeline ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <Plus className="h-4 w-4 mr-2" />
-                  )}
-                  Add to Timeline
-                </Button>
-
-                {quoteTimeline.length === 0 && quote.status === 'accepted' && (
-                  <Button
-                    variant="outline"
-                    onClick={handleInitializeTimeline}
-                    disabled={loadingTimeline}
-                    className="mt-4 ml-2"
-                  >
-                    {loadingTimeline ? (
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    ) : (
-                      <GitBranch className="h-4 w-4 mr-2" />
-                    )}
-                    Initialize All Steps
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Timeline Steps List */}
+            <HubSubViews
+              aria-label="Timeline sections"
+              className="space-y-5"
+              views={[
+                { id: 'timeline', label: 'Timeline', icon: Milestone, content: (<>
             <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
               <div className="flex items-center justify-between mb-5">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
@@ -1823,6 +1708,132 @@ export const QuoteDetailPage: React.FC = () => {
                 )}
               </div>
             </div>
+            <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+              <div className="mb-5">
+                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+                  <ListChecks className="h-4 w-4" /> Add Timeline Entry
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">Add a step to the timeline, optionally linked to a specific product</p>
+              </div>
+              <div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                  {/* Timeline Step Dropdown */}
+                  <div>
+                    <label htmlFor="quotedetailadminpage-step" className="text-sm font-medium mb-2 block">Step</label>
+                    <Select value={selectedTimelineStepId} onValueChange={setSelectedTimelineStepId}>
+                      <SelectTrigger id="quotedetailadminpage-step" className="w-full">
+                        <SelectValue placeholder="Choose step..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {timelineSteps
+                          .sort((a, b) => a.display_order - b.display_order)
+                          .map((step) => (
+                            <SelectItem key={step.id} value={step.id}>
+                              {step.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Product (optional) */}
+                  <div>
+                    <label htmlFor="quotedetailadminpage-product-optional" className="text-sm font-medium mb-2 block">Product (optional)</label>
+                    <Select value={selectedTimelineItemId} onValueChange={setSelectedTimelineItemId}>
+                      <SelectTrigger id="quotedetailadminpage-product-optional" className="w-full">
+                        <SelectValue placeholder="All Products" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none__">All Products</SelectItem>
+                        {(quote.items || []).map((item: any) => {
+                          const name = !item.product_id
+                            ? (item.custom_product_name || 'Custom Item')
+                            : (item.product?.name || 'Product');
+                          return (
+                            <SelectItem key={item.id} value={item.id}>
+                              {name}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Note */}
+                  <div className="md:col-span-2">
+                    <label htmlFor="quotedetailadminpage-note-optional" className="text-sm font-medium mb-2 block">
+                      <MessageSquare className="h-3 w-3 inline mr-1" />
+                      Note (optional)
+                    </label>
+                    <Textarea id="quotedetailadminpage-note-optional"
+                      placeholder="Add a note for this timeline step..."
+                      value={timelineNote}
+                      onChange={(e) => setTimelineNote(e.target.value)}
+                      rows={2}
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  onClick={handleAddTimelineFromDropdown}
+                  disabled={!selectedTimelineStepId || addingTimeline}
+                  className="mt-4"
+                >
+                  {addingTimeline ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4 mr-2" />
+                  )}
+                  Add to Timeline
+                </Button>
+
+                {quoteTimeline.length === 0 && quote.status === 'accepted' && (
+                  <Button
+                    variant="outline"
+                    onClick={handleInitializeTimeline}
+                    disabled={loadingTimeline}
+                    className="mt-4 ml-2"
+                  >
+                    {loadingTimeline ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <GitBranch className="h-4 w-4 mr-2" />
+                    )}
+                    Initialize All Steps
+                  </Button>
+                )}
+              </div>
+            </div>
+                </>) },
+                { id: 'deliveries', label: 'Expected Deliveries', icon: CalendarClock, hidden: !(quote.items || []).some((item: any) => item.delivery_date), content: (
+              <div className="dashboard-card rounded-2xl border-0 shadow-sm p-6">
+                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary mb-4">
+                  <Truck className="h-4 w-4" /> Expected Deliveries
+                </h3>
+                <div className="space-y-2">
+                  {(quote.items || []).filter((item: any) => item.delivery_date).map((item: any) => {
+                    const name = !item.product_id
+                      ? (item.custom_product_name || 'Custom Item')
+                      : (item.product?.name || 'Product');
+                    return (
+                      <div key={item.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border border-border/50">
+                        <div className="flex items-center gap-2">
+                          <Package className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-sm font-medium">{name}</span>
+                          {item.room && <Badge variant="secondary" className="text-[10px]">{item.room}</Badge>}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Truck className="h-3.5 w-3.5 text-muted-foreground" />
+                          <span className="text-sm">{formatDate(item.delivery_date)}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+                ) },
+              ]}
+            />
           </TabsContent>
 
           {/* Activity Tab */}

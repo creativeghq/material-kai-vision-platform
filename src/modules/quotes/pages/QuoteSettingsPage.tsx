@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Save, Loader2, Clock, FileText, Eye, ExternalLink } from 'lucide-react';
+import { Save, Loader2, Clock, FileText, Eye, ExternalLink, ScrollText, CreditCard, ListChecks } from 'lucide-react';
+import { HubSubViews } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -124,8 +125,43 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
 
   const content = (
     <div className={embedded ? 'space-y-6' : 'p-3 sm:p-6 space-y-6'}>
-      {/* Quote expiration is a platform-global setting — only the operator (root) edits it. */}
-      {activeWorkspace?.isRoot && (
+      <HubSubViews
+        aria-label="Quote settings sections"
+        className="space-y-6"
+        views={[
+          { id: 'terms', label: 'Terms', icon: ScrollText, hidden: !activeWorkspaceId, content: <QuoteTermsCard workspaceId={activeWorkspaceId!} /> },
+          { id: 'payment', label: 'Payment', icon: CreditCard, hidden: !activeWorkspaceId, content: <QuotePaymentDefaultsCard workspaceId={activeWorkspaceId!} /> },
+          { id: 'fields', label: 'Custom Fields', icon: ListChecks, content: <CustomFieldsManager module="quotes" /> },
+          { id: 'pdf', label: 'PDF Design', icon: FileText, content: (
+      <div className="dashboard-card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <FileText className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
+            <h2 className="text-xl font-semibold">PDF Design</h2>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/profile?tab=keys">
+                <ExternalLink className="h-4 w-4 mr-2" />
+                Edit template
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" onClick={handlePreview} disabled={previewing}>
+              {previewing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Eye className="h-4 w-4 mr-2" />}
+              Preview
+            </Button>
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Quotes render with your workspace&apos;s document template — cover, introduction, item-page
+          background and back cover. It is shared with catalogs, proformas and moodboard sheets, so it is
+          edited in one place: <strong>Profile → Keys → Document Templates</strong>. Any slot you leave
+          empty inherits the operator default. Use <strong>Preview</strong> to see a sample quote rendered
+          with it.
+        </p>
+      </div>
+          ) },
+          { id: 'expiration', label: 'Expiration', icon: Clock, hidden: !activeWorkspace?.isRoot, content: (
       <div className="dashboard-card space-y-6">
         <div className="space-y-4">
           <div className="flex items-center gap-2">
@@ -176,41 +212,9 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
           </Button>
         </div>
       </div>
-      )}
-
-      {activeWorkspaceId && <QuoteTermsCard workspaceId={activeWorkspaceId} />}
-
-      {activeWorkspaceId && <QuotePaymentDefaultsCard workspaceId={activeWorkspaceId} />}
-
-      <CustomFieldsManager module="quotes" />
-
-      <div className="dashboard-card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <FileText className="h-5 w-5" style={{ color: 'hsl(var(--primary))' }} />
-            <h2 className="text-xl font-semibold">PDF Design</h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/profile?tab=keys">
-                <ExternalLink className="h-4 w-4 mr-2" />
-                Edit template
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" onClick={handlePreview} disabled={previewing}>
-              {previewing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Eye className="h-4 w-4 mr-2" />}
-              Preview
-            </Button>
-          </div>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Quotes render with your workspace&apos;s document template — cover, introduction, item-page
-          background and back cover. It is shared with catalogs, proformas and moodboard sheets, so it is
-          edited in one place: <strong>Profile → Keys → Document Templates</strong>. Any slot you leave
-          empty inherits the operator default. Use <strong>Preview</strong> to see a sample quote rendered
-          with it.
-        </p>
-      </div>
+          ) },
+        ]}
+      />
 
       {/* Rendered preview of the workspace's PDF design */}
       <Dialog open={!!previewUrl} onOpenChange={(o) => !o && setPreviewUrl(null)}>

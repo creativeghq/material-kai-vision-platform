@@ -32,7 +32,14 @@ export const HubSubViews: React.FC<HubSubViewsProps> = ({
   const [active, select] = useUrlTab(ids, ids[0] ?? '', param);
   const current = visible.find((v) => v.id === active) ?? visible[0];
   if (!current) return null;
-  if (visible.length === 1) return <div className={className}>{current.content}</div>;
+  if (visible.length === 1) {
+    return (
+      <div className={className}>
+        {trailing && <div className="flex justify-end">{trailing}</div>}
+        {current.content}
+      </div>
+    );
+  }
   return (
     <div className={className}>
       <HubTabNav

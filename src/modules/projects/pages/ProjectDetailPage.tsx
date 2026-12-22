@@ -192,6 +192,7 @@ export const ProjectDetailPage: React.FC = () => {
       // The focused record belongs to the tab that was open; carrying it across is meaningless.
       p.delete('request');
       p.delete('task');
+      p.delete('view');
       return p;
     }, { replace: true });
   }, [setSp]);

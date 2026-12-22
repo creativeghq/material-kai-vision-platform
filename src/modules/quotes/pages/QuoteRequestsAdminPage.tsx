@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { FileText, Loader2, Eye, Plus, CheckCircle, XCircle, Clock, Trash2, UserPlus, ListChecks, Gift, Settings } from 'lucide-react';
+import { FileText, Loader2, Eye, Plus, CheckCircle, XCircle, Clock, Trash2, UserPlus, ListChecks, Gift, Settings, Inbox } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/core/ui/button';
@@ -37,7 +37,7 @@ import {
 } from '@/components/core/ui/select';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubSubViews } from '@/components/core/hub';
 import { buildQuoteRequestFilters } from '../components/quoteFilters';
 import { useToast } from '@/hooks/use-toast';
 import { quotesService, QuoteWithItems, StatusTag, UnquotedRequest } from '../services/QuotesService';
@@ -323,6 +323,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
     );
   }
 
+  const hasIncoming = inbox.length > 0;
   return (
     <div className={embedded ? undefined : 'min-h-screen'}>
       {!embedded && (
@@ -380,101 +381,16 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
           </div>
         </div>
 
-        {/*
-          Incoming requests with no quote yet (#337).
-
-          The table below reads `quotes`, so it can only show work that already exists. A request
-          from the website embed has no quote — that is the point of it — so these were arriving in
-          `quote_requests` and being read by nobody. Rendered only when there are some: an empty
-          section every day teaches people to skip past it, and then it is invisible again on the
-          day it is not empty.
-        */}
         {inboxError && (
           <div className="dashboard-card p-4 mb-4 text-sm text-amber-400">
             Incoming requests could not be loaded ({inboxError}). This is not the same as there
             being none waiting — reload before assuming the inbox is empty.
           </div>
         )}
-
-        {inbox.length > 0 && (
-          <>
-            <SectionHeader
-              title="Incoming Requests"
-              subtitle="Specifications sent from your website. Nothing here has been priced yet."
-            />
-            <div className="dashboard-card overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>From</TableHead>
-                    <TableHead>What they asked for</TableHead>
-                    <TableHead>Source</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Received</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {inbox.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell>
-                        {/* A chat-raised request can legitimately have no contact — the member had
-                            the spec but not an email. "Unknown" reads as lost data; it is not. */}
-                        <div className="font-medium">
-                          {r.contact_name ?? (r.source === 'agent' ? 'No contact given' : 'Unknown')}
-                        </div>
-                        {r.contact_email && (
-                          <div className="text-xs text-muted-foreground">{r.contact_email}</div>
-                        )}
-                      </TableCell>
-                      <TableCell className="max-w-md">
-                        {/* What they were LOOKING AT (#341 join 7). The facets say what they typed;
-                            the picture is what they are anchored on, and quoting against a spec
-                            while the customer pictures something else is how a quote gets rejected
-                            for reasons nobody can name. Labelled, because it is not a catalogue
-                            photo and must never be mistaken for one. */}
-                        {r.generated_image_url && (
-                          <div className="mb-2">
-                            <a href={r.generated_image_url} target="_blank" rel="noreferrer">
-                              <img
-                                src={r.generated_image_url}
-                                alt="AI impression the customer was shown"
-                                className="h-16 w-16 rounded-lg object-cover border border-border/60"
-                              />
-                            </a>
-                            <div className="text-[10px] text-muted-foreground mt-0.5">AI impression — not a catalogue photo</div>
-                          </div>
-                        )}
-                        {Object.keys(r.spec).length > 0 ? (
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                            {Object.entries(r.spec).map(([k, v]) => (
-                              <span key={k}>
-                                <span className="text-muted-foreground">
-                                  {k.replace(/_/g, ' ')}:
-                                </span>{' '}
-                                {Array.isArray(v) ? v.join(', ') : String(v)}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">No specification given</span>
-                        )}
-                        {r.notes && (
-                          <div className="text-xs text-muted-foreground mt-1">{r.notes}</div>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {r.from_embed ? 'Website embed' : SOURCE_LABELS[r.source] ?? r.source}
-                      </TableCell>
-                      <TableCell className={`text-sm ${statusTone(r.status)}`}>{r.status}</TableCell>
-                      <TableCell className="text-sm">{formatDate(r.created_at)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </>
-        )}
-
+        <HubSubViews
+          aria-label="Quote request sections"
+          views={[
+            { id: 'quotes', label: 'Quote Requests', icon: FileText, content: (<>
         {/* Actions */}
         <SectionHeader
           title="All Quote Requests"
@@ -641,6 +557,87 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
             label="requests"
           />
         </div>
+            </>) },
+            { id: 'incoming', label: 'Incoming', icon: Inbox, count: inbox.length, hidden: !hasIncoming, content: (
+          <>
+            <SectionHeader
+              title="Incoming Requests"
+              subtitle="Specifications sent from your website. Nothing here has been priced yet."
+            />
+            <div className="dashboard-card overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>From</TableHead>
+                    <TableHead>What they asked for</TableHead>
+                    <TableHead>Source</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Received</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {inbox.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell>
+                        {/* A chat-raised request can legitimately have no contact — the member had
+                            the spec but not an email. "Unknown" reads as lost data; it is not. */}
+                        <div className="font-medium">
+                          {r.contact_name ?? (r.source === 'agent' ? 'No contact given' : 'Unknown')}
+                        </div>
+                        {r.contact_email && (
+                          <div className="text-xs text-muted-foreground">{r.contact_email}</div>
+                        )}
+                      </TableCell>
+                      <TableCell className="max-w-md">
+                        {/* What they were LOOKING AT (#341 join 7). The facets say what they typed;
+                            the picture is what they are anchored on, and quoting against a spec
+                            while the customer pictures something else is how a quote gets rejected
+                            for reasons nobody can name. Labelled, because it is not a catalogue
+                            photo and must never be mistaken for one. */}
+                        {r.generated_image_url && (
+                          <div className="mb-2">
+                            <a href={r.generated_image_url} target="_blank" rel="noreferrer">
+                              <img
+                                src={r.generated_image_url}
+                                alt="AI impression the customer was shown"
+                                className="h-16 w-16 rounded-lg object-cover border border-border/60"
+                              />
+                            </a>
+                            <div className="text-[10px] text-muted-foreground mt-0.5">AI impression — not a catalogue photo</div>
+                          </div>
+                        )}
+                        {Object.keys(r.spec).length > 0 ? (
+                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+                            {Object.entries(r.spec).map(([k, v]) => (
+                              <span key={k}>
+                                <span className="text-muted-foreground">
+                                  {k.replace(/_/g, ' ')}:
+                                </span>{' '}
+                                {Array.isArray(v) ? v.join(', ') : String(v)}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">No specification given</span>
+                        )}
+                        {r.notes && (
+                          <div className="text-xs text-muted-foreground mt-1">{r.notes}</div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {r.from_embed ? 'Website embed' : SOURCE_LABELS[r.source] ?? r.source}
+                      </TableCell>
+                      <TableCell className={`text-sm ${statusTone(r.status)}`}>{r.status}</TableCell>
+                      <TableCell className="text-sm">{formatDate(r.created_at)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
+            ) },
+          ]}
+        />
       </div>
 
       {/* Create Quote Modal */}

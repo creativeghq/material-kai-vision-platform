@@ -1,6 +1,7 @@
 import React, { useId, useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { CalendarDays, Plus, Trash2, Loader2, RefreshCw, Copy, Sparkles, Check } from 'lucide-react';
+import { HubSubViews } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -70,8 +71,10 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
   const openTasks = tasks.filter((t) => t.status !== 'done' && t.status !== 'skipped');
 
   return (
-    <div className="space-y-4">
-      {/* Bookings */}
+    <HubSubViews
+      aria-label="Short-let sections"
+      views={[
+        { id: 'bookings', label: 'Bookings', icon: CalendarDays, content: (
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
           <CardTitle className="flex items-center gap-2 text-base"><CalendarDays className="h-4 w-4" /> Bookings</CardTitle>
@@ -125,8 +128,8 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
           )}
         </CardContent>
       </Card>
-
-      {/* Changeover work */}
+        ) },
+        { id: 'changeover', label: 'Changeover', icon: Sparkles, count: openTasks.length, content: (
       <Card>
         <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-base"><Sparkles className="h-4 w-4" /> Changeover</CardTitle></CardHeader>
         <CardContent className="space-y-2">
@@ -144,9 +147,8 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
           ))}
         </CardContent>
       </Card>
-
-      {/* Channels */}
-      {canManage && (
+        ) },
+        { id: 'channels', label: 'Channel Sync', icon: RefreshCw, hidden: !canManage, content: (
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base"><RefreshCw className="h-4 w-4" /> Channel sync</CardTitle>
@@ -182,7 +184,8 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
             <p className="text-[11px] text-muted-foreground">The feed publishes blocked nights only — never a guest name, contact detail or price.</p>
           </CardContent>
         </Card>
-      )}
-    </div>
+        ) },
+      ]}
+    />
   );
 };

@@ -116,7 +116,7 @@ describe('what the client picked is recorded once', () => {
 
   it('budget figures sit behind the finance gate', () => {
     expect(panel).toMatch(/canFinance \? selectionsService\.position/);
-    expect(panel).toMatch(/\{canFinance && position && \(/);
+    expect(panel).toMatch(/hidden: !\(canFinance && position\)/);
   });
 
   it('an empty board offers the add action', () => {

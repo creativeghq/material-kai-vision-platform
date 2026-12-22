@@ -1,13 +1,13 @@
 /** Commercial → Purchases: everything going out on this job, from what still needs ordering to what is owed. */
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileText, Link2Off, Loader2, Plus, ReceiptText } from 'lucide-react';
+import { FileText, Gavel, Link2Off, Loader2, Package, Plus, ReceiptText, ShoppingCart, Wallet } from 'lucide-react';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
 import { statusTone } from '@/utils/statusTone';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
-import { HubEmptyState, HubStatGrid, HubStatTile } from '@/components/core/hub';
+import { HubEmptyState, HubStatGrid, HubStatTile, HubSubViews } from '@/components/core/hub';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
 import { useToast } from '@/hooks/use-toast';
 import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
@@ -159,15 +159,32 @@ export const PurchasesTab: React.FC<{
   return (
     <div className="space-y-4">
       <PurchaseTiles summary={summary} failed={failed} />
-      {items}
-      <ModuleTabGate moduleSlug="sales-finance" moduleName="Sales & Finance" blurb="Purchase orders, tenders and supplier bills for this project.">
-        <div className="space-y-4">
-          <OrdersPanel key={ordersVersion} workspaceId={workspaceId ?? ''} projectId={projectId} projectName={projectName} orderType="purchase" onChanged={onOrdersChanged} />
-          {showTenders && <TenderPackagesCard projectId={projectId} workspaceId={workspaceId ?? null} currency={currency ?? 'EUR'} isOwner={canFinance} onChanged={onOrdersCreated} />}
-          <SupplierBillsCard key={billsVersion} projectId={projectId} onChanged={() => void loadSummary()} />
-          <ProjectExpensesCard projectId={projectId} projectName={projectName} workspaceId={workspaceId ?? ''} onChanged={() => void loadSummary()} />
-        </div>
-      </ModuleTabGate>
+      <HubSubViews
+        aria-label="Purchase sections"
+        views={[
+          { id: 'orders', label: 'Purchase Orders', icon: ShoppingCart, content: (
+            <ModuleTabGate moduleSlug="sales-finance" moduleName="Sales & Finance" blurb="Purchase orders, tenders and supplier bills for this project.">
+              <OrdersPanel key={ordersVersion} workspaceId={workspaceId ?? ''} projectId={projectId} projectName={projectName} orderType="purchase" onChanged={onOrdersChanged} />
+            </ModuleTabGate>
+          ) },
+          { id: 'items', label: 'Items to Buy', icon: Package, content: items },
+          { id: 'tenders', label: 'Tenders', icon: Gavel, hidden: !showTenders, content: (
+            <ModuleTabGate moduleSlug="sales-finance" moduleName="Sales & Finance" blurb="Purchase orders, tenders and supplier bills for this project.">
+              <TenderPackagesCard projectId={projectId} workspaceId={workspaceId ?? null} currency={currency ?? 'EUR'} isOwner={canFinance} onChanged={onOrdersCreated} />
+            </ModuleTabGate>
+          ) },
+          { id: 'bills', label: 'Supplier Bills', icon: ReceiptText, content: (
+            <ModuleTabGate moduleSlug="sales-finance" moduleName="Sales & Finance" blurb="Purchase orders, tenders and supplier bills for this project.">
+              <SupplierBillsCard key={billsVersion} projectId={projectId} onChanged={() => void loadSummary()} />
+            </ModuleTabGate>
+          ) },
+          { id: 'expenses', label: 'Expenses', icon: Wallet, content: (
+            <ModuleTabGate moduleSlug="sales-finance" moduleName="Sales & Finance" blurb="Purchase orders, tenders and supplier bills for this project.">
+              <ProjectExpensesCard projectId={projectId} projectName={projectName} workspaceId={workspaceId ?? ''} onChanged={() => void loadSummary()} />
+            </ModuleTabGate>
+          ) },
+        ]}
+      />
     </div>
   );
 };

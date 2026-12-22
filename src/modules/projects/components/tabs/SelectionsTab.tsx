@@ -24,6 +24,7 @@ import {
 } from '@/components/core/ui/dialog';
 import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { HubSubViews } from '@/components/core/hub/HubSubViews';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
 import { projectsService } from '../../services/projectsService';
@@ -168,6 +169,10 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
         </p>
       )}
 
+      <HubSubViews
+        aria-label="Selection sections"
+        views={[
+          { id: 'selections', label: 'Selections', icon: ClipboardList, content: (
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0">
           <div className="space-y-1">
@@ -316,8 +321,8 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
           )}
         </CardContent>
       </Card>
-
-      {canFinance && position && (
+          ) },
+          { id: 'allowances', label: 'Allowances', icon: Tag, hidden: !(canFinance && position), content: (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Allowances</CardTitle>
@@ -418,7 +423,9 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
             </div>
           </CardContent>
         </Card>
-      )}
+          ) },
+        ]}
+      />
 
       {workspaceId && (
         <AddSelectionDialog

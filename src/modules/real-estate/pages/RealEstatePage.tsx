@@ -21,11 +21,11 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent } from '@/components/core/ui/card';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubSubViews } from '@/components/core/hub';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
 import { realEstateService, feedUrl, inboundLeadUrl, KYC_TYPE_LABELS, type PropertyListItem, type PropertyInquiry, type PropertyViewing, type RealEstateDashboard, type FeedSettings, type SellerLead, type PropertySale, type Tenancy, type MaintenanceWorkOrder, type BuyerRequirement, type PropertyInvestment, type InvestmentPortfolio } from '../services/realEstateService';
 import { statusTone } from '@/utils/statusTone';
-import { Rss, Copy, RefreshCw, Settings } from 'lucide-react';
+import { Rss, Copy, RefreshCw, Settings, Route } from 'lucide-react';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
 import { FilterBar, optionsFromRows, useFilters, type FilterGroupDef } from '@/components/core/filters';
@@ -127,7 +127,15 @@ export default function RealEstatePage() {
           {/* The board is a CRM object; Real Estate is one consumer of it, pinned to its own deal type. */}
           <TabsContent value="pipeline"><PipelineBoard ws={ws} canManage={canManage} canManageTypes={isWsAdmin} lockedTypeKey="real_estate" analyticsHref="/crm/pipeline/analytics" /></TabsContent>
           <TabsContent value="listings"><ListingsPanel ws={ws} canManage={canManage} creating={creating} onCreate={createDraft} /></TabsContent>
-          <TabsContent value="leads"><LeadsPanel ws={ws} canManage={canManage} /></TabsContent>
+          <TabsContent value="leads">
+            <HubSubViews
+              aria-label="Lead sections"
+              views={[
+                { id: 'leads', label: 'Leads', icon: Users, content: <LeadsPanel ws={ws} /> },
+                { id: 'routing', label: 'Routing', icon: Route, content: <LeadRoutingCard ws={ws} canManage={canManage} /> },
+              ]}
+            />
+          </TabsContent>
           <TabsContent value="buyers"><BuyersPanel ws={ws} /></TabsContent>
           <TabsContent value="sellers"><SellersPanel ws={ws} /></TabsContent>
           <TabsContent value="viewings" className="space-y-4"><CalendarConnectCard ws={ws} /><ViewingsPanel ws={ws} /></TabsContent>
@@ -144,7 +152,17 @@ export default function RealEstatePage() {
               <InvestmentsPanel ws={ws} />
             </ModuleTabGate>
           </TabsContent>
-          {canManage && <TabsContent value="syndication" className="space-y-4"><FeedCard ws={ws} /><KycPolicyCard ws={ws} /></TabsContent>}
+          {canManage && (
+            <TabsContent value="syndication">
+              <HubSubViews
+                aria-label="Syndication sections"
+                views={[
+                  { id: 'feed', label: 'Listing Feed', icon: Rss, content: <FeedCard ws={ws} /> },
+                  { id: 'aml', label: 'AML Policy', icon: ShieldCheck, content: <KycPolicyCard ws={ws} /> },
+                ]}
+              />
+            </TabsContent>
+          )}
           {isWsAdmin && <TabsContent value="settings" className="space-y-4"><CustomFieldsManager module="real_estate" /></TabsContent>}
         </Tabs>
       </div>
@@ -447,7 +465,7 @@ const ListingsPanel: React.FC<{ ws: string | null; canManage: boolean; creating:
   );
 };
 
-const LeadsPanel: React.FC<{ ws: string | null; canManage: boolean }> = ({ ws, canManage }) => {
+const LeadsPanel: React.FC<{ ws: string | null }> = ({ ws }) => {
   const { toast } = useToast();
   const { user } = useAuth();
   const [rows, setRows] = useState<PropertyInquiry[] | null>(null);
@@ -468,7 +486,6 @@ const LeadsPanel: React.FC<{ ws: string | null; canManage: boolean }> = ({ ws, c
   ) : null;
 
   if (rows === null) return <>{header}<InlineLoader /></>;
-  const routing = <div className="mt-4"><LeadRoutingCard ws={ws} canManage={canManage} /></div>;
   if (rows.length === 0) return (
     <>{header}
       <Card><CardContent className="p-0">
@@ -479,7 +496,6 @@ const LeadsPanel: React.FC<{ ws: string | null; canManage: boolean }> = ({ ws, c
           action={ws ? <AddLeadButton ws={ws} onAdded={load} /> : undefined}
         />
       </CardContent></Card>
-      {routing}
     </>
   );
   return (
@@ -487,7 +503,6 @@ const LeadsPanel: React.FC<{ ws: string | null; canManage: boolean }> = ({ ws, c
     <Card><CardContent className="p-0"><div className="divide-y divide-border">
       {rows.map((q) => <LeadRow key={q.id} ws={ws as string} q={q} onChanged={load} />)}
     </div></CardContent></Card>
-    {routing}
     </>
   );
 };
@@ -936,10 +951,11 @@ const LettingsPortfolioPanel: React.FC<{ ws: string | null }> = ({ ws }) => {
   if (tenancies === null) return <InlineLoader />;
   const freq = (t: Tenancy) => `/${t.rent_frequency.replace('ly', '').replace('month', 'mo').replace('week', 'wk').replace('quarter', 'qtr').replace('year', 'yr')}`;
   return (
-    <div className="space-y-6">
-      {ws && <div className="flex justify-end"><AddViaPropertyButton ws={ws} label="Add tenancy" tab="lettings" /></div>}
-      <div>
-        <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><KeyRound className="h-4 w-4" /> Active tenancies</div>
+    <HubSubViews
+      aria-label="Property management sections"
+      trailing={ws ? <AddViaPropertyButton ws={ws} label="Add tenancy" tab="lettings" /> : undefined}
+      views={[
+        { id: 'tenancies', label: 'Active Tenancies', icon: KeyRound, count: tenancies.length, content: (<>
         {tenancies.length === 0 ? (
           <div className="dashboard-card">
             <HubEmptyState
@@ -965,10 +981,8 @@ const LettingsPortfolioPanel: React.FC<{ ws: string | null }> = ({ ws }) => {
             ))}
           </div></CardContent></Card>
         )}
-      </div>
-      {work.length > 0 && (
-        <div>
-          <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><Wrench className="h-4 w-4" /> Open maintenance <Badge className="border-0 bg-amber-500/15 text-[10px] text-amber-800 dark:text-amber-500">{work.length}</Badge></div>
+        </>) },
+        { id: 'maintenance', label: 'Open Maintenance', icon: Wrench, count: work.length, hidden: work.length === 0, content: (
           <Card><CardContent className="p-0"><div className="divide-y divide-border">
             {work.map((w) => (
               <button key={w.id} onClick={() => navigate(`/properties/${w.property_id}`)} className="flex w-full items-center gap-4 px-4 py-3 text-left text-sm hover:bg-muted/40">
@@ -978,9 +992,9 @@ const LettingsPortfolioPanel: React.FC<{ ws: string | null }> = ({ ws }) => {
               </button>
             ))}
           </div></CardContent></Card>
-        </div>
-      )}
-    </div>
+        ) },
+      ]}
+    />
   );
 };
 

@@ -8,7 +8,7 @@ import {
   Building2, ArrowLeft, Save, Globe, EyeOff, Upload, Star, Trash2, Copy, ExternalLink, Sparkles,
   FileText, UserPlus, Home, Tag, MapPin, Ruler, ListChecks, Zap, Loader2, ChevronLeft, ChevronRight,
   Contact, CalendarClock, Image as ImageIcon, Gavel, Check, X, FileSignature,
-  KeyRound, Wrench, Receipt, LineChart, RotateCw, Layers, Gauge, MoreHorizontal, BedDouble, Bath,
+  KeyRound, Wrench, Receipt, LineChart, RotateCw, Layers, Gauge, MoreHorizontal, BedDouble, Bath, DoorOpen, Percent, ClipboardCheck,
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -30,7 +30,7 @@ import { AddressMapLink } from '@/components/business/crm/AddressMapLink';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/core/ui/tabs';
-import { HubEmptyState, HubRecordHero, HubHeroChip, type HubHeroFact } from '@/components/core/hub';
+import { HubEmptyState, HubRecordHero, HubHeroChip, HubSubViews, type HubHeroFact } from '@/components/core/hub';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
@@ -402,7 +402,7 @@ export default function PropertyWorkbench() {
       ? `${offerMoney(Number(property.price), property.currency)}${isRental && property.price_period ? ` / ${property.price_period}` : ''}`
       : undefined;
   const heroDescription: string | null = property.description_i18n?.en || property.description_i18n?.el || null;
-  const openTab = (v: string) => setSp((p) => { const n = new URLSearchParams(p); n.set('tab', v); return n; }, { replace: true });
+  const openTab = (v: string) => setSp((p) => { const n = new URLSearchParams(p); n.set('tab', v); n.delete('view'); return n; }, { replace: true });
 
   const publicUrl = property.public_listing_token ? `${window.location.origin}/p/${property.public_listing_token}` : null;
   const stepId = STEPS[step].id;
@@ -874,11 +874,18 @@ export default function PropertyWorkbench() {
 
           {/* ── Offers ── */}
           <TabsContent value="offers" className="space-y-6">
-            <CommissionPanel ws={ws} propertyId={id} property={property} canManage={editable} onCompleted={load} />
-            {/* AML checks sit ABOVE the offers, because accept-offer refuses on them — finding out
-                at the moment of acceptance is the failure this placement avoids. */}
-            <KycPanel ws={ws} contactId={property.vendor_contact_id ?? null} canManage={editable} />
-            <OffersTab ws={ws} propertyId={id} canManage={editable} onAccepted={load} />
+            <HubSubViews
+              aria-label="Offer sections"
+              className="space-y-6"
+              views={[
+                { id: 'offers', label: 'Offers', icon: Gavel, content: (<>
+                  {/* AML checks sit ABOVE the offers, because accept-offer refuses on them. */}
+                  <KycPanel ws={ws} contactId={property.vendor_contact_id ?? null} canManage={editable} />
+                  <OffersTab ws={ws} propertyId={id} canManage={editable} onAccepted={load} />
+                </>) },
+                { id: 'commission', label: 'Commission', icon: Percent, content: <CommissionPanel ws={ws} propertyId={id} property={property} canManage={editable} onCompleted={load} /> },
+              ]}
+            />
           </TabsContent>
 
           {/* ── Transaction (Contracts module: Memorandum of Sale / agency agreement + e-sign) ── */}
@@ -890,6 +897,10 @@ export default function PropertyWorkbench() {
 
           {/* ── Viewings ── */}
           <TabsContent value="viewings" className="space-y-4">
+            <HubSubViews
+              aria-label="Viewing sections"
+              views={[
+                { id: 'viewings', label: 'Viewings', icon: CalendarClock, count: viewings.length, content: (<>
             {editable && (
               <div className="flex flex-wrap items-end gap-2">
                 <input type="datetime-local" value={newViewingAt} onChange={(e) => setNewViewingAt(e.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm" />
@@ -930,9 +941,8 @@ export default function PropertyWorkbench() {
                 ))}
               </div></CardContent></Card>
             )}
-
-            {/* Open houses — `property_open_houses` was also read-only (get-property returned them and
-                nothing could create one). This is the scheduling surface, so they live here. */}
+                </>) },
+                { id: 'openhouses', label: 'Open Houses', icon: DoorOpen, content: (
             <div className="pt-2">
               <div className="mb-2 text-sm font-semibold">Open houses</div>
               {editable && (
@@ -968,6 +978,9 @@ export default function PropertyWorkbench() {
                 </div></CardContent></Card>
               )}
             </div>
+                ) },
+              ]}
+            />
           </TabsContent>
 
           <TabsContent value="documents"><DocumentsTab ws={ws} propertyId={id} canManage={editable} /></TabsContent>
@@ -1177,6 +1190,11 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
 
   return (
     <div className="space-y-6">
+      <HubSubViews
+        aria-label="Letting sections"
+        className="space-y-6"
+        views={[
+          { id: 'tenancy', label: 'Tenancy', icon: KeyRound, content: (<>
       {(!tenancy || editing) ? (
         <Card><CardContent className="space-y-3 p-4">
           <div className="text-sm font-semibold">{tenancy ? 'Edit tenancy' : 'Set up tenancy'}</div>
@@ -1289,8 +1307,8 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
           </div>
         </CardContent></Card>
       )}
-
-      {tenancy && (<>
+          </>) },
+          { id: 'rent', label: 'Rent', icon: Receipt, hidden: !tenancy, content: (<>
         {loadFailed.includes('landlord statement') && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {['Rent Received', 'Outstanding', 'Maintenance', 'Net to Landlord'].map((l) => (
@@ -1364,8 +1382,8 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
             </div></CardContent></Card>
           )}
         </div>
-      </>)}
-
+          </>) },
+          { id: 'maintenance', label: 'Maintenance', icon: Wrench, count: wos.length, content: (
       <div>
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-sm font-semibold"><Wrench className="h-4 w-4" /> Maintenance</div>
@@ -1404,8 +1422,8 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
           </div></CardContent></Card>
         )}
       </div>
-
-      {tenancy && (
+          ) },
+          { id: 'inspections', label: 'Inspections', icon: ClipboardCheck, hidden: !tenancy, content: (
         <div>
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-sm font-semibold"><ListChecks className="h-4 w-4" /> Inspections</div>
@@ -1462,7 +1480,9 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
             </div></CardContent></Card>
           )}
         </div>
-      )}
+          ) },
+        ]}
+      />
     </div>
   );
 };
