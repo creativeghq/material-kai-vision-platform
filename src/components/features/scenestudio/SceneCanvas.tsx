@@ -7,7 +7,8 @@ import {
   type Camera, type Object3D, type Texture, type PerspectiveCamera, type RectAreaLight, type Group,
 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing';
+import { EffectComposer, ToneMapping } from '@react-three/postprocessing';
+import { N8AOPostPass } from 'n8ao';
 import { ToneMappingMode } from 'postprocessing';
 import { Ceiling, DoorOrWindow, FinishMaterial, ObjectShape, RoomLighting, type SlotFinishes } from '@/components/features/scenestudio/sceneDetail';
 import { wallBehind, type Stand } from '@/lib/scene/homeTour';
@@ -196,6 +197,19 @@ const BakedLight: React.FC<{ lightmap: LightMapRef; ready(): boolean; rooms: Lit
     swapped?.forEach((m, mesh) => { if (!isBaked(m)) shown.current.set(mesh, m); });
   });
   return null;
+};
+
+/** n8ao directly: the copy bundled in @react-three/postprocessing 2.x crashes three r187; gammaCorrection on blanks the frame. */
+const AmbientOcclusion: React.FC = () => {
+  const { scene, camera } = useThree();
+  const pass = useMemo(() => {
+    const p = new N8AOPostPass(scene, camera);
+    Object.assign(p.configuration, { aoRadius: 0.5, distanceFalloff: 0.5, intensity: 1.7, halfRes: true, gammaCorrection: false });
+    p.setQualityMode('Medium');
+    return p;
+  }, [scene, camera]);
+  useEffect(() => () => pass.dispose(), [pass]);
+  return <primitive object={pass} />;
 };
 
 /** The composer stays mounted (neither it nor N8AO frees its buffers on unmount, so remounting leaked GPU memory on every Photo Mode exit) and holds tone mapping at none; a direct render tone-maps itself. */
@@ -1374,7 +1388,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       />
       <Bridge ref={ref} controls={controls} span={span} initial={initial} idHexById={idHexById} rooms={rooms} frame={frame} lit={lit} wallsUp={lightReady} baseOf={baseOf} topBase={baseOf(topShown)} ceilingOf={roomCeilingM} />
       <EffectComposer multisampling={4} enabled={!wireframe && !photo}>
-        <N8AO aoRadius={0.5} distanceFalloff={0.5} intensity={1.7} halfRes quality="medium" />
+        <AmbientOcclusion />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       </EffectComposer>
       {wireframe && !photo && <DirectToneMapping />}
