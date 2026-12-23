@@ -329,8 +329,8 @@ const REASONING_STEP_TONE: Record<'thinking' | 'tool_call' | 'tool_result' | 'it
  * whatever line happened to be hardcoded here.
  */
 const STATUS_STEP_COPY: Record<string, string> = {
-  'Initializing agent...': 'Systems online. Beginning analysis.',
-  'Consulting the knowledge base…': 'Consulting the knowledge base.',
+  'Initializing agent...': 'Getting started',
+  'Consulting the knowledge base…': 'Checking the knowledge base',
 };
 
 /** SEOGenericCard's chunks. One predicate, so the two branches below cannot disagree. */
@@ -1298,22 +1298,10 @@ export const AgentHub: React.FC<AgentHubProps> = ({
   const [showNewDesignModal, setShowNewDesignModal] = useState(false);
   // showStarterPrompts removed — merged into showPromptBuilder modal
   const [showToolkitPicker, setShowToolkitPicker] = useState(false);
-  // Active toolkits — per-conversation when one is loaded, otherwise the
-  // localStorage default for the next new chat. Always force-includes Core.
-  // Hydration order:
-  //   1. Conversation loaded → use convo.toolkits (DB source of truth)
-  //   2. New chat → use localStorage `mk_active_toolkits` (browser default)
-  //   3. Neither → just Core
-  const [activeToolkits, setActiveToolkits] = useState<string[]>(() => {
-    if (typeof window === 'undefined') return [...ALWAYS_ON_TOOLKIT_IDS];
-    try {
-      const raw = window.localStorage.getItem('mk_active_toolkits');
-      if (!raw) return [...ALWAYS_ON_TOOLKIT_IDS];
-      const parsed = JSON.parse(raw) as string[];
-      const merged = new Set<string>([...parsed, ...ALWAYS_ON_TOOLKIT_IDS]);
-      return [...merged];
-    } catch { return [...ALWAYS_ON_TOOLKIT_IDS]; }
-  });
+  // Active toolkits belong to ONE conversation (convo.toolkits); a new chat starts with only the
+  // always-on set. A browser-wide default made every toolkit any past chat loaded ride on every
+  // later turn — each bound tool is re-sent on every model call, so that was cost and latency.
+  const [activeToolkits, setActiveToolkits] = useState<string[]>(() => [...ALWAYS_ON_TOOLKIT_IDS]);
   // The toolkit that was JUST enabled — drives the ToolkitOnboardingCard.
   // Cleared when the user clicks a quick-start, dismisses the card, or sends
   // any message.
@@ -1475,7 +1463,6 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       const merged = new Set<string>([...activeToolkits, toolkit.id, ...ALWAYS_ON_TOOLKIT_IDS]);
       const arr = [...merged];
       setActiveToolkits(arr);
-      try { window.localStorage.setItem('mk_active_toolkits', JSON.stringify(arr)); } catch { /* private */ }
       if (currentConversationId) {
         agentChatHistoryService.updateConversationToolkits(currentConversationId, arr).catch(() => {});
       }
@@ -1777,7 +1764,6 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       if (added) setJustEnabledToolkitId(added);
       return arr;
     });
-    try { window.localStorage.setItem('mk_active_toolkits', JSON.stringify(arr)); } catch { /* private mode */ }
     if (currentConversationId) {
       agentChatHistoryService.updateConversationToolkits(currentConversationId, arr).catch((err) => {
         console.warn('[AgentHub] Failed to persist toolkits to conversation:', err);
@@ -1800,7 +1786,6 @@ export const AgentHub: React.FC<AgentHubProps> = ({
         return getToolkitOwnerAgents(tk).includes(selectedAgent);
       });
       if (filtered.length === prev.length) return prev;
-      try { window.localStorage.setItem('mk_active_toolkits', JSON.stringify(filtered)); } catch { /* private mode */ }
       const convId = conversationIdRef.current;
       if (convId) {
         agentChatHistoryService.updateConversationToolkits(convId, filtered).catch(() => {});
@@ -2265,49 +2250,43 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     return () => { channel.unsubscribe(); supabase.removeChannel(channel); };
   }, [currentConversationId]);
 
-  /**
-   * Transform raw reasoning data into Jarvis-style witty messages
-   * Personality: Dry wit, subtle humor, calm, measured, professional
-   */
-  /** The working-panel line for one agent event. */
+  /** The working-panel line for one agent event: plain, one line. */
   const toJarvisStyle = (
     type: 'thinking' | 'tool_call' | 'tool_result' | 'iteration',
     data: {
       tool?: string;
       content?: string;
-      result?: any;
       iteration?: number;
       resultCount?: number | null;
       zeroResult?: boolean;
       failed?: boolean;
-      durationMs?: number;
     },
   ): string => {
     // Verbs for the tools worth naming properly. Everything else is humanised from its own
     // name below, so a new tool reads sensibly the day it ships instead of falling into a
     // generic bucket nobody remembers to update.
     const toolVerbs: Record<string, string> = {
-      material_search: 'Searching Materials',
+      material_search: 'Searching materials',
       visual_search: 'Searching by Image',
       knowledge_base_search: 'Searching the knowledge base',
       read_document_section: 'Reading the document',
       find_records: 'Searching your records',
-      load_toolkit: 'Loading More Tools',
+      load_toolkit: 'Loading more tools',
       b2b_company_search: 'Researching companies',
       b2b_manufacturer_search: 'Researching manufacturers',
       company_enrichment: 'Enriching the company',
       company_website_scrape: 'Reading their website',
-      contact_discovery: 'Finding Contacts',
+      contact_discovery: 'Finding contacts',
       generate_3d: 'Rendering in 3D',
       generate_gemini: 'Generating the image',
-      price_lookup: 'Checking Prices',
+      price_lookup: 'Checking prices',
       submit_price_proposal: 'Preparing the price proposal',
-      set_product_price: 'Saving the Price',
-      factory_pricing: 'Factory Pricing',
-      customer_discounts: 'Customer Discounts',
+      set_product_price: 'Saving the price',
+      factory_pricing: 'Checking factory pricing',
+      customer_discounts: 'Checking customer discounts',
       create_quote: 'Drafting the quote',
-      list_my_quotes: 'Fetching Quotes',
-      manage_finance: 'Working Through the Finances',
+      list_my_quotes: 'Fetching quotes',
+      manage_finance: 'Working through the finances',
       request_input: 'Putting a form on screen',
     };
 
@@ -2317,9 +2296,6 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       return words.charAt(0).toUpperCase() + words.slice(1);
     };
 
-    const secs = (ms?: number) =>
-      typeof ms === 'number' && ms >= 1000 ? ` · ${(ms / 1000).toFixed(1)}s` : '';
-
     switch (type) {
       case 'tool_call': {
         const label = data.tool ? (toolVerbs[data.tool] ?? humanise(data.tool)) : 'Working';
@@ -2328,13 +2304,10 @@ export const AgentHub: React.FC<AgentHubProps> = ({
 
       case 'tool_result': {
         const label = data.tool ? (toolVerbs[data.tool] ?? humanise(data.tool)) : 'Done';
-        const t = secs(data.durationMs);
-        if (data.failed) return `${label} — no result, adapting${t}`;
-        if (data.zeroResult) return `${label} — nothing matched${t}`;
-        if (typeof data.resultCount === 'number') {
-          return `${label} — ${data.resultCount} ${data.resultCount === 1 ? 'result' : 'results'}${t}`;
-        }
-        return `${label} — done${t}`;
+        if (data.failed) return `${label} — didn't work, trying another way`;
+        if (data.zeroResult) return `${label} — nothing found`;
+        if (typeof data.resultCount === 'number') return `${label} — ${data.resultCount} found`;
+        return label;
       }
 
       case 'iteration':
@@ -3182,7 +3155,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                   ...prev,
                   {
                     type: 'iteration',
-                    message: `Routing to ${chunk.name || chunk.to}.`,
+                    message: `Handing over to ${chunk.name || chunk.to}`,
                     timestamp: Date.now(),
                   },
                 ]);
@@ -3194,21 +3167,12 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                 // different things happening rendered as the same sentence twice in a row and
                 // read as a duplicate.
                 const raw = typeof chunk.message === 'string' ? chunk.message.trim() : '';
-                const message = STATUS_STEP_COPY[raw] ?? (raw || 'Systems online. Beginning analysis.');
+                const message = STATUS_STEP_COPY[raw] ?? (raw || 'Getting started');
                 setReasoningSteps((prev) => (
                   prev[prev.length - 1]?.message === message
                     ? prev
                     : [...prev, { type: 'iteration', message, timestamp: Date.now() }]
                 ));
-              } else if (chunk.type === 'iteration') {
-                setReasoningSteps((prev) => [
-                  ...prev,
-                  {
-                    type: 'iteration',
-                    message: toJarvisStyle('iteration', { iteration: chunk.iteration }),
-                    timestamp: Date.now(),
-                  },
-                ]);
               } else if (chunk.type === 'text_delta') {
                 // The model is writing. Append as it arrives — no reasoning step, this IS the
                 // output and it renders live at the bottom of the working panel.
@@ -3248,33 +3212,22 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                     tool: chunk.tool,
                   },
                 ]);
-              } else if (chunk.type === 'tool_result') {
-                setReasoningSteps((prev) => [
-                  ...prev,
-                  {
-                    type: 'tool_result',
-                    message: toJarvisStyle('tool_result', {
-                      tool: chunk.tool,
-                      result: chunk.result,
-                      resultCount: chunk.resultCount,
-                      zeroResult: chunk.zeroResult,
-                      failed: chunk.failed,
-                      durationMs: chunk.durationMs,
-                    }),
-                    timestamp: Date.now(),
+              } else if (chunk.type === 'tool_result' || chunk.type === 'tool_error') {
+                const done = {
+                  type: 'tool_result' as const,
+                  message: toJarvisStyle('tool_result', {
                     tool: chunk.tool,
-                  },
-                ]);
-              } else if (chunk.type === 'tool_error') {
-                setReasoningSteps((prev) => [
-                  ...prev,
-                  {
-                    type: 'tool_result',
-                    message: `Hmm, a minor setback with ${chunk.tool}. Adapting approach.`,
-                    timestamp: Date.now(),
-                    tool: chunk.tool,
-                  },
-                ]);
+                    resultCount: chunk.resultCount,
+                    zeroResult: chunk.zeroResult,
+                    failed: chunk.type === 'tool_error' || chunk.failed,
+                  }),
+                  timestamp: Date.now(),
+                  tool: chunk.tool,
+                };
+                setReasoningSteps((prev) => {
+                  const i = prev.map((st) => st.type === 'tool_call' && st.tool === chunk.tool).lastIndexOf(true);
+                  return i < 0 ? [...prev, done] : [...prev.slice(0, i), done, ...prev.slice(i + 1)];
+                });
               } else if (chunk.type === 'tool_progress' && chunk.status) {
                 // Mid-tool progress lines (~60 emit sites across job/mention/price/project/sourcing/seo
                 // tools). Surface them as reasoning steps rather than dropping them.
@@ -4954,6 +4907,8 @@ export const AgentHub: React.FC<AgentHubProps> = ({
       if (convo?.toolkits && convo.toolkits.length > 0) {
         const merged = new Set<string>([...convo.toolkits, ...ALWAYS_ON_TOOLKIT_IDS]);
         setActiveToolkits([...merged]);
+      } else {
+        setActiveToolkits([...ALWAYS_ON_TOOLKIT_IDS]);
       }
       /** A conversation BELONGS to an agent, so opening one selects that agent. */
       const ownerAgent = convo?.agentId && AGENTS.some((a) => a.id === convo.agentId) ? convo.agentId : null;
@@ -5070,21 +5025,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     setPinnedMaterials([]);
     setSelectedGenerationMode(null);
     setReasoningSteps([]);
-    // Reset to the localStorage default toolkit set (Core + whatever the user
-    // last picked in the picker). Doesn't trigger the onboarding card —
-    // there's nothing "just enabled".
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = window.localStorage.getItem('mk_active_toolkits');
-        if (raw) {
-          const parsed = JSON.parse(raw) as string[];
-          const merged = new Set<string>([...parsed, ...ALWAYS_ON_TOOLKIT_IDS]);
-          setActiveToolkits([...merged]);
-        } else {
-          setActiveToolkits([...ALWAYS_ON_TOOLKIT_IDS]);
-        }
-      } catch { setActiveToolkits([...ALWAYS_ON_TOOLKIT_IDS]); }
-    }
+    setActiveToolkits([...ALWAYS_ON_TOOLKIT_IDS]);
   }, [onConversationChange]);
 
   const handleDeleteConversation = useCallback(async (conversationId: string) => {
@@ -7051,45 +6992,31 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                           <div className="w-2 h-2 rounded-full bg-primary animate-bounce [animation-delay:-0.15s]"></div>
                           <div className="w-2 h-2 rounded-full bg-primary animate-bounce"></div>
                         </div>
-                        <span className="text-sm font-bold text-primary uppercase tracking-widest">Reasoning</span>
+                        <span className="text-sm font-medium text-primary">Working on it</span>
                         <ThinkingTimer isActive={isLoading} onElapsedCapture={elapsedTimeRef} />
                       </div>
 
-                      {/* Real Reasoning Steps - Jarvis Style */}
-                      <ul className="space-y-2 text-sm border-l-2 border-primary/20 pl-4 ml-1">
-                        {reasoningSteps.length === 0 ? (
-                          // Initial message while waiting for first step
-                          <li className="animate-fade-in text-muted-foreground italic">
-                            Standing by. Processing your request...
-                          </li>
-                        ) : (
-                          // Real reasoning steps with Jarvis personality
-                          reasoningSteps.slice(-5).map((step, idx) => (
+                      {/* One line per step; a tool's result replaces its own pending line. */}
+                      {reasoningSteps.length > 0 && (
+                        <ul className="space-y-1 text-sm">
+                          {reasoningSteps.slice(-4).map((step, idx, shown) => (
                             <li
                               key={`${step.timestamp}-${idx}`}
-                              className={cn(
-                                'animate-fade-in flex items-start gap-2',
-                                REASONING_STEP_TONE[step.type],
-                              )}
+                              title={step.message}
+                              className={cn('flex items-center gap-2 min-w-0', REASONING_STEP_TONE[step.type])}
                             >
-                              <span className="flex-shrink-0 mt-0.5">
-                                {step.type === 'tool_call' && '⚙️'}
-                                {step.type === 'tool_result' && '✓'}
-                                {step.type === 'thinking' && '💭'}
-                                {step.type === 'iteration' && '→'}
-                              </span>
-                              {/*
-                                * min-w-0 is load-bearing, not defensive. This is a flex item in a
-                                * ROW container, so its min-width resolves to min-content — the
-                                * longest run with no break opportunity in it. Tool progress lines
-                                * carry raw URLs, and a query string has none: `?s=x&post_type=y`
-                                * gives the browser nowhere to wrap.
-                                */}
-                              <span className="min-w-0 break-words">{step.message}</span>
+                              {step.type === 'tool_result' ? (
+                                <Check className="w-3.5 h-3.5 flex-shrink-0" />
+                              ) : idx === shown.length - 1 ? (
+                                <Loader2 className="w-3.5 h-3.5 flex-shrink-0 animate-spin" />
+                              ) : (
+                                <span className="w-3.5 flex-shrink-0 text-center">·</span>
+                              )}
+                              <span className="truncate">{step.message}</span>
                             </li>
-                          ))
-                        )}
-                      </ul>
+                          ))}
+                        </ul>
+                      )}
 
                       {/* The answer as it is being written. Appears about a second into the
                           turn instead of after the whole completion lands, which is the
