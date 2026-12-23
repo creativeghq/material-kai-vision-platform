@@ -406,8 +406,6 @@ export const createSearchTool = (workspaceId: string, onChunk?: (chunk: any) => 
           } catch { /* stream may be closed */ }
         }
         const MIVAA_GATEWAY_URL = Deno.env.get('MIVAA_GATEWAY_URL') || 'https://v1api.materialshub.gr';
-        // Correct endpoint: /api/rag/search with strategy as query param
-        // ALWAYS use multi_vector strategy for best accuracy
         const strategy = 'multi_vector';
         const url = new URL(`${MIVAA_GATEWAY_URL}/api/rag/search`);
         url.searchParams.set('strategy', strategy);
@@ -429,6 +427,8 @@ export const createSearchTool = (workspaceId: string, onChunk?: (chunk: any) => 
               query,
               workspace_id: workspaceId,
               top_k: Math.min(Math.max(Math.round(Number(limit) || 10), 1), 20),
+              // Admin search prompts = four serial Haiku calls (~12s); the agent ranks results itself.
+              use_search_prompts: false,
               // Aspect bias: when the user asks for similar color/texture/style/material,
               // MIVAA weights that per-aspect embedding collection. Omitted = full 7-vector fusion.
               ...(aspect ? { aspect } : {}),
@@ -593,6 +593,7 @@ export const createVisualSearchTool = (workspaceId: string, images: string[], us
                     workspace_id: workspaceId,
                     image_base64: base64Data,
                     top_k: 10,
+                    use_search_prompts: false,
                   },
             ),
             signal: controller.signal,
@@ -1229,6 +1230,7 @@ export const createInspirationUrlTool = (
               query: searchQuery,
               workspace_id: workspaceId,
               top_k: 10,
+              use_search_prompts: false,
             }),
             signal: searchController.signal,
           });
