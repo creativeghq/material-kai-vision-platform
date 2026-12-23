@@ -946,7 +946,23 @@ export interface ClaudeMessagesResponse {
   };
 }
 
+export const SCHEMA_ENFORCEMENT_FAILED = 'schema_enforcement_failed';
+
+type ClaudeMessagesConfig = Parameters<typeof callClaudeMessagesOnce>[1];
+
+/** Models after 5.5 can stop with `schema_enforcement_failed`: never parse it; retry once, then fail. */
 export async function callClaudeMessages(
+  body: Parameters<typeof callClaudeMessagesOnce>[0],
+  config: ClaudeMessagesConfig,
+): Promise<ClaudeMessagesResponse> {
+  const first = await callClaudeMessagesOnce(body, config);
+  if (first.stop_reason !== SCHEMA_ENFORCEMENT_FAILED) return first;
+  const second = await callClaudeMessagesOnce(body, config);
+  if (second.stop_reason !== SCHEMA_ENFORCEMENT_FAILED) return second;
+  throw new Error(`anthropic ${SCHEMA_ENFORCEMENT_FAILED} twice for task ${config.task}: the reply does not match its schema`);
+}
+
+async function callClaudeMessagesOnce(
   body: Record<string, unknown> & { model?: string; max_tokens: number },
   config: {
     task: string;
@@ -1029,6 +1045,7 @@ export async function callClaudeMessages(
     cacheReadTokens: Number(response.usage?.cache_read_input_tokens ?? 0),
     cacheWriteTokens: Number(response.usage?.cache_creation_input_tokens ?? 0),
     latencyMs: Date.now() - _start,
+    errorMessage: response.stop_reason === SCHEMA_ENFORCEMENT_FAILED ? SCHEMA_ENFORCEMENT_FAILED : undefined,
   });
   return response;
 }
