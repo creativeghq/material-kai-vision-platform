@@ -76,10 +76,80 @@ export const createManageFinanceTool = (
   onChunk?: (chunk: any) => void,
 ) => {
   return tool(
-    async ({ action, customer_company_id, customer_name, unpaid_only, limit = 20, invoice_id, direction, confirm, order_id, order_type, search, from_date, to_date }) => {
+    async ({ action, customer_company_id, customer_name, unpaid_only, limit = 20, invoice_id, direction, confirm, order_id, order_type, search, from_date, to_date, supplier_company_id, supplier_reference, document_date, vat_percent, lines, payment_id, feed_row_id }) => {
       const gate = await moduleReady(workspaceId);
       if (!gate.ok) return JSON.stringify({ success: false, error: gate.error });
       const sb = callerDbClient(jwt, userId, workspaceId);
+
+      if (action === 'record_supplier_proforma') {
+        if (!order_id || !supplier_company_id || !supplier_reference?.trim() || vat_percent == null || !lines?.length) {
+          return JSON.stringify({ success: false, error: 'record_supplier_proforma needs order_id (the SALES order), supplier_company_id, supplier_reference, vat_percent and lines.' });
+        }
+        const [{ data: sale }, { data: supplier }] = await Promise.all([
+          sb.from('orders').select('id, order_number, currency, order_type').eq('id', order_id).eq('workspace_id', workspaceId).maybeSingle(),
+          sb.from('crm_companies').select('id, name, vat_number').eq('id', supplier_company_id).eq('workspace_id', workspaceId).maybeSingle(),
+        ]);
+        if (!sale || sale.order_type !== 'sales') return JSON.stringify({ success: false, error: 'sales order not found in this workspace' });
+        if (!supplier) return JSON.stringify({ success: false, error: 'supplier not found in this workspace' });
+        const net = lines.reduce((t, l) => t + Math.round(l.quantity * l.unit_cost * 100) / 100, 0);
+        const total = Math.round(net * (1 + vat_percent / 100) * 100) / 100;
+        if (confirm !== true) {
+          onChunk?.({
+            type: 'action_confirmation',
+            tool: 'manage_finance',
+            input: { action, order_id, supplier_company_id, supplier_reference, document_date, vat_percent, lines },
+            title: 'Record this supplier proforma?',
+            summary: `Record ${supplier.name}${supplier.vat_number ? ` (VAT ${supplier.vat_number})` : ''} proforma ${supplier_reference.trim()} as a purchase order for sales order ${sale.order_number ?? ''}: ${lines.length} line(s), ${total.toFixed(2)} ${sale.currency} at ${vat_percent}% VAT.`,
+            danger: false,
+            toolkit_id: 'finance',
+            timestamp: Date.now(),
+          });
+          return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry — the user will approve or decline.' });
+        }
+        const { data, error } = await sb.rpc('record_supplier_proforma', {
+          p_sales_order_id: order_id,
+          p_supplier_company_id: supplier_company_id,
+          p_reference: supplier_reference.trim(),
+          p_issued_on: document_date ?? null,
+          p_vat_percent: vat_percent,
+          p_lines: lines.map((l) => ({ description: l.description, quantity: l.quantity, unit_cost: l.unit_cost, sales_item_ids: l.sales_item_ids ?? [] })),
+          p_currency: sale.currency,
+          p_document_path: null,
+          p_document_name: null,
+        });
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        return JSON.stringify({ success: true, purchase_order: data });
+      }
+
+      if (action === 'pay_purchase_order') {
+        if (!order_id || (!payment_id && !feed_row_id)) {
+          return JSON.stringify({ success: false, error: 'pay_purchase_order needs order_id (the PURCHASE order) and a payment_id or feed_row_id.' });
+        }
+        const { data: po } = await sb.from('orders').select('id, order_number, supplier_reference, order_type, currency')
+          .eq('id', order_id).eq('workspace_id', workspaceId).maybeSingle();
+        if (!po || po.order_type !== 'purchase') return JSON.stringify({ success: false, error: 'purchase order not found in this workspace' });
+        if (confirm !== true) {
+          onChunk?.({
+            type: 'action_confirmation',
+            tool: 'manage_finance',
+            input: { action, order_id, payment_id, feed_row_id },
+            title: 'Record this payment against the purchase order?',
+            summary: `Record the ${feed_row_id ? 'bank transfer' : 'payment'} as paying purchase order ${po.order_number ?? ''}${po.supplier_reference ? ` (proforma ${po.supplier_reference})` : ''}. The supplier's invoice attaches to it when it arrives.`,
+            danger: false,
+            toolkit_id: 'finance',
+            timestamp: Date.now(),
+          });
+          return JSON.stringify({ success: true, awaiting_confirmation: true, message: 'Awaiting the user\'s approval. Do not retry — the user will approve or decline.' });
+        }
+        const { data, error } = await sb.rpc('attach_payment_to_purchase_order', {
+          p_order_id: order_id,
+          p_payment_id: payment_id ?? null,
+          p_feed_row_id: feed_row_id ?? null,
+          p_amount: null,
+        });
+        if (error) return JSON.stringify({ success: false, error: error.message });
+        return JSON.stringify({ success: true, result: data });
+      }
 
       if (action === 'issue_invoice') {
         if (!invoice_id) return JSON.stringify({ success: false, error: 'issue_invoice needs an invoice_id (a draft invoice).' });
@@ -380,7 +450,10 @@ export const createManageFinanceTool = (
         + 'invoice — invoice_id), order_customs (TARIC sub-headings and the low-value customs duty estimate for '
         + 'one order — order_id), buyer_limits (a customer\'s credit limit, exposure and minimum order — check it '
         + 'BEFORE drafting a quote or order for them), party_profit (margin earned on one customer), '
-        + 'supplier_inbound_orders (for a claimed supplier workspace: what buyers on the platform ordered from us), and issue_invoice (issue a ' +
+        + 'supplier_inbound_orders (for a claimed supplier workspace: what buyers on the platform ordered from us), '
+        + 'record_supplier_proforma (a supplier proforma for a SALES order becomes a purchase order covering it — order_id is the '
+        + 'sales order; a proforma with no VAT usually comes from a foreign entity, so confirm which CRM company issued it), '
+        + 'pay_purchase_order (a payment_id or outgoing bank feed_row_id pays a PURCHASE order before its invoice exists), and issue_invoice (issue a ' +
         'DRAFT invoice + transmit to ΑΑΔΕ/myDATA). issue_invoice is a legal fiscal action — it ALWAYS asks ' +
         'the user to Approve/Decline first (never pass confirm:true yourself; the UI sets it when the user ' +
         'approves). Every figure is derived by the platform — report it, never recompute it. Reads are 0 credits.',
@@ -389,6 +462,7 @@ export const createManageFinanceTool = (
           'list_invoices', 'list_orders', 'list_payments', 'customer_balance', 'worklist', 'issue_invoice',
           'monthly_pnl', 'profit_drawdown', 'order_profit', 'invoice_profit', 'order_customs',
           'buyer_limits', 'party_profit', 'supplier_inbound_orders',
+          'record_supplier_proforma', 'pay_purchase_order',
         ]).default('list_invoices'),
         customer_company_id: z.string().optional().describe('CRM company UUID (preferred).'),
         customer_name: z.string().optional().describe('Customer company name to fuzzy-match if you don\'t have the id.'),
@@ -396,7 +470,19 @@ export const createManageFinanceTool = (
         direction: z.enum(['in', 'out']).optional().describe('list_payments: filter money received (in) vs paid out (out).'),
         limit: z.number().int().min(1).max(50).default(20),
         invoice_id: z.string().optional().describe('issue_invoice: the DRAFT invoice UUID to issue. invoice_profit: the invoice UUID.'),
-        order_id: z.string().optional().describe('order_profit / order_customs: the order UUID (from list_orders).'),
+        order_id: z.string().optional().describe('order_profit / order_customs: the order UUID (from list_orders). record_supplier_proforma: the SALES order. pay_purchase_order: the PURCHASE order.'),
+        supplier_company_id: z.string().optional().describe('record_supplier_proforma: the CRM company that issued the proforma.'),
+        supplier_reference: z.string().optional().describe('record_supplier_proforma: the supplier\'s own document number.'),
+        document_date: z.string().optional().describe('record_supplier_proforma: YYYY-MM-DD date on the proforma.'),
+        vat_percent: z.number().min(0).max(100).optional().describe('record_supplier_proforma: the VAT rate the proforma charges (0 when none).'),
+        lines: z.array(z.object({
+          description: z.string(),
+          quantity: z.number().positive(),
+          unit_cost: z.number().min(0).describe('Net unit cost as the proforma states it.'),
+          sales_item_ids: z.array(z.string()).optional().describe('The sales order lines this buys (order_items ids).'),
+        })).optional().describe('record_supplier_proforma: the proforma lines.'),
+        payment_id: z.string().optional().describe('pay_purchase_order: a recorded payment with money still unallocated.'),
+        feed_row_id: z.string().optional().describe('pay_purchase_order: an outgoing bank feed line id.'),
         order_type: z.string().optional().describe('list_orders: "sales" or "purchase". Omit for both.'),
         search: z.string().optional().describe('list_orders / supplier_inbound_orders: order number or party name. list_payments: reference or counterparty name.'),
         from_date: z.string().optional().describe('YYYY-MM-DD start for list_orders, list_payments, supplier_inbound_orders, monthly_pnl, profit_drawdown (default for the last two: 11 months back, first of the month).'),

@@ -72,6 +72,12 @@ export interface Order {
   supplier_acknowledged_at: string | null;
   supplier_eta: string | null;
   supplier_note: string | null;
+  /** The supplier's own number for a purchase order: their proforma / order confirmation. */
+  supplier_reference?: string | null;
+  supplier_document_date?: string | null;
+  supplier_document_bucket?: string | null;
+  supplier_document_path?: string | null;
+  supplier_document_name?: string | null;
   /**
    * FILING links — neither affects a figure on this order. `trip_report_id` is the expense card it
    * was won on (the other half of trip ROI: the card knows the spend, this is the return);
@@ -505,6 +511,20 @@ function settlementsOf(rows: SettlementEmbed[] | null | undefined, selfOrderId: 
     }
     return [];
   });
+}
+
+export interface PurchaseOrderPaymentCandidate {
+  order_id: string;
+  order_number: string | null;
+  supplier_name: string | null;
+  supplier_reference: string | null;
+  sales_order_number: string | null;
+  total: number;
+  outstanding: number;
+  currency: string;
+  same_supplier: boolean;
+  exact_amount: boolean;
+  created_at: string;
 }
 
 export const ordersService = {
@@ -1150,6 +1170,83 @@ export const ordersService = {
    */
   /** Re-order: the same items, bought/sold AGAIN, at TODAY's prices and against today's stock. */
   /**
+   * A supplier's proforma, recorded as a confirmed purchase order covering this sales order.
+   * The supplier's number is the natural key, so a retry returns the order already holding it.
+   */
+  async recordSupplierProforma(input: {
+    salesOrderId: string;
+    supplierCompanyId: string;
+    reference: string;
+    issuedOn: string | null;
+    vatPercent: number;
+    currency?: string | null;
+    lines: Array<{ description: string; quantity: number; unit_cost: number; sales_item_ids: string[] }>;
+    documentPath?: string | null;
+    documentName?: string | null;
+  }): Promise<{ order_id: string; order_number: string | null; total: number; currency: string; replayed: boolean }> {
+    const { data, error } = await supabase.rpc('record_supplier_proforma' as never, {
+      p_sales_order_id: input.salesOrderId,
+      p_supplier_company_id: input.supplierCompanyId,
+      p_reference: input.reference,
+      p_issued_on: input.issuedOn,
+      p_vat_percent: input.vatPercent,
+      p_lines: input.lines,
+      p_currency: input.currency ?? null,
+      p_document_path: input.documentPath ?? null,
+      p_document_name: input.documentName ?? null,
+    } as never);
+    if (error) throw error;
+    return data as unknown as { order_id: string; order_number: string | null; total: number; currency: string; replayed: boolean };
+  },
+
+  /** Upload a supplier document (proforma / confirmation) for later attaching to a purchase order. */
+  async uploadSupplierDocument(workspaceId: string, file: File): Promise<{ path: string; name: string }> {
+    const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80) || 'document.pdf';
+    const path = `supplier-documents/${workspaceId}/${crypto.randomUUID()}-${safe}`;
+    const { error } = await supabase.storage.from('pdf-documents').upload(path, file, {
+      contentType: file.type || 'application/pdf',
+      upsert: false,
+    });
+    if (error) throw error;
+    return { path, name: file.name };
+  },
+
+  /** A short-lived link to a purchase order's supplier document. */
+  async supplierDocumentUrl(order: Pick<Order, 'supplier_document_bucket' | 'supplier_document_path'>): Promise<string | null> {
+    if (!order.supplier_document_path) return null;
+    const { data, error } = await supabase.storage
+      .from(order.supplier_document_bucket || 'pdf-documents')
+      .createSignedUrl(order.supplier_document_path, 300);
+    if (error) throw error;
+    return data?.signedUrl ?? null;
+  },
+
+  /** Open purchase orders a bank line (or a recorded payment) could be paying, best match first. */
+  async suggestPurchaseOrdersForPayment(input: { feedRowId?: string; paymentId?: string; query?: string }): Promise<PurchaseOrderPaymentCandidate[]> {
+    const { data, error } = await supabase.rpc('suggest_purchase_orders_for_payment' as never, {
+      p_feed_row_id: input.feedRowId ?? null,
+      p_payment_id: input.paymentId ?? null,
+      p_query: input.query?.trim() || null,
+    } as never);
+    if (error) throw error;
+    return (data ?? []) as unknown as PurchaseOrderPaymentCandidate[];
+  },
+
+  /** Record a payment (or a bank line) as paying a purchase order before its bill exists. */
+  async attachPaymentToPurchaseOrder(orderId: string, source: { paymentId: string } | { feedRowId: string }, amount?: number | null): Promise<{
+    payment_id: string; already_attached: boolean; payment_unallocated: number | null; order_outstanding: number | null;
+  }> {
+    const { data, error } = await supabase.rpc('attach_payment_to_purchase_order' as never, {
+      p_order_id: orderId,
+      p_payment_id: 'paymentId' in source ? source.paymentId : null,
+      p_feed_row_id: 'feedRowId' in source ? source.feedRowId : null,
+      p_amount: amount ?? null,
+    } as never);
+    if (error) throw error;
+    return data as unknown as { payment_id: string; already_attached: boolean; payment_unallocated: number | null; order_outstanding: number | null };
+  },
+
+  /**
    * Raise the purchase order(s) this confirmed sales order needs but stock cannot cover.
    *
    * Shortfall is (ordered − delivered − reserved) per line, grouped into ONE draft purchase order
@@ -1449,66 +1546,6 @@ export const ordersService = {
   async allowCreditOnOrder(blockId: string): Promise<void> {
     const { error } = await (supabase as any).rpc('allow_payment_auto_allocation', { p_block_id: blockId });
     if (error) throw error;
-  },
-
-  /**
-   * Record real cash on an order through the canonical `record_payment_fx` path (NOT a bare
-   * payments insert). This gets us, for free: FX plumbing, the payment receipt PDF, the
-   * "payment received" flow notification, and — the point of this method — automatic settlement
-   * of the order's open invoice (money in) or supplier bill (money out) by allocating the cash
-   * to it greedily, oldest-first. Any remainder stays as unallocated cash, still linked to the
-   * order via `order_id` so it shows in the order's Received/Paid totals.
-   */
-  async recordOrderPayment(input: {
-    order: { id: string; workspace_id: string; currency: string; customer_company_id: string | null; customer_contact_id: string | null };
-    direction: 'in' | 'out';
-    amount: number;
-    reference: string;
-    method: string | null;
-    bankAccountId: string;
-    /** money-out: the supplier we're paying (counterparty). */
-    supplierCompanyId?: string | null;
-    /** money-out: a free-text payee name when the supplier is NOT a saved CRM company (one-off). */
-    supplierName?: string | null;
-    /** The counterparty's own bank (crm_bank_accounts) the money moved to/from, on a Bank Payment. */
-    counterpartyBankAccountId?: string | null;
-    /** Open targets to settle: invoices for money-in, supplier_bills for money-out. */
-    targets?: Array<{ id: string; amount_due: number; type: 'invoice' | 'supplier_bill' }>;
-    fxRateToBase?: number;
-    /** Payment date (ISO). Defaults to now when omitted. */
-    paidAt?: string;
-  }): Promise<string> {
-    const { financeService } = await import('@/modules/finance/services/financeService');
-    // Greedy allocate across the open targets, oldest-first, capped at the payment amount.
-    let remaining = input.amount;
-    const allocations: Array<{ target_id: string; target_type: 'invoice' | 'supplier_bill'; amount: number }> = [];
-    for (const t of input.targets ?? []) {
-      if (remaining <= 0.005) break;
-      const due = Math.max(0, Number(t.amount_due) || 0);
-      if (due <= 0) continue;
-      const alloc = Math.min(remaining, due);
-      allocations.push({ target_id: t.id, target_type: t.type, amount: Math.round(alloc * 100) / 100 });
-      remaining -= alloc;
-    }
-    return financeService.recordPayment({
-      workspaceId: input.order.workspace_id,
-      direction: input.direction,
-      amount: input.amount,
-      currency: input.order.currency,
-      method: (input.method as any) ?? undefined,
-      reference: input.reference,
-      orderId: input.order.id,
-      bankAccountId: input.bankAccountId,
-      fxRateToBase: input.fxRateToBase ?? 1,
-      // Money in → the order's customer; money out → the supplier being paid.
-      counterpartyCompanyId: input.direction === 'out' ? (input.supplierCompanyId ?? null) : (input.order.customer_company_id ?? null),
-      counterpartyContactId: input.direction === 'in' ? (input.order.customer_contact_id ?? null) : null,
-      // Ad-hoc payee only when money-out to a non-CRM supplier (no company id given).
-      counterpartyName: input.direction === 'out' && !input.supplierCompanyId ? (input.supplierName ?? null) : null,
-      counterpartyBankAccountId: input.counterpartyBankAccountId ?? null,
-      paidAt: input.paidAt ?? undefined,
-      allocations,
-    });
   },
 
   /**

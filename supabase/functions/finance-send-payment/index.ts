@@ -58,6 +58,7 @@ Deno.serve(withApiLogging('finance-send-payment', async (req) => {
   const reference = String(body?.reference ?? '').slice(0, 140);
   const mode: PayoutMode = body?.mode === 'draft' ? 'draft' : 'payment';
   const supplierBillId = body?.supplier_bill_id ? String(body.supplier_bill_id) : null;
+  const orderId = body?.order_id ? String(body.order_id) : null;
 
   if (!sourceBankAccountId || !crmBankAccountId) {
     throw new HttpError(400, 'source_bank_account_id and crm_bank_account_id are required');
@@ -96,6 +97,7 @@ Deno.serve(withApiLogging('finance-send-payment', async (req) => {
       reference,
       mode,
       supplierBillId,
+      orderId,
     });
     return jsonResponse(outcome);
   } catch (err) {

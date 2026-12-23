@@ -20,6 +20,7 @@ import { useCreateFormCustomFields } from '@/components/business/custom-fields/C
 import { customerLinkMenuActions } from '@/modules/finance/components/customerLinkActions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
+import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { LineIdentityPicker } from '@/components/business/lines/LineIdentityPicker';
 import { variantKey } from '@/services/lineIdentityRules';
@@ -33,6 +34,7 @@ import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { OrderWorklistPanel } from './OrderWorklistPanel';
+import { SupplierProformaDialog } from './SupplierProformaDialog';
 import { ReceiveOrderLinesDialog } from './ReceiveOrderLinesDialog';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle , DialogDescription } from '@/components/core/ui/dialog';
 import { PnlExclusionToggle } from '@/modules/finance/components/PnlExclusionToggle';
@@ -1795,6 +1797,11 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
   // Attaching an expense that ALREADY exists (booked before the order, or arriving separately —
   // transport, customs, an installer). `setSupplierBillOrder` on an existing bill, not a new one.
   const [linkExpenseOpen, setLinkExpenseOpen] = useState(false);
+  const [proformaOpen, setProformaOpen] = useState(false);
+  const proformaLines = useMemo(() => items.map((it) => ({
+    id: it.id, description: it.description, quantity: Number(it.quantity ?? 0),
+    supplier_company_id: it.supplier_company_id ?? null,
+  })), [items]);
   // Which expense to open the settlement ledger for — from the Expenses tab row OR from a payment
   // row that settles it. Both tabs hold half of the same fact ("this cost, that cash"), and until
   // this existed neither half could reach the other: the Expenses list named a bill you could not
@@ -2122,6 +2129,10 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
   const [coveredBy, setCoveredBy] = useState<Array<{
     id: string; order_number: string | null; status: string; total: number; currency: string;
     supplier_company_id: string | null;
+    supplier_reference: string | null;
+    supplier_name: string | null;
+    /** null = could not be read. Whether a supplier invoice (bill) is attached to the purchase. */
+    has_invoice: boolean | null;
     /** null = the settlement could not be read. NOT zero — see the read below (#351 A3). */
     settled: number | null; outstanding: number | null;
   }>>([]);
@@ -2130,10 +2141,34 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
     (async () => {
       if (!order || order.order_type !== 'sales') { setCoveredBy([]); return; }
       const { data } = await supabase.from('orders')
-        .select('id, order_number, status, total, currency, supplier_company_id')
+        .select('id, order_number, status, total, currency, supplier_company_id, supplier_reference')
         .eq('covers_order_id', order.id).neq('status', 'cancelled')
         .order('created_at', { ascending: false });
-      const rows = (data ?? []) as Array<{ id: string; order_number: string | null; status: string; total: number; currency: string; supplier_company_id: string | null }>;
+      const rows = (data ?? []) as Array<{ id: string; order_number: string | null; status: string; total: number; currency: string; supplier_company_id: string | null; supplier_reference: string | null }>;
+      const supIds = [...new Set(rows.map((r) => r.supplier_company_id).filter((x): x is string => !!x))];
+      const names = new Map<string, string>();
+      if (supIds.length) {
+        const { data: cos } = await supabase.from('crm_companies').select('id, name').in('id', supIds);
+        for (const c of (cos ?? []) as Array<{ id: string; name: string }>) names.set(c.id, c.name);
+      }
+      // Which purchases already have the supplier's invoice attached (a live bill covering them).
+      let invoiced: Set<string> | null = new Set();
+      if (rows.length) {
+        const { data: cov, error: covErr } = await supabase.from('vw_supplier_bill_order_coverage' as never)
+          .select('order_id, supplier_bill_id').in('order_id', rows.map((r) => r.id));
+        const covRows = (cov ?? []) as unknown as Array<{ order_id: string; supplier_bill_id: string }>;
+        const billIds = [...new Set(covRows.map((c) => c.supplier_bill_id))];
+        const { data: bills, error: billErr } = billIds.length
+          ? await supabase.from('supplier_bills').select('id, status').in('id', billIds)
+          : { data: [], error: null };
+        if (covErr || billErr) {
+          invoiced = null;
+        } else {
+          const live = new Set(((bills ?? []) as Array<{ id: string; status: string | null }>)
+            .filter((b) => b.status !== 'cancelled' && b.status !== 'void').map((b) => b.id));
+          for (const c of covRows) if (live.has(c.supplier_bill_id)) invoiced.add(c.order_id);
+        }
+      }
       // How much of that purchase is actually settled comes from `orderBalances` —
       // `get_order_settlements`, the one derivation. Re-summing allocations here would be the
       // sixth implementation of a money quantity that already has an answer.
@@ -2159,6 +2194,8 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
       if (!cancelled) {
         setCoveredBy(rows.map((r) => ({
           ...r,
+          supplier_name: r.supplier_company_id ? names.get(r.supplier_company_id) ?? null : null,
+          has_invoice: invoiced ? invoiced.has(r.id) : null,
           // `null` means "not known", and the renderers below say so rather than printing a figure.
           settled: bal ? Number(bal.get(r.id)?.settled ?? 0) : null,
           outstanding: bal ? Number(bal.get(r.id)?.outstanding ?? Number(r.total)) : null,
@@ -3452,6 +3489,32 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
               </div>
             )}
 
+            {order.order_type === 'purchase' && (order.supplier_reference || order.supplier_document_path) && (
+              <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2">
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Supplier&apos;s document</span>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                  {order.supplier_reference && <span className="font-medium">Proforma {order.supplier_reference}</span>}
+                  {order.supplier_document_date && <span className="text-muted-foreground">{formatDate(order.supplier_document_date)}</span>}
+                  {order.supplier_document_path && (
+                    <button
+                      type="button"
+                      className="text-primary hover:underline"
+                      onClick={async () => {
+                        try {
+                          const url = await ordersService.supplierDocumentUrl(order);
+                          if (url) window.open(url, '_blank', 'noopener');
+                        } catch (err) {
+                          toast({ title: 'Could not open the document', description: (err as Error).message, variant: 'destructive' });
+                        }
+                      }}
+                    >
+                      <FileText className="mr-1 inline h-3 w-3" />{order.supplier_document_name ?? 'Open document'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {!editing ? (
               <>
                 <div className="rounded-md border border-border/60 overflow-x-auto">
@@ -4243,19 +4306,39 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
                 rather than a loose block wedged between the order's own summary and its lines.
                 (The purchase-side mirror, "Bought for", stays up in the header: the sale a purchase
                 serves is the demand behind it, not a cost on it.) */}
-            {coveredBy.length > 0 && (
+            {order.order_type === 'sales' && (order.status !== 'cancelled' || coveredBy.length > 0) && (
               <div className="rounded-md border border-border/60">
-                <div className="border-b border-border/60 px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
-                  Covered by — purchase orders raised for this sale
+                <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1 text-[11px] font-medium text-muted-foreground">
+                  <span>Suppliers on this job — purchase orders raised for this sale</span>
+                  {order.status !== 'cancelled' && (
+                    <Button size="sm" variant="ghost" className="h-6 text-[11px]" onClick={() => setProformaOpen(true)}>
+                      <Plus className="h-3 w-3 mr-1" /> Add supplier proforma
+                    </Button>
+                  )}
                 </div>
+                {coveredBy.length === 0 && (
+                  <p className="px-3 py-2 text-[11px] text-muted-foreground">
+                    No supplier is recorded for this sale yet. Add each supplier&apos;s proforma to pay it from here or from the bank feed; its invoice attaches to it when it arrives.
+                  </p>
+                )}
                 {coveredBy.map((po) => (
                   <Link key={po.id} to={`${financeBase}/orders/${po.id}`}
                     className="flex items-center justify-between gap-2 border-t border-border/40 px-3 py-1.5 text-sm first:border-t-0 hover:bg-muted/40">
-                    <span className="font-mono text-xs">{po.order_number ?? po.id.slice(0, 8)} · {humanizeLabel(po.status)}</span>
+                    <span className="min-w-0">
+                      <span className="font-mono text-xs">{po.order_number ?? po.id.slice(0, 8)} · {humanizeLabel(po.status)}</span>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {po.supplier_name ?? 'No supplier'}{po.supplier_reference ? ` · proforma ${po.supplier_reference}` : ''}
+                      </span>
+                    </span>
                     {/* Settlement, not just the figure: "there is a purchase order for €2,580" and
                         "that €2,580 has been paid" are different facts, and only the second one
                         tells the operator whether this sale still costs them anything. */}
                     <span className="flex items-center gap-3">
+                      {po.has_invoice === null
+                        ? <Badge variant="neutral">Invoice Unknown</Badge>
+                        : po.has_invoice
+                          ? <Badge variant="success">Invoiced</Badge>
+                          : <Badge variant="warning">Awaiting Invoice</Badge>}
                       <span className={`text-[11px] ${po.outstanding > 0.005 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-500'}`}>
                         {po.outstanding > 0.005 ? `${formatMoney(po.outstanding, po.currency)} still owed` : 'paid'}
                       </span>
@@ -4871,6 +4954,17 @@ export const OrderDetailDialog: React.FC<{ orderId: string | null; categories: F
         open={receiving}
         onOpenChange={setReceiving}
         onReceived={() => { void load(order.id); onChanged(); }}
+      />
+    )}
+
+    {order && order.order_type === 'sales' && (
+      <SupplierProformaDialog
+        workspaceId={order.workspace_id}
+        salesOrder={{ id: order.id, order_number: order.order_number, currency: order.currency }}
+        salesLines={proformaLines}
+        open={proformaOpen}
+        onOpenChange={setProformaOpen}
+        onSaved={() => { setReloadCovers((n) => n + 1); void load(order.id); onChanged(); }}
       />
     )}
 

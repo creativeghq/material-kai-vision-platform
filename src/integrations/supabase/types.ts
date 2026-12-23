@@ -19218,8 +19218,13 @@ export type Database = {
           supplier_acknowledged_at: string | null
           supplier_company_id: string | null
           supplier_contact_id: string | null
+          supplier_document_bucket: string | null
+          supplier_document_date: string | null
+          supplier_document_name: string | null
+          supplier_document_path: string | null
           supplier_eta: string | null
           supplier_note: string | null
+          supplier_reference: string | null
           supplier_status: string | null
           three_way_match_status: string | null
           total: number
@@ -19256,8 +19261,13 @@ export type Database = {
           supplier_acknowledged_at?: string | null
           supplier_company_id?: string | null
           supplier_contact_id?: string | null
+          supplier_document_bucket?: string | null
+          supplier_document_date?: string | null
+          supplier_document_name?: string | null
+          supplier_document_path?: string | null
           supplier_eta?: string | null
           supplier_note?: string | null
+          supplier_reference?: string | null
           supplier_status?: string | null
           three_way_match_status?: string | null
           total?: number
@@ -19294,8 +19304,13 @@ export type Database = {
           supplier_acknowledged_at?: string | null
           supplier_company_id?: string | null
           supplier_contact_id?: string | null
+          supplier_document_bucket?: string | null
+          supplier_document_date?: string | null
+          supplier_document_name?: string | null
+          supplier_document_path?: string | null
           supplier_eta?: string | null
           supplier_note?: string | null
+          supplier_reference?: string | null
           supplier_status?: string | null
           three_way_match_status?: string | null
           total?: number

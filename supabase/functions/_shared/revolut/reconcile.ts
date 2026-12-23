@@ -444,10 +444,10 @@ export async function reconcileOutgoingRevolut(service: any, workspaceId: string
      */
     const { data: payout, error: payoutErr } = await service
       .from('payout_instructions')
-      .select('supplier_bill_id')
+      .select('supplier_bill_id, order_id')
       .eq('workspace_id', workspaceId)
       .eq('provider_id', String(tx.transaction_id ?? ''))
-      .not('supplier_bill_id', 'is', null)
+      .or('supplier_bill_id.not.is.null,order_id.not.is.null')
       .maybeSingle();
     if (payoutErr) {
       out.errors.push(`${tx.provider_ref}: payout lookup failed: ${payoutErr.message}`);
@@ -455,6 +455,7 @@ export async function reconcileOutgoingRevolut(service: any, workspaceId: string
       continue;
     }
     const linkedBillId = (payout as { supplier_bill_id?: string } | null)?.supplier_bill_id ?? null;
+    const linkedOrderId = (payout as { order_id?: string } | null)?.order_id ?? null;
     if (linkedBillId) {
       const linked = sameCcy.find((b: any) => b.id === linkedBillId);
       // Only when the bill still owes something in this currency. A linked bill that is already
@@ -473,6 +474,22 @@ export async function reconcileOutgoingRevolut(service: any, workspaceId: string
         bill = byAmountName[0]; method = 'amount_name';
       }
     }
+    if ((!bill || !method) && linkedOrderId) {
+      const { error: poErr } = await service.rpc('_attach_payment_to_purchase_order_core', {
+        p_order_id: linkedOrderId,
+        p_feed_row_id: tx.id,
+        p_amount: null,
+        p_actor: null,
+      });
+      if (poErr) {
+        out.errors.push(`${tx.provider_ref}: purchase order attach failed: ${poErr.message}`);
+        out.unmatched++;
+      } else {
+        out.settled++;
+      }
+      continue;
+    }
+
     if (!bill || !method) {
       out.unmatched++;
       // Only escalate when the tenant actually tracks payables. With no open bill to

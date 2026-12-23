@@ -27,6 +27,7 @@ import { TablePagination, TABLE_PAGE_SIZE, clampPage } from '@/components/core/u
 import { formatDate } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
 import { inboundService, type BankLineDocCandidate } from '@/modules/finance/services/inboundService';
+import { ordersService, type PurchaseOrderPaymentCandidate } from '@/modules/finance/services/ordersService';
 import { CRM_SEARCH_COLUMN, foldedLike } from '@/services/crmSearch';
 import { HubCellLink } from '@/components/core/hub';
 import { PAYMENT_PROVIDER_SLUGS, type PaymentProviderSlug } from '../paymentVocabulary';
@@ -273,7 +274,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   const [to, setTo] = React.useState('');
 
   // Pickers
-  const [picking, setPicking] = React.useState<{ row: FeedRow; kind: 'invoice' | 'bill' | 'order' | 'plan' | 'party' | 'expense' } | null>(null);
+  const [picking, setPicking] = React.useState<{ row: FeedRow; kind: 'invoice' | 'bill' | 'order' | 'plan' | 'party' | 'expense' | 'purchase' } | null>(null);
   const [pickDocs, setPickDocs] = React.useState<BankLineDocCandidate[] | null>(null);
   // A notification links one line (`?tx=`); the feed then shows that line until the user widens it.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -287,6 +288,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
   const [pickInvoices, setPickInvoices] = React.useState<InvoiceLite[]>([]);
   const [pickParties, setPickParties] = React.useState<PartyLite[]>([]);
   const [pickBills, setPickBills] = React.useState<BillLite[]>([]);
+  const [pickPurchases, setPickPurchases] = React.useState<PurchaseOrderPaymentCandidate[] | null>(null);
   const [pickPlans, setPickPlans] = React.useState<PlanCandidate[] | null>(null);
   const [planHints, setPlanHints] = React.useState<Map<string, PlanHint>>(new Map());
   const [hintsFailed, setHintsFailed] = React.useState(false);
@@ -425,6 +427,17 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
       description: left > 0.005 ? `${left.toFixed(2)} ${row.currency} of this transfer is still unassigned. Match it to another bill.` : undefined,
     });
   });
+  const payPurchaseOrder = (row: FeedRow, po: PurchaseOrderPaymentCandidate) => act('Pay purchase order', async () => {
+    const label = [po.order_number, po.supplier_reference ? `proforma ${po.supplier_reference}` : null].filter(Boolean).join(', ');
+    if (!window.confirm(`Record this ${Number(row.amount).toFixed(2)} ${row.currency} transfer as paying ${label}? The supplier's invoice attaches to it when it arrives.`)) return;
+    const out = await callRevolutApi<{ payment_unallocated?: number; already_attached?: boolean }>('confirm-order-payment', workspaceId, { transaction_row_id: row.id, order_id: po.order_id });
+    setPicking(null);
+    const left = Number(out?.payment_unallocated ?? 0);
+    toast({
+      title: out?.already_attached ? 'Already recorded' : left > 0.005 ? 'Part of the transfer matched' : 'Purchase order paid',
+      description: left > 0.005 ? `${left.toFixed(2)} ${row.currency} of this transfer is still unassigned.` : undefined,
+    });
+  });
   const settlePlan = (row: FeedRow, plan: PlanCandidate) => act('Close plan', async () => {
     if (!window.confirm(
       `Record ${Number(row.amount).toFixed(2)} ${row.currency} as the payment for "${plan.title}"? `
@@ -496,8 +509,14 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
     if (!picking) return;
     if (picking.kind === 'plan') setPickPlans(null);
     if (picking.kind === 'expense') setPickDocs(null);
+    if (picking.kind === 'purchase') setPickPurchases(null);
     const run = async () => {
       const term = pickQuery.trim();
+      if (picking.kind === 'purchase') {
+        try { setPickPurchases(await ordersService.suggestPurchaseOrdersForPayment({ feedRowId: picking.row.id, query: term })); }
+        catch (e) { setPickPurchases([]); toast({ title: 'Could not load purchase orders', description: (e as Error).message, variant: 'destructive' }); }
+        return;
+      }
       if (picking.kind === 'expense') {
         try { setPickDocs(await inboundService.suggestDocsForBankLine(picking.row.id, term)); }
         catch (e) { setPickDocs([]); toast({ title: 'Could not load documents', description: (e as Error).message, variant: 'destructive' }); }
@@ -800,6 +819,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                             </>
                           )}
                           <DropdownMenuItem onClick={() => { setPicking({ row: r, kind: 'bill' }); setPickQuery(''); }}>Match to Supplier Bill…</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => { setPicking({ row: r, kind: 'purchase' }); setPickQuery(''); }}>Pay a Purchase Order (Proforma)…</DropdownMenuItem>
                           {r.match_status !== 'partial' && (
                             <DropdownMenuItem onClick={() => { setPicking({ row: r, kind: 'plan' }); setPickQuery(''); }}>Match to a Planned Payment…</DropdownMenuItem>
                           )}
@@ -868,6 +888,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 : picking?.kind === 'bill' ? 'Match to a Supplier Bill'
                 : picking?.kind === 'party' ? (picking.row.direction === 'in' ? 'Received From — On Account' : 'Paid To — On Account')
                 : picking?.kind === 'plan' ? 'Close a Planned Payment'
+                : picking?.kind === 'purchase' ? 'Pay a Purchase Order (Proforma)'
                 : picking?.kind === 'order' ? 'Attach to an Order (Settles Its Open Invoice)'
                 : 'Match to an Invoice'}
               {picking ? ` — ${Number(picking.row.amount).toFixed(2)} ${picking.row.currency}` : ''}
@@ -875,10 +896,30 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
           </DialogHeader>
           {picking?.kind !== 'plan' && (
             <Input autoFocus value={pickQuery} onChange={(e) => setPickQuery(e.target.value)}
-              placeholder={picking?.kind === 'expense' ? 'Supplier, VAT number or document number…' : picking?.kind === 'bill' ? 'Bill number or supplier…' : picking?.kind === 'party' ? 'Company name or VAT…' : picking?.kind === 'order' ? 'Order number…' : 'Invoice number…'} />
+              placeholder={picking?.kind === 'purchase' ? 'Order number, proforma number or supplier…' : picking?.kind === 'expense' ? 'Supplier, VAT number or document number…' : picking?.kind === 'bill' ? 'Bill number or supplier…' : picking?.kind === 'party' ? 'Company name or VAT…' : picking?.kind === 'order' ? 'Order number…' : 'Invoice number…'} />
           )}
           <div className="max-h-64 space-y-1 overflow-y-auto">
-            {picking?.kind === 'expense' ? (
+            {picking?.kind === 'purchase' ? (
+              pickPurchases === null
+                ? <p className="px-3 py-2 text-xs text-muted-foreground">Looking for open purchase orders…</p>
+                : pickPurchases.length === 0
+                ? <p className="px-3 py-2 text-xs text-muted-foreground">
+                    No purchase order is still owed money. Record the supplier&apos;s proforma on the sales order first (Expenses → Add supplier proforma), then match this transfer to it.
+                  </p>
+                : pickPurchases.map((po) => (
+                  <button key={po.order_id} type="button" disabled={busy}
+                    className="flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
+                    onClick={() => picking && payPurchaseOrder(picking.row, po)}>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{po.supplier_name ?? 'No supplier'}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {[po.order_number, po.supplier_reference ? `proforma ${po.supplier_reference}` : null, po.sales_order_number ? `for ${po.sales_order_number}` : null, po.exact_amount ? 'same amount' : null, po.same_supplier ? 'same supplier' : null].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">owed {Number(po.outstanding).toFixed(2)} {po.currency}</span>
+                  </button>
+                ))
+            ) : picking?.kind === 'expense' ? (
               pickDocs === null
                 ? <p className="px-3 py-2 text-xs text-muted-foreground">Looking for received documents…</p>
                 : pickDocs.length === 0
@@ -941,7 +982,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                   <span className="text-xs text-muted-foreground">due {Number(inv.amount_due).toFixed(2)} {inv.currency}</span>
                 </button>
               ))}
-            {picking?.kind === 'party' || picking?.kind === 'expense' ? null : picking?.kind === 'plan' ? (
+            {picking?.kind === 'party' || picking?.kind === 'expense' || picking?.kind === 'purchase' ? null : picking?.kind === 'plan' ? (
               pickPlans === null
                 ? <p className="px-3 py-2 text-xs text-muted-foreground">Looking for open plans of this amount…</p>
                 : pickPlans.length === 0 && (

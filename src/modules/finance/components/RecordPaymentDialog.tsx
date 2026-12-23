@@ -487,6 +487,8 @@ export const RecordPaymentDialog: React.FC<{
           // The bill this pays is a foreign key, set here because this screen already knows the
           // answer the feed would otherwise have to guess from reference text a human can edit.
           supplierBillId: kind === 'expense' ? (selectedOption?.expense.id ?? null) : (billId || null),
+          // On a purchase order with no bill picked, the feed attaches the transfer to the order.
+          orderId: side === 'supplier' && kind !== 'expense' && !billId ? (orderId ?? null) : null,
         });
         toast({
           title: out.duplicate

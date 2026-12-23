@@ -38,6 +38,7 @@ export interface PayoutParams {
   mode: PayoutMode;
   /** The bill this settles, so the feed does not have to guess it from reference text. */
   supplierBillId: string | null;
+  orderId?: string | null;
   /** Proceed even though Confirmation of Payee said the holder name does not match (Revolut). */
   forceVop?: boolean;
 }
@@ -134,6 +135,7 @@ export async function executePayout(service: any, params: PayoutParams): Promise
     workspaceId, userId, requestId, source, crmBankAccountId,
     amount, currency, reference, mode, supplierBillId,
   } = params;
+  const orderId = params.orderId ?? null;
 
   if (!(amount > 0)) throw new PayoutError(400, 'amount must be positive');
   if (!requestId) throw new PayoutError(400, 'request_id is required');
@@ -151,6 +153,16 @@ export async function executePayout(service: any, params: PayoutParams): Promise
       .eq('workspace_id', workspaceId)
       .maybeSingle();
     if (!billRow) throw new PayoutError(404, 'not found');
+  }
+  if (orderId) {
+    const { data: orderRow } = await service
+      .from('orders')
+      .select('id')
+      .eq('id', orderId)
+      .eq('workspace_id', workspaceId)
+      .eq('order_type', 'purchase')
+      .maybeSingle();
+    if (!orderRow) throw new PayoutError(404, 'not found');
   }
 
   // ---- 2. A repeat of the SAME instruction is not a second payment. -------------------------
@@ -187,6 +199,7 @@ export async function executePayout(service: any, params: PayoutParams): Promise
     counterparty_name: counterparty.displayName,
     reference,
     supplier_bill_id: supplierBillId,
+    order_id: orderId,
     created_by: userId,
   }).select('id').single();
   if (auditErr || !audit) {
@@ -312,6 +325,7 @@ async function recordVivaPayoutLine(
         detail: { name: counterparty.displayName || null, account: { iban: counterparty.iban } },
       },
       supplier_bill_id: params.supplierBillId,
+      order_id: params.orderId ?? null,
       request_id: params.requestId,
     },
     updated_at: now,

@@ -37,7 +37,7 @@ on drafts and keeps operator-typed text).
 
 ### Attach points (every finance/fulfilment doc links to an order)
 `orders.source_quote_id` → quotes · `invoices.order_id` · `supplier_bills.order_id` ·
-`finance_manual_entries.order_id` · `payments.order_id` · `delivery_notes.order_id` ·
+`payments.order_id` · `payment_allocations.order_id` · `payout_instructions.order_id` · `delivery_notes.order_id` ·
 `credit_notes.order_id` · `supplier_credit_notes.order_id`.
 
 RLS mirrors invoices: read = `is_workspace_member(workspace_id)`, write = `is_workspace_finance_manager(workspace_id)`; `order_items` carry `workspace_id` for the same policy.
@@ -86,6 +86,14 @@ This is why `qty_reserved` is now meaningful for plain orders — not just the #
 ### Payments → `payment_status`
 Trigger on `payments` calls `recompute_order_payment_status(order_id)`: sales order paid = Σ
 payments(`in`, order_id); purchase order paid = Σ payments(`out`, order_id) → `unpaid`/`partial`/`paid`.
+
+### Supplier proforma → pay now → invoice later (2026-12-23)
+A supplier is usually paid against a **proforma**, and its real invoice arrives weeks later.
+- **Record it** on the sales order (Expenses → *Add supplier proforma*, `SupplierProformaDialog`) or via the agent (`manage_finance` `record_supplier_proforma`, confirm-gated). `record_supplier_proforma` creates a **confirmed purchase order** with `covers_order_id` = the sale, stamps the supplier onto the sold lines it buys, and stores the supplier's number in `orders.supplier_reference` (+ date and an optional PDF under `pdf-documents/supplier-documents/<workspace>/`). The supplier's number is the natural key: re-entering it on the same sale returns the same order, and on another sale it is refused.
+- **Which entity issued it is the operator's pick, every time.** The dialog suggests the same-name company with a foreign VAT number when the proforma charges 0% VAT (and the Greek one when it charges Greek VAT); it never decides.
+- **Pay it** three ways, all landing on `attach_payment_to_purchase_order`: *Record payment* on the purchase order; Revolut *send* from it (`payout_instructions.order_id`, and reconcile attaches the transfer when it lands); or the bank feed's *Pay a Purchase Order (Proforma)…* on an outgoing line (`confirm-order-payment`, ranked by `suggest_purchase_orders_for_payment`).
+- **Invoice arrives**: the myDATA inbound document suggests the purchase order first (`suggest_orders_for_inbound_doc`); `attach_order_to_inbound_doc` books the bill and `_carry_order_payments_to_bill` moves the money already paid onto it, so the bill is born paid.
+- **Waiting is visible**: the worklist state `supplier_invoice_missing` lists a purchase order that has money out and no live bill (attention after 30 days), and the sale's *Suppliers on this job* block tags each purchase *Invoiced* / *Awaiting Invoice*.
 
 ### Profit per order
 On the order detail: **Received** (payments in) − **Paid to suppliers** (payments out on the order)

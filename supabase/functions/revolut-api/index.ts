@@ -475,6 +475,31 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
       return jsonResponse({ ok: true, ...(attached as Record<string, unknown>) });
     }
 
+    case 'confirm-order-payment': {
+      const rowId = String(body?.transaction_row_id ?? '');
+      const orderId = String(body?.order_id ?? '');
+      if (!rowId || !orderId) throw new HttpError(400, 'transaction_row_id and order_id are required');
+
+      await loadOutgoingFeedRow(service, workspaceId, rowId);
+
+      const { data: order } = await service
+        .from('orders')
+        .select('id')
+        .eq('id', orderId)
+        .eq('workspace_id', workspaceId)
+        .eq('order_type', 'purchase')
+        .maybeSingle();
+      if (!order) throw new HttpError(404, 'not found');
+
+      const { data: attached, error: attachErr } = await auth.supabaseAsUser!.rpc('attach_payment_to_purchase_order', {
+        p_order_id: orderId,
+        p_feed_row_id: rowId,
+        p_amount: body?.amount == null ? null : Number(body.amount),
+      });
+      if (attachErr) throw new HttpError(400, attachErr.message);
+      return jsonResponse({ ok: true, ...(attached as Record<string, unknown>) });
+    }
+
     case 'plan-candidates': {
       const rowId = String(body?.transaction_row_id ?? '');
       if (!rowId) throw new HttpError(400, 'transaction_row_id is required');
@@ -688,6 +713,7 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
       const reference = String(body?.reference ?? '').slice(0, 140);
       const mode = body?.mode === 'payment' ? 'payment' : 'draft';
       const supplierBillId = body?.supplier_bill_id ? String(body.supplier_bill_id) : null;
+      const orderId = body?.order_id ? String(body.order_id) : null;
       if (!crmBankId || !sourceAccountId) throw new HttpError(400, 'crm_bank_account_id and source_revolut_account_id are required');
       if (!(amount > 0)) throw new HttpError(400, 'amount must be positive');
 
@@ -709,6 +735,7 @@ Deno.serve(withApiLogging('revolut-api', async (req) => {
           reference,
           mode,
           supplierBillId,
+          orderId,
         });
         return jsonResponse({
           ok: true,

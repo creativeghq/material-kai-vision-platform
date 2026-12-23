@@ -40,6 +40,8 @@ export interface SendPaymentInput {
   /** Minted ONCE when the dialog opens and resent with every attempt — see below. */
   requestId: string;
   supplierBillId?: string | null;
+  /** The purchase order this pays, when there is no bill yet (a supplier proforma). */
+  orderId?: string | null;
 }
 
 export interface SendPaymentResult {
@@ -122,6 +124,7 @@ export async function sendPayment(input: SendPaymentInput): Promise<SendPaymentR
       mode: input.mode,
       request_id: input.requestId,
       supplier_bill_id: input.supplierBillId ?? null,
+      order_id: input.orderId ?? null,
     },
   });
   if (error) {
