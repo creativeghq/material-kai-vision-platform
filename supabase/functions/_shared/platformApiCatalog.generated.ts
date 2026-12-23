@@ -4282,6 +4282,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
           "reconcile",
           "confirm-match",
           "confirm-bill-match",
+          "confirm-order-payment",
           "plan-candidates",
           "confirm-plan-match",
           "confirm-party-payment",
@@ -4368,6 +4369,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "bill_id": {
         "type": "string",
         "description": "supplier_bills.id (uuid)"
+      },
+      "order_id": {
+        "type": "string",
+        "description": "orders.id of a purchase order in this workspace (uuid)"
       },
       "plan_id": {
         "type": "string",

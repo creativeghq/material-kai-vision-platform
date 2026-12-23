@@ -1232,20 +1232,6 @@ export const ordersService = {
     return (data ?? []) as unknown as PurchaseOrderPaymentCandidate[];
   },
 
-  /** Record a payment (or a bank line) as paying a purchase order before its bill exists. */
-  async attachPaymentToPurchaseOrder(orderId: string, source: { paymentId: string } | { feedRowId: string }, amount?: number | null): Promise<{
-    payment_id: string; already_attached: boolean; payment_unallocated: number | null; order_outstanding: number | null;
-  }> {
-    const { data, error } = await supabase.rpc('attach_payment_to_purchase_order' as never, {
-      p_order_id: orderId,
-      p_payment_id: 'paymentId' in source ? source.paymentId : null,
-      p_feed_row_id: 'feedRowId' in source ? source.feedRowId : null,
-      p_amount: amount ?? null,
-    } as never);
-    if (error) throw error;
-    return data as unknown as { payment_id: string; already_attached: boolean; payment_unallocated: number | null; order_outstanding: number | null };
-  },
-
   /**
    * Raise the purchase order(s) this confirmed sales order needs but stock cannot cover.
    *

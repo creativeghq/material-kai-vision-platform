@@ -18028,6 +18028,25 @@
         "response": "{ok, applied}"
       },
       {
+        "name": "confirm-order-payment",
+        "summary": "Record an OUTGOING bank line as paying a purchase order (a supplier proforma) before its invoice exists; the payment carries onto the bill when the invoice is attached.",
+        "params": [
+          {
+            "name": "transaction_row_id",
+            "type": "uuid",
+            "required": true,
+            "desc": "revolut_bank_transactions.id"
+          },
+          {
+            "name": "order_id",
+            "type": "uuid",
+            "required": true,
+            "desc": "orders.id of a purchase order in this workspace"
+          }
+        ],
+        "response": "{ok, payment_id, already_attached, payment_unallocated, order_outstanding}"
+      },
+      {
         "name": "plan-candidates",
         "summary": "Planned payments an OUTGOING line could close (same data as the bank_tx_plan_candidates RPC, top 5).",
         "params": [
