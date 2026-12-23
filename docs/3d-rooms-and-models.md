@@ -16,7 +16,7 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Object edit / area edit on a render | `generate-interior-gemini` `mode: 'image-edit'` + client mask composite | Gemini Nano Banana 3 | 6 credits |
 | Make one object 3D / Make All Furniture 3D | `object-3d` → MIVAA `/api/internal/object3d/generate` | SAM 3D Objects on fal, for every product photo and room piece | 10 credits per NEW model (an existing one is placed free), refunded on failure |
 | Find Something Similar (a room piece with no catalogue product) | `SimilarItem` in the editor → `catalog-image-search` → `object-3d` with `reference` | Google Images, Gemini Nano Banana 3, then SAM 3D | 1 credit a search, 10 per model, refunded on failure |
-| Premium Generation (a product only, asked for) | `object-3d` with `quality: 'premium'` | Hunyuan 3D 3.1 Pro on fal | 15 credits (`object-3d-premium`); a photo not on white fails, refunds and keeps the standard model |
+| Premium Generation (a product only, asked for) | `object-3d` with `quality: 'premium'` | Hunyuan 3D 3.6 on fal | 15 credits (`object-3d-premium`); a photo not on white fails, refunds and keeps the standard model |
 | Photo Mode picture | `PhotoMode.tsx` (browser) | `three-gpu-pathtracer` 0.0.23 + Intel OIDN (`oidn-webgpu`) | free |
 | Baked light | `bakedLight.ts` (browser) → `scene_lightmaps` | path tracer, 256 spp, 5 bounces | free |
 | Walkthrough / before-after video | `WalkthroughRecorder.tsx`, `beforeAfterVideo.ts` | frame-by-frame 24 fps, `mediabunny` MP4/AVC or WebM/VP9 | free |
@@ -131,10 +131,12 @@ hues). It is what lets an object edit change only that object and what cuts an o
    - **SAM 3D Objects** (`fal-ai/sam-3/3d-objects`, $0.02) unless `premium`: every scene object (render crop + mask) and
      every product photo. `mask_urls` if given, else a `box_prompts` foreground box when the photo is a clean shot
      (`is_clean_shot` = ≥92% of a 4% border band is studio white, ≥235 grey), else `prompt`; `export_textured_glb`, seed 42.
-   - **Hunyuan 3D 3.1 Pro** (`fal-ai/hunyuan-3d/v3.1/pro/image-to-3d`, `face_count` 50,000, $0.525 = $0.375 + $0.15 custom
-     face count) only when `premium`. It takes no mask and no noun, so a premium run on a room piece, a photo over 8 MB or
+   - **Hunyuan 3D 3.6** (`hunyuan-3d/v3.6/image-to-3d` — no `fal-ai/` prefix; `face_count` 50,000, `enable_pbr`,
+     2k textures, $1.30 textured) only when `premium`. fal retired 3.1 Pro on 2027-02-08; models it made keep their
+     `generator` `hunyuan-3d-v31-pro` and still count as premium (the edge matches the `hunyuan-3d-` prefix). It takes
+     no mask and no noun, so a premium run on a room piece, a photo over 6 MB (fal's limit after conversion) or
      a photo that is not a clean shot raises `PremiumNotPossible` → refund. It is never quietly made with SAM instead.
-   - Both: 10 min deadline, 80 MB cap, `glTF` magic check; then `slim_glb_textures` re-encodes opaque embedded textures
+   - Both: 13 min deadline (3.6 takes 4–9 min; the edge's stale window is 15), 80 MB cap, `glTF` magic check; then `slim_glb_textures` re-encodes opaque embedded textures
      as ≤2048 px JPEG (Hunyuan ships a 4096 PNG: 11.8 MB → 1.5 MB, visually identical); re-hosted to `generation-images`
      as `.glb`; `log_external_call` at that engine's `ai_model_pricing` row; `generator` records which engine made it.
      Failure → refund + `failed` with the provider message. Never a second engine after a failure.
@@ -197,7 +199,7 @@ All on our own inputs (IKEA-style packshots, Demo Apartment renders), 2026-11-24
 | Model | $/run | Time | Size / faces | Verdict |
 |---|---|---|---|---|
 | **SAM 3D Objects** (fal) — **standard, every model** | 0.02 | 33–41 s | ~1.3 MB / 10–16k | Faithful shape and colour; clean backs; soft on fine tufting; plants come out blobby |
-| **Hunyuan 3D 3.1 Pro** (fal) — **Premium Generation only** | 0.525 at 50k faces (0.375 default) | 145–170 s | 1.5 MB slimmed / 50k (26 MB at default 500k) | Best detail (seat tufting, bed lift handle); 50k keeps the tufting; no mask input |
+| **Hunyuan 3D 3.6** (fal) — **Premium Generation only** (replaced 3.1 Pro, retired by fal 2027-02-08) | 1.30 textured (0.50 geometry only) | 4–9 min (reported) | 50k faces, 2k PBR | Not benchmarked here; 3.1 Pro measured 0.525, 145–170 s, best detail (seat tufting, bed lift handle) |
 | Trellis 2 (fal) | 0.05 | 35–95 s | 16–20 MB / 470k | Good shapes; speckled mattress texture; best plant (keeps variegated leaves) |
 | Tripo P2 (fal) | ~0.01/credit | ~70 s | 1.4–3 MB / 3–5k | Light; exports rotated 90°; bed colour drifted yellow, headboard wrong |
 | Meshy 7.1 (fal) | 0.80 | ~95 s | 3.5 MB / 26k | Good, scribbled mattress texture; 40× SAM's price |

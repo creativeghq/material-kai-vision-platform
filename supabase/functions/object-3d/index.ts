@@ -14,7 +14,7 @@ const BUCKET = 'generation-images';
 const STALE_MS = 15 * 60 * 1000;
 const SERVICE = 'object-3d';
 const PREMIUM_SERVICE = 'object-3d-premium';
-const PREMIUM_GENERATOR = 'hunyuan-3d-v31-pro';
+const PREMIUM_GENERATOR_PREFIX = 'hunyuan-3d-';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -263,7 +263,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     const supplied = !!row && 'source' in row && row.source !== 'generated';
     if (supplied && row.status !== 'ready') throw new HttpError(409, 'The supplier 3D model of this product is not ready yet.');
     if (supplied && premium) throw new HttpError(409, 'This product has its supplier\'s own 3D model, which is used as it is.');
-    const upgrade = premium && row?.generator !== PREMIUM_GENERATOR;
+    const upgrade = premium && !row?.generator?.startsWith(PREMIUM_GENERATOR_PREFIX);
     if (row?.status === 'ready' && (supplied || isMesh(row.storage_path)) && !upgrade) ready = row.storage_path;
     if (upgrade && row?.status === 'ready' && isMesh(row.storage_path)) target.previousPath = row.storage_path;
     else if (row?.status === 'processing' && Date.parse(row.updated_at) > Date.now() - STALE_MS) processing = true;
