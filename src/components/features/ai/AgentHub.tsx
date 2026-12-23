@@ -7028,27 +7028,26 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                         <ul className="space-y-1.5 text-sm">
                           {reasoningSteps.slice(-4).map((step, idx, shown) => {
                             const isLast = idx === shown.length - 1;
-                            const done = step.type === 'tool_result';
+                            const running = step.type === 'tool_call' || (isLast && step.type !== 'tool_result');
                             return (
                               <li
                                 key={`${step.timestamp}-${idx}`}
                                 title={step.message}
                                 className={cn(
                                   'animate-fade-in flex items-center gap-2.5 min-w-0 rounded-sm border border-hairline bg-card px-2.5 py-1.5',
-                                  !isLast && !done && 'opacity-70',
                                 )}
                               >
                                 <span className="text-base leading-none flex-shrink-0" aria-hidden>{stepEmoji(step)}</span>
                                 <span className={cn('truncate flex-1', step.failed ? 'text-muted-foreground' : REASONING_STEP_TONE[step.type])}>
                                   {step.message}
                                 </span>
-                                {done ? (
-                                  step.failed
-                                    ? <span className="flex-shrink-0 text-sm leading-none" aria-label="Did not work">⚠️</span>
-                                    : <Check className={cn('w-4 h-4 flex-shrink-0', REASONING_STEP_TONE.tool_result)} aria-label="Done" />
-                                ) : isLast ? (
+                                {step.failed ? (
+                                  <span className="flex-shrink-0 text-sm leading-none" aria-label="Did not work">⚠️</span>
+                                ) : running ? (
                                   <Loader2 className="w-4 h-4 flex-shrink-0 animate-spin text-primary" aria-label="In progress" />
-                                ) : null}
+                                ) : (
+                                  <Check className={cn('w-4 h-4 flex-shrink-0', REASONING_STEP_TONE.tool_result)} aria-label="Done" />
+                                )}
                               </li>
                             );
                           })}
