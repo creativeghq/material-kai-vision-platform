@@ -317,11 +317,35 @@ const AGENTS: AgentDefinition[] = [
 
 /** Tone for each kind of reasoning step, as light/dark PAIRS. */
 const REASONING_STEP_TONE: Record<'thinking' | 'tool_call' | 'tool_result' | 'iteration', string> = {
-  thinking: 'text-amber-800 dark:text-amber-400 italic',
-  tool_call: 'text-blue-700 dark:text-blue-400',
+  thinking: 'text-muted-foreground italic',
+  tool_call: 'text-foreground',
   tool_result: 'text-green-800 dark:text-green-400',
-  iteration: 'text-muted-foreground',
+  iteration: 'text-foreground',
 };
+
+const TOOL_EMOJI: Record<string, string> = {
+  material_search: '🧱', visual_search: '🖼️', knowledge_base_search: '📚', read_document_section: '📖',
+  find_records: '🗂️', load_toolkit: '🧰', request_input: '📝', price_lookup: '💶', factory_pricing: '🏭',
+  customer_discounts: '🏷️', set_product_price: '💶', submit_price_proposal: '💶', create_quote: '🧾',
+  list_my_quotes: '🧾', manage_finance: '📊', contact_discovery: '👥', company_website_scrape: '🌐',
+};
+const TOOL_EMOJI_BY_PREFIX: Array<[string, string]> = [
+  ['generate_', '🎨'], ['b2b_', '🏢'], ['company_', '🏢'], ['seo_', '📈'], ['web_', '🌐'],
+  ['manage_stock', '📦'], ['manage_', '🛠️'], ['send_', '✉️'], ['search_', '🔎'], ['list_', '📋'],
+];
+
+/** The emoji a working-panel row leads with. */
+function stepEmoji(step: { type: string; tool?: string; message: string }): string {
+  if (step.tool) {
+    return TOOL_EMOJI[step.tool]
+      ?? TOOL_EMOJI_BY_PREFIX.find(([p]) => step.tool!.startsWith(p))?.[1]
+      ?? '⚙️';
+  }
+  if (step.type === 'thinking') return '💭';
+  if (step.message.startsWith('Handing over')) return '🤝';
+  if (step.message.includes('knowledge base')) return '📚';
+  return '✨';
+}
 
 /**
  * Jarvis-voice copy for the backend's own `status` messages. Anything not listed is shown
@@ -1110,7 +1134,7 @@ const ThinkingTimer = memo(({ isActive, onElapsedCapture }: {
   }, [isActive, onElapsedCapture]);
 
   return (
-    <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20">
+    <span className="ml-auto text-xs tabular-nums px-1.5 py-0.5 rounded-sm bg-primary/10 text-primary">
       {(elapsed / 1000).toFixed(1) + 's'}
     </span>
   );
@@ -2029,6 +2053,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
     message: string;
     timestamp: number;
     tool?: string;
+    failed?: boolean;
   }[]>([]);
   // Text the model is writing RIGHT NOW, appended delta by delta. The edge function streams
   // the completion instead of resolving it in one lump, so this is what turns a 10-80s blank
@@ -3223,6 +3248,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                   }),
                   timestamp: Date.now(),
                   tool: chunk.tool,
+                  failed: chunk.type === 'tool_error' || !!chunk.failed,
                 };
                 setReasoningSteps((prev) => {
                   const i = prev.map((st) => st.type === 'tool_call' && st.tool === chunk.tool).lastIndexOf(true);
@@ -6986,35 +7012,46 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                   })()}
                   <div className="min-w-0 max-w-[88%] sm:max-w-[80%] rounded-2xl p-3.5 sm:p-5 bg-primary/5 border border-primary/20">
                     <div className="flex flex-col gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex gap-1.5">
-                          <div className="w-2 h-2 rounded-full bg-primary animate-bounce [animation-delay:-0.3s]"></div>
-                          <div className="w-2 h-2 rounded-full bg-primary animate-bounce [animation-delay:-0.15s]"></div>
-                          <div className="w-2 h-2 rounded-full bg-primary animate-bounce"></div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-base leading-none animate-pulse" aria-hidden>⚡</span>
+                        <span className="text-sm font-semibold text-foreground">Working on it</span>
+                        <div className="flex gap-1">
+                          <div className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:-0.3s]"></div>
+                          <div className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:-0.15s]"></div>
+                          <div className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce"></div>
                         </div>
-                        <span className="text-sm font-medium text-primary">Working on it</span>
                         <ThinkingTimer isActive={isLoading} onElapsedCapture={elapsedTimeRef} />
                       </div>
 
-                      {/* One line per step; a tool's result replaces its own pending line. */}
+                      {/* One row per step; a tool's result replaces its own pending row. */}
                       {reasoningSteps.length > 0 && (
-                        <ul className="space-y-1 text-sm">
-                          {reasoningSteps.slice(-4).map((step, idx, shown) => (
-                            <li
-                              key={`${step.timestamp}-${idx}`}
-                              title={step.message}
-                              className={cn('flex items-center gap-2 min-w-0', REASONING_STEP_TONE[step.type])}
-                            >
-                              {step.type === 'tool_result' ? (
-                                <Check className="w-3.5 h-3.5 flex-shrink-0" />
-                              ) : idx === shown.length - 1 ? (
-                                <Loader2 className="w-3.5 h-3.5 flex-shrink-0 animate-spin" />
-                              ) : (
-                                <span className="w-3.5 flex-shrink-0 text-center">·</span>
-                              )}
-                              <span className="truncate">{step.message}</span>
-                            </li>
-                          ))}
+                        <ul className="space-y-1.5 text-sm">
+                          {reasoningSteps.slice(-4).map((step, idx, shown) => {
+                            const isLast = idx === shown.length - 1;
+                            const done = step.type === 'tool_result';
+                            return (
+                              <li
+                                key={`${step.timestamp}-${idx}`}
+                                title={step.message}
+                                className={cn(
+                                  'animate-fade-in flex items-center gap-2.5 min-w-0 rounded-sm border border-hairline bg-card px-2.5 py-1.5',
+                                  !isLast && !done && 'opacity-70',
+                                )}
+                              >
+                                <span className="text-base leading-none flex-shrink-0" aria-hidden>{stepEmoji(step)}</span>
+                                <span className={cn('truncate flex-1', step.failed ? 'text-muted-foreground' : REASONING_STEP_TONE[step.type])}>
+                                  {step.message}
+                                </span>
+                                {done ? (
+                                  step.failed
+                                    ? <span className="flex-shrink-0 text-sm leading-none" aria-label="Did not work">⚠️</span>
+                                    : <Check className={cn('w-4 h-4 flex-shrink-0', REASONING_STEP_TONE.tool_result)} aria-label="Done" />
+                                ) : isLast ? (
+                                  <Loader2 className="w-4 h-4 flex-shrink-0 animate-spin text-primary" aria-label="In progress" />
+                                ) : null}
+                              </li>
+                            );
+                          })}
                         </ul>
                       )}
 
