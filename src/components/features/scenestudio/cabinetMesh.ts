@@ -4,6 +4,7 @@ import { BoxGeometry, Euler, Matrix4, Quaternion, Vector3, type BufferGeometry }
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEFAULT_CONSTRUCTION, generateCabinet, type BoardSlot, type CabinetConstruction, type Fitting, type Vec3 } from '@/lib/scene/cabinetPanels';
 import { kitchenPieces, type KitchenLayout } from '@/lib/scene/kitchenComposition';
+import { nounOfFront, type FrontMove } from '@/components/features/scenestudio/MovingFront';
 
 export interface CabinetView {
   /** 0 closed … 1 open. */
@@ -17,18 +18,23 @@ export const CabinetViewContext = createContext<CabinetView>({ open: 0, hardware
 /** The worktop thickness the scene's kitchen objects are read with; the worktop itself is drawn by objectParts. */
 export const SCENE_WORKTOP_MM = 40;
 
-export type FittingGroup = 'metal' | 'gola' | 'appliance';
+export type FittingGroup = 'metal' | 'hardware' | 'gola' | 'appliance';
 
-export interface KitchenGeometry {
+export interface BoardMeshes {
   slots: Array<{ slot: BoardSlot; geometry: BufferGeometry }>;
   fittings: Array<{ group: FittingGroup; geometry: BufferGeometry }>;
+}
+
+export interface KitchenGeometry extends BoardMeshes {
+  /** Every door, drawer and flap, drawn closed, with how it opens. */
+  fronts: Array<BoardMeshes & { move: FrontMove }>;
   /** Where each module stands along the run, metres. */
   spots: Array<{ type: string; x: number; w: number }>;
   openings: Array<{ type: string; pos: Vec3; size: Vec3 }>;
   dispose(): void;
 }
 
-const FITTING_GROUP: Record<Fitting['kind'], FittingGroup> = { handle: 'metal', knob: 'metal', gola: 'gola', appliance: 'appliance' };
+const FITTING_GROUP: Record<Fitting['kind'], FittingGroup> = { handle: 'metal', knob: 'metal', hinge: 'hardware', runner: 'hardware', gola: 'gola', appliance: 'appliance' };
 
 /** A box whose UVs run in metres along each face, placed by centre and Euler rotation (mm in, metres out). */
 function placedBox(size: Vec3, pos: Vec3, rot: Vec3 | undefined, offset: Vec3): BufferGeometry {
@@ -46,52 +52,73 @@ function placedBox(size: Vec3, pos: Vec3, rot: Vec3 | undefined, offset: Vec3): 
   return g;
 }
 
-/** Every cabinet one kitchen object stands for, in object space: x centred, y up from its base, front at +d/2. */
-export function buildKitchenGeometry(kind: string, w: number, d: number, h: number, view: CabinetView, layout?: KitchenLayout | null): KitchenGeometry | null {
+class Bins {
+  slots = new Map<BoardSlot, BufferGeometry[]>();
+  groups = new Map<FittingGroup, BufferGeometry[]>();
+  add<K>(map: Map<K, BufferGeometry[]>, key: K, g: BufferGeometry) { map.set(key, [...(map.get(key) ?? []), g]); }
+  merged(): BoardMeshes {
+    const merge = (parts: BufferGeometry[]) => {
+      const out = mergeGeometries(parts, false);
+      for (const part of parts) part.dispose();
+      return out;
+    };
+    return {
+      slots: Array.from(this.slots, ([slot, parts]) => ({ slot, geometry: merge(parts) })),
+      fittings: Array.from(this.groups, ([group, parts]) => ({ group, geometry: merge(parts) })),
+    };
+  }
+}
+
+const disposeMeshes = (m: BoardMeshes) => {
+  for (const s of m.slots) s.geometry.dispose();
+  for (const f of m.fittings) f.geometry.dispose();
+};
+
+/** Every cabinet one kitchen object stands for, in object space: x centred, y up from its base, front at +d/2. Fronts come back closed; the caller opens them. */
+export function buildKitchenGeometry(kind: string, w: number, d: number, h: number, view: Omit<CabinetView, 'open'>, layout?: KitchenLayout | null): KitchenGeometry | null {
   const c = { ...DEFAULT_CONSTRUCTION, ...(view.construction ?? {}) };
   const pieces = kitchenPieces(
     { kind, width_mm: w * 1000, depth_mm: d * 1000, height_mm: h * 1000, kitchen_layout: layout },
     { plinth_mm: c.plinth_mm, front_mm: c.front_mm, worktop_mm: SCENE_WORKTOP_MM },
   );
   if (!pieces.length) return null;
-  const bySlot = new Map<BoardSlot, BufferGeometry[]>();
-  const byGroup = new Map<FittingGroup, BufferGeometry[]>();
+  const fixed = new Bins();
+  const fronts: Array<{ bins: Bins; move: FrontMove }> = [];
   const openings: KitchenGeometry['openings'] = [];
+  const m = (v: Vec3, offset: Vec3) => v.map((x, i) => (x + offset[i]) / 1000) as [number, number, number];
   for (const piece of pieces) {
     const cab = generateCabinet({
       zone: piece.zone, type: piece.type, width_mm: piece.width_mm, height_mm: piece.height_mm, depth_mm: piece.depth_mm,
-      construction: c, open: view.open, hardware: view.hardware, drawers: piece.drawers,
+      construction: c, open: 0, hardware: view.hardware, drawers: piece.drawers,
     });
     if (!cab) continue;
     const offset: Vec3 = [piece.x_mm, 0, -d * 500];
+    const first = fronts.length;
+    for (const mo of cab.motions) {
+      const pin = m([mo.centre[0], mo.centre[1], mo.centre[2] + mo.size[2] / 2 + 30], offset);
+      fronts.push({ bins: new Bins(), move: { kind: mo.kind, pivot: m(mo.pivot, offset), axis: mo.axis, angle: mo.angle, travel: mo.travel / 1000, pin, noun: nounOfFront(mo.role) } });
+    }
+    const binOf = (front: number | undefined) => (front == null ? fixed : fronts[first + front]?.bins ?? fixed);
     for (const p of cab.panels) {
-      const list = bySlot.get(p.slot) ?? [];
-      list.push(placedBox(p.size, p.pos, p.rot, offset));
-      bySlot.set(p.slot, list);
+      const bins = binOf(p.front);
+      bins.add(bins.slots, p.slot, placedBox(p.size, p.pos, p.rot, offset));
     }
     for (const f of cab.fittings) {
-      const group = FITTING_GROUP[f.kind];
-      const list = byGroup.get(group) ?? [];
-      list.push(placedBox(f.size, f.pos, f.rot, offset));
-      byGroup.set(group, list);
-      if (f.kind === 'appliance') openings.push({ type: piece.type, pos: f.pos.map((v, i) => (v + offset[i]) / 1000) as Vec3, size: f.size.map((v) => v / 1000) as Vec3 });
+      const bins = binOf(f.front);
+      bins.add(bins.groups, FITTING_GROUP[f.kind], placedBox(f.size, f.pos, f.rot, offset));
+      if (f.kind === 'appliance') openings.push({ type: piece.type, pos: m(f.pos, offset), size: f.size.map((v) => v / 1000) as Vec3 });
     }
   }
-  const merge = (parts: BufferGeometry[]) => {
-    const merged = mergeGeometries(parts, false);
-    for (const part of parts) part.dispose();
-    return merged;
-  };
-  const slots = Array.from(bySlot, ([slot, parts]) => ({ slot, geometry: merge(parts) }));
-  const fittings = Array.from(byGroup, ([group, parts]) => ({ group, geometry: merge(parts) }));
+  const body = fixed.merged();
+  const moving = fronts.map((f) => ({ ...f.bins.merged(), move: f.move }));
   return {
-    slots,
-    fittings,
+    ...body,
+    fronts: moving,
     spots: pieces.map((p) => ({ type: p.type, x: p.x_mm / 1000, w: p.width_mm / 1000 })),
     openings,
     dispose() {
-      for (const s of slots) s.geometry.dispose();
-      for (const f of fittings) f.geometry.dispose();
+      disposeMeshes(body);
+      moving.forEach(disposeMeshes);
     },
   };
 }

@@ -16,6 +16,7 @@ import type { SendChoices, TourChoices } from '@/components/features/scenestudio
 import { ExploreTour, useExplore } from '@/components/features/scenestudio/WalkthroughExplore';
 import { LIGHT_PRESETS } from '@/lib/scene/lightPresets';
 import type { SceneCanvasHandle, ScriptFrame } from '@/components/features/scenestudio/SceneCanvas';
+import { FrontPressContext } from '@/components/features/scenestudio/frontPress';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
 
@@ -219,6 +220,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
       >
         <div key="stage" className="relative min-h-0 flex-1">
           <Suspense fallback={null}>
+            <FrontPressContext.Provider value={exploring ? 'click' : 'pin'}>
             <SceneCanvas
               ref={canvas}
               rooms={data.rooms}
@@ -256,6 +258,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
               siteOutline={data.site_outline}
               exterior={!exploring && outsideView}
             />
+            </FrontPressContext.Provider>
           </Suspense>
           {exploring ? (
             <ExploreTour explore={explore} root={stage} ready={ready} choices={choices} />

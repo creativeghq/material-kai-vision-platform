@@ -6,11 +6,12 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { BuildItem, GuideBuild } from '@/lib/installation/guideBuild';
 import type { FinishKind, GuideAppearance, PageBox } from '@/lib/installation/guideSchema';
 
-export type HardwareShape = 'screw' | 'nail' | 'dowel' | 'cam' | 'hinge' | 'plate' | 'bracket' | 'knob' | 'foot' | 'pin';
+export type HardwareShape = 'screw' | 'nail' | 'dowel' | 'cam' | 'hinge' | 'plate' | 'bracket' | 'knob' | 'foot' | 'slide' | 'pin';
 
 export function hardwareShape(name: string): HardwareShape {
   const n = name.toLowerCase();
   if (/mounting plate/.test(n)) return 'plate';
+  if (/runner|drawer slide|slide rail|ball.?bearing/.test(n)) return 'slide';
   if (/bracket|angle/.test(n)) return 'bracket';
   if (/hinge/.test(n) && !/screw/.test(n)) return 'hinge';
   if (/knob|handle|pull/.test(n)) return 'knob';
@@ -32,7 +33,7 @@ export function hardwareLook(shape: HardwareShape): { color: string; metalness: 
 }
 
 const HOLE_SCALE: Record<HardwareShape, number> = {
-  screw: 0.32, nail: 0.22, dowel: 1, cam: 1, hinge: 0.84, plate: 0.3, bracket: 0.12, knob: 0.3, foot: 0.62, pin: 1,
+  screw: 0.32, nail: 0.22, dowel: 1, cam: 1, hinge: 0.84, plate: 0.3, bracket: 0.12, knob: 0.3, foot: 0.62, slide: 0.2, pin: 1,
 };
 
 /** Hardware drawn along +Y with its outer end (head, knob, foot pad) at +Y and the end that goes in at -Y. */
@@ -43,8 +44,20 @@ export function hardwareGeometry(shape: HardwareShape, d: number, L: number): TH
   switch (shape) {
     case 'screw': {
       const head = L * 0.14;
-      parts.push(at(new THREE.CylinderGeometry(d * 0.17, d * 0.05, L - head, 12), 0, bottom + (L - head) / 2));
+      const shank = L - head;
+      parts.push(at(new THREE.CylinderGeometry(d * 0.17, d * 0.05, shank, 12), 0, bottom + shank / 2));
       parts.push(at(new THREE.CylinderGeometry(d * 0.5, d * 0.22, head, 16), 0, L / 2 - head / 2));
+      const turns = 9;
+      for (let k = 1; k < turns; k++) {
+        const y = bottom + (shank * k) / turns;
+        const r = d * (0.05 + (0.12 * k) / turns);
+        const thread = new THREE.TorusGeometry(r + d * 0.07, d * 0.045, 4, 14);
+        thread.rotateX(Math.PI / 2 + 0.12);
+        parts.push(at(thread, 0, y));
+      }
+      const slot = new THREE.BoxGeometry(d * 0.7, head * 0.3, d * 0.1);
+      parts.push(at(slot, 0, L / 2 + head * 0.02));
+      parts.push(at(slot.clone().rotateY(Math.PI / 2), 0, L / 2 + head * 0.02));
       break;
     }
     case 'nail': {
@@ -53,7 +66,13 @@ export function hardwareGeometry(shape: HardwareShape, d: number, L: number): TH
       break;
     }
     case 'dowel': {
-      parts.push(new THREE.CylinderGeometry(d / 2, d / 2, L * 0.9, 14));
+      parts.push(new THREE.CylinderGeometry(d * 0.46, d * 0.46, L * 0.9, 14));
+      for (let k = 0; k < 10; k++) {
+        const flute = new THREE.BoxGeometry(d * 0.12, L * 0.86, d * 0.1);
+        flute.translate(0, 0, d * 0.45);
+        flute.rotateY((k / 10) * Math.PI * 2);
+        parts.push(flute);
+      }
       parts.push(at(new THREE.CylinderGeometry(d * 0.42, d / 2, L * 0.05, 14), 0, L * 0.475));
       parts.push(at(new THREE.CylinderGeometry(d / 2, d * 0.42, L * 0.05, 14), 0, -L * 0.475));
       break;
@@ -86,6 +105,14 @@ export function hardwareGeometry(shape: HardwareShape, d: number, L: number): TH
       const ball = new THREE.SphereGeometry(d * 0.5, 20, 14);
       ball.scale(1, 0.7, 1);
       parts.push(at(ball, 0, bottom + L * 0.55 + d * 0.3));
+      break;
+    }
+    case 'slide': {
+      const w = d * 0.35;
+      parts.push(new THREE.BoxGeometry(w, L, d));
+      parts.push(at(new THREE.BoxGeometry(w * 0.8, L * 0.9, d * 0.62), w * 0.7, L * 0.04));
+      parts.push(at(new THREE.BoxGeometry(w * 0.6, L * 0.82, d * 0.3), w * 1.25, L * 0.08));
+      for (let k = 0; k < 6; k++) parts.push(at(new THREE.SphereGeometry(d * 0.06, 6, 4), w * 0.45, -L * 0.4 + (k * L * 0.8) / 5, d * 0.25));
       break;
     }
     case 'foot': {

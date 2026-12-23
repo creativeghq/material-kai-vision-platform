@@ -1,6 +1,6 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Edges, Html, OrbitControls, SoftShadows } from '@react-three/drei';
+import { ContactShadows, Edges, Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -14,7 +14,9 @@ import {
   type BuildItem,
   type CameraShot,
   type GuideBuild,
+  type OpenOf,
 } from '@/lib/installation/guideBuild';
+import { FrontPin } from '@/components/features/scenestudio/MovingFront';
 import type { GuideAppearance, GuideRoom, InstallationGuideData } from '@/lib/installation/guideSchema';
 import {
   EDGE_BANDING, HOLE_COLOR, WOOD_TINT, hardwareGeometry, hardwareLook, hardwareShape, lookForPart, panelHoles, partNumber, useFinishLooks, usePhotoCrops, useStudioLight, woodTexture,
@@ -53,10 +55,11 @@ interface Props {
   elevation?: PhotoElevation | null;
 }
 
-type Looks = { appearance: GuideAppearance | null; looks: Map<string, FinishLook>; hideKit: boolean };
+type Looks = { appearance: GuideAppearance | null; looks: Map<string, FinishLook>; hideKit: boolean; openOf: OpenOf; toggle(key: string): void };
 
 const PANEL_EDGE_ROOM = '#c8a46a';
 const GHOST = '#7fe3ff';
+const GHOST_ON_LIGHT = '#2f6fd6';
 const HOVER = '#ffb454';
 const tmp = {
   m: new THREE.Matrix4(),
@@ -376,46 +379,36 @@ function RealRoom({ build, room, photoUrl }: { build: GuideBuild; room: GuideRoo
   );
 }
 
+/** The default backdrop: a bright workshop floor ruled every 10 cm, heavier every metre, so the piece reads at its real size. */
 function Room({ build }: { build: GuideBuild }) {
   const span = Math.max(build.kitBounds.size.x, build.kitBounds.size.z, build.product.size.x, 3) + 2.4;
-  const rugW = Math.max(build.kitBounds.size.x, build.product.size.x) + 1.2;
-  const rugD = build.kitBounds.center.z + build.kitBounds.size.z / 2 - (build.product.center.z - build.product.size.z / 2) + 1;
-  const rugZ = (build.kitBounds.center.z + build.kitBounds.size.z / 2 + build.product.center.z - build.product.size.z / 2) / 2;
-  const rug = useDisposable(() => canvasTexture(512, 512, (ctx) => {
-    ctx.fillStyle = '#e7dcc8';
-    ctx.fillRect(0, 0, 512, 512);
-    ctx.strokeStyle = '#8a9a78';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(22, 22, 468, 468);
-    ctx.strokeStyle = '#c75b39';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(40, 40, 432, 432);
-  }), 'rug');
-  const wallZ = build.product.center.z - build.product.size.z / 2 - 0.35;
-  const wallH = Math.max(2.8, build.product.size.y + 1);
+  const size = span * 2.2;
+  const centreZ = (build.kitBounds.center.z + build.kitBounds.size.z / 2 + build.product.center.z - build.product.size.z / 2) / 2;
+  const grid = useDisposable(() => {
+    const t = canvasTexture(512, 512, (ctx) => {
+      ctx.fillStyle = '#f1f2f4';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let k = 0; k <= 10; k++) {
+        const at = Math.round((k * 512) / 10);
+        ctx.strokeStyle = k % 10 === 0 ? 'rgba(30,35,45,0.22)' : 'rgba(30,35,45,0.08)';
+        ctx.lineWidth = k % 10 === 0 ? 3 : 1.5;
+        ctx.beginPath(); ctx.moveTo(at, 0); ctx.lineTo(at, 512); ctx.moveTo(0, at); ctx.lineTo(512, at); ctx.stroke();
+      }
+    });
+    if (!t) return null;
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(size, size);
+    t.anisotropy = 8;
+    return t;
+  }, `grid:${size}`);
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, rugZ]} receiveShadow>
-        <planeGeometry args={[span * 2.2, span * 2.2]} />
-        <meshStandardMaterial color="#cdb593" roughness={0.85} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, centreZ]} receiveShadow>
+        <planeGeometry args={[size, size]} />
+        <meshStandardMaterial map={grid ?? undefined} color="#ffffff" roughness={0.92} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0005, rugZ]} receiveShadow>
-        <planeGeometry args={[rugW, rugD]} />
-        <meshStandardMaterial map={rug ?? undefined} roughness={0.95} />
-      </mesh>
-      <mesh position={[0, wallH / 2, wallZ]} receiveShadow>
-        <planeGeometry args={[span * 2.2, wallH]} />
-        <meshStandardMaterial color="#5a4636" roughness={0.9} />
-      </mesh>
-      <mesh position={[-span * 0.75, wallH / 2, rugZ]} rotation={[0, Math.PI / 2, 0]} receiveShadow>
-        <planeGeometry args={[span * 2.2, wallH]} />
-        <meshStandardMaterial color="#4e3d30" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, wallH - 0.05, wallZ + 0.01]}>
-        <boxGeometry args={[span * 2.2, 0.025, 0.02]} />
-        <meshBasicMaterial color="#ffd9a0" />
-      </mesh>
-      <pointLight position={[0, wallH - 0.2, wallZ + 0.4]} intensity={6} distance={span * 2} color="#ffcf8a" />
+      <hemisphereLight args={['#ffffff', '#e4e6ea', 0.6]} />
     </group>
   );
 }
@@ -454,7 +447,7 @@ function KitCards({ build, guide, view }: { build: GuideBuild; guide: Installati
   );
 }
 
-function Ghost({ build, xRef }: { build: GuideBuild; xRef: React.MutableRefObject<number> }) {
+function Ghost({ build, xRef, color }: { build: GuideBuild; xRef: React.MutableRefObject<number>; color: string }) {
   const group = useRef<THREE.Group>(null);
   const geometry = useDisposable(() => {
     const parts = build.ghost.map((g) => {
@@ -474,7 +467,7 @@ function Ghost({ build, xRef }: { build: GuideBuild; xRef: React.MutableRefObjec
     merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     return merged;
   }, build.ghost);
-  const material = useDisposable(() => new THREE.LineBasicMaterial({ color: GHOST, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false }), 'ghost');
+  const material = useDisposable(() => new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false }), `ghost:${color}`);
   useFrame(() => {
     if (!group.current || !material) return;
     const fade = Math.min(1, Math.max(0, (build.steps - 0.4 - xRef.current) / 0.6));
@@ -513,7 +506,7 @@ function Panels({ build, guide, xRef, explodeRef, view, hovered, onHover, onPick
     panels.forEach((it, i) => {
       const mesh = refs.current[i];
       if (!mesh) return;
-      const pose = poseAt(build, it, xRef.current, explodeRef.current);
+      const pose = poseAt(build, it, xRef.current, explodeRef.current, finish.openOf);
       mesh.visible = !(finish.hideKit && !(xRef.current > it.t0));
       mesh.position.set(pose.pos.x, pose.pos.y, pose.pos.z);
       mesh.quaternion.set(pose.quat[0], pose.quat[1], pose.quat[2], pose.quat[3]);
@@ -536,6 +529,7 @@ function Panels({ build, guide, xRef, explodeRef, view, hovered, onHover, onPick
             onPointerMove={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(it.key, e.clientX, e.clientY); }}
             onPointerOut={() => onHover(null, 0, 0)}
             onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onPick(it.key); }}
+            onDoubleClick={(e: ThreeEvent<MouseEvent>) => { if (!it.opens || !(xRef.current >= it.ta)) return; e.stopPropagation(); finish.toggle(it.opens); }}
           >
             <primitive object={geometries[i]} attach="geometry" />
             {[0, 1, 2, 3, 4, 5].map((face) => {
@@ -566,8 +560,9 @@ function Panels({ build, guide, xRef, explodeRef, view, hovered, onHover, onPick
   );
 }
 
-function HardwarePart({ build, items, name, look: finishLook, hideKit, xRef, explodeRef, view, onHover, onPick }: {
+function HardwarePart({ build, items, name, look: finishLook, hideKit, openOf, xRef, explodeRef, view, onHover, onPick }: {
   hideKit: boolean;
+  openOf: OpenOf;
   look: FinishLook | null;
   build: GuideBuild;
   items: BuildItem[];
@@ -589,7 +584,7 @@ function HardwarePart({ build, items, name, look: finishLook, hideKit, xRef, exp
     const mesh = ref.current;
     if (!mesh) return;
     items.forEach((it, i) => {
-      const pose = poseAt(build, it, xRef.current, explodeRef.current);
+      const pose = poseAt(build, it, xRef.current, explodeRef.current, openOf);
       mesh.setColorAt(i, pose.moving ? hot : base);
       tmp.q.set(pose.quat[0], pose.quat[1], pose.quat[2], pose.quat[3]);
       if (pose.spinAngle) tmp.q.multiply(tmp.q2.setFromAxisAngle(tmp.axisY, pose.spinAngle));
@@ -644,6 +639,7 @@ function Hardware(props: Pick<Props, 'build' | 'guide' | 'xRef' | 'explodeRef' |
           name={props.guide.parts[items[0].partIndex]?.name ?? ''}
           look={lookForPart(props.finish.appearance, props.finish.looks, partId)}
           hideKit={props.finish.hideKit}
+          openOf={props.finish.openOf}
           xRef={props.xRef}
           explodeRef={props.explodeRef}
           view={props.view}
@@ -867,14 +863,32 @@ export const GuideScene: React.FC<Props> = (props) => {
   const gl = useThree((s) => s.gl);
   useStudioLight(scene, gl, view === 'drawing' ? 0 : 0.28);
   const looks = useFinishLooks(props.appearance ?? null, props.photoUrl ?? null);
-  const finish = useMemo(() => ({ appearance: props.appearance ?? null, looks, hideKit: false }), [props.appearance, looks]);
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  useEffect(() => setOpened({}), [build]);
+  const openNow = useRef(new Map<string, number>());
+  useFrame((_, dt) => {
+    const k = 1 - Math.exp(-dt * 7);
+    const keys = new Set([...openNow.current.keys(), ...Object.keys(opened)]);
+    for (const key of keys) {
+      const goal = opened[key] ? 1 : 0;
+      const at = openNow.current.get(key) ?? 0;
+      const next = Math.abs(goal - at) < 1e-4 ? goal : at + (goal - at) * k;
+      if (next === 0 && !opened[key]) openNow.current.delete(key);
+      else openNow.current.set(key, next);
+    }
+  });
+  const openOf = useCallback<OpenOf>((key) => openNow.current.get(key) ?? 0, []);
+  const toggle = useCallback((key: string) => setOpened((o) => ({ ...o, [key]: !o[key] })), []);
+  const finish = useMemo(() => ({ appearance: props.appearance ?? null, looks, hideKit: false, openOf, toggle }), [props.appearance, looks, openOf, toggle]);
   const real = props.appearance ? { floor: props.appearance.room?.floor ?? '#d9d3c9' } : null;
 
+  const studio = view === 'room' && !props.appearance;
   useLayoutEffect(() => {
-    scene.background = new THREE.Color(view === 'drawing' ? '#ffffff' : '#1a1410');
-    scene.fog = view !== 'drawing' ? new THREE.FogExp2('#1a1410', 0.035) : null;
+    const backdrop = view === 'drawing' ? '#ffffff' : studio ? '#f1f2f4' : '#1a1410';
+    scene.background = new THREE.Color(backdrop);
+    scene.fog = view !== 'drawing' ? new THREE.FogExp2(backdrop, studio ? 0.025 : 0.035) : null;
     gl.toneMappingExposure = view === 'drawing' ? 1.1 : 1;
-  }, [scene, gl, view]);
+  }, [scene, gl, view, studio]);
 
   const span = Math.max(build.kitBounds.size.x, build.kitBounds.size.z, build.product.size.y, 2);
 
@@ -885,13 +899,12 @@ export const GuideScene: React.FC<Props> = (props) => {
       <KeyboardFly />
       {view !== 'drawing' ? (
         <>
-          <SoftShadows size={22} samples={12} focus={0.5} />
           <ContactShadows position={[build.product.center.x, 0.002, build.product.center.z]} scale={Math.max(build.product.size.x, build.product.size.z) * 2.2 + 1} blur={2.6} opacity={0.55} far={1.2} resolution={512} frames={Infinity} />
-          <hemisphereLight args={real ? ['#ffffff', real.floor, 1.6] : ['#fff2dd', '#3a2a1c', 0.9]} />
+          <hemisphereLight args={real ? ['#ffffff', real.floor, 1.6] : ['#ffffff', '#d9dbe0', 1.1]} />
           <directionalLight
             position={real ? [-2.5, 5.5, 7] : [-3, 6, 4]}
-            intensity={real ? 3.4 : 2.2}
-            color={real ? '#fffaf2' : '#ffe2b8'}
+            intensity={real ? 3.4 : 2.6}
+            color={real ? '#fffaf2' : '#fffdf8'}
             castShadow
             shadow-mapSize-width={2048}
             shadow-mapSize-height={2048}
@@ -916,9 +929,10 @@ export const GuideScene: React.FC<Props> = (props) => {
         </>
       )}
       <KitCards build={build} guide={guide} view={view} />
-      {build.hasAssembly && <Ghost build={build} xRef={xRef} />}
+      {build.hasAssembly && <Ghost build={build} xRef={xRef} color={studio ? GHOST_ON_LIGHT : GHOST} />}
       <Panels build={build} guide={guide} xRef={xRef} explodeRef={explodeRef} view={view} hovered={props.hovered} onHover={props.onHover} onPick={props.onPick} finish={finish} />
       <Hardware build={build} guide={guide} xRef={xRef} explodeRef={explodeRef} view={view} onHover={props.onHover} onPick={props.onPick} finish={finish} />
+      {view !== 'drawing' && <FrontPins build={build} guide={guide} xRef={xRef} explodeRef={explodeRef} opened={opened} toggle={toggle} />}
       <Trails build={build} xRef={xRef} />
       <ActiveLabel build={build} guide={guide} xRef={xRef} labels={props.labels} />
       {props.labels && props.atStart && build.items.length > 0 && <StartTags build={build} guide={guide} />}
@@ -990,6 +1004,41 @@ function StartTags({ build, guide }: { build: GuideBuild; guide: InstallationGui
             <b className="grid h-4 min-w-4 place-items-center rounded-full bg-foreground px-0.5 text-[10px] text-background">{t.no}</b>{t.text}
           </div>
         </Html>
+      ))}
+    </group>
+  );
+}
+
+/** A pin on every built door and drawer front: press it to open or close that front, as a person would use the finished piece. */
+function FrontPins({ build, guide, xRef, explodeRef, opened, toggle }: {
+  build: GuideBuild; guide: InstallationGuideData; xRef: React.MutableRefObject<number>; explodeRef: React.MutableRefObject<number>;
+  opened: Record<string, boolean>; toggle(key: string): void;
+}) {
+  const fronts = useMemo(() => build.items.filter((it) => it.opens === it.key), [build.items]);
+  const refs = useRef<Array<THREE.Group | null>>([]);
+  const pins = useRef<Array<HTMLDivElement | null>>([]);
+  useFrame(() => {
+    fronts.forEach((it, i) => {
+      const g = refs.current[i];
+      const el = pins.current[i];
+      if (el) el.style.display = xRef.current >= it.ta ? '' : 'none';
+      if (!g) return;
+      const p = poseAt(build, it, xRef.current, explodeRef.current).pos;
+      const f = it.forward ?? { x: 0, y: 0, z: 1 };
+      const reach = it.motion === 'swing' ? 0.25 : 0;
+      g.position.set(p.x + (it.pivot ? -Math.sign(it.pivot.x) * it.size.x * reach : 0), p.y, p.z + f.z * (it.size.z / 2 + 0.03));
+    });
+  });
+  return (
+    <group>
+      {fronts.map((it, i) => (
+        <group key={it.key} ref={(g) => { refs.current[i] = g; }}>
+          <Html center zIndexRange={[30, 0]}>
+            <div ref={(el) => { pins.current[i] = el; }} style={{ display: 'none' }}>
+              <FrontPin open={!!opened[it.key]} noun={/drawer/i.test(guide.parts[it.partIndex]?.name ?? '') ? 'Drawer' : 'Door'} onToggle={() => toggle(it.key)} />
+            </div>
+          </Html>
+        </group>
       ))}
     </group>
   );

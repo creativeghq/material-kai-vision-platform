@@ -103,6 +103,38 @@ describe('open state', () => {
   });
 });
 
+describe('each front opens on its own', () => {
+  it('a door, its handle and its hinges move together about the hinge edge', () => {
+    const cab = base('door1', 450);
+    expect(cab.motions).toHaveLength(1);
+    const [m] = cab.motions;
+    expect(m.kind).toBe('swing');
+    expect(m.pivot[0]).toBeCloseTo(-225 + DEFAULT_CONSTRUCTION.front_gap_mm / 2, 5);
+    expect(cab.panels.find((p) => p.role === 'door')!.front).toBe(0);
+    expect(cab.fittings.filter((f) => f.kind === 'handle').every((f) => f.front === 0)).toBe(true);
+    expect(cab.fittings.filter((f) => f.kind === 'hinge')).toHaveLength(2);
+    expect(cab.panels.filter((p) => p.role !== 'door').every((p) => p.front == null)).toBe(true);
+  });
+
+  it('a drawer carries its box and its inner runners; the carcass runners stay', () => {
+    const cab = base('drawers', 600, { drawers: 3 });
+    expect(cab.motions.map((m) => m.kind)).toEqual(['slide', 'slide', 'slide']);
+    for (const role of ['drawer_front', 'drawer_side', 'drawer_end', 'drawer_bottom']) {
+      expect(cab.panels.filter((p) => p.role === role).every((p) => p.front != null)).toBe(true);
+    }
+    const runners = cab.fittings.filter((f) => f.kind === 'runner');
+    expect(runners.filter((f) => f.front != null)).toHaveLength(6);
+    expect(runners.filter((f) => f.front == null)).toHaveLength(6);
+  });
+
+  it('a lift-up flap turns about its top edge', () => {
+    const cab = generateCabinet({ zone: 'wall', type: 'lift_up', width_mm: 600, height_mm: 360, depth_mm: 350 })!;
+    expect(cab.motions[0].kind).toBe('lift');
+    expect(cab.motions[0].axis).toBe('x');
+    expect(cab.motions[0].pivot[1]).toBeGreaterThan(cab.motions[0].centre[1]);
+  });
+});
+
 describe('every library recipe builds', () => {
   const zones: Record<string, CabinetZone> = {
     lift_up: 'wall', extractor: 'wall', open_shelf: 'wall', larder: 'tall', oven_housing: 'tall', fridge_housing: 'tall',
@@ -166,25 +198,27 @@ describe('the cut list joins the schedule only for a zone built from boards', ()
 });
 
 describe('a kitchen object in the 3D room is drawn from its cabinets', () => {
-  it('fits its true-size box, closed, and the open doors come forward out of it', async () => {
+  it('fits its true-size box closed, and every front opens forward on its own', async () => {
     const { buildKitchenGeometry } = await import('../../src/components/features/scenestudio/cabinetMesh');
     const { Box3 } = await import('three');
     const [w, d, h] = [2.4, 0.6, 0.9];
-    const bounds = (open: number) => {
-      const geo = buildKitchenGeometry('kitchen_base', w, d, h, { open, hardware: 'push_to_open' })!;
-      const box = new Box3();
-      for (const s of geo.slots) { s.geometry.computeBoundingBox(); box.union(s.geometry.boundingBox!); }
-      geo.dispose();
-      return box;
-    };
-    const closed = bounds(0);
+    const geo = buildKitchenGeometry('kitchen_base', w, d, h, { hardware: 'push_to_open' })!;
+    const closed = new Box3();
+    for (const s of [...geo.slots, ...geo.fronts.flatMap((f) => f.slots)]) { s.geometry.computeBoundingBox(); closed.union(s.geometry.boundingBox!); }
     expect(closed.min.x).toBeGreaterThanOrEqual(-w / 2 - 1e-6);
     expect(closed.max.x).toBeLessThanOrEqual(w / 2 + 1e-6);
     expect(closed.min.z).toBeGreaterThanOrEqual(-d / 2 - 1e-6);
     expect(closed.max.z).toBeLessThanOrEqual(d / 2 + 1e-6);
     expect(closed.min.y).toBeGreaterThanOrEqual(-1e-6);
     expect(closed.max.y).toBeLessThanOrEqual(h - 0.04 + 1e-6);
-    expect(bounds(1).max.z).toBeGreaterThan(d / 2 + 0.2);
+    expect(geo.fronts.length).toBeGreaterThan(0);
+    for (const f of geo.fronts) {
+      expect(f.slots.some((s) => s.slot === 'fronts')).toBe(true);
+      if (f.move.kind === 'slide') expect(f.move.travel).toBeGreaterThan(0.2);
+      else expect(Math.abs(f.move.angle)).toBeGreaterThan(1);
+      expect(f.move.pin[2]).toBeGreaterThan(d / 2 - 0.05);
+    }
+    geo.dispose();
   });
 
   it('is nothing for an object that is not a kitchen unit', async () => {

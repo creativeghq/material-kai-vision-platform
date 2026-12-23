@@ -15,7 +15,8 @@ import { litRoomAt, type LitRoom } from '@/lib/scene/roomLight';
 import { sunAt } from '@/lib/scene/sun';
 import { KITCHEN_KINDS, type KitchenLayout } from '@/lib/scene/kitchenComposition';
 import type { BoardSlot } from '@/lib/scene/cabinetPanels';
-import { CabinetViewContext, buildKitchenGeometry, type FittingGroup } from '@/components/features/scenestudio/cabinetMesh';
+import { CabinetViewContext, buildKitchenGeometry, type BoardMeshes, type FittingGroup } from '@/components/features/scenestudio/cabinetMesh';
+import { MovingFront, useFrontToggles } from '@/components/features/scenestudio/MovingFront';
 import { Curtain, GardenLight, Hob, HoodVisor, Lamp, OvenFace, Parasol, Pendant, Pergola, Picture, PlantStandIn, SinkBowl, SunLounger, worktopGeometry, type Common } from '@/components/features/scenestudio/fixtures';
 import { bowlFor, slabAround } from '@/lib/scene/fixturePlan';
 import { partGeometry } from '@/lib/scene/partGeometry';
@@ -313,17 +314,43 @@ const BOARD_DEFAULT: Record<BoardSlot, { colour: string; rough: number }> = {
 
 const FITTING_LOOK: Record<FittingGroup, { colour: string; rough: number; metal: number }> = {
   metal: { colour: STEEL, rough: 0.25, metal: 0.85 },
+  hardware: { colour: '#c4c8cd', rough: 0.3, metal: 0.9 },
   gola: { colour: '#8d9096', rough: 0.35, metal: 0.7 },
   appliance: { colour: '#1d1f22', rough: 0.15, metal: 0.4 },
 };
 
-/** A kitchen object drawn as the boards its cabinets are cut from; the worktop and sink still come from objectParts. */
+const Boards: React.FC<{ meshes: BoardMeshes; colour: string; finishes: SlotFinishes; wireframe: boolean; common: Common; hot: boolean }> = ({ meshes, colour, finishes, wireframe, common, hot }) => (
+  <>
+    {meshes.slots.map(({ slot, geometry }) => {
+      const finish = slot === 'back' ? null : finishes[slot];
+      const fallback = slot === 'fronts' ? colour : BOARD_DEFAULT[slot].colour;
+      return (
+        <mesh key={slot} {...common} geometry={geometry}>
+          <FinishMaterial finish={finish ?? null} fallback={fallback} w={1} h={1} wireframe={wireframe} highlight={hot && slot === 'fronts'} role={finish ? `slot:${slot}` : null} rough={BOARD_DEFAULT[slot].rough} />
+        </mesh>
+      );
+    })}
+    {meshes.fittings.map(({ group, geometry }) => (
+      <mesh key={group} {...common} geometry={geometry}>
+        <meshStandardMaterial
+          color={group === 'metal' ? finishes.handles?.hex ?? FITTING_LOOK.metal.colour : FITTING_LOOK[group].colour}
+          roughness={FITTING_LOOK[group].rough}
+          metalness={FITTING_LOOK[group].metal}
+          wireframe={wireframe}
+        />
+      </mesh>
+    ))}
+  </>
+);
+
+/** A kitchen object drawn as the boards its cabinets are cut from; every front opens on its own. The worktop and sink still come from objectParts. */
 const KitchenRun: React.FC<{
   kind: string; w: number; d: number; h: number; colour: string; wireframe: boolean; common: Common; finishes: SlotFinishes; layout?: KitchenLayout | null;
 }> = ({ kind, w, d, h, colour, wireframe, common, finishes, layout }) => {
-  const view = useContext(CabinetViewContext);
-  const geo = useMemo(() => buildKitchenGeometry(kind, w, d, h, view, layout), [kind, w, d, h, view, layout]);
+  const { open, hardware, construction } = useContext(CabinetViewContext);
+  const geo = useMemo(() => buildKitchenGeometry(kind, w, d, h, { hardware, construction }, layout), [kind, w, d, h, hardware, construction, layout]);
   useEffect(() => () => geo?.dispose(), [geo]);
+  const toggles = useFrontToggles(open);
   const seating = (layout?.seating_mm ?? 0) / 1000;
   const top = useMemo(() => {
     const slab = objectParts(kind, w, d, h, colour).find((q) => q.slot === 'worktop');
@@ -335,27 +362,13 @@ const KitchenRun: React.FC<{
   }, [kind, w, d, h, colour, seating, geo]);
   useEffect(() => () => top?.geometry.forEach((g) => g.dispose()), [top]);
   const spotsOf = (type: string, on: boolean) => (on && !wireframe ? geo?.spots.filter((q) => q.type === type) ?? [] : []);
-  const slotFinish = (slot: BoardSlot): Finish | null | undefined => (slot === 'back' ? null : finishes[slot]);
   return (
     <group>
-      {geo?.slots.map(({ slot, geometry }) => {
-        const finish = slotFinish(slot);
-        const fallback = slot === 'fronts' ? colour : BOARD_DEFAULT[slot].colour;
-        return (
-          <mesh key={slot} {...common} geometry={geometry}>
-            <FinishMaterial finish={finish ?? null} fallback={fallback} w={1} h={1} wireframe={wireframe} role={finish ? `slot:${slot}` : null} rough={BOARD_DEFAULT[slot].rough} />
-          </mesh>
-        );
-      })}
-      {geo?.fittings.map(({ group, geometry }) => (
-        <mesh key={group} {...common} geometry={geometry}>
-          <meshStandardMaterial
-            color={group === 'metal' ? finishes.handles?.hex ?? FITTING_LOOK.metal.colour : FITTING_LOOK[group].colour}
-            roughness={FITTING_LOOK[group].rough}
-            metalness={FITTING_LOOK[group].metal}
-            wireframe={wireframe}
-          />
-        </mesh>
+      {geo && <Boards meshes={geo} colour={colour} finishes={finishes} wireframe={wireframe} common={common} hot={false} />}
+      {geo?.fronts.map((f, i) => (
+        <MovingFront key={i} move={f.move} target={toggles.target(i)} onToggle={() => toggles.toggle(i)} disabled={wireframe}>
+          {(hot) => <Boards meshes={f} colour={colour} finishes={finishes} wireframe={wireframe} common={common} hot={hot} />}
+        </MovingFront>
       ))}
       {top?.pieces.map((q, i) => (
         <mesh key={`t${i}`} {...common} geometry={top.geometry[i]} position={q.pos}>
@@ -405,8 +418,11 @@ export const ObjectShape: React.FC<{
   );
 };
 
+const DOOR_LEAF_SWING = 1.45;
+
 export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; height: number; depth: number; wireframe: boolean }> = ({ kind, width, height, depth, wireframe }) => {
   const frame = 0.06;
+  const [leafOpen, setLeafOpen] = useState(false);
   const m = (color: string, rough = 0.5, metal = 0, extra: Record<string, unknown> = {}) => (
     <meshStandardMaterial color={color} roughness={rough} metalness={metal} wireframe={wireframe} {...extra} />
   );
@@ -417,17 +433,26 @@ export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; he
           <mesh key={sx} castShadow position={[sx * (width / 2 + frame / 2 - 0.01), 0, 0]}><boxGeometry args={[frame, height + frame, depth + 0.03]} />{m(WHITE, 0.4)}</mesh>
         ))}
         <mesh castShadow position={[0, height / 2 + frame / 2 - 0.01, 0]}><boxGeometry args={[width + frame * 2, frame, depth + 0.03]} />{m(WHITE, 0.4)}</mesh>
-        <mesh castShadow receiveShadow position={[0, -0.005, 0]}><boxGeometry args={[width - 0.01, height - 0.01, 0.04]} />{m('#ece6dc', 0.45)}</mesh>
-        {[-1, 1].flatMap((sz) => [[0.24, 0.62], [-0.27, 0.36]].flatMap(([cy, k]) => {
-          const pw = width - 0.28; const ph = (height - 0.2) * k - 0.12;
-          const at = cy * (height - 0.1);
-          return [[0, ph / 2, pw, 0.016], [0, -ph / 2, pw, 0.016], [-pw / 2, 0, 0.016, ph], [pw / 2, 0, 0.016, ph]].map(([dx, dy, bw, bh], i) => (
-            <mesh key={`p${sz}${cy}${i}`} receiveShadow position={[dx, at + dy - 0.005, sz * 0.022]}><boxGeometry args={[bw, bh, 0.008]} />{m('#ece6dc', 0.45)}</mesh>
-          ));
-        }))}
-        {[-1, 1].map((sz) => (
-          <mesh key={`h${sz}`} position={[width / 2 - 0.08, -0.05, sz * 0.035]}><boxGeometry args={[0.12, 0.018, 0.018]} />{m(STEEL, 0.25, 0.9)}</mesh>
-        ))}
+        <MovingFront move={{ kind: 'swing', pivot: [-width / 2 + 0.005, 0, 0], axis: 'y', angle: DOOR_LEAF_SWING, travel: 0, pin: [0, -0.05, 0.06], noun: 'Door' }} target={leafOpen ? 1 : 0} onToggle={() => setLeafOpen((o) => !o)} disabled={wireframe}>
+          {(hot) => {
+            const leaf = m(hot ? '#f4efe6' : '#ece6dc', 0.45, 0, { emissive: hot ? '#3d7bff' : '#000000', emissiveIntensity: hot ? 0.18 : 0 });
+            return (
+              <>
+                <mesh castShadow receiveShadow position={[0, -0.005, 0]}><boxGeometry args={[width - 0.01, height - 0.01, 0.04]} />{leaf}</mesh>
+                {[-1, 1].flatMap((sz) => [[0.24, 0.62], [-0.27, 0.36]].flatMap(([cy, k]) => {
+                  const pw = width - 0.28; const ph = (height - 0.2) * k - 0.12;
+                  const at = cy * (height - 0.1);
+                  return [[0, ph / 2, pw, 0.016], [0, -ph / 2, pw, 0.016], [-pw / 2, 0, 0.016, ph], [pw / 2, 0, 0.016, ph]].map(([dx, dy, bw, bh], i) => (
+                    <mesh key={`p${sz}${cy}${i}`} receiveShadow position={[dx, at + dy - 0.005, sz * 0.022]}><boxGeometry args={[bw, bh, 0.008]} />{leaf}</mesh>
+                  ));
+                }))}
+                {[-1, 1].map((sz) => (
+                  <mesh key={`h${sz}`} position={[width / 2 - 0.08, -0.05, sz * 0.035]}><boxGeometry args={[0.12, 0.018, 0.018]} />{m(STEEL, 0.25, 0.9)}</mesh>
+                ))}
+              </>
+            );
+          }}
+        </MovingFront>
       </group>
     );
   }

@@ -91,13 +91,29 @@ export interface Panel {
   pos: Vec3;
   rot?: Vec3;
   edge_mm: number;
+  /** Index into `Cabinet.motions` of the front this board moves with; absent for a board that never moves. */
+  front?: number;
 }
 
 export interface Fitting {
-  kind: 'handle' | 'knob' | 'gola' | 'appliance';
+  kind: 'handle' | 'knob' | 'gola' | 'appliance' | 'hinge' | 'runner';
   size: Vec3;
   pos: Vec3;
   rot?: Vec3;
+  front?: number;
+}
+
+/** How one front opens, fully open, in cabinet space: a swing or lift turns `angle` about `axis` through `pivot`; a slide travels `travel` mm forward. */
+export interface FrontMotion {
+  role: 'door' | 'drawer_front' | 'lift_door';
+  kind: 'swing' | 'lift' | 'slide';
+  pivot: Vec3;
+  axis: 'x' | 'y';
+  angle: number;
+  travel: number;
+  /** The closed front's centre and size, for a pin or a hover outline. */
+  centre: Vec3;
+  size: Vec3;
 }
 
 export interface CabinetSpec {
@@ -111,11 +127,13 @@ export interface CabinetSpec {
   open?: number;
   drawers?: number;
   hardware?: string;
+  hinge_bands?: HingeBand[] | null;
 }
 
 export interface Cabinet {
   panels: Panel[];
   fittings: Fitting[];
+  motions: FrontMotion[];
   size: Vec3;
   carcass_bottom_mm: number;
 }
@@ -157,11 +175,14 @@ export function generateCabinet(spec: CabinetSpec): Cabinet | null {
   const top = P + H;
   const panels: Panel[] = [];
   const fittings: Fitting[] = [];
-  const add = (p: Panel) => { if (p.size.every((v) => v > 0)) panels.push(p); };
+  const motions: FrontMotion[] = [];
+  let moving: number | undefined;
+  const add = (p: Panel) => { if (p.size.every((v) => v > 0)) panels.push(moving == null ? p : { ...p, front: moving }); };
+  const fit = (f: Fitting) => { fittings.push(moving == null ? f : { ...f, front: moving }); };
 
   if (recipe.end_panel) {
     add({ role: 'end_panel', slot: 'fronts', size: [c.front_mm, top, D + c.front_mm], pos: [0, top / 2, (D + c.front_mm) / 2], edge_mm: top + D + c.front_mm });
-    return { panels, fittings, size: [c.front_mm, top, D + c.front_mm], carcass_bottom_mm: P };
+    return { panels, fittings, motions, size: [c.front_mm, top, D + c.front_mm], carcass_bottom_mm: P };
   }
 
   const carcass = recipe.carcass !== false && W > 2 * t;
@@ -196,7 +217,7 @@ export function generateCabinet(spec: CabinetSpec): Cabinet | null {
     let hy = local[1];
     if (hardware === 'edge_pull') {
       hy = local[1] + (wallish ? -fh / 2 + 6 : fh / 2 - 6);
-      fittings.push({ kind: 'handle', size: [Math.min(fw - 40, 400), 12, 22], pos: place(pivot, [hx, hy, local[2] + c.front_mm / 2 + 4], rot), rot });
+      fit({ kind: 'handle', size: [Math.min(fw - 40, 400), 12, 22], pos: place(pivot, [hx, hy, local[2] + c.front_mm / 2 + 4], rot), rot });
       return;
     }
     if (drawer || lift) {
@@ -207,12 +228,12 @@ export function generateCabinet(spec: CabinetSpec): Cabinet | null {
     }
     const z = local[2] + c.front_mm / 2 + 14;
     if (hardware === 'knobs') {
-      fittings.push({ kind: 'knob', size: [28, 28, 26], pos: place(pivot, [hx, hy, z], rot), rot });
+      fit({ kind: 'knob', size: [28, 28, 26], pos: place(pivot, [hx, hy, z], rot), rot });
       return;
     }
     const along = drawer || lift;
     const len = Math.min(along ? fw * 0.5 : fh * 0.5, 192);
-    fittings.push({ kind: 'handle', size: along ? [len, 12, 26] : [12, len, 26], pos: place(pivot, [hx, hy, z], rot), rot });
+    fit({ kind: 'handle', size: along ? [len, 12, 26] : [12, len, 26], pos: place(pivot, [hx, hy, z], rot), rot });
   };
 
   const frontBottom = P;
@@ -234,6 +255,7 @@ export function generateCabinet(spec: CabinetSpec): Cabinet | null {
       for (let k = 0; k < count; k++) {
         const fy = y0 + fh * (k + 0.5);
         const slide = open * DRAWER_TRAVEL * D;
+        moving = motions.push({ role: 'drawer_front', kind: 'slide', pivot: [0, fy, fz], axis: 'y', angle: 0, travel: DRAWER_TRAVEL * D, centre: [0, fy, fz], size: [W - g, fh - g, c.front_mm] }) - 1;
         const front: Panel = { role: 'drawer_front', slot: 'fronts', size: [W - g, fh - g, c.front_mm], pos: [0, fy, fz + slide], edge_mm: 2 * (W - g + fh - g) };
         add(front);
         handle('drawer_front', W - g, fh - g, [0, 0, 0], front.pos, [0, 0, 0], 0);
@@ -248,8 +270,16 @@ export function generateCabinet(spec: CabinetSpec): Cabinet | null {
           for (const sx of [-1, 1]) add({ role: 'drawer_side', slot: 'carcass', size: [bt, bh, bd], pos: [sx * (bw / 2 - bt / 2), by, bz], edge_mm: bd });
           for (const sz of [-1, 1]) add({ role: 'drawer_end', slot: 'carcass', size: [bw - 2 * bt, bh, bt], pos: [0, by, bz + sz * (bd / 2 - bt / 2)], edge_mm: bw - 2 * bt });
           add({ role: 'drawer_bottom', slot: 'back', size: [bw - 2 * bt, Math.max(3, c.back_mm), bd - 2 * bt], pos: [0, by - bh / 2 + 6, bz], edge_mm: 0 });
+          const ry = by - bh / 2 + 22;
+          const rail = (inner - bw) / 4;
+          for (const sx of [-1, 1]) fit({ kind: 'runner', size: [rail, 30, bd * 0.92], pos: [sx * (bw / 2 + rail / 2), ry, bz], front: moving });
+          const held = moving;
+          moving = undefined;
+          for (const sx of [-1, 1]) fit({ kind: 'runner', size: [rail, 36, bd * 0.92], pos: [sx * (inner / 2 - rail / 2), ry, D - bd * 0.46 - 5] });
+          moving = held;
         }
       }
+      moving = undefined;
       return;
     }
     if (row.kind === 'lift') {
@@ -258,8 +288,10 @@ export function generateCabinet(spec: CabinetSpec): Cabinet | null {
       const rot: Vec3 = [-angle, 0, 0];
       const fh = rh - g;
       const local: Vec3 = [0, -fh / 2, 0];
+      moving = motions.push({ role: 'lift_door', kind: 'lift', pivot, axis: 'x', angle: -DOOR_SWING, travel: 0, centre: [0, y0 + rh - g / 2 - fh / 2, fz], size: [W - g, fh, c.front_mm] }) - 1;
       add({ role: 'lift_door', slot: 'fronts', size: [W - g, fh, c.front_mm], pos: place(pivot, local, rot), rot, edge_mm: 2 * (W - g + fh) });
       handle('lift_door', W - g, fh, pivot, local, rot, 0);
+      moving = undefined;
       return;
     }
     if (row.kind === 'fixed') {
@@ -281,8 +313,18 @@ export function generateCabinet(spec: CabinetSpec): Cabinet | null {
       const fh = rh - g;
       const pivot: Vec3 = [hx, y0 + rh / 2, fz];
       const local: Vec3 = [-hingeSide * (fw / 2), 0, 0];
+      moving = motions.push({ role: 'door', kind: 'swing', pivot, axis: 'y', angle: hingeSide === -1 ? -DOOR_SWING : DOOR_SWING, travel: 0, centre: [hx - hingeSide * (fw / 2), y0 + rh / 2, fz], size: [fw, fh, c.front_mm] }) - 1;
       add({ role: 'door', slot: 'fronts', size: [fw, fh, c.front_mm], pos: place(pivot, local, rot), rot, edge_mm: 2 * (fw + fh) });
       handle('door', fw, fh, pivot, local, rot, hingeSide);
+      if (carcass) {
+        const hinges = hingesForDoor(fh, spec.hinge_bands);
+        const reach = fh / 2 - Math.min(100, fh / 4);
+        for (let j = 0; j < hinges; j++) {
+          const hy = hinges === 1 ? 0 : reach - (2 * reach * j) / (hinges - 1);
+          fit({ kind: 'hinge', size: [60, 45, 14], pos: place(pivot, [-hingeSide * 38, hy, -c.front_mm / 2 - 7], rot), rot });
+        }
+      }
+      moving = undefined;
     }
   });
   if (hardware === 'gola' && (spec.zone === 'base' || spec.zone === 'island' || gola)) {
@@ -290,7 +332,7 @@ export function generateCabinet(spec: CabinetSpec): Cabinet | null {
   }
 
   const fronts = recipe.fronts.length > 0 && !recipe.fronts.every((r) => r.kind === 'open');
-  return { panels, fittings, size: [W, top, D + (fronts ? c.front_mm : 0)], carcass_bottom_mm: P };
+  return { panels, fittings, motions, size: [W, top, D + (fronts ? c.front_mm : 0)], carcass_bottom_mm: P };
 }
 
 export interface CutListEntry {

@@ -28,6 +28,8 @@ export interface BuildItem {
   motion?: 'swing' | 'slide' | 'tap';
   pivot?: Vec3;
   forward?: Vec3;
+  /** Key of the door or drawer front whose open state moves this item once it is built; a front names itself. */
+  opens?: string;
 }
 
 export interface KitCard {
@@ -676,6 +678,22 @@ export function buildGuide(guide: InstallationGuideData): GuideBuild {
       it.motion = 'tap';
     }
   }
+  const overlap = (a: BuildItem, b: BuildItem, k: Axis) => Math.min(a.target.pos[k] + a.size[k] / 2, b.target.pos[k] + b.size[k] / 2) - Math.max(a.target.pos[k] - a.size[k] / 2, b.target.pos[k] - b.size[k] / 2);
+  const ahead = (it: BuildItem) => it.target.pos.z * (it.forward?.z ?? 1);
+  const faceOn = items.filter((it) => it.motion === 'slide' && smallestAxis(it.size) === 'z');
+  const leads = [
+    ...items.filter((it) => it.motion === 'swing'),
+    ...faceOn.filter((it) => !faceOn.some((o) => o !== it && overlap(o, it, 'x') > 0 && overlap(o, it, 'y') > 0 && ahead(o) > ahead(it))),
+  ];
+  for (const it of leads) it.opens = it.key;
+  for (const it of items) {
+    if (it.motion !== 'slide' || it.opens) continue;
+    const front = leads.filter((f) => f.motion === 'slide' && overlap(f, it, 'x') > 0)
+      .sort((a, b) => Math.abs(a.target.pos.y - it.target.pos.y) - Math.abs(b.target.pos.y - it.target.pos.y))[0];
+    if (!front) continue;
+    it.opens = front.key;
+    it.forward = front.forward;
+  }
 
   for (const [idx, face] of faceUp) {
     if (rotate(items[idx].kit.quat, face).y < 0) items[idx].kit.quat = qmul(axisAngle(v(1, 0, 0), Math.PI), items[idx].kit.quat);
@@ -780,13 +798,13 @@ const SWING_OPEN = Math.PI * 0.42;
 const SLIDE_OUT = 0.42;
 const Y_AXIS = v(0, 1, 0);
 
-function openPose(it: BuildItem, targetPos: Vec3, targetQuat: Quat, open: number): BuildPose {
+function openPose(it: BuildItem, targetPos: Vec3, targetQuat: Quat, open: number, travel = SLIDE_OUT): BuildPose {
   if (it.motion === 'swing' && it.pivot && it.forward) {
     const turn = axisAngle(Y_AXIS, -it.forward.z * SWING_OPEN * open);
     const offset = add(it.pivot, rotate(turn, scale(it.pivot, -1)));
     return { pos: add(targetPos, rotate(targetQuat, offset)), quat: qmul(targetQuat, turn) };
   }
-  return { pos: add(targetPos, scale(it.forward ?? v(0, 0, 1), SLIDE_OUT * open)), quat: targetQuat };
+  return { pos: add(targetPos, scale(it.forward ?? v(0, 0, 1), travel * open)), quat: targetQuat };
 }
 
 const tapped = (b: number) => {
@@ -795,12 +813,15 @@ const tapped = (b: number) => {
   return (Math.floor(k) + (hit < 0.55 ? 0 : ease((hit - 0.55) / 0.45))) / 3;
 };
 
-export function poseAt(build: GuideBuild, it: BuildItem, x: number, explode: number): LivePose {
+/** How far a built front is open, 0 closed … 1 open, by its key. */
+export type OpenOf = (key: string) => number;
+
+export function poseAt(build: GuideBuild, it: BuildItem, x: number, explode: number, openOf?: OpenOf): LivePose {
   let targetPos: Vec3;
   let targetQuat: Quat;
   let approach: Vec3;
   if (it.host !== null) {
-    const host = poseAt(build, build.items[it.host], x, explode);
+    const host = poseAt(build, build.items[it.host], x, explode, openOf);
     targetPos = add(host.pos, rotate(host.quat, it.target.pos));
     targetQuat = qmul(host.quat, it.target.quat);
     approach = add(host.pos, rotate(host.quat, it.approach));
@@ -815,7 +836,11 @@ export function poseAt(build: GuideBuild, it: BuildItem, x: number, explode: num
   if (ajar) approach = ajar.pos;
   const outward = sub(approach, targetPos);
   if (!(x > it.t0)) return { ...it.kit, moving: false, spinAngle: 0, destination: approach, outward };
-  if (x >= it.ta) return { pos: targetPos, quat: targetQuat, moving: false, spinAngle: 0, destination: targetPos, outward };
+  if (x >= it.ta) {
+    const o = opens && it.opens && openOf ? openOf(it.opens) : 0;
+    if (o > 0) return { ...openPose(it, targetPos, targetQuat, o, Math.min(SLIDE_OUT, build.product.size.z * 0.7)), moving: false, spinAngle: 0, destination: targetPos, outward };
+    return { pos: targetPos, quat: targetQuat, moving: false, spinAngle: 0, destination: targetPos, outward };
+  }
   const u = Math.min(Math.max((x - it.t0) / Math.max(it.ta - it.t0, 1e-4), 0), 1);
   if (u < SPLIT) {
     const a = ease(u / SPLIT);

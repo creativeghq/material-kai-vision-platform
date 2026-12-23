@@ -284,6 +284,18 @@ describe('installation guide cabinet built upside down', () => {
     const front = b.items.find((it) => it.partId === 'FRONT')!;
     for (const it of box) expect(it.target.pos.z).toBeLessThan(front.target.pos.z);
   });
+
+  it('opens the built drawer as one piece: the box slides out with its front, forward', () => {
+    const front = b.items.find((it) => it.partId === 'FRONT')!;
+    expect(front.opens).toBe(front.key);
+    const box = b.items.filter((it) => it.partId === 'DSIDE');
+    for (const it of box) expect(it.opens).toBe(front.key);
+    const end = b.steps + 1;
+    const shut = (it: typeof front) => poseAt(b, it, end, 0).pos.z;
+    const open = (it: typeof front) => poseAt(b, it, end, 0, (k) => (k === front.key ? 1 : 0)).pos.z;
+    expect(open(front) - shut(front)).toBeGreaterThan(0.1);
+    for (const it of box) expect(open(it) - shut(it)).toBeCloseTo(open(front) - shut(front), 5);
+  });
 });
 
 describe('installation guide fronts cover the frame as the manual draws them', () => {

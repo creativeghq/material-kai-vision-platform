@@ -21,6 +21,7 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Baked light | `bakedLight.ts` (browser) → `scene_lightmaps` | path tracer, 256 spp, 5 bounces | free |
 | Walkthrough / before-after video | `WalkthroughRecorder.tsx`, `beforeAfterVideo.ts` | frame-by-frame 24 fps, `mediabunny` MP4/AVC or WebM/VP9 | free |
 | Kitchen drawings, cut list, assembly and tile sheets, kitchen price | `KitchenDrawings*`, `AssemblyDrawings`, `TileDrawings`, `price_kitchen` | browser + SQL | free |
+| Open a door, drawer or flap by hand: hover shows an "Open drawer" pin, a double-click or the pin opens it; in the client tour a plain click does. Room doors swing the same way. The finished build in an assembly guide does too | `MovingFront` (shared), `cabinetPanels.generateCabinet` `motions` + per-board `front`, `GuideScene` `FrontPins`, `guideBuild` `opens` | browser | free |
 | Client Choices | `ClientChoices` in the editor → `floor_plan_choices` → `WalkthroughChoices` on `/cv/:token` → a project request → Accept Choices (`apply_client_choices`) | browser + SQL | free |
 | Client walkthrough link | `/cv/:token` (`walkthrough_floor_plan_id`), `/p/:token` | `_shared/scene-walkthrough.ts` | free |
 | Bill of materials and Add to quote | `SceneQuote` (editor), `manage_scenes` `materials` / `add_to_quote` | `scene_material_quantities` + `add_scene_to_quote` (SQL) | free |
