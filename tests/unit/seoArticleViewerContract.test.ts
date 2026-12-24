@@ -213,13 +213,18 @@ describe('applying or reverting a fix refreshes the analysis it invalidated', ()
     expect(viewerSrc).toContain('content_analysis: data.data.analysis ?? prev.content_analysis');
   });
 
-  it('the re-analysis reads the brief on both paths', () => {
-    // Revert passed `null` where apply passed the real brief, so the same text scored differently
-    // depending on which direction you arrived from — the provenance and firsthand-experience
-    // checks read the brief.
+  it('every re-score reads the same inputs as a full re-analysis', () => {
     const revert = applySrc.slice(applySrc.indexOf('export async function handleRevertFix'));
-    expect(revert).toContain('normalizeContentBrief(article.content_brief)');
-    expect(revert, 'a brief-less re-score gives a different answer for identical text').not.toContain('undefined, null, undefined');
+    expect(revert).toContain('scoreStoredArticle(supabase, article, restored, plan)');
+    const scorer = readFileSync('supabase/functions/seo-api/handlers/article-score.ts', 'utf8');
+    for (const input of ['normalizeContentBrief(article.content_brief)', 'extra?.site_url', 'extra?.protected_terms', 'rankingContent?.guidelines', 'citable_sources']) {
+      expect(scorer).toContain(input);
+    }
+    for (const f of ['apply-fix', 'suggestions', 'faq', 'reanalyze']) {
+      const src = readFileSync(`supabase/functions/seo-api/handlers/${f}.ts`, 'utf8');
+      expect(src, `${f} must score through scoreStoredArticle`).toContain('scoreStoredArticle(');
+      expect(src, `${f} scores without the site url, so every internal link counts as zero`).not.toMatch(/analyzeContent\(/);
+    }
   });
 
   it('re-analysis writes only the body the caller handed it', () => {

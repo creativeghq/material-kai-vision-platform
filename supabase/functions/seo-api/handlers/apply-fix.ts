@@ -9,7 +9,7 @@ import { DEFAULT_CLAUDE_MODEL, generateWithClaude } from '../../_shared/ai-clien
 import { refundStage, reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
 import { getGenerationPrompt, renderPromptTemplate } from '../../_shared/prompt-utils.ts';
 import { normalizeContentBrief, briefList } from './content-brief.ts';
-import { analyzeContent } from './analyze.ts';
+import { scoreStoredArticle } from './article-score.ts';
 import { basisOf, storedSuggestions, type ArticleSuggestion } from './suggestion-rules.ts';
 import {
   loadOwnedArticle, storedArticlePlan, persistAnalysis, reconciledFaqSchema,
@@ -157,7 +157,7 @@ export async function handleApplyFix(req: Request, body: any): Promise<Response>
     let reanalysed: ContentAnalysisResult | null = null;
     if (plan) {
       try {
-        reanalysed = analyzeContent(next, plan, undefined, brief, undefined);
+        reanalysed = await scoreStoredArticle(supabase, article, next, plan);
         score = reanalysed.overallScore;
         readability = reanalysed.readabilityScore;
       } catch (scoreErr) {
@@ -244,17 +244,13 @@ export async function handleRevertFix(req: Request, body: any): Promise<Response
     }
 
     const restored: string = prev.previous_markdown;
-    // The brief was passed as `null` here and as the real brief on the way in, so a revert used
-    // to hand back a score the apply path would never have produced for the same text — the
-    // provenance and firsthand-experience checks read the brief.
-    const brief = normalizeContentBrief(article.content_brief);
     const plan = storedArticlePlan(article) as ArticlePlan | null;
     let score: number | null = null;
     let readability: number | null = null;
     let reanalysed: ContentAnalysisResult | null = null;
     if (plan) {
       try {
-        reanalysed = analyzeContent(restored, plan, undefined, brief, undefined);
+        reanalysed = await scoreStoredArticle(supabase, article, restored, plan);
         score = reanalysed.overallScore;
         readability = reanalysed.readabilityScore;
       } catch { /* the restore matters more than the score */ }

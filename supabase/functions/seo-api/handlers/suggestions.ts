@@ -11,7 +11,7 @@ import type { ArticlePlan, ContentAnalysisResult } from '../../_shared/seo-types
 import { resolveAndAssertSeoEntitled } from './entitlement.ts';
 import { refundStage, reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
 import { normalizeContentBrief, briefList, type NormalizedBrief } from './content-brief.ts';
-import { analyzeContent } from './analyze.ts';
+import { scoreStoredArticle } from './article-score.ts';
 import {
   loadOwnedArticle, storedArticlePlan, persistAnalysis, reconciledFaqSchema, type OwnedArticle,
 } from './article-access.ts';
@@ -295,12 +295,11 @@ export async function handleSuggestionApply(req: Request, body: any): Promise<Re
     }
     const next = applySuggestion(markdown, target);
 
-    const brief = normalizeContentBrief(article.content_brief);
     const plan = storedArticlePlan(article) as ArticlePlan | null;
     let reanalysed: ContentAnalysisResult | null = null;
     if (plan) {
       try {
-        reanalysed = analyzeContent(next, plan, undefined, brief, undefined);
+        reanalysed = await scoreStoredArticle(supabase, article, next, plan);
       } catch (scoreErr) {
         console.error('[seo-suggestion-apply] re-score failed, saving the edit anyway:', scoreErr);
       }

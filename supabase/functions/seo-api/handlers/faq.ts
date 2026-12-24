@@ -9,7 +9,7 @@ import { DEFAULT_CLAUDE_MODEL, generateWithClaude } from '../../_shared/ai-clien
 import { refundStage, reserveStage, settleStage, tokenCeiling, tokenCredits, type StageWallet } from './stage-billing.ts';
 import { getGenerationPrompt, renderPromptTemplate } from '../../_shared/prompt-utils.ts';
 import { normalizeContentBrief, briefList } from './content-brief.ts';
-import { analyzeContent } from './analyze.ts';
+import { scoreStoredArticle } from './article-score.ts';
 import {
   loadOwnedArticle, storedArticlePlan, persistAnalysis, storedFaqPairs,
 } from './article-access.ts';
@@ -132,10 +132,9 @@ export async function handleAddFaq(req: Request, body: any): Promise<Response> {
     }
 
     const plan = storedArticlePlan(article) as ArticlePlan | null;
-    const brief = normalizeContentBrief(article.content_brief);
     let reanalysed: ContentAnalysisResult | null = null;
     if (plan) {
-      try { reanalysed = analyzeContent(inserted.markdown, plan, undefined, brief, undefined); }
+      try { reanalysed = await scoreStoredArticle(supabase, article, inserted.markdown, plan); }
       catch (e) { console.error('[seo-add-faq] re-score failed, saving anyway:', e); }
     }
     const research = (article.stages_data as { extra?: { research_tab_data?: GapSources } } | null)

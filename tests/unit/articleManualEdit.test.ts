@@ -31,7 +31,7 @@ describe('save and re-score are one call', () => {
     // `markdown` must resolve to the EDIT when there is one; scoring the row and saving the edit
     // would return a number computed from the text the writer just replaced.
     expect(HANDLER).toMatch(/const markdown = edited \?\? article\.markdown_content \?\? '';/);
-    const analyse = HANDLER.indexOf('analyzeContent(');
+    const analyse = HANDLER.indexOf('scoreStoredArticle(');
     const write = HANDLER.indexOf('persistAnalysis(');
     expect(analyse).toBeGreaterThan(-1);
     expect(analyse, 'the analysis must be computed before the write it is stored with').toBeLessThan(write);

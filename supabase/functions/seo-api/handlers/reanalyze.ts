@@ -11,13 +11,12 @@ import { jsonResponse } from '../../_shared/http.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { authenticate } from '../../_shared/auth.ts';
 import { resolveAndAssertSeoEntitled } from './entitlement.ts';
-import { normalizeContentBrief } from './content-brief.ts';
-import { analyzeContent } from './analyze.ts';
+import { scoreStoredArticle } from './article-score.ts';
 import {
   loadOwnedArticle, storedArticlePlan, persistAnalysis, reconciledFaqSchema,
 } from './article-access.ts';
 import { buildGapsGains, type GapSources } from './gaps.ts';
-import type { ArticlePlan, KeywordResearchResult } from '../../_shared/seo-types.ts';
+import type { ArticlePlan } from '../../_shared/seo-types.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -93,21 +92,7 @@ export async function handleReanalyze(req: Request, body: any): Promise<Response
       });
     }
 
-    const extra = (article.stages_data as { extra?: { site_url?: string; protected_terms?: string[]; keyword_research_id?: string } } | null)?.extra;
-    const { data: researchRow } = extra?.keyword_research_id
-      ? await supabase.from('seo_keyword_research').select('research_data').eq('id', extra.keyword_research_id).maybeSingle()
-      : { data: null };
-    const analysis = analyzeContent(
-      markdown,
-      plan,
-      undefined,
-      normalizeContentBrief(article.content_brief),
-      undefined,
-      extra?.site_url ?? null,
-      extra?.protected_terms ?? null,
-      (researchRow?.research_data as KeywordResearchResult | null)?.rankingContent?.guidelines ?? null,
-      article.citable_sources ? (article.citable_sources.sources ?? []).length : null,
-    );
+    const analysis = await scoreStoredArticle(supabase, article, markdown, plan);
 
     // Gaps/Gains are re-derived here too. They were built from competitor PAGE TITLES with two
     // hardcoded numbers beside them, so every article ever produced carries a broken set; without
