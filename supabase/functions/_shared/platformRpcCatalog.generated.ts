@@ -1868,6 +1868,27 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
     ]
   },
   {
+    "name": "get_vat_period_detail",
+    "subject": "vat period detail",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "p_from",
+        "type": "date",
+        "required": true
+      },
+      {
+        "name": "p_to",
+        "type": "date",
+        "required": true
+      }
+    ]
+  },
+  {
     "name": "get_vat_return_period",
     "subject": "vat return period",
     "args": [
@@ -1885,6 +1906,26 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
         "name": "p_to",
         "type": "date",
         "required": true
+      }
+    ]
+  },
+  {
+    "name": "get_vat_return_timeline",
+    "subject": "vat return timeline",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "p_year",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "p_today",
+        "type": "date"
       }
     ]
   },

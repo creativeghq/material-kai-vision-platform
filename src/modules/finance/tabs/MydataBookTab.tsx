@@ -16,6 +16,7 @@ import { formatDate, toLocalISODate, todayLocalISO } from '@/utils/datetime';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import { BookVsLedgerView } from '@/modules/finance/components/BookVsLedgerView';
 import { IssuedElsewherePanel } from '@/modules/finance/components/IssuedElsewherePanel';
+import { VatReturnsView } from '@/modules/finance/components/VatReturnsView';
 import {
   hasFigures,
   mydataBookService,
@@ -56,7 +57,7 @@ const ENTITY_KIND_LABEL: Record<EntityEntryRow['kind'], string> = {
 };
 
 type Period = 'this_year' | 'last_year' | 'last_quarter' | 'custom';
-type BookView = 'summary' | 'documents' | 'compare' | 'elsewhere';
+type BookView = 'summary' | 'vat' | 'documents' | 'compare' | 'elsewhere';
 
 function rangeForPeriod(p: Period): { from: string; to: string } {
   const today = new Date();
@@ -298,13 +299,16 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
         onSelect={(id) => setView(id as BookView)}
         items={[
           { id: 'summary', label: 'Monthly Summary' },
+          { id: 'vat', label: 'VAT Returns' },
           { id: 'documents', label: 'Income–Expense Book' },
           { id: 'compare', label: 'Compare With Ledger' },
           { id: 'elsewhere', label: 'Documents Issued Elsewhere' },
         ]}
       />
 
-      {view === 'compare' && workspaceId ? (
+      {view === 'vat' && workspaceId ? (
+        <VatReturnsView workspaceId={workspaceId} reloadToken={reloadToken} onRefresh={() => void refresh()} refreshing={refreshing} />
+      ) : view === 'compare' && workspaceId ? (
         <BookVsLedgerView workspaceId={workspaceId} from={range.from} to={range.to} />
       ) : view === 'elsewhere' && workspaceId ? (
         <Card>

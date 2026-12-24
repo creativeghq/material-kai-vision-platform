@@ -89,11 +89,14 @@ type FetchResult =
  */
 async function fetchAllPages(
   baseUrl: string,
-  endpoint: 'RequestMyIncome' | 'RequestMyExpenses' | 'RequestTransmittedDocs' | 'RequestE3Info',
+  endpoint: 'RequestMyIncome' | 'RequestMyExpenses' | 'RequestTransmittedDocs' | 'RequestE3Info' | 'RequestVatInfo',
   creds: Creds,
   params: URLSearchParams,
 ): Promise<FetchResult> {
-  const rootTag = endpoint === 'RequestTransmittedDocs' ? 'invoice' : endpoint === 'RequestE3Info' ? 'E3Info' : 'bookInfo';
+  const rootTag = endpoint === 'RequestTransmittedDocs' ? 'invoice'
+    : endpoint === 'RequestE3Info' ? 'E3Info'
+    : endpoint === 'RequestVatInfo' ? 'VatInfo'
+    : 'bookInfo';
   const blocks: string[] = [];
   let next: { pk: string; rk: string } | null = null;
 
@@ -303,6 +306,24 @@ function e3RowFromBlock(b: string): Record<string, unknown> | null {
   };
 }
 
+/** `<VatInfo>` — AADE's Φ2 return fields for one document, keyed by field number ("303", "381",
+ *  "Unclassified381"). Every `Vat*` child is kept, so a field AADE adds later is stored, not dropped. */
+function vatInfoRowFromBlock(b: string): Record<string, unknown> | null {
+  const issueDate = pickTag(b, 'IssueDate');
+  if (!issueDate) return null;
+  const fields: Record<string, number> = {};
+  for (const m of b.matchAll(/<(?:\w+:)?Vat(\w+)>([^<]*)<\/(?:\w+:)?Vat\1>/g)) {
+    const v = Number(m[2]);
+    if (m[2].trim() !== '' && Number.isFinite(v)) fields[m[1]] = (fields[m[1]] ?? 0) + v;
+  }
+  return {
+    mark: pickTag(b, 'Mark'),
+    issue_date: issueDate.slice(0, 10),
+    is_cancelled: (pickTag(b, 'IsCancelled') ?? '').trim().toLowerCase() === 'true',
+    fields,
+  };
+}
+
 /** Every month between two ISO dates, as `yyyy-mm-01`. */
 function monthsBetween(fromIso: string, toIso: string): string[] {
   const out: string[] = [];
@@ -498,6 +519,25 @@ Deno.serve(withApiLogging('finance-mydata-book', async (req) => {
     });
     if (replaceErr) docErrors.store = replaceErr.message;
 
+    // AADE's VAT return fields per document — the source of the VAT Returns timeline.
+    const vatInfo = await fetchAllPages(
+      baseUrl, 'RequestVatInfo', { aade_user_id: c.aade_user_id, subscription_key: c.subscription_key },
+      new URLSearchParams({ dateFrom, dateTo, GroupedPerDay: 'false' }),
+    );
+    let vatInfoStored: number | null = null;
+    if (!vatInfo.ok) {
+      docErrors.vat_info = vatInfo.error;
+    } else {
+      const { data: n, error: vatErr } = await supabase.rpc('mydata_book_replace_vat_info', {
+        p_workspace_id: workspaceId,
+        p_from: String(rawFrom),
+        p_to: String(rawTo),
+        p_rows: vatInfo.blocks.map(vatInfoRowFromBlock).filter((r) => r !== null),
+      });
+      if (vatErr) docErrors.vat_info = `store failed: ${vatErr.message}`;
+      else vatInfoStored = Number(n ?? 0);
+    }
+
     const stateErr = await writeSyncState({
       workspace_id: workspaceId,
       last_attempt_at: attemptAt,
@@ -522,6 +562,7 @@ Deno.serve(withApiLogging('finance-mydata-book', async (req) => {
       rows: rows.length,
       unknown_subtypes: result.unknownSubtypes,
       book_documents: replaceErr ? { error: replaceErr.message } : replaced,
+      vat_info: docErrors.vat_info ? { error: docErrors.vat_info } : { documents: vatInfoStored },
       ...(e3.ok ? {} : { classifications_error: e3.error }),
       // The figures ARE stored; only the freshness stamp failed. Named rather than swallowed,
       // because the screen will otherwise claim the mirror has never been confirmed.
