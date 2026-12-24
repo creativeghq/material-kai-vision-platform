@@ -1,3 +1,6 @@
+import { levelAt, type PlanLevel } from '@/lib/scene/levels';
+import type { PlanFrame, PlanOpening, PlanWall } from '@/lib/scene/sceneGeometry';
+
 type Vec = [number, number, number];
 
 export const PANORAMA_WIDTH = 3072;
@@ -83,6 +86,24 @@ export function compositeOver(base: Uint8ClampedArray, over: Uint8ClampedArray):
 
 export interface PanoramaPose { position: Vec; target: Vec; fov?: number }
 
+const fnv = (text: string) => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16);
+};
+
+type SigWall = Pick<PlanWall, 'id' | 'x1_mm' | 'y1_mm' | 'x2_mm' | 'y2_mm' | 'thickness_mm' | 'height_mm' | 'level_index' | 'wall_kind'>;
+type SigOpening = Pick<PlanOpening, 'id' | 'wall_id' | 'kind' | 'offset_mm' | 'width_mm' | 'sill_mm' | 'head_mm'>;
+
+export function panoramaHomeSignature(homeSig: string, walls: SigWall[], openings: SigOpening[]): string {
+  const r = (n: number | null | undefined) => Math.round(Number(n ?? -1));
+  const rows = [
+    ...walls.map((w) => `w|${w.id}|${[w.x1_mm, w.y1_mm, w.x2_mm, w.y2_mm, w.thickness_mm, w.height_mm, w.level_index ?? 0].map(r).join(',')}|${w.wall_kind ?? ''}`),
+    ...openings.map((o) => `o|${o.id}|${o.wall_id}|${o.kind}|${[o.offset_mm, o.width_mm, o.sill_mm, o.head_mm].map(r).join(',')}`),
+  ].sort().join('\n');
+  return `${homeSig}+${fnv(rows)}`;
+}
+
 export function panoramaSignature(homeSig: string, pose: PanoramaPose): string {
   return `${homeSig}@${pose.position.map((v) => Math.round(v * 100)).join(',')}`;
 }
@@ -99,7 +120,31 @@ export interface Hotspot { id: string; name: string; direction: Vec; distance: n
 const EYE_M = 1.5;
 const MAX_HOTSPOT_M = 12;
 
-export function panoramaHotspots(here: PanoramaStop, stops: PanoramaStop[]): Hotspot[] {
+export interface SightPlan { walls: PlanWall[]; openings: PlanOpening[]; levels: PlanLevel[]; frame: PlanFrame }
+
+export function wallBetween(from: Vec, to: Vec, plan: SightPlan): boolean {
+  const ax = from[0] * 1000 + plan.frame.cx; const ay = from[2] * 1000 + plan.frame.cy;
+  const bx = to[0] * 1000 + plan.frame.cx; const by = to[2] * 1000 + plan.frame.cy;
+  const dx = bx - ax; const dy = by - ay;
+  for (const w of plan.walls) {
+    const ex = w.x2_mm - w.x1_mm; const ey = w.y2_mm - w.y1_mm;
+    const len = Math.hypot(ex, ey);
+    const den = dx * ey - dy * ex;
+    if (!(len > 0) || Math.abs(den) < 1e-9) continue;
+    const t = ((w.x1_mm - ax) * ey - (w.y1_mm - ay) * ex) / den;
+    const u = ((w.x1_mm - ax) * dy - (w.y1_mm - ay) * dx) / den;
+    if (t <= 1e-6 || t >= 1 - 1e-6 || u < 0 || u > 1) continue;
+    const storey = levelAt(plan.levels, w.level_index ?? 0);
+    const above = (from[1] + (to[1] - from[1]) * t) * 1000 - storey.elevation_mm;
+    if (above < 0 || above > (w.height_mm ?? storey.height_mm)) continue;
+    const along = u * len;
+    const through = plan.openings.some((o) => o.wall_id === w.id && along >= o.offset_mm && along <= o.offset_mm + o.width_mm && above >= o.sill_mm && above <= o.head_mm);
+    if (!through) return true;
+  }
+  return false;
+}
+
+export function panoramaHotspots(here: PanoramaStop, stops: PanoramaStop[], plan?: SightPlan | null): Hotspot[] {
   const [hx, hy, hz] = here.camera.position;
   return stops.filter((s) => s.id !== here.id && s.panorama).flatMap((s) => {
     const [x, y, z] = s.camera.position;
@@ -107,6 +152,7 @@ export function panoramaHotspots(here: PanoramaStop, stops: PanoramaStop[]): Hot
     if (flat < 0.3 || flat > MAX_HOTSPOT_M) return [];
     const floor = y - EYE_M;
     const dy = Math.abs(floor - (hy - EYE_M)) < 1 ? floor - hy : y - hy;
+    if (plan && wallBetween(here.camera.position, [x, hy + dy, z], plan)) return [];
     const len = Math.hypot(x - hx, dy, z - hz);
     return [{ id: s.id, name: s.name, direction: [(x - hx) / len, dy / len, (z - hz) / len] as Vec, distance: flat }];
   });

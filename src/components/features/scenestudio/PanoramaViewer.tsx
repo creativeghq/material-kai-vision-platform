@@ -7,7 +7,7 @@ import {
 } from 'three';
 
 import { cn } from '@/lib/utils';
-import { PANORAMA_WIDTH, lookOf, panoramaHotspots, type Hotspot, type PanoramaStop } from '@/lib/scene/panorama';
+import { PANORAMA_WIDTH, lookOf, panoramaHotspots, type Hotspot, type PanoramaStop, type SightPlan } from '@/lib/scene/panorama';
 
 const PANEL = 'pointer-events-auto rounded-md border border-hairline bg-card/95 shadow-overlay backdrop-blur-sm';
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -62,12 +62,13 @@ function deviceQuaternion(e: DeviceOrientationEvent, out: Quaternion): Quaternio
 export interface PanoramaViewerProps {
   stops: PanoramaStop[];
   startId: string;
+  sight?: SightPlan | null;
   title?: string;
   onClose(): void;
   className?: string;
 }
 
-export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({ stops, startId, title, onClose, className }) => {
+export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({ stops, startId, sight, title, onClose, className }) => {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const [id, setId] = useState(startId);
@@ -75,7 +76,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({ stops, startId, 
   const [error, setError] = useState<string | null>(null);
   const [gyro, setGyro] = useState(false);
   const here = stops.find((s) => s.id === id) ?? stops[0];
-  const spots = useMemo<Hotspot[]>(() => (here ? panoramaHotspots(here, stops) : []), [here, stops]);
+  const spots = useMemo<Hotspot[]>(() => (here ? panoramaHotspots(here, stops, sight) : []), [here, stops, sight]);
   const look = useRef({ yaw: 0, pitch: 0, fov: FOV.start, offset: null as number | null, device: null as Quaternion | null });
   const canGyro = typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && !!window.matchMedia?.('(pointer: coarse)').matches;
 

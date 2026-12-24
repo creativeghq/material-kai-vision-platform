@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 
 import {
-  CUBE_FACES, compositeOver, currentPanoramas, directionToEquirect, equirectDirection, faceBasis, faceFovDeg, lookOf, panoramaHotspots, panoramaSignature, stitchEquirect,
+  CUBE_FACES, compositeOver, currentPanoramas, directionToEquirect, equirectDirection, faceBasis, faceFovDeg, lookOf, panoramaHomeSignature, panoramaHotspots, panoramaSignature, stitchEquirect, wallBetween,
 } from '@/lib/scene/panorama';
 
 const colourOf = (d: number[]) => [128 + 120 * d[0], 128 + 120 * d[1], 128 + 120 * d[2], 255];
@@ -81,6 +81,40 @@ describe('360° panoramas', () => {
     expect(spots[0].direction[0]).toBeGreaterThan(0.85);
     expect(spots[0].direction[1]).toBeLessThan(-0.3);
     expect(lookOf(here.camera).yaw).toBeCloseTo(0, 6);
+  });
+
+  it('moving a wall or adding a window makes the panorama stale, and the home signature keeps its meaning', () => {
+    const wall = { id: 'w1', x1_mm: 0, y1_mm: 0, x2_mm: 4000, y2_mm: 0, thickness_mm: 100, height_mm: 2600, level_index: 0 };
+    const base = panoramaHomeSignature('abc', [wall], []);
+    expect(base.startsWith('abc+')).toBe(true);
+    expect(panoramaHomeSignature('abc', [wall], [])).toBe(base);
+    expect(panoramaHomeSignature('abc', [{ ...wall, x2_mm: 4200 }], [])).not.toBe(base);
+    expect(panoramaHomeSignature('abc', [wall], [{ id: 'o1', wall_id: 'w1', kind: 'window', offset_mm: 500, width_mm: 900, sill_mm: 900, head_mm: 2100 }])).not.toBe(base);
+    expect(panoramaHomeSignature('abd', [wall], [])).not.toBe(base);
+    const camera = { position: [1, 1.6, 2] as [number, number, number], target: [0, 1.2, 0] as [number, number, number] };
+    const views = [{ id: 'a', name: 'A', camera, panorama: { url: 'u', sig: panoramaSignature(base, camera) } }];
+    expect(currentPanoramas(views, base)[0].panorama).not.toBeNull();
+    expect(currentPanoramas(views, panoramaHomeSignature('abc', [{ ...wall, y1_mm: 300 }], []))[0].panorama).toBeNull();
+  });
+
+  it('a hotspot behind a solid wall is hidden; one through a door or across the same room is not', () => {
+    const frame = { cx: 0, cy: 0 };
+    const levels = [{ id: null, level_index: 0, name: 'Ground Floor', elevation_mm: 0, height_mm: 2700 }];
+    const wall = { id: 'w1', x1_mm: 2000, y1_mm: -3000, x2_mm: 2000, y2_mm: 3000, thickness_mm: 100, height_mm: 2700, level_index: 0 };
+    const door = { id: 'd1', wall_id: 'w1', kind: 'door' as const, offset_mm: 2500, width_mm: 900, sill_mm: 0, head_mm: 2100 };
+    const at = (id: string, x: number, z: number) => ({ id, name: id, camera: { position: [x, 1.6, z] as [number, number, number], target: [x + 1, 1.6, z] as [number, number, number] }, panorama: { url: id, sig: id } });
+    const here = at('a', 0, 0);
+    const stops = [here, at('behind', 4, -2), at('door', 4, 0.2), at('same', 1.5, 1.5)];
+    const solid = panoramaHotspots(here, stops, { walls: [wall], openings: [], levels, frame });
+    expect(solid.map((s) => s.id)).toEqual(['same']);
+    const doored = panoramaHotspots(here, stops, { walls: [wall], openings: [door], levels, frame });
+    expect(doored.map((s) => s.id).sort()).toEqual(['door', 'same']);
+    expect(panoramaHotspots(here, stops).length).toBe(3);
+    const window = { ...door, id: 'win', kind: 'window' as const, sill_mm: 900 };
+    expect(wallBetween([0, 1.6, 0], [4, 1.6, 0.2], { walls: [wall], openings: [window], levels, frame })).toBe(false);
+    expect(wallBetween([0, 1.6, 0], [4, 0.1, 0.2], { walls: [wall], openings: [window], levels, frame })).toBe(true);
+    const upstairs = { ...wall, level_index: 1 };
+    expect(wallBetween([0, 1.6, 0], [4, 0.1, 0], { walls: [upstairs], openings: [], levels: [...levels, { id: null, level_index: 1, name: 'First Floor', elevation_mm: 2950, height_mm: 2700 }], frame })).toBe(false);
   });
 
   it('the view outside lands only where it covers', () => {

@@ -92,7 +92,29 @@ function toneMap(hdr: Float32Array, width: number, height: number, exposure: num
   return out;
 }
 
-async function equirectOnWebGL(gl: WebGLRenderer, scene: Scene, position: Vector3, opts: Options): Promise<Uint8ClampedArray> {
+/** Counts WebGL context resets. A restored context re-uploads data textures but not the tracer's texture array (a render target it caches by hash), so every textured surface traces black. */
+function contextResets(gl: WebGLRenderer): { count(): number; lost(): boolean; restored(ms: number): Promise<boolean>; off(): void } {
+  const el = gl.domElement;
+  let resets = 0; let down = false;
+  const onLost = () => { down = true; resets += 1; };
+  const onRestored = () => { down = false; };
+  el.addEventListener('webglcontextlost', onLost);
+  el.addEventListener('webglcontextrestored', onRestored);
+  return {
+    count: () => resets,
+    lost: () => down || gl.getContext().isContextLost(),
+    async restored(ms) {
+      for (const until = performance.now() + ms; performance.now() < until;) {
+        if (!down && !gl.getContext().isContextLost()) return true;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return false;
+    },
+    off() { el.removeEventListener('webglcontextlost', onLost); el.removeEventListener('webglcontextrestored', onRestored); },
+  };
+}
+
+async function traceOnce(gl: WebGLRenderer, scene: Scene, position: Vector3, opts: Options, gone: () => boolean): Promise<Uint8ClampedArray | null> {
   const tracer = new WebGLPathTracer(gl);
   const inner = (tracer as unknown as { _pathTracer: { setSize(w: number, h: number): void; update(): void; samples: number; target: WebGLRenderTarget; tiles: { set(x: number, y: number): void }; isCompiling: boolean } })._pathTracer;
   const samples = opts.samples ?? WEBGL_SAMPLES;
@@ -107,14 +129,32 @@ async function equirectOnWebGL(gl: WebGLRenderer, scene: Scene, position: Vector
     inner.setSize(PANORAMA_WIDTH, PANORAMA_HEIGHT);
     for (let guard = 0; inner.samples < samples; guard++) {
       if (opts.stop()) throw new Error('Stopped.');
+      if (gone()) return null;
       inner.update();
       if (inner.isCompiling || guard % 2 === 0) await new Promise((r) => requestAnimationFrame(r));
       opts.onProgress(Math.min(0.97, inner.samples / samples * 0.97));
     }
     const hdr = await readFloatPixels(gl, inner.target);
+    if (gone()) return null;
     return toneMap(hdr, PANORAMA_WIDTH, PANORAMA_HEIGHT, opts.indoor ? photoExposure(hdr) : 0.85);
   } finally {
     disposeTracer(tracer);
+  }
+}
+
+async function equirectOnWebGL(gl: WebGLRenderer, scene: Scene, position: Vector3, opts: Options): Promise<Uint8ClampedArray> {
+  const resets = contextResets(gl);
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const at = resets.count();
+      const image = await traceOnce(gl, scene, position, opts, () => resets.count() !== at || resets.lost());
+      if (image) return image;
+      console.warn('[panorama] the WebGL context was reset mid-trace; starting again with a fresh tracer');
+      if (!(await resets.restored(10_000))) break;
+    }
+    throw new Error('The graphics card reset while rendering the 360° view. Close other 3D tabs and try again.');
+  } finally {
+    resets.off();
   }
 }
 

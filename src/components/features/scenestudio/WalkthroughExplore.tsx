@@ -18,6 +18,7 @@ import { ChoicesPanel, type TourChoices } from '@/components/features/scenestudi
 import type { SceneCanvasHandle } from '@/components/features/scenestudio/SceneCanvas';
 import { PlanInset } from '@/components/features/scenestudio/PlanInset';
 import { PanoramaEntry } from '@/components/features/scenestudio/PanoramaTour';
+import type { SightPlan } from '@/lib/scene/panorama';
 import { SaveViewForm, ShortcutSheet, ShowControls, useTourShortcuts, type SaveTourView } from '@/components/features/scenestudio/TourShortcuts';
 
 const PlanView2D = lazy(() => import('@/components/features/scenestudio/PlanView2D'));
@@ -37,6 +38,7 @@ interface ExplorePlan {
 export interface Explore {
   on: boolean;
   plan: ExplorePlan;
+  sight: SightPlan;
   state: TourState;
   room: PlanRoom | undefined;
   view: TourView | undefined;
@@ -127,8 +129,10 @@ export function useExplore(plan: ExplorePlan, canvas: React.RefObject<SceneCanva
     if (still) c.setPose(to); else c.flyTo(to);
   };
 
+  const sight = useMemo<SightPlan>(() => ({ walls, openings: plan.openings, levels, frame }), [walls, plan.openings, levels, frame]);
+
   return {
-    on, plan, state, room, view, light, fronts, finished, walkFrom,
+    on, plan, sight, state, room, view, light, fronts, finished, walkFrom,
     canOpenFronts: useMemo(() => {
       const at = room ?? rooms.find((r) => r.id === roomOfView(view, home));
       return hasFronts(at ? objects.filter((o) => inRoom(o, at)) : objects);
@@ -320,7 +324,7 @@ export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTM
           </div>
           <div className={cn(PANEL, 'flex justify-self-end p-1 sm:col-start-3')}>
             {mode !== 'plan' && <LightMenu explore={explore} />}
-            {!changed && <PanoramaEntry views={plan.views} viewId={view?.id} root={root} title={plan.name} />}
+            {!changed && <PanoramaEntry views={plan.views} viewId={view?.id} sight={explore.sight} root={root} title={plan.name} />}
             {canSave && <button type="button" className={ICON} aria-label="Save View" aria-keyshortcuts="V" aria-pressed={saving} onClick={() => { setSheet(false); setSaving((v) => !v); }}><Bookmark /></button>}
             {!coarse() && <button type="button" className={cn(ICON, 'max-sm:hidden')} aria-label="Keyboard Shortcuts" aria-keyshortcuts="?" aria-pressed={sheet} onClick={() => { setSaving(false); setSheet((v) => !v); }}><Keyboard /></button>}
             <button type="button" className={cn(ICON, 'max-sm:hidden')} aria-label="Hide Controls" aria-keyshortcuts="H" onClick={() => setBare(true)}><EyeOff /></button>

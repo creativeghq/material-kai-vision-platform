@@ -5,7 +5,7 @@ import { Loader2, Orbit } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Progress } from '@/components/core/ui/progress';
-import { panoramaSignature } from '@/lib/scene/panorama';
+import { panoramaSignature, type SightPlan } from '@/lib/scene/panorama';
 import { publicUrl, sceneStudioService, type SceneRow, type SceneView } from '@/services/sceneStudioService';
 import type { SceneCanvasHandle } from '@/components/features/scenestudio/SceneCanvas';
 
@@ -91,7 +91,7 @@ export const ViewPanoramaRow: React.FC<{ view: SceneView; panoramas: ViewPanoram
   );
 };
 
-export const PanoramaPreview: React.FC<{ views: SceneView[]; panoramas: ViewPanoramas; title: string }> = ({ views, panoramas, title }) => {
+export const PanoramaPreview: React.FC<{ views: SceneView[]; panoramas: ViewPanoramas; sight: SightPlan | null; title: string }> = ({ views, panoramas, sight, title }) => {
   const stops = views.filter(panoramas.current).map((v) => ({ id: v.id, name: v.name, camera: v.camera, panorama: { url: publicUrl(v.panorama_path!), sig: v.panorama_sig! } }));
   const start = stops.find((s) => s.id === panoramas.open);
   return (
@@ -104,7 +104,7 @@ export const PanoramaPreview: React.FC<{ views: SceneView[]; panoramas: ViewPano
         <div className="relative h-[65vh] overflow-hidden rounded-sm">
           {start && (
             <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>}>
-              <PanoramaViewer stops={stops} startId={start.id} title={title} onClose={() => panoramas.setOpen(null)} />
+              <PanoramaViewer stops={stops} startId={start.id} sight={sight} title={title} onClose={() => panoramas.setOpen(null)} />
             </Suspense>
           )}
         </div>

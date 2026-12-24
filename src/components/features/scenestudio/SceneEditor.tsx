@@ -20,6 +20,7 @@ import {
 } from '@/services/sceneStudioService';
 import { describeBox, describeObject, effectiveSize, planBounds, planFrame, polygonCentroid, type PlanRoom } from '@/lib/scene/sceneGeometry';
 import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
+import { panoramaHomeSignature, type SightPlan } from '@/lib/scene/panorama';
 import { PanoramaPreview, ViewPanoramaRow, useViewPanoramas } from '@/components/features/scenestudio/ViewPanoramas';
 import { cameraInRoom, walkableRooms } from '@/lib/scene/cameraRoom';
 import { modelStalled, readStalled, restoreObjects } from '@/lib/scene/sceneUndo';
@@ -1143,8 +1144,9 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   useEffect(() => { void sceneStudioService.latestLightmap(id).then(setLightmap).catch(() => setLightmap(null)); }, [id]);
   const homeSigNow = data ? homeSignature(data.rooms.map((r) => r.id), objects, surfaces, finishes) : '';
   const lightCurrent = !!lightmap && lightmap.homeSig === homeSigNow;
+  const panoramaSight = useMemo<SightPlan | null>(() => (data && planFrameNow ? { walls: data.walls, openings: data.openings, levels: data.levels, frame: planFrameNow } : null), [data, planFrameNow]);
   const panoramas = useViewPanoramas({
-    canvas: canvasRef, scene: data?.scene ?? null, views, setViews, homeSig: homeSigNow, notify: toast,
+    canvas: canvasRef, scene: data?.scene ?? null, views, setViews, homeSig: data ? panoramaHomeSignature(homeSigNow, data.walls, data.openings) : '', notify: toast,
     prepare: () => { setShowRender(false); setSelectedId(null); setTool('view'); setWireframe(false); setPhoto(false); setLevelView('all'); setExterior(false); },
   });
   const bake = async () => {
@@ -1974,7 +1976,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <PanoramaPreview views={views} panoramas={panoramas} title={scene.name} />
+      <PanoramaPreview views={views} panoramas={panoramas} sight={panoramaSight} title={scene.name} />
       <OutsideDialog
         open={outsideOpen}
         sceneId={scene.id}

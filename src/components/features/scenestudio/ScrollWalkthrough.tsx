@@ -11,7 +11,7 @@ import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
 import { cameraInRoom, walkableRooms } from '@/lib/scene/cameraRoom';
 import type { SceneFacade, SceneObject, SceneObjectFinish, SceneProduct, SceneRoof, SceneSurface } from '@/services/sceneStudioService';
 import type { TourView } from '@/lib/scene/homeTour';
-import { currentPanoramas } from '@/lib/scene/panorama';
+import { currentPanoramas, panoramaHomeSignature } from '@/lib/scene/panorama';
 import { levelAt, resolveLevels, type PlanLevel } from '@/lib/scene/levels';
 import { choiceGroups, pickedChoices, withChoices, type Picked, type SceneChoice } from '@/lib/scene/clientChoices';
 import type { SendChoices, TourChoices } from '@/components/features/scenestudio/WalkthroughChoices';
@@ -172,7 +172,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
   const chosen = useMemo(() => withChoices(data, pickedChoices(groups, picked)), [data, groups, picked]);
   const [savedViews, setSavedViews] = useState<TourView[]>([]);
   const tourPlan = useMemo(() => ({
-    name: data.name, rooms: ordered, walls: data.walls, openings: data.openings, objects: chosen.objects, views: [...currentPanoramas(data.views ?? [], homeSignature(data.rooms.map((r) => r.id), data.objects, data.surfaces, data.finishes)), ...savedViews], levels, heightM, shots: shotsByRoom,
+    name: data.name, rooms: ordered, walls: data.walls, openings: data.openings, objects: chosen.objects, views: [...currentPanoramas(data.views ?? [], panoramaHomeSignature(homeSignature(data.rooms.map((r) => r.id), data.objects, data.surfaces, data.finishes), data.walls, data.openings)), ...savedViews], levels, heightM, shots: shotsByRoom,
   }), [data, chosen.objects, ordered, levels, heightM, shotsByRoom, savedViews]);
   const explore = useExplore(tourPlan, canvas, reduced);
   const exploring = explore.on;

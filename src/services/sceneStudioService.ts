@@ -744,11 +744,19 @@ export const sceneStudioService = {
   },
 
   async saveViewPanorama(scene: Pick<SceneRow, 'workspace_id' | 'id'>, viewId: string, blob: Blob, sig: string): Promise<Pick<SceneView, 'panorama_path' | 'panorama_sig' | 'panorama_rendered_at'>> {
-    const path = `${sceneFolder(scene)}/panoramas/${viewId}-${Date.now()}.jpg`;
+    const folder = `${sceneFolder(scene)}/panoramas/`;
+    const path = `${folder}${viewId}-${Date.now()}.jpg`;
+    const before = await supabase.from('floor_plan_views').select('panorama_path').eq('id', viewId).maybeSingle();
     await uploadTo(path, blob, 'image/jpeg');
     const row = { panorama_path: path, panorama_sig: sig, panorama_rendered_at: new Date().toISOString() };
     const { data, error } = await supabase.from('floor_plan_views').update(row).eq('id', viewId).select('id');
     if (error || !data?.length) throw new Error(`The panorama was rendered but could not be saved: ${error?.message ?? 'the view no longer exists'}`);
+    const old = (before.data as { panorama_path: string | null } | null)?.panorama_path;
+    if (old && old !== path && old.startsWith(folder)) {
+      void supabase.storage.from(SCENE_BUCKET).remove([old]).then(({ data: gone, error: e }) => {
+        if (e || !gone?.length) console.warn('[panorama] the previous file was not removed', old, e?.message ?? 'nothing deleted');
+      }, (e: unknown) => console.warn('[panorama] the previous file was not removed', old, e));
+    }
     return row;
   },
 

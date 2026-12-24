@@ -4,11 +4,11 @@ import { createPortal } from 'react-dom';
 import { Loader2, Orbit } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
-import type { PanoramaStop } from '@/lib/scene/panorama';
+import type { PanoramaStop, SightPlan } from '@/lib/scene/panorama';
 
 const PanoramaViewer = lazy(() => import('@/components/features/scenestudio/PanoramaViewer'));
 
-export const PanoramaEntry: React.FC<{ views: PanoramaStop[]; viewId?: string; root: React.RefObject<HTMLElement>; title: string; className?: string }> = ({ views, viewId, root, title, className }) => {
+export const PanoramaEntry: React.FC<{ views: PanoramaStop[]; viewId?: string; sight: SightPlan; root: React.RefObject<HTMLElement>; title: string; className?: string }> = ({ views, viewId, sight, root, title, className }) => {
   const stops = views.filter((v) => v.panorama);
   const [open, setOpen] = useState<string | null>(null);
   if (!stops.length) return null;
@@ -21,7 +21,7 @@ export const PanoramaEntry: React.FC<{ views: PanoramaStop[]; viewId?: string; r
       </button>
       {open && root.current && createPortal(
         <Suspense fallback={<div className="absolute inset-0 z-20 flex items-center justify-center bg-neutral-950"><Loader2 className="h-6 w-6 animate-spin text-neutral-300" /></div>}>
-          <PanoramaViewer stops={stops} startId={open} title={title} onClose={() => setOpen(null)} />
+          <PanoramaViewer stops={stops} startId={open} sight={sight} title={title} onClose={() => setOpen(null)} />
         </Suspense>,
         root.current,
       )}

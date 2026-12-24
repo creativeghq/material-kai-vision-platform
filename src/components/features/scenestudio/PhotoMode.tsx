@@ -80,6 +80,8 @@ export const hasWebGPU = () => (webgpu ??= (async () => {
 
 export const PhotoMode: React.FC<PhotoProps> = (props) => {
   const [backend, setBackend] = useState<'probe' | 'webgpu' | 'webgl'>('probe');
+  const [resets, setResets] = useState(0);
+  const el = useThree((s) => s.gl.domElement);
   const report = useRef(props.onProgress);
   report.current = props.onProgress;
   useEffect(() => {
@@ -88,8 +90,14 @@ export const PhotoMode: React.FC<PhotoProps> = (props) => {
     void hasWebGPU().then((ok) => { if (live) setBackend((b) => (b === 'probe' ? (ok ? 'webgpu' : 'webgl') : b)); });
     return () => { live = false; };
   }, []);
+  useEffect(() => {
+    const again = () => setResets((n) => n + 1);
+    el.addEventListener('webglcontextrestored', again);
+    return () => el.removeEventListener('webglcontextrestored', again);
+  }, [el]);
   if (backend === 'webgpu') return <TracedOnWebGPU {...props} onFail={() => setBackend('webgl')} />;
-  if (backend === 'webgl') return <TracedOnWebGL {...props} />;
+  // A restored context keeps the tracer's texture array empty, so every textured surface would trace black: build a fresh tracer.
+  if (backend === 'webgl') return <TracedOnWebGL key={resets} {...props} />;
   return null;
 };
 
