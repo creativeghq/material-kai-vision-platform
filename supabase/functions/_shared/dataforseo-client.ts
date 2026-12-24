@@ -27,7 +27,8 @@ const RETRY_DELAY_MS = 1_000;
 /** A funded account still gets ~1 in 5 calls refused with 402 (measured 2026-10-10); refusals are free. */
 const RETRYABLE_HTTP = new Set([402, 429, 503]);
 
-export const CHATGPT_ANSWER_MODEL = 'gpt-4.1-mini';
+/** What ChatGPT users get today: gpt-4.1-mini (2025) missed us on supplier questions gpt-6.2 cites us for. */
+export const CHATGPT_ANSWER_MODEL = 'gpt-6.2-sol';
 export const PERPLEXITY_ANSWER_MODEL = 'sonar';
 
 export interface LlmAnswer {
@@ -492,10 +493,10 @@ export class DataForSEOClient {
     return { text: text.slice(0, 4000), references: aiModeReferences(data?.tasks?.[0]?.result?.[0]?.items || []) };
   }
 
-  /** ChatGPT's searched answer. A reasoning model may decline to search, so a non-reasoning one is forced to. */
+  /** ChatGPT's searched answer, forced to search so a reasoning model cannot answer from memory. */
   chatGptAnswer(keyword: string, countryIso: string | null): Promise<LlmAnswer | null> {
     return this.llmAnswer('chat_gpt', {
-      user_prompt: keyword.slice(0, 500), model_name: CHATGPT_ANSWER_MODEL, max_output_tokens: 2048,
+      user_prompt: keyword.slice(0, 500), model_name: CHATGPT_ANSWER_MODEL, max_output_tokens: 4096,
       web_search: true, force_web_search: true,
       ...(countryIso ? { web_search_country_iso_code: countryIso } : {}),
     });
