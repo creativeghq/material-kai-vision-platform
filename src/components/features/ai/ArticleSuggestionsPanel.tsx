@@ -8,6 +8,7 @@ import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import { parseEdgeError } from '@/utils/edgeError';
+import { safeHref } from '@/utils/safeUrl';
 
 export interface ArticleSuggestion {
   id: string;
@@ -35,6 +36,15 @@ interface AnswerCheck {
   status: string;
   our_domain_cited: boolean | null;
   missing: unknown[] | null;
+  answer_references: AnswerSource[] | null;
+}
+
+interface AnswerSource {
+  url: string;
+  domain: string;
+  title: string;
+  source?: string;
+  ours?: boolean;
 }
 
 const ENGINE_LABEL: Record<string, string> = { google_ai_mode: 'Google AI Mode', chatgpt: 'ChatGPT', perplexity: 'Perplexity' };
@@ -89,6 +99,47 @@ function ReaderExpectations({ coverage, checks }: { coverage: CoverageReport | n
   );
 }
 
+/** Every source each engine cited, in its order; `ours` is decided by the answer check. */
+function AnswerSources({ checks }: { checks: AnswerCheck[] }) {
+  const withSources = checks.filter((c) => c.status === 'ok' && (c.answer_references?.length ?? 0) > 0);
+  if (!withSources.length) return null;
+  return (
+    <div className="divide-y divide-hairline border-b border-hairline">
+      {withSources.map((check) => {
+        const refs = check.answer_references ?? [];
+        const ourAt = refs.findIndex((r) => r.ours);
+        return (
+          <details key={check.engine} className="group px-3 py-2">
+            <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+              <span className="font-semibold text-foreground">{ENGINE_LABEL[check.engine] ?? check.engine} Sources</span>
+              <span>{refs.length} cited</span>
+              {ourAt >= 0
+                ? <Badge variant="success">Your Site #{ourAt + 1}</Badge>
+                : check.our_domain_cited
+                  ? <Badge variant="success">Your Site Cited</Badge>
+                  : <Badge variant="warning">Your Site Not Cited</Badge>}
+              <span className="group-open:hidden">Show</span>
+              <span className="hidden group-open:inline">Hide</span>
+            </summary>
+            <ol className="mt-2 space-y-1">
+              {refs.map((r, i) => (
+                <li key={`${r.url}-${i}`} className={`flex items-baseline gap-2 rounded-sm px-1.5 py-0.5 text-xs ${r.ours ? 'bg-[hsl(var(--success-bg))]' : ''}`}>
+                  <span className="w-5 shrink-0 text-right tabular-nums text-muted-foreground">{i + 1}</span>
+                  <a href={safeHref(r.url)} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate hover:underline">
+                    {r.title || r.url}
+                  </a>
+                  <span className="shrink-0 text-[11px] text-muted-foreground">{r.source || r.domain}</span>
+                  {r.ours && <Badge variant="success">Yours</Badge>}
+                </li>
+              ))}
+            </ol>
+          </details>
+        );
+      })}
+    </div>
+  );
+}
+
 function Preview({ s }: { s: ArticleSuggestion }) {
   if (s.kind === 'replace') {
     return (
@@ -136,7 +187,7 @@ export function ArticleSuggestionsPanel({ articleId, extra, onChanged }: {
   const loadChecks = useCallback(async () => {
     const { data, error: readErr } = await supabase
       .from('seo_article_answer_checks')
-      .select('engine, checked_at, status, our_domain_cited, missing')
+      .select('engine, checked_at, status, our_domain_cited, missing, answer_references')
       .eq('article_id', articleId)
       .order('checked_at', { ascending: false })
       .limit(12);
@@ -240,6 +291,8 @@ export function ArticleSuggestionsPanel({ articleId, extra, onChanged }: {
           {checkingAnswers ? 'Checking' : 'Check AI answers'}
         </Button>
       </div>
+
+      <AnswerSources checks={checks} />
 
       {error && (
         <p role="alert" className="border-b border-hairline bg-[hsl(var(--error-bg))] px-3 py-2 text-xs text-[hsl(var(--error))]">

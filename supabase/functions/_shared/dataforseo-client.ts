@@ -461,7 +461,7 @@ export class DataForSEOClient {
     keyword: string,
     locationCode: number,
     languageCode: string,
-  ): Promise<{ text: string; references: { url: string; domain: string; title: string }[] } | null> {
+  ): Promise<{ text: string; references: { url: string; domain: string; title: string; source?: string }[] } | null> {
     const data = await this.apiCall('/serp/google/ai_mode/live/advanced', [
       { keyword, location_code: locationCode, language_code: languageCode },
     ]);
@@ -469,8 +469,9 @@ export class DataForSEOClient {
     if (!item) return null;
     const text = String(item.markdown || (item.items || []).map((s: any) => s?.text || '').join('\n')).trim();
     if (!text) return null;
-    const references = (item.references || []).slice(0, 30).map((r: any) => ({
+    const references = (item.references || []).slice(0, 60).map((r: any) => ({
       url: String(r?.url || ''), domain: String(r?.domain || ''), title: String(r?.title || ''),
+      ...(r?.source ? { source: String(r.source) } : {}),
     }));
     return { text: text.slice(0, 4000), references };
   }

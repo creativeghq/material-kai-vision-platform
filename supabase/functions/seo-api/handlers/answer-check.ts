@@ -24,7 +24,7 @@ const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const COVERAGE_ANSWER_CHARS = 3400;
 
 export type AnswerEngine = 'google_ai_mode' | 'chatgpt' | 'perplexity';
-export type EngineAnswer = { text: string; references: { url: string; domain: string; title: string }[] } | null;
+export type EngineAnswer = { text: string; references: { url: string; domain: string; title: string; source?: string }[] } | null;
 interface Query { keyword: string; locationCode: number; languageCode: string; country: string | null }
 
 interface EngineSpec {
@@ -110,9 +110,12 @@ export const ENGINES: EngineSpec[] = [
   },
 ];
 
+function isOurs(r: { url: string; domain: string }, siteHost: string | null): boolean {
+  return !!siteHost && (hostOf(r.url) === siteHost || trimSlash(r.domain).replace(/^www\./, '') === siteHost);
+}
+
 export function citesSite(answer: NonNullable<EngineAnswer>, siteHost: string | null): boolean {
-  if (!siteHost) return false;
-  return answer.references.some((r) => hostOf(r.url) === siteHost || trimSlash(r.domain).replace(/^www\./, '') === siteHost);
+  return answer.references.some((r) => isOurs(r, siteHost));
 }
 
 export function unionAnswer(answers: { label: string; text: string }[], budget = COVERAGE_ANSWER_CHARS): string | null {
@@ -186,7 +189,7 @@ export async function checkArticle(supabase: DbClient, a: CheckableArticle, paye
       status: coverage.failed ? 'failed' : 'ok',
       error: coverage.failed ?? null,
       answer_text: r.answer.text || null,
-      answer_references: r.answer.references,
+      answer_references: r.answer.references.map((ref) => ({ ...ref, ours: isOurs(ref, siteHost) })),
       our_domain_cited: citesSite(r.answer, siteHost),
       missing: coverage.missing,
       credits: r.credits + (r === answered[0] ? coverage.credits : 0),
