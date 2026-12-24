@@ -18921,6 +18921,31 @@
         "response": "{success, status: 'extracted'|'failed', unreadable, fields:{vendor, doc_date, currency, total_gross, vat_amount, net, document_number, category_hint, confidence, foots}}"
       },
       {
+        "name": "scan_tax_slip",
+        "summary": "Read an accountant's or authority's tax / EFKA slip into the figures a planned tax payment needs",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string (uuid)",
+            "required": true,
+            "desc": "Checked against the caller's finance.manage capability"
+          },
+          {
+            "name": "content_type",
+            "type": "string",
+            "required": true,
+            "desc": "image/jpeg|png|webp|heic|heif or application/pdf"
+          },
+          {
+            "name": "data_base64",
+            "type": "string",
+            "required": true,
+            "desc": "Base64 slip bytes, up to ~4 MB"
+          }
+        ],
+        "response": "{success, status: 'extracted'|'failed', reason, fields:{kind, taxpayer_vat, taxpayer_matches, period_start, period_end, filed_on, result, amount, credit_in, payment_code, instalments[{amount, due_on}], instalments_foot, confidence}} — writes nothing"
+      },
+      {
         "name": "attach_bill",
         "summary": "Store a receipt against a supplier bill (Finance expense)",
         "params": [

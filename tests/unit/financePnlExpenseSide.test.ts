@@ -481,7 +481,11 @@ describe('planning is two questions, and both can be acted on', () => {
     expect(svc, 'and the two-step is gone').not.toMatch(/markPlannedPaymentPaid/);
     const tab = strippedSource('src/modules/finance/tabs/PlanningTab.tsx');
     expect(tab, 'both routes go through it').toMatch(/settlePlannedPayment\(row\.id\)/);
-    expect(tab, 'including after the shared form').toMatch(/existingPaymentId: result\.paymentId/);
+    const settle = strippedSource('src/modules/finance/plannedPaymentSettlement.ts');
+    expect(settle, 'including after the shared form').toMatch(/existingPaymentId: result\.paymentId/);
+    for (const f of ['src/modules/finance/tabs/PlanningTab.tsx', 'src/modules/finance/components/VatReturnsView.tsx', 'src/modules/finance/components/TaxObligationsCard.tsx']) {
+      expect(strippedSource(f), `${f} closes a plan through the one helper`).toMatch(/settlePlanAfterPayment\(/);
+    }
   });
 
   it('a SENT transfer does not close a plan — there is no payment row yet', () => {
@@ -490,7 +494,7 @@ describe('planning is two questions, and both can be acted on', () => {
     // a settlement claims something the books cannot show.
     expect(dlg, 'the send path hands back no payment id').toMatch(/sent: out\.mode !== 'draft' && !out\.duplicate/);
     expect(dlg, 'a recorded payment hands its id back').toMatch(/onSaved\(\{ paymentId: recordedPaymentId \}\)/);
-    const tab = strippedSource('src/modules/finance/tabs/PlanningTab.tsx');
+    const tab = strippedSource('src/modules/finance/plannedPaymentSettlement.ts');
     expect(tab, 'and only an id closes the plan').toMatch(/if \(!result\?\.paymentId\)/);
     // A draft has not left, and a duplicate never went. Three different facts, three sentences.
     expect(tab, 'a draft says nothing has left').toMatch(/result\?\.draft/);
@@ -500,7 +504,7 @@ describe('planning is two questions, and both can be acted on', () => {
   });
 
   it('a stale close is reported as the duplicate it is', () => {
-    const tab = strippedSource('src/modules/finance/tabs/PlanningTab.tsx');
+    const tab = strippedSource('src/modules/finance/plannedPaymentSettlement.ts');
     // `already_paid` after recording means the plan was closed by something else and the payment
     // just made is attached to nothing — a duplicate, not a success.
     expect(tab, 'the outcome is read, not ignored').toMatch(/res\.outcome === 'already_paid'/);
@@ -513,7 +517,7 @@ describe('planning is two questions, and both can be acted on', () => {
     expect(tab, 'and there is no second sendPayment caller here').not.toMatch(/sendPayment\(/);
     // The payment is already recorded (possibly SENT) by the time the plan is closed, so a
     // failure to close must be said rather than swallowed.
-    expect(tab, 'closing the plan reports its own failure').toMatch(/Payment recorded — the plan is still open/);
+    expect(strippedSource('src/modules/finance/plannedPaymentSettlement.ts'), 'closing the plan reports its own failure').toMatch(/Payment recorded — the plan is still open/);
   });
 });
 
