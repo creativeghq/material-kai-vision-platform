@@ -5,7 +5,7 @@ import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { isCronAuthorized } from '../_shared/auth.ts';
 import {
-  generateImageWithGemini, generateImageWithGrok, editImageWithGrok, generateImageWithOpenAI, editImageWithOpenAI,
+  generateWithGemini, generateImageWithGemini, generateImageWithGrok, editImageWithGrok, generateImageWithOpenAI, editImageWithOpenAI,
   type GeminiImageModel,
 } from '../_shared/ai-client.ts';
 import { fetchImageGuarded } from '../_shared/fetch-image.ts';
@@ -14,13 +14,16 @@ import { getGenerationPrompt, renderPromptTemplate } from '../_shared/prompt-uti
 import { resolveReplicateToken, REPLICATE_NOT_CONFIGURED } from '../_shared/replicate-token.ts';
 
 const GEMINI_MODELS = new Set<string>(['gemini-nano-banana-3']);
+/** Text candidates for a same-prompt comparison; the reply is returned, nothing is stored. */
+const TEXT_MODELS = new Set<string>(['gemini-4-hydrogen', 'gemini-helium']);
 const SAFE = /^[a-z0-9._-]{1,80}$/i;
 
 interface BenchBody { run: string; name: string; model: string; prompt: string; source_url?: string; style_url?: string;
   /** [x0,y0,x1,y1] as fractions of the source: the area a region-edit model may change. */
   mask_rect?: number[];
   /** Wait this long (max 120s) before starting, so a caller can serialise a Replicate burst. */
-  delay_ms?: number }
+  delay_ms?: number;
+  text?: { system?: string; thinking?: 'low' | 'medium' | 'high'; temperature?: number; max_tokens?: number } }
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -118,6 +121,20 @@ Deno.serve(withApiLogging('image-bench', async (req) => {
 
   const b = await req.json().catch(() => null) as BenchBody | null;
   if (!b || !SAFE.test(b.run) || !SAFE.test(b.name) || typeof b.prompt !== 'string') return json({ error: 'bad_request' }, 400);
+  if (b.text) {
+    if (!TEXT_MODELS.has(b.model)) return json({ error: 'unknown_model' }, 400);
+    const t0 = Date.now();
+    try {
+      const images = b.source_url ? [{ data: (await fetchImageGuarded(b.source_url)).bytes, mediaType: 'image/jpeg' }] : undefined;
+      const r = await generateWithGemini(b.prompt, {
+        model: b.model, task: 'text_bench', systemPrompt: b.text.system, images,
+        thinkingLevel: b.text.thinking, temperature: b.text.temperature, maxTokens: b.text.max_tokens,
+      });
+      return json({ ok: true, model: b.model, name: b.name, ms: Date.now() - t0, text: r.text, usage: r.usage, finish: r.finishReason });
+    } catch (e) {
+      return json({ ok: false, model: b.model, name: b.name, ms: Date.now() - t0, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
   const isFlux = b.model === 'flux-depth-pro';
   const isGrok = b.model === 'grok-aurora';
   const isGpt = b.model === 'gpt-image-1';
