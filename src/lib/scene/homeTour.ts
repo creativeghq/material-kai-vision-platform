@@ -5,7 +5,7 @@ import type { Pose } from '@/lib/scene/walkthroughTimeline';
 export type TourMode = 'home' | 'walk' | 'plan';
 export type TourPlace = { kind: 'home' } | { kind: 'room'; id: string } | { kind: 'view'; id: string };
 export interface TourState { mode: TourMode; place: TourPlace }
-export interface TourView { id: string; name: string; caption: string | null; sort_order: number; camera: Pose }
+export interface TourView { id: string; name: string; caption: string | null; sort_order: number; camera: Pose; panorama?: { url: string; sig: string } | null }
 
 export type TourAction =
   | { type: 'mode'; mode: TourMode }

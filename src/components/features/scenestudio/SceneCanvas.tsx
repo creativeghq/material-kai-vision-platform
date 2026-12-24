@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { ContactShadows, Edges, Html, OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import {
   ACESFilmicToneMapping, Color, DoubleSide, Material, Mesh, MeshBasicMaterial, OrthographicCamera, Path, Plane, Shape, Vector3,
-  type Camera, type Object3D, type Texture, type PerspectiveCamera, type RectAreaLight, type Group,
+  type Camera, type Object3D, type Texture, type PerspectiveCamera, type RectAreaLight, type Group, type Scene,
 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { EffectComposer, ToneMapping } from '@react-three/postprocessing';
@@ -19,6 +19,7 @@ import { AssetContext } from '@/components/features/scenestudio/assetContext';
 import { FITTING_GLOW, NightContext } from '@/components/features/scenestudio/fixtures';
 import { MeshModel } from '@/components/features/scenestudio/meshModel';
 import { BAKED_SURFACES as BAKED_KINDS } from '@/components/features/scenestudio/bakedLight';
+import type { Panorama } from '@/components/features/scenestudio/panoramaRender';
 import { CabinetViewContext } from '@/components/features/scenestudio/cabinetMesh';
 import type { Pose } from '@/lib/scene/walkthroughTimeline';
 import type { ElevationShot } from '@/lib/scene/kitchenDrawings';
@@ -64,6 +65,8 @@ export interface SceneCanvasHandle {
   lit(): boolean;
   /** Lights every wall, floor and ceiling with the path tracer, once; the result is stored and read back while walking. */
   bakeLight(onProgress: (done: number) => void, stop: () => boolean): Promise<Bake>;
+  /** Stands at the pose (so its walls and ceilings are the ones shown) and path traces everything around it. */
+  panorama(pose: CameraPose, onProgress: (done: number) => void, stop: () => boolean): Promise<Panorama>;
   /** What is on screen now, as a picture. */
   picture(): Promise<{ blob: Blob; camera: CameraPose }>;
   setPose(pose: CameraPose): void;
@@ -75,6 +78,7 @@ export interface SceneCanvasHandle {
   focusRoom(roomId: string, eyeLevel: boolean): void;
   flyTo(pose: CameraPose): void;
   pose(): CameraPose;
+  facing(): [number, number, number];
 }
 
 interface Props {
@@ -585,7 +589,8 @@ const Bridge = forwardRef<SceneCanvasHandle, {
   controls: React.MutableRefObject<OrbitControlsImpl | null>; span: number; initial: CameraPose; idHexById: Record<string, string>;
   rooms: PlanRoom[]; frame: PlanFrame; lit: React.MutableRefObject<boolean>; wallsUp(): boolean;
   baseOf(levelIndex: number | undefined): number; topBase: number; ceilingOf(room: PlanRoom): number;
-}>(({ controls, span, initial, idHexById, rooms, frame, lit, wallsUp, baseOf, topBase, ceilingOf }, ref) => {
+  indoorAt(x: number, y: number, z: number): boolean;
+}>(({ controls, span, initial, idHexById, rooms, frame, lit, wallsUp, baseOf, topBase, ceilingOf, indoorAt }, ref) => {
   const { gl, scene, camera, size } = useThree();
   const flight = useRef<{ from: CameraPose; to: CameraPose; t: number } | null>(null);
 
@@ -754,6 +759,15 @@ const Bridge = forwardRef<SceneCanvasHandle, {
         id: r.id, outline: r.outline.map(([x, y]) => toScene(x, y, frame)), floorY: baseOf(r.level_index), ceilingY: baseOf(r.level_index) + ceilingOf(r),
       })), onProgress, stop);
     },
+    async panorama(pose, onProgress, stop) {
+      if (!wallsUp()) throw new Error('Wait until the walls are up.');
+      flight.current = null;
+      setPose(pose);
+      for (let i = 0; i < 8; i++) await new Promise((r) => requestAnimationFrame(r));
+      const at = new Vector3(...pose.position);
+      const { renderPanorama } = await import('@/components/features/scenestudio/panoramaRender');
+      return renderPanorama(gl, scene as Scene, at, { indoor: indoorAt(at.x, at.y, at.z), onProgress, stop });
+    },
     async picture() {
       const src = gl.domElement;
       const out = document.createElement('canvas');
@@ -767,7 +781,8 @@ const Bridge = forwardRef<SceneCanvasHandle, {
     focusRoom(roomId, eyeLevel) { const pose = roomPose(roomId, eyeLevel); if (pose) flyTo(pose); },
     flyTo(pose) { flyTo(pose); },
     pose() { return currentPose(); },
-  }), [gl, scene, camera, size, idHexById, span, initial, rooms, frame, baseOf, topBase]);
+    facing() { return camera.getWorldDirection(new Vector3()).toArray() as [number, number, number]; },
+  }), [gl, scene, camera, size, idHexById, span, initial, rooms, frame, baseOf, topBase, indoorAt]);
 
   return null;
 });
@@ -840,7 +855,7 @@ const WalkController: React.FC<{
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Escape') { exitRef.current(); return; }
       const k = e.key.toLowerCase();
-      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
+      if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
         e.preventDefault();
         if (e.type === 'keydown') keys.current.add(k); else keys.current.delete(k);
         glide.current = null;
@@ -869,6 +884,7 @@ const WalkController: React.FC<{
 
   useFrame((_, dt) => {
     const k = keys.current;
+    if (k.has('q') !== k.has('e')) look.current.yaw += (k.has('q') ? 1.6 : -1.6) * Math.min(dt, 0.05);
     const { yaw, pitch } = look.current;
     let mx = 0; let mz = 0;
     if (k.has('w') || k.has('arrowup')) mz -= 1;
@@ -1386,7 +1402,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         minDistance={0.5}
         maxDistance={span * 4}
       />
-      <Bridge ref={ref} controls={controls} span={span} initial={initial} idHexById={idHexById} rooms={rooms} frame={frame} lit={lit} wallsUp={lightReady} baseOf={baseOf} topBase={baseOf(topShown)} ceilingOf={roomCeilingM} />
+      <Bridge ref={ref} controls={controls} span={span} initial={initial} idHexById={idHexById} rooms={rooms} frame={frame} lit={lit} wallsUp={lightReady} baseOf={baseOf} topBase={baseOf(topShown)} ceilingOf={roomCeilingM} indoorAt={indoorAt} />
       <EffectComposer multisampling={4} enabled={!wireframe && !photo}>
         <AmbientOcclusion />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />

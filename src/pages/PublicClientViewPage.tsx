@@ -69,6 +69,7 @@ import { httpUrlOrNull } from '@/utils/safeUrl';
 import type { WalkthroughPayload } from '@/components/features/scenestudio/ScrollWalkthrough';
 
 const ScrollWalkthrough = lazy(() => import('@/components/features/scenestudio/ScrollWalkthrough'));
+const ClientGallery = lazy(() => import('@/components/features/scenestudio/ClientGallery'));
 
 export default function PublicClientViewPage() {
   const { token } = useParams<{ token: string }>();
@@ -305,6 +306,10 @@ export default function PublicClientViewPage() {
               />
             </Suspense>
           </section>
+        )}
+
+        {view.walkthrough && (view.walkthrough.renders ?? []).length > 0 && (
+          <Suspense fallback={null}><ClientGallery data={view.walkthrough} /></Suspense>
         )}
 
         {/* Lighting moods */}

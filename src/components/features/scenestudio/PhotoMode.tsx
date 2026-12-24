@@ -63,7 +63,7 @@ function sceneSignature(scene: Object3D): number {
 
 type PhotoProps = { indoorAt(x: number, y: number, z: number): boolean; onProgress(samples: number, settled: boolean, preparing: boolean): void };
 
-function photoSky() {
+export function photoSky() {
   const g = new GradientEquirectTexture(256);
   g.topColor.set('#cfe3ff');
   g.bottomColor.set('#b9ab98');
@@ -73,7 +73,7 @@ function photoSky() {
 }
 
 let webgpu: Promise<boolean> | null = null;
-const hasWebGPU = () => (webgpu ??= (async () => {
+export const hasWebGPU = () => (webgpu ??= (async () => {
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
   try { return !!gpu && !!(await gpu.requestAdapter()); } catch { return false; }
 })());

@@ -5,11 +5,13 @@ import { Footprints } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 
 import { planBounds, planFrame, pointInPolygon, polygonCentroid, toScene, type PlanOpening, type PlanRoom, type PlanWall } from '@/lib/scene/sceneGeometry';
-import { fitFov, walkthroughStage, type Pose, type WalkRoom } from '@/lib/scene/walkthroughTimeline';
+import { fitFov, walkthroughStage, walkthroughStops, type Pose, type WalkRoom } from '@/lib/scene/walkthroughTimeline';
+import { typingInto } from '@/lib/scene/tourShortcuts';
 import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
 import { cameraInRoom, walkableRooms } from '@/lib/scene/cameraRoom';
 import type { SceneFacade, SceneObject, SceneObjectFinish, SceneProduct, SceneRoof, SceneSurface } from '@/services/sceneStudioService';
 import type { TourView } from '@/lib/scene/homeTour';
+import { currentPanoramas } from '@/lib/scene/panorama';
 import { levelAt, resolveLevels, type PlanLevel } from '@/lib/scene/levels';
 import { choiceGroups, pickedChoices, withChoices, type Picked, type SceneChoice } from '@/lib/scene/clientChoices';
 import type { SendChoices, TourChoices } from '@/components/features/scenestudio/WalkthroughChoices';
@@ -17,11 +19,15 @@ import { ExploreTour, useExplore } from '@/components/features/scenestudio/Walkt
 import { LIGHT_PRESETS } from '@/lib/scene/lightPresets';
 import type { SceneCanvasHandle, ScriptFrame } from '@/components/features/scenestudio/SceneCanvas';
 import { FrontPressContext } from '@/components/features/scenestudio/frontPress';
+import { WalkScrubber, type WalkScrubberHandle } from '@/components/features/scenestudio/WalkScrubber';
+import type { SaveTourView } from '@/components/features/scenestudio/TourShortcuts';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
 
 export interface WalkthroughPayload {
   name: string;
+  floor_plan_id?: string | null;
+  source_photo_url?: string | null;
   default_wall_height_mm: number;
   cabinet_hardware: string | null;
   rooms: Array<PlanRoom & { walk_order?: number | null }>;
@@ -32,7 +38,7 @@ export interface WalkthroughPayload {
   finishes: SceneObjectFinish[];
   products: Record<string, SceneProduct>;
   render: { image_url: string; camera: Pose | null } | null;
-  renders?: Array<{ image_url: string; camera: Pose | null; source?: string | null; sig?: string | null }>;
+  renders?: Array<{ image_url: string; camera: Pose | null; source?: string | null; sig?: string | null; from_photo?: boolean }>;
   lightmap?: { url: string; intensity: number; atlas_sig: string; home_sig: string; room_gain?: Record<string, number> | null } | null;
   levels?: PlanLevel[];
   roofs?: SceneRoof[];
@@ -112,6 +118,35 @@ export function useWalkthrough(data: WalkthroughPayload) {
   }, [data]);
 }
 
+/** Null unless the visitor is signed in and may edit this design: the same capability the views table's insert policy asks. */
+function useEditorSaveView(floorPlanId: string | null | undefined, canvas: React.RefObject<SceneCanvasHandle>, walking: boolean, nextOrder: number, onSaved: (v: TourView) => void): SaveTourView | null {
+  const [can, setCan] = useState(false);
+  useEffect(() => {
+    if (!floorPlanId) return;
+    let live = true;
+    void (async () => {
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const { data } = await supabase.from('floor_plans').select('id').eq('id', floorPlanId).maybeSingle();
+      if (live) setCan(!!data);
+    })().catch(() => undefined);
+    return () => { live = false; };
+  }, [floorPlanId]);
+  const latest = useRef({ walking, nextOrder, onSaved });
+  latest.current = { walking, nextOrder, onSaved };
+  return useMemo(() => (can && floorPlanId ? async (name: string) => {
+    const c = canvas.current;
+    if (!c) throw new Error('The view is not ready yet.');
+    const p = c.pose();
+    const d = c.facing();
+    const camera: Pose = latest.current.walking ? { ...p, target: [p.position[0] + d[0] * 2, p.position[1] + d[1] * 2, p.position[2] + d[2] * 2] } : p;
+    const { sceneStudioService } = await import('@/services/sceneStudioService');
+    const saved = await sceneStudioService.addView(floorPlanId, { name, caption: null, camera, sort_order: latest.current.nextOrder });
+    latest.current.onSaved({ id: saved.id, name: saved.name, caption: saved.caption, sort_order: saved.sort_order, camera: saved.camera });
+  } : null), [can, floorPlanId, canvas]);
+}
+
 const webgl2 = () => {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 };
@@ -120,7 +155,8 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
   const section = useRef<HTMLDivElement>(null);
   const dip = useRef<HTMLDivElement>(null);
   const photo = useRef<HTMLImageElement>(null);
-  const caption = useRef<HTMLParagraphElement>(null);
+  const scrub = useRef<WalkScrubberHandle>(null);
+  const progress = useRef(0);
   const shotImgs = useRef<Array<HTMLImageElement | null>>([]);
   const canvas = useRef<SceneCanvasHandle>(null);
   const script = useRef<ScriptFrame | null>(null);
@@ -134,11 +170,55 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
   const [picked, setPicked] = useState<Picked>({});
   const groups = useMemo(() => choiceGroups(data.choices ?? [], data, data.rooms), [data]);
   const chosen = useMemo(() => withChoices(data, pickedChoices(groups, picked)), [data, groups, picked]);
+  const [savedViews, setSavedViews] = useState<TourView[]>([]);
   const tourPlan = useMemo(() => ({
-    name: data.name, rooms: ordered, walls: data.walls, openings: data.openings, objects: chosen.objects, views: data.views ?? [], levels, heightM, shots: shotsByRoom,
-  }), [data, chosen.objects, ordered, levels, heightM, shotsByRoom]);
+    name: data.name, rooms: ordered, walls: data.walls, openings: data.openings, objects: chosen.objects, views: [...currentPanoramas(data.views ?? [], homeSignature(data.rooms.map((r) => r.id), data.objects, data.surfaces, data.finishes)), ...savedViews], levels, heightM, shots: shotsByRoom,
+  }), [data, chosen.objects, ordered, levels, heightM, shotsByRoom, savedViews]);
   const explore = useExplore(tourPlan, canvas, reduced);
   const exploring = explore.on;
+  const saveView = useEditorSaveView(data.floor_plan_id, canvas, explore.state.mode === 'walk', (tourPlan.views.at(-1)?.sort_order ?? 0) + 10, (v) => setSavedViews((list) => [...list, v]));
+  const stops = useMemo(() => walkthroughStops(plan), [plan]);
+  const [playing, setPlaying] = useState(false);
+  const seek = useCallback((p: number) => {
+    const el = section.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + p * Math.max(0, el.offsetHeight - window.innerHeight), behavior: 'instant' as ScrollBehavior });
+  }, []);
+  const togglePlay = useCallback(() => setPlaying((v) => !v), []);
+  useEffect(() => {
+    if (!playing || exploring) return;
+    const seconds = 6 + 5 * Math.max(1, walk.length);
+    if (progress.current >= 0.999) seek(0);
+    let last = performance.now();
+    let p = progress.current >= 0.999 ? 0 : progress.current;
+    let raf = requestAnimationFrame(function step(t) {
+      p = Math.min(1, p + (t - last) / 1000 / seconds);
+      last = t;
+      seek(p);
+      if (p >= 1) { setPlaying(false); return; }
+      raf = requestAnimationFrame(step);
+    });
+    const stop = (e: Event) => { if (!(e.target instanceof Element && e.target.closest('[data-walk-scrubber]'))) setPlaying(false); };
+    const onKey = (e: KeyboardEvent) => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key) && !typingInto(e.target)) stop(e); };
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchstart', stop, { passive: true });
+    window.addEventListener('keydown', onKey);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('wheel', stop); window.removeEventListener('touchstart', stop); window.removeEventListener('keydown', onKey); };
+  }, [playing, exploring, walk.length, seek]);
+  useEffect(() => {
+    if (exploring) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || typingInto(e.target)) return;
+      if (e.target instanceof HTMLElement && e.target.closest('button, a, [role="slider"], [role="button"]')) return;
+      const r = section.current?.getBoundingClientRect();
+      if (!r || r.top > 1 || r.bottom < window.innerHeight - 1) return;
+      e.preventDefault();
+      togglePlay();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [exploring, togglePlay]);
   const shown = exploring ? chosen : data;
   const choices: TourChoices | null = onSendChoices && groups.length ? {
     groups, picked, design: data, products: data.products, send: onSendChoices,
@@ -188,7 +268,8 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
       const fit = aspect < 1.5 ? 'contain' : 'cover';
       if (photo.current) { photo.current.style.opacity = String(st.hero); photo.current.style.objectFit = fit; }
       shotImgs.current.forEach((img, i) => { if (img) { img.style.opacity = String(i === st.shotRoom ? st.shotOpacity : 0); img.style.objectFit = fit; } });
-      if (caption.current) caption.current.textContent = st.caption;
+      progress.current = p;
+      scrub.current?.set(p, st.caption);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(tick); };
     tick();
@@ -261,7 +342,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
             </FrontPressContext.Provider>
           </Suspense>
           {exploring ? (
-            <ExploreTour explore={explore} root={stage} ready={ready} choices={choices} />
+            <ExploreTour explore={explore} root={stage} ready={ready} choices={choices} saveView={saveView} />
           ) : (
             <>
               {shots.map((x, i) => x && (
@@ -271,7 +352,8 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
               {hero && !heroInRoom && (
                 <img ref={photo} src={hero.image_url} alt="" className="pointer-events-none absolute inset-0 h-full w-full bg-background object-cover" style={{ opacity: 0 }} />
               )}
-              <p ref={caption} className="pointer-events-none absolute bottom-6 left-6 rounded-sm bg-card px-3 py-1.5 text-sm shadow-overlay" />
+              <WalkScrubber ref={scrub} stops={stops} playing={playing} onTogglePlay={togglePlay} onSeek={seek} onScrub={() => setPlaying(false)}
+                className="absolute inset-x-3 bottom-3 sm:inset-x-6 sm:bottom-6 sm:mx-auto sm:max-w-3xl" />
               <Button ref={trigger} size="sm" variant="secondary" className="absolute right-4 top-4 gap-1.5 bg-card shadow-overlay" onClick={explore.start}>
                 <Footprints className="h-4 w-4" />Walk around
               </Button>

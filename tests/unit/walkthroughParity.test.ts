@@ -54,7 +54,7 @@ describe('public walkthrough', () => {
     const builder = read('supabase/functions/_shared/scene-walkthrough.ts');
     expect(builder).toMatch(/if \(!workspaceId \|\| plan\.workspace_id !== workspaceId\)[\s\S]{0,160}return null/);
     expect(builder).toMatch(/if \(p\.workspace_id !== workspaceId\) continue/);
-    expect(read('supabase/functions/moodboard-sheet-share/index.ts')).toMatch(/buildSceneWalkthrough\(supabase, view\.walkthrough_floor_plan_id, viewWorkspaceId, view\.feedback_enabled\)/);
+    expect(read('supabase/functions/moodboard-sheet-share/index.ts')).toMatch(/buildSceneWalkthrough\(supabase, view\.walkthrough_floor_plan_id, viewWorkspaceId, view\.feedback_enabled, true\)/);
     expect(read('supabase/functions/real-estate-public/index.ts')).toMatch(/buildSceneWalkthrough\(supabase, property\.walkthrough_floor_plan_id, property\.workspace_id\)/);
     expect(read('supabase/functions/real-estate-api/index.ts')).toMatch(/assertSameWorkspace\(supabase, 'floor_plans', payload\.walkthrough_floor_plan_id/);
   });

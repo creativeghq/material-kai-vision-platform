@@ -355,7 +355,7 @@ Deno.serve(withApiLogging('moodboard-sheet-share', async (req: Request) => {
 
     // `embed_walkthrough` is the access control; the builder withholds a room from another workspace.
     const walkthrough = view.embed_walkthrough && view.walkthrough_floor_plan_id
-      ? await buildSceneWalkthrough(supabase, view.walkthrough_floor_plan_id, viewWorkspaceId, view.feedback_enabled)
+      ? await buildSceneWalkthrough(supabase, view.walkthrough_floor_plan_id, viewWorkspaceId, view.feedback_enabled, true)
       : null;
 
     // WS4 #285 — the handover snag list. ONLY client_visible snags, and only the fields a client

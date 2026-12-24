@@ -4,10 +4,10 @@ import { rendersForLook } from './sceneClientLook.generated.ts';
 
 const SCENE_MODEL_BUCKET = 'generation-images';
 
-/** Null when the room does not exist or is not in `workspaceId`; `withChoices` only where the visitor can send them back. */
-export async function buildSceneWalkthrough(supabase: DbClient, fp: string, workspaceId: string | null, withChoices = false): Promise<unknown> {
+/** Null when the room does not exist or is not in `workspaceId`; `withChoices` only where the visitor can send them back; `clientView` adds the room photo the design was read from. */
+export async function buildSceneWalkthrough(supabase: DbClient, fp: string, workspaceId: string | null, withChoices = false, clientView = false): Promise<unknown> {
   const { data: plan } = await supabase.from('floor_plans')
-    .select('id, name, workspace_id, default_wall_height_mm, cabinet_hardware, client_look, site_outline').eq('id', fp).maybeSingle();
+    .select('id, name, workspace_id, default_wall_height_mm, cabinet_hardware, client_look, site_outline, source_kind, source_storage_path').eq('id', fp).maybeSingle();
   if (!plan) return null;
   if (!workspaceId || plan.workspace_id !== workspaceId) {
     console.error(`[scene-walkthrough] floor_plan ${fp} is not in the expected workspace, withheld`);
@@ -29,7 +29,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     supabase.from('floor_plan_levels').select('level_index, name, elevation_mm, height_mm').eq('floor_plan_id', fp),
     supabase.from('floor_plan_roofs').select('id, level_index, shape, pitch_deg, overhang_mm, ridge_axis, parapet_mm, outline, product_id, colour_hex').eq('floor_plan_id', fp),
     supabase.from('floor_plan_facades').select('id, wall_id, product_id, colour_hex').eq('floor_plan_id', fp),
-    supabase.from('floor_plan_views').select('id, name, caption, sort_order, camera').eq('floor_plan_id', fp).order('sort_order').order('created_at'),
+    supabase.from('floor_plan_views').select('id, name, caption, sort_order, camera, panorama_path, panorama_sig').eq('floor_plan_id', fp).order('sort_order').order('created_at'),
     withChoices
       ? supabase.from('floor_plan_choices').select('id, object_id, slot, room_id, surface, layout, label, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, price_delta, currency').eq('floor_plan_id', fp).order('created_at')
       : { data: [] },
@@ -83,11 +83,18 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
   const render = pictures[0] ?? null;
   return {
     name: plan.name,
+    ...(clientView ? {
+      floor_plan_id: plan.id,
+      source_photo_url: plan.source_kind === 'photo' && plan.source_storage_path ? supabase.storage.from(SCENE_MODEL_BUCKET).getPublicUrl(plan.source_storage_path).data.publicUrl : null,
+    } : {}),
     default_wall_height_mm: plan.default_wall_height_mm,
     cabinet_hardware: plan.cabinet_hardware,
     levels: ((levels.data ?? []) as any[]).map((l) => ({ id: null, ...l })),
     rooms: rooms.data ?? [],
-    views: views.data ?? [],
+    views: ((views.data ?? []) as any[]).map(({ panorama_path, panorama_sig, ...v }) => ({
+      ...v,
+      panorama: panorama_path && panorama_sig ? { url: supabase.storage.from(SCENE_MODEL_BUCKET).getPublicUrl(panorama_path).data.publicUrl, sig: panorama_sig } : null,
+    })),
     site_outline: plan.site_outline ?? null,
     roofs: ((roofs.data ?? []) as any[]).map((r) => ({ ...r, pitch_deg: Number(r.pitch_deg), product_id: r.product_id && products[r.product_id] ? r.product_id : null })),
     facades: ((facades.data ?? []) as any[]).map((f) => ({ ...f, product_id: f.product_id && products[f.product_id] ? f.product_id : null })),
@@ -106,7 +113,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
       .map((c) => ({ ...c, price_delta: c.price_delta == null ? null : Number(c.price_delta) })),
     products,
     render: render ? { image_url: render.image_url, camera: render.camera } : null,
-    renders: pictures.map((r) => ({ image_url: r.image_url, camera: r.camera, source: r.source, sig: r.room_sig })),
+    renders: pictures.map((r) => ({ image_url: r.image_url, camera: r.camera, source: r.source, sig: r.room_sig, from_photo: r.camera?.from_photo === true })),
     lightmap: light.data ? {
       url: supabase.storage.from(SCENE_MODEL_BUCKET).getPublicUrl((light.data as any).storage_path).data.publicUrl,
       intensity: Number((light.data as any).intensity), atlas_sig: (light.data as any).atlas_sig, home_sig: (light.data as any).home_sig, room_gain: (light.data as any).room_gain ?? {},

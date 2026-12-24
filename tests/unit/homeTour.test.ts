@@ -61,6 +61,6 @@ describe('what the home offers', () => {
     expect(wallBehind(thing({ kind: 'pendant', y_mm: 2000, elevation_mm: 1900 }), [wall])).toBeNull();
   });
   it('the public payload sends the saved views in order and nothing else about them', () => {
-    expect(blankedSource('supabase/functions/_shared/scene-walkthrough.ts')).toMatch(/from\('floor_plan_views'\)\.select\('id, name, caption, sort_order, camera'\)[^\n]*order\('sort_order'\)/);
+    expect(blankedSource('supabase/functions/_shared/scene-walkthrough.ts')).toMatch(/from\('floor_plan_views'\)\.select\('id, name, caption, sort_order, camera, panorama_path, panorama_sig'\)[^\n]*order\('sort_order'\)/);
   });
 });

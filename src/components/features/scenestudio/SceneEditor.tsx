@@ -20,6 +20,7 @@ import {
 } from '@/services/sceneStudioService';
 import { describeBox, describeObject, effectiveSize, planBounds, planFrame, polygonCentroid, type PlanRoom } from '@/lib/scene/sceneGeometry';
 import { homeSignature, roomSignature } from '@/lib/scene/roomSignature';
+import { PanoramaPreview, ViewPanoramaRow, useViewPanoramas } from '@/components/features/scenestudio/ViewPanoramas';
 import { cameraInRoom, walkableRooms } from '@/lib/scene/cameraRoom';
 import { modelStalled, readStalled, restoreObjects } from '@/lib/scene/sceneUndo';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
@@ -1142,6 +1143,10 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   useEffect(() => { void sceneStudioService.latestLightmap(id).then(setLightmap).catch(() => setLightmap(null)); }, [id]);
   const homeSigNow = data ? homeSignature(data.rooms.map((r) => r.id), objects, surfaces, finishes) : '';
   const lightCurrent = !!lightmap && lightmap.homeSig === homeSigNow;
+  const panoramas = useViewPanoramas({
+    canvas: canvasRef, scene: data?.scene ?? null, views, setViews, homeSig: homeSigNow, notify: toast,
+    prepare: () => { setShowRender(false); setSelectedId(null); setTool('view'); setWireframe(false); setPhoto(false); setLevelView('all'); setExterior(false); },
+  });
   const bake = async () => {
     if (!data || !canvasRef.current || baking !== null) return;
     bakeStop.current = false;
@@ -1959,14 +1964,17 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
                   <Input aria-label="Caption" className="h-8" maxLength={280} placeholder="Caption" defaultValue={v.caption ?? ''} onBlur={(e) => { if ((e.target.value.trim() || null) !== v.caption) void editView(v.id, { caption: e.target.value }); }} />
                   <Button size="sm" variant="outline" className="h-8 shrink-0 text-xs" onClick={() => { const pose = canvasRef.current?.pose(); if (pose) void editView(v.id, { camera: pose }); }}>Use current view</Button>
                 </div>
+                <ViewPanoramaRow view={v} panoramas={panoramas} disabled={!webgl || baking !== null || !!photographing} />
               </div>
             ))}
           </div>
           <DialogFooter>
+            {panoramas.staleCount > 1 && <Button variant="outline" disabled={!webgl || !!panoramas.busy || baking !== null || !!photographing} onClick={panoramas.renderStale}>Render {panoramas.staleCount} 360° views</Button>}
             <Button variant="outline" onClick={() => setViewDialog(null)}>Done</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <PanoramaPreview views={views} panoramas={panoramas} title={scene.name} />
       <OutsideDialog
         open={outsideOpen}
         sceneId={scene.id}

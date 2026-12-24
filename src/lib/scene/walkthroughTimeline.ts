@@ -124,3 +124,17 @@ export function walkthroughStage(
   const showsShot = inRoom && !!plan.walk[frame.room].shot;
   return { frame, caption, dip: frame.dip, hero: frame.render, shotRoom: showsShot ? frame.room : -1, shotOpacity: showsShot ? frame.shot : 0 };
 }
+
+export interface WalkStop { at: number; to: number; label: string }
+
+export function walkthroughStops(plan: Parameters<typeof walkthroughStage>[1], samples = 400): WalkStop[] {
+  const runs: Array<{ at: number; end: number; label: string; key: string }> = [];
+  for (let i = 0; i <= samples; i++) {
+    const p = i / samples;
+    const st = walkthroughStage(p, plan);
+    const key = `${st.frame.room}|${st.caption}`;
+    const last = runs[runs.length - 1];
+    if (last && last.key === key) last.end = p; else runs.push({ at: p, end: p, label: st.caption, key });
+  }
+  return runs.map((r) => ({ at: r.at, to: r.at === 0 ? 0 : Math.min(r.end, r.at + (r.end - r.at) * 0.2), label: r.label }));
+}

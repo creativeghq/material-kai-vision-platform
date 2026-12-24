@@ -89,7 +89,7 @@ describe('client choices', () => {
   });
   it('are served only where the visitor can answer, and only their ids come back', () => {
     const share = blankedSource('supabase/functions/moodboard-sheet-share/index.ts');
-    expect(share).toMatch(/buildSceneWalkthrough\([^)]*view\.feedback_enabled\)/);
+    expect(share).toMatch(/buildSceneWalkthrough\([^)]*view\.feedback_enabled(, true)?\)/);
     expect(share).toContain('p_choice_ids: choiceIds');
     expect(blankedSource('supabase/functions/real-estate-public/index.ts')).not.toMatch(/buildSceneWalkthrough\([^)]*true\)/);
   });

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
-  Box, Check, ChevronLeft, ChevronRight, DoorOpen, Footprints, Image as ImageIcon, LayoutPanelTop, Loader2, Maximize, Minimize, Minus, Moon, Palette, Plus, RotateCcw, Sun, X,
+  Bookmark, Box, Check, ChevronLeft, ChevronRight, DoorOpen, EyeOff, Footprints, Image as ImageIcon, Keyboard, LayoutPanelTop, Loader2, Maximize, Minimize, Minus, Moon, Palette, Plus, RotateCcw, Sun, X,
 } from 'lucide-react';
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
@@ -16,6 +16,9 @@ import { planBounds, planFrame, type PlanOpening, type PlanRoom, type PlanWall }
 import type { Pose } from '@/lib/scene/walkthroughTimeline';
 import { ChoicesPanel, type TourChoices } from '@/components/features/scenestudio/WalkthroughChoices';
 import type { SceneCanvasHandle } from '@/components/features/scenestudio/SceneCanvas';
+import { PlanInset } from '@/components/features/scenestudio/PlanInset';
+import { PanoramaEntry } from '@/components/features/scenestudio/PanoramaTour';
+import { SaveViewForm, ShortcutSheet, ShowControls, useTourShortcuts, type SaveTourView } from '@/components/features/scenestudio/TourShortcuts';
 
 const PlanView2D = lazy(() => import('@/components/features/scenestudio/PlanView2D'));
 
@@ -52,6 +55,8 @@ export interface Explore {
   toggleFronts(): void;
   toggleFinished(): void;
   zoom(step: 1 | -1): void;
+  turn(step: 1 | -1): void;
+  look(): { position: Pose['position']; facing: Pose['position'] } | null;
   reset(): void;
 }
 
@@ -138,6 +143,19 @@ export function useExplore(plan: ExplorePlan, canvas: React.RefObject<SceneCanva
     toggleFronts: () => setFronts((v) => !v),
     toggleFinished: () => setFinished((v) => !v),
     zoom,
+    turn: (step) => {
+      const c = canvas.current;
+      if (!c || walking) return;
+      const p = c.pose();
+      const [a, s] = [Math.cos(step * 0.26), Math.sin(step * 0.26)];
+      const [dx, dz] = [p.position[0] - p.target[0], p.position[2] - p.target[2]];
+      const to: Pose = { ...p, position: [p.target[0] + dx * a + dz * s, p.position[1], p.target[2] - dx * s + dz * a] };
+      if (still) c.setPose(to); else c.flyTo(to);
+    },
+    look: () => {
+      const c = canvas.current;
+      return c ? { position: c.pose().position, facing: c.facing() } : null;
+    },
     reset: () => setAgain((n) => n + 1),
   };
 }
@@ -240,7 +258,7 @@ const FullScreen: React.FC = () => {
 };
 
 /** Everything that floats over the home while it is toured. */
-export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTMLDivElement>; ready: boolean; choices: TourChoices | null }> = ({ explore, root, ready, choices }) => {
+export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTMLDivElement>; ready: boolean; choices: TourChoices | null; saveView?: SaveTourView | null }> = ({ explore, root, ready, choices, saveView = null }) => {
   const { plan, state, room, view, finished } = explore;
   const [choosing, setChoosing] = useState(false);
   const changed = !!choices && Object.keys(choices.picked).length > 0;
@@ -254,6 +272,16 @@ export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTM
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  const [sheet, setSheet] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [bare, setBare] = useState(false);
+  const [inset, setInset] = useState(() => typeof window === 'undefined' || window.innerWidth >= 640);
+  const canSave = !!saveView && mode !== 'plan';
+  useTourShortcuts(explore, {
+    sheet: () => { setSaving(false); setSheet((v) => !v); }, inset: () => setInset((v) => !v), chrome: () => setBare((v) => !v),
+    save: canSave ? () => { setSheet(false); setBare(false); setSaving(true); } : null,
+    closeSheet: sheet ? () => setSheet(false) : saving ? () => setSaving(false) : null,
+  });
   const [hint, setHint] = useState(true);
   useEffect(() => { setHint(true); const t = setTimeout(() => setHint(false), 6000); return () => clearTimeout(t); }, [mode]);
 
@@ -274,7 +302,8 @@ export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTM
       )}
       {finished && shot && <img src={shot} alt={`The finished ${room?.name ?? 'room'}`} className="absolute inset-0 h-full w-full bg-background object-contain" />}
 
-      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5">
+      {bare && <ShowControls onShow={() => setBare(false)} />}
+      <div className={cn('pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5', bare && 'hidden')}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className={cn(PANEL, 'min-w-0 max-w-full justify-self-start px-4 py-2.5 sm:max-w-[20rem]')} aria-live="polite">
             <p className="truncate text-xs text-muted-foreground">{plan.name}</p>
@@ -291,6 +320,10 @@ export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTM
           </div>
           <div className={cn(PANEL, 'flex justify-self-end p-1 sm:col-start-3')}>
             {mode !== 'plan' && <LightMenu explore={explore} />}
+            {!changed && <PanoramaEntry views={plan.views} viewId={view?.id} root={root} title={plan.name} />}
+            {canSave && <button type="button" className={ICON} aria-label="Save View" aria-keyshortcuts="V" aria-pressed={saving} onClick={() => { setSheet(false); setSaving((v) => !v); }}><Bookmark /></button>}
+            {!coarse() && <button type="button" className={cn(ICON, 'max-sm:hidden')} aria-label="Keyboard Shortcuts" aria-keyshortcuts="?" aria-pressed={sheet} onClick={() => { setSaving(false); setSheet((v) => !v); }}><Keyboard /></button>}
+            <button type="button" className={cn(ICON, 'max-sm:hidden')} aria-label="Hide Controls" aria-keyshortcuts="H" onClick={() => setBare(true)}><EyeOff /></button>
             <FullScreen />
             <button type="button" className={ICON} aria-label="Close" onClick={explore.close}><X /></button>
           </div>
@@ -316,7 +349,19 @@ export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTM
           )}
         </div>
 
+        {(sheet || saving) && (
+          <div className="pointer-events-none absolute inset-x-3 top-32 bottom-24 flex items-start justify-center sm:top-24">
+            {sheet && <ShortcutSheet walking={mode === 'walk'} canSave={canSave} onClose={() => setSheet(false)} />}
+            {saving && saveView && <SaveViewForm save={saveView} suggested={room?.name ?? view?.name ?? plan.name} onDone={() => setSaving(false)} />}
+          </div>
+        )}
+
         <div className="flex flex-col items-center gap-2">
+          {mode !== 'plan' && !finished && (
+            <div className="flex w-full justify-end">
+              <PlanInset explore={explore} open={inset} onToggle={() => setInset((v) => !v)} className={inset ? 'w-40 sm:w-56' : 'w-auto'} />
+            </div>
+          )}
           {tip && !finished && <p className={cn('rounded-sm bg-card/90 px-3 py-1.5 text-center text-xs text-muted-foreground transition-opacity duration-500', !hint && 'opacity-0')}>{tip}</p>}
           <PlaceBar explore={explore} />
         </div>

@@ -19,11 +19,13 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Premium Generation (a product only, asked for) | `object-3d` with `quality: 'premium'` | Tripo H3.5 on fal | 15 credits (`object-3d-premium`); a photo not on white fails, refunds and keeps the standard model |
 | Photo Mode picture | `PhotoMode.tsx` (browser) | MuTracer (`@meimu/mutracer`, WebGPU, its own OIDN) when a WebGPU device can be made; otherwise `three-gpu-pathtracer` 0.0.28 + Intel OIDN (`oidn-webgpu`) | free |
 | Baked light | `bakedLight.ts` (browser) → `scene_lightmaps` | path tracer, 256 spp, 5 bounces | free |
+| 360° view of a saved view | Edit views → Render 360° (`ViewPanoramas`, `panoramaRender.ts`) → `floor_plan_views.panorama_*`; the client tour's 360° button (`PanoramaTour` → `PanoramaViewer`) | MuTracer: six 768 px cube faces, 96 spp + OIDN, one exposure, stitched to a 3072 × 1536 JPEG; without WebGPU `three-gpu-pathtracer`'s `EquirectCamera`, 128 spp, no denoiser | free |
 | Walkthrough / before-after video | `WalkthroughRecorder.tsx`, `beforeAfterVideo.ts` | frame-by-frame 24 fps, `mediabunny` MP4/AVC or WebM/VP9 | free |
 | Kitchen drawings, cut list, assembly and tile sheets, kitchen price | `KitchenDrawings*`, `AssemblyDrawings`, `TileDrawings`, `price_kitchen` | browser + SQL | free |
 | Open a door, drawer or flap by hand: hover shows an "Open drawer" pin, a double-click or the pin opens it; in the client tour a plain click does. Room doors swing the same way. The finished build in an assembly guide does too | `MovingFront` (shared), `cabinetPanels.generateCabinet` `motions` + per-board `front`, `GuideScene` `FrontPins`, `guideBuild` `opens` | browser | free |
 | Client Choices | `ClientChoices` in the editor → `floor_plan_choices` → `WalkthroughChoices` on `/cv/:token` → a project request → Accept Choices (`apply_client_choices`) | browser + SQL | free |
 | Client walkthrough link | `/cv/:token` (`walkthrough_floor_plan_id`), `/p/:token` | `_shared/scene-walkthrough.ts` | free |
+| Tour controls: mini plan with position and heading, guided-walk scrubber, keyboard shortcuts, hide controls, save view, gallery with before/after | `PlanInset`, `WalkScrubber`, `TourShortcuts`, `ClientGallery` + `core/ui/before-after-slider` | browser | free |
 | Bill of materials and Add to quote | `SceneQuote` (editor), `manage_scenes` `materials` / `add_to_quote` | `scene_material_quantities` + `add_scene_to_quote` (SQL) | free |
 | Place a catalogue product at real size | editor "Product", `manage_scenes` `place_product` | `product_scene_fit` (SQL): measured model size, else stated size; draws the product's own GLB | free |
 | Public "Plan your room" | `/embed/planner?key=&product=` (product widget) | `SceneCanvas` on an in-memory box room; `products-3d-api` `list` gives `model_url` and size | free, nothing saved |
@@ -48,6 +50,17 @@ outside: outside (the report), set_roof, set_facade, set_plot, add_zone, add_fen
 `size_source`) · `floor_plan_surfaces` · `floor_plan_object_finishes` (`product_id` or `colour_hex`, per `slot`) ·
 `scene_renders` · `scene_lightmaps` · `product_3d_models` (`source`, `format='glb'`, `generator`, `width_m/depth_m/height_m`)
 · `product_3d_model_variants`.
+
+**360° views.** A saved view (`floor_plan_views`) holds at most one panorama: `panorama_path` (under
+`scene-studio/<workspace>/<scene>/panoramas/`, a CHECK keeps it there; claimed by the scene-folder prefix in
+`build_storage_reference_set`), `panorama_sig` and `panorama_rendered_at`. The sig is `panoramaSignature(homeSignature, view
+position)` (`src/lib/scene/panorama.ts`): moving a piece, changing a finish or moving the view makes it stale, and a stale
+panorama is never offered (`currentPanoramas`, in the editor and on the client page). The public walkthrough payload carries
+`panorama: {url, sig}` per view, through the same `buildSceneWalkthrough` gate as everything else. The stitched equirect uses
+three's convention (column 0.5 looks along +X, top row +Y); each cube face is traced 4 px wider than 90° so the seams sample
+real pixels, and one exposure is measured across all six faces before the final trace so no seam shows a brightness step.
+The tour hides the 360° button while the client is trying Client Choices: a panorama shows the design. Rings in the viewer
+point at the other panoramas within 12 m; they have no depth, so one behind a wall still shows.
 
 A `scene_renders` row stores `capture_path` (the 3D view sent to Gemini), `id_pass_path`, `id_map`
 (`#hex → object id`), `camera` and `layout_snapshot`. Photo Mode pictures are rows with `source='photo_mode'`,
@@ -156,6 +169,18 @@ polygon; walls, one wall, splashback and painted areas from wall length × heigh
 and zones, so an overlap is taken off once; roofing from the roof slope and outside walls net of openings; `waste_pct` per surface, roof
 and facade, default 10), its product models and real size became `product_scene_fit`,
 and its public embed became a 3D box room. `/room-planner` redirects to My 3D Rooms. Never add a second 3D viewer.
+
+**Client tour controls.** The mini plan reads `SceneCanvasHandle.pose()` + `facing()` every frame (in Walk `pose().target` is stale, so heading comes
+from the camera itself) and shows the storey of the room the camera stands in (`cameraInRoom`); a room on it is `go({type:'room'})`, the same
+action as the room chips. The guided-walk scrubber does not have a clock of its own: play, drag, markers and keys all set the PAGE SCROLL,
+which is what drives `walkthroughStage`, and its stops are sampled from that function's captions (`walkthroughStops`). Shortcuts are one
+table, `TOUR_SHORTCUTS` in `src/lib/scene/tourShortcuts.ts`; the `?` sheet renders it. In Walk, W A S D / arrows / Q E are read by
+SceneCanvas's walk controller, so the tour leaves them alone there. Nothing fires while typing in a field or with Ctrl/Cmd/Alt held.
+Save View shows only to a signed-in visitor who can read the `floor_plans` row (the same `moodboards.use` capability the
+`floor_plan_views` insert policy asks) and writes through `sceneStudioService.addView`. The gallery lists `currentRenders`. A picture
+gets a before/after only when its camera carries `from_photo` (rendered from the photo's own camera) AND the scene was read from a photo
+(`source_kind='photo'`); the before is that photo, sent as `source_photo_url` on the client view only (`buildSceneWalkthrough(..., clientView)`),
+never on a property listing. No other pairing is made.
 
 **Client Choices.** The designer sets a finish, or arranges a room, and offers it, with an optional price difference. The client tries the offers in the
 shared tour (nothing is saved) and sends them; `record_client_view_feedback` words the request from the stored labels and prices, so
@@ -269,7 +294,8 @@ material maps, configurator, AR, Place in a room) · a Gemini "clean shot" befor
 
 ## 7. Known limits
 
-- Photo Mode, baked light and recording run in the browser: the tab must stay in front; OIDN needs WebGPU.
+- Photo Mode, baked light, 360° views and recording run in the browser: the tab must stay in front; OIDN needs WebGPU.
+- A 360° view takes ~3–3.5 min on MuTracer on a laptop GPU (measured 2026-12-24 in headless Chrome: 189 s and 209 s for two views, 768 px faces, 96 spp + OIDN, about 15–30 s of that is start-up); the WebGL fallback has no denoiser and is noisier.
 - Photo Mode on MuTracer drops hemisphere lights and a point light's `distance` cut-off; its picture sits on its own
   canvas under the live one, which goes transparent (except the view outside) once a denoised frame exists.
 - A read lines storeys up by their outer walls and stairs; a drawing whose pages are at different scales or rotated

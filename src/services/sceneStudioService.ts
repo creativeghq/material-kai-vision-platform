@@ -86,6 +86,9 @@ export interface SceneView {
   caption: string | null;
   sort_order: number;
   camera: ScenePose;
+  panorama_path?: string | null;
+  panorama_sig?: string | null;
+  panorama_rendered_at?: string | null;
 }
 
 export interface SceneSurface {
@@ -209,7 +212,7 @@ const toRoof = (r: Record<string, unknown>): SceneRoof => ({
   colour_hex: (r.colour_hex as string | null) ?? null,
   outline: Array.isArray(r.outline) ? (r.outline as number[][]).map((p) => [num(p[0]), num(p[1])] as [number, number]) : null,
 });
-const VIEW_COLUMNS = 'id, floor_plan_id, name, caption, sort_order, camera';
+const VIEW_COLUMNS = 'id, floor_plan_id, name, caption, sort_order, camera, panorama_path, panorama_sig, panorama_rendered_at';
 const SURFACE_COLUMNS = 'id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex';
 const FINISH_COLUMNS = 'id, object_id, slot, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm';
 const CHOICE_COLUMNS = 'id, object_id, slot, room_id, surface, layout, label, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, price_delta, currency';
@@ -738,6 +741,15 @@ export const sceneStudioService = {
     if (patch.sort_order !== undefined) row.sort_order = patch.sort_order;
     const { error } = await supabase.from('floor_plan_views').update(row).eq('id', id);
     if (error) throw new Error(`The view could not be saved: ${error.message}`);
+  },
+
+  async saveViewPanorama(scene: Pick<SceneRow, 'workspace_id' | 'id'>, viewId: string, blob: Blob, sig: string): Promise<Pick<SceneView, 'panorama_path' | 'panorama_sig' | 'panorama_rendered_at'>> {
+    const path = `${sceneFolder(scene)}/panoramas/${viewId}-${Date.now()}.jpg`;
+    await uploadTo(path, blob, 'image/jpeg');
+    const row = { panorama_path: path, panorama_sig: sig, panorama_rendered_at: new Date().toISOString() };
+    const { data, error } = await supabase.from('floor_plan_views').update(row).eq('id', viewId).select('id');
+    if (error || !data?.length) throw new Error(`The panorama was rendered but could not be saved: ${error?.message ?? 'the view no longer exists'}`);
+    return row;
   },
 
   async deleteView(id: string): Promise<void> {
