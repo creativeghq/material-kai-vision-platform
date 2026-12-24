@@ -469,7 +469,7 @@ export class DataForSEOClient {
     if (!item) return null;
     const text = String(item.markdown || (item.items || []).map((s: any) => s?.text || '').join('\n')).trim();
     if (!text) return null;
-    const references = (item.references || []).slice(0, 10).map((r: any) => ({
+    const references = (item.references || []).slice(0, 30).map((r: any) => ({
       url: String(r?.url || ''), domain: String(r?.domain || ''), title: String(r?.title || ''),
     }));
     return { text: text.slice(0, 4000), references };
