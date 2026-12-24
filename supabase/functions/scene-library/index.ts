@@ -58,7 +58,7 @@ const SLOT_CATEGORY: Record<string, string[]> = {
 };
 const KIND_WORDS: Record<string, string[]> = {
   plant: ['plant', 'plants', 'potted', 'flowers', 'succulent'], vase: ['vase', 'vases'], books: ['book', 'books'],
-  cushion: ['pillow', 'pillows', 'cushion'], throw: ['blanket', 'throw'], sofa: ['sofa', 'couch'], armchair: ['armchair', 'chair'],
+  cushion: ['pillow', 'pillows', 'cushion'], throw: ['blanket', 'blankets', 'quilt'], sofa: ['sofa', 'couch'], armchair: ['armchair', 'chair'],
   chair: ['chair'], stool: ['stool'], lamp: ['lamp'], pendant: ['pendant', 'chandelier', 'lamp'], side_table: ['table'], coffee_table: ['table'],
   dining_table: ['table'], desk: ['desk', 'table'], nightstand: ['nightstand', 'cabinet', 'table'], shelving: ['shelf', 'shelves'],
   cabinet: ['cabinet'], mirror: ['mirror'], artwork: ['picture', 'frame', 'painting'], bed: ['bed'],
@@ -306,7 +306,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     if (!(t.prop in PROPS)) throw new HttpError(400, `prop must be one of ${Object.keys(PROPS).join(', ')}`);
     room = await roomOf(t.room_id);
     if (t.on_object_id) object = await objectOf(t.on_object_id);
-    kind = 'model'; category = KIND_WORDS[t.prop]; text ||= t.prop;
+    kind = 'model'; category = KIND_WORDS[t.prop]; text ||= category.join(' ');
   }
   if (refusal) throw new HttpError(409, refusal);
 
