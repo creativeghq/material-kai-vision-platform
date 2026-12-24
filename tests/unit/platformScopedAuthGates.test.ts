@@ -61,7 +61,7 @@ describe('#294 — platform-scoped gates and body-supplied ids', () => {
     const guard = src.indexOf('userHasWorkspaceCapability(');
     const download = src.indexOf('.download(');
     const debit = src.indexOf("'debit_credits'");
-    const model = src.indexOf('api.anthropic.com');
+    const model = src.indexOf('callClaudeMessages(');
 
     for (const [name, at] of [['download', download], ['debit', debit], ['model call', model]] as const) {
       expect(at, `${name} not found — re-anchor this test`).toBeGreaterThan(-1);

@@ -7,12 +7,10 @@ import { SOURCE_PDF_PRICE_SOURCE } from '../_shared/catalogSourcePrices.generate
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { getGenerationPrompt, renderPromptTemplate } from '../_shared/prompt-utils.ts';
-import { resolveTokenPrice, tokenCostParts } from '../_shared/ai-logger.ts';
-import { shapeClaudeRequest } from '../_shared/claude-models.ts';
+import { callClaudeMessages, type ClaudeMessagesResponse } from '../_shared/ai-client.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-const ANTHROPIC_API_KEY = () => Deno.env.get('ANTHROPIC_API_KEY') || '';
 
 const MODEL = 'claude-sonnet-5-5';
 const MAX_MATERIALS = 200;
@@ -100,7 +98,6 @@ Deno.serve(withApiLogging('catalog-translate-pdf', async (req) => {
     return jsonResponse({ success: false, error: auth.error ?? 'Unauthorized' }, 401);
   }
 
-  if (!ANTHROPIC_API_KEY()) return jsonResponse({ success: false, error: 'ANTHROPIC_API_KEY not configured' }, 500);
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
@@ -205,14 +202,9 @@ Deno.serve(withApiLogging('catalog-translate-pdf', async (req) => {
       chargedUserId = effectiveUserId;
     }
 
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': ANTHROPIC_API_KEY(),
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify(shapeClaudeRequest({
+    let data: ClaudeMessagesResponse;
+    try {
+      data = await callClaudeMessages({
         model: MODEL,
         max_tokens: 8000,
         tools: [TRANSLATE_TOOL],
@@ -224,22 +216,24 @@ Deno.serve(withApiLogging('catalog-translate-pdf', async (req) => {
             { type: 'text', text: userText },
           ],
         }],
-      })),
-    });
-
-    if (!resp.ok) {
-      const errText = await resp.text();
+      }, {
+        task: 'catalog_translate_pdf',
+        userId: effectiveUserId ?? undefined,
+        workspaceId: (pdf as { workspace_id?: string | null }).workspace_id ?? null,
+        metadata: { catalog_id: body.target_catalog_id, source_pdf_id: pdf.id },
+        timeoutMs: 150_000,
+      });
+    } catch (e) {
       await refundTranslate('anthropic_error');
-      return jsonResponse({ success: false, error: `Anthropic ${resp.status}: ${errText.slice(0, 300)}` }, 502);
+      return jsonResponse({ success: false, error: e instanceof Error ? e.message : String(e) }, 502);
     }
 
-    const data = await resp.json();
-    const toolUse = data?.content?.find((c: any) => c.type === 'tool_use');
-    if (data?.stop_reason === 'refusal' || !Array.isArray(toolUse?.input?.sections)) {
+    const toolUse = data.content?.find((c) => c.type === 'tool_use');
+    if (data.stop_reason === 'refusal' || !Array.isArray(toolUse?.input?.sections)) {
       await refundTranslate(data?.stop_reason === 'refusal' ? 'refusal' : 'no_tool_use');
       return jsonResponse({ success: false, error: 'The model returned no catalog body; nothing was changed and the credits were refunded.' }, 502);
     }
-    const sectionsRaw: any[] = toolUse.input.sections;
+    const sectionsRaw = toolUse!.input!.sections as any[];
 
     let materialsCount = 0;
     const sections = sectionsRaw.map((s) => {
@@ -297,8 +291,6 @@ Deno.serve(withApiLogging('catalog-translate-pdf', async (req) => {
       await refundTranslate('persist_failed');
       return jsonResponse({ success: false, error: upErr.message }, 500);
     }
-
-    await logCost(supabase, body.caller_user_id, (pdf as { workspace_id?: string | null }).workspace_id ?? null, body.target_catalog_id, pdf.id, data?.usage);
 
     return jsonResponse({
       success: true,
@@ -361,48 +353,6 @@ async function rasterizeAllMaterials(supabase: any, sections: any[]): Promise<vo
   };
 
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, () => worker()));
-}
-
-async function logCost(supabase: any, userId: string | undefined, workspaceId: string | null, catalogId: string, sourcePdfId: string, usage: any) {
-  if (!userId || !usage) return;
-  const inputTokens = usage.input_tokens ?? 0;
-  const outputTokens = usage.output_tokens ?? 0;
-  // The rate is NOT a literal here. The comment this replaces said "keep aligned with
-  // ai_model_pricing", which is the instruction to maintain two copies of one number — and the
-  // model it named has no row in that table at all, so it was aligned with nothing.
-  const price = await resolveTokenPrice(supabase, MODEL);
-  const costParts = price ? tokenCostParts(price, inputTokens, outputTokens) : null;
-  const inputCost = costParts?.input ?? null;
-  const outputCost = costParts?.output ?? null;
-  // null, never 0 — an unpriced model is a gap in ai_model_pricing, not a free call, and
-  // `ops.silent_zero` can only see the difference if we keep it.
-  const rawCost = price ? inputCost! + outputCost! : null;
-  try {
-    await supabase.from('ai_usage_logs').insert({
-      user_id: userId,
-      workspace_id: workspaceId,
-      operation_type: 'catalog_translate_pdf',
-      model_name: MODEL,
-      api_provider: 'anthropic',
-      input_tokens: inputTokens,
-      output_tokens: outputTokens,
-      input_cost_usd: inputCost,
-      output_cost_usd: outputCost,
-      raw_cost_usd: rawCost,
-      markup_multiplier: price?.markup ?? null,
-      billed_cost_usd: rawCost === null ? null : rawCost * price!.markup,
-      credits_debited: 0,
-      metadata: {
-        feature: 'presentation_catalogs',
-        sub_feature: 'translate_pdf',
-        catalog_id: catalogId,
-        source_pdf_id: sourcePdfId,
-      },
-      created_at: new Date().toISOString(),
-    });
-  } catch (e) {
-    console.warn('[catalog-translate-pdf] cost log failed:', e instanceof Error ? e.message : e);
-  }
 }
 
 function base64Encode(bytes: Uint8Array): string {

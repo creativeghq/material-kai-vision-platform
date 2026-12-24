@@ -5,7 +5,7 @@ import { runLangGraphAgent, logAgentAiUsage } from './base-agent.ts';
 import { reserveCredits, refundCredits, settleCredits } from '../credit-reserve.ts';
 import { resolveTokenPrice, tokenCostUsd } from '../ai-logger.ts';
 import { getSharedReplyStyle } from '../prompt-utils.ts';
-import { shapeClaudeRequest } from '../claude-models.ts';
+import { callClaudeMessages } from '../ai-client.ts';
 
 // Up-front credit ceiling reserved before the Opus loop, then settled down to the actual
 // token-based cost after the run (surplus refunded, overage charged best-effort). Admin-triggered,
@@ -101,7 +101,7 @@ function makeKBSearchTool(
 }
 
 /** web_search — the open web, via Anthropic's server-side search tool. */
-function makeWebSearchTool(anthropicApiKey: string) {
+function makeWebSearchTool(attribution: { userId?: string; workspaceId?: string }) {
   return {
     name: 'web_search',
     description:
@@ -117,16 +117,10 @@ function makeWebSearchTool(anthropicApiKey: string) {
       required: ['query'],
     },
     invoke: async ({ query, max_searches = 5 }: { query: string; max_searches?: number }) => {
-      if (!anthropicApiKey) throw new Error('web_search unavailable: ANTHROPIC_API_KEY is not configured');
       const budget = Math.min(10, Math.max(3, max_searches));
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'x-api-key': anthropicApiKey,
-          'anthropic-version': '2023-06-01',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(shapeClaudeRequest({
+      let data: any;
+      try {
+        data = await callClaudeMessages({
           model: 'claude-opus-5-5',
           max_tokens: 4000,
           output_config: { effort: 'low' },
@@ -136,10 +130,10 @@ function makeWebSearchTool(anthropicApiKey: string) {
             + 'it in. Never invent a URL.',
           tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: budget }],
           messages: [{ role: 'user', content: query }],
-        })),
-      });
-      if (!res.ok) throw new Error(`web_search failed: ${res.status}`);
-      const data = await res.json();
+        }, { task: 'kai_task_web_search', ...attribution, timeoutMs: 300_000 });
+      } catch (e) {
+        throw new Error(`web_search failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
       const blocks = (data.content ?? []) as any[];
       const answer = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
       // Sources off the result blocks, not parsed out of the prose. An error block arrives as an
@@ -255,13 +249,16 @@ export class KaiTaskAgent implements AgentRunner {
     await log('info', `KAI background task started`, { task_preview: taskPrompt.slice(0, 200), model });
 
     // ── Build tools ────────────────────────────────────────────────────────────
+    // Bill the user who DISPATCHED the task, falling back to the agent's creator (#363 `EE-9`).
+    const billUserId = (actingUserId ?? agentConfig.created_by ?? undefined) as string | undefined;
+    const billWorkspaceId = (agentConfig.workspace_id ?? undefined) as string | undefined;
     // web_search / web_fetch are what make a RESEARCH handoff mean anything. `defaultTools` has
     // claimed web_search since this file was written and no factory existed for it, so every
     // dispatched research task ran with workspace search only — see makeWebSearchTool's note.
     const tools: any[] = [
       makeMaterialSearchTool(mivaaGatewayUrl, mivaaApiKey, workspaceId),
       makeKBSearchTool(mivaaGatewayUrl, mivaaApiKey, workspaceId, this.agentType),
-      makeWebSearchTool(anthropicApiKey),
+      makeWebSearchTool({ userId: billUserId, workspaceId: billWorkspaceId }),
       makeWebFetchTool(Deno.env.get('FIRECRAWL_API_KEY') ?? ''),
     ];
 
@@ -306,9 +303,6 @@ export class KaiTaskAgent implements AgentRunner {
     // ── Meter the run (invariant #10) ──────────────────────────────────────────
     // Reserve a ceiling before the Opus loop; block if the triggering admin can't afford it.
     // Keyed on the agent's creator + their workspace pool. Settled to actual cost after the run.
-    // Bill the user who DISPATCHED the task, falling back to the agent's creator (#363 `EE-9`).
-    const billUserId = (actingUserId ?? agentConfig.created_by ?? undefined) as string | undefined;
-    const billWorkspaceId = (agentConfig.workspace_id ?? undefined) as string | undefined;
     const reserve = await reserveCredits(supabase, billUserId, billWorkspaceId, KAI_TASK_CREDIT_CEILING, 'kai_task_agent');
     if (!reserve.ok) {
       return {

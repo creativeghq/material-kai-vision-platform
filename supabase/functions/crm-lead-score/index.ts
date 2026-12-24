@@ -10,7 +10,7 @@ import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { MARKUP_MULTIPLIER, CREDITS_PER_USD } from '../_shared/pricing-constants.ts';
 import { loadPrompt } from '../_shared/prompt-utils.ts';
-import { shapeClaudeRequest } from '../_shared/claude-models.ts';
+import { callClaudeMessages, type ClaudeMessagesResponse } from '../_shared/ai-client.ts';
 import { resolveTokenPrice, tokenCostUsd } from '../_shared/ai-logger.ts';
 
 
@@ -66,9 +66,6 @@ Deno.serve(withApiLogging('crm-lead-score', async (req) => {
     .eq('id', contactId).eq('workspace_id', workspaceId).maybeSingle();
   if (!contact) return json({ error: 'not found' }, 404);
 
-  const key = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!key) return json({ error: 'AI is not configured' }, 400);
-
   // ── Generic CRM signals (every lead) ──
   const [{ count: activityCount }, { data: lastAct }] = await Promise.all([
     supabase.from('crm_activities').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId).eq('target_kind', 'contact').eq('target_id', contactId),
@@ -119,21 +116,17 @@ Deno.serve(withApiLogging('crm-lead-score', async (req) => {
 
   const model = MODEL();
   await reserve(supabase, userId, workspaceId, CEILING);
-  let data: any;
+  let data: ClaudeMessagesResponse;
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify(shapeClaudeRequest({ model, max_tokens: 300, tools: [TOOL], tool_choice: { type: 'tool', name: TOOL.name }, messages: [{ role: 'user', content: prompt }] })),
-    });
-    if (!res.ok) throw new HttpError(502, `AI request failed (${res.status})`);
-    data = await res.json();
-  } catch (e) {
+    data = await callClaudeMessages(
+      { model, max_tokens: 300, tools: [TOOL], tool_choice: { type: 'tool', name: TOOL.name }, messages: [{ role: 'user', content: prompt }] },
+      { task: 'crm_lead_score', userId, workspaceId, moduleSlug: 'crm', metadata: { crm_contact_id: contactId } },
+    );
+  } catch {
     await refund(supabase, userId, workspaceId, CEILING, { reason: 'ai_failed' });
-    if (e instanceof HttpError) return json({ error: e.message }, e.status);
     return json({ error: 'AI request failed' }, 502);
   }
-  const block = (data.content || []).find((b: any) => b.type === 'tool_use');
+  const block = (data.content || []).find((b) => b.type === 'tool_use');
   if (!block?.input) { await refund(supabase, userId, workspaceId, CEILING, { reason: 'no_output' }); return json({ error: 'AI returned no result' }, 502); }
 
   const inTok = Number(data?.usage?.input_tokens ?? 0), outTok = Number(data?.usage?.output_tokens ?? 0);
@@ -142,15 +135,6 @@ Deno.serve(withApiLogging('crm-lead-score', async (req) => {
   const rawUsd = p ? tokenCostUsd(p, inTok, outTok) : null;
   const billedUsd = rawUsd === null ? null : rawUsd * MARKUP_MULTIPLIER;
   const credits = billedUsd === null ? CEILING : Math.max(1, Math.ceil(billedUsd * CREDITS_PER_USD));
-  try {
-    await supabase.from('ai_usage_logs').insert({
-      user_id: userId, workspace_id: workspaceId, module_slug: 'crm', operation_type: 'crm_lead_score', model_name: model,
-      input_tokens: inTok, output_tokens: outTok, raw_cost_usd: rawUsd, markup_multiplier: MARKUP_MULTIPLIER,
-      billed_cost_usd: billedUsd, credits_debited: credits,
-      // `success` is what ops.silent_zero_provider reads; this row is post-call.
-      metadata: { success: true, crm_contact_id: contactId },
-    });
-  } catch (e) { console.warn('[crm-lead-score] usage log failed:', e); }
   if (CEILING - credits > 0) await refund(supabase, userId, workspaceId, CEILING - credits, { settle: true });
 
   const clamp = (n: any) => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));

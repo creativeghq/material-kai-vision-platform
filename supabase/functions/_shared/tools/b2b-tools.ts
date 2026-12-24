@@ -22,9 +22,9 @@ const { z } = await import('npm:zod@3.25.76');
 const { ChatAnthropic } = await import('npm:@langchain/anthropic@1.5.6');
 const { createClient } = await import('npm:@supabase/supabase-js@2');
 const { createWorkflowEmitter, STEPS } = await import('./_workflow-chunks.ts');
-const { researchWithQwen } = await import('../ai-client.ts');
+const { researchWithQwen, ClaudeHttpError } = await import('../ai-client.ts');
+const { callClaudeMessagesWithRetry } = await import('../claude-retry.ts');
 const { compareResearchRuns } = await import('../research-validation.ts');
-const { resolveSecret } = await import('../secrets.ts');
 type CompanyRecord = import('../research-validation.ts').CompanyRecord;
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -58,7 +58,7 @@ import { extractContactDetails } from '../contact-extract.ts';
 import { FACILITY_SECTORS, lookupDomainAge, searchIndustrialFacilities, type FacilitySector } from '../eea-facilities.ts';
 // One wording for every untrusted block (security invariant 9).
 import { wrapUntrusted, UNTRUSTED_FIELDS_NOTE } from '../untrusted.ts';
-import { langchainToolChoice, shapeClaudeRequest, toolInstruction } from '../claude-models.ts';
+import { langchainToolChoice, toolInstruction } from '../claude-models.ts';
 
 /**
  * Entry affordability gate for a paid B2B tool: reserve the tool's expected cost
@@ -177,32 +177,6 @@ const APOLLO_DOWN_PAYLOAD = JSON.stringify({
     + 'you already have, save to CRM if that is what was asked (save_to_crm needs only a company '
     + 'name), and note in one line that enrichment was skipped.',
 });
-
-/** POST to Anthropic, retrying the TRANSIENT failures — inside a DEADLINE. */
-async function postAnthropicWithRetry(init: RequestInit, budgetMs = 85_000): Promise<Response> {
-  const BACKOFF_MS = [2000, 6000];
-  const startedAt = Date.now();
-  let res!: Response;
-  for (let attempt = 0; attempt <= BACKOFF_MS.length; attempt++) {
-    res = await fetch('https://api.anthropic.com/v1/messages', init);
-    if (res.ok) return res;
-    const transient = res.status === 429 || res.status === 529 || res.status >= 500;
-    if (!transient || attempt === BACKOFF_MS.length) return res;
-    // Only retry if the backoff AND another attempt of the length we just spent could finish
-    // inside the budget. A retry that is certain to be killed helps nobody and costs full price.
-    const spent = Date.now() - startedAt;
-    const perAttempt = spent / (attempt + 1);
-    if (spent + BACKOFF_MS[attempt] + perAttempt > budgetMs) {
-      console.warn(`[b2b_company_search] Anthropic ${res.status} — no time left to retry (${spent}ms spent)`);
-      return res;
-    }
-    // Drain the body so the connection is released before we sleep on it.
-    await res.text().catch(() => undefined);
-    console.warn(`[b2b_company_search] Anthropic ${res.status} — retrying in ${BACKOFF_MS[attempt]}ms`);
-    await new Promise((r) => setTimeout(r, BACKOFF_MS[attempt]));
-  }
-  return res;
-}
 
 /**
  * Structured output. The search returns ROWS, not prose.
@@ -367,9 +341,6 @@ async function runReservedCompanySearch(
   emitter.step({ step_id: STEPS.B2B_RESEARCH[0], status: 'running', status_line: `Searching for ${category} ${typesLabel}…`, input: queryParams });
 
   try {
-    const anthropicKey = (await resolveSecret(supabase, 'ANTHROPIC_API_KEY')).value;
-    if (!anthropicKey) return failed('ANTHROPIC_API_KEY not configured.');
-
     const known = await knownCompanyDomains(workspaceId);
     if (known.error) console.warn(`[${operation}] could not read CRM domains to exclude: ${known.error}`);
     const blockedDomains = [...new Set([
@@ -383,14 +354,7 @@ async function runReservedCompanySearch(
     const searchBudget = Math.min(20, Math.max(6, Math.ceil(limit * 1.5)));
     onProgress?.(`Searching for ${category} ${typesLabel}${where}...`);
 
-    const postSearch = (locationCode: string | null) => postAnthropicWithRetry({
-      method: 'POST',
-      headers: {
-        'x-api-key': anthropicKey,
-        'anthropic-version': '2023-06-01',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(shapeClaudeRequest({
+    const postSearch = (locationCode: string | null) => callClaudeMessagesWithRetry({
         model: SEARCH_MODEL,
         max_tokens: 8000,
         // effort:low is the SETTING THAT WORKS, not a cost compromise: at high effort the model
@@ -408,32 +372,28 @@ async function runReservedCompanySearch(
           RECORD_COMPANIES_TOOL,
         ],
         messages: [{ role: 'user', content: rendered.query }],
-      })),
-    });
+    }, { task: operation, userId, workspaceId }, 85_000, 'b2b_company_search');
 
-    let effectiveCountryCode = countryCode;
-    let response = await postSearch(countryCode);
-    // The provider supports user_location for a subset of countries only (GR is refused with a 400).
-    // The country is already in the query text, so the hint is optional: drop it rather than fail.
-    if (!response.ok && response.status === 400 && countryCode) {
-      const errText = await response.clone().text();
-      if (/country code .* not supported/i.test(errText)) {
+    let data;
+    try {
+      try {
+        data = await postSearch(countryCode);
+      } catch (e) {
+        // The provider supports user_location for a subset of countries only (GR is refused with a 400).
+        // The country is already in the query text, so the hint is optional: drop it rather than fail.
+        if (!(e instanceof ClaudeHttpError && e.status === 400 && countryCode && /country code .* not supported/i.test(e.body))) throw e;
         console.warn(`[${operation}] web_search refused user_location=${countryCode}; retrying without it`);
-        effectiveCountryCode = null;
-        response = await postSearch(null);
+        data = await postSearch(null);
       }
-    }
-
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error(`❌ Web search API error ${response.status}: ${errText}`);
+    } catch (e) {
+      if (!(e instanceof ClaudeHttpError)) throw e;
+      console.error(`❌ Web search API error ${e.status}: ${e.body}`);
       // 429/529/5xx are TRANSIENT and were already retried; `retryable` tells the agent to try
-      // again rather than reroute. A 400 is deterministic and `errText` is the only thing saying why.
-      const retryable = retryableStatus(response.status);
-      return failed(describeAnthropicFailure(response.status, errText, 'Web search', retryable), { retryable });
+      // again rather than reroute. A 400 is deterministic and the body is the only thing saying why.
+      const retryable = retryableStatus(e.status);
+      return failed(describeAnthropicFailure(e.status, e.body, 'Web search', retryable), { retryable });
     }
 
-    const data = await response.json();
     const blocks = (data.content ?? []) as any[];
     const textContent = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n') || '';
 
@@ -448,50 +408,20 @@ async function runReservedCompanySearch(
       : classified;
     const { matches, unverified } = quoteCheck;
 
-    // Cost attribution: SEARCH_MODEL's rate from ai_model_pricing + the web_search fee (~$0.01/use,
-    // not broken out by Anthropic, so priced at the budget we set).
+    // Credits: SEARCH_MODEL's rate from ai_model_pricing + the web_search fee (~$0.01/use, not
+    // broken out by Anthropic, so priced at the budget we set). callClaudeMessages logged the tokens.
     try {
-      const inputTokens = data?.usage?.input_tokens ?? 0;
-      const outputTokens = data?.usage?.output_tokens ?? 0;
       const searchPrice = await resolveTokenPrice(supabase, SEARCH_MODEL);
       if (!searchPrice) {
         console.warn(`[b2b] no ai_model_pricing row for ${SEARCH_MODEL} — not charging for an unpriced call`);
       } else {
-        const { input: inputCost, output: outputCost } = tokenCostParts(searchPrice, inputTokens, outputTokens);
-        const webSearchSurcharge = searchBudget * 0.01;
-        const rawCost = inputCost + outputCost + webSearchSurcharge;
-        const billedCost = rawCost * searchPrice.markup;
-
+        const parts = tokenCostParts(searchPrice, data.usage?.input_tokens ?? 0, data.usage?.output_tokens ?? 0);
+        const billedCost = (parts.input + parts.output + searchBudget * 0.01) * searchPrice.markup;
         // The reserve taken before the call settles to this figure in runCompanySearch.
         spent.credits = Math.round(billedCost * 100 * 100) / 100; // 1 credit = $0.01
-
-        await supabase.from('ai_usage_logs').insert({
-          user_id: userId,
-          workspace_id: workspaceId,
-          operation_type: operation,
-          model_name: SEARCH_MODEL,
-          api_provider: 'anthropic',
-          input_tokens: inputTokens,
-          output_tokens: outputTokens,
-          input_cost_usd: inputCost,
-          output_cost_usd: outputCost,
-          raw_cost_usd: rawCost,
-          markup_multiplier: 1.5,
-          billed_cost_usd: billedCost,
-          credits_debited: Math.round(billedCost * 100 * 100) / 100,
-          metadata: {
-            feature: 'b2b_research',
-            sub_feature: 'web_search',
-            ...queryParams,
-            blocked_domains: blockedDomains.length,
-            user_location: effectiveCountryCode,
-            web_search_surcharge_usd: webSearchSurcharge,
-          },
-          created_at: new Date().toISOString(),
-        });
       }
-    } catch (logErr) {
-      console.warn(`[${operation}] cost log failed:`, logErr);
+    } catch (priceErr) {
+      console.warn(`[${operation}] cost settle failed:`, priceErr);
     }
 
     const withDomain = matches.filter((m) => m.domain).length;

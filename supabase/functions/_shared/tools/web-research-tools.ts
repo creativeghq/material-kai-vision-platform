@@ -22,10 +22,11 @@ import { debitExternalServiceCredits } from '../credit-utils.ts';
 import { describeAnthropicFailure } from './anthropic-failure.ts';
 import { reserveCredits, refundCredits, settleCredits } from '../credit-reserve.ts';
 import { resolveTokenPrice, tokenCostParts } from '../ai-logger.ts';
+import { ClaudeHttpError, type ClaudeMessagesResponse } from '../ai-client.ts';
+import { callClaudeMessagesWithRetry } from '../claude-retry.ts';
 import { assertSafeUrl } from '../ssrf-guard.ts';
 // One wording for every untrusted block (security invariant 9).
 import { wrapUntrusted } from '../untrusted.ts';
-import { shapeClaudeRequest } from '../claude-models.ts';
 
 /**
  * The model that runs the search turn. NO `temperature` anywhere in this file, and do not add one:
@@ -64,35 +65,6 @@ function asUntrustedData(content: string, source: string): string {
   return wrapUntrusted(`web content (${source})`, content);
 }
 
-/**
- * POST to Anthropic, retrying only the TRANSIENT failures, inside a deadline.
- *
- * Same shape and same reasoning as `postAnthropicWithRetry` in b2b-tools.ts: 429/529/5xx mean the
- * upstream was busy rather than the request being wrong, but the agent-chat tool runner kills a
- * tool at 90s, so an attempt is only started when there is plausibly time left to finish it.
- */
-async function postAnthropicWithRetry(init: RequestInit, budgetMs = 70_000): Promise<Response> {
-  const BACKOFF_MS = [2000, 6000];
-  const startedAt = Date.now();
-  let res!: Response;
-  for (let attempt = 0; attempt <= BACKOFF_MS.length; attempt++) {
-    res = await fetch('https://api.anthropic.com/v1/messages', init);
-    if (res.ok) return res;
-    const transient = res.status === 429 || res.status === 529 || res.status >= 500;
-    if (!transient || attempt === BACKOFF_MS.length) return res;
-    const spent = Date.now() - startedAt;
-    const perAttempt = spent / (attempt + 1);
-    if (spent + BACKOFF_MS[attempt] + perAttempt > budgetMs) {
-      console.warn(`[web_search] Anthropic ${res.status} — no time left to retry (${spent}ms spent)`);
-      return res;
-    }
-    await res.text().catch(() => undefined);
-    console.warn(`[web_search] Anthropic ${res.status} — retrying in ${BACKOFF_MS[attempt]}ms`);
-    await new Promise((r) => setTimeout(r, BACKOFF_MS[attempt]));
-  }
-  return res;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // web_search
 // ─────────────────────────────────────────────────────────────────────────────
@@ -117,11 +89,6 @@ export const createWebSearchTool = (
       allowed_domains?: string[];
       blocked_domains?: string[];
     }) => {
-      const anthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
-      if (!anthropicKey) {
-        return JSON.stringify({ success: false, error: 'ANTHROPIC_API_KEY is not configured.' });
-      }
-
       // Invariant 10: block a caller who cannot pay BEFORE the upstream call. Settled from real
       // tokens afterwards; this is a ceiling, not a price.
       const reserve = await reserveCredits(supabase, userId, workspaceId ?? undefined, SEARCH_CEILING, 'web_search');
@@ -140,54 +107,42 @@ export const createWebSearchTool = (
 
       onProgress?.(`Searching the web: ${query.slice(0, 80)}...`);
 
-      let response: Response;
+      let data: ClaudeMessagesResponse;
       try {
-        response = await postAnthropicWithRetry({
-          method: 'POST',
-          headers: {
-            'x-api-key': anthropicKey,
-            'anthropic-version': '2023-06-01',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(shapeClaudeRequest({
-            model: SEARCH_MODEL,
-            max_tokens: 8000,
-            // effort:low for the same measured reason b2b_manufacturer_search uses it: at high
-            // effort the model spends its thinking deliberating about whether it may assert a URL
-            // it has just read, and returns fewer sources, slower, for more money.
-            output_config: { effort: 'low' },
-            system:
-              'You are a research assistant with web search. Answer the question from what you '
-              + 'find, concretely and without padding. Name the specific companies, brands, '
-              + 'products, people or figures the sources give you. Where a source does not '
-              + 'support a claim, say the claim is unverified rather than filling it in. Never '
-              + 'invent a URL.',
-            tools: [
-              { type: 'web_search_20260209', name: 'web_search', max_uses: searchBudget, ...domainFilter },
-            ],
-            messages: [{ role: 'user', content: query }],
-          })),
-        });
+        data = await callClaudeMessagesWithRetry({
+          model: SEARCH_MODEL,
+          max_tokens: 8000,
+          // effort:low for the same measured reason b2b_manufacturer_search uses it: at high
+          // effort the model spends its thinking deliberating about whether it may assert a URL
+          // it has just read, and returns fewer sources, slower, for more money.
+          output_config: { effort: 'low' },
+          system:
+            'You are a research assistant with web search. Answer the question from what you '
+            + 'find, concretely and without padding. Name the specific companies, brands, '
+            + 'products, people or figures the sources give you. Where a source does not '
+            + 'support a claim, say the claim is unverified rather than filling it in. Never '
+            + 'invent a URL.',
+          tools: [
+            { type: 'web_search_20260209', name: 'web_search', max_uses: searchBudget, ...domainFilter },
+          ],
+          messages: [{ role: 'user', content: query }],
+        }, { task: 'web_search', userId, workspaceId }, 70_000, 'web_search');
       } catch (err) {
-        await refundCredits(supabase, userId, workspaceId ?? undefined, SEARCH_CEILING, 'web_search', { reason: 'network_error' });
-        return JSON.stringify({ success: false, retryable: true, error: `Web search request failed: ${(err as Error).message}` });
-      }
-
-      if (!response.ok) {
-        const errText = await response.text().catch(() => response.statusText);
-        await refundCredits(supabase, userId, workspaceId ?? undefined, SEARCH_CEILING, 'web_search', { reason: `http_${response.status}` });
-        console.error(`[web_search] Anthropic ${response.status}: ${errText}`);
-        const retryable = response.status === 429 || response.status === 529 || response.status >= 500;
-        // Same reasoning as b2b-tools: on a deterministic status the upstream body is the only
-        // thing that explains the failure, and console output is not somewhere anyone looks.
+        if (!(err instanceof ClaudeHttpError)) {
+          await refundCredits(supabase, userId, workspaceId ?? undefined, SEARCH_CEILING, 'web_search', { reason: 'network_error' });
+          return JSON.stringify({ success: false, retryable: true, error: `Web search request failed: ${(err as Error).message}` });
+        }
+        await refundCredits(supabase, userId, workspaceId ?? undefined, SEARCH_CEILING, 'web_search', { reason: `http_${err.status}` });
+        console.error(`[web_search] Anthropic ${err.status}: ${err.body}`);
+        const retryable = err.status === 429 || err.status === 529 || err.status >= 500;
+        // On a deterministic status the upstream body is the only thing that explains the failure.
         return JSON.stringify({
           success: false,
           retryable,
-          error: describeAnthropicFailure(response.status, errText, 'Web search', retryable),
+          error: describeAnthropicFailure(err.status, err.body, 'Web search', retryable),
         });
       }
 
-      const data = await response.json();
       const blocks = (data.content ?? []) as any[];
       const answer = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
 
@@ -215,7 +170,7 @@ export const createWebSearchTool = (
       // surcharge. Anthropic does not itemise the surcharge in the response, so it is priced from
       // the number of searches the response actually reports — `server_tool_use` when present,
       // and the budget as the worst case when it is not.
-      const searchesUsed = data?.usage?.server_tool_use?.web_search_requests ?? searchBudget;
+      const searchesUsed = (data.usage as any)?.server_tool_use?.web_search_requests ?? searchBudget;
       await settleSearchCost(data, searchesUsed, userId, workspaceId, query);
 
       const deduped = Array.from(new Map(sources.map((s) => [s.url, s])).values());
@@ -290,7 +245,7 @@ export const createWebSearchTool = (
   );
 };
 
-/** Settle the web_search reservation against real tokens + the search surcharge, and log it. */
+/** Settle the web_search reservation against real tokens + the search surcharge. */
 async function settleSearchCost(
   data: any,
   searchesUsed: number,
@@ -316,32 +271,6 @@ async function settleSearchCost(
     const credits = Math.round(billedCost * 100 * 100) / 100;
 
     await settleCredits(supabase, userId, workspaceId ?? undefined, SEARCH_CEILING, credits, 'web_search', { query: query.slice(0, 200) });
-    const { error: usageErr } = await supabase.from('ai_usage_logs').insert({
-      user_id: userId,
-      workspace_id: workspaceId,
-      operation_type: 'web_search',
-      model_name: SEARCH_MODEL,
-      api_provider: 'anthropic',
-      input_tokens: inputTokens,
-      output_tokens: outputTokens,
-      input_cost_usd: inputCost,
-      output_cost_usd: outputCost,
-      raw_cost_usd: rawCost,
-      markup_multiplier: price.markup,
-      billed_cost_usd: billedCost,
-      credits_debited: credits,
-      metadata: {
-        feature: 'web_research',
-        sub_feature: 'web_search',
-        searches_used: searchesUsed,
-        web_search_surcharge_usd: searchCost,
-        query: query.slice(0, 200),
-      },
-      created_at: new Date().toISOString(),
-    });
-    // supabase-js RESOLVES on an RLS denial, so an undestructured insert reports success on a row
-    // that was never written — the spend would then exist nowhere but this function's own stack.
-    if (usageErr) console.warn('[web_search] ai_usage_logs insert failed:', usageErr.message);
   } catch (err) {
     console.warn('[web_search] cost settle failed:', err);
   }

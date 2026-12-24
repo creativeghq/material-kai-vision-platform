@@ -1,10 +1,10 @@
 // deno-lint-ignore-file no-explicit-any
 // Real Estate AI: listing-copy generation, credit-metered. Mirrors hr-api/ai-meter:
-// reserve a credit ceiling BEFORE the Claude call (invariant #10), settle the difference after,
-// and log to ai_usage_logs (module_slug='real-estate') so the op shows on the Operations dashboard.
+// reserve a credit ceiling BEFORE the Claude call (invariant #10), settle the difference after;
+// callClaudeMessages logs the call to ai_usage_logs.
 import { HttpError } from '../_shared/api-logger.ts';
 import { MARKUP_MULTIPLIER, CREDITS_PER_USD } from '../_shared/pricing-constants.ts';
-import { shapeClaudeRequest } from '../_shared/claude-models.ts';
+import { callClaudeMessages, type ClaudeMessagesResponse } from '../_shared/ai-client.ts';
 import { resolveTokenPrice, tokenCostUsd } from '../_shared/ai-logger.ts';
 
 const RE_MODEL = () => Deno.env.get('REAL_ESTATE_AI_MODEL') || 'claude-sonnet-5-5';
@@ -46,15 +46,12 @@ const LISTING_COPY_TOOL = {
 
 /**
  * Generate listing copy from the property's structured fields. Reserves credits, calls Claude with a
- * forced tool (schema-locked output), settles the difference, logs usage. Returns the draft + credits.
+ * forced tool (schema-locked output), settles the difference. Returns the draft + credits.
  * Does NOT persist — the workbench fills the form so the human reviews before Save (fair-housing safety).
  */
 export async function draftListingCopy(
   supabase: any, userId: string, workspaceId: string, property: any,
 ): Promise<{ title: string; description_en: string; description_el: string; credits: number }> {
-  const key = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!key) throw new HttpError(400, 'AI is not configured (ANTHROPIC_API_KEY missing)');
-
   // Compact factual brief from the structured row (only real fields; no invention).
   const facts: Record<string, unknown> = {
     type: property.property_type, subtype: property.subtype, transaction: property.transaction_type,
@@ -78,26 +75,19 @@ export async function draftListingCopy(
   const model = RE_MODEL();
   await reserveCredits(supabase, userId, workspaceId);
 
-  let data: any;
+  let data: ClaudeMessagesResponse;
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify(shapeClaudeRequest({
-        model, max_tokens: 1200,
-        tools: [LISTING_COPY_TOOL], tool_choice: { type: 'tool', name: LISTING_COPY_TOOL.name },
-        messages: [{ role: 'user', content: prompt }],
-      })),
-    });
-    if (!res.ok) throw new HttpError(502, `AI request failed (${res.status})`);
-    data = await res.json();
-  } catch (e) {
+    data = await callClaudeMessages({
+      model, max_tokens: 1200,
+      tools: [LISTING_COPY_TOOL], tool_choice: { type: 'tool', name: LISTING_COPY_TOOL.name },
+      messages: [{ role: 'user', content: prompt }],
+    }, { task: 'real_estate_listing_copy', userId, workspaceId, moduleSlug: 'real-estate', metadata: { property_id: property.id } });
+  } catch {
     await refund(supabase, userId, workspaceId, DRAFT_CEILING, { reason: 'ai_call_failed' });
-    if (e instanceof HttpError) throw e;
     throw new HttpError(502, 'AI request failed');
   }
 
-  const block = (data.content || []).find((b: any) => b.type === 'tool_use');
+  const block: any = (data.content || []).find((b) => b.type === 'tool_use');
   if (!block?.input) { await refund(supabase, userId, workspaceId, DRAFT_CEILING, { reason: 'no_output' }); throw new HttpError(502, 'AI returned no result'); }
 
   const inTok = Number(data?.usage?.input_tokens ?? 0), outTok = Number(data?.usage?.output_tokens ?? 0);
@@ -107,17 +97,7 @@ export async function draftListingCopy(
   const billedUsd = rawUsd === null ? null : rawUsd * MARKUP_MULTIPLIER;
   const credits = billedUsd === null ? DRAFT_CEILING : Math.max(1, Math.ceil(billedUsd * CREDITS_PER_USD));
 
-  // Log + settle (refund ceiling − actual).
-  try {
-    await supabase.from('ai_usage_logs').insert({
-      user_id: userId, workspace_id: workspaceId, module_slug: 'real-estate',
-      operation_type: 'real_estate_listing_copy', model_name: model,
-      input_tokens: inTok, output_tokens: outTok,
-      raw_cost_usd: rawUsd, markup_multiplier: MARKUP_MULTIPLIER, billed_cost_usd: billedUsd,
-      credits_debited: credits,
-      metadata: { success: true, property_id: property.id },
-    });
-  } catch (e) { console.warn('[re-ai] usage log failed (non-fatal):', e); }
+  // Settle: refund ceiling − actual.
   const delta = DRAFT_CEILING - credits;
   if (delta > 0) await refund(supabase, userId, workspaceId, delta, { property_id: property.id, settle: true });
 
@@ -153,8 +133,6 @@ const PHOTO_CEILING = 10;
 export async function analyzePropertyPhotos(
   supabase: any, userId: string, workspaceId: string, photos: Array<{ id: string; storage_path: string }>,
 ): Promise<{ cover_index: number; photos: Array<{ index: number; room_type?: string; tags: string[] }>; credits: number }> {
-  const key = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!key) throw new HttpError(400, 'AI is not configured (ANTHROPIC_API_KEY missing)');
   const picked = photos.slice(0, 6);
   if (!picked.length) throw new HttpError(400, 'no photos to analyze');
 
@@ -178,20 +156,17 @@ export async function analyzePropertyPhotos(
 
   const model = RE_MODEL();
   await reserveCredits(supabase, userId, workspaceId, PHOTO_CEILING);
-  let data: any;
+  let data: ClaudeMessagesResponse;
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify(shapeClaudeRequest({ model, max_tokens: 1500, tools: [PHOTO_TOOL], tool_choice: { type: 'tool', name: PHOTO_TOOL.name }, messages: [{ role: 'user', content: blocks }] })),
-    });
-    if (!res.ok) throw new HttpError(502, `AI request failed (${res.status})`);
-    data = await res.json();
-  } catch (e) {
+    data = await callClaudeMessages(
+      { model, max_tokens: 1500, tools: [PHOTO_TOOL], tool_choice: { type: 'tool', name: PHOTO_TOOL.name }, messages: [{ role: 'user', content: blocks }] },
+      { task: 'real_estate_photo_analysis', userId, workspaceId, moduleSlug: 'real-estate', metadata: { photo_count: picked.length } },
+    );
+  } catch {
     await refund(supabase, userId, workspaceId, PHOTO_CEILING, { reason: 'photo_ai_failed' });
-    if (e instanceof HttpError) throw e; throw new HttpError(502, 'AI request failed');
+    throw new HttpError(502, 'AI request failed');
   }
-  const block = (data.content || []).find((b: any) => b.type === 'tool_use');
+  const block: any = (data.content || []).find((b) => b.type === 'tool_use');
   if (!block?.input) { await refund(supabase, userId, workspaceId, PHOTO_CEILING, { reason: 'no_output' }); throw new HttpError(502, 'AI returned no result'); }
 
   const inTok = Number(data?.usage?.input_tokens ?? 0), outTok = Number(data?.usage?.output_tokens ?? 0);
@@ -200,15 +175,6 @@ export async function analyzePropertyPhotos(
   const rawUsd = p ? tokenCostUsd(p, inTok, outTok) : null;
   const billedUsd = rawUsd === null ? null : rawUsd * MARKUP_MULTIPLIER;
   const credits = billedUsd === null ? PHOTO_CEILING : Math.max(1, Math.ceil(billedUsd * CREDITS_PER_USD));
-  try {
-    await supabase.from('ai_usage_logs').insert({
-      user_id: userId, workspace_id: workspaceId, module_slug: 'real-estate',
-      operation_type: 'real_estate_photo_analysis', model_name: model,
-      input_tokens: inTok, output_tokens: outTok, raw_cost_usd: rawUsd, markup_multiplier: MARKUP_MULTIPLIER,
-      billed_cost_usd: billedUsd, credits_debited: credits,
-      metadata: { success: true, photo_count: picked.length },
-    });
-  } catch (e) { console.warn('[re-ai] photo usage log failed (non-fatal):', e); }
   const delta = PHOTO_CEILING - credits;
   if (delta > 0) await refund(supabase, userId, workspaceId, delta, { settle: true });
 

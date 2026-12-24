@@ -17,6 +17,8 @@ const ALLOWED_INLINE: Record<string, string> = {
     'The <items> fence around the warehouse JSON is a data delimiter, not tunable copy.',
   'inbox-api/index.ts':
     'Composes the DB persona with runtime-conditional capability text (whether account tools are bound).',
+  'seo-api/handlers/sources.ts':
+    'The <host_data> fence around search-result snippets is a data delimiter; the instructions are the seo_source_classifier row.',
   '_shared/ai-client.ts':
     'The AI client itself — takes prompts as parameters, holds none.',
   '_shared/prompt-utils.ts':
@@ -44,7 +46,8 @@ const MODEL_CALLERS = FILES.filter(({ src }) =>
   /generateStructuredWithClaude|generateWithClaude|generateWithClaudeTools|callClaudeTool\s*\(/.test(src)
   // 2. LangChain — agent-chat's router, compactor and corrective pass
   || /\b(modelHaiku|modelOpus|getModelByName\([^)]*\)|llm|model)\s*(\.bindTools\([^)]*\))?\.invoke\s*\(/.test(src)
-  // 3. a raw POST to the Messages API — agent-memory's distiller, and the 15 unmigrated fetchers
+  // 3. the Messages API, through the shared client or (ai-client itself) a raw POST
+  || /callClaudeMessages(WithRetry)?\s*\(/.test(src)
   || /fetch\(\s*['"`]https:\/\/api\.anthropic\.com\/v1\/messages/.test(src),
 );
 

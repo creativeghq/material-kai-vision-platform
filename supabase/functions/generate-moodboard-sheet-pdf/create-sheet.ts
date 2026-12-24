@@ -8,7 +8,7 @@
 import { getGenerationPrompt } from '../_shared/prompt-utils.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { createClient } from '@supabase/supabase-js';
-import { resolveTokenPrice, tokenCostParts } from '../_shared/ai-logger.ts';
+import { callClaudeMessages, type ClaudeMessagesResponse } from '../_shared/ai-client.ts';
 import { fetchImageGuardedOrNull } from '../_shared/fetch-image.ts';
 import { decodePixels } from '../_shared/image-pixels.ts';
 import { snapshotSheetAssets } from '../_shared/sheets/asset-refs.ts';
@@ -18,7 +18,6 @@ export type { SheetType } from '../_shared/sheetVocabulary.generated.ts';
 // Also imported: a re-export does not bind the name locally.
 import { userIsProjectTeam } from '../_shared/project-team.ts';
 import type { SheetType } from '../_shared/sheetVocabulary.generated.ts';
-import { shapeClaudeRequest } from '../_shared/claude-models.ts';
 
 type SupabaseClient = DbClient;
 
@@ -156,7 +155,7 @@ export async function createSheet(
     }
     if (sheet_type === 'annotated_render' && initial_data.backdrop_image_url &&
         (!initial_data.annotations || initial_data.annotations.length === 0)) {
-      const annotations = await autoDetectCallouts(supabase, userId, moodboard_id, initial_data.backdrop_image_url);
+      const annotations = await autoDetectCallouts(supabase, userId, initial_data.backdrop_image_url);
       if (annotations.length > 0) initial_data = { ...initial_data, annotations };
     }
   }
@@ -349,74 +348,30 @@ function namedFromHex(r: number, g: number, b: number): string {
 async function autoDetectCallouts(
   supabase: DbClient,
   userId: string,
-  moodboardId: string,
   imageUrl: string,
 ): Promise<{ x: number; y: number; line_endpoint_x: number; line_endpoint_y: number; label: string; source: 'ai' }[]> {
-  const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!ANTHROPIC_API_KEY) return [];
-
-  let res: Response;
+  let data: ClaudeMessagesResponse;
   try {
-    res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify(shapeClaudeRequest({
-        model: 'claude-haiku-5-5',
-        max_tokens: 1500,
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'url', url: imageUrl } },
-            {
-              type: 'text',
-              text: await getGenerationPrompt(supabase, 'moodboard_sheet_elements'),
-            },
-          ],
-        }],
-      })),
-    });
-  } catch (fetchErr) {
-    console.warn('[autoDetectCallouts] anthropic fetch failed:', fetchErr instanceof Error ? fetchErr.message : fetchErr);
+    data = await callClaudeMessages({
+      model: 'claude-haiku-5-5',
+      max_tokens: 1500,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'url', url: imageUrl } },
+          {
+            type: 'text',
+            text: await getGenerationPrompt(supabase, 'moodboard_sheet_elements'),
+          },
+        ],
+      }],
+    }, { task: 'presentation_sheet_auto_detect_callouts', userId });
+  } catch (err) {
+    console.warn('[autoDetectCallouts] anthropic call failed:', err instanceof Error ? err.message : err);
     return [];
   }
-  if (!res.ok) return [];
-  const data = await res.json();
 
-  try {
-    const inputTokens = data?.usage?.input_tokens ?? 0;
-    const outputTokens = data?.usage?.output_tokens ?? 0;
-    // The rate comes from ai_model_pricing, never a literal.
-    const price = await resolveTokenPrice(supabase as any, 'claude-haiku-5-5');
-    const costParts = price ? tokenCostParts(price, inputTokens, outputTokens) : null;
-    const inputCost = costParts?.input ?? null;
-    const outputCost = costParts?.output ?? null;
-    // null, never 0: an unpriced model is a gap in ai_model_pricing, not a free call.
-    const rawCost = price ? inputCost! + outputCost! : null;
-    (supabase as any).from('ai_usage_logs').insert({
-      user_id: userId,
-      operation_type: 'presentation_sheet_auto_detect_callouts',
-      model_name: 'claude-haiku-5-5',
-      api_provider: 'anthropic',
-      input_tokens: inputTokens, output_tokens: outputTokens,
-      input_cost_usd: inputCost, output_cost_usd: outputCost,
-      raw_cost_usd: rawCost,
-      markup_multiplier: price?.markup ?? null,
-      billed_cost_usd: rawCost === null ? null : rawCost * (price!.markup),
-      credits_debited: 0,
-      metadata: { success: true, feature: 'presentation_sheet', event: 'auto_detect_callouts', moodboard_id: moodboardId },
-      created_at: new Date().toISOString(),
-    }).then?.(({ error }: any) => { if (error) console.warn('[autoDetectCallouts] cost log failed:', error); });
-  } catch (e) {
-    // Non-blocking, but not silent — this is the billing row for a Haiku call that already
-    // happened, so swallowing the failure means real spend with no record of it.
-    console.error('[autoDetectCallouts] cost log threw — Haiku call unbilled:', e);
-  }
-
-  const text: string = data?.content?.[0]?.text ?? '';
+  const text: string = data.content?.[0]?.text ?? '';
   const jsonMatch = text.match(/\[[\s\S]*\]/);
   if (!jsonMatch) return [];
   try {

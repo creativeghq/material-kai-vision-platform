@@ -31,7 +31,7 @@ const agentChatCode = stripComments(agentChatSrc);
 
 describe('promotion gate is an LLM call with forced tool use', () => {
   it('calls Anthropic with a tool and forces tool_choice', () => {
-    expect(memoryCode).toContain('api.anthropic.com/v1/messages');
+    expect(memoryCode).toContain('callClaudeMessages(');
     expect(memoryCode).toMatch(/tools:\s*\[DISTILL_TOOL\]/);
     expect(memoryCode).toMatch(/tool_choice:\s*\{\s*type:\s*'tool'/);
   });
@@ -537,7 +537,7 @@ describe('background dispatch reports the truth', () => {
       readFileSync(join(ROOT, 'supabase/functions/_shared/tools/b2b-tools.ts'), 'utf8'),
     );
     expect(
-      /postAnthropicWithRetry/.test(b2b) && /529/.test(b2b),
+      /callClaudeMessagesWithRetry\(/.test(b2b) && /retryableStatus/.test(b2b),
       '529/429/5xx are transient; without a retry one busy moment upstream reads as "the search ' +
         'backend is down" and sends the agent looking for a background lane it does not need',
     ).toBe(true);

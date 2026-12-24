@@ -53,7 +53,7 @@ export class TechRadarAgent implements AgentRunner {
       const metered = await meteredRadarReview(
         sb, agentConfig.created_by, subject.workspace_id,
         { subject_id: subjectId, title: subject.title, run_id: run.id, scheduled: true },
-        () => runRadarForSubject(sb, subject, { runId: run.id }),
+        () => runRadarForSubject(sb, subject, { runId: run.id, userId: agentConfig.created_by }),
       );
       if (!metered.ok) {
         await log('error', 'tech-radar review not run or failed', { subject_id: subjectId, error: metered.error });

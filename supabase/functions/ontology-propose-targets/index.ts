@@ -11,7 +11,7 @@ import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { MARKUP_MULTIPLIER, CREDITS_PER_USD } from '../_shared/pricing-constants.ts';
 import { loadPrompt } from '../_shared/prompt-utils.ts';
-import { shapeClaudeRequest } from '../_shared/claude-models.ts';
+import { callClaudeMessages, type ClaudeMessagesResponse } from '../_shared/ai-client.ts';
 import { resolveTokenPrice, tokenCostUsd } from '../_shared/ai-logger.ts';
 
 const MODEL = () => Deno.env.get('ONTOLOGY_AI_MODEL') || 'claude-sonnet-5-5';
@@ -122,31 +122,21 @@ Deno.serve(withApiLogging('ontology-propose-targets', async (req) => {
     + `\n\nTERMS:\n${asData(JSON.stringify(
       bindings.map((b: any) => ({ binding_id: b.id, term: b.raw_term })), null, 2))}`;
 
-  const key = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!key) return json({ error: 'AI is not configured' }, 400);
-
   const model = MODEL();
   await reserve(supabase, userId, workspaceId, CEILING);
-  let data: any;
+  let data: ClaudeMessagesResponse;
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify(shapeClaudeRequest({
-        model, max_tokens: 2000, tools: [TOOL],
-        tool_choice: { type: 'tool', name: TOOL.name },
-        messages: [{ role: 'user', content: prompt }],
-      })),
-    });
-    if (!res.ok) throw new HttpError(502, `AI request failed (${res.status})`);
-    data = await res.json();
-  } catch (e) {
+    data = await callClaudeMessages({
+      model, max_tokens: 2000, tools: [TOOL],
+      tool_choice: { type: 'tool', name: TOOL.name },
+      messages: [{ role: 'user', content: prompt }],
+    }, { task: 'ontology_propose', userId, workspaceId, moduleSlug: 'stock' });
+  } catch {
     await refund(supabase, userId, workspaceId, CEILING, { reason: 'ai_failed' });
-    if (e instanceof HttpError) return json({ error: e.message }, e.status);
     return json({ error: 'AI request failed' }, 502);
   }
 
-  const block = (data.content || []).find((b: any) => b.type === 'tool_use');
+  const block = (data.content || []).find((b) => b.type === 'tool_use');
   if (!block?.input?.proposals) {
     await refund(supabase, userId, workspaceId, CEILING, { reason: 'no_output' });
     return json({ error: 'AI returned no result' }, 502);
@@ -192,27 +182,6 @@ Deno.serve(withApiLogging('ontology-propose-targets', async (req) => {
   const price = await resolveTokenPrice(supabase, model);
   const billedUsd = price ? tokenCostUsd(price, inTok, outTok) * MARKUP_MULTIPLIER : null;
   const credits = billedUsd === null ? 1 : Math.max(1, Math.ceil(billedUsd * CREDITS_PER_USD));
-  try {
-    await supabase.from('ai_usage_logs').insert({
-      user_id: userId, workspace_id: workspaceId, module_slug: 'stock',
-      operation_type: 'ontology_propose', model_name: model,
-      // `billed_cost_usd`, not `total_cost` — there is no such column, so PostgREST rejected the
-      // whole insert and the catch below swallowed it. Every run of this logged NOTHING while
-      // debiting credits, which is the silent-zero shape: the cost view shows a plausible zero.
-      input_tokens: inTok, output_tokens: outTok,
-      billed_cost_usd: billedUsd, credits_debited: credits,
-      // `ops.silent_zero_provider` skips a row with no `success` key, so a run that proposed
-      // NOTHING would be invisible to the one probe that would notice the model refusing
-      // everything. Derived from the outcome, never hardcoded true.
-      metadata: {
-        success: existing + minted > 0,
-        considered: bindings.length,
-        proposed_existing: existing,
-        proposed_new_party: minted,
-        left_unknown: skipped,
-      },
-    });
-  } catch (e) { console.warn('[ontology-propose-targets] usage log failed:', e); }
   if (credits < CEILING) {
     await refund(supabase, userId, workspaceId, CEILING - credits, { reason: 'settle' });
   }

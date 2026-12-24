@@ -19,8 +19,6 @@ const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
 const { z } = await import('npm:zod@3.25.76');
 const { createClient } = await import('npm:@supabase/supabase-js@2');
 
-const ANTHROPIC_API_KEY = () => Deno.env.get('ANTHROPIC_API_KEY');
-
 const RESEARCH_MODEL = 'claude-sonnet-5-5';   // tech judgement benefits from reasoning
 // Credit ceiling reserved before the (2× Sonnet + web_search) review, settled to actual after.
 // Injected on kai/Pepper for ALL users, so it must be metered (previously credits_debited=0).
@@ -58,7 +56,7 @@ export interface TechRadarFinding {
 import { serviceClient as svcClient } from '../supabase-client.ts';
 // One wording for every untrusted block (security invariant 9).
 import { wrapUntrusted } from '../untrusted.ts';
-import { shapeClaudeRequest } from '../claude-models.ts';
+import { callClaudeMessages } from '../ai-client.ts';
 
 export { svcClient };
 async function sha1Hex(input: string): Promise<string> {
@@ -103,16 +101,6 @@ const SUBMIT_FINDINGS_TOOL = {
   },
 };
 
-function anthropicHeaders(beta?: string): HeadersInit {
-  const h: Record<string, string> = {
-    'x-api-key': ANTHROPIC_API_KEY() || '',
-    'anthropic-version': '2023-06-01',
-    'Content-Type': 'application/json',
-  };
-  if (beta) h['anthropic-beta'] = beta;
-  return h;
-}
-
 // ───────────────────────────────────────────────────────────────────────────
 // Research core — used by the tool AND the cron runner
 // ───────────────────────────────────────────────────────────────────────────
@@ -131,9 +119,9 @@ export interface ResearchOutput {
  */
 export async function researchSolution(
   s: TechRadarSubject,
-  opts: { maxWebUses?: number } = {},
+  opts: { maxWebUses?: number; userId?: string | null } = {},
 ): Promise<ResearchOutput> {
-  if (!ANTHROPIC_API_KEY()) throw new Error('ANTHROPIC_API_KEY not configured');
+  const attribution = { task: 'tech_radar_review', userId: opts.userId ?? undefined, workspaceId: s.workspace_id ?? null };
   const maxWebUses = opts.maxWebUses ?? 6;
 
   const ctx = [
@@ -155,52 +143,44 @@ export async function researchSolution(
     `who uses it in production, licensing, and rough cost. Be specific and cite source URLs. ` +
     `Call out where staying on the current approach is genuinely the right call.`;
 
-  const r1 = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    // web_search_20260209 is GA and takes no beta header. It needs Opus 4.6+ or
-    // Sonnet 4.6+, which RESEARCH_MODEL is — the two Haiku call sites cannot
-    // follow and stay on the basic variant deliberately (#400 W7).
-    headers: anthropicHeaders(),
-    body: JSON.stringify(shapeClaudeRequest({
-      model: RESEARCH_MODEL,
-      max_tokens: 4096,
-      tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: maxWebUses }],
-      messages: [{ role: 'user', content: researchPrompt }],
-    })),
+  // web_search_20260209 is GA and takes no beta header. It needs Opus 4.6+ or
+  // Sonnet 4.6+, which RESEARCH_MODEL is — the two Haiku call sites cannot
+  // follow and stay on the basic variant deliberately (#400 W7).
+  const d1 = await callClaudeMessages({
+    model: RESEARCH_MODEL,
+    max_tokens: 4096,
+    tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: maxWebUses }],
+    messages: [{ role: 'user', content: researchPrompt }],
+  }, { ...attribution, timeoutMs: 150_000 }).catch((e) => {
+    throw new Error(`web_search pass failed: ${e instanceof Error ? e.message : String(e)}`);
   });
-  if (!r1.ok) throw new Error(`web_search pass failed: ${r1.status} ${(await r1.text()).slice(0, 200)}`);
-  const d1 = await r1.json();
   const researchText = (d1.content as any[])?.filter((b) => b.type === 'text').map((b) => b.text).join('\n') || '';
   const in1 = d1?.usage?.input_tokens ?? 0;
   const out1 = d1?.usage?.output_tokens ?? 0;
 
   // ── Pass 2: structure into ringed findings ────────────────────────────────
-  const r2 = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: anthropicHeaders(),
-    body: JSON.stringify(shapeClaudeRequest({
-      model: RESEARCH_MODEL,
-      max_tokens: 4096,
-      tools: [SUBMIT_FINDINGS_TOOL],
-      tool_choice: { type: 'tool', name: 'submit_findings' },
-      messages: [{
-        role: 'user',
-        content:
-          `Solution under review:\n${ctx}\n\n` +
-          // Security invariant 9 (#352 A7). `researchText` is pass 1's sweep of the OPEN
-          // INTERNET, and the structured output of this pass is PERSISTED to
-          // `tech_radar_findings` and returned verbatim later by `review_solution` /
-          // `list_tech_radar` — so an injection here is an injection with persistence.
-          `${wrapUntrusted('web research notes', researchText)}\n\n` +
-          `Convert this into concrete radar findings. Use rings honestly: most ideas are ` +
-          `'assess' or 'trial'; reserve 'adopt' for clear wins and 'hold' for things to avoid ` +
-          `or where the current approach should stay. Skip anything not materially better than today.`,
-      }],
-    })),
+  const d2 = await callClaudeMessages({
+    model: RESEARCH_MODEL,
+    max_tokens: 4096,
+    tools: [SUBMIT_FINDINGS_TOOL],
+    tool_choice: { type: 'tool', name: 'submit_findings' },
+    messages: [{
+      role: 'user',
+      content:
+        `Solution under review:\n${ctx}\n\n` +
+        // Security invariant 9 (#352 A7). `researchText` is pass 1's sweep of the OPEN
+        // INTERNET, and the structured output of this pass is PERSISTED to
+        // `tech_radar_findings` and returned verbatim later by `review_solution` /
+        // `list_tech_radar` — so an injection here is an injection with persistence.
+        `${wrapUntrusted('web research notes', researchText)}\n\n` +
+        `Convert this into concrete radar findings. Use rings honestly: most ideas are ` +
+        `'assess' or 'trial'; reserve 'adopt' for clear wins and 'hold' for things to avoid ` +
+        `or where the current approach should stay. Skip anything not materially better than today.`,
+    }],
+  }, { ...attribution, timeoutMs: 150_000 }).catch((e) => {
+    throw new Error(`structuring pass failed: ${e instanceof Error ? e.message : String(e)}`);
   });
-  if (!r2.ok) throw new Error(`structuring pass failed: ${r2.status} ${(await r2.text()).slice(0, 200)}`);
-  const d2 = await r2.json();
-  const toolBlock = (d2.content as any[])?.find((b) => b.type === 'tool_use' && b.name === 'submit_findings');
+  const toolBlock: any = (d2.content as any[])?.find((b) => b.type === 'tool_use' && b.name === 'submit_findings');
   if (d2?.stop_reason === 'refusal' || !toolBlock?.input || !Array.isArray(toolBlock.input.findings)) {
     throw new Error(`structuring pass returned no findings (stop_reason: ${d2?.stop_reason ?? 'unknown'})`);
   }
@@ -288,7 +268,7 @@ export async function persistFindings(
 export async function runRadarForSubject(
   sb: ReturnType<typeof svcClient>,
   subject: any,
-  opts: { runId?: string | null } = {},
+  opts: { runId?: string | null; userId?: string | null } = {},
 ): Promise<{ summary: string; newCount: number; total: number; rows: any[]; rawCostUsd: number; inputTokens: number; outputTokens: number }> {
   const research = await researchSolution({
     id: subject.id,
@@ -298,7 +278,7 @@ export async function runRadarForSubject(
     repo: subject.repo,
     current_approach: subject.current_approach,
     constraints: subject.constraints,
-  });
+  }, { userId: opts.userId });
 
   const persisted = await persistFindings(
     sb, subject.id, subject.workspace_id ?? null, research.findings, opts.runId ?? null,
@@ -325,27 +305,7 @@ export async function runRadarForSubject(
   };
 }
 
-async function logUsage(sb: ReturnType<typeof svcClient>, userId: string | null, workspaceId: string | null, cost: number, meta: Record<string, unknown>, creditsDebited = 0) {
-  try {
-    await sb.from('ai_usage_logs').insert({
-      user_id: userId,
-      // The credit reserve/settle path already scopes to a workspace; the usage row did not,
-      // so tech-radar spend was invisible to the tenant that paid for it.
-      workspace_id: workspaceId,
-      operation_type: 'tech_radar_review',
-      model_name: RESEARCH_MODEL,
-      api_provider: 'anthropic',
-      raw_cost_usd: cost,
-      markup_multiplier: 1.5,
-      billed_cost_usd: cost * 1.5,
-      credits_debited: creditsDebited,
-      metadata: { feature: 'tech_radar', ...meta },
-      created_at: new Date().toISOString(),
-    });
-  } catch (e) { console.warn('[tech-radar] usage log failed:', e); }
-}
-
-/** Reserve the ceiling, run the review, settle to actual and log usage; a failure refunds in full. */
+/** Reserve the ceiling, run the review, settle to actual; a failure refunds in full. */
 export async function meteredRadarReview<T extends { rawCostUsd: number; total: number }>(
   sb: ReturnType<typeof svcClient>,
   userId: string | null | undefined,
@@ -365,7 +325,6 @@ export async function meteredRadarReview<T extends { rawCostUsd: number; total: 
   }
   const credits = Math.max(1, Math.ceil(result.rawCostUsd * 1.5 * 100));
   await settleCredits(sb, userId, workspaceId, REVIEW_CREDIT_CEILING, credits, 'tech_radar_review', meta);
-  await logUsage(sb, userId, workspaceId, result.rawCostUsd, { ...meta, finding_count: result.total }, credits);
   return { ok: true, result, credits };
 }
 
@@ -417,8 +376,8 @@ export const createReviewSolutionTool = (
 
       try {
         const metered = await meteredRadarReview(sb, userId, workspaceId, { subject_id: subject.id, title: subject.title }, async () => {
-          if (subject.id) return await runRadarForSubject(sb, subject, { runId: null });
-          const research = await researchSolution(subject);
+          if (subject.id) return await runRadarForSubject(sb, subject, { runId: null, userId });
+          const research = await researchSolution(subject, { userId });
           return { summary: research.summary, newCount: research.findings.length, total: research.findings.length, rows: research.findings, rawCostUsd: research.rawCostUsd };
         });
         if (!metered.ok) return JSON.stringify({ success: false, error: metered.error });

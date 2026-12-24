@@ -12,8 +12,7 @@ import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { getGenerationPrompt, renderPromptTemplate } from '../_shared/prompt-utils.ts';
-import { resolveTokenPrice, tokenCostParts } from '../_shared/ai-logger.ts';
-import { shapeClaudeRequest } from '../_shared/claude-models.ts';
+import { callClaudeMessages, type ClaudeMessagesResponse } from '../_shared/ai-client.ts';
 
 // Per-request extraction ceilings (#363 `EE-17`). One Sonnet vision pass per PDF is the cost
 // lever, but memory is the hard limit: each PDF is fully buffered AND base64-encoded before it
@@ -25,7 +24,6 @@ const MAX_TOTAL_PDF_BYTES = 60 * 1024 * 1024; // across the whole request
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-const ANTHROPIC_API_KEY = () => Deno.env.get('ANTHROPIC_API_KEY') || '';
 
 const MODEL = 'claude-sonnet-5-5';
 
@@ -113,8 +111,6 @@ Deno.serve(withApiLogging('catalog-extract-from-pdfs', async (req) => {
   if (!auth.success) {
     return jsonResponse({ success: false, error: auth.error ?? 'Unauthorized' }, 401);
   }
-
-  if (!ANTHROPIC_API_KEY()) return jsonResponse({ success: false, error: 'ANTHROPIC_API_KEY not configured' }, 500);
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
@@ -254,14 +250,9 @@ Deno.serve(withApiLogging('catalog-extract-from-pdfs', async (req) => {
         }
         pdfCharged = true;
 
-        const resp = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': ANTHROPIC_API_KEY(),
-            'anthropic-version': '2023-06-01',
-          },
-          body: JSON.stringify(shapeClaudeRequest({
+        let data: ClaudeMessagesResponse;
+        try {
+          data = await callClaudeMessages({
             model: MODEL,
             max_tokens: 2500,
             tools: [EXTRACT_TOOL],
@@ -273,19 +264,22 @@ Deno.serve(withApiLogging('catalog-extract-from-pdfs', async (req) => {
                 { type: 'text', text: userText },
               ],
             }],
-          })),
-        });
-
-        if (!resp.ok) {
-          const errText = await resp.text();
+          }, {
+            task: 'catalog_extract_from_pdf',
+            userId: effectiveUserId,
+            workspaceId: pdf.workspace_id ?? null,
+            metadata: { catalog_id: body.catalog_id, source_pdf_id: pdf.id },
+            timeoutMs: 150_000,
+          });
+        } catch (e) {
+          const reason = e instanceof Error ? e.message : String(e);
           if (pdfCharged) await refundExtract(pdf.id, pdf.workspace_id ?? null, 'anthropic_error');
-          errors.push(`anthropic ${resp.status}: ${errText.slice(0, 200)}`);
-          await markPdfStatus(supabase, pdf.id, 'failed', `Vision extraction failed (Anthropic ${resp.status})`);
+          errors.push(reason.slice(0, 220));
+          await markPdfStatus(supabase, pdf.id, 'failed', 'Vision extraction failed (Anthropic error)');
           continue;
         }
 
-        const data = await resp.json();
-        const toolUse = data?.content?.find((c: any) => c.type === 'tool_use');
+        const toolUse = data.content?.find((c) => c.type === 'tool_use');
         // tool_choice forces the tool, so a missing block means the model did not do what
         // we asked — a real fault, not an empty result. Distinguish it from "ran clean and
         // found nothing" below, which is a legitimate 'ready'.
@@ -298,7 +292,7 @@ Deno.serve(withApiLogging('catalog-extract-from-pdfs', async (req) => {
 
         const candidatesBefore = allCandidates.length;
 
-        for (const c of toolUse.input.candidates) {
+        for (const c of toolUse.input.candidates as any[]) {
           if (!c?.name) continue;
           const bbox = isValidBbox(c.bbox) ? c.bbox : null;
           allCandidates.push({
@@ -314,8 +308,6 @@ Deno.serve(withApiLogging('catalog-extract-from-pdfs', async (req) => {
           });
           if (allCandidates.length >= maxResults) break;
         }
-
-        await logCost(supabase, body.caller_user_id, pdf.workspace_id ?? null, body.catalog_id, pdf.id, data?.usage);
 
         // Ran clean. Zero candidates is a valid verdict — say so explicitly rather than
         // leaving the row indistinguishable from one that never ran (pipeline convention §1).
@@ -410,50 +402,6 @@ async function rasterizeAll(supabase: any, candidates: Candidate[]): Promise<voi
   };
 
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, rasterizable.length) }, () => worker()));
-}
-
-// `workspaceId` comes from the source PDF row, the same place the refund path reads it.
-// Without it this cost was billed against a tenant and reported against nobody.
-async function logCost(supabase: any, userId: string | undefined, workspaceId: string | null, catalogId: string, sourcePdfId: string, usage: any) {
-  if (!userId || !usage) return;
-  const inputTokens = usage.input_tokens ?? 0;
-  const outputTokens = usage.output_tokens ?? 0;
-  // The rate is NOT a literal here. The comment this replaces said "keep aligned with
-  // ai_model_pricing", which is the instruction to maintain two copies of one number — and the
-  // model it named has no row in that table at all, so it was aligned with nothing.
-  const price = await resolveTokenPrice(supabase, MODEL);
-  const costParts = price ? tokenCostParts(price, inputTokens, outputTokens) : null;
-  const inputCost = costParts?.input ?? null;
-  const outputCost = costParts?.output ?? null;
-  // null, never 0 — an unpriced model is a gap in ai_model_pricing, not a free call, and
-  // `ops.silent_zero` can only see the difference if we keep it.
-  const rawCost = price ? inputCost! + outputCost! : null;
-  try {
-    await supabase.from('ai_usage_logs').insert({
-      user_id: userId,
-      workspace_id: workspaceId,
-      operation_type: 'catalog_extract_from_pdf',
-      model_name: MODEL,
-      api_provider: 'anthropic',
-      input_tokens: inputTokens,
-      output_tokens: outputTokens,
-      input_cost_usd: inputCost,
-      output_cost_usd: outputCost,
-      raw_cost_usd: rawCost,
-      markup_multiplier: price?.markup ?? null,
-      billed_cost_usd: rawCost === null ? null : rawCost * price!.markup,
-      credits_debited: 0,
-      metadata: {
-        feature: 'presentation_catalogs',
-        sub_feature: 'extract_from_pdf',
-        catalog_id: catalogId,
-        source_pdf_id: sourcePdfId,
-      },
-      created_at: new Date().toISOString(),
-    });
-  } catch (e) {
-    console.warn('[catalog-extract] cost log failed:', e instanceof Error ? e.message : e);
-  }
 }
 
 function base64Encode(bytes: Uint8Array): string {

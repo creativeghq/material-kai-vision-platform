@@ -1,15 +1,14 @@
 // deno-lint-ignore-file no-explicit-any
 // HR AI metering. Every HR AI operation (accounting OCR, reconciliation, CV screening,
 // job-description generation) runs through here so it is:
-//   1. LOGGED to `ai_usage_logs` (module_slug='hr') → surfaces on the Operations dashboard with
-//      real model + token counts + raw/billed cost, exactly like every other platform AI op.
+//   1. LOGGED to `ai_usage_logs` by `callClaudeMessages`, under the operation type as its task.
 //   2. CHARGED usage-based credits (NOT a fixed number): actual provider cost × platform markup,
 //      converted to credits at $0.01/credit. A 1-page slip costs less than a 20-page scanned batch;
 //      reconciling 3 employees costs less than 60; a December run with extra Δώρο docs costs more —
 //      because each is a separate metered call whose token count reflects the real work.
 import { HttpError } from '../_shared/api-logger.ts';
 import { MARKUP_MULTIPLIER, CREDITS_PER_USD } from '../_shared/pricing-constants.ts';
-import { shapeClaudeRequest } from '../_shared/claude-models.ts';
+import { callClaudeMessages, type ClaudeMessagesResponse } from '../_shared/ai-client.ts';
 import { resolveTokenPrice, tokenCostParts } from '../_shared/ai-logger.ts';
 
 export interface ClaudeUsage { input_tokens: number; output_tokens: number; }
@@ -22,22 +21,24 @@ const HR_MODEL = () => Deno.env.get('HR_JOB_AI_MODEL') || 'claude-sonnet-5-5';
  * Call Claude with a forced tool and return the structured input + token usage.
  * `contentBlocks` is the raw message content array (supports text + document/image blocks).
  */
-export async function callClaudeTool(contentBlocks: any[], tool: any, maxTokens = 1200): Promise<ClaudeToolResult> {
-  const key = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!key) throw new HttpError(400, 'AI is not configured (ANTHROPIC_API_KEY missing)');
+export async function callClaudeTool(
+  contentBlocks: any[],
+  tool: any,
+  maxTokens: number,
+  attribution: { task: string; userId: string; workspaceId: string },
+): Promise<ClaudeToolResult> {
   const model = HR_MODEL();
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify(shapeClaudeRequest({
+  let data: ClaudeMessagesResponse;
+  try {
+    data = await callClaudeMessages({
       model, max_tokens: maxTokens,
       tools: [tool], tool_choice: { type: 'tool', name: tool.name },
       messages: [{ role: 'user', content: contentBlocks }],
-    })),
-  });
-  if (!res.ok) throw new HttpError(502, `AI request failed (${res.status})`);
-  const data = await res.json();
-  const block = (data.content || []).find((b: any) => b.type === 'tool_use');
+    }, { ...attribution, moduleSlug: 'hr' });
+  } catch (e) {
+    throw new HttpError(502, `AI request failed (${e instanceof Error ? e.message : String(e)})`);
+  }
+  const block = (data.content || []).find((b) => b.type === 'tool_use');
   if (!block?.input) throw new HttpError(502, 'AI returned no structured result');
   return {
     input: block.input,
@@ -75,7 +76,7 @@ export async function refundHrCredits(supabase: any, userId: string, workspaceId
 }
 
 /**
- * Log the call to `ai_usage_logs` (dashboard/Operations) AND settle usage-based credits, returning
+ * Settle usage-based credits for a completed call, returning
  * the whole number actually charged. When `reservedCredits` is supplied (the debit-first path), the
  * caller has already debited that ceiling via {@link reserveHrCredits}, so this only refunds
  * `reserved − actual` (or debits the small remainder if actual exceeded the ceiling). Without it, it
@@ -89,28 +90,11 @@ export async function meterHrAi(supabase: any, opts: {
   // An unpriced model keeps the reserved ceiling rather than inventing a rate.
   const p = await resolveTokenPrice(supabase, opts.model);
   const parts = p ? tokenCostParts(p, inTok, outTok) : null;
-  const rawInput = parts?.input ?? null;
-  const rawOutput = parts?.output ?? null;
   const rawUsd = parts ? parts.input + parts.output : null;
   const billedUsd = rawUsd === null ? null : rawUsd * MARKUP_MULTIPLIER;
   const credits = billedUsd === null
     ? (opts.reservedCredits ?? 1)
     : Math.max(1, Math.ceil(billedUsd * CREDITS_PER_USD));
-
-  // 1) Dashboard-facing usage log — fire-and-forget (never block the op on a logging failure).
-  try {
-    await supabase.from('ai_usage_logs').insert({
-      user_id: opts.userId, workspace_id: opts.workspaceId, module_slug: 'hr',
-      operation_type: opts.operationType, model_name: opts.model,
-      input_tokens: inTok, output_tokens: outTok,
-      input_cost_usd: rawInput === null ? null : rawInput * MARKUP_MULTIPLIER,
-      output_cost_usd: rawOutput === null ? null : rawOutput * MARKUP_MULTIPLIER,
-      raw_cost_usd: rawUsd, markup_multiplier: MARKUP_MULTIPLIER, billed_cost_usd: billedUsd,
-      credits_debited: credits,
-      // Written after a completed Claude call — see ai-client.ts for why the key matters.
-      metadata: { success: true, ...(opts.metadata ?? {}) },
-    });
-  } catch (e) { console.warn('[hr-ai-meter] ai_usage_logs insert failed (non-fatal):', e); }
 
   const meta = { ...(opts.metadata ?? {}), model: opts.model, input_tokens: inTok, output_tokens: outTok, billed_cost_usd: billedUsd };
 

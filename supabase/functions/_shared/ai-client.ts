@@ -127,6 +127,10 @@ async function _logTrackedCall(opts: {
   workspaceId?: string;
   agentRunId?: string;
   unbilledReason?: string;
+  /** Server-side web_search calls, priced per request from the `anthropic-web-search` row. */
+  webSearchRequests?: number;
+  moduleSlug?: string;
+  metadata?: Record<string, unknown>;
 }): Promise<void> {
   const _log = _logClient();
   if (!_log) return;
@@ -139,7 +143,11 @@ async function _logTrackedCall(opts: {
       console.warn(`[ai-client] no price row for model "${opts.model}" — cost logged as null`);
     }
     const parts = price ? tokenCostParts(price, opts.inputTokens, opts.outputTokens, cache) : null;
-    const rawCost = parts ? parts.input + parts.output : null;
+    const searches = opts.webSearchRequests ?? 0;
+    const searchPrice = searches > 0 ? await resolveUnitPrice(_log, 'anthropic-web-search') : null;
+    if (searches > 0 && !searchPrice) console.warn('[ai-client] no price row for "anthropic-web-search" — cost logged as null');
+    const searchCost = searches > 0 ? (searchPrice ? searches * searchPrice.perUnit : null) : 0;
+    const rawCost = parts && searchCost !== null ? parts.input + parts.output + searchCost : null;
     const markup = price?.markup ?? _MARKUP;
     const billedCost = rawCost === null ? null : rawCost * markup;
 
@@ -174,12 +182,15 @@ async function _logTrackedCall(opts: {
       input_cost_usd: parts ? parts.input * markup : 0,
       output_cost_usd: parts ? parts.output * markup : 0,
       unbilled_reason: opts.unbilledReason ?? null,
+      module_slug: opts.moduleSlug ?? null,
       // DECLARE THE OUTCOME. `ops.silent_zero_provider` judges a provider only on rows
       // carrying `success`, and skips any row without it — correctly, since a row that
       // never claimed to succeed is not evidence that it failed. This chokepoint set it
       // nowhere, so every model call it logged was invisible to the one probe that exists
       // to notice a provider refusing all of them.
       metadata: {
+        ...opts.metadata,
+        ...(searches > 0 ? { web_search_requests: searches } : {}),
         success: !opts.errorMessage,
         error: opts.errorMessage ?? null,
         latency_ms: opts.latencyMs,
@@ -943,10 +954,22 @@ export interface ClaudeMessagesResponse {
     output_tokens?: number;
     cache_read_input_tokens?: number;
     cache_creation_input_tokens?: number;
+    server_tool_use?: { web_search_requests?: number };
   };
 }
 
 export const SCHEMA_ENFORCEMENT_FAILED = 'schema_enforcement_failed';
+
+/** A non-2xx from the Messages API; `body` is the provider's full error text. */
+export class ClaudeHttpError extends Error {
+  readonly status: number;
+  readonly body: string;
+  constructor(message: string, status: number, body: string) {
+    super(message);
+    this.status = status;
+    this.body = body;
+  }
+}
 
 type ClaudeMessagesConfig = Parameters<typeof callClaudeMessagesOnce>[1];
 
@@ -979,6 +1002,9 @@ async function callClaudeMessagesOnce(
      */
     costLoggedByCaller?: boolean;
     unbilledReason?: string;
+    moduleSlug?: string;
+    /** Subject ids for the usage row (`catalog_id`, `property_id`, ...); never a cost or a token count. */
+    metadata?: Record<string, unknown>;
     /**
      * Extra request headers, for the beta opt-ins the Messages API gates behind one —
      * `{'anthropic-beta': 'web-search-2025-03-05'}` for the server-side web_search tool, which is
@@ -989,8 +1015,9 @@ async function callClaudeMessagesOnce(
 ): Promise<ClaudeMessagesResponse> {
   const modelId = String(body.model || DEFAULT_CLAUDE_MODEL);
   const _start = Date.now();
-  const fail = (message: string): never => {
-    if (config.costLoggedByCaller) throw new Error(message);
+  const fail = (message: string, http?: { status: number; body: string }): never => {
+    const error = http ? new ClaudeHttpError(message, http.status, http.body) : new Error(message);
+    if (config.costLoggedByCaller) throw error;
     void _logTrackedCall({
       task: config.task,
       userId: config.userId,
@@ -1002,7 +1029,7 @@ async function callClaudeMessagesOnce(
       latencyMs: Date.now() - _start,
       errorMessage: message,
     });
-    throw new Error(message);
+    throw error;
   };
 
   // env first, platform_secrets second — the shared resolver, never a bare Deno.env.get.
@@ -1029,7 +1056,7 @@ async function callClaudeMessagesOnce(
 
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
-    return fail(`anthropic ${res.status}: ${detail.slice(0, 300)}`);
+    return fail(`anthropic ${res.status}: ${detail.slice(0, 300)}`, { status: res.status, body: detail });
   }
 
   const response = await res.json() as ClaudeMessagesResponse;
@@ -1046,6 +1073,9 @@ async function callClaudeMessagesOnce(
     cacheWriteTokens: Number(response.usage?.cache_creation_input_tokens ?? 0),
     latencyMs: Date.now() - _start,
     errorMessage: response.stop_reason === SCHEMA_ENFORCEMENT_FAILED ? SCHEMA_ENFORCEMENT_FAILED : undefined,
+    webSearchRequests: Number(response.usage?.server_tool_use?.web_search_requests ?? 0),
+    moduleSlug: config.moduleSlug,
+    metadata: config.metadata,
   });
   return response;
 }

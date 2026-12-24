@@ -1,8 +1,6 @@
 /** Agent long-term memory — promotion gate, semantic recall, traces. (#233) */
 
-import { resolveSecret } from './secrets.ts';
 import { loadPrompt } from './prompt-utils.ts';
-import { shapeClaudeRequest } from './claude-models.ts';
 
 // Distilling is a Haiku job: short input, tiny structured output, runs on every turn.
 const DISTILL_MODEL = 'claude-haiku-5-5';
@@ -298,12 +296,6 @@ export class AgentMemory {
       return empty;
     }
 
-    const apiKey = (await resolveSecret(this.supabase as any, 'ANTHROPIC_API_KEY')).value;
-    if (!apiKey) {
-      console.error('[agent-memory] ANTHROPIC_API_KEY unresolved — promotion gate is not running');
-      return empty;
-    }
-
     // Policy from the DB, fence from code. No fallback: a missing row means no promotion.
     let distillSystem: string;
     try {
@@ -322,27 +314,16 @@ export class AgentMemory {
     let response: AnthropicResponse;
     let usage: PromotionUsage | null = null;
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify(shapeClaudeRequest({
-          model: DISTILL_MODEL,
-          max_tokens: DISTILL_MAX_TOKENS,
-          system: distillSystem,
-          tools: [DISTILL_TOOL],
-          tool_choice: { type: 'tool', name: DISTILL_TOOL.name },
-          messages: [{ role: 'user', content: buildDistillPrompt(userInput, args.agentResponse, existing, args.priorTurns) }],
-        })),
-      });
-      if (!res.ok) {
-        console.error(`[agent-memory] distill call failed: ${res.status} ${await res.text().catch(() => '')}`);
-        return empty;
-      }
-      response = await res.json();
+      // Lazy import keeps this module loadable in vitest. Tokens are booked by agent-chat in agent_usage_logs.
+      const { callClaudeMessages } = await import('./ai-client.ts');
+      response = await callClaudeMessages({
+        model: DISTILL_MODEL,
+        max_tokens: DISTILL_MAX_TOKENS,
+        system: distillSystem,
+        tools: [DISTILL_TOOL],
+        tool_choice: { type: 'tool', name: DISTILL_TOOL.name },
+        messages: [{ role: 'user', content: buildDistillPrompt(userInput, args.agentResponse, existing, args.priorTurns) }],
+      }, { task: 'agent_memory_distill', userId: args.userId, workspaceId: args.workspaceId, costLoggedByCaller: true });
       usage = {
         inputTokens: Number(response.usage?.input_tokens ?? 0),
         outputTokens: Number(response.usage?.output_tokens ?? 0),
