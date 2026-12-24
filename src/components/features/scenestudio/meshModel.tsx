@@ -1,10 +1,11 @@
 import React, { useContext, useEffect, useId, useState } from 'react';
 import { Box3, Group, Source, Vector3, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 import { AssetContext } from '@/components/features/scenestudio/assetContext';
 import { applyLut, matchColours, type PartColour } from '@/lib/scene/colourMatch';
+import { unstatedMetal } from '@/lib/scene/gltfMetalness';
 import { fitModel } from '@/lib/scene/modelFit';
 
 const loaded = new Map<string, Promise<Object3D>>();
@@ -14,10 +15,24 @@ function load(url: string): Promise<Object3D> {
   if (known) return known;
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const job = loader.loadAsync(url).then((g) => g.scene as Object3D);
+  const job = loader.loadAsync(url).then((g) => notMetal(g));
   loaded.set(url, job);
   job.catch(() => loaded.delete(url));
   return job;
+}
+
+/** Every surface whose file never said it was metal is drawn as not metal, live and in Photo Mode alike. */
+export function notMetal(g: Pick<GLTF, 'scene' | 'parser'>): Object3D {
+  const defs = (g.parser.json as { materials?: unknown[] }).materials ?? [];
+  g.scene.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as MeshStandardMaterial[]) {
+      const index = g.parser.associations.get(m)?.materials;
+      if (unstatedMetal(index === undefined ? undefined : defs[index] as never, m)) m.metalness = 0;
+    }
+  });
+  return g.scene as Object3D;
 }
 
 const recoloured = new Map<string, Material>();
@@ -79,7 +94,7 @@ export function fitMesh(source: Object3D, w: number, d: number, h: number, userD
 }
 
 /** A real mesh for an object; `children` stand in while it loads and if it cannot. */
-export const MeshModel: React.FC<React.PropsWithChildren<{ url: string; w: number; d: number; h: number; objectId: string; idHex: string; colours?: PartColour[] }>> = ({ url, w, d, h, objectId, idHex, colours, children }) => {
+export const MeshModel: React.FC<React.PropsWithChildren<{ url: string; w: number; d: number; h: number; objectId: string; idHex: string; colours?: PartColour[]; keep?: React.ReactNode }>> = ({ url, w, d, h, objectId, idHex, colours, keep, children }) => {
   const [model, setModel] = useState<Group | null>(null);
   const track = useContext(AssetContext);
   const key = useId();
@@ -92,5 +107,5 @@ export const MeshModel: React.FC<React.PropsWithChildren<{ url: string; w: numbe
       .finally(() => { if (live) track(key, false); });
     return () => { live = false; track(key, false); };
   }, [url, w, d, h, objectId, idHex, colours, track, key]);
-  return model ? <primitive object={model} /> : <>{children}</>;
+  return model ? <><primitive object={model} />{keep}</> : <>{children}</>;
 };

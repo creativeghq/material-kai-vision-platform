@@ -20,7 +20,7 @@ import { PhotoMode } from '@/components/features/scenestudio/PhotoMode';
 import { bakeLight, isBaked, loadLightMap, showBakedLight, type Bake } from '@/components/features/scenestudio/bakedLight';
 import type { AtlasLayout } from '@/lib/scene/lightmapAtlas';
 import { AssetContext } from '@/components/features/scenestudio/assetContext';
-import { FITTING_GLOW, NightContext } from '@/components/features/scenestudio/fixtures';
+import { FITTING_GLOW, FixtureGlow, NightContext } from '@/components/features/scenestudio/fixtures';
 import { MeshModel } from '@/components/features/scenestudio/meshModel';
 import { BAKED_SURFACES as BAKED_KINDS } from '@/components/features/scenestudio/bakedLight';
 import type { Panorama } from '@/components/features/scenestudio/panoramaRender';
@@ -572,7 +572,7 @@ const ObjectMesh: React.FC<{
           {edges}
         </mesh>
         {modelUrl && !wireframe && !stair
-          ? <MeshModel url={modelUrl} w={w} d={d} h={h} objectId={obj.id} idHex={idHex} colours={colours}>{shape}</MeshModel>
+          ? <MeshModel url={modelUrl} w={w} d={d} h={h} objectId={obj.id} idHex={idHex} colours={colours} keep={<FixtureGlow kind={obj.kind} w={w} h={h} />}>{shape}</MeshModel>
           : shape}
       </group>
     );

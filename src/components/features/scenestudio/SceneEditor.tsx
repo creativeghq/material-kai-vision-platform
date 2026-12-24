@@ -1667,6 +1667,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         ) : selected.model_status === 'ready' ? (
           <>
             <p className="flex items-center gap-1.5"><BoxIcon className="h-3.5 w-3.5" />Shown as a photo-real 3D model{selected.model_finish ? `, ${selected.model_finish}` : ''}.</p>
+            {selected.model_quality?.colour?.warning && <p className="text-amber-800 dark:text-amber-300">{selected.model_quality.colour.warning} It could not be brought close to the photo it was made from.</p>}
             {twinsOf(selected).some((t) => t.model_storage_path !== selected.model_storage_path && !inProgress(t)) && (
               <Button size="sm" variant="outline" className="w-full gap-1.5" onClick={() => void shareModel(selected)}>
                 <BoxIcon className="h-3.5 w-3.5" />Use this model for the other {count(twinsOf(selected).length, selected.label.toLowerCase())}

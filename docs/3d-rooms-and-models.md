@@ -16,7 +16,7 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Object edit / area edit on a render | `generate-interior-gemini` `mode: 'image-edit'` + client mask composite | Gemini Nano Banana 3 | 6 credits |
 | Make one object 3D / Make All Furniture 3D | `object-3d` → MIVAA `/api/internal/object3d/generate` | SAM 3D Objects on fal, for every product photo and room piece | 10 credits per NEW model (an existing one is placed free), refunded on failure |
 | Find Something Similar (a room piece with no catalogue product) | `SimilarItem` in the editor → `catalog-image-search` → `object-3d` with `reference` | Google Images, Gemini Nano Banana 3, then SAM 3D | 1 credit a search, 10 per model, refunded on failure |
-| Premium Generation (a product only, asked for) | `object-3d` with `quality: 'premium'` | Tripo H3.5 on fal | 15 credits (`object-3d-premium`); a photo not on white fails, refunds and keeps the standard model |
+| Premium Generation (a product only, asked for) | `object-3d` with `quality: 'premium'` | Rodin 2.5 on fal | 15 credits (`object-3d-premium`); a photo not on white fails, refunds and keeps the standard model |
 | Photo Mode picture | `PhotoMode.tsx` (browser) | MuTracer (`@meimu/mutracer`, WebGPU, its own OIDN) when a WebGPU device can be made; otherwise `three-gpu-pathtracer` 0.0.28 + Intel OIDN (`oidn-webgpu`) | free |
 | Baked light | `bakedLight.ts` (browser) → `scene_lightmaps` | path tracer, 256 spp, 5 bounces | free |
 | 360° view of a saved view | Edit views → Render 360° (`ViewPanoramas`, `panoramaRender.ts`) → `floor_plan_views.panorama_*`; the client tour's 360° button (`PanoramaTour` → `PanoramaViewer`) | MuTracer: six 768 px cube faces, 96 spp + OIDN, one exposure, stitched to a 3072 × 1536 JPEG; without WebGPU `three-gpu-pathtracer`'s `EquirectCamera`, 128 spp, no denoiser | free |
@@ -195,7 +195,7 @@ misses the wardrobe. The curtain mesh is opaque in the ID pass, so anything inve
 
 1. Edge: claim the row, debit `object-3d` (10 credits) or, for `quality: 'premium'`, `object-3d-premium` (15), build the input.
    Premium is refused for a room piece (400) and a supplier model (409); it remakes a ready model whose `generator` is not
-   premium (`tripo-` or the older `hunyuan-3d-`), passing that model as `previous_path` so a failed Premium restores it (`ready` + `error`) instead of losing it.
+   premium (`rodin-`, or the older `tripo-` / `hunyuan-3d-`), passing that model as `previous_path` so a failed Premium restores it (`ready` + `error`) instead of losing it.
    - Scene object: crop of the best render + exact mask (`cropFromRender`), noun = the object kind.
    - Product: the product photo + `object_kind` (required; a product NAME is not a prompt — a box around the whole photo modelled the floor).
    - "In these materials": the photo is first repainted with Gemini (`object_3d/clean_shot_finish`, charged separately).
@@ -206,14 +206,32 @@ misses the wardrobe. The curtain mesh is opaque in the ID pass, so anything inve
    - **SAM 3D Objects** (`fal-ai/sam-3/3d-objects`, $0.02) unless `premium`: every scene object (render crop + mask) and
      every product photo. `mask_urls` if given, else a `box_prompts` foreground box when the photo is a clean shot
      (`is_clean_shot` = ≥92% of a 4% border band is studio white, ≥235 grey), else `prompt`; `export_textured_glb`, seed 42.
-   - **Tripo H3.5** (`tripo3d/h3.5/image-to-3d`; `face_limit` 50,000, `pbr`, standard textures, `orientation:
-     align_image`, $0.40) only when `premium`. `auto_size` stays OFF: its metres are a guess (a 2 m bed came back 1.3 m),
-     and the stated size places the model. Models Hunyuan made (`hunyuan-3d-v36`, `hunyuan-3d-v31-pro`) keep their
-     `generator` and still count as premium (the edge matches both prefixes). It takes
+   - **Rodin 2.5** (`fal-ai/hyper3d/rodin/v2.5`; tier `Gen-2.5-High`, `150K Triangle`, `material: PBR`, $0.40) only when
+     `premium`. The stated size goes in as `bbox_condition` — an OBJECT `{width, height, length}` in whole cm (x = width,
+     y = height, z = depth) — which is what holds Rodin to the piece's proportions. Models Tripo or Hunyuan made
+     (`tripo-h35`, `hunyuan-3d-v36`, `hunyuan-3d-v31-pro`) keep their `generator` and still count as premium. It takes
      no mask and no noun, so a premium run on a room piece, a photo over 6 MB (fal's limit after conversion) or
      a photo that is not a clean shot raises `PremiumNotPossible` → refund. It is never quietly made with SAM instead.
-   - Both: 13 min deadline (Tripo takes ~2 min; the edge's stale window is 15), 80 MB cap, `glTF` magic check; then `slim_glb_textures` re-encodes opaque embedded textures
-     as ≤2048 px JPEG (Hunyuan shipped a 4096 PNG: 11.8 MB → 1.5 MB, visually identical; Tripo ships 2048); re-hosted to `generation-images`
+   - Both: 13 min deadline (Rodin takes ~3 min; the edge's stale window is 15), 80 MB cap, `glTF` magic check; then
+     `finish_glb` (`app/services/generation/glb_post.py`), in this order:
+     1. **Shape gate.** The mesh's world bounding box against the size it will be drawn at (`size_m`, else the room
+        object's `fit_size_m`). After the best uniform scale, any axis (5 cm or more) more than **2×** off refuses the mesh
+        (`ModelRefused` → refund, the earlier piece or the parametric one stays). A floor lamp modelled as an 8 cm plank
+        was being stretched to 38 × 38 × 160 cm; now it never reaches the room.
+     2. **Not metal.** A material with no `metallicFactor` and no metallic-roughness texture gets `metallicFactor 0` (glTF
+        reads absent as 1, so every SAM piece rendered as murky metal); an absent `roughnessFactor` gets 0.8. The browser
+        applies the same rule to older files (`notMetal` in `meshModel.tsx`, `lib/scene/gltfMetalness.ts`).
+     3. **Colour drift.** The object's pixels in the photo the model was made from (under the mask, else the non-white
+        ones in a clean shot) against a flat front render of the model (painter's order, one texel per triangle, from
+        ±30°, so a back panel the photo never showed does not count). Both are clustered in Lab with lightness weighted
+        0.2 (one fabric in light and shade is ONE region, a black leg another); the model's largest region is paired with
+        the nearest photo region. Over **ΔE2000 6** that region is moved onto the photo's (mean shift, a/b spread scaled
+        0.75–1.33, L ±25, a/b ±40); texels nearer another region — legs, seams — are left alone. Still over **10**
+        after → `colour.warning` "Colours may differ from the photo.", shown in the editor. A room piece made from a
+        prompt with no mask has no clean photo of itself, so it is not measured (and says so).
+     4. Opaque textures re-encoded as ≤2048 px JPEG.
+     The measurements land in `quality` (product / variant rows) and `floor_plan_objects.model_quality`
+     (`extent_m`, `metal_defaults_fixed`, `colour.{delta_e_before, delta_e_after, corrected, warning}`). Re-hosted to `generation-images`
      as `.glb`; `log_external_call` at that engine's `ai_model_pricing` row; `generator` records which engine made it.
      Failure → refund + `failed` with the provider message. Never a second engine after a failure.
 3. Browser: `meshModel.tsx` + `lib/scene/modelFit.ts` stand the GLB in the object's box (y-up, front +Z, natural axes, max
@@ -337,7 +355,8 @@ All on our own inputs (IKEA-style packshots, Demo Apartment renders), 2026-11-24
 | Model | $/run | Time | Size / faces | Verdict |
 |---|---|---|---|---|
 | **SAM 3D Objects** (fal) — **standard, every model** | 0.02 | 33–41 s | ~1.3 MB / 10–16k | Faithful shape and colour; clean backs; soft on fine tufting; plants come out blobby |
-| **Tripo H3.5** (fal) — **Premium Generation only** (from 2026-12-24) | 0.40 standard textures | 83–119 s | 41–49k faces, 2k PBR | Clean straight geometry (nightstand drawers, legs), keeps fabric colour; its `auto_size` metres are wrong (plant 0.6 m, bed 1.3 m long) |
+| **Rodin 2.5** (fal) — **Premium Generation** (from 2026-12-24) | 0.40 | ~3 min | 13–16 MB raw at 500k; 150k asked for | Holds the stated size best through `bbox_condition` |
+| Tripo H3.5 (fal) — Premium for a few hours on 2026-12-24 | 0.40 standard textures | 83–119 s | 41–49k faces, 2k PBR | Clean straight geometry (nightstand drawers, legs), keeps fabric colour; its `auto_size` metres are wrong (plant 0.6 m, bed 1.3 m long) |
 | Hunyuan 3D 3.6 (fal) — Premium until 2026-12-24 | 1.30 textured | 222–323 s | 50–63k faces, 2k PBR | Same 5 packshots: warped drawer front and broken legs on the nightstand, bed fabric bleached to cream; sofa, plant, stool equal |
 | Trellis 2 (fal) | 0.05 | 35–95 s | 16–20 MB / 470k | Good shapes; speckled mattress texture; best plant (keeps variegated leaves) |
 | Tripo P2 (fal) | ~0.01/credit | ~70 s | 1.4–3 MB / 3–5k | Light; exports rotated 90°; bed colour drifted yellow, headboard wrong |
@@ -349,6 +368,9 @@ Decision (2026-11-27, revised the same day): SAM 3D is the standard for everythi
 Hunyuan is visibly sharper only up close (tufting, seams, chrome legs) at ~26× the cost, so it is an opt-in
 **Premium Generation** (15 credits). On 2026-12-24 Premium moved from Hunyuan 3.6 to Tripo H3.5 on the same 5 packshots: equal
 or better on every one, 2.5× faster, a third of the price for a product photo on white, never chosen automatically.
+The same day Premium moved again, to Rodin 2.5 at the same $0.40: Tripo's `orientation: align_image` returned the mesh yawed
+to the photo's camera (a sofa came back ~2× too deep and was then stretched), and Rodin's `bbox_condition` holds the stated
+size within a few percent.
 
 ### Remove one object (masked)
 

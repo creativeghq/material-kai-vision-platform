@@ -14,7 +14,7 @@ const BUCKET = 'generation-images';
 const STALE_MS = 15 * 60 * 1000;
 const SERVICE = 'object-3d';
 const PREMIUM_SERVICE = 'object-3d-premium';
-const PREMIUM_GENERATORS = ['tripo-', 'hunyuan-3d-'];
+const PREMIUM_GENERATORS = ['rodin-', 'tripo-', 'hunyuan-3d-'];
 const isPremiumModel = (generator?: string | null) => PREMIUM_GENERATORS.some((p) => generator?.startsWith(p));
 
 const corsHeaders = {
@@ -44,6 +44,8 @@ interface Target {
   colourHex?: string;
   linkObjectId?: string;
   sizeM?: { width: number; depth: number; height: number };
+  /** The size the piece is drawn at; MIVAA refuses a mesh whose proportions are far from it. */
+  fitSizeM?: { width: number; depth: number; height: number };
   premium?: boolean;
   previousPath?: string;
 }
@@ -189,6 +191,7 @@ async function generate(admin: DbClient, t: Target, charge: Charge): Promise<voi
         target: t.kind, row_id: t.rowId, image_path: imagePath, mask_path: maskPath, prompt: t.noun,
         product_id: t.kind === 'scene_object' ? null : t.id,
         size_m: t.kind === 'product' ? t.sizeM ?? null : null,
+        fit_size_m: t.fitSizeM ?? null,
         out_path: `${t.folder}/${stamp}.glb`, link_object_id: t.linkObjectId ?? null,
         model_finish: t.finish?.text ?? null,
         clean_background: !!cleanBackground,
@@ -302,7 +305,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     }
   } else if (body.floor_plan_object_id) {
     const { data: obj } = await admin.from('floor_plan_objects')
-      .select('id, label, kind, colour_hex, floor_plan_id, product_id, model_status, model_storage_path, model_updated_at, model_finish, floor_plans(workspace_id)')
+      .select('id, label, kind, colour_hex, floor_plan_id, product_id, width_mm, depth_mm, height_mm, model_status, model_storage_path, model_updated_at, model_finish, floor_plans(workspace_id)')
       .eq('id', body.floor_plan_object_id).maybeSingle();
     const ws = (obj?.floor_plans as { workspace_id?: string } | null)?.workspace_id;
     if (!obj || !ws || !(await userHasWorkspaceCapability(admin, uid, ws, 'moodboards.use'))) throw new HttpError(404, 'Object not found');
@@ -312,6 +315,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       noun: String(obj.kind).replace(/_/g, ' '), workspaceId: ws,
       folder: `${folder}/object-3d/${obj.id}`, source: reference ?? { path: body.image_path, maskPath: body.mask_path }, finish, reference: !!reference, colourHex: /^#[0-9a-f]{6}$/i.test(obj.colour_hex ?? '') ? obj.colour_hex : undefined,
     };
+    target.fitSizeM = statedSize(obj.width_mm, obj.depth_mm, obj.height_mm);
     claimedAt = obj.model_updated_at;
     const hasModel = obj.model_status === 'ready' && isMesh(obj.model_storage_path);
     if (hasModel) target.previousPath = obj.model_storage_path;

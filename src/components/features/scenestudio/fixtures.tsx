@@ -135,6 +135,23 @@ const Glow: React.FC<{ y: number; intensity: number }> = ({ y, intensity }) => (
   useContext(NightContext) ? <pointLight position={[0, y, 0]} color={FITTING_GLOW} intensity={intensity} distance={6} decay={2} /> : null
 );
 
+/** Where a lamp's or pendant's light sits and how strong it is, whether the body is drawn here or is a mesh. */
+export function fixtureLight(kind: string, w: number, h: number): { y: number; intensity: number } | null {
+  if (kind === 'lamp') {
+    const floor = h > 0.9;
+    const shadeH = floor ? Math.min(0.32, h * 0.22) : h * 0.45;
+    return { y: h - shadeH + shadeH * 0.45, intensity: floor ? 3 : 2 };
+  }
+  if (kind === 'pendant') return { y: Math.min((w / 2) * 1.1, h * 0.5) * 0.2, intensity: 5 };
+  return null;
+}
+
+/** The light of a fixture whose body is a generated mesh: the mesh replaces the shape, never the light. */
+export const FixtureGlow: React.FC<{ kind: string; w: number; h: number }> = ({ kind, w, h }) => {
+  const light = fixtureLight(kind, w, h);
+  return light ? <Glow y={light.y} intensity={light.intensity} /> : null;
+};
+
 const Bulb: React.FC<{ y: number; r: number; common: Common }> = ({ y, r, common }) => (
   <mesh position={[0, y, 0]} userData={common.userData}><sphereGeometry args={[r, 20, 14]} /><meshStandardMaterial color="#fff3dc" emissive="#ffd59a" emissiveIntensity={5} /></mesh>
 );
@@ -160,7 +177,7 @@ export const Lamp: React.FC<{ w: number; h: number; baseHex?: string | null; sha
         <meshStandardMaterial color={shadeHex ?? '#f3e9d8'} roughness={0.95} emissive="#ffcf8f" emissiveIntensity={night ? 1.4 : 0.35} side={DoubleSide} wireframe={wireframe} />
       </Turned>
       <Bulb y={stem + shadeH * 0.45} r={Math.min(0.03, r * 0.3)} common={common} />
-      {!wireframe && <Glow y={stem + shadeH * 0.45} intensity={floor ? 3 : 2} />}
+      {!wireframe && <FixtureGlow kind="lamp" w={w} h={h} />}
     </group>
   );
 };
@@ -175,7 +192,7 @@ export const Pendant: React.FC<{ w: number; h: number; hex: string; wireframe: b
         <meshStandardMaterial color={hex} roughness={0.5} side={DoubleSide} wireframe={wireframe} />
       </Turned>
       <Bulb y={shade * 0.35} r={Math.min(0.045, r * 0.3)} common={common} />
-      {!wireframe && <Glow y={shade * 0.2} intensity={5} />}
+      {!wireframe && <FixtureGlow kind="pendant" w={w} h={h} />}
     </group>
   );
 };

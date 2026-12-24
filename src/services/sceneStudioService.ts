@@ -70,6 +70,8 @@ export interface SceneObject {
   model_error?: string | null;
   model_finish?: string | null;
   model_updated_at?: string | null;
+  /** What MIVAA measured on the model; `colour.warning` says it may not match its photo. */
+  model_quality?: { colour?: { warning?: string | null; delta_e_after?: number } } | null;
   library_asset_id?: string | null;
   kitchen_layout?: KitchenLayout | null;
   callout?: boolean;
@@ -207,7 +209,7 @@ export interface SceneFacade { id: string; wall_id: string | null; product_id: s
 export type RoofPatch = Partial<Omit<SceneRoof, 'id' | 'level_index'>>;
 
 const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, default_wall_height_mm, source_kind, source_storage_path, extract_status, extract_error, extract_notes, view_camera, cabinet_hardware, client_look, site_outline, created_at, updated_at';
-const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, model_updated_at, library_asset_id, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm';
+const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, model_updated_at, model_quality, library_asset_id, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm';
 const LEVEL_COLUMNS = 'id, level_index, name, elevation_mm, height_mm';
 const toLevel = (r: Record<string, unknown>): PlanLevel => ({
   id: r.id as string, level_index: num(r.level_index), name: (r.name as string) || 'Level', elevation_mm: num(r.elevation_mm), height_mm: num(r.height_mm, 2700),
@@ -798,11 +800,11 @@ export const sceneStudioService = {
     if (error) throw new Error(`The view could not be deleted: ${error.message}`);
   },
 
-  async objectModelStates(sceneId: string): Promise<Array<Pick<SceneObject, 'id' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish' | 'model_updated_at'>>> {
+  async objectModelStates(sceneId: string): Promise<Array<Pick<SceneObject, 'id' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish' | 'model_updated_at' | 'model_quality'>>> {
     const { data, error } = await supabase.from('floor_plan_objects')
-      .select('id, model_status, model_storage_path, model_error, model_finish, model_updated_at').eq('floor_plan_id', sceneId).not('model_status', 'is', null);
+      .select('id, model_status, model_storage_path, model_error, model_finish, model_updated_at, model_quality').eq('floor_plan_id', sceneId).not('model_status', 'is', null);
     if (error) throw new Error(error.message);
-    return (data ?? []) as Array<Pick<SceneObject, 'id' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish' | 'model_updated_at'>>;
+    return (data ?? []) as Array<Pick<SceneObject, 'id' | 'model_status' | 'model_storage_path' | 'model_error' | 'model_finish' | 'model_updated_at' | 'model_quality'>>;
   },
 
   /** What Make 3D, Premium Generation and a clean texture cost, from the same rows the functions debit. Null until known. */
