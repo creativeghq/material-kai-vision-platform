@@ -3597,7 +3597,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "quality": {
         "type": "string",
-        "description": "'premium' for Premium Generation of a product (sharper, Hunyuan 3D, needs a photo on a plain white background). Omitted "
+        "description": "'premium' for Premium Generation of a product (sharper, Tripo H3.5, needs a photo on a plain white background). Omitted "
       },
       "size_mm": {
         "type": "string",
