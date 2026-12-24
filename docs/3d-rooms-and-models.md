@@ -159,7 +159,7 @@ with its own `capture_path`, one region at a time through `id_pass_path`.
   Flagged neighbouring cells merge into one region named like "Walls and Floor, Middle Right".
 - **Stored** in `scene_renders.fidelity` (jsonb, CHECK on `verdict ∈ faithful|differs|unchecked`; NULL = never checked).
   It runs in a Web Worker after every full render and elevation, and the first time an older render is opened.
-- **Shown** in the render's Materials panel as "Matches the design" or "Differs from the design: <regions>". Each flagged
+- **Shown** in the render's Materials panel as "Matches the Design" or "Differs from the Design: <regions>". Each flagged
   region has a **Fix** button, which the user presses; nothing runs on its own. Fix:
   1. Builds the region's mask from the ID pass and maps it onto the render through the stored alignment.
   2. Sends `image-edit` with the product or finish image, or else a crop of the capture, as the sample. The edge debits

@@ -27,7 +27,7 @@ export const RenderFidelityNotice: React.FC<{
       </div>
     );
   }
-  if (verdict.verdict === 'faithful') return <Badge variant="success">Matches the design</Badge>;
+  if (verdict.verdict === 'faithful') return <Badge variant="success">Matches the Design</Badge>;
   if (verdict.verdict === 'unchecked') {
     return <p className="text-xs text-muted-foreground"><Badge variant="neutral" className="mr-1.5">Not compared</Badge>{verdict.note ?? 'This render could not be compared with its 3D view.'}</p>;
   }
@@ -35,7 +35,7 @@ export const RenderFidelityNotice: React.FC<{
   const names = regionNames(flagged);
   return (
     <div className="space-y-1.5">
-      <p className="text-xs"><Badge variant="warning" className="mr-1.5">Differs from the design</Badge>{names.join(', ')}</p>
+      <p className="text-xs"><Badge variant="warning" className="mr-1.5">Differs from the Design</Badge>{names.join(', ')}</p>
       <p className="text-[11px] text-muted-foreground">The render changed these parts of the room. Fix repaints only that part from the design; it uses one image edit's credits.</p>
       <div className="flex flex-wrap gap-1">
         {flagged.map((r, i) => (

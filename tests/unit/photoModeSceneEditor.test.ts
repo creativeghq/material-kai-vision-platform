@@ -101,7 +101,7 @@ describe('a paid job that did not finish', () => {
   });
 
   it('a picture that was made is handed over even when saving it here fails', () => {
-    expect(EDITOR.match(/keepPaid\((paid|result),/g)).toHaveLength(4);
+    expect(EDITOR.match(/keepPaid\((paid|result),/g)).toHaveLength(5);
   });
 
   it('reading the image again asks first', () => {
