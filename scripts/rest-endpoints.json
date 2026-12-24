@@ -916,6 +916,12 @@
           "name": "counterparty_name",
           "type": "text",
           "nullable": true
+        },
+        {
+          "name": "settled_outside",
+          "type": "boolean",
+          "nullable": false,
+          "description": "The document is settled, but the money never passed through any account tracked here. Settles what it is allocated to; never counted as cash."
         }
       ]
     },
@@ -1137,6 +1143,12 @@
           "type": "uuid",
           "nullable": true,
           "description": "The account in OUR books the money left, so the instruction and the eventual payment row agree on where it came from."
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "nullable": true,
+          "description": "The purchase order this payout pays, so the feed attaches the transfer to it when it lands."
         }
       ]
     },

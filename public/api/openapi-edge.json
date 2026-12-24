@@ -41837,6 +41837,10 @@
             "type": "string",
             "nullable": true,
             "description": "Postgres `text`"
+          },
+          "settled_outside": {
+            "type": "boolean",
+            "description": "The document is settled, but the money never passed through any account tracked here. Settles what it is allocated to; never counted as cash. · Postgres `boolean`"
           }
         }
       },
@@ -42025,6 +42029,12 @@
             "format": "uuid",
             "nullable": true,
             "description": "The account in OUR books the money left, so the instruction and the eventual payment row agree on where it came from. · Postgres `uuid`"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The purchase order this payout pays, so the feed attaches the transfer to it when it lands. · Postgres `uuid`"
           }
         }
       },
