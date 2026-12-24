@@ -35,6 +35,26 @@ export interface LlmAnswer {
   references: { url: string; domain: string; title: string }[];
 }
 
+/** Every source an AI Mode answer cites: Google attaches them to the answer AND to each paragraph of it. */
+export function aiModeReferences(items: any[]): { url: string; domain: string; title: string; source?: string }[] {
+  const out: { url: string; domain: string; title: string; source?: string }[] = [];
+  const seen = new Set<string>();
+  const walk = (node: any) => {
+    if (!node || typeof node !== 'object') return;
+    for (const r of Array.isArray(node.references) ? node.references : []) {
+      const url = withoutTracking(String(r?.url || '')).split('#')[0];
+      const domain = String(r?.domain || '');
+      const key = url || (domain && `${domain}|${r?.title ?? ''}`);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ url, domain, title: String(r?.title || ''), ...(r?.source ? { source: String(r.source) } : {}) });
+    }
+    for (const child of Array.isArray(node.items) ? node.items : []) walk(child);
+  };
+  for (const item of items) walk(item);
+  return out.slice(0, 60);
+}
+
 function withoutTracking(url: string): string {
   try {
     const u = new URL(url);
@@ -469,11 +489,7 @@ export class DataForSEOClient {
     if (!item) return null;
     const text = String(item.markdown || (item.items || []).map((s: any) => s?.text || '').join('\n')).trim();
     if (!text) return null;
-    const references = (item.references || []).slice(0, 60).map((r: any) => ({
-      url: String(r?.url || ''), domain: String(r?.domain || ''), title: String(r?.title || ''),
-      ...(r?.source ? { source: String(r.source) } : {}),
-    }));
-    return { text: text.slice(0, 4000), references };
+    return { text: text.slice(0, 4000), references: aiModeReferences(data?.tasks?.[0]?.result?.[0]?.items || []) };
   }
 
   /** ChatGPT's searched answer. A reasoning model may decline to search, so a non-reasoning one is forced to. */
