@@ -35009,7 +35009,7 @@
                   },
                   "quality": {
                     "type": "string",
-                    "description": "'premium' for Premium Generation of a product (sharper, Hunyuan 3D, needs a photo on a plain white background). Omitted = standard."
+                    "description": "'premium' for Premium Generation of a product (sharper, Tripo H3.5, needs a photo on a plain white background). Omitted = standard."
                   },
                   "size_mm": {
                     "type": "string",

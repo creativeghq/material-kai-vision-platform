@@ -108,7 +108,8 @@ describe('object-3d makes a GLB mesh', () => {
   });
 
   it('Premium remakes a standard model, and a refused Premium keeps the model it would have replaced', () => {
-    expect(EDGE).toContain('const upgrade = premium && !row?.generator?.startsWith(PREMIUM_GENERATOR_PREFIX);');
+    expect(EDGE).toContain('const upgrade = premium && !isPremiumModel(row?.generator);');
+    expect(EDGE).toContain("const PREMIUM_GENERATORS = ['tripo-', 'hunyuan-3d-'];");
     expect(EDGE).toContain("(supplied || isMesh(row.storage_path)) && !upgrade) ready = row.storage_path;");
     const failed = EDGE.slice(EDGE.indexOf('async function markFailed('), EDGE.indexOf('async function readSource('));
     expect(failed.indexOf('if (t.previousPath)')).toBeLessThan(failed.indexOf("status: 'failed'"));
