@@ -13,6 +13,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Switch } from '@/components/core/ui/switch';
 import { useToast } from '@/hooks/use-toast';
+import { Link } from 'react-router-dom';
+import { financeService, type PlannedPayment } from '@/modules/finance/services/financeService';
+import { TAX_OBLIGATION_META } from '@/modules/finance/taxObligations';
+import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { hrService, OVERTIME_RATE_KINDS, OVERTIME_RATE_LABELS, PayrollRunRefusedError, type PayrollRun, type PayrollItem, type PayrollStatus, type PayrollSummary, type PayrollSettings, type BracketReductions, type OvertimePayProblem, type OvertimeRateKind } from '../services/hrService';
 import { SectionHeader, EmptyState, hrMoney } from './_shared';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
@@ -177,6 +182,7 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
   const [items, setItems] = useState<PayrollItem[]>([]);
   const [summary, setSummary] = useState<PayrollSummary | null>(null);
   const [otherSummaries, setOtherSummaries] = useState<PayrollSummary[]>([]);
+  const [obligations, setObligations] = useState<PlannedPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [itemPage, setItemPage] = useState(1);
@@ -191,6 +197,10 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
     finally { setLoading(false); }
   }, [workspaceId, runId, toast]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!run?.posted_finance_ref) { setObligations([]); return; }
+    financeService.listPayrollObligationPlans(runId).then(setObligations).catch(() => setObligations([]));
+  }, [runId, run?.posted_finance_ref]);
 
   const saveGross = async (item: PayrollItem, gross: number) => {
     try { await hrService.updatePayrollItem(workspaceId, item.id, { gross }); load(); }
@@ -267,6 +277,24 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
           <SummaryTile label="Employee EFKA (Withheld)" value={money(summary.total_employee_contributions, cur)} help="The employees' own social security share, taken out of their gross pay in this run and paid to EFKA." />
           <SummaryTile label="Employer EFKA → EFKA" value={money(summary.total_employer_contributions, cur)} strong help="Social security the business pays on top of gross pay for this run. It is not deducted from employees." />
           <SummaryTile label="Total Employer Cost" value={money(summary.total_employer_cost, cur)} help="What this run costs the business in all: gross pay plus employer EFKA." />
+        </div>
+      )}
+      {obligations.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-sm border border-hairline bg-card px-3 py-2 text-xs">
+          <span className="font-semibold">Payments to Authorities</span>
+          {obligations.map((p) => {
+            const overdue = p.status !== 'paid' && p.scheduled_for < todayLocalISO();
+            return (
+              <span key={p.id} className="inline-flex items-center gap-1.5">
+                {p.obligation_kind ? TAX_OBLIGATION_META[p.obligation_kind].label : p.title}
+                <span className="tabular-nums">{money(p.amount, p.currency ?? cur)}</span>
+                <Badge variant={p.status === 'paid' ? 'success' : overdue ? 'error' : 'info'}>
+                  {p.status === 'paid' ? 'Paid' : overdue ? 'Overdue' : `Due ${formatDate(p.scheduled_for)}`}
+                </Badge>
+              </span>
+            );
+          })}
+          <Link to={`${financeTabUrl(FINANCE_TAB.planning)}&pane=taxes`} className="ml-auto text-primary hover:underline">Pay in Finance →</Link>
         </div>
       )}
       {otherSummaries.map((o) => (

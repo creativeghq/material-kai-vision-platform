@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 
-import type { VatPeriodDetail, VatReturnPayment, VatTimeline } from '@/modules/finance/vatTimeline';
+import type { VatPeriodDetail, VatTimeline } from '@/modules/finance/vatTimeline';
 
 export interface RecordVatFilingInput {
   workspaceId: string;
@@ -31,16 +31,6 @@ export const vatReturnsService = {
     return data as unknown as VatPeriodDetail;
   },
 
-  async payments(periodId: string): Promise<VatReturnPayment[]> {
-    const { data, error } = await supabase
-      .from('vat_return_payments' as never)
-      .select('id, period_id, paid_on, amount, reference')
-      .eq('period_id', periodId)
-      .order('paid_on');
-    if (error) throw error;
-    return (data ?? []) as unknown as VatReturnPayment[];
-  },
-
   async recordFiling(input: RecordVatFilingInput): Promise<string> {
     const { data, error } = await supabase.rpc('record_vat_return_filing' as never, {
       p_workspace_id: input.workspaceId,
@@ -55,24 +45,5 @@ export const vatReturnsService = {
     } as never);
     if (error) throw error;
     return data as unknown as string;
-  },
-
-  async recordPayment(input: {
-    periodId: string; paidOn: string; amount: number; reference: string | null; clientToken: string;
-  }): Promise<string> {
-    const { data, error } = await supabase.rpc('record_vat_return_payment' as never, {
-      p_period_id: input.periodId,
-      p_paid_on: input.paidOn,
-      p_amount: input.amount,
-      p_reference: input.reference,
-      p_client_token: input.clientToken,
-    } as never);
-    if (error) throw error;
-    return data as unknown as string;
-  },
-
-  async deletePayment(paymentId: string): Promise<void> {
-    const { error } = await supabase.rpc('delete_vat_return_payment' as never, { p_payment_id: paymentId } as never);
-    if (error) throw error;
   },
 };

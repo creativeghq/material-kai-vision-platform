@@ -23,7 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/c
 import { InfoHint } from '@/components/core/ui/info-hint';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { BankFeedTab } from '@/modules/finance/tabs/BankFeedTab';
-import { FINANCE_BASE, FINANCE_TAB, AR_FILTER_KEY, AP_FILTER_KEY } from '@/modules/finance/routes';
+import { FINANCE_BASE, FINANCE_TAB, AR_FILTER_KEY, AP_FILTER_KEY, financeTabUrl } from '@/modules/finance/routes';
 import { financeRailRows, FINANCE_DOC_SECTIONS } from '@/modules/finance/sections';
 import { loadAgingLedger, summarizeAging, aggregateCurrency } from '@/modules/finance/services/agingLedger';
 import { PayViaRevolutDialog } from '@/modules/banking-revolut/components/PayViaRevolutDialog';
@@ -87,7 +87,8 @@ import { InvoiceActionsMenu } from '@/modules/finance/components/InvoiceActionsM
 import DocumentsView from '@/modules/finance/pages/DocumentsPage';
 import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
 import SupplierPortalPage from '@/pages/SupplierPortalPage';
-import { FileText, FileMinus, Banknote, PackageCheck, ShoppingCart, Pencil, Layers, CheckCircle2, Building2, Inbox, Sparkles, CreditCard } from 'lucide-react';
+import { FileText, FileMinus, Banknote, PackageCheck, ShoppingCart, Pencil, Layers, CheckCircle2, Building2, Inbox, Sparkles, CreditCard, Landmark } from 'lucide-react';
+import { taxObligationsService, type TaxObligations } from '@/modules/finance/services/taxObligationsService';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { HubEmptyState, HubRailSectionLabel } from '@/components/core/hub';
 import { EditSupplierBillDialog } from '@/modules/finance/components/EditSupplierBillDialog';
@@ -111,7 +112,7 @@ import { entityTemplatesService } from '@/services/entityTemplatesService';
 import { buildExpensePrefill, buildInvoicePrefill, type ExpensePrefill, type InvoicePrefill } from '@/services/templates/registry';
 import { TemplatePickerDialog } from '@/components/features/templates/TemplatePickerDialog';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
-import { formatDate, toLocalISODate, todayLocalISO } from '@/utils/datetime';
+import { formatDate, localISODateOffset, toLocalISODate, todayLocalISO } from '@/utils/datetime';
 import { TravelWorkspace } from '@/modules/travel/components/TravelWorkspace';
 /**
  * The rail below and the App Launcher's Finance chips are ONE list — `FINANCE_SECTIONS`, in
@@ -712,7 +713,7 @@ const FinancePage: React.FC = () => {
           {/* ─────────── DASHBOARD ─────────── */}
           <TabsContent value="dashboard" className="space-y-6">
             {/* KPI strip */}
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
               <KpiCard
                 icon={BanknoteIcon}
                 label="Cash in Bank"
@@ -756,6 +757,7 @@ const FinancePage: React.FC = () => {
                 value={kpis.dso != null ? `${kpis.dso}d` : '—'}
                 subtext={kpis.dso != null ? `${followUps.length} quote(s) need follow-up` : 'No revenue yet'}
               />
+              {workspaceId && <NextTaxPaymentKpi workspaceId={workspaceId} />}
             </div>
 
             {/* One period control for the whole dashboard. It used to sit inside Sales insights
@@ -1681,6 +1683,34 @@ const MoneySummaryCard: React.FC<{
     </CardContent>
   </Card>
 );
+
+const NextTaxPaymentKpi: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
+  const [data, setData] = React.useState<TaxObligations | null>(null);
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => {
+    let live = true;
+    const today = todayLocalISO();
+    taxObligationsService.list(workspaceId, localISODateOffset(-365), localISODateOffset(365), today)
+      .then((d) => { if (live) { setData(d); setFailed(false); } })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [workspaceId]);
+  const next = data?.summary.next ?? null;
+  return (
+    <Link to={`${financeTabUrl(FINANCE_TAB.planning)}&pane=taxes`} className="block">
+      <KpiCard
+        icon={Landmark}
+        label="Next Tax Payment"
+        help="The most urgent unpaid tax or contribution — VAT instalments, payroll tax and EFKA, income tax — overdue first, then the earliest due date. Opens Taxes & Contributions."
+        value={failed ? 'Unknown' : !data ? '…' : next ? formatMoney(next.amount, next.currency) : 'Nothing due'}
+        accent={data && data.summary.overdue_count > 0 ? 'destructive' : 'default'}
+        subtext={failed ? 'Could not read tax payments' : next
+          ? `${next.title} · ${next.status === 'overdue' ? 'overdue since' : 'by'} ${formatDate(next.due_on)}`
+          : data && data.summary.not_recorded_count > 0 ? `${data.summary.not_recorded_count} VAT return(s) not recorded` : 'All recorded payments settled'}
+      />
+    </Link>
+  );
+};
 
 const KpiCard: React.FC<{
   icon: React.ComponentType<{ className?: string }>;

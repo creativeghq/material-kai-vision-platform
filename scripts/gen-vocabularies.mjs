@@ -31,6 +31,7 @@ export const VOCABULARIES = [
   ['src/config/flowEdgeFunctions.ts', 'supabase/functions/_shared/flowEdgeFunctions.generated.ts'],
   ['src/config/catalogueCsvImport.ts', 'supabase/functions/_shared/catalogueCsvImport.generated.ts'],
   ['src/utils/csv.ts', 'supabase/functions/_shared/csv.generated.ts'],
+  ['src/modules/finance/taxObligations.ts', 'supabase/functions/_shared/finance/taxObligations.generated.ts'],
   ['src/modules/email/emailProviders.ts', 'supabase/functions/_shared/emailProviders.generated.ts'],
   ['src/modules/messaging/whatsappForms.ts', 'supabase/functions/_shared/whatsappForms.generated.ts'],
   ['src/services/seo/queryIntent.ts', 'supabase/functions/_shared/seo/queryIntent.generated.ts'],

@@ -16,7 +16,8 @@ import {
 } from '@/modules/finance/services/financeService';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
 import { parseDecimal } from '@/utils/decimal';
-import { todayLocalISO } from '@/utils/datetime';
+import { toLocalISODate, todayLocalISO } from '@/utils/datetime';
+import { TAX_OBLIGATION_KINDS, TAX_OBLIGATION_META, type TaxObligationKind } from '@/modules/finance/taxObligations';
 
 interface Party { type: 'company' | 'contact'; id: string; label: string }
 
@@ -29,7 +30,30 @@ interface Props {
   defaultCategory?: string;
   /** Editing. Direction and currency are read-only: `updatePlannedPayment` carries neither. */
   editing?: PlannedPayment | null;
+  /** Start a NEW plan from known facts, e.g. what the accountant's slip says. */
+  prefill?: PlannedPaymentPrefill | null;
 }
+
+export interface PlannedPaymentPrefill {
+  title?: string;
+  amount?: number;
+  scheduledFor?: string;
+  category?: PlannedPaymentCategory;
+  obligationKind?: TaxObligationKind | null;
+  periodStart?: string | null;
+  periodEnd?: string | null;
+  paymentCode?: string | null;
+  notes?: string;
+}
+
+const isObligationCategory = (c: PlannedPaymentCategory) => c === 'tax' || c === 'social_security';
+const monthOf = (iso: string | null | undefined) => (iso ? iso.slice(0, 7) : '');
+const monthStart = (m: string) => (m ? `${m}-01` : null);
+const monthEnd = (m: string) => {
+  if (!m) return null;
+  const [y, mo] = m.split('-').map(Number);
+  return toLocalISODate(new Date(y, mo, 0));
+};
 
 const CATEGORIES: { value: PlannedPaymentCategory; label: string }[] = [
   { value: 'supplier_bill', label: 'Supplier Bill' },
@@ -37,6 +61,7 @@ const CATEGORIES: { value: PlannedPaymentCategory; label: string }[] = [
   { value: 'utility', label: 'Utility' },
   { value: 'tax', label: 'Tax' },
   { value: 'salary', label: 'Salary' },
+  { value: 'social_security', label: 'Social Security (EFKA)' },
   { value: 'loan', label: 'Loan' },
   { value: 'expense', label: 'Expense' },
   { value: 'expected_receipt', label: 'Expected Receipt (Incoming)' },
@@ -44,7 +69,7 @@ const CATEGORIES: { value: PlannedPaymentCategory; label: string }[] = [
 ];
 
 export const NewPlannedPaymentDialog: React.FC<Props> = ({
-  workspaceId, open, onOpenChange, onCreated, defaultDirection = 'out', defaultCategory, editing = null,
+  workspaceId, open, onOpenChange, onCreated, defaultDirection = 'out', defaultCategory, editing = null, prefill = null,
 }) => {
   const { toast } = useToast();
   const isEdit = !!editing;
@@ -58,6 +83,10 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
   const [category, setCategory] = useState<PlannedPaymentCategory>('supplier_bill');
   const [reminderAt, setReminderAt] = useState<string>('');
   const [notes, setNotes] = useState('');
+  const [obligationKind, setObligationKind] = useState<TaxObligationKind | ''>('');
+  const [periodFrom, setPeriodFrom] = useState('');
+  const [periodTo, setPeriodTo] = useState('');
+  const [paymentCode, setPaymentCode] = useState('');
 
   const [party, setParty] = useState<Party | null>(null);
   const [partySearch, setPartySearch] = useState('');
@@ -66,8 +95,8 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
   // Draft persistence — survives navigating away + reopening; cleared on Save / Cancel.
   const clearDraft = useSessionDraft(
     `fin-planned-payment:${workspaceId}:${defaultDirection}`,
-    open && !isEdit,
-    { direction, title, amount, currency, scheduledFor, category, reminderAt, notes, party },
+    open && !isEdit && !prefill,
+    { direction, title, amount, currency, scheduledFor, category, reminderAt, notes, party, obligationKind, periodFrom, periodTo, paymentCode },
     (d) => {
       setDirection(d?.direction ?? defaultDirection);
       setTitle(d?.title ?? '');
@@ -80,8 +109,29 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
       setNotes(d?.notes ?? '');
       setParty(d?.party ?? null);
       setPartySearch('');
+      setObligationKind(d?.obligationKind ?? '');
+      setPeriodFrom(d?.periodFrom ?? '');
+      setPeriodTo(d?.periodTo ?? '');
+      setPaymentCode(d?.paymentCode ?? '');
     },
   );
+
+  useEffect(() => {
+    if (!open || !prefill || editing) return;
+    setDirection('out');
+    setTitle(prefill.title ?? '');
+    setAmount(prefill.amount != null ? String(prefill.amount) : '0');
+    setCurrency('EUR');
+    setScheduledFor(prefill.scheduledFor ?? todayLocalISO());
+    setCategory(prefill.category ?? 'tax');
+    setReminderAt('');
+    setNotes(prefill.notes ?? '');
+    setParty(null);
+    setObligationKind(prefill.obligationKind ?? '');
+    setPeriodFrom(monthOf(prefill.periodStart));
+    setPeriodTo(monthOf(prefill.periodEnd ?? prefill.periodStart));
+    setPaymentCode(prefill.paymentCode ?? '');
+  }, [open, prefill, editing]);
 
   // Editing loads the ROW, not the draft — which would be a half-typed new plan.
   useEffect(() => {
@@ -96,6 +146,10 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
     setNotes(editing.notes ?? '');
     setParty(null);
     setPartySearch('');
+    setObligationKind(editing.obligation_kind ?? '');
+    setPeriodFrom(monthOf(editing.obligation_period_start));
+    setPeriodTo(monthOf(editing.obligation_period_end));
+    setPaymentCode(editing.payment_code ?? '');
   }, [open, editing]);
 
   // Search across CRM
@@ -141,6 +195,11 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
         const rolled = await financeService.resolvePrimaryCompanyId(cpContactId).catch(() => null);
         if (rolled) { cpCompanyId = rolled; cpContactId = null; }
       }
+      const taxed = isObligationCategory(category);
+      const kind = taxed && obligationKind ? obligationKind : null;
+      const pStart = taxed ? monthStart(periodFrom) : null;
+      const pEnd = taxed ? monthEnd(periodTo || periodFrom) : null;
+      const code = taxed ? paymentCode.trim() || null : null;
       if (editing) {
         // Only fields the update carries; an untouched party keeps the one it has.
         await financeService.updatePlannedPayment(editing.id, {
@@ -150,6 +209,10 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
           category,
           notes: notes || null,
           reminder_at: reminderAt || null,
+          obligation_kind: kind,
+          obligation_period_start: pStart,
+          obligation_period_end: pEnd,
+          payment_code: code,
           ...(party ? { counterparty_company_id: cpCompanyId, counterparty_contact_id: cpContactId } : {}),
         });
       } else {
@@ -160,6 +223,10 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
           counterpartyContactId: cpContactId,
           notes: notes || undefined,
           reminderAt: reminderAt || null,
+          obligationKind: kind,
+          obligationPeriodStart: pStart,
+          obligationPeriodEnd: pEnd,
+          paymentCode: code,
         });
       }
       toast({ title: editing ? 'Planned payment updated' : 'Planned payment added' });
@@ -209,6 +276,36 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
               </FormField>
             </FormGrid>
           </FormSection>
+
+          {isObligationCategory(category) && (
+            <FormSection title="Tax Details" description="What this pays and the authority's payment ID, so the bank feed can match the transfer.">
+              <FormGrid>
+                <FormField label="Kind">
+                  <Select
+                    value={obligationKind || undefined}
+                    onValueChange={(v) => setObligationKind(v as TaxObligationKind)}
+                    disabled={!!editing?.vat_period_id}
+                  >
+                    <SelectTrigger><SelectValue placeholder="Choose…" /></SelectTrigger>
+                    <SelectContent>
+                      {TAX_OBLIGATION_KINDS.filter((k) => TAX_OBLIGATION_META[k].category === category).map((k) => (
+                        <SelectItem key={k} value={k}>{TAX_OBLIGATION_META[k].label} ({TAX_OBLIGATION_META[k].greek})</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                <FormField label="Payment ID" optional hint="Ταυτότητα οφειλής / RF code from the slip.">
+                  <Input value={paymentCode} onChange={(e) => setPaymentCode(e.target.value)} className="font-mono" />
+                </FormField>
+                <FormField label="Period From" optional>
+                  <Input type="month" value={periodFrom} onChange={(e) => setPeriodFrom(e.target.value)} />
+                </FormField>
+                <FormField label="Period To" optional>
+                  <Input type="month" value={periodTo} onChange={(e) => setPeriodTo(e.target.value)} />
+                </FormField>
+              </FormGrid>
+            </FormSection>
+          )}
 
           <FormSection title="Party">
           <FormField label={direction === 'out' ? 'Pay to (CRM)' : 'Expect from (CRM)'} optional>

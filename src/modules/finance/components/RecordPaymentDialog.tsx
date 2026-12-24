@@ -81,7 +81,9 @@ export const RecordPaymentDialog: React.FC<{
   initialCategoryId?: string;
   /** The party's opening-balance date: a payment on or before it is already inside that balance. */
   openingAsOf?: string | null;
-}> = ({ workspaceId, open, onOpenChange, onSaved, initialCounterparty, orderId, orderLabel, defaultAmount, presetInvoiceId, presetExpenseId, initialIntent = 'record', side = 'customer', payableBills = [], orderCurrency, initialCategoryId, openingAsOf }) => {
+  /** Pre-fill the reference, e.g. a tax payment ID the transfer must carry. */
+  defaultReference?: string;
+}> = ({ workspaceId, open, onOpenChange, onSaved, initialCounterparty, orderId, orderLabel, defaultAmount, presetInvoiceId, presetExpenseId, initialIntent = 'record', side = 'customer', payableBills = [], orderCurrency, initialCategoryId, openingAsOf, defaultReference }) => {
   const { toast } = useToast();
   const [kind, setKind] = useState<Kind>('received');
   const [amount, setAmount] = useState('');
@@ -193,7 +195,7 @@ export const RecordPaymentDialog: React.FC<{
     // Paying a bill is a bank transfer far more often than cash; the general flow starts on cash
     // because it is a counter-side collection.
     setAmount(defaultAmount != null && defaultAmount > 0 ? String(defaultAmount) : ''); setMethod(payingExpense ? 'bank_transfer' : 'cash'); setPaidAt(todayLocalISO());
-    setCategoryId(initialCategoryId ?? ''); setReference(''); setNotes('');
+    setCategoryId(initialCategoryId ?? ''); setReference(defaultReference ?? ''); setNotes('');
     setCurrency(orderCurrency || 'EUR'); setFxRate('1'); setFxRateToBase('1');
     setTargetInvoiceId(presetInvoiceId ?? '');
     setInvoiceId('');

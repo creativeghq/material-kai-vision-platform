@@ -1802,6 +1802,31 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
     ]
   },
   {
+    "name": "get_tax_obligations",
+    "subject": "tax obligations",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "p_from",
+        "type": "date",
+        "required": true
+      },
+      {
+        "name": "p_to",
+        "type": "date",
+        "required": true
+      },
+      {
+        "name": "p_today",
+        "type": "date"
+      }
+    ]
+  },
+  {
     "name": "get_tender_bid_analysis",
     "subject": "tender bid analysis",
     "args": [

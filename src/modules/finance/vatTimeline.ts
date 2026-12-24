@@ -42,7 +42,21 @@ export interface VatTimelinePeriod {
   instalments: 1 | 2;
   payment_code: string | null;
   filed_on: string | null;
+  plans: VatObligationPlan[];
   state: VatPeriodState | string;
+}
+
+/** A filed return's instalment, held as a planned payment (Finance → Planning). */
+export interface VatObligationPlan {
+  id: string;
+  instalment_no: 1 | 2 | null;
+  amount: number;
+  scheduled_for: string;
+  status: 'planned' | 'overdue' | 'paid';
+  payment_code: string | null;
+  paid_on: string | null;
+  method: string | null;
+  settled_outside: boolean | null;
 }
 
 export interface VatTimeline {
@@ -72,14 +86,6 @@ export interface VatPeriodDetail {
   not_deducted_total: number;
   unclassified: { mark: string | null; issue_date: string; issuer: string | null; vat: number }[];
   not_in_platform: { mark: string; issue_date: string; fields: Record<string, number> }[];
-}
-
-export interface VatReturnPayment {
-  id: string;
-  period_id: string;
-  paid_on: string;
-  amount: number;
-  reference: string | null;
 }
 
 type Tone = 'success' | 'warning' | 'error' | 'info' | 'neutral';

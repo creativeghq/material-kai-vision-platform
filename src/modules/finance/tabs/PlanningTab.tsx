@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, CheckCircle2, X, Bell, Loader2, CalendarDays, Coins, ArrowLeftRight, Pencil, Wallet, AlertTriangle, Repeat } from 'lucide-react';
+import { Plus, CheckCircle2, X, Bell, Loader2, CalendarDays, Coins, ArrowLeftRight, Pencil, Wallet, AlertTriangle, Repeat, Landmark } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -19,7 +20,11 @@ import { SectionHeader } from '@/components/shared/SectionHeader';
 import { HubEmptyState, HubTabNav } from '@/components/core/hub';
 import { LineWorkQueueCard } from '@/modules/finance/components/LineWorkQueueCard';
 import { RecordPaymentDialog, type PaymentSaveResult } from '@/modules/finance/components/RecordPaymentDialog';
+import { settlePlanAfterPayment } from '@/modules/finance/plannedPaymentSettlement';
 import { RecurringPlansCard } from '@/modules/finance/components/RecurringPlansCard';
+import { TaxObligationsCard } from '@/modules/finance/components/TaxObligationsCard';
+
+type PlanningPane = 'plan' | 'taxes' | 'recurring' | 'late';
 
 interface Props { workspaceId: string }
 
@@ -95,7 +100,8 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
   const [markingId, setMarkingId] = useState<string | null>(null);
   // Two questions: order LINES a customer waits on, and MONEY on a date. Stacked, the first
   // pushed the second below the fold and the page read as a queue with a table under it.
-  const [pane, setPane] = useState<'plan' | 'recurring' | 'late'>('plan');
+  const [searchParams] = useSearchParams();
+  const [pane, setPane] = useState<PlanningPane>(() => (searchParams.get('pane') === 'taxes' ? 'taxes' : 'plan'));
   const [editRow, setEditRow] = useState<PlannedPayment | null>(null);
   /** Paying for real (Revolut / bank) rather than just recording it — outgoing plans only. */
   const [payRow, setPayRow] = useState<PlannedPayment | null>(null);
@@ -183,48 +189,8 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
     }
   };
 
-  /**
-   * A transfer SENT through Revolut has no payment row yet — the bank feed writes one when it
-   * lands — so closing the plan now would claim a settlement the books cannot show. The plan
-   * stays open. Nothing reconciles the feed back to a plan yet, so the toast says to close it by
-   * hand rather than promising something that will not happen.
-   */
   const closePlanAfterPayment = async (row: PlannedPayment, result?: PaymentSaveResult) => {
-    if (!result?.paymentId) {
-      const copy = result?.duplicate
-        ? { title: 'Already sent', description: `Revolut recognised this as a repeat. "${row.title}" is unchanged.` }
-        : result?.draft
-          ? { title: 'Draft created — nothing has left yet', description: `Approve it in the Revolut app. "${row.title}" stays open until then.` }
-          : result?.sent
-            ? {
-              title: 'Sent — the plan is still open',
-              description: `There is no payment record until the bank feed picks the transfer up. Close "${row.title}" with Mark paid once it lands.`,
-            }
-            : { title: 'Nothing was recorded', description: 'The plan is unchanged.' };
-      toast(copy);
-      await load();
-      return;
-    }
-    try {
-      const res = await financeService.settlePlannedPayment(row.id, { existingPaymentId: result.paymentId });
-      // `already_paid` means the plan was closed by something else and this payment is NOT
-      // attached to it — a second payment against a stale list, which must not read as success.
-      toast(res.outcome === 'already_paid'
-        ? {
-          title: 'The plan was already settled',
-          description: `The payment you just recorded is NOT attached to "${row.title}" — check Payments for a duplicate.`,
-          variant: 'destructive' as const,
-        }
-        : { title: 'Paid', description: `${row.title} is settled and closed.` });
-    } catch (err: any) {
-      // The money is already recorded, so a failure here leaves the plan open beside a real
-      // payment. Safe direction, but it must be said rather than swallowed.
-      toast({
-        title: 'Payment recorded — the plan is still open',
-        description: `Close "${row.title}" by hand: ${err?.message ?? 'the plan could not be updated'}`,
-        variant: 'destructive',
-      });
-    }
+    toast(await settlePlanAfterPayment(row, result));
     await load();
   };
 
@@ -242,9 +208,10 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
       <HubTabNav
         aria-label="Planning sections"
         activeId={pane}
-        onSelect={(id) => setPane(id as 'plan' | 'recurring' | 'late')}
+        onSelect={(id) => setPane(id as PlanningPane)}
         items={[
           { id: 'plan', label: 'Planning', icon: CalendarDays },
+          { id: 'taxes', label: 'Taxes & Contributions', icon: Landmark },
           { id: 'recurring', label: 'Recurring', icon: Repeat },
           { id: 'late', label: 'What is late', icon: AlertTriangle },
         ]}
@@ -252,7 +219,8 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
 
       {/* #432 -- the other half of planning: which order LINES are late. A kitchen customer asks
           about the line, not the payment. */}
-      {pane === 'late' ? <LineWorkQueueCard workspaceId={workspaceId} />
+      {pane === 'taxes' ? <TaxObligationsCard workspaceId={workspaceId} />
+        : pane === 'late' ? <LineWorkQueueCard workspaceId={workspaceId} />
         : pane === 'recurring' ? <RecurringPlansCard workspaceId={workspaceId} /> : (
       <>
       <SectionHeader

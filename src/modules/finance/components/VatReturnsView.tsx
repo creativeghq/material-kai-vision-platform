@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Copy, Landmark, Loader2, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Copy, Landmark, Loader2 } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -14,10 +14,13 @@ import { formatMoney } from '@/utils/decimal';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import { vatReturnsService } from '@/modules/finance/services/vatReturnsService';
-import { RecordVatPaymentDialog, RecordVatReturnDialog } from '@/modules/finance/components/VatReturnDialogs';
+import { RecordVatReturnDialog } from '@/modules/finance/components/VatReturnDialogs';
+import { RecordPaymentDialog } from '@/modules/finance/components/RecordPaymentDialog';
+import { settlePlanAfterPayment } from '@/modules/finance/plannedPaymentSettlement';
+import { paymentMethodLabel } from '@/modules/finance/services/financeService';
 import {
   groupVatFields, latestClosedPeriod, nextVatAction, vatPeriodLabel, vatStateOf,
-  type VatPeriodDetail, type VatReturnPayment, type VatTimeline, type VatTimelinePeriod,
+  type VatObligationPlan, type VatPeriodDetail, type VatTimeline, type VatTimelinePeriod,
 } from '@/modules/finance/vatTimeline';
 
 const money = (v: number | null | undefined) => formatMoney(v ?? null, 'EUR');
@@ -61,7 +64,7 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
   const [error, setError] = React.useState<string | null>(null);
   const [open, setOpen] = React.useState<string | null>(null);
   const [filing, setFiling] = React.useState<VatTimelinePeriod | null>(null);
-  const [paying, setPaying] = React.useState<VatTimelinePeriod | null>(null);
+  const [paying, setPaying] = React.useState<{ plan: VatObligationPlan; title: string } | null>(null);
   const [detailToken, setDetailToken] = React.useState(0);
 
   const load = React.useCallback(async () => {
@@ -264,8 +267,8 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
                                 </Button>
                               )}
                               {canOperateFinance && p.source === 'filed' && (p.remaining ?? 0) > 0 && (
-                                <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setPaying(p)}>
-                                  Add payment
+                                <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { const plan = nextOpenPlan(p); if (plan) setPaying({ plan, title: planTitle(p, plan, months) }); }}>
+                                  Pay
                                 </Button>
                               )}
                             </TableCell>
@@ -280,7 +283,7 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
                                   canOperate={canOperateFinance}
                                   reloadToken={detailToken}
                                   onRecord={() => setFiling(p)}
-                                  onChanged={changed}
+                                  onPay={(plan) => setPaying({ plan, title: planTitle(p, plan, months) })}
                                   onCopied={() => toast({ title: 'Payment ID copied' })}
                                 />
                               </TableCell>
@@ -304,15 +307,29 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
         onClose={() => setFiling(null)}
         onSaved={changed}
       />
-      <RecordVatPaymentDialog
-        period={paying}
-        periodMonths={months}
-        onClose={() => setPaying(null)}
-        onSaved={changed}
-      />
+      {paying && (
+        <RecordPaymentDialog
+          workspaceId={workspaceId}
+          open
+          side="supplier"
+          defaultAmount={Number(paying.plan.amount)}
+          defaultReference={paying.plan.payment_code ?? undefined}
+          onOpenChange={(v) => { if (!v) setPaying(null); }}
+          onSaved={async (res) => {
+            toast(await settlePlanAfterPayment({ id: paying.plan.id, title: paying.title }, res));
+            changed();
+          }}
+        />
+      )}
     </div>
   );
 };
+
+const nextOpenPlan = (p: VatTimelinePeriod): VatObligationPlan | undefined =>
+  p.plans.find((plan) => plan.status !== 'paid');
+
+const planTitle = (p: VatTimelinePeriod, plan: VatObligationPlan, months: number) =>
+  `VAT return ${vatPeriodLabel(p.period_start, months)}${p.plans.length > 1 && plan.instalment_no ? ` — instalment ${plan.instalment_no} of ${p.plans.length}` : ''}`;
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="min-w-0 space-y-2">
@@ -337,34 +354,19 @@ const VatPeriodDetailPanel: React.FC<{
   canOperate: boolean;
   reloadToken: number;
   onRecord: () => void;
-  onChanged: () => void;
+  onPay: (plan: VatObligationPlan) => void;
   onCopied: () => void;
-}> = ({ workspaceId, period, months, canOperate, reloadToken, onRecord, onChanged, onCopied }) => {
-  const { toast } = useToast();
+}> = ({ workspaceId, period, months, canOperate, reloadToken, onRecord, onPay, onCopied }) => {
   const [detail, setDetail] = React.useState<VatPeriodDetail | null>(null);
-  const [payments, setPayments] = React.useState<VatReturnPayment[]>([]);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let live = true;
-    Promise.all([
-      vatReturnsService.detail(workspaceId, period.period_start, period.period_end),
-      period.period_id ? vatReturnsService.payments(period.period_id) : Promise.resolve([] as VatReturnPayment[]),
-    ]).then(([d, pay]) => {
-      if (!live) return;
-      setDetail(d); setPayments(pay); setError(null);
-    }).catch((e) => { if (live) setError((e as Error).message); });
+    vatReturnsService.detail(workspaceId, period.period_start, period.period_end)
+      .then((d) => { if (live) { setDetail(d); setError(null); } })
+      .catch((e) => { if (live) setError((e as Error).message); });
     return () => { live = false; };
-  }, [workspaceId, period.period_start, period.period_end, period.period_id, reloadToken]);
-
-  const removePayment = async (id: string) => {
-    try {
-      await vatReturnsService.deletePayment(id);
-      onChanged();
-    } catch (e) {
-      toast({ title: 'Could not remove the payment', description: (e as Error).message, variant: 'destructive' });
-    }
-  };
+  }, [workspaceId, period.period_start, period.period_end, reloadToken]);
 
   if (error) return <div className="p-4 text-xs text-red-600 dark:text-red-400">Could not load this period: {error}</div>;
   if (!detail) {
@@ -505,21 +507,33 @@ const VatPeriodDetailPanel: React.FC<{
           </div>
         )}
 
-        {payments.length > 0 && (
-          <div className="space-y-1 border-t border-hairline pt-2">
-            {payments.map((pay) => (
-              <div key={pay.id} className="flex items-center justify-between gap-2 text-xs">
-                <span>Paid {formatDate(pay.paid_on)}{pay.reference ? ` · ${pay.reference}` : ''}</span>
-                <span className="flex items-center gap-1 tabular-nums">
-                  {money(pay.amount)}
-                  {canOperate && (
-                    <button type="button" aria-label="Remove payment" className="text-muted-foreground hover:text-foreground" onClick={() => void removePayment(pay.id)}>
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  )}
+        {period.plans.length > 0 && (
+          <div className="space-y-1.5 border-t border-hairline pt-2">
+            {period.plans.map((plan) => (
+              <div key={plan.id} className="flex items-center justify-between gap-2 text-xs">
+                <span className="min-w-0">
+                  <span className="font-medium">
+                    {period.plans.length > 1 && plan.instalment_no ? `Instalment ${plan.instalment_no}` : 'Payment'}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {plan.status === 'paid'
+                      ? ` · paid ${plan.paid_on ? formatDate(plan.paid_on) : ''}${plan.method ? ` · ${paymentMethodLabel(plan.method)}` : ''}${plan.settled_outside ? ' · outside the platform' : ''}`
+                      : ` · due ${formatDate(plan.scheduled_for)}`}
+                  </span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2 tabular-nums">
+                  {money(plan.amount)}
+                  {plan.status === 'paid'
+                    ? <Badge variant="success">Paid</Badge>
+                    : canOperate
+                      ? <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => onPay(plan)}>Pay</Button>
+                      : <Badge variant={plan.scheduled_for < todayLocalISO() ? 'error' : 'info'}>{plan.scheduled_for < todayLocalISO() ? 'Overdue' : 'Due'}</Badge>}
                 </span>
               </div>
             ))}
+            <Link to={`${financeTabUrl(FINANCE_TAB.planning)}&pane=taxes`} className="inline-block text-xs text-primary hover:underline">
+              All taxes &amp; contributions →
+            </Link>
           </div>
         )}
 

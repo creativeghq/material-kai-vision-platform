@@ -1,7 +1,7 @@
 /** myDATA book (ΑΑΔΕ) — what the tax authority holds, and nothing else. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, BookOpen, Download, Loader2, RefreshCw } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -100,7 +100,8 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
   const [sync, setSync] = useState<BookSyncState | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [view, setView] = useState<BookView>('summary');
+  const [searchParams] = useSearchParams();
+  const [view, setView] = useState<BookView>(() => (searchParams.get('view') === 'vat' ? 'vat' : 'summary'));
   const [reloadToken, setReloadToken] = useState(0);
 
   const range = period === 'custom' ? { from: customFrom, to: customTo } : rangeForPeriod(period);

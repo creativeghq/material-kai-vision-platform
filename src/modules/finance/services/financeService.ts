@@ -3,6 +3,7 @@
 // purchase orders, supplier bills, credit notes, quote activities,
 // and report aggregations (AR/AP aging, P&L, cash flow, follow-up queue).
 
+import type { TaxObligationKind } from '@/modules/finance/taxObligations';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
 import { isValidIban, normalizeIban } from '@/utils/iban';
@@ -3388,6 +3389,7 @@ export type PlannedPaymentCategory =
   | 'utility'
   | 'tax'
   | 'salary'
+  | 'social_security'
   | 'expected_receipt'
   | 'loan'
   | 'expense'
@@ -3414,6 +3416,13 @@ export interface PlannedPayment {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  payroll_run_id: string | null;
+  obligation_kind: TaxObligationKind | null;
+  obligation_period_start: string | null;
+  obligation_period_end: string | null;
+  payment_code: string | null;
+  vat_period_id: string | null;
+  instalment_no: 1 | 2 | null;
 }
 
 export interface PartyRow {
@@ -3738,6 +3747,10 @@ const _financeServiceV2 = {
     invoiceId?: string | null;
     notes?: string;
     reminderAt?: string | null;
+    obligationKind?: TaxObligationKind | null;
+    obligationPeriodStart?: string | null;
+    obligationPeriodEnd?: string | null;
+    paymentCode?: string | null;
   }): Promise<PlannedPayment> {
     const { data, error } = await supabase.from('planned_payments').insert({
       workspace_id: input.workspaceId,
@@ -3753,6 +3766,10 @@ const _financeServiceV2 = {
       invoice_id: input.invoiceId ?? null,
       notes: input.notes ?? null,
       reminder_at: input.reminderAt ?? null,
+      obligation_kind: input.obligationKind ?? null,
+      obligation_period_start: input.obligationPeriodStart ?? null,
+      obligation_period_end: input.obligationPeriodEnd ?? null,
+      payment_code: input.paymentCode?.trim() || null,
     }).select().single();
     if (error) throw error;
     return data as PlannedPayment;
@@ -3760,7 +3777,7 @@ const _financeServiceV2 = {
 
   async updatePlannedPayment(id: string, patch: Partial<PlannedPayment>): Promise<void> {
     const allowed: Record<string, unknown> = {};
-    for (const k of ['title','amount','scheduled_for','category','notes','status','reminder_at','counterparty_company_id','counterparty_contact_id'] as const) {
+    for (const k of ['title','amount','scheduled_for','category','notes','status','reminder_at','counterparty_company_id','counterparty_contact_id','obligation_kind','obligation_period_start','obligation_period_end','payment_code'] as const) {
       if (patch[k] !== undefined) allowed[k] = patch[k];
     }
     // Moving the date asks a NEW question, so the old answer stops counting. Without this a plan
@@ -3786,6 +3803,15 @@ const _financeServiceV2 = {
    * Pass `existingPaymentId` when the money was already recorded through RecordPaymentDialog —
    * the call is then only the stamp. Omitting it records a SECOND payment.
    */
+  /** A posted payroll run's payments to AADE and e-EFKA, for its paid status on the HR screen. */
+  async listPayrollObligationPlans(runId: string): Promise<PlannedPayment[]> {
+    const { data, error } = await supabase.from('planned_payments')
+      .select('*').eq('payroll_run_id', runId).not('obligation_kind', 'is', null)
+      .neq('status', 'cancelled').order('scheduled_for');
+    if (error) throw error;
+    return (data ?? []) as PlannedPayment[];
+  },
+
   async settlePlannedPayment(
     planId: string,
     opts: { method?: PaymentMethod; bankAccountId?: string | null; paidOn?: string | null; existingPaymentId?: string | null } = {},

@@ -221,19 +221,17 @@ export async function handleAccounting(action: string, ctx: AcctCtx): Promise<Re
       let stamped = 0;
       if (run) {
         for (const m of (out.matches ?? [])) {
-          const pid = String(m?.payment_id ?? '').trim();
+          const pid = String(m?.payment_id ?? '').replace(/[^0-9A-Za-z]/g, '').slice(0, 40);
           if (!pid || (m.status !== 'matched' && m.status !== 'mismatch')) continue;
-          const category = m.obligation === 'income_tax' ? 'tax'
-            : (m.obligation === 'efka' || m.obligation === 'auxiliary_fund') ? 'social_security' : null;
-          if (!category) continue;
-          const { data: pp } = await supabase.from('planned_payments')
-            .select('id, notes').eq('workspace_id', workspaceId).eq('category', category).ilike('title', `%${period}%`).limit(1).maybeSingle();
-          // Idempotent: re-running "Prepare period" (expected after fixing a doc) must not append
-          // the same "Payment ID:" line again.
-          if (pp && !String(pp.notes ?? '').includes(`Payment ID: ${pid}`)) {
-            await supabase.from('planned_payments').update({ notes: `${pp.notes ?? ''}\nPayment ID: ${pid}`.trim() }).eq('id', pp.id);
-            stamped++;
-          }
+          const kind = m.obligation === 'income_tax' ? 'withheld_income_tax' : m.obligation === 'efka' ? 'efka' : null;
+          if (!kind) continue;
+          // The run's own plan, written by hr_post_payroll_to_finance; the payment ID lets the bank feed match the transfer.
+          const { data: stampedRows } = await supabase.from('planned_payments')
+            .update({ payment_code: pid })
+            .eq('workspace_id', workspaceId).eq('payroll_run_id', run.id).eq('obligation_kind', kind)
+            .neq('status', 'paid').or(`payment_code.is.null,payment_code.neq.${pid}`)
+            .select('id');
+          stamped += stampedRows?.length ?? 0;
         }
       }
       return json({ reconciliation: out, stamped_finance_lines: stamped, credits_used: creditsUsed });
