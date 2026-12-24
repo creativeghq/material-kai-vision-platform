@@ -2,6 +2,7 @@
 import { createContext } from 'react';
 import { BoxGeometry, Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { fitRadius, roundedBoxGeometry } from '@/lib/scene/partGeometry';
 import { DEFAULT_CONSTRUCTION, generateCabinet, type BoardSlot, type CabinetConstruction, type Fitting, type Vec3 } from '@/lib/scene/cabinetPanels';
 import { kitchenPieces, type KitchenLayout } from '@/lib/scene/kitchenComposition';
 import { nounOfFront, type FrontMove } from '@/components/features/scenestudio/MovingFront';
@@ -36,14 +37,20 @@ export interface KitchenGeometry extends BoardMeshes {
 
 const FITTING_GROUP: Record<Fitting['kind'], FittingGroup> = { handle: 'metal', knob: 'metal', hinge: 'hardware', runner: 'hardware', gola: 'gola', appliance: 'appliance' };
 
+/** Board edges are eased like a real edge-banded panel; boards thinner than this stay square. */
+const BOARD_EDGE_M = 0.0015;
+const ROUNDED_FROM_M = 0.008;
+
 /** A box whose UVs run in metres along each face, placed by centre and Euler rotation (mm in, metres out). */
 function placedBox(size: Vec3, pos: Vec3, rot: Vec3 | undefined, offset: Vec3): BufferGeometry {
   const [sx, sy, sz] = size.map((v) => v / 1000);
-  const g = new BoxGeometry(sx, sy, sz);
+  const r = Math.min(sx, sy, sz) >= ROUNDED_FROM_M ? fitRadius([sx, sy, sz], BOARD_EDGE_M) : 0;
+  const g = r > 0 ? roundedBoxGeometry([sx, sy, sz], r, 1) : new BoxGeometry(sx, sy, sz);
   const uv = g.getAttribute('uv');
+  const perFace = uv.count / 6;
   const faceDims: Array<[number, number]> = [[sz, sy], [sz, sy], [sx, sz], [sx, sz], [sx, sy], [sx, sy]];
   for (let i = 0; i < uv.count; i++) {
-    const [du, dv] = faceDims[Math.floor(i / 4)];
+    const [du, dv] = faceDims[Math.floor(i / perFace)];
     uv.setXY(i, uv.getX(i) * du, uv.getY(i) * dv);
   }
   const q = new Quaternion().setFromEuler(new Euler(rot?.[0] ?? 0, rot?.[1] ?? 0, 0, 'YXZ'));

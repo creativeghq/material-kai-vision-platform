@@ -1,14 +1,17 @@
 /** Photo mode: when the camera rests, the room is path traced in the browser (real bounced light); moving drops back to the live view. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { ACESFilmicToneMapping, Color, Matrix4, type PerspectiveCamera, MeshBasicMaterial, NormalBlending, type Texture as TextureT, type WebGLRenderTarget, type Material, type Mesh, type Object3D, type Scene, type Texture } from 'three';
-import { DenoiseMaterial, GradientEquirectTexture, PathTracingSceneGenerator, WebGLPathTracer } from 'three-gpu-pathtracer';
+import { ACESFilmicToneMapping, AgXToneMapping, Color, Matrix4, type PerspectiveCamera, MeshBasicMaterial, NormalBlending, type Texture as TextureT, type WebGLRenderTarget, type Material, type Mesh, type Object3D, type Scene, type Texture } from 'three';
+import { DenoiseMaterial, PathTracingSceneGenerator, WebGLPathTracer } from 'three-gpu-pathtracer';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 import { denoise as cleanPhoto, denoiserNet, forgetDenoiser, photoExposure, photoTexture, readFloatPixels, renderGuides, type PhotoGuides } from '@/components/features/scenestudio/photoDenoiser';
 import type { GpuTracer } from '@/components/features/scenestudio/photoTracerGpu';
 import { drawOutdoorsOver } from '@/components/features/scenestudio/outdoorsOverlay';
 import { excludedFromTrace, withTraceView } from '@/components/features/scenestudio/traceView';
+import { daylightSky } from '@/components/features/scenestudio/daylightSky';
+import { NIGHT_ENV } from '@/components/features/scenestudio/sceneDetail';
+import { PHOTO_EXPOSURE_GAIN, PHOTO_LOOK, SKY_INTENSITY } from '@/lib/scene/photoFinish';
 
 const MAX_SAMPLES = 120;
 const CLEAN_AT = [24, 60, MAX_SAMPLES];
@@ -61,16 +64,11 @@ function sceneSignature(scene: Object3D): number {
   return hash;
 }
 
-type PhotoProps = { indoorAt(x: number, y: number, z: number): boolean; onProgress(samples: number, settled: boolean, preparing: boolean): void };
+type PhotoProps = { indoorAt(x: number, y: number, z: number): boolean; onProgress(samples: number, settled: boolean, preparing: boolean): void; night?: boolean };
+type TracedProps = PhotoProps & { sky: Texture };
 
-export function photoSky() {
-  const g = new GradientEquirectTexture(256);
-  g.topColor.set('#cfe3ff');
-  g.bottomColor.set('#b9ab98');
-  g.exponent = 1.6;
-  g.update();
-  return g;
-}
+const TONE = PHOTO_LOOK.toneMapping === 'agx' ? AgXToneMapping : ACESFilmicToneMapping;
+const skyIntensity = (night?: boolean) => SKY_INTENSITY * (night ? NIGHT_ENV : 1);
 
 let webgpu: Promise<boolean> | null = null;
 export const hasWebGPU = () => (webgpu ??= (async () => {
@@ -81,6 +79,7 @@ export const hasWebGPU = () => (webgpu ??= (async () => {
 export const PhotoMode: React.FC<PhotoProps> = (props) => {
   const [backend, setBackend] = useState<'probe' | 'webgpu' | 'webgl'>('probe');
   const [resets, setResets] = useState(0);
+  const [sky, setSky] = useState<Texture | null>(null);
   const el = useThree((s) => s.gl.domElement);
   const report = useRef(props.onProgress);
   report.current = props.onProgress;
@@ -91,23 +90,29 @@ export const PhotoMode: React.FC<PhotoProps> = (props) => {
     return () => { live = false; };
   }, []);
   useEffect(() => {
+    let live = true;
+    let made: Texture | null = null;
+    void daylightSky().then((t) => { made = t; if (live) setSky(t); else t.dispose(); });
+    return () => { live = false; made?.dispose(); };
+  }, []);
+  useEffect(() => {
     const again = () => setResets((n) => n + 1);
     el.addEventListener('webglcontextrestored', again);
     return () => el.removeEventListener('webglcontextrestored', again);
   }, [el]);
-  if (backend === 'webgpu') return <TracedOnWebGPU {...props} onFail={() => setBackend('webgl')} />;
+  if (!sky) return null;
+  if (backend === 'webgpu') return <TracedOnWebGPU {...props} sky={sky} onFail={() => setBackend('webgl')} />;
   // A restored context keeps the tracer's texture array empty, so every textured surface would trace black: build a fresh tracer.
-  if (backend === 'webgl') return <TracedOnWebGL key={resets} {...props} />;
+  if (backend === 'webgl') return <TracedOnWebGL key={resets} {...props} sky={sky} />;
   return null;
 };
 
 const GPU_SAMPLES = 128;
 
-const TracedOnWebGPU: React.FC<PhotoProps & { onFail(): void }> = ({ indoorAt, onProgress, onFail }) => {
+const TracedOnWebGPU: React.FC<TracedProps & { onFail(): void }> = ({ indoorAt, onProgress, onFail, sky, night }) => {
   const { gl, scene, camera } = useThree();
   const tracer = useRef<GpuTracer | null>(null);
   const depthOnly = useMemo(() => new MeshBasicMaterial({ colorWrite: false }), []);
-  const sky = useMemo(photoSky, []);
   const state = useRef({ showing: false, exposure: null as number | null, reading: false, run: 0, reported: '' });
   const fail = useRef(onFail);
   fail.current = onFail;
@@ -121,8 +126,8 @@ const TracedOnWebGPU: React.FC<PhotoProps & { onFail(): void }> = ({ indoorAt, o
     live.style.zIndex = '1';
     live.parentElement?.insertBefore(canvas, live);
     scene.environment = sky;
-    scene.environmentIntensity = 1.3;
-    gl.toneMapping = ACESFilmicToneMapping;
+    scene.environmentIntensity = skyIntensity(night);
+    gl.toneMapping = TONE;
     let ended = false;
     void import('@/components/features/scenestudio/photoTracerGpu')
       .then((m) => m.createGpuTracer(canvas, scene as Scene, camera as PerspectiveCamera, GPU_SAMPLES, () => fail.current()))
@@ -139,10 +144,9 @@ const TracedOnWebGPU: React.FC<PhotoProps & { onFail(): void }> = ({ indoorAt, o
       scene.environmentIntensity = prev.intensity;
       gl.toneMapping = prev.tone;
       gl.toneMappingExposure = prev.exposure;
-      sky.dispose();
       depthOnly.dispose();
     };
-  }, [gl, scene, camera, sky, depthOnly]);
+  }, [gl, scene, camera, sky, depthOnly, night]);
 
   useFrame(() => {
     const t = tracer.current;
@@ -186,7 +190,7 @@ const TracedOnWebGPU: React.FC<PhotoProps & { onFail(): void }> = ({ indoorAt, o
   return null;
 };
 
-const TracedOnWebGL: React.FC<PhotoProps> = ({ indoorAt, onProgress }) => {
+const TracedOnWebGL: React.FC<TracedProps> = ({ indoorAt, onProgress, sky, night }) => {
   const { gl, scene, camera } = useThree();
   const depthOnly = useMemo(() => new MeshBasicMaterial({ colorWrite: false }), []);
   const denoise = useMemo(() => {
@@ -268,8 +272,6 @@ const TracedOnWebGL: React.FC<PhotoProps> = ({ indoorAt, onProgress }) => {
     }
   };
 
-  const sky = useMemo(photoSky, []);
-
   const built = useRef<number | null>(null);
   const pending = useRef<{ sig: number; at: number } | null>(null);
   const lastCam = useRef(new Matrix4());
@@ -283,8 +285,8 @@ const TracedOnWebGL: React.FC<PhotoProps> = ({ indoorAt, onProgress }) => {
     const prevTone = gl.toneMapping;
     const prevExposure = gl.toneMappingExposure;
     scene.environment = sky;
-    scene.environmentIntensity = 1.3;
-    gl.toneMapping = ACESFilmicToneMapping;
+    scene.environmentIntensity = skyIntensity(night);
+    gl.toneMapping = TONE;
     built.current = null;
     return () => {
       if (scene.environment === sky) scene.environment = prevEnv === sky ? null : prevEnv;
@@ -297,14 +299,13 @@ const TracedOnWebGL: React.FC<PhotoProps> = ({ indoorAt, onProgress }) => {
       clean.material.dispose();
       denoise.dispose();
       denoise.material.dispose();
-      sky.dispose();
       depthOnly.dispose();
     };
-  }, [scene, gl, sky, tracer, depthOnly, denoise, clean]);
+  }, [scene, gl, sky, tracer, depthOnly, denoise, clean, night]);
 
   useFrame(({ clock }) => {
     const tracing = !(tracer as unknown as { isCompiling: boolean }).isCompiling && tracer.samples >= 1;
-    gl.toneMappingExposure = !tracing ? 1 : indoorAt(camera.position.x, camera.position.y, camera.position.z) ? photo.current.exposure ?? 2.3 : 0.85;
+    gl.toneMappingExposure = !tracing ? 1 : (indoorAt(camera.position.x, camera.position.y, camera.position.z) ? photo.current.exposure ?? 2.3 : 0.85) * PHOTO_EXPOSURE_GAIN;
     const sig = sceneSignature(scene);
     const now = clock.elapsedTime;
     if (sig !== built.current) {

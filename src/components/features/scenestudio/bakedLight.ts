@@ -3,10 +3,12 @@ import {
   BufferAttribute, Color, DataTexture, FloatType, Matrix3, MeshBasicMaterial, NearestFilter, PerspectiveCamera, RGBAFormat, SRGBColorSpace, ShaderMaterial,
   Texture, Vector3, WebGLRenderTarget, type Material, type Mesh, type Object3D, type Scene, type WebGLRenderer,
 } from 'three';
-import { GradientEquirectTexture, WebGLPathTracer } from 'three-gpu-pathtracer';
+import { WebGLPathTracer } from 'three-gpu-pathtracer';
 
 import { denoise, denoiserNet, exposureOf, readFloatPixels } from '@/components/features/scenestudio/photoDenoiser';
 import { withTraceView } from '@/components/features/scenestudio/traceView';
+import { daylightSky } from '@/components/features/scenestudio/daylightSky';
+import { SKY_INTENSITY } from '@/lib/scene/photoFinish';
 import { disposeTracer } from '@/components/features/scenestudio/PhotoMode';
 import { atlasFromLayout, layoutOf, packCharts, type Atlas, type AtlasLayout } from '@/lib/scene/lightmapAtlas';
 import { pointInPolygon } from '@/lib/scene/sceneGeometry';
@@ -251,13 +253,12 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
   const normal = renderAtlas(gl, scene, charts, atlas, 'normal');
   const albedo = renderAtlas(gl, scene, charts, atlas, 'albedo');
 
-  const sky = new GradientEquirectTexture(256);
-  sky.topColor.set('#cfe3ff'); sky.bottomColor.set('#b9ab98'); sky.exponent = 1.6; sky.update();
+  const sky = await daylightSky();
   const prev = { env: scene.environment, k: scene.environmentIntensity };
   const ceilings: Object3D[] = [];
   scene.traverse((o) => { if (o.userData?.surface === 'ceiling' && !o.visible) { o.visible = true; ceilings.push(o); } });
   scene.environment = sky;
-  scene.environmentIntensity = 1.3;
+  scene.environmentIntensity = SKY_INTENSITY;
   const tracer = new WebGLPathTracer(gl);
   const inner = (tracer as unknown as { _pathTracer: { material: ShaderMaterial & { setDefine(k: string, v: number): void }; setSize(w: number, h: number): void; update(): void; samples: number; target: WebGLRenderTarget; tiles: { set(x: number, y: number): void }; isCompiling: boolean } })._pathTracer;
   try {

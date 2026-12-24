@@ -229,10 +229,13 @@ export const Picture: React.FC<{ w: number; h: number; colour: string; mirror: b
   );
 };
 
-/** A worktop slab, or the pieces left around a sink cut-out; the pattern runs on across the joints. */
+const WORKTOP_EDGE_M = 0.003;
+
+/** A worktop slab, or the pieces left around a sink cut-out; the pattern runs on across the joints, so only a whole slab has its edges eased. */
 export function worktopGeometry(pieces: Array<{ pos: V3; size: V3 }>): BufferGeometry[] {
+  const edge = pieces.length === 1 ? WORKTOP_EDGE_M : undefined;
   return pieces.map(({ pos, size }) => {
-    const g = partGeometry(size);
+    const g = partGeometry(size, edge);
     const uv = g.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + pos[0], uv.getY(i) + pos[2]);
     return g;

@@ -278,6 +278,31 @@ product packshot gives truer colour than a room crop.
 **Probe:** `object_3d.generation_failing` (registry, warning, autoheal off): ≥3 runs in 24h with <50% ready, or a row
 stuck `processing` > 30 min.
 
+## 4b. Picture finish and architectural trim
+
+- **Photo Mode and 360° views develop with AgX** (`PHOTO_LOOK` in `src/lib/scene/photoFinish.ts`: contrast 1.14, saturation 1.1,
+  a slightly warm white balance, exposure ×1.15 over `photoExposure`, because AgX sits darker than ACES at one exposure). A Photo
+  Mode still also gets a vignette and window bloom (`PHOTO_LENS`, MuTracer's own display settings); a 360° view does not, since
+  each cube face would carry its own and the seams would show. The live view (Walk, 3D View, client tour) stays on ACES, because
+  on the Demo Apartment AgX greyed the anthracite fronts and the oak. While WALKING it adds `LIVE_FINISH`: the view outside is
+  drawn ×1.7 brighter (an interior-exposed camera sees a bright window), and a bloom with threshold 1.3 catches only those windows,
+  plus a light vignette. The 3D View overview gets neither: there the sunlit wall caps crossed the threshold and haloed. Walking
+  fps on an Iris Xe stayed 27.8–37.5 against 28.8–33 before (measured 2026-12-24, headless Chrome).
+- **Traced pictures and the baked light are lit by a daylight sky**, `public/env/sky.hdr` — Poly Haven "Kloofendal Overcast"
+  1k by Greg Zaal, CC0 (https://polyhaven.com/a/kloofendal_overcast, licence https://polyhaven.com/license), chosen to match the
+  overcast garden seen through the windows. `tameSky` clamps anything over 8× the sky median (a sun; the scene's own sun light stands
+  in for it, so the light presets keep working) and scales the sky half to the mean of the gradient sky it replaced, so exposure lands
+  where it did. If the file cannot be loaded the old gradient is used. Night scales the sky by the live view's night factor.
+- **Trim is derived from the walls and openings** by `wallTrim` (`src/lib/scene/archTrim.ts`), never stored: skirting on each room
+  face of a wall (not on the facade), door and cased-opening architraves on both faces, an inside window board under every window with a
+  sill, a light switch on the latch side of each door at 1100 mm (the hinge side when there is no wall), and a floor socket at 300 mm on
+  each wall stretch of 1.5 m or more, none in a room holding a WC, bath or shower. Kitchen base runs draw the sockets and isolators their
+  electrical drawing (`runServicePoints`) places above the worktop. A window frame sits 20% of the wall thickness toward the outside,
+  leaving the deeper reveal inside; its stone sill is outside only.
+- **Edges are eased**: cabinet boards 1.5 mm (boards under 8 mm stay square), a one-piece worktop 3 mm, door leaves, linings, window
+  frames and trim 3–4 mm. Walls, floors and ceilings stay square — the bake charts each flat face of those meshes, and a rounded edge
+  would make a wall mesh unbakeable. Trim and boards are not baked surfaces, so adding them never changes `atlas_sig` or `home_sig`.
+
 ## 5. Model choices and the measurements behind them
 
 All on our own inputs (IKEA-style packshots, Demo Apartment renders), 2026-11-24 … 26. One sample per model per case.

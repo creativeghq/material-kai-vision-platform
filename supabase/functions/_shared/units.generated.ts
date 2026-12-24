@@ -7,7 +7,6 @@
 export interface UnitDef {
   /** Stable key persisted in `warehouse_items.unit`, `product_prices.unit`, etc. */
   key: string;
-  /** What the operator sees. */
   label: string;
   /** AADE myDATA measurement_unit code, null when the unit has no AADE equivalent. */
   mydataCode: number | null;
@@ -23,9 +22,7 @@ export const UNITS: UnitDef[] = [
   { key: 'm', label: 'metres', mydataCode: 4, divisible: true },
   { key: 'm2', label: 'm² (square metres)', mydataCode: 5, isArea: true, divisible: true },
   { key: 'm3', label: 'm³ (cubic metres)', mydataCode: 6, divisible: true },
-  // AADE Appendix §9 code 7, "Pieces_Other Cases" — the seventh coded unit, published by AADE
-  // and missing here (and from `mydata_reference`) until the Appendix of 15/07/2025 was read
-  // against them. A DISTINCT code, not an alias of `pcs`: AADE separates the two on purpose,
+  // AADE Appendix §9 code 7, "Pieces_Other Cases": a DISTINCT code, not an alias of `pcs`,
   // so `normalizeUnit` must not fold one into the other.
   { key: 'pcs_other', label: 'pieces (other cases)', mydataCode: 7 },
   // No AADE code — packaging/commercial units. They must be converted to a coded unit

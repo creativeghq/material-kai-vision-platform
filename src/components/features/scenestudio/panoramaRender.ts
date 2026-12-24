@@ -2,7 +2,9 @@
 import { Color, MeshBasicMaterial, PerspectiveCamera, SRGBColorSpace, WebGLRenderTarget, type Object3D, type Scene, type Vector3, type WebGLRenderer } from 'three';
 import { EquirectCamera, WebGLPathTracer } from 'three-gpu-pathtracer';
 
-import { disposeTracer, hasWebGPU, photoSky } from '@/components/features/scenestudio/PhotoMode';
+import { disposeTracer, hasWebGPU } from '@/components/features/scenestudio/PhotoMode';
+import { daylightSky } from '@/components/features/scenestudio/daylightSky';
+import { SKY_INTENSITY } from '@/lib/scene/photoFinish';
 import { photoExposure, readFloatPixels } from '@/components/features/scenestudio/photoDenoiser';
 import { drawOutdoorsOver } from '@/components/features/scenestudio/outdoorsOverlay';
 import { withTraceView } from '@/components/features/scenestudio/traceView';
@@ -167,10 +169,10 @@ async function encode(rgba: Uint8ClampedArray, width: number, height: number): P
 
 export async function renderPanorama(gl: WebGLRenderer, scene: Scene, position: Vector3, opts: Options): Promise<Panorama> {
   const started = performance.now();
-  const sky = photoSky();
+  const sky = await daylightSky();
   const prev = { env: scene.environment, k: scene.environmentIntensity };
   scene.environment = sky;
-  scene.environmentIntensity = 1.3;
+  scene.environmentIntensity = SKY_INTENSITY;
   try {
     scene.updateMatrixWorld(true);
     const outside = outdoorFaces(gl, scene, position, FACE_SIZE);

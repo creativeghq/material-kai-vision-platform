@@ -3,6 +3,7 @@ import { THREESync, fromTHREECamera } from '@meimu/mutracer/three';
 import { PerspectiveCamera, Quaternion, Vector3, type OrthographicCamera, type Scene } from 'three';
 
 import { withTraceVisibility } from '@/components/features/scenestudio/traceView';
+import { PHOTO_EXPOSURE_GAIN, PHOTO_LENS, PHOTO_LOOK } from '@/lib/scene/photoFinish';
 
 const PIXEL_BUDGET = 1_500_000;
 const STILL_FOR_MS = 250;
@@ -53,7 +54,7 @@ export async function createGpuTracer(canvas: HTMLCanvasElement, scene: Scene, c
   const sync = new THREESync(engine, { scene, camera: traced });
   const render = new Render(engine, { maxSamples, bounces: 6, batchSamples: true });
   render.setDenoiser({ type: 'oidn', schedule: 'progressive' }).catch(() => render.setDenoiser({ type: 'jnlm' }).catch(() => undefined));
-  engine.display.toneMapping = 'aces';
+  Object.assign(engine.display, PHOTO_LOOK, PHOTO_LENS);
   let size = '';
   let refill: AbortController | null = null;
   let disposed = false;
@@ -85,7 +86,7 @@ export async function createGpuTracer(canvas: HTMLCanvasElement, scene: Scene, c
     },
     samples: () => render.samples,
     status: () => render.status,
-    exposure(value) { engine.display.toneMappingExposure = value; },
+    exposure(value) { engine.display.toneMappingExposure = value * PHOTO_EXPOSURE_GAIN; },
     hdr: () => render.readPixels('hdr').then((r) => r.data),
     dispose() {
       if (disposed) return;
@@ -138,7 +139,7 @@ export async function traceCubeFaces(scene: Scene, position: Vector3, opts: {
     const render = new Render(engine, { width: opts.size, height: opts.size, maxSamples: opts.samples, bounces: 6 });
     renders.push(probe, render);
     await render.setDenoiser({ type: 'oidn' }).catch(() => render.setDenoiser({ type: 'jnlm' }).catch(() => undefined));
-    engine.display.toneMapping = 'aces';
+    Object.assign(engine.display, PHOTO_LOOK);
     let exposure = 0.85;
     if (opts.indoor) {
       const all = new Float32Array(PROBE_SIDE * PROBE_SIDE * 4 * opts.faces.length);
@@ -149,7 +150,7 @@ export async function traceCubeFaces(scene: Scene, position: Vector3, opts: {
       }
       exposure = opts.exposureOf(all);
     }
-    engine.display.toneMappingExposure = exposure;
+    engine.display.toneMappingExposure = exposure * PHOTO_EXPOSURE_GAIN;
     const flat = document.createElement('canvas');
     flat.width = opts.size; flat.height = opts.size;
     const ctx = flat.getContext('2d', { willReadFrequently: true })!;

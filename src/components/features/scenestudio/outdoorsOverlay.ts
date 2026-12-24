@@ -1,4 +1,5 @@
 import type { Camera, Material, Mesh, MeshBasicMaterial, Object3D, Scene, WebGLRenderer } from 'three';
+import { LIVE_FINISH } from '@/lib/scene/photoFinish';
 
 
 /** Puts the sharp view outside where a photo's window is; the traced picture only holds its light. */
@@ -18,7 +19,7 @@ export function drawOutdoorsOver(renderer: WebGLRenderer, scene: Scene, camera: 
   const before = { auto: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate, background: scene.background, exposure: renderer.toneMappingExposure };
   renderer.autoClear = false;
   renderer.shadowMap.autoUpdate = false;
-  renderer.toneMappingExposure = 1.6;
+  renderer.toneMappingExposure = 1.6 / LIVE_FINISH.outdoorGain;
   scene.background = null;
   const order = outdoors.map((o) => o.renderOrder);
   for (const o of outdoors) o.renderOrder = Number.MAX_SAFE_INTEGER;

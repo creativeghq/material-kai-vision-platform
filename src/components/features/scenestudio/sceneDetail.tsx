@@ -20,11 +20,16 @@ import { MovingFront, useFrontToggles } from '@/components/features/scenestudio/
 import { Curtain, GardenLight, Hob, HoodVisor, Lamp, OvenFace, Parasol, Pendant, Pergola, Picture, PlantStandIn, SinkBowl, SunLounger, worktopGeometry, type Common } from '@/components/features/scenestudio/fixtures';
 import { bowlFor, slabAround } from '@/lib/scene/fixturePlan';
 import { partGeometry } from '@/lib/scene/partGeometry';
+import { EasedBox, TRIM_LOOK, trimGeometries } from '@/components/features/scenestudio/archTrimMesh';
+import { worktopPlates } from '@/lib/scene/archTrim';
+import { LIVE_FINISH } from '@/lib/scene/photoFinish';
 
 const INTERIOR_ENV = '/env/interior.hdr';
 const OUTDOOR = '/env/garden.webp';
 /** The view wraps twice around the home, so a window holds twice the pixels; opposite windows see the same garden. */
 const OUTDOOR_REPEAT = 2;
+const DAY_VIEW = new Color(LIVE_FINISH.outdoorGain, LIVE_FINISH.outdoorGain, LIVE_FINISH.outdoorGain);
+const NIGHT_VIEW = new Color('#1f2636');
 
 /** The view through the windows, shown only from inside the home. */
 const Outdoors: React.FC<{ span: number; night: boolean }> = ({ span, night }) => {
@@ -60,7 +65,7 @@ const Outdoors: React.FC<{ span: number; night: boolean }> = ({ span, night }) =
     <group ref={ref} visible={false} userData={{ outdoors: true }}>
       <mesh userData={{ helper: true, outdoors: true }} raycast={() => null} position={[0, 1.5, 0]}>
         <sphereGeometry args={[60, 48, 24]} />
-        <meshBasicMaterial map={map} color={night ? '#1f2636' : '#ffffff'} side={BackSide} depthWrite={false} fog={false} />
+        <meshBasicMaterial map={map} color={night ? NIGHT_VIEW : DAY_VIEW} side={BackSide} depthWrite={false} fog={false} />
       </mesh>
       <mesh ref={ground} userData={{ helper: true, ground: true }} raycast={() => null} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[1, 1]} />
@@ -212,7 +217,7 @@ function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, 
 
 const BASE_LIGHT = 0.75;
 const ROOM_LIGHT = 0.95;
-const NIGHT_ENV = 0.12;
+export const NIGHT_ENV = 0.12;
 
 export const RoomLighting: React.FC<{ span: number; sunHour?: number | null; night?: boolean; rooms: LitRoom[]; version: unknown; solid(): boolean; lit?: React.MutableRefObject<boolean>; loaded?: boolean }> = ({ span, sunHour, night = false, rooms, version, solid, lit, loaded }) => {
   useRoomLight(rooms, version, solid, lit, loaded, night);
@@ -369,6 +374,8 @@ const KitchenRun: React.FC<{
     return { bowl, color: slab.color, rough: slab.rough ?? 0.3, pieces, geometry: worktopGeometry(pieces) };
   }, [kind, w, d, h, colour, seating, geo]);
   useEffect(() => () => top?.geometry.forEach((g) => g.dispose()), [top]);
+  const plates = useMemo(() => trimGeometries(worktopPlates(kind, w * 1000, d * 1000, h * 1000, layout)), [kind, w, d, h, layout]);
+  useEffect(() => () => plates.forEach((x) => x.geometry.dispose()), [plates]);
   const spotsOf = (type: string, on: boolean) => (on && !wireframe ? geo?.spots.filter((q) => q.type === type) ?? [] : []);
   return (
     <group>
@@ -382,6 +389,9 @@ const KitchenRun: React.FC<{
         <mesh key={`t${i}`} {...common} geometry={top.geometry[i]} position={q.pos}>
           <FinishMaterial finish={finishes.worktop ?? null} fallback={top.color} w={1} h={1} wireframe={wireframe} role="slot:worktop" rough={top.rough} />
         </mesh>
+      ))}
+      {!wireframe && plates.map((x) => (
+        <mesh key={x.finish} {...common} geometry={x.geometry}><meshStandardMaterial {...TRIM_LOOK[x.finish]} /></mesh>
       ))}
       {!wireframe && top?.bowl && <SinkBowl x={top.bowl.x} z={top.bowl.z} top={h} w={top.bowl.w} d={top.bowl.d} common={common} />}
       {!wireframe && geo?.openings.filter((q) => q.type.startsWith('oven')).map((q, i) => <OvenFace key={`o${i}`} pos={q.pos} size={q.size} common={common} />)}
@@ -428,7 +438,10 @@ export const ObjectShape: React.FC<{
 
 const DOOR_LEAF_SWING = 1.45;
 
-export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; height: number; depth: number; wireframe: boolean }> = ({ kind, width, height, depth, wireframe }) => {
+/** A window frame sits this share of the wall's thickness toward the outside, leaving the deeper reveal inside. */
+const WINDOW_SET_BACK = 0.2;
+
+export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; height: number; depth: number; wireframe: boolean; outside?: 1 | -1 | 0 }> = ({ kind, width, height, depth, wireframe, outside = 0 }) => {
   const frame = 0.06;
   const [leafOpen, setLeafOpen] = useState(false);
   const m = (color: string, rough = 0.5, metal = 0, extra: Record<string, unknown> = {}) => (
@@ -438,15 +451,15 @@ export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; he
     return (
       <group>
         {[-1, 1].map((sx) => (
-          <mesh key={sx} castShadow position={[sx * (width / 2 + frame / 2 - 0.01), 0, 0]}><boxGeometry args={[frame, height + frame, depth + 0.03]} />{m(WHITE, 0.4)}</mesh>
+          <EasedBox key={sx} castShadow size={[frame, height + frame, depth + 0.03]} round={0.004} position={[sx * (width / 2 + frame / 2 - 0.01), 0, 0]}>{m(WHITE, 0.4)}</EasedBox>
         ))}
-        <mesh castShadow position={[0, height / 2 + frame / 2 - 0.01, 0]}><boxGeometry args={[width + frame * 2, frame, depth + 0.03]} />{m(WHITE, 0.4)}</mesh>
+        <EasedBox castShadow size={[width + frame * 2, frame, depth + 0.03]} round={0.004} position={[0, height / 2 + frame / 2 - 0.01, 0]}>{m(WHITE, 0.4)}</EasedBox>
         <MovingFront move={{ kind: 'swing', pivot: [-width / 2 + 0.005, 0, 0], axis: 'y', angle: DOOR_LEAF_SWING, travel: 0, pin: [0, -0.05, 0.06], noun: 'Door' }} target={leafOpen ? 1 : 0} onToggle={() => setLeafOpen((o) => !o)} disabled={wireframe}>
           {(hot) => {
             const leaf = m(hot ? '#f4efe6' : '#ece6dc', 0.45, 0, { emissive: hot ? '#3d7bff' : '#000000', emissiveIntensity: hot ? 0.18 : 0 });
             return (
               <>
-                <mesh castShadow receiveShadow position={[0, -0.005, 0]}><boxGeometry args={[width - 0.01, height - 0.01, 0.04]} />{leaf}</mesh>
+                <EasedBox castShadow receiveShadow size={[width - 0.01, height - 0.01, 0.04]} round={0.003} position={[0, -0.005, 0]}>{leaf}</EasedBox>
                 {[-1, 1].flatMap((sz) => [[0.24, 0.62], [-0.27, 0.36]].flatMap(([cy, k]) => {
                   const pw = width - 0.28; const ph = (height - 0.2) * k - 0.12;
                   const at = cy * (height - 0.1);
@@ -464,17 +477,22 @@ export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; he
       </group>
     );
   }
+  const zc = outside * depth * WINDOW_SET_BACK;
+  const sillDepth = outside ? depth * (0.5 - WINDOW_SET_BACK) + 0.04 : depth + 0.08;
+  const sillZ = outside ? zc + outside * sillDepth / 2 : 0.03;
   return (
     <group>
-      {[-1, 1].map((sx) => (
-        <mesh key={sx} position={[sx * (width / 2 - frame / 2), 0, 0]}><boxGeometry args={[frame, height, depth * 0.5]} />{m(WHITE, 0.35)}</mesh>
-      ))}
-      {[-1, 1].map((sy) => (
-        <mesh key={`r${sy}`} position={[0, sy * (height / 2 - frame / 2), 0]}><boxGeometry args={[width, frame, depth * 0.5]} />{m(WHITE, 0.35)}</mesh>
-      ))}
-      <mesh position={[0, 0, 0]}><boxGeometry args={[0.04, height - frame, depth * 0.45]} />{m(WHITE, 0.35)}</mesh>
-      <mesh><boxGeometry args={[width - frame, height - frame, 0.008]} />{m('#f4f8fa', 0.02, 0, { transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 2.5 })}</mesh>
-      <mesh receiveShadow position={[0, -height / 2 - 0.015, 0.03]}><boxGeometry args={[width + 0.08, 0.03, depth + 0.08]} />{m(STONE, 0.35)}</mesh>
+      <group position={[0, 0, zc]}>
+        {[-1, 1].map((sx) => (
+          <EasedBox key={sx} size={[frame, height, depth * 0.5]} round={0.003} position={[sx * (width / 2 - frame / 2), 0, 0]}>{m(WHITE, 0.35)}</EasedBox>
+        ))}
+        {[-1, 1].map((sy) => (
+          <EasedBox key={`r${sy}`} size={[width, frame, depth * 0.5]} round={0.003} position={[0, sy * (height / 2 - frame / 2), 0]}>{m(WHITE, 0.35)}</EasedBox>
+        ))}
+        <EasedBox size={[0.04, height - frame, depth * 0.45]} round={0.003}>{m(WHITE, 0.35)}</EasedBox>
+        <mesh><boxGeometry args={[width - frame, height - frame, 0.008]} />{m('#f4f8fa', 0.02, 0, { transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 2.5 })}</mesh>
+      </group>
+      <EasedBox receiveShadow size={[width + 0.08, 0.03, sillDepth]} round={0.004} position={[0, -height / 2 - 0.015, sillZ]}>{m(STONE, 0.35)}</EasedBox>
     </group>
   );
 };

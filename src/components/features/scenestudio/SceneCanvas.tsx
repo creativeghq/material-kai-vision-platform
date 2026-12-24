@@ -7,10 +7,13 @@ import {
   type Camera, type Object3D, type Texture, type PerspectiveCamera, type RectAreaLight, type Group, type Scene,
 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { EffectComposer, ToneMapping } from '@react-three/postprocessing';
+import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { ToneMappingMode } from 'postprocessing';
 import { Ceiling, DoorOrWindow, FinishMaterial, ObjectShape, RoomLighting, type SlotFinishes } from '@/components/features/scenestudio/sceneDetail';
+import { WallTrim } from '@/components/features/scenestudio/archTrimMesh';
+import { WET_KINDS, trimFaces } from '@/lib/scene/archTrim';
+import { LIVE_FINISH } from '@/lib/scene/photoFinish';
 import { wallBehind, type Stand } from '@/lib/scene/homeTour';
 import { litRoomAt, type LitRoom } from '@/lib/scene/roomLight';
 import { PhotoMode } from '@/components/features/scenestudio/PhotoMode';
@@ -369,7 +372,7 @@ const OnWall: React.FC<{ wall: PlanWall | undefined; sides: WallSides | undefine
 
 const WallMesh: React.FC<{
   top?: string;
-  wall: PlanWall; openings: PlanOpening[]; frame: PlanFrame; heightMm: number; sides: WallRun; base: number; facade: Finish | null;
+  wall: PlanWall; openings: PlanOpening[]; frame: PlanFrame; heightMm: number; sides: WallRun; base: number; facade: Finish | null; wetRooms: ReadonlySet<string>;
   finishOf(roomId: string | null): Finish | null; overlaysOf(roomId: string | null): WallOverlay[];
   highlightOf(roomId: string | null): boolean;
   wireframe: boolean; cutaway: boolean; centre: Vector3;
@@ -377,8 +380,9 @@ const WallMesh: React.FC<{
   onHover(roomId: string | null): void;
   onAreaDown?(e: ThreeEvent<PointerEvent>, roomId: string | null): void;
   onAreaMove?(e: ThreeEvent<PointerEvent>, roomId: string | null): void;
-}> = ({ wall, openings, frame, heightMm, sides, base, facade, finishOf, overlaysOf, highlightOf, wireframe, cutaway, centre, onPick, onHover, onAreaDown, onAreaMove, top = WALL_DEFAULT }) => {
+}> = ({ wall, openings, frame, heightMm, sides, base, facade, wetRooms, finishOf, overlaysOf, highlightOf, wireframe, cutaway, centre, onPick, onHover, onAreaDown, onAreaMove, top = WALL_DEFAULT }) => {
   const pieces = useMemo(() => wallPieces(wall, openings, frame, heightMm, sides), [wall, openings, frame, heightMm, sides]);
+  const faces = useMemo(() => trimFaces(sides, wetRooms), [sides, wetRooms]);
   const [low, setLow] = useState(false);
   const outward = useMemo(() => outwardOf(wall, sides.exterior), [wall, sides.exterior]);
   const tmp = useMemo(() => new Vector3(), []);
@@ -400,19 +404,13 @@ const WallMesh: React.FC<{
   const cap = 0.12;
   return (
     <group>
+      <WallTrim wall={wall} openings={openings} frame={frame} heightMm={heightMm} run={sides} faces={faces} wireframe={wireframe} visible={!low} />
       {pieces.map((p, i) => {
         const h = low ? Math.min(p.height, Math.max(0, cap - (p.center[1] - p.height / 2))) : p.height;
         if (h <= 0.001) return null;
         const y = low ? (p.center[1] - p.height / 2) + h / 2 : p.center[1];
-        const onFloor = !low && p.center[1] - p.height / 2 < 0.01;
         return (
           <React.Fragment key={i}>
-          {onFloor && (
-            <mesh position={[p.center[0], 0.045, p.center[2]]} rotation={[0, p.rotationY, 0]} castShadow receiveShadow>
-              <boxGeometry args={[p.length, 0.09, p.thickness + 0.024]} />
-              <meshStandardMaterial color="#f7f5f1" roughness={0.4} wireframe={wireframe} />
-            </mesh>
-          )}
           <mesh
             position={[p.center[0], y, p.center[2]]}
             rotation={[0, p.rotationY, 0]}
@@ -492,14 +490,14 @@ const StairMesh: React.FC<{ layout: StairLayout; colour: string; finish?: Finish
   </group>
 );
 
-const OpeningMesh: React.FC<{ wall: PlanWall; opening: PlanOpening; frame: PlanFrame; wireframe: boolean }> = ({ wall, opening, frame, wireframe }) => {
+const OpeningMesh: React.FC<{ wall: PlanWall; opening: PlanOpening; frame: PlanFrame; wireframe: boolean; outside: 1 | -1 | 0 }> = ({ wall, opening, frame, wireframe, outside }) => {
   const p = useMemo(() => openingPlacement(wall, opening, frame), [wall, opening, frame]);
   const thickness = Math.max(wall.thickness_mm, 20) / 1000;
   if (opening.kind === 'opening') return null;
   if (opening.kind === 'gate') return <group position={p.center} rotation={[0, p.rotationY, 0]}><Gate width={p.width} height={p.height} wireframe={wireframe} /></group>;
   return (
     <group position={p.center} rotation={[0, p.rotationY, 0]}>
-      <DoorOrWindow kind={opening.kind === 'window' ? 'window' : 'door'} width={p.width} height={p.height} depth={thickness} wireframe={wireframe} />
+      <DoorOrWindow kind={opening.kind === 'window' ? 'window' : 'door'} width={p.width} height={p.height} depth={thickness} wireframe={wireframe} outside={outside} />
     </group>
   );
 };
@@ -1129,6 +1127,12 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
   const wallHoverKey = (roomId: string, wallId: string) => (paintScope === 'walls' ? `walls:${roomId}` : `wall:${roomId}:${wallId}`);
 
   const wallRuns = useMemo(() => new Map(walls.map((w) => [w.id, wallRunsOf(w, rooms)])), [walls, rooms]);
+  const wetRooms = useMemo(() => new Set(objects.filter((o) => WET_KINDS.has(o.kind) && o.room_id).map((o) => o.room_id as string)), [objects]);
+  const outsideOf = (w: PlanWall, o: PlanOpening): 1 | -1 | 0 => {
+    const at = o.offset_mm + o.width_mm / 2;
+    const ext = (wallRuns.get(w.id) ?? []).find((r) => at >= r.from && at <= r.to)?.exterior;
+    return ext === 'plus' ? 1 : ext === 'minus' ? -1 : 0;
+  };
   const wallHeightMm = useCallback((w: PlanWall) => wallHeightOf(w, wallRuns.get(w.id) ?? [], rooms, heightOf(w.level_index)), [wallRuns, rooms, heightOf]);
   const runAt = useCallback((wall: PlanWall | undefined, x: number, y: number) => {
     if (!wall) return undefined;
@@ -1258,7 +1262,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       {!wireframe && ceilingLights.map((r) => (
         <pointLight key={`ceiling-${r.id}`} position={[r.centre[0], (r.base ?? 0) + r.height - 0.25, r.centre[1]]} color={FITTING_GLOW} intensity={6} distance={7} decay={2} />
       ))}
-      {photo && !wireframe && <PhotoMode indoorAt={indoorAt} onProgress={(n, settled, preparing) => onPhotoProgress?.(n, settled, preparing)} />}
+      {photo && !wireframe && <PhotoMode night={night} indoorAt={indoorAt} onProgress={(n, settled, preparing) => onPhotoProgress?.(n, settled, preparing)} />}
       <AssetContext.Provider value={track}>
       <group ref={drawn}>
       <group userData={{ contactShadow: true }}>
@@ -1315,6 +1319,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
           heightMm={wallHeightMm(wall)}
           base={baseOf(wall.level_index)}
           sides={run}
+          wetRooms={wetRooms}
           facade={facadeOf(wall.id)}
           finishOf={(roomId) => finishOfSurface(wallFaceFinish(surfaceIndex, roomId, wall.id))}
           overlaysOf={(roomId) => {
@@ -1357,7 +1362,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
         const wall = walls.find((w) => w.id === o.wall_id);
         return wall ? (
           <group key={o.id} position={[0, baseOf(wall.level_index), 0]} visible={shown(wall.level_index)}>
-            {hung(wall.id, wall.level_index, openingPlan(wall, o), <OpeningMesh wall={wall} opening={o} frame={frame} wireframe={wireframe} />)}
+            {hung(wall.id, wall.level_index, openingPlan(wall, o), <OpeningMesh wall={wall} opening={o} frame={frame} wireframe={wireframe} outside={outsideOf(wall, o)} />)}
           </group>
         ) : null;
       })}
@@ -1432,6 +1437,8 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       <Bridge ref={ref} controls={controls} span={span} initial={initial} idHexById={idHexById} rooms={rooms} frame={frame} lit={lit} wallsUp={lightReady} baseOf={baseOf} topBase={baseOf(topShown)} ceilingOf={roomCeilingM} indoorAt={indoorAt} />
       <EffectComposer multisampling={4} enabled={!wireframe && !photo}>
         <AmbientOcclusion />
+        {walkPose ? <Bloom mipmapBlur intensity={LIVE_FINISH.bloom.intensity} luminanceThreshold={LIVE_FINISH.bloom.threshold} luminanceSmoothing={LIVE_FINISH.bloom.smoothing} levels={LIVE_FINISH.bloom.levels} radius={LIVE_FINISH.bloom.radius} /> : <></>}
+        {walkPose ? <Vignette offset={LIVE_FINISH.vignette.offset} darkness={LIVE_FINISH.vignette.darkness} /> : <></>}
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       </EffectComposer>
       {wireframe && !photo && <DirectToneMapping />}
