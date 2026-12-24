@@ -114,7 +114,7 @@ async function _reportLostUsageRow(task: string, model: string, message: string)
   });
 }
 
-async function _logTrackedCall(opts: {
+type TrackedCallOpts = {
   task: string;
   model: string;
   inputTokens: number;
@@ -131,25 +131,42 @@ async function _logTrackedCall(opts: {
   webSearchRequests?: number;
   moduleSlug?: string;
   metadata?: Record<string, unknown>;
-}): Promise<void> {
+};
+
+interface TrackedPrice {
+  parts: { input: number; output: number } | null;
+  /** null = unpriced (a gap in ai_model_pricing), never 0. */
+  rawCost: number | null;
+  billedCost: number | null;
+  markup: number;
+  searches: number;
+}
+
+/** The ONE pricing of a token call: the usage row and a caller reading `cost` both get this. */
+async function _priceTrackedCall(opts: TrackedCallOpts): Promise<TrackedPrice | null> {
+  const _log = _logClient();
+  if (!_log) return null;
+  const cache = { read: opts.cacheReadTokens ?? 0, write: opts.cacheWriteTokens ?? 0 };
+  const price = await resolveTokenPrice(_log, opts.model);
+  if (!price) console.warn(`[ai-client] no price row for model "${opts.model}" — cost logged as null`);
+  const parts = price ? tokenCostParts(price, opts.inputTokens, opts.outputTokens, cache) : null;
+  const searches = opts.webSearchRequests ?? 0;
+  const searchPrice = searches > 0 ? await resolveUnitPrice(_log, 'anthropic-web-search') : null;
+  if (searches > 0 && !searchPrice) console.warn('[ai-client] no price row for "anthropic-web-search" — cost logged as null');
+  const searchCost = searches > 0 ? (searchPrice ? searches * searchPrice.perUnit : null) : 0;
+  const rawCost = parts && searchCost !== null ? parts.input + parts.output + searchCost : null;
+  const markup = price?.markup ?? _MARKUP;
+  return { parts, rawCost, billedCost: rawCost === null ? null : rawCost * markup, markup, searches };
+}
+
+async function _logTrackedCall(opts: TrackedCallOpts, pre?: TrackedPrice | null): Promise<void> {
   const _log = _logClient();
   if (!_log) return;
   try {
     const cache = { read: opts.cacheReadTokens ?? 0, write: opts.cacheWriteTokens ?? 0 };
-    const price = await resolveTokenPrice(_log, opts.model);
-    if (!price) {
-      // Explicit marker rather than a silent 0 — an unpriced model is a gap in
-      // ai_model_pricing, not a free call. `ops.silent_zero` can then see it.
-      console.warn(`[ai-client] no price row for model "${opts.model}" — cost logged as null`);
-    }
-    const parts = price ? tokenCostParts(price, opts.inputTokens, opts.outputTokens, cache) : null;
-    const searches = opts.webSearchRequests ?? 0;
-    const searchPrice = searches > 0 ? await resolveUnitPrice(_log, 'anthropic-web-search') : null;
-    if (searches > 0 && !searchPrice) console.warn('[ai-client] no price row for "anthropic-web-search" — cost logged as null');
-    const searchCost = searches > 0 ? (searchPrice ? searches * searchPrice.perUnit : null) : 0;
-    const rawCost = parts && searchCost !== null ? parts.input + parts.output + searchCost : null;
-    const markup = price?.markup ?? _MARKUP;
-    const billedCost = rawCost === null ? null : rawCost * markup;
+    const priced = pre ?? await _priceTrackedCall(opts);
+    if (!priced) return;
+    const { parts, rawCost, billedCost, markup, searches } = priced;
 
     // ai_call_logs (developer-facing detail)
     await _log.from('ai_call_logs').insert({
@@ -956,6 +973,8 @@ export interface ClaudeMessagesResponse {
     cache_creation_input_tokens?: number;
     server_tool_use?: { web_search_requests?: number };
   };
+  /** Added by this client, not the API: the usage row's own pricing. Absent when `costLoggedByCaller`. */
+  cost?: { rawUsd: number | null; billedUsd: number | null };
 }
 
 export const SCHEMA_ENFORCEMENT_FAILED = 'schema_enforcement_failed';
@@ -1061,7 +1080,7 @@ async function callClaudeMessagesOnce(
 
   const response = await res.json() as ClaudeMessagesResponse;
   if (config.costLoggedByCaller) return response;
-  void _logTrackedCall({
+  const tracked: TrackedCallOpts = {
     task: config.task,
     userId: config.userId,
     workspaceId: config.workspaceId ?? undefined,
@@ -1076,7 +1095,10 @@ async function callClaudeMessagesOnce(
     webSearchRequests: Number(response.usage?.server_tool_use?.web_search_requests ?? 0),
     moduleSlug: config.moduleSlug,
     metadata: config.metadata,
-  });
+  };
+  const priced = await _priceTrackedCall(tracked).catch(() => null);
+  void _logTrackedCall(tracked, priced);
+  response.cost = { rawUsd: priced?.rawCost ?? null, billedUsd: priced?.billedCost ?? null };
   return response;
 }
 

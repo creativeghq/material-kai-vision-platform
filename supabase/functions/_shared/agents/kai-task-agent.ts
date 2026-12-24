@@ -6,6 +6,7 @@ import { reserveCredits, refundCredits, settleCredits } from '../credit-reserve.
 import { resolveTokenPrice, tokenCostUsd } from '../ai-logger.ts';
 import { getSharedReplyStyle } from '../prompt-utils.ts';
 import { callClaudeMessages } from '../ai-client.ts';
+import { CREDITS_PER_USD } from '../pricing-constants.ts';
 
 // Up-front credit ceiling reserved before the Opus loop, then settled down to the actual
 // token-based cost after the run (surplus refunded, overage charged best-effort). Admin-triggered,
@@ -100,8 +101,11 @@ function makeKBSearchTool(
   };
 }
 
+/** Billed USD of the web_search sub-calls (tokens + searches), as the shared client priced them. */
+interface SubcallSpend { billedUsd: number; unpricedCalls: number }
+
 /** web_search — the open web, via Anthropic's server-side search tool. */
-function makeWebSearchTool(attribution: { userId?: string; workspaceId?: string }) {
+function makeWebSearchTool(attribution: { userId?: string; workspaceId?: string }, spend: SubcallSpend) {
   return {
     name: 'web_search',
     description:
@@ -134,6 +138,8 @@ function makeWebSearchTool(attribution: { userId?: string; workspaceId?: string 
       } catch (e) {
         throw new Error(`web_search failed: ${e instanceof Error ? e.message : String(e)}`);
       }
+      if (data.cost?.billedUsd == null) spend.unpricedCalls++;
+      else spend.billedUsd += data.cost.billedUsd;
       const blocks = (data.content ?? []) as any[];
       const answer = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
       // Sources off the result blocks, not parsed out of the prose. An error block arrives as an
@@ -255,10 +261,11 @@ export class KaiTaskAgent implements AgentRunner {
     // web_search / web_fetch are what make a RESEARCH handoff mean anything. `defaultTools` has
     // claimed web_search since this file was written and no factory existed for it, so every
     // dispatched research task ran with workspace search only — see makeWebSearchTool's note.
+    const subcallSpend: SubcallSpend = { billedUsd: 0, unpricedCalls: 0 };
     const tools: any[] = [
       makeMaterialSearchTool(mivaaGatewayUrl, mivaaApiKey, workspaceId),
       makeKBSearchTool(mivaaGatewayUrl, mivaaApiKey, workspaceId, this.agentType),
-      makeWebSearchTool({ userId: billUserId, workspaceId: billWorkspaceId }),
+      makeWebSearchTool({ userId: billUserId, workspaceId: billWorkspaceId }, subcallSpend),
       makeWebFetchTool(Deno.env.get('FIRECRAWL_API_KEY') ?? ''),
     ];
 
@@ -312,6 +319,7 @@ export class KaiTaskAgent implements AgentRunner {
       };
     }
 
+    const subcallCredits = () => (subcallSpend.billedUsd > 0 ? Math.ceil(subcallSpend.billedUsd * CREDITS_PER_USD) : 0);
     let result: Awaited<ReturnType<typeof runLangGraphAgent>>;
     try {
       result = await runLangGraphAgent({
@@ -325,8 +333,10 @@ export class KaiTaskAgent implements AgentRunner {
         onLog,
       });
     } catch (err) {
-      // Refund the full reserved ceiling — the run produced nothing billable.
-      await refundCredits(supabase, billUserId, billWorkspaceId, KAI_TASK_CREDIT_CEILING, 'kai_task_agent', { reason: 'agent_run_failed' });
+      // The loop's tokens are not billed on failure; searches it already ran were spent upstream.
+      const spent = subcallCredits();
+      if (spent > 0) await settleCredits(supabase, billUserId, billWorkspaceId, KAI_TASK_CREDIT_CEILING, spent, 'kai_task_agent', { run_id: run.id, reason: 'agent_run_failed', web_search_credits: spent });
+      else await refundCredits(supabase, billUserId, billWorkspaceId, KAI_TASK_CREDIT_CEILING, 'kai_task_agent', { reason: 'agent_run_failed' });
       throw err;
     }
 
@@ -353,17 +363,20 @@ export class KaiTaskAgent implements AgentRunner {
       });
     }
 
-    // Settle the reserve against the actual token-based cost: refund the unused surplus (or charge
-    // the overage best-effort when a long run exceeded the ceiling).
+    // Settle the reserve to loop tokens + web_search sub-calls: those are separate API calls whose
+    // usage rows carry no debit, so neither half double-charges the other.
+    if (subcallSpend.unpricedCalls > 0) console.warn(`[kai-task] ${subcallSpend.unpricedCalls} web_search call(s) unpriced — not charged`);
     let actualCredits = 0;
     const price = await resolveTokenPrice(supabase, model);
     if (!price) {
-      console.warn(`[kai-task] no ai_model_pricing row for ${model} — releasing the reservation unsettled`);
-      await refundCredits(supabase, billUserId, billWorkspaceId, KAI_TASK_CREDIT_CEILING, 'kai_task_agent', { reason: 'unpriced_model' });
+      console.warn(`[kai-task] no ai_model_pricing row for ${model} — settling web_search spend only`);
+      actualCredits = subcallCredits();
+      if (actualCredits > 0) await settleCredits(supabase, billUserId, billWorkspaceId, KAI_TASK_CREDIT_CEILING, actualCredits, 'kai_task_agent', { run_id: run.id, reason: 'unpriced_model', web_search_credits: actualCredits });
+      else await refundCredits(supabase, billUserId, billWorkspaceId, KAI_TASK_CREDIT_CEILING, 'kai_task_agent', { reason: 'unpriced_model' });
     } else {
-      const rawUsd = tokenCostUsd(price, result.inputTokens, result.outputTokens);
-      actualCredits = Math.max(1, Math.ceil(rawUsd * price.markup * 100)); // 1 credit = $0.01
-      await settleCredits(supabase, billUserId, billWorkspaceId, KAI_TASK_CREDIT_CEILING, actualCredits, 'kai_task_agent', { run_id: run.id });
+      const loopBilledUsd = tokenCostUsd(price, result.inputTokens, result.outputTokens) * price.markup;
+      actualCredits = Math.max(1, Math.ceil((loopBilledUsd + subcallSpend.billedUsd) * CREDITS_PER_USD));
+      await settleCredits(supabase, billUserId, billWorkspaceId, KAI_TASK_CREDIT_CEILING, actualCredits, 'kai_task_agent', { run_id: run.id, web_search_credits: subcallCredits() });
     }
 
     return {

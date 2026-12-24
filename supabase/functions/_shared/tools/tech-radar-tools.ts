@@ -1,6 +1,7 @@
 /** Tech Radar Tools — Pepper's (product-business agent) "background brain". */
 
 import { reserveCredits, refundCredits, settleCredits } from '../credit-reserve.ts';
+import { CREDITS_PER_USD } from '../pricing-constants.ts';
 
 // `tool` is typed non-generically ON PURPOSE. Inferring it pulls @langchain/core's generic
 // graph into every module that defines a tool, and that instantiation — not file size — is what
@@ -110,7 +111,9 @@ export interface ResearchOutput {
   findings: TechRadarFinding[];
   inputTokens: number;
   outputTokens: number;
-  rawCostUsd: number;
+  /** Priced by the shared client from ai_model_pricing; null when either pass was unpriced. */
+  rawCostUsd: number | null;
+  billedCostUsd: number | null;
 }
 
 /**
@@ -188,16 +191,12 @@ export async function researchSolution(
   const in2 = d2?.usage?.input_tokens ?? 0;
   const out2 = d2?.usage?.output_tokens ?? 0;
 
-  // Cost: Sonnet 4.6 $3/$15 per MTok + web_search surcharge (~$0.01/use).
-  const inputTokens = in1 + in2;
-  const outputTokens = out1 + out2;
-  const rawCostUsd =
-    (inputTokens / 1_000_000) * 3.0 +
-    (outputTokens / 1_000_000) * 15.0 +
-    maxWebUses * 0.01;
+  const sum = (a?: number | null, b?: number | null) => (a == null || b == null ? null : a + b);
+  const rawCostUsd = sum(d1.cost?.rawUsd, d2.cost?.rawUsd);
+  const billedCostUsd = sum(d1.cost?.billedUsd, d2.cost?.billedUsd);
 
   const findings: TechRadarFinding[] = parsed.findings;
-  return { summary: String(parsed.summary || ''), findings, inputTokens, outputTokens, rawCostUsd };
+  return { summary: String(parsed.summary || ''), findings, inputTokens: in1 + in2, outputTokens: out1 + out2, rawCostUsd, billedCostUsd };
 }
 
 /**
@@ -269,7 +268,7 @@ export async function runRadarForSubject(
   sb: ReturnType<typeof svcClient>,
   subject: any,
   opts: { runId?: string | null; userId?: string | null } = {},
-): Promise<{ summary: string; newCount: number; total: number; rows: any[]; rawCostUsd: number; inputTokens: number; outputTokens: number }> {
+): Promise<{ summary: string; newCount: number; total: number; rows: any[]; rawCostUsd: number | null; billedCostUsd: number | null; inputTokens: number; outputTokens: number }> {
   const research = await researchSolution({
     id: subject.id,
     workspace_id: subject.workspace_id,
@@ -295,18 +294,19 @@ export async function runRadarForSubject(
     last_reviewed_at: new Date().toISOString(),
     next_review_at: nextReview,
     consecutive_quiet_runs: consecutiveQuiet,
-    last_review_cost_usd: research.rawCostUsd,
+    // NOT NULL column: an unpriced run leaves the last known figure rather than writing a fake 0.
+    ...(research.rawCostUsd != null ? { last_review_cost_usd: research.rawCostUsd } : {}),
   }).eq('id', subject.id);
   if (cadenceErr) console.error('[tech-radar] cadence update failed:', cadenceErr.message);
 
   return {
-    summary: research.summary, ...persisted, rawCostUsd: research.rawCostUsd,
+    summary: research.summary, ...persisted, rawCostUsd: research.rawCostUsd, billedCostUsd: research.billedCostUsd,
     inputTokens: research.inputTokens, outputTokens: research.outputTokens,
   };
 }
 
 /** Reserve the ceiling, run the review, settle to actual; a failure refunds in full. */
-export async function meteredRadarReview<T extends { rawCostUsd: number; total: number }>(
+export async function meteredRadarReview<T extends { billedCostUsd: number | null; total: number }>(
   sb: ReturnType<typeof svcClient>,
   userId: string | null | undefined,
   workspaceId: string | null | undefined,
@@ -323,7 +323,10 @@ export async function meteredRadarReview<T extends { rawCostUsd: number; total: 
     await refundCredits(sb, userId, workspaceId, REVIEW_CREDIT_CEILING, 'tech_radar_review', { reason: 'research_failed', ...meta });
     return { ok: false, error: e instanceof Error ? e.message : 'review failed' };
   }
-  const credits = Math.max(1, Math.ceil(result.rawCostUsd * 1.5 * 100));
+  // Unpriced = unknown, so the ceiling stands rather than a guessed figure.
+  const credits = result.billedCostUsd == null
+    ? REVIEW_CREDIT_CEILING
+    : Math.max(1, Math.ceil(result.billedCostUsd * CREDITS_PER_USD));
   await settleCredits(sb, userId, workspaceId, REVIEW_CREDIT_CEILING, credits, 'tech_radar_review', meta);
   return { ok: true, result, credits };
 }
@@ -378,7 +381,7 @@ export const createReviewSolutionTool = (
         const metered = await meteredRadarReview(sb, userId, workspaceId, { subject_id: subject.id, title: subject.title }, async () => {
           if (subject.id) return await runRadarForSubject(sb, subject, { runId: null, userId });
           const research = await researchSolution(subject, { userId });
-          return { summary: research.summary, newCount: research.findings.length, total: research.findings.length, rows: research.findings, rawCostUsd: research.rawCostUsd };
+          return { summary: research.summary, newCount: research.findings.length, total: research.findings.length, rows: research.findings, rawCostUsd: research.rawCostUsd, billedCostUsd: research.billedCostUsd };
         });
         if (!metered.ok) return JSON.stringify({ success: false, error: metered.error });
         const result = metered.result;

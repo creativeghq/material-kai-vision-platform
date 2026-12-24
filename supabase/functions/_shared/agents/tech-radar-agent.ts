@@ -67,6 +67,7 @@ export class TechRadarAgent implements AgentRunner {
         new_count: result.newCount,
         total: result.total,
         cost_usd: result.rawCostUsd,
+        billed_cost_usd: result.billedCostUsd,
       });
 
       // Chain only when there's a fresh model-category 'adopt'/'trial' worth a
