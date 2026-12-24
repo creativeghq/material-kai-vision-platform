@@ -233,6 +233,11 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
                                   </span>
                                 )}
                               </div>
+                              {(p.aade.unclassified_input_vat ?? 0) > 0 && p.source !== 'filed' && (
+                                <div className="text-xs text-amber-800 dark:text-amber-300">
+                                  {money(p.aade.unclassified_input_vat)} purchase VAT not classified yet, not deducted
+                                </div>
+                              )}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-sm">
                               {(p.payable ?? 0) <= 0 ? (
