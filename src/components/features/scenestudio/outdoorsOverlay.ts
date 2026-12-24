@@ -20,8 +20,11 @@ export function drawOutdoorsOver(renderer: WebGLRenderer, scene: Scene, camera: 
   renderer.shadowMap.autoUpdate = false;
   renderer.toneMappingExposure = 1.6;
   scene.background = null;
+  const order = outdoors.map((o) => o.renderOrder);
+  for (const o of outdoors) o.renderOrder = Number.MAX_SAFE_INTEGER;
   renderer.clearDepth();
   renderer.render(scene, camera);
+  outdoors.forEach((o, i) => { o.renderOrder = order[i]; });
   scene.background = before.background;
   renderer.toneMappingExposure = before.exposure;
   renderer.shadowMap.autoUpdate = before.shadows;

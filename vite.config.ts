@@ -36,6 +36,7 @@ export default defineConfig(({ mode }) => {
       // grapesjs-preset-newsletter is a UMD bundle — must be pre-bundled by Vite/esbuild
       // so it is available as a proper ESM module in the dev server.
       include: ['grapesjs', 'grapesjs-preset-newsletter'],
+      exclude: ['@meimu/mutracer'],
     },
     server: {
       port: 8080,

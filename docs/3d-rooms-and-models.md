@@ -17,7 +17,7 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Make one object 3D / Make All Furniture 3D | `object-3d` → MIVAA `/api/internal/object3d/generate` | SAM 3D Objects on fal, for every product photo and room piece | 10 credits per NEW model (an existing one is placed free), refunded on failure |
 | Find Something Similar (a room piece with no catalogue product) | `SimilarItem` in the editor → `catalog-image-search` → `object-3d` with `reference` | Google Images, Gemini Nano Banana 3, then SAM 3D | 1 credit a search, 10 per model, refunded on failure |
 | Premium Generation (a product only, asked for) | `object-3d` with `quality: 'premium'` | Tripo H3.5 on fal | 15 credits (`object-3d-premium`); a photo not on white fails, refunds and keeps the standard model |
-| Photo Mode picture | `PhotoMode.tsx` (browser) | `three-gpu-pathtracer` 0.0.23 + Intel OIDN (`oidn-webgpu`) | free |
+| Photo Mode picture | `PhotoMode.tsx` (browser) | MuTracer (`@meimu/mutracer`, WebGPU, its own OIDN) when a WebGPU device can be made; otherwise `three-gpu-pathtracer` 0.0.28 + Intel OIDN (`oidn-webgpu`) | free |
 | Baked light | `bakedLight.ts` (browser) → `scene_lightmaps` | path tracer, 256 spp, 5 bounces | free |
 | Walkthrough / before-after video | `WalkthroughRecorder.tsx`, `beforeAfterVideo.ts` | frame-by-frame 24 fps, `mediabunny` MP4/AVC or WebM/VP9 | free |
 | Kitchen drawings, cut list, assembly and tile sheets, kitchen price | `KitchenDrawings*`, `AssemblyDrawings`, `TileDrawings`, `price_kitchen` | browser + SQL | free |
@@ -270,6 +270,8 @@ material maps, configurator, AR, Place in a room) · a Gemini "clean shot" befor
 ## 7. Known limits
 
 - Photo Mode, baked light and recording run in the browser: the tab must stay in front; OIDN needs WebGPU.
+- Photo Mode on MuTracer drops hemisphere lights and a point light's `distance` cut-off; its picture sits on its own
+  canvas under the live one, which goes transparent (except the view outside) once a denoised frame exists.
 - A read lines storeys up by their outer walls and stairs; a drawing whose pages are at different scales or rotated
   may land offset and is corrected in the editor.
 - A pitched roof covers the bounding box of what it roofs: an L-shaped storey gets one roof over the whole L.

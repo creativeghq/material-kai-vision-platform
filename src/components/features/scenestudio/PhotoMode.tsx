@@ -1,16 +1,16 @@
 /** Photo mode: when the camera rests, the room is path traced in the browser (real bounced light); moving drops back to the live view. */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { ACESFilmicToneMapping, Color, Matrix4, MeshBasicMaterial, NormalBlending, type Texture as TextureT, type WebGLRenderTarget, type Material, type Mesh, type Object3D, type Scene, type Texture } from 'three';
+import { ACESFilmicToneMapping, Color, Matrix4, type PerspectiveCamera, MeshBasicMaterial, NormalBlending, type Texture as TextureT, type WebGLRenderTarget, type Material, type Mesh, type Object3D, type Scene, type Texture } from 'three';
 import { DenoiseMaterial, GradientEquirectTexture, PathTracingSceneGenerator, WebGLPathTracer } from 'three-gpu-pathtracer';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 import { denoise as cleanPhoto, denoiserNet, forgetDenoiser, photoExposure, photoTexture, readFloatPixels, renderGuides, type PhotoGuides } from '@/components/features/scenestudio/photoDenoiser';
+import type { GpuTracer } from '@/components/features/scenestudio/photoTracerGpu';
 import { drawOutdoorsOver } from '@/components/features/scenestudio/outdoorsOverlay';
 import { excludedFromTrace, withTraceView } from '@/components/features/scenestudio/traceView';
 
 const MAX_SAMPLES = 120;
-/** A clean picture is made at each of these; the last one is the photo. */
 const CLEAN_AT = [24, 60, MAX_SAMPLES];
 const DENOISE_LIMIT_MS = 60_000;
 const EXPOSE_AT = 6;
@@ -61,7 +61,124 @@ function sceneSignature(scene: Object3D): number {
   return hash;
 }
 
-export const PhotoMode: React.FC<{ indoorAt(x: number, y: number, z: number): boolean; onProgress(samples: number, settled: boolean, preparing: boolean): void }> = ({ indoorAt, onProgress }) => {
+type PhotoProps = { indoorAt(x: number, y: number, z: number): boolean; onProgress(samples: number, settled: boolean, preparing: boolean): void };
+
+function photoSky() {
+  const g = new GradientEquirectTexture(256);
+  g.topColor.set('#cfe3ff');
+  g.bottomColor.set('#b9ab98');
+  g.exponent = 1.6;
+  g.update();
+  return g;
+}
+
+let webgpu: Promise<boolean> | null = null;
+const hasWebGPU = () => (webgpu ??= (async () => {
+  const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+  try { return !!gpu && !!(await gpu.requestAdapter()); } catch { return false; }
+})());
+
+export const PhotoMode: React.FC<PhotoProps> = (props) => {
+  const [backend, setBackend] = useState<'probe' | 'webgpu' | 'webgl'>('probe');
+  const report = useRef(props.onProgress);
+  report.current = props.onProgress;
+  useEffect(() => {
+    let live = true;
+    report.current(0, false, true);
+    void hasWebGPU().then((ok) => { if (live) setBackend((b) => (b === 'probe' ? (ok ? 'webgpu' : 'webgl') : b)); });
+    return () => { live = false; };
+  }, []);
+  if (backend === 'webgpu') return <TracedOnWebGPU {...props} onFail={() => setBackend('webgl')} />;
+  if (backend === 'webgl') return <TracedOnWebGL {...props} />;
+  return null;
+};
+
+const GPU_SAMPLES = 128;
+
+const TracedOnWebGPU: React.FC<PhotoProps & { onFail(): void }> = ({ indoorAt, onProgress, onFail }) => {
+  const { gl, scene, camera } = useThree();
+  const tracer = useRef<GpuTracer | null>(null);
+  const depthOnly = useMemo(() => new MeshBasicMaterial({ colorWrite: false }), []);
+  const sky = useMemo(photoSky, []);
+  const state = useRef({ showing: false, exposure: null as number | null, reading: false, run: 0, reported: '' });
+  const fail = useRef(onFail);
+  fail.current = onFail;
+
+  useEffect(() => {
+    const live = gl.domElement;
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', zIndex: '0', pointerEvents: 'none' });
+    const prev = { position: live.style.position, zIndex: live.style.zIndex, env: scene.environment, intensity: scene.environmentIntensity, tone: gl.toneMapping, exposure: gl.toneMappingExposure };
+    live.style.position = 'relative';
+    live.style.zIndex = '1';
+    live.parentElement?.insertBefore(canvas, live);
+    scene.environment = sky;
+    scene.environmentIntensity = 1.3;
+    gl.toneMapping = ACESFilmicToneMapping;
+    let ended = false;
+    void import('@/components/features/scenestudio/photoTracerGpu')
+      .then((m) => m.createGpuTracer(canvas, scene as Scene, camera as PerspectiveCamera, GPU_SAMPLES, () => fail.current()))
+      .then((t) => { if (ended) t.dispose(); else tracer.current = t; })
+      .catch(() => { if (!ended) fail.current(); });
+    return () => {
+      ended = true;
+      tracer.current?.dispose();
+      tracer.current = null;
+      canvas.remove();
+      live.style.position = prev.position;
+      live.style.zIndex = prev.zIndex;
+      if (scene.environment === sky) scene.environment = prev.env;
+      scene.environmentIntensity = prev.intensity;
+      gl.toneMapping = prev.tone;
+      gl.toneMappingExposure = prev.exposure;
+      sky.dispose();
+      depthOnly.dispose();
+    };
+  }, [gl, scene, camera, sky, depthOnly]);
+
+  useFrame(() => {
+    const t = tracer.current;
+    const s = state.current;
+    if (t && t.step(gl.domElement.width, gl.domElement.height, performance.now() + 12)) {
+      s.run += 1;
+      s.exposure = null;
+    }
+    const indoor = indoorAt(camera.position.x, camera.position.y, camera.position.z);
+    t?.exposure(indoor ? s.exposure ?? 2.3 : 0.85);
+    const shown = !!t && t.present();
+    if (!shown) {
+      s.showing = false;
+      gl.toneMappingExposure = 1;
+      gl.render(scene, camera);
+    } else if (!s.showing) {
+      s.showing = true;
+      const clear = gl.getClearAlpha();
+      gl.setClearAlpha(0);
+      gl.clear();
+      drawOutdoorsOver(gl, scene as Scene, camera, depthOnly);
+      gl.setClearAlpha(clear);
+    }
+    const samples = t ? t.samples() : 0;
+    const status = t ? t.status() : 'preparing';
+    if (status === 'error') { fail.current(); return; }
+    if (t && samples >= EXPOSE_AT && s.exposure === null && !s.reading) {
+      const run = s.run;
+      s.reading = true;
+      t.hdr().then((px) => { if (run === s.run) s.exposure = photoExposure(px); }, () => undefined).finally(() => { s.reading = false; });
+    }
+    const preparing = status === 'preparing' || status === 'compiling';
+    const settled = status === 'finished';
+    const key = `${samples}|${settled}|${preparing}`;
+    if (key !== s.reported && (samples % 4 === 0 || samples < 4 || settled)) {
+      s.reported = key;
+      onProgress(samples, settled, preparing);
+    }
+  }, 1);
+
+  return null;
+};
+
+const TracedOnWebGL: React.FC<PhotoProps> = ({ indoorAt, onProgress }) => {
   const { gl, scene, camera } = useThree();
   const depthOnly = useMemo(() => new MeshBasicMaterial({ colorWrite: false }), []);
   const denoise = useMemo(() => {
@@ -143,14 +260,7 @@ export const PhotoMode: React.FC<{ indoorAt(x: number, y: number, z: number): bo
     }
   };
 
-  const sky = useMemo(() => {
-    const g = new GradientEquirectTexture(256);
-    g.topColor.set('#cfe3ff');
-    g.bottomColor.set('#b9ab98');
-    g.exponent = 1.6;
-    g.update();
-    return g;
-  }, []);
+  const sky = useMemo(photoSky, []);
 
   const built = useRef<number | null>(null);
   const pending = useRef<{ sig: number; at: number } | null>(null);

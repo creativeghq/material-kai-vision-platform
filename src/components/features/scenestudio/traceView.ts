@@ -29,14 +29,26 @@ function asFloat(g: BufferGeometry): BufferGeometry {
   return out;
 }
 
-/** The tracer gives each mesh ONE material slot, so a multi-material wall shifts every later mesh's material; trace it as one mesh per face. */
-export function withTraceView<T>(scene: Object3D, fn: () => T): T {
+export function withTraceVisibility<T>(scene: Object3D, fn: () => T): T {
   const hidden: Object3D[] = [];
   const shown: Object3D[] = [];
   scene.traverse((o) => {
     if (o.visible && excludedFromTrace(o)) { o.visible = false; hidden.push(o); }
     if (!o.visible && 'windowRoom' in o.userData) { o.visible = true; shown.push(o); }
   });
+  try { return fn(); } finally {
+    for (const o of hidden) o.visible = true;
+    for (const o of shown) o.visible = false;
+  }
+}
+
+/** The tracer gives each mesh ONE material slot, so a multi-material wall shifts every later mesh's material; trace it as one mesh per face. */
+export function withTraceView<T>(scene: Object3D, fn: () => T): T {
+  return withTraceVisibility(scene, () => withSplitMeshes(scene, fn));
+}
+
+function withSplitMeshes<T>(scene: Object3D, fn: () => T): T {
+  const hidden: Object3D[] = [];
   const split: Mesh[] = [];
   scene.traverseVisible((o) => {
     const mesh = o as Mesh;
@@ -71,6 +83,5 @@ export function withTraceView<T>(scene: Object3D, fn: () => T): T {
     for (const [part, parent] of parts) parent.remove(part);
     for (const [mesh, g] of packed) mesh.geometry = g;
     for (const o of hidden) o.visible = true;
-    for (const o of shown) o.visible = false;
   }
 }
