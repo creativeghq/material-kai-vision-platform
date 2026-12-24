@@ -186,7 +186,7 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
                     <TableRow>
                       <TableHead>Period</TableHead>
                       <TableHead className="text-right">Sales VAT</TableHead>
-                      <TableHead className="text-right">Deductible VAT</TableHead>
+                      <TableHead className="text-right">Input VAT</TableHead>
                       <TableHead className="text-right">Credit Brought In</TableHead>
                       <TableHead className="text-right">Result</TableHead>
                       <TableHead>Payment</TableHead>
@@ -213,7 +213,7 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
                             {hasFigures ? (
                               <>
                                 <TableCell className="text-right tabular-nums">{money(p.aade.output_vat)}</TableCell>
-                                <TableCell className="text-right tabular-nums">{money(p.aade.input_vat)}</TableCell>
+                                <TableCell className="text-right tabular-nums">{money(p.aade.net_input_vat)}</TableCell>
                               </>
                             ) : (
                               <TableCell colSpan={2} className="text-right text-xs text-muted-foreground">
@@ -234,8 +234,8 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
                                 )}
                               </div>
                               {(p.aade.unclassified_input_vat ?? 0) > 0 && p.source !== 'filed' && (
-                                <div className="text-xs text-amber-800 dark:text-amber-300">
-                                  {money(p.aade.unclassified_input_vat)} purchase VAT not classified yet, not deducted
+                                <div className="text-xs text-muted-foreground">
+                                  incl. {money(p.aade.unclassified_input_vat)} not classified yet
                                 </div>
                               )}
                             </TableCell>
@@ -382,33 +382,46 @@ const VatPeriodDetailPanel: React.FC<{
   return (
     <div className="grid gap-6 p-4 lg:grid-cols-3">
       <Section title="AADE's Figures">
-        {groups.output.length + groups.input.length + groups.other.length === 0 ? (
+        {Object.values(groups).every((g) => g.length === 0) ? (
           <p className="text-xs text-muted-foreground">AADE holds no VAT entries for this period.</p>
         ) : (
           <div className="space-y-3">
-            {groups.output.length > 0 && (
-              <div className="space-y-1">
-                <p className="text-[11px] font-semibold text-muted-foreground">Sales Side</p>
-                {groups.output.map((f) => <Line key={f.code} label={f.label} value={money(f.amount)} />)}
+            {([
+              ['output', 'Sales (Φ2 301–339)'],
+              ['exempt', 'Sales Without VAT (342–310)'],
+              ['input', 'Purchases (Φ2 361–386)'],
+              ['add', 'Added to Input VAT (402, 407)'],
+              ['subtract', 'Deducted From Input VAT (411, 422, 423)'],
+            ] as const).map(([key, title]) => groups[key].length > 0 && (
+              <div key={key} className="space-y-1">
+                <p className="text-[11px] font-semibold text-muted-foreground">{title}</p>
+                {groups[key].map((f) => (
+                  <Line
+                    key={f.code}
+                    label={<><span className="tabular-nums text-muted-foreground">{f.code.replace(/^Unclassified/, '')}</span> {f.label}</>}
+                    value={money(f.amount)}
+                    muted={!f.isVat}
+                  />
+                ))}
               </div>
-            )}
-            {groups.input.length > 0 && (
-              <div className="space-y-1">
-                <p className="text-[11px] font-semibold text-muted-foreground">Purchases Side</p>
-                {groups.input.map((f) => <Line key={f.code} label={f.label} value={money(f.amount)} />)}
-              </div>
-            )}
-            {groups.other.length > 0 && (
-              <div className="space-y-1">
-                <p className="text-[11px] font-semibold text-muted-foreground">Other Fields (not in the result)</p>
-                {groups.other.map((f) => <Line key={f.code} label={f.label} value={money(f.amount)} muted />)}
-              </div>
-            )}
+            ))}
             <div className="space-y-1 border-t border-hairline pt-2">
-              <Line label="Sales VAT" value={money(period.aade.output_vat)} />
-              <Line label="Deductible VAT" value={`− ${money(period.aade.input_vat)}`} />
-              <Line label="This Period" value={money(period.aade.balance)} strong />
+              <Line label="Output VAT (337)" value={money(period.aade.output_vat)} />
+              <Line label="Input VAT (387)" value={`− ${money(period.aade.input_vat)}`} />
+              {(period.aade.adjustments ?? 0) !== 0 && (
+                <Line label="Adjustments (410 − 428)" value={`${(period.aade.adjustments ?? 0) > 0 ? '− ' : '+ '}${money(Math.abs(period.aade.adjustments ?? 0))}`} />
+              )}
+              <Line label="This Period (337 − 430)" value={money(period.aade.balance)} strong />
+              {(period.credit_in ?? 0) > 0 && <Line label="Credit Brought In (401)" value={`− ${money(period.credit_in)}`} />}
+              {(period.debit_in ?? 0) > 0 && <Line label="Small Debit Brought In (483)" value={`+ ${money(period.debit_in)}`} />}
+              <Line label={period.source === 'filed' ? "Result on AADE's Pre-Fill" : 'Result'} value={outcomeText(period.estimate)} strong />
             </div>
+            {(period.aade.unclassified_input_vat ?? 0) > 0 && (
+              <p className="text-xs text-muted-foreground">
+                AADE pre-fills purchases not classified yet into 361/381 as deductible. Your accountant may reduce that when classifying, for example for fuel, meals or passenger cars.
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">Grey figures are the values the VAT was charged on; they do not enter the result.</p>
           </div>
         )}
       </Section>

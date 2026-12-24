@@ -51,7 +51,8 @@ export const RecordVatReturnDialog: React.FC<{
   if (!period) return null;
   const value = parseAmount(amount);
   const credit = creditIn.trim() === '' ? null : parseAmount(creditIn);
-  const invalid = value == null || value < 0 || (creditIn.trim() !== '' && (credit == null || credit < 0));
+  const twoAllowed = kind === 'pay' && value != null && value > 100;
+  const invalid = value == null || value < 0 || (creditIn.trim() !== '' && (credit == null || credit < 0)) || (instalments === '2' && !twoAllowed);
 
   const save = async () => {
     if (invalid || value == null) return;
@@ -120,12 +121,12 @@ export const RecordVatReturnDialog: React.FC<{
                 <FormField label="Due Date">
                   <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
                 </FormField>
-                <FormField label="Instalments">
+                <FormField label="Instalments" hint="Two equal instalments only above €100, filed on time.">
                   <Select value={instalments} onValueChange={(v) => setInstalments(v as '1' | '2')}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="1">One Payment</SelectItem>
-                      <SelectItem value="2">Two Instalments</SelectItem>
+                      <SelectItem value="2" disabled={!twoAllowed}>Two Instalments</SelectItem>
                     </SelectContent>
                   </Select>
                 </FormField>
