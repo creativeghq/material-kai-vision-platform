@@ -288,9 +288,10 @@ stuck `processing` > 30 min.
   drawn ×1.7 brighter (an interior-exposed camera sees a bright window), and a bloom with threshold 1.3 catches only those windows,
   plus a light vignette. The 3D View overview gets neither: there the sunlit wall caps crossed the threshold and haloed. Walking
   fps on an Iris Xe stayed 27.8–37.5 against 28.8–33 before (measured 2026-12-24, headless Chrome).
-- **Traced pictures and the baked light are lit by a daylight sky**, `public/env/sky.hdr` — Poly Haven "Kloofendal Overcast"
-  1k by Greg Zaal, CC0 (https://polyhaven.com/a/kloofendal_overcast, licence https://polyhaven.com/license), chosen to match the
-  overcast garden seen through the windows. `tameSky` clamps anything over 8× the sky median (a sun; the scene's own sun light stands
+- **Traced pictures and the baked light are lit by a daylight sky**, `public/env/sky.hdr` — Poly Haven "Kloofendal 48d Partly
+  Cloudy" 1k by Greg Zaal, CC0 (https://polyhaven.com/a/kloofendal_48d_partly_cloudy, licence https://polyhaven.com/license). It
+  replaced "Kloofendal Overcast" on 2026-12-24: an overcast sky has no direction, so the rooms lost their sun patches. In this file the
+  sun is 0.6% of the pixels and 54% of the energy; `tameSky` clamps anything over 8× the sky median (that sun; the scene's own sun light stands
   in for it, so the light presets keep working) and scales the sky half to the mean of the gradient sky it replaced, so exposure lands
   where it did. If the file cannot be loaded the old gradient is used. Night scales the sky by the live view's night factor.
 - **Trim is derived from the walls and openings** by `wallTrim` (`src/lib/scene/archTrim.ts`), never stored: skirting on each room
@@ -302,6 +303,30 @@ stuck `processing` > 30 min.
 - **Edges are eased**: cabinet boards 1.5 mm (boards under 8 mm stay square), a one-piece worktop 3 mm, door leaves, linings, window
   frames and trim 3–4 mm. Walls, floors and ceilings stay square — the bake charts each flat face of those meshes, and a rounded edge
   would make a wall mesh unbakeable. Trim and boards are not baked surfaces, so adding them never changes `atlas_sig` or `home_sig`.
+
+## 4c. Free library materials, models and styling props (`scene-library`)
+
+ONE "find or make" flow per missing item, in a fixed order: (1) the workspace's own catalogue material or model always wins;
+(2) a library item already stored; (3) a live search of Poly Haven (textures, models) and ambientCG (materials), CC0; (4) for an
+object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that nothing fits stays as it is.
+
+- **Nothing is imported or mirrored.** The libraries are searched at the moment an item is needed, and only the item used is
+  downloaded, stored once under `generation-images/scene-library/{source}/{source_id}/{files_hash}/` and reused by every room.
+  `scene_library_assets` (a platform cache, no tenant data, written only by the edge function) records the source, id, URL, SPDX
+  licence, authors, `files_hash`, resolution or polycount, kept files and bytes; `scene_library_uses` records what each was put on,
+  the query, the score and who picked it (auto / user / agent). The prefix is in `build_storage_reference_set()`.
+- **The catalogue wins in three places**: `resolveFinish` draws a product before a library material; the edge function refuses
+  (409) a surface or part with a product, or a catalogue piece with its own model, before it searches; and choosing a product or a
+  colour clears `library_asset_id`. Pinned by `tests/unit/sceneLibraryPreference.test.ts`.
+- **Auto-pick only when it clearly fits**: the category agrees and, where the surface has a colour, the colour agrees (ambientCG's
+  hex, or Poly Haven's colour tags; no tag = unknown = not picked). Otherwise the list is shown and the person chooses.
+- **What is kept**: materials as published at 1k (albedo, OpenGL normal, roughness; ~1.5–1.8 MB; AO is not used by the renderer and
+  is not kept). Poly Haven models at 1k, packed into one GLB server-side (models over 120k polygons are not offered). ambientCG has
+  no physical tile size, so its materials tile at 1 m.
+- **Fetches** go only to the library hosts (`LIBRARY_HOSTS` in `scene-library/match.ts`), https, at most two redirects each to an
+  allowed host, DNS-checked, size-capped. Free, so no debit; rate-limited per user by `system_settings.scene_library_rate_limit`.
+- **Styling props** (plant, vase, books, cushion, throw) are `floor_plan_objects` placed in a room or on a piece (cushions toward
+  the back of a sofa or bed). They are not products. The UI and the `scene_library` agent tool credit "Powered by Poly Haven".
 
 ## 5. Model choices and the measurements behind them
 

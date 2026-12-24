@@ -1381,3 +1381,102 @@ export const createManageScenesTool = (
     }),
   },
 );
+
+const LIBRARY_PROP_KINDS = ['plant', 'vase', 'books', 'cushion', 'throw'] as const;
+
+export const createSceneLibraryTool = (
+  userId: string,
+  workspaceId: string,
+  jwt: string | undefined,
+  onChunk?: (chunk: any) => void,
+) => tool(
+  async ({ action, scene_id: sceneIdArg, name, room, area, object, part, prop, on_object, query, pick }) => {
+    const denied = await moduleGate(workspaceId, MODULE_SLUG);
+    if (denied) return denied;
+    if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
+    const sb = callerDbClient(jwt, userId, workspaceId);
+    let sceneId = sceneIdArg;
+    if (!sceneId) {
+      if (!name?.trim()) return JSON.stringify({ success: false, error: 'Say which 3D room (scene_id or name).' });
+      const { data: hits } = await sb.from('floor_plans').select('id, name').eq('workspace_id', workspaceId)
+        .ilike('name', `%${name.trim().replace(/[%_,()]/g, ' ')}%`).order('updated_at', { ascending: false }).limit(6);
+      const list = (hits ?? []) as Array<{ id: string; name: string }>;
+      const hit = list.find((h) => h.name.trim().toLowerCase() === name.trim().toLowerCase()) ?? (list.length === 1 ? list[0] : null);
+      if (!hit) return JSON.stringify({ success: false, error: list.length ? `More than one 3D room matches "${name}".` : `No 3D room called "${name}".`, matches: list });
+      sceneId = hit.id;
+    }
+    const byName = <T extends { name?: string; label?: string }>(rows: T[], q: string) => {
+      const n = q.trim().toLowerCase();
+      return rows.find((r) => (r.name ?? r.label ?? '').toLowerCase() === n) ?? rows.find((r) => (r.name ?? r.label ?? '').toLowerCase().includes(n)) ?? null;
+    };
+    const [{ data: rooms }, { data: objects }] = await Promise.all([
+      sb.from('floor_plan_rooms').select('id, name').eq('floor_plan_id', sceneId).is('outdoor_kind', null),
+      sb.from('floor_plan_objects').select('id, label, kind, room_id').eq('floor_plan_id', sceneId).is('removed_at', null),
+    ]);
+    const roomRow = room ? byName((rooms ?? []) as Array<{ id: string; name: string }>, room) : null;
+    const inRoom = ((objects ?? []) as Array<{ id: string; label: string; kind: string; room_id: string | null }>).filter((o) => !roomRow || o.room_id === roomRow.id);
+    const objRow = object ? byName(inRoom, object) : null;
+    const hostRow = on_object ? byName(inRoom, on_object) : null;
+    if (room && !roomRow) return JSON.stringify({ success: false, error: `No space called "${room}" in this 3D room.`, spaces: (rooms ?? []).map((r: any) => r.name) });
+    if (object && !objRow) return JSON.stringify({ success: false, error: `No "${object}" in ${roomRow ? roomRow.name : 'this 3D room'}.` });
+
+    const listOnly = action === 'search';
+    let target: Record<string, unknown>;
+    if (action === 'add_prop') {
+      const host = hostRow ?? objRow;
+      const roomId = roomRow?.id ?? host?.room_id;
+      if (!prop || !roomId) return JSON.stringify({ success: false, error: 'add_prop needs prop and room (or on_object).' });
+      target = { kind: 'prop', room_id: roomId, prop, on_object_id: host?.id ?? null };
+    } else if (objRow) {
+      target = part ? { kind: 'finish', object_id: objRow.id, slot: part } : { kind: 'object', object_id: objRow.id };
+    } else if (roomRow && area) {
+      target = { kind: 'surface', room_id: roomRow.id, surface: area };
+    } else {
+      return JSON.stringify({ success: false, error: 'Name a surface (room + area), a part (object + part), an object (its 3D model), or add_prop.' });
+    }
+    const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/scene-library`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: listOnly ? 'search' : 'use', floor_plan_id: sceneId, target, query: query || undefined,
+        picked: 'agent', pick: pick ? { source: pick.split(':')[0], source_id: pick.split(':')[1] } : undefined,
+      }),
+    });
+    const body = await res.json().catch(() => ({})) as Record<string, any>;
+    if (!res.ok) return JSON.stringify({ success: false, error: body.error ?? `The library answered HTTP ${res.status}.` });
+    const candidates = ((body.candidates ?? []) as any[]).map((c) => ({ key: c.key, label: c.label, source: c.source, license: c.license, authors: c.authors, fits: c.fits, stored: c.stored, thumbnail_url: c.thumbnail_url }));
+    onChunk?.({ type: 'scene_library_result', action, scene_id: sceneId, candidates, auto_pick: body.auto_pick ?? null, asset: body.asset ?? null, credit: body.credit ?? [], timestamp: Date.now() });
+    if (!listOnly && body.success) onChunk?.({ type: 'scene_studio_scene', scene: { id: sceneId, name: name ?? '3D room' }, timestamp: Date.now() });
+    return JSON.stringify({
+      success: body.success === true, status: body.status ?? (body.success ? 'used' : undefined), error: body.error,
+      used: body.asset ? { label: body.asset.label, source: body.asset.source, licence: body.asset.license, reused: body.asset.reused } : undefined,
+      candidates: wrapUntrusted('library results', JSON.stringify(candidates.map((c) => ({ key: c.key, label: c.label, fits: c.fits, stored: c.stored })))),
+      auto_pick: body.auto_pick ?? null,
+      next_step: body.status === 'no_match' && target.kind === 'object' ? 'No library model fits: offer manage_scenes open with object and mode make_3d (paid, the user confirms).' : undefined,
+      credit: `Powered by ${(body.credit ?? ['Poly Haven']).join(' and ')} (CC0).`,
+    });
+  },
+  {
+    name: 'scene_library',
+    description:
+      'Free CC0 library materials and models (Poly Haven, ambientCG) for a 3D room, ONLY where the catalogue has nothing: a surface or part '
+      + 'that already has a catalogue product, or a product with its own 3D model, is always kept and refused here. '
+      + 'search: the closest library items for a surface (room + area), a part of an object (object + part), or an object with no 3D model (object), nothing stored. '
+      + 'use: puts the clear best match (or pick, a key from search) on it; each item is downloaded once and reused by every room. '
+      + 'add_prop: a styling prop (plant, vase, books, cushion, throw) in a room, or on a piece (on_object: cushions on the sofa or bed, a vase on the table). '
+      + 'When no library model fits an object, offer to make it 3D instead (manage_scenes open, mode make_3d). Say "Powered by Poly Haven" when showing results.',
+    schema: z.object({
+      action: z.enum(['search', 'use', 'add_prop']).describe('search lists, use applies, add_prop places a prop.'),
+      scene_id: z.string().uuid().optional().describe('The 3D room.'),
+      name: z.string().max(200).optional().describe('The 3D room by name when scene_id is not known.'),
+      room: z.string().max(120).optional().describe('The space, by name (e.g. living room).'),
+      area: z.enum(['floor', 'walls', 'ceiling']).optional().describe('With room: which surface.'),
+      object: z.string().max(120).optional().describe('The object by its name in the room (e.g. island). Without part: its 3D model.'),
+      part: z.enum(SCENE_OBJECT_SLOTS).optional().describe('With object: which part (worktop, upholstery, fabric…).'),
+      prop: z.enum(LIBRARY_PROP_KINDS).optional().describe('add_prop: what to place.'),
+      on_object: z.string().max(120).optional().describe('add_prop: the piece it sits on (e.g. bed, sofa, coffee table).'),
+      query: z.string().max(200).optional().describe('Plain words for what is wanted (e.g. white marble); built from the room when omitted.'),
+      pick: z.string().max(120).optional().describe('use: a candidate key from search (source:id). Leave out for the clear best match.'),
+    }),
+  },
+);

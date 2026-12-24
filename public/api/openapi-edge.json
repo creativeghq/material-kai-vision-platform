@@ -35057,6 +35057,86 @@
         }
       }
     },
+    "/scene-library": {
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Find a free CC0 library material or model for one thing in a 3D room, and use it",
+        "operationId": "post_scene_library",
+        "description": "For a surface, an object part, an object with no 3D model, or a styling prop (plant, vase, books, cushions, throw) in one of the caller's 3D rooms. The catalogue always wins: a surface or part that already has a catalogue product, or a product object with its own 3D model, is refused with 409. search lists the closest items, library items already stored first, then a live search of Poly Haven (materials and models) and ambientCG (materials); nothing is stored. use stores ONE item the first time any room needs it (Poly Haven 1k colour, normal and roughness maps, or a model packed to one GLB) and reuses the stored copy after that, then attaches it to the target. With no pick it takes the first candidate whose category and colour clearly agree, or answers no_match. Free; rate-limited per user. Library items are CC0 (Poly Haven, ambientCG).\n\n**Response:** `search: 200 { candidates[], auto_pick, credit[], unreachable[] } | use: 200 { target_id, asset } | 200 { success:false, status: no_match, candidates } | 409 catalogue material wins`",
+        "security": [
+          {
+            "supabaseJwt": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [],
+                "discriminator": {
+                  "propertyName": "action"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/surface-texture": {
       "post": {
         "tags": [

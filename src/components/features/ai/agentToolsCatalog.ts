@@ -3824,7 +3824,7 @@ export const TOOLKITS: ToolkitDefinition[] = [
       'check_generation_status',
       // Deterministic surface preview — exact product, exact format, drawn in the browser (#447).
       'visualize_on_surface',
-      'manage_scenes',
+      'manage_scenes', 'scene_library',
     ],
     quick_starts: [
       { label: 'Editable 3D From a Plan', description: 'Attach a floor plan; get a 3D room you can rearrange and render', prompt: 'Turn the floor plan I attached into an editable 3D room.', icon: 'Grid3x3' },
@@ -3839,6 +3839,13 @@ export const TOOLKITS: ToolkitDefinition[] = [
       { label: 'Walk Through a Room', description: 'Walk a 3D room at eye height, room to room', prompt: 'Open my latest 3D room in walk mode.', icon: 'Compass' },
       { label: 'Photograph the Rooms', description: 'One Photo Mode picture of every room of a 3D room, free', prompt: 'Photograph the rooms of my latest 3D room.', icon: 'Sparkles' },
       { label: 'Make an Object 3D', description: 'Turn a sofa, bed or lamp in a 3D room into a photo-real model', prompt: 'In my latest 3D room, make the sofa 3D.', icon: 'Package' },
+      {
+        label: 'Add Styling Props', description: 'A plant, vase, books, cushions or a throw from the free Poly Haven library, in a room or on a piece', icon: 'Sparkles',
+        prompt: 'Add styling props to my latest 3D room.',
+        done: 'Added from the free library (Poly Haven, CC0).',
+        run: { tool: 'scene_library', fixedArgs: { action: 'add_prop' } },
+        autoFields: true,
+      },
       { label: 'Find Something Similar', description: 'A piece your catalogue does not have: pick a photo of one like it, and it is made 3D in your colours', prompt: 'In my latest 3D room, find something similar for the piece I name and make it 3D in the colours of the room.', icon: 'Search' },
       { label: 'Let the Client Choose a Finish', description: 'Offer a material or colour the client can try in the walkthrough, with its price difference', prompt: 'In my latest 3D room, offer the client another colour. Ask me which piece or surface, which product and colour, and the price difference.', icon: 'Palette' },
       { label: 'Let the Client Choose a Layout', description: 'Save how a room is arranged now as a layout the client can try in the walkthrough', prompt: 'In my latest 3D room, offer the client the living room layout as it is arranged now. Ask me what to call it and whether it changes the price.', icon: 'LayoutTemplate' },

@@ -35,7 +35,7 @@ Default rate limits: 60 req/min user (standard), 30 req/min user (streaming), we
 
 ---
 
-## 1. Supabase Edge Functions (195)
+## 1. Supabase Edge Functions (196)
 
 Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}`
 
@@ -425,6 +425,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 | `object-3d` | JWT | Show a product or a 3D-room object as a photo-real 3D model |
 | `project-assessment` | JWT | Derive a project's health signals, and optionally write the AI assessment of them |
 | `scan-drawing-title-block` | JWT / kai_* | Read a drawing's title block into project drawing-register fields |
+| `scene-library` | JWT | Find a free CC0 library material or model for one thing in a 3D room, and use it |
 | `scene-studio-read` | JWT / kai_* | Read a floor plan, room photo or render into an editable 3D room |
 | `structure-site-note` | JWT / kai_* | Turn a dictated site walk into a diary entry and the defects it described |
 | `surface-texture` | JWT | Make a product's seamless surface texture for 3D rooms |

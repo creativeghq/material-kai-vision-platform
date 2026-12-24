@@ -3,6 +3,20 @@ import type { DbClient } from './supabase-client.ts';
 import { rendersForLook } from './sceneClientLook.generated.ts';
 
 const SCENE_MODEL_BUCKET = 'generation-images';
+const LIBRARY_EMBED = 'library_asset_id, library_asset:scene_library_assets(id, label, source, source_url, license, authors, storage_bucket, albedo_path, normal_path, roughness_path, tile_mm)';
+
+/** A row's stored CC0 library material, in the shape the scene draws (LibraryLook in src/lib/scene/sceneSurfaces.ts). */
+function withLibrary(supabase: DbClient, row: any) {
+  const { library_asset: a, ...rest } = row;
+  const url = (p: string | null) => (p ? supabase.storage.from(a.storage_bucket).getPublicUrl(p).data.publicUrl : null);
+  return {
+    ...rest,
+    library: a?.albedo_path ? {
+      id: a.id, label: a.label, source: a.source, sourceUrl: a.source_url, license: a.license, authors: a.authors ?? [],
+      albedoUrl: url(a.albedo_path), normalUrl: url(a.normal_path), roughnessUrl: url(a.roughness_path), tileM: a.tile_mm ? a.tile_mm / 1000 : null,
+    } : null,
+  };
+}
 
 /** Null when the room does not exist or is not in `workspaceId`; `withChoices` only where the visitor can send them back; `clientView` adds the room photo the design was read from. */
 export async function buildSceneWalkthrough(supabase: DbClient, fp: string, workspaceId: string | null, withChoices = false, clientView = false): Promise<unknown> {
@@ -21,9 +35,9 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
       .select('id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, colour_hex, kitchen_layout, model_status, model_storage_path, model_finish, level_index, stair_shape, stair_to_level, stair_going_mm')
       .eq('floor_plan_id', fp).is('removed_at', null),
     supabase.from('floor_plan_surfaces')
-      .select('id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex')
+      .select(`id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex, ${LIBRARY_EMBED}`)
       .eq('floor_plan_id', fp),
-    supabase.from('floor_plan_object_finishes').select('id, object_id, slot, product_id, colour_hex').eq('floor_plan_id', fp),
+    supabase.from('floor_plan_object_finishes').select(`id, object_id, slot, product_id, colour_hex, ${LIBRARY_EMBED}`).eq('floor_plan_id', fp),
     supabase.from('scene_lightmaps').select('storage_path, intensity, atlas_sig, home_sig, room_gain, atlas_layout').eq('floor_plan_id', fp).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('scene_renders').select('image_url, camera, source, room_sig, created_at').eq('floor_plan_id', fp).eq('kind', 'full').order('created_at', { ascending: false }).limit(24),
     supabase.from('floor_plan_levels').select('level_index, name, elevation_mm, height_mm').eq('floor_plan_id', fp),
@@ -107,8 +121,8 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
         ? supabase.storage.from(SCENE_MODEL_BUCKET).getPublicUrl(model_storage_path).data.publicUrl
         : (o.product_id && products[o.product_id] ? productModel.get(o.product_id) ?? null : null),
     })),
-    surfaces: surfaces.data ?? [],
-    finishes: finishes.data ?? [],
+    surfaces: ((surfaces.data ?? []) as any[]).map((r) => withLibrary(supabase, r)),
+    finishes: ((finishes.data ?? []) as any[]).map((r) => withLibrary(supabase, r)),
     choices: ((choices.data ?? []) as any[]).filter((c) => !c.product_id || products[c.product_id])
       .map((c) => ({ ...c, price_delta: c.price_delta == null ? null : Number(c.price_delta) })),
     products,

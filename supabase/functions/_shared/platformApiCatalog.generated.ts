@@ -4598,6 +4598,53 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     }
   },
   {
+    "name": "scene-library",
+    "tag": "Projects",
+    "methods": [
+      "POST"
+    ],
+    "summary": "Find a free CC0 library material or model for one thing in a 3D room, and use it",
+    "description": "For a surface, an object part, an object with no 3D model, or a styling prop (plant, vase, books, cushions, throw) in one of the caller's 3D rooms. The catalogue always wins: a surface or part that already has a catalogue product, or a product object with its own 3D model, is refused with 409. search lists the closest items, library items already stored first, then a live search of Poly Haven (mat",
+    "fields": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "search",
+          "use"
+        ],
+        "required": true,
+        "description": "search lists library items; use stores one (once) and puts it on the target."
+      },
+      "floor_plan_id": {
+        "type": "string",
+        "required": true,
+        "description": "The 3D room."
+      },
+      "target": {
+        "type": "object",
+        "required": true,
+        "description": "{kind:surface,room_id,surface} | {kind:finish,object_id,slot} | {kind:object,object_id} | {kind:prop,room_id,prop,on_obj"
+      },
+      "query": {
+        "type": "string",
+        "description": "Plain words for what is wanted (e.g. white marble worktop); built from the target when omitted."
+      },
+      "pick": {
+        "type": "object",
+        "description": "use: {source: polyhaven|ambientcg, source_id} chosen from search; omitted = the clear best match."
+      },
+      "picked": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "user",
+          "agent"
+        ],
+        "description": "use: who chose it (recorded)."
+      }
+    }
+  },
+  {
     "name": "scene-studio-read",
     "tag": "Projects",
     "methods": [

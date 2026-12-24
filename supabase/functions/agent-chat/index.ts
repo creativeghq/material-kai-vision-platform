@@ -1255,7 +1255,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // in registerTools; listing them here is what makes the toolkit filter and
       // load_toolkit agree with what the agent can actually call.
       'generate_3d', 'generate_gemini', 'virtual_staging', 'apply_lighting_preset',
-      'visualize_on_surface', 'manage_scenes', 'generate_presentation_sheet', 'manage_client_view', 'save_to_moodboard',
+      'visualize_on_surface', 'manage_scenes', 'scene_library', 'generate_presentation_sheet', 'manage_client_view', 'save_to_moodboard',
       // The read half of the generation kit. Unlisted and unclustered until 2026-08-26, so an
       // agent could start a render and had no way to report whether it had finished.
       'check_generation_status',
@@ -1338,7 +1338,7 @@ const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'apply_lighting_preset', 'generate_video',
       // Deterministic surface preview: exact product, exact format, no credits (#447).
       'visualize_on_surface',
-      'manage_scenes',
+      'manage_scenes', 'scene_library',
       // Presentation sheets (all users; per-sheet credit cost gated inside the tool)
       'generate_presentation_sheet', 'manage_client_view', 'save_to_moodboard',
       // Project Workspace — interior designers benefit most from the container
@@ -3087,6 +3087,10 @@ ${await loadPrompt(supabase, 'tool', 'approval_card', autoApprove ? 'auto' : 'ma
   if (config.tools.includes('manage_scenes')) {
     const sceneStudioMod = await import('../_shared/tools/scene-studio-tools.ts');
     tools.push(sceneStudioMod.createManageScenesTool(userId, workspaceId, userJwt, onChunk, toolImages));
+  }
+  if (config.tools.includes('scene_library')) {
+    const sceneStudioMod = await import('../_shared/tools/scene-studio-tools.ts');
+    tools.push(sceneStudioMod.createSceneLibraryTool(userId, workspaceId, userJwt, onChunk));
   }
 
   // Appointments / meetings (crm module + entitlement gated; per-user via RLS)

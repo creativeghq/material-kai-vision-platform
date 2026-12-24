@@ -83,10 +83,24 @@ function thicknessMm(product: SceneProduct): number | null {
   return found.length ? Math.max(...found) : null;
 }
 
-type FinishSource = Pick<SceneSurface, 'colour_hex'> & { decor_brand?: string | null; decor_code?: string | null; decor_name?: string | null };
+export interface LibraryLook {
+  id: string; label: string; source: string; sourceUrl: string; license: string; authors: string[];
+  albedoUrl: string; normalUrl: string | null; roughnessUrl: string | null; tileM: number | null;
+}
+
+type FinishSource = Pick<SceneSurface, 'colour_hex'> & { decor_brand?: string | null; decor_code?: string | null; decor_name?: string | null; library?: LibraryLook | null };
+
+const LIBRARY_TILE_M = 1;
 
 export function resolveFinish(surface: FinishSource | null, product: SceneProduct | undefined): Finish | null {
   if (!surface) return null;
+  if (!product && surface.library) {
+    const t = surface.library.tileM ?? LIBRARY_TILE_M;
+    return {
+      imageUrl: surface.library.albedoUrl, hex: surface.colour_hex, tileW: t, tileL: t, jointed: false, label: surface.library.label,
+      normalUrl: surface.library.normalUrl, roughnessUrl: surface.library.roughnessUrl,
+    };
+  }
   const decor = product ? null : decorOfRow(surface);
   if (decor) return { imageUrl: null, hex: surface.colour_hex, tileW: 1, tileL: 1, jointed: false, label: decorLabel(decor), decor };
   if (!product) return surface.colour_hex ? { imageUrl: null, hex: surface.colour_hex, tileW: 1, tileL: 1, jointed: false, label: null } : null;
@@ -147,7 +161,7 @@ export function partColours(obj: { kind: string; colour_hex?: string | null; mod
 
 export const finishSignature = (objectId: string, rows: SceneObjectFinish[]): string =>
   rows.filter((f) => f.object_id === objectId)
-    .map((f) => `${f.slot}:${f.product_id ?? ''}:${f.colour_hex ?? ''}${f.decor_code ? `:${f.decor_brand ?? ''} ${f.decor_code}` : ''}`)
+    .map((f) => `${f.slot}:${f.product_id ?? ''}:${f.colour_hex ?? ''}${f.decor_code ? `:${f.decor_brand ?? ''} ${f.decor_code}` : ''}${f.library_asset_id ? `:L${f.library_asset_id}` : ''}`)
     .sort().join('|');
 
 export function describeObjectFinishes(

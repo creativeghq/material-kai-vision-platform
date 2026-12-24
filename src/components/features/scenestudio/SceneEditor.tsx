@@ -65,6 +65,7 @@ import { levelAt, levelSummaries, nextLevelAbove } from '@/lib/scene/levels';
 import { STAIR_DEFAULT_GOING_MM, STAIR_DEFAULT_WIDTH_MM, stairLayout, stairRise } from '@/lib/scene/stairs';
 import { LIGHT_PRESETS } from '@/lib/scene/lightPresets';
 import { SimilarItem } from '@/components/features/scenestudio/SimilarItem';
+import { LibraryFind, type LibraryOption } from '@/components/features/scenestudio/LibraryFind';
 import { ClientChoices, type LayoutPreview, type ChoiceDraft, type ChoiceTarget } from '@/components/features/scenestudio/ClientChoices';
 import { SURFACE_LABELS, type SceneChoice } from '@/lib/scene/clientChoices';
 import { furnitureLayout, placeLayout } from '@/lib/scene/roomLayout';
@@ -74,6 +75,8 @@ const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCa
 const WalkthroughRecorder = lazy(() => import('@/components/features/scenestudio/WalkthroughRecorder'));
 const TileDrawingsDialog = lazy(() => import('@/components/features/scenestudio/TileDrawingsDialog'));
 const PlanView2D = lazy(() => import('@/components/features/scenestudio/PlanView2D'));
+
+const PROP_HOSTS: ReadonlySet<string> = new Set(['bed', 'sofa', 'armchair', 'coffee_table', 'side_table', 'dining_table', 'desk', 'nightstand', 'shelving', 'tv_unit', 'cabinet', 'island', 'kitchen_base']);
 
 const TOOLS: Array<{ id: SceneTool; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }> = [
   { id: 'view', label: 'View', icon: Eye, hint: 'Drag to turn the view · right-drag to pan · scroll to zoom · double-click a floor to go to that room · click an object to select it' },
@@ -679,6 +682,17 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   })), [objects, products]);
 
   const inProgress = (o: SceneObject) => o.model_status === 'processing' && !modelStalled(o);
+
+  const libraryOptions = (o: SceneObject): LibraryOption[] => {
+    if (o.product_id || modelUrls[o.id] || inProgress(o)) return [];
+    const own = finishes.filter((f) => f.object_id === o.id);
+    const parts: LibraryOption[] = slotsForKind(o.kind).filter((slot) => !own.some((f) => f.slot === slot && f.product_id))
+      .map((slot) => ({ label: SCENE_SLOT_LABELS[slot], target: { kind: 'finish', object_id: o.id, slot } }));
+    return FREE_STANDING_KINDS.has(o.kind) || o.kind === 'pendant' ? [{ label: '3D Model', target: { kind: 'object', object_id: o.id }, model: true }, ...parts] : parts;
+  };
+  const roomLibraryOptions = (roomId: string): LibraryOption[] => (['floor', 'walls', 'ceiling'] as const)
+    .filter((surface) => !surfaces.some((s) => s.room_id === roomId && s.surface === surface && !s.wall_id && s.product_id))
+    .map((surface) => ({ label: surface === 'floor' ? 'Floor' : surface === 'walls' ? 'Walls' : 'Ceiling', target: { kind: 'surface', room_id: roomId, surface } }));
   const anyProcessing = objects.some(inProgress);
   useEffect(() => {
     if (!anyProcessing) return;
@@ -1568,6 +1582,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const { scene } = data;
   const notes = scene.extract_notes ?? {};
   const noRoom = data.rooms.length === 0 && data.walls.length === 0;
+  const libraryRoom = data.rooms.find((r) => r.id === focusRoomId && !r.outdoor_kind) ?? data.rooms.find((r) => !r.outdoor_kind && !r.floor_void) ?? null;
 
   const sidePanel = selected && !selected.removed_at ? (
     <div className="space-y-3">
@@ -1676,6 +1691,14 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         )}
       </CardContent>
     </Card>
+    <LibraryFind
+      key={`library-${selected.id}`}
+      floorPlanId={id}
+      options={libraryOptions(selected)}
+      props={selected.room_id && PROP_HOSTS.has(selected.kind) ? { roomId: selected.room_id, onObjectId: selected.id } : null}
+      onApplied={load}
+      onNoModel={() => void make3d(selected)}
+    />
     {canFindSimilar(selected) && (
       <SimilarItem
         key={selected.id}
@@ -1807,6 +1830,15 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         <p className="text-xs text-muted-foreground">Then click a floor, a wall or a ceiling; what will change lights up blue. Tiles are laid at their real size, with joints.</p>
       </CardContent>
     </Card>
+    {libraryRoom && (
+      <LibraryFind
+        key={`library-room-${libraryRoom.id}`}
+        floorPlanId={id}
+        options={roomLibraryOptions(libraryRoom.id).map((o) => ({ ...o, label: `${o.label} · ${libraryRoom.name}` }))}
+        props={{ roomId: libraryRoom.id }}
+        onApplied={load}
+      />
+    )}
     <ClientChoices
       targets={surfaceTargets()}
       choices={data.choices}

@@ -5,7 +5,7 @@ import type { SceneQuoteResult } from '@/lib/scene/sceneQuoteResult';
 import { edgeError, parseEdgeError } from '@/utils/edgeError';
 import type { SceneChoice } from '@/lib/scene/clientChoices';
 import type { PlanOpening, PlanRoom, PlanWall, SizeMm } from '@/lib/scene/sceneGeometry';
-import type { SurfaceTarget } from '@/lib/scene/sceneSurfaces';
+import type { LibraryLook, SurfaceTarget } from '@/lib/scene/sceneSurfaces';
 import type { AtlasLayout } from '@/lib/scene/lightmapAtlas';
 import { changesOf } from '@/lib/scene/sceneUndo';
 import { BOUNDARY_DEFAULTS, OUTDOOR_KIND_LABELS, WALL_KIND_LABELS, type OutdoorKind, type RoofShape, type SceneObjectSlot, type StairShape, type WallKind } from '@/lib/scene/sceneReadSchema';
@@ -70,6 +70,7 @@ export interface SceneObject {
   model_error?: string | null;
   model_finish?: string | null;
   model_updated_at?: string | null;
+  library_asset_id?: string | null;
   kitchen_layout?: KitchenLayout | null;
   callout?: boolean;
   callout_note?: string | null;
@@ -107,11 +108,14 @@ export interface SceneSurface {
   zone_v1_mm?: number | null;
   product_id: string | null;
   colour_hex: string | null;
+  library_asset_id?: string | null;
+  library?: LibraryLook | null;
 }
 
 export interface SceneObjectFinish {
   id: string; object_id: string; slot: SceneObjectSlot; product_id: string | null; colour_hex: string | null;
   decor_brand?: string | null; decor_code?: string | null; decor_name?: string | null; decor_sheet_mm?: number[] | null;
+  library_asset_id?: string | null; library?: LibraryLook | null;
 }
 
 export interface BoardDecor {
@@ -203,7 +207,7 @@ export interface SceneFacade { id: string; wall_id: string | null; product_id: s
 export type RoofPatch = Partial<Omit<SceneRoof, 'id' | 'level_index'>>;
 
 const SCENE_COLUMNS = 'id, workspace_id, project_id, project_plan_id, name, default_wall_height_mm, source_kind, source_storage_path, extract_status, extract_error, extract_notes, view_camera, cabinet_hardware, client_look, site_outline, created_at, updated_at';
-const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, model_updated_at, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm';
+const OBJECT_COLUMNS = 'id, floor_plan_id, room_id, kind, label, product_id, x_mm, y_mm, rotation_deg, width_mm, depth_mm, height_mm, elevation_mm, size_source, colour_hex, source, removed_at, model_status, model_storage_path, model_error, model_finish, model_updated_at, library_asset_id, kitchen_layout, callout, callout_note, level_index, stair_shape, stair_to_level, stair_going_mm';
 const LEVEL_COLUMNS = 'id, level_index, name, elevation_mm, height_mm';
 const toLevel = (r: Record<string, unknown>): PlanLevel => ({
   id: r.id as string, level_index: num(r.level_index), name: (r.name as string) || 'Level', elevation_mm: num(r.elevation_mm), height_mm: num(r.height_mm, 2700),
@@ -216,8 +220,22 @@ const toRoof = (r: Record<string, unknown>): SceneRoof => ({
   outline: Array.isArray(r.outline) ? (r.outline as number[][]).map((p) => [num(p[0]), num(p[1])] as [number, number]) : null,
 });
 const VIEW_COLUMNS = 'id, floor_plan_id, name, caption, sort_order, camera, panorama_path, panorama_sig, panorama_rendered_at';
-const SURFACE_COLUMNS = 'id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex';
-const FINISH_COLUMNS = 'id, object_id, slot, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm';
+const LIBRARY_EMBED = 'library_asset_id, library_asset:scene_library_assets(id, label, source, source_url, license, authors, storage_bucket, albedo_path, normal_path, roughness_path, tile_mm)';
+const SURFACE_COLUMNS = `id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex, ${LIBRARY_EMBED}`;
+const FINISH_COLUMNS = `id, object_id, slot, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, ${LIBRARY_EMBED}`;
+
+type LibraryRow = { id: string; label: string; source: string; source_url: string; license: string; authors: string[] | null; storage_bucket: string; albedo_path: string | null; normal_path: string | null; roughness_path: string | null; tile_mm: number | null };
+
+/** A row's embedded library asset as the scene draws it; the embed itself is dropped from the row. */
+export function withLibrary<T extends object>(row: T): Omit<T, 'library_asset'> & { library: LibraryLook | null } {
+  const { library_asset: raw, ...rest } = row as T & { library_asset?: LibraryRow | null };
+  const url = (p: string | null) => (p && raw ? supabase.storage.from(raw.storage_bucket).getPublicUrl(p).data.publicUrl as string : null);
+  const library = raw?.albedo_path ? {
+    id: raw.id, label: raw.label, source: raw.source, sourceUrl: raw.source_url, license: raw.license, authors: raw.authors ?? [],
+    albedoUrl: url(raw.albedo_path)!, normalUrl: url(raw.normal_path), roughnessUrl: url(raw.roughness_path), tileM: raw.tile_mm ? raw.tile_mm / 1000 : null,
+  } : null;
+  return { ...rest, library };
+}
 const CHOICE_COLUMNS = 'id, object_id, slot, room_id, surface, layout, label, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, price_delta, currency';
 const toChoice = (r: Record<string, unknown>): SceneChoice => ({ ...(r as unknown as SceneChoice), price_delta: r.price_delta == null ? null : num(r.price_delta) });
 const RENDER_COLUMNS = 'id, floor_plan_id, parent_render_id, kind, edited_object_id, camera, capture_path, id_pass_path, id_map, style_reference_url, style_label, colour_plan, instruction, image_url, layout_snapshot, source, room_sig, fidelity, created_at';
@@ -681,9 +699,9 @@ export const sceneStudioService = {
     for (const r of [rooms, walls, openings, surfaces, objects, renders, finishes, views, levels, roofs, facades, choices]) if (r.error) throw new Error(r.error.message);
     const roofRows = ((roofs.data ?? []) as Record<string, unknown>[]).map(toRoof);
     const facadeRows = (facades.data ?? []) as SceneFacade[];
-    const fin = (finishes.data ?? []) as SceneObjectFinish[];
+    const fin = ((finishes.data ?? []) as object[]).map(withLibrary) as unknown as SceneObjectFinish[];
     const objs = ((objects.data ?? []) as Record<string, unknown>[]).map(toObject);
-    const surf = (surfaces.data ?? []) as SceneSurface[];
+    const surf = ((surfaces.data ?? []) as object[]).map(withLibrary) as unknown as SceneSurface[];
     const offered = ((choices.data ?? []) as unknown as Record<string, unknown>[]).map(toChoice);
     const products = await fetchProducts([...objs.map((o) => o.product_id ?? ''), ...surf.map((s) => s.product_id ?? ''), ...fin.map((f) => f.product_id ?? ''),
       ...roofRows.map((r) => r.product_id ?? ''), ...facadeRows.map((f) => f.product_id ?? ''), ...offered.map((c) => c.product_id ?? '')]);
@@ -870,12 +888,12 @@ export const sceneStudioService = {
       : { zone_key: null, zone_u0_mm: null, zone_u1_mm: null, zone_v0_mm: null, zone_v1_mm: null };
     const { data, error } = await supabase.from('floor_plan_surfaces')
       .upsert(
-        { floor_plan_id: sceneId, room_id: target.roomId, surface: target.surface, wall_id: wallId, ...band, ...zone, product_id: patch.product_id, colour_hex: patch.colour_hex },
+        { floor_plan_id: sceneId, room_id: target.roomId, surface: target.surface, wall_id: wallId, ...band, ...zone, product_id: patch.product_id, colour_hex: patch.colour_hex, library_asset_id: null },
         { onConflict: 'room_id,surface,wall_id,zone_key' },
       )
       .select(SURFACE_COLUMNS).single();
     if (error) throw new Error(error.message);
-    return data as SceneSurface;
+    return withLibrary(data as object) as unknown as SceneSurface;
   },
 
   async setObjectFinish(
@@ -887,11 +905,11 @@ export const sceneStudioService = {
       .upsert({
         floor_plan_id: sceneId, object_id: objectId, slot, product_id: patch.product_id, colour_hex: patch.colour_hex,
         decor_brand: decor?.brand ?? null, decor_code: decor?.code ?? null, decor_name: decor?.name ?? null,
-        decor_sheet_mm: decor?.sheet_mm ?? null,
+        decor_sheet_mm: decor?.sheet_mm ?? null, library_asset_id: null,
       } as never, { onConflict: 'object_id,slot' })
       .select(FINISH_COLUMNS).single();
     if (error) throw new Error(error.message);
-    return data as SceneObjectFinish;
+    return withLibrary(data as object) as unknown as SceneObjectFinish;
   },
 
   async clearObjectFinishes(ids: string[]): Promise<void> {
