@@ -165,6 +165,17 @@ async function catalogueProduct(sb: ReturnType<typeof callerDbClient>, workspace
   return { id: hit.id, name: hit.name, colour_name: option?.name ?? null };
 }
 
+/** A part of an object takes only products from the categories that part is made of (scene_slot_categories): no wall panel as a cabinet front. */
+async function slotRefusal(sb: ReturnType<typeof callerDbClient>, productId: string, slot: string): Promise<string | null> {
+  const [{ data: p }, { data: cats }] = await Promise.all([
+    sb.from('products').select('name, material_categories(category_key, name)').eq('id', productId).maybeSingle(),
+    sb.from('scene_slot_categories').select('category_key').eq('slot', slot),
+  ]);
+  const cat = (p as { material_categories?: { category_key?: string; name?: string } | null } | null)?.material_categories;
+  if (!cats?.length || (cat?.category_key && cats.some((c) => (c as { category_key: string }).category_key === cat.category_key))) return null;
+  return `${(p as { name?: string } | null)?.name ?? 'This product'} is ${cat?.name ? `a ${cat.name} product` : 'not filed in a category'}, which is not used for ${slot}. Pick a product from: ${cats.map((c) => (c as { category_key: string }).category_key.replace(/_/g, ' ')).join(', ')}.`;
+}
+
 const called = <T,>(list: T[], q: string, name: (x: T) => string): T | undefined => {
   const needle = q.trim().toLowerCase();
   return list.find((x) => name(x).toLowerCase() === needle) ?? list.find((x) => name(x).toLowerCase().includes(needle));
@@ -506,6 +517,8 @@ export const createManageScenesTool = (
         const slots = slotsForKind(found.kind);
         const slot = part ?? slots[0];
         if (!slots.includes(slot)) return JSON.stringify({ success: false, error: `A ${found.kind.replace(/_/g, ' ')} has no ${slot}.`, parts: slots });
+        const refused = await slotRefusal(sb, productRow.id, slot);
+        if (refused) return JSON.stringify({ success: false, error: refused });
         const { error: finErr } = await sb.from('floor_plan_object_finishes').upsert(
           { floor_plan_id: scene_id, object_id: found.id, slot, product_id: productRow.id, colour_hex: colour?.toLowerCase() ?? null },
           { onConflict: 'object_id,slot' },

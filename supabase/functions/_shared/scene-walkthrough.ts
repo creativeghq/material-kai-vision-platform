@@ -24,7 +24,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
       .select('id, room_id, surface, wall_id, band_from_mm, band_to_mm, zone_key, zone_u0_mm, zone_u1_mm, zone_v0_mm, zone_v1_mm, product_id, colour_hex')
       .eq('floor_plan_id', fp),
     supabase.from('floor_plan_object_finishes').select('id, object_id, slot, product_id, colour_hex').eq('floor_plan_id', fp),
-    supabase.from('scene_lightmaps').select('storage_path, intensity, atlas_sig, home_sig, room_gain').eq('floor_plan_id', fp).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('scene_lightmaps').select('storage_path, intensity, atlas_sig, home_sig, room_gain, atlas_layout').eq('floor_plan_id', fp).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('scene_renders').select('image_url, camera, source, room_sig, created_at').eq('floor_plan_id', fp).eq('kind', 'full').order('created_at', { ascending: false }).limit(24),
     supabase.from('floor_plan_levels').select('level_index, name, elevation_mm, height_mm').eq('floor_plan_id', fp),
     supabase.from('floor_plan_roofs').select('id, level_index, shape, pitch_deg, overhang_mm, ridge_axis, parapet_mm, outline, product_id, colour_hex').eq('floor_plan_id', fp),
@@ -117,6 +117,7 @@ export async function buildSceneWalkthrough(supabase: DbClient, fp: string, work
     lightmap: light.data ? {
       url: supabase.storage.from(SCENE_MODEL_BUCKET).getPublicUrl((light.data as any).storage_path).data.publicUrl,
       intensity: Number((light.data as any).intensity), atlas_sig: (light.data as any).atlas_sig, home_sig: (light.data as any).home_sig, room_gain: (light.data as any).room_gain ?? {},
+      atlas_layout: (light.data as any).atlas_layout ?? null,
     } : null,
   };
 }

@@ -5,19 +5,18 @@ import {
 } from 'three';
 import { GradientEquirectTexture, WebGLPathTracer } from 'three-gpu-pathtracer';
 
-import { denoise, denoiserNet, readFloatPixels } from '@/components/features/scenestudio/photoDenoiser';
+import { denoise, denoiserNet, exposureOf, readFloatPixels } from '@/components/features/scenestudio/photoDenoiser';
 import { withTraceView } from '@/components/features/scenestudio/traceView';
 import { disposeTracer } from '@/components/features/scenestudio/PhotoMode';
-import { packCharts, type Atlas } from '@/lib/scene/lightmapAtlas';
+import { atlasFromLayout, layoutOf, packCharts, type Atlas, type AtlasLayout } from '@/lib/scene/lightmapAtlas';
 import { pointInPolygon } from '@/lib/scene/sceneGeometry';
 
 export const BAKED_SURFACES = new Set(['floor', 'ceiling', 'walls', 'zone']);
-const BAKE_SAMPLES = 256;
-/** Walking into a darker room, the eye adapts: each room is brightened toward the home's middle, within limits. */
-const ROOM_GAIN_MIN = 0.75;
-const ROOM_GAIN_MAX = 1.8;
-/** The average wall reads like the live room did; brighter and darker parts keep their difference. */
-const TARGET_IRRADIANCE = 0.9;
+const BAKE_SAMPLES = 384;
+/** Finish zones, splashbacks and their panels stand up to ~2cm proud of a wall or floor; a bake ray starts in front of them, or every bounce hits their back. */
+const RAY_START_M = '0.03';
+/** Texels each side a cleaned texel may borrow from, on its own plane only. */
+const SMOOTH_RADIUS = 4;
 
 interface Chart { key: string; mesh: Mesh; verts: number[]; u: number[]; v: number[]; w: number; h: number }
 
@@ -101,6 +100,7 @@ export function applyAtlasUvs(charts: Chart[], atlas: Atlas): void {
       });
     }
     mesh.geometry.setAttribute('uv1', new BufferAttribute(uv1, 2));
+    mesh.geometry.userData.lightAtlas = atlas.sig || 'layout';
   }
 }
 
@@ -200,7 +200,43 @@ function dilate(rgb: Float32Array, mask: Float32Array, side: number, rounds: num
   }
 }
 
-export interface Bake { blob: Blob; intensity: number; atlasSig: string; side: number; samples: number; roomGain: Record<string, number> }
+/** Edge-preserving clean-up of the bake: each texel averages with neighbours on the same plane and of similar light, so noise goes and shadow edges stay. */
+function smooth(irr: Float32Array, position: Float32Array, normal: Float32Array, side: number, density: number): Float32Array {
+  const out = irr.slice();
+  const r = SMOOTH_RADIUS;
+  const reach = ((r + 1.5) / density) * 1.5;
+  const sigma2 = 2 * (r / 2) ** 2;
+  const lumAt = (i: number) => 0.2126 * irr[i * 4] + 0.7152 * irr[i * 4 + 1] + 0.0722 * irr[i * 4 + 2];
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+    const i = y * side + x;
+    if (position[i * 4 + 3] < 0.5) continue;
+    const px = position[i * 4]; const py = position[i * 4 + 1]; const pz = position[i * 4 + 2];
+    const nx = normal[i * 4]; const ny = normal[i * 4 + 1]; const nz = normal[i * 4 + 2];
+    const li = lumAt(i);
+    const band = 0.35 * li + 1e-3;
+    let w = 0; let s0 = 0; let s1 = 0; let s2 = 0;
+    for (let dy = -r; dy <= r; dy++) {
+      const yy = y + dy;
+      if (yy < 0 || yy >= side) continue;
+      for (let dx = -r; dx <= r; dx++) {
+        const xx = x + dx;
+        if (xx < 0 || xx >= side) continue;
+        const j = yy * side + xx;
+        if (position[j * 4 + 3] < 0.5) continue;
+        if (nx * normal[j * 4] + ny * normal[j * 4 + 1] + nz * normal[j * 4 + 2] < 0.95) continue;
+        const ex = position[j * 4] - px; const ey = position[j * 4 + 1] - py; const ez = position[j * 4 + 2] - pz;
+        if (Math.abs(ex * nx + ey * ny + ez * nz) > 0.01 || ex * ex + ey * ey + ez * ez > reach * reach) continue;
+        const dl = (lumAt(j) - li) / band;
+        const k = Math.exp(-(dx * dx + dy * dy) / sigma2 - dl * dl);
+        w += k; s0 += k * irr[j * 4]; s1 += k * irr[j * 4 + 1]; s2 += k * irr[j * 4 + 2];
+      }
+    }
+    if (w > 0) { out[i * 4] = s0 / w; out[i * 4 + 1] = s1 / w; out[i * 4 + 2] = s2 / w; }
+  }
+  return out;
+}
+
+export interface Bake { blob: Blob; intensity: number; atlasSig: string; layout: AtlasLayout; side: number; samples: number; roomGain: Record<string, number> }
 
 export interface BakeRoom { id: string; outline: Array<[number, number]>; floorY?: number; ceilingY?: number }
 
@@ -232,7 +268,7 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
     m.setDefine('RANDOM_TYPE', 0);
     m.fragmentShader = m.fragmentShader
       .replace('void main() {\n\n\t\t\t\t\t// init', 'uniform sampler2D bakeSurface;\n\t\t\t\tvoid main() {\n\n\t\t\t\t\t// init')
-      .replace('Ray ray = getCameraRay();', 'vec4 bakeP = texture2D( bakeSurface, vec2( vUv.x * 0.5, vUv.y ) ); vec3 bakeN = texture2D( bakeSurface, vec2( 0.5 + vUv.x * 0.5, vUv.y ) ).xyz; if ( bakeP.w < 0.5 ) { gl_FragColor = vec4( 0.0 ); return; } Ray ray; ray.origin = bakeP.xyz + bakeN * 0.004; ray.direction = - bakeN;');
+      .replace('Ray ray = getCameraRay();', 'vec4 bakeP = texture2D( bakeSurface, vec2( vUv.x * 0.5, vUv.y ) ); vec3 bakeN = texture2D( bakeSurface, vec2( 0.5 + vUv.x * 0.5, vUv.y ) ).xyz; if ( bakeP.w < 0.5 ) { gl_FragColor = vec4( 0.0 ); return; } Ray ray; ray.origin = bakeP.xyz + bakeN * ' + RAY_START_M + '; ray.direction = - bakeN;');
     if (!m.fragmentShader.includes('bakeSurface, vec2')) throw new Error('The path tracer changed; baking needs updating.');
     const both = new Float32Array(side * 2 * side * 4);
     for (let y = 0; y < side; y++) {
@@ -243,12 +279,13 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
     surfaceTex.minFilter = NearestFilter; surfaceTex.magFilter = NearestFilter; surfaceTex.needsUpdate = true;
     m.uniforms.bakeSurface = { value: surfaceTex };
     m.needsUpdate = true;
-    inner.tiles.set(1, 1);
+    inner.tiles.set(3, 3);
     inner.setSize(side, side);
-    for (let guard = 0; inner.samples < BAKE_SAMPLES; guard++) {
+    while (inner.samples < BAKE_SAMPLES) {
       if (stop()) throw new Error('Stopped.');
       inner.update();
-      if (inner.isCompiling || guard % 2 === 0) await new Promise((r) => requestAnimationFrame(r));
+      await new Promise((r) => requestAnimationFrame(r));
+      if (gl.getContext().isContextLost()) throw new Error('The graphics card reset during the bake. Close other 3D tabs and bake again.');
       onProgress(Math.min(0.95, inner.samples / BAKE_SAMPLES * 0.95));
     }
     let radiance = await readFloatPixels(gl, inner.target);
@@ -256,32 +293,38 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
     if (unet) {
       const guide = { albedo: new Float32Array(albedo), normal: Float32Array.from(normal, (v, i) => (i % 4 === 3 ? 1 : v * 0.5 + 0.5)), width: side, height: side };
       const job = denoise(unet, radiance, guide);
-      radiance = await Promise.race([job.result, new Promise<Float32Array>((r) => setTimeout(() => { job.abort(); r(radiance); }, 90_000))]);
+      const clean = await Promise.race([job.result, new Promise<Float32Array>((r) => setTimeout(() => { job.abort(); r(radiance); }, 90_000))]);
+      const lit = (x: Float32Array) => { let n = 0; for (let i = 0; i < side * side; i += 7) if (position[i * 4 + 3] >= 0.5 && x[i * 4] + x[i * 4 + 1] + x[i * 4 + 2] > 0) n++; return n; };
+      if (lit(clean) >= lit(radiance) * 0.9) radiance = clean;
     }
     surfaceTex.dispose();
-    const irr = new Float32Array(side * side * 4);
-    const walls: number[] = [];
+    let irr: Float32Array = new Float32Array(side * side * 4);
     const perRoom = new Map<string, number[]>();
+    const inRoom = new Uint8Array(side * side);
     for (let i = 0; i < side * side; i++) {
       if (position[i * 4 + 3] < 0.5) continue;
-      for (let k = 0; k < 3; k++) irr[i * 4 + k] = radiance[i * 4 + k] / Math.max(0.04, albedo[i * 4 + k]);
+      for (let k = 0; k < 3; k++) {
+        const v = radiance[i * 4 + k];
+        radiance[i * 4 + k] = Number.isFinite(v) && v > 0 ? v : 0;
+        irr[i * 4 + k] = radiance[i * 4 + k] / Math.max(0.04, albedo[i * 4 + k]);
+      }
       irr[i * 4 + 3] = 1;
-      if (Math.abs(normal[i * 4 + 1]) >= 0.5) continue;
-      const lum = 0.2126 * irr[i * 4] + 0.7152 * irr[i * 4 + 1] + 0.0722 * irr[i * 4 + 2];
-      walls.push(lum);
       const x = position[i * 4] + normal[i * 4] * 0.15; const z = position[i * 4 + 2] + normal[i * 4 + 2] * 0.15;
-      const y = position[i * 4 + 1];
+      const y = position[i * 4 + 1] + normal[i * 4 + 1] * 0.15;
       const room = rooms.find((r) => (r.floorY === undefined || (y >= r.floorY - 0.05 && y <= (r.ceilingY ?? Infinity) + 0.05)) && pointInPolygon(x, z, r.outline));
-      if (room) perRoom.set(room.id, [...(perRoom.get(room.id) ?? []), lum]);
+      if (!room) continue;
+      inRoom[i] = 1;
+      let lums = perRoom.get(room.id);
+      if (!lums) { lums = []; perRoom.set(room.id, lums); }
+      lums.push(0.2126 * radiance[i * 4] + 0.7152 * radiance[i * 4 + 1] + 0.0722 * radiance[i * 4 + 2]);
     }
+    irr = smooth(irr, position, normal, side, atlas.density);
     dilate(irr, position, side, atlas.pad * 2 + 2);
-    walls.sort((x, y) => x - y);
-    const mid = walls.length ? walls[Math.floor(walls.length / 2)] : 1;
-    const roomGain = Object.fromEntries([...perRoom].map(([id, list]) => {
-      list.sort((x, y) => x - y);
-      return [id, Math.round(Math.min(ROOM_GAIN_MAX, Math.max(ROOM_GAIN_MIN, mid / Math.max(1e-4, list[Math.floor(list.length / 2)]))) * 100) / 100];
-    }));
-    const peak = (() => { const all: number[] = []; for (let i = 0; i < side * side; i += 7) if (irr[i * 4 + 3] > 0) all.push(Math.max(irr[i * 4], irr[i * 4 + 1], irr[i * 4 + 2])); all.sort((x, y) => x - y); return all[Math.floor(all.length * 0.995)] || 1; })();
+    const exposures = Object.fromEntries([...perRoom].map(([id, lum]) => [id, exposureOf(lum)]));
+    const list = Object.values(exposures).sort((x, y) => x - y);
+    const mid = list.length ? list[Math.floor(list.length / 2)] : 1;
+    const roomGain = Object.fromEntries(Object.entries(exposures).map(([id, e]) => [id, Math.round((e / mid) * 1000) / 1000]));
+    const peak = (() => { const all: number[] = []; for (let i = 0; i < side * side; i += 3) if (inRoom[i]) all.push(Math.max(irr[i * 4], irr[i * 4 + 1], irr[i * 4 + 2])); all.sort((x, y) => x - y); return all[Math.floor(all.length * 0.999)] || 1; })();
     const canvas = document.createElement('canvas');
     canvas.width = side; canvas.height = side;
     const ctx = canvas.getContext('2d')!;
@@ -294,7 +337,7 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
     ctx.putImageData(img, 0, 0);
     onProgress(1);
     const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('The light map could not be encoded.'))), 'image/png'));
-    return { blob, intensity: Math.PI * peak * (TARGET_IRRADIANCE / Math.max(1e-4, mid)), atlasSig: atlas.sig, side, samples: BAKE_SAMPLES, roomGain };
+    return { blob, intensity: Math.PI * peak * mid, atlasSig: atlas.sig, layout: layoutOf(atlas), side, samples: BAKE_SAMPLES, roomGain };
   } finally {
     scene.environment = prev.env;
     scene.environmentIntensity = prev.k;
@@ -306,12 +349,20 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
 
 const baked = new WeakMap<Material, MeshBasicMaterial>();
 
-/** Swaps every baked surface to a material that reads the light map; anything that no longer matches the bake is left alone. */
-export function showBakedLight(scene: Object3D, map: Texture, intensity: number, atlasSig: string): Map<Mesh, Material | Material[]> | null {
+/** Swaps every baked surface that still matches the bake to a material that reads the light map; a surface that changed shape keeps its live material. */
+export function showBakedLight(scene: Object3D, map: Texture, intensity: number, atlasSig: string, layout?: AtlasLayout | null): Map<Mesh, Material | Material[]> | null {
   const charts = surfaceCharts(scene);
-  const atlas = atlasOf(charts);
-  if (!atlas || atlas.sig !== atlasSig) return null;
-  applyAtlasUvs(charts, atlas);
+  const packed = atlasOf(charts);
+  let atlas: Atlas;
+  let matched: Set<string> | null = null;
+  if (packed && packed.sig === atlasSig) atlas = packed;
+  else if (layout) ({ atlas, matched } = atlasFromLayout(layout, charts));
+  else return null;
+  const byMesh = new Map<Mesh, Chart[]>();
+  for (const c of charts) byMesh.set(c.mesh, [...(byMesh.get(c.mesh) ?? []), c]);
+  const usable = [...byMesh].filter(([mesh, list]) => !isBaked(mesh.material) && (!matched || list.every((c) => matched.has(c.key))));
+  if (!usable.length) return new Map();
+  applyAtlasUvs(usable.flatMap(([, list]) => list), atlas);
   const originals = new Map<Mesh, Material | Material[]>();
   const swap = (m: Material): Material => {
     const src = m as Material & { map?: Texture | null; color?: Color; side?: number };
@@ -326,7 +377,7 @@ export function showBakedLight(scene: Object3D, map: Texture, intensity: number,
     }
     return out;
   };
-  for (const mesh of new Set(charts.map((c) => c.mesh))) {
+  for (const [mesh] of usable) {
     originals.set(mesh, mesh.material);
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
   }

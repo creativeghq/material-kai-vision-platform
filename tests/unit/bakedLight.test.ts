@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { packCharts } from '@/lib/scene/lightmapAtlas';
+import { atlasFromLayout, layoutOf, packCharts } from '@/lib/scene/lightmapAtlas';
 import { homeSignature } from '@/lib/scene/roomSignature';
 import { blankedSource } from '../helpers/sourceIndex';
 
@@ -22,6 +22,20 @@ describe('the light map of a home', () => {
 
   it('a changed surface is a different bake, so a stale one is never shown', () => {
     expect(packCharts([...charts.slice(1), { key: 'floor|a', w: 3.2, h: 4.8 }])!.sig).not.toBe(packCharts(charts)!.sig);
+  });
+
+  it('a stored layout still lights the surfaces that kept their shape, and only those', () => {
+    const layout = layoutOf(packCharts(charts)!);
+    const cut = [...charts.filter((c) => c.key !== 'walls|w1'), { key: 'walls|w1', w: 4.8, h: 0.12 }];
+    const { atlas, matched } = atlasFromLayout(layout, cut);
+    expect([...matched].sort()).toEqual(['ceiling|a', 'floor|a', 'walls|w2']);
+    expect(atlas.rects.get('floor|a')).toMatchObject({ x: layout.rects['floor|a'][0], y: layout.rects['floor|a'][1] });
+  });
+
+  it('walking lights a room at the exposure Photo Mode would pick, so the two agree', () => {
+    const src = blankedSource('src/components/features/scenestudio/bakedLight.ts');
+    expect(src).toMatch(/exposureOf\(lum\)/);
+    expect(src).not.toMatch(/ROOM_GAIN_MAX|TARGET_IRRADIANCE/);
   });
 
   it('moving furniture makes the bake out of date', () => {

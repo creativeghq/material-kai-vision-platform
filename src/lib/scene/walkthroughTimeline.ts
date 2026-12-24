@@ -7,6 +7,7 @@ export interface WalkFrame { pose: Pose; walls: number; objects: number; dip: nu
 export interface Outside { heightM: number }
 
 const EYE = 1.6;
+export const EYE_FOV = 58;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const ease = (t: number) => { const c = clamp01(t); return c * c * (3 - 2 * c); };
 const span01 = (p: number, a: number, b: number) => ease((p - a) / (b - a));
@@ -23,8 +24,8 @@ function cornerPoses(r: WalkRoom, corners: Array<[number, number]>): [Pose, Pose
   const sz = kz + (cz - kz) * inset;
   const target: V3 = [tx, 1.1, tz];
   return [
-    { position: [sx, EYE, sz], target, fov: 64 },
-    { position: [sx + (tx - sx) * 0.18, EYE, sz + (tz - sz) * 0.18], target, fov: 64 },
+    { position: [sx, EYE, sz], target, fov: EYE_FOV },
+    { position: [sx + (tx - sx) * 0.18, EYE, sz + (tz - sz) * 0.18], target, fov: EYE_FOV },
   ];
 }
 
@@ -56,8 +57,8 @@ function flatPoses(r: WalkRoom): [Pose, Pose] {
     const uz = (cz - fz) / len;
     const target: V3 = [fx, 1.0, fz];
     return [
-      { position: [cx + ux * reach * 0.55, EYE, cz + uz * reach * 0.55], target, fov: 62 },
-      { position: [cx + ux * reach * 0.2, EYE, cz + uz * reach * 0.2], target, fov: 62 },
+      { position: [cx + ux * reach * 0.55, EYE, cz + uz * reach * 0.55], target, fov: EYE_FOV },
+      { position: [cx + ux * reach * 0.2, EYE, cz + uz * reach * 0.2], target, fov: EYE_FOV },
     ];
   }
   const sx = cx + (r.far[0] - cx) * 0.6;
@@ -66,8 +67,8 @@ function flatPoses(r: WalkRoom): [Pose, Pose] {
   const ez = cz + (cz - sz) * 0.25;
   const look = (x: number, z: number): V3 => [x + (cx - sx) * 2, EYE - 0.15, z + (cz - sz) * 2];
   return [
-    { position: [sx, EYE, sz], target: look(sx, sz), fov: 62 },
-    { position: [ex, EYE, ez], target: look(ex, ez), fov: 62 },
+    { position: [sx, EYE, sz], target: look(sx, sz), fov: EYE_FOV },
+    { position: [ex, EYE, ez], target: look(ex, ez), fov: EYE_FOV },
   ];
 }
 

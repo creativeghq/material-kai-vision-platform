@@ -2,6 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 
+import { blankedSource } from '../helpers/sourceIndex';
 import { fitFov, roomPoses, walkthroughFrame, type Pose, type WalkRoom } from '../../src/lib/scene/walkthroughTimeline';
 
 const rooms: WalkRoom[] = [{ centre: [-1, 0], far: [-3, -2] }, { centre: [2, 1], far: [4, 3] }];
@@ -112,5 +113,14 @@ describe('a house with an outside opens on an orbit', () => {
   });
   it('a house with no outside keeps the plan opening', () => {
     expect(walkthroughFrame(0, 6, rooms, render).exterior).toBe(false);
+  });
+});
+
+describe('eye-level field of view', () => {
+  it('walking, the guided walk and a room at eye level all use one field of view', () => {
+    const canvas = blankedSource('src/components/features/scenestudio/SceneCanvas.tsx');
+    expect(canvas).not.toMatch(/fov\s*[:=]\s*7\d\b/);
+    expect(canvas.match(/EYE_FOV/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(blankedSource('src/lib/scene/walkthroughTimeline.ts')).not.toMatch(/fov:\s*6\d\b/);
   });
 });

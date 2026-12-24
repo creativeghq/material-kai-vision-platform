@@ -161,6 +161,18 @@ async function modelInput(admin: DbClient, t: Target, charge: Charge, stamp: num
   return { imagePath: path, maskPath: null };
 }
 
+/** A matching object in the same room that already has a model in this finish: twins share it rather than paying for a second. */
+async function readyTwin(admin: DbClient, objectId: string, finishText: string): Promise<string | null> {
+  const { data: ids } = await admin.rpc('scene_object_twins', { p_object_id: objectId });
+  const list = ((ids ?? []) as unknown[]).map((r) => (typeof r === 'string' ? r : (r as { scene_object_twins?: string }).scene_object_twins)).filter(Boolean) as string[];
+  if (!list.length) return null;
+  const { data } = await admin.from('floor_plan_objects').select('model_storage_path, model_finish').in('id', list).eq('model_status', 'ready')
+    .order('model_updated_at', { ascending: false });
+  const hit = ((data ?? []) as Array<{ model_storage_path: string | null; model_finish: string | null }>)
+    .find((r) => isMesh(r.model_storage_path) && (r.model_finish ?? '') === finishText);
+  return hit?.model_storage_path ?? null;
+}
+
 async function generate(admin: DbClient, t: Target, charge: Charge): Promise<void> {
   try {
     const stamp = Date.now();
@@ -303,7 +315,9 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     claimedAt = obj.model_updated_at;
     const hasModel = obj.model_status === 'ready' && isMesh(obj.model_storage_path);
     if (hasModel) target.previousPath = obj.model_storage_path;
+    const twin = !reference && !premium && !(hasModel && (obj.model_finish ?? '') === (finish?.text ?? '')) ? await readyTwin(admin, obj.id, finish?.text ?? '') : null;
     if (hasModel && !reference && (obj.model_finish ?? '') === (finish?.text ?? '')) ready = obj.model_storage_path;
+    else if (twin) { ready = twin; target.linkObjectId = obj.id; }
     else if (obj.model_status === 'processing' && obj.model_updated_at && Date.parse(obj.model_updated_at) > Date.now() - STALE_MS) processing = true;
     else if (obj.model_status === 'processing') stale = true;
     else {

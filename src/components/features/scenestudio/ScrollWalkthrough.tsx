@@ -21,6 +21,7 @@ import type { SceneCanvasHandle, ScriptFrame } from '@/components/features/scene
 import { FrontPressContext } from '@/components/features/scenestudio/frontPress';
 import { WalkScrubber, type WalkScrubberHandle } from '@/components/features/scenestudio/WalkScrubber';
 import type { SaveTourView } from '@/components/features/scenestudio/TourShortcuts';
+import type { AtlasLayout } from '@/lib/scene/lightmapAtlas';
 
 const SceneCanvas = lazy(() => import('@/components/features/scenestudio/SceneCanvas').then((m) => ({ default: m.SceneCanvas })));
 
@@ -39,7 +40,7 @@ export interface WalkthroughPayload {
   products: Record<string, SceneProduct>;
   render: { image_url: string; camera: Pose | null } | null;
   renders?: Array<{ image_url: string; camera: Pose | null; source?: string | null; sig?: string | null; from_photo?: boolean }>;
-  lightmap?: { url: string; intensity: number; atlas_sig: string; home_sig: string; room_gain?: Record<string, number> | null } | null;
+  lightmap?: { url: string; intensity: number; atlas_sig: string; home_sig: string; room_gain?: Record<string, number> | null; atlas_layout?: AtlasLayout | null } | null;
   levels?: PlanLevel[];
   roofs?: SceneRoof[];
   facades?: SceneFacade[];
@@ -112,7 +113,7 @@ export function useWalkthrough(data: WalkthroughPayload) {
       names: walkableRooms(ordered).map((r) => r.name),
       shotsByRoom: Object.fromEntries(walkableRooms(ordered).flatMap((r, i) => (shots[i] ? [[r.id, shots[i]!]] : []))) as Record<string, Shot>,
       lightmap: data.lightmap && data.lightmap.home_sig === homeSignature(data.rooms.map((r) => r.id), data.objects, data.surfaces, data.finishes)
-        ? { url: data.lightmap.url, intensity: data.lightmap.intensity, atlasSig: data.lightmap.atlas_sig, roomGain: data.lightmap.room_gain ?? null } : null,
+        ? { url: data.lightmap.url, intensity: data.lightmap.intensity, atlasSig: data.lightmap.atlas_sig, roomGain: data.lightmap.room_gain ?? null, layout: data.lightmap.atlas_layout ?? null } : null,
       modelUrls: Object.fromEntries(data.objects.filter((o) => o.model_url).map((o) => [o.id, o.model_url as string])) as Record<string, string>,
     };
   }, [data]);

@@ -14,14 +14,15 @@ import { Ceiling, DoorOrWindow, FinishMaterial, ObjectShape, RoomLighting, type 
 import { wallBehind, type Stand } from '@/lib/scene/homeTour';
 import { litRoomAt, type LitRoom } from '@/lib/scene/roomLight';
 import { PhotoMode } from '@/components/features/scenestudio/PhotoMode';
-import { bakeLight, isBaked, loadLightMap, showBakedLight, surfaceCharts, atlasOf, type Bake } from '@/components/features/scenestudio/bakedLight';
+import { bakeLight, isBaked, loadLightMap, showBakedLight, type Bake } from '@/components/features/scenestudio/bakedLight';
+import type { AtlasLayout } from '@/lib/scene/lightmapAtlas';
 import { AssetContext } from '@/components/features/scenestudio/assetContext';
 import { FITTING_GLOW, NightContext } from '@/components/features/scenestudio/fixtures';
 import { MeshModel } from '@/components/features/scenestudio/meshModel';
 import { BAKED_SURFACES as BAKED_KINDS } from '@/components/features/scenestudio/bakedLight';
 import type { Panorama } from '@/components/features/scenestudio/panoramaRender';
 import { CabinetViewContext } from '@/components/features/scenestudio/cabinetMesh';
-import type { Pose } from '@/lib/scene/walkthroughTimeline';
+import { EYE_FOV, type Pose } from '@/lib/scene/walkthroughTimeline';
 import type { ElevationShot } from '@/lib/scene/kitchenDrawings';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import {
@@ -143,7 +144,7 @@ interface Props {
 
 export interface SceneStage { backdrop: string; wallTop: string }
 
-export interface LightMapRef { url: string; intensity: number; atlasSig: string; roomGain?: Record<string, number> | null }
+export interface LightMapRef { url: string; intensity: number; atlasSig: string; roomGain?: Record<string, number> | null; layout?: AtlasLayout | null }
 
 export interface ScriptFrame { pose: Pose; walls: number; objects: number }
 
@@ -165,11 +166,12 @@ const ScriptDriver: React.FC<{ script: React.MutableRefObject<ScriptFrame | null
   return null;
 };
 
-/** Shows a stored bake on the surfaces it was made for, and puts the live materials back the moment they stop matching. */
+/** Shows a stored bake on the surfaces it was made for, and puts the live material back on any surface the moment its shape changes. */
 const BakedLight: React.FC<{ lightmap: LightMapRef; ready(): boolean; rooms: LitRoom[] }> = ({ lightmap, ready, rooms }) => {
   const { scene } = useThree();
   const [map, setMap] = useState<Texture | null>(null);
   const shown = useRef(new Map<Mesh, Material | Material[]>());
+  const tried = useRef(new WeakMap<object, string>());
   const tick = useRef(0);
   const eye = useRef<{ room: string | null; gain: number }>({ room: null, gain: 1 });
   useEffect(() => {
@@ -177,11 +179,12 @@ const BakedLight: React.FC<{ lightmap: LightMapRef; ready(): boolean; rooms: Lit
     loadLightMap(lightmap.url).then((t) => { if (live) setMap(t); else t.dispose(); }).catch(() => undefined);
     return () => { live = false; };
   }, [lightmap.url]);
-  const restore = () => {
+  useEffect(() => () => {
     for (const [mesh, m] of shown.current) if (isBaked(mesh.material)) mesh.material = m;
     shown.current.clear();
-  };
-  useEffect(() => () => { restore(); map?.dispose(); }, [map]);
+    tried.current = new WeakMap();
+    map?.dispose();
+  }, [map]);
   useFrame(({ camera }, dt) => {
     if (!map) return;
     const e = eye.current;
@@ -192,12 +195,22 @@ const BakedLight: React.FC<{ lightmap: LightMapRef; ready(): boolean; rooms: Lit
       for (const mesh of shown.current.keys()) for (const m of [mesh.material].flat()) if ((m as MeshBasicMaterial).lightMap) (m as MeshBasicMaterial).lightMapIntensity = lightmap.intensity * e.gain;
     }
     if ((tick.current++ % 20) !== 0 || !ready()) return;
-    const atlas = atlasOf(surfaceCharts(scene));
-    if (!atlas || atlas.sig !== lightmap.atlasSig) { restore(); return; }
-    let stale = false;
-    scene.traverse((o) => { const m = o as Mesh; if (m.isMesh && BAKED_KINDS.has(m.userData?.surface) && !isBaked(m.material)) stale = true; });
-    if (!stale) return;
-    const swapped = showBakedLight(scene, map, lightmap.intensity * eye.current.gain, lightmap.atlasSig);
+    for (const [mesh, m] of shown.current) {
+      if (mesh.geometry.userData.lightAtlas !== undefined && isBaked(mesh.material)) continue;
+      if (isBaked(mesh.material)) mesh.material = m;
+      shown.current.delete(mesh);
+    }
+    const fresh: Array<[object, string]> = [];
+    scene.updateMatrixWorld();
+    scene.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || !BAKED_KINDS.has(m.userData?.surface) || isBaked(m.material)) return;
+      const at = m.matrixWorld.elements.map((v) => v.toFixed(3)).join();
+      if (tried.current.get(m.geometry) !== at) fresh.push([m.geometry, at]);
+    });
+    if (!fresh.length) return;
+    fresh.forEach(([g, at]) => tried.current.set(g, at));
+    const swapped = showBakedLight(scene, map, lightmap.intensity * eye.current.gain, lightmap.atlasSig, lightmap.layout);
     swapped?.forEach((m, mesh) => { if (!isBaked(m)) shown.current.set(mesh, m); });
   });
   return null;
@@ -208,7 +221,7 @@ const AmbientOcclusion: React.FC = () => {
   const { scene, camera } = useThree();
   const pass = useMemo(() => {
     const p = new N8AOPostPass(scene, camera);
-    Object.assign(p.configuration, { aoRadius: 0.5, distanceFalloff: 0.5, intensity: 1.7, halfRes: true, gammaCorrection: false });
+    Object.assign(p.configuration, { aoRadius: 0.5, distanceFalloff: 0.5, intensity: 2.6, halfRes: true, gammaCorrection: false });
     p.setQualityMode('Medium');
     return p;
   }, [scene, camera]);
@@ -627,7 +640,7 @@ const Bridge = forwardRef<SceneCanvasHandle, {
     const y0 = baseOf(room.level_index);
     if (eyeLevel) {
       const far = pts.reduce((best, p) => (Math.hypot(p[0] - cx, p[1] - cz) > Math.hypot(best[0] - cx, best[1] - cz) ? p : best), pts[0]);
-      return { position: [cx + (far[0] - cx) * 0.72, y0 + 1.6, cz + (far[1] - cz) * 0.72], target: [cx, y0 + 1.1, cz], fov: 70 };
+      return { position: [cx + (far[0] - cx) * 0.72, y0 + 1.6, cz + (far[1] - cz) * 0.72], target: [cx, y0 + 1.1, cz], fov: EYE_FOV };
     }
     const w = Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0]));
     const d = Math.max(...pts.map((p) => p[1])) - Math.min(...pts.map((p) => p[1]));
@@ -826,7 +839,7 @@ const WalkController: React.FC<{
     level.current = startLevel;
     camera.position.set(start[0], baseOf(startLevel) + EYE, start[1]);
     look.current = { yaw: Math.atan2(-(facing[0] - start[0]), -(facing[1] - start[1])), pitch: -0.05 };
-    (camera as PerspectiveCamera).fov = 70;
+    (camera as PerspectiveCamera).fov = EYE_FOV;
     (camera as PerspectiveCamera).updateProjectionMatrix();
 
     const el = gl.domElement;
@@ -1166,6 +1179,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     return litRooms.filter((r) => !fitted.has(r.id));
   }, [night, objects, litRooms]);
   const lightReady = useCallback(() => !!drawn.current?.visible && (wallsGroup.current?.scale.y ?? 0) > 0.99, []);
+  const bakedReady = useCallback(() => !!drawn.current?.visible, []);
 
   const roomOfPoint = (xMm: number, yMm: number, levelIndex: number) =>
     rooms.find((r) => (r.level_index ?? 0) === levelIndex && pointInPolygon(xMm, yMm, r.outline))?.id ?? null;
@@ -1225,7 +1239,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
     >
       <color attach="background" args={[stage?.backdrop ?? (night ? '#141821' : '#e9e6e1')]} />
       {adaptive && loaded && !photo && <PerformanceMonitor onChange={({ factor }) => setDpr(Math.round((MIN_DPR + (sharp - MIN_DPR) * factor) * 4) / 4)} factor={1} flipflops={4} onFallback={() => setDpr(Math.min(1, sharp))} />}
-      {lightmap && !photo && !wireframe && <BakedLight lightmap={lightmap} ready={lightReady} rooms={litRooms} />}
+      {lightmap && !photo && !wireframe && <BakedLight lightmap={lightmap} ready={bakedReady} rooms={litRooms} />}
       <RoomLighting span={span} sunHour={sunHour} night={night} rooms={litRooms} version={lightVersion} solid={lightReady} lit={lit} loaded={loaded} />
       {!wireframe && !night && windowLights.map(({ id, ...l }) => <WindowLight key={id} {...l} />)}
       {!wireframe && ceilingLights.map((r) => (
@@ -1235,7 +1249,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       <AssetContext.Provider value={track}>
       <group ref={drawn}>
       <group userData={{ contactShadow: true }}>
-        <ContactShadows position={[0, 0.004, 0]} scale={span * 1.6} far={2.5} blur={2.2} opacity={0.3} resolution={1024} />
+        <ContactShadows position={[0, 0.004, 0]} scale={span * 1.6} far={1.6} blur={1.6} opacity={0.45} resolution={1024} />
       </group>
       {(exterior || siteOutline || rooms.some((r) => r.outdoor_kind)) && (
         <SiteGround outline={siteOutline} holes={poolOutlines} frame={frame} span={siteSpan} lawn={null} wireframe={wireframe} />

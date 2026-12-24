@@ -119,6 +119,7 @@ const INTENT_FRESH_MS = 120_000;
 type DrawingsSetKind = 'drawings' | 'assembly' | 'elevations';
 const TOUR_STOP_MS = 4000;
 const PHOTO_LIMIT_MS = 600_000;
+const AUTO_BAKE_AFTER_MS = 20_000;
 
 interface Snapshot { objects: SceneObject[]; surfaces: SceneSurface[]; finishes: SceneObjectFinish[] }
 
@@ -772,6 +773,23 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     </>
   ) : null);
 
+  const twinSig = objects.filter((o) => !o.removed_at).map((o) => `${o.id}:${o.room_id}:${o.kind}:${o.label}:${o.product_id}`).join('|')
+    + finishes.map((f) => `${f.object_id}:${f.slot}:${f.product_id}:${f.colour_hex}:${f.decor_code}`).join('|');
+  const [twinKeys, setTwinKeys] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    const t = window.setTimeout(() => { sceneStudioService.twinKeys(id).then((k) => { if (live) setTwinKeys(k); }).catch(() => undefined); }, 800);
+    return () => { live = false; window.clearTimeout(t); };
+  }, [id, twinSig]);
+  const twinsOf = (o: SceneObject) => (twinKeys[o.id] ? objects.filter((x) => x.id !== o.id && !x.removed_at && twinKeys[x.id] === twinKeys[o.id]) : []);
+  const shareModel = async (o: SceneObject) => {
+    try {
+      const n = await sceneStudioService.shareModelWithTwins(o.id);
+      const states = new Map((await sceneStudioService.objectModelStates(id)).map((r) => [r.id, r]));
+      setObjects((list) => list.map((x) => (states.has(x.id) ? { ...x, ...states.get(x.id) } : x)));
+      toast({ title: n ? `${count(n, 'matching piece')} now ${n === 1 ? 'shows' : 'show'} this model` : 'They already show this model' });
+    } catch (e) { fail('The model could not be shared', e); }
+  };
   const batchCandidates = objects.filter((o) => !o.removed_at && FREE_STANDING_KINDS.has(o.kind) && o.model_status !== 'ready' && o.model_status !== 'processing');
   const [visibleIds, setVisibleIds] = useState<Set<string> | null>(null);
   const idPassKey = renders.filter((r) => r.id_pass_path).map((r) => r.id).join(',');
@@ -789,7 +807,9 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   }, [idPassKey]);
   const inRender = (o: SceneObject) => !!o.product_id || !!visibleIds?.has(o.id);
   const batchReady = batchCandidates.filter(inRender);
-  const batchCost = credits3d.standard == null ? null : batchReady.length * credits3d.standard;
+  const readyTwin = (o: SceneObject) => twinsOf(o).find((t) => t.model_status === 'ready' && !staleModels.has(t.id));
+  const batchPaid = batchReady.filter((o, i) => !readyTwin(o) && !twinsOf(o).some(inProgress) && !batchReady.slice(0, i).some((p) => twinKeys[p.id] && twinKeys[p.id] === twinKeys[o.id]));
+  const batchCost = credits3d.standard == null ? null : batchPaid.length * credits3d.standard;
   const [batchOpen, setBatchOpen] = useState(false);
   const [rereadOpen, setRereadOpen] = useState(false);
   const readAgain = async () => {
@@ -798,7 +818,9 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number; failed: number } | null>(null);
   const runBatch = async () => {
     setBatchOpen(false);
-    const list = [...batchReady];
+    const list = [...batchPaid];
+    const sources = [...new Set(batchReady.map(readyTwin).filter((t): t is SceneObject => !!t))];
+    for (const t of sources) await sceneStudioService.shareModelWithTwins(t.id).catch(() => 0);
     setBatchProgress({ done: 0, total: list.length, failed: 0 });
     let failed = 0;
     let credits = 0;
@@ -1113,7 +1135,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       roofs: data?.roofs ?? [], facades: data?.facades ?? [], site_outline: data?.scene.site_outline ?? null,
       objects: objects.map((o) => ({ ...o, model_url: modelUrls[o.id] ?? null })), surfaces, finishes, products,
       renders: shared.map((r) => ({ image_url: r.image_url, camera: (r.camera as unknown as Pose | null) ?? null, source: r.source, sig: r.room_sig })),
-      lightmap: lightmap ? { url: lightmap.url, intensity: lightmap.intensity, atlas_sig: lightmap.atlasSig, home_sig: lightmap.homeSig, room_gain: lightmap.roomGain } : null,
+      lightmap: lightmap ? { url: lightmap.url, intensity: lightmap.intensity, atlas_sig: lightmap.atlasSig, home_sig: lightmap.homeSig, room_gain: lightmap.roomGain, atlas_layout: lightmap.layout } : null,
       render: latest ? { image_url: latest.image_url, camera: (latest.camera as unknown as Pose | null) ?? null } : null,
     };
   };
@@ -1149,24 +1171,39 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     canvas: canvasRef, scene: data?.scene ?? null, views, setViews, homeSig: data ? panoramaHomeSignature(homeSigNow, data.walls, data.openings) : '', notify: toast,
     prepare: () => { setShowRender(false); setSelectedId(null); setTool('view'); setWireframe(false); setPhoto(false); setLevelView('all'); setExterior(false); },
   });
-  const bake = async () => {
+  const bakingSig = useRef<string | null>(null);
+  const bake = async (auto = false) => {
     if (!data || !canvasRef.current || baking !== null) return;
     bakeStop.current = false;
-    setShowRender(false); setSelectedId(null); setTool('view'); setWireframe(false); setPhoto(false);
-    setLevelView('all'); setExterior(false);
+    if (!auto) {
+      setShowRender(false); setSelectedId(null); setTool('view'); setWireframe(false); setPhoto(false);
+      setLevelView('all'); setExterior(false);
+    }
     setBaking(0);
+    const sig = homeSignature(data.rooms.map((r) => r.id), objects, surfaces, finishes);
+    bakingSig.current = sig;
     try {
       await new Promise((r) => setTimeout(r, 600));
-      const sig = homeSignature(data.rooms.map((r) => r.id), objects, surfaces, finishes);
       const result = await canvasRef.current.bakeLight((x) => setBaking(Math.round(x * 100)), () => bakeStop.current);
+      if (bakeStop.current) return;
       setLightmap(await sceneStudioService.saveLightmap(data.scene, result, sig));
-      toast({ title: 'Light baked', description: 'Walking around and the shared walkthrough now show it. Bake again after moving furniture or changing a finish.' });
+      if (!auto) toast({ title: 'Light baked', description: 'Walking around and the shared walkthrough now show it. It bakes again by itself a little after each change while this editor is open.' });
     } catch (e) {
       if (!bakeStop.current) fail('The light could not be baked', e);
     } finally {
+      bakingSig.current = null;
       setBaking(null);
     }
   };
+  const canAutoBake = !!lightmap && !lightCurrent && webgl && !!data && (data.rooms.length > 0 || data.walls.length > 0)
+    && baking === null && !photographing && !photo && !wireframe && !exterior && !showRender && levelView === 'all';
+  useEffect(() => {
+    if (!canAutoBake) return;
+    const t = window.setTimeout(() => { if (document.visibilityState === 'visible') void bake(true); }, AUTO_BAKE_AFTER_MS);
+    return () => window.clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- re-armed by every change to the home, which is what homeSigNow is
+  }, [canAutoBake, homeSigNow]);
+  useEffect(() => { if (bakingSig.current && bakingSig.current !== homeSigNow) bakeStop.current = true; }, [homeSigNow]);
   const photoStop = useRef(false);
   useEffect(() => () => { photoStop.current = true; bakeStop.current = true; }, []);
   const savePhoto = async (): Promise<boolean> => {
@@ -1541,6 +1578,11 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         ) : selected.model_status === 'ready' ? (
           <>
             <p className="flex items-center gap-1.5"><BoxIcon className="h-3.5 w-3.5" />Shown as a photo-real 3D model{selected.model_finish ? `, ${selected.model_finish}` : ''}.</p>
+            {twinsOf(selected).some((t) => t.model_storage_path !== selected.model_storage_path && !inProgress(t)) && (
+              <Button size="sm" variant="outline" className="w-full gap-1.5" onClick={() => void shareModel(selected)}>
+                <BoxIcon className="h-3.5 w-3.5" />Use this model for the other {count(twinsOf(selected).length, selected.label.toLowerCase())}
+              </Button>
+            )}
             {selected.model_error && <p className="text-destructive">The last attempt did not work and was refunded: {selected.model_error} The earlier model is kept.</p>}
             {premiumOption(selected)}
           </>
@@ -1838,7 +1880,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           )}
           <p className="text-[11px] text-muted-foreground">
             {lightCurrent ? 'Light is baked: walls, floors and ceilings show real daylight and shadows while walking.'
-              : lightmap ? 'The baked light is out of date since a change; it is not shown until it is baked again.'
+              : lightmap ? 'The baked light is out of date since a change; it bakes again by itself once you pause for a moment.'
                 : 'Lights every wall, floor and ceiling with real daylight once (free, about five minutes; keep this tab in front), so walking looks like the pictures.'}
           </p>
         </div>
@@ -2336,7 +2378,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
             <DialogHeader>
               <DialogTitle>Make All Furniture 3D</DialogTitle>
               <DialogDescription>
-                {count(batchReady.length, 'piece')} of furniture become photo-real 3D models: {batchReady.map((o) => o.label).slice(0, 8).join(', ')}{batchReady.length > 8 ? '…' : ''}. {batchCost == null ? 'Each is charged separately' : `Each costs ${credits3d.standard} credits, ${batchCost} credits in total`}; anything that fails is refunded. They appear in the room over the next minutes.
+                {count(batchReady.length, 'piece')} of furniture become photo-real 3D models: {batchReady.map((o) => o.label).slice(0, 8).join(', ')}{batchReady.length > 8 ? '…' : ''}.{batchPaid.length < batchReady.length ? ` Matching pieces share one model, so ${count(batchPaid.length, 'model is', 'models are')} made.` : ''} {batchCost == null ? 'Each is charged separately' : `Each costs ${credits3d.standard} credits, ${batchCost} credits in total`}; anything that fails is refunded. They appear in the room over the next minutes.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>

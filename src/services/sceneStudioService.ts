@@ -6,6 +6,7 @@ import { edgeError, parseEdgeError } from '@/utils/edgeError';
 import type { SceneChoice } from '@/lib/scene/clientChoices';
 import type { PlanOpening, PlanRoom, PlanWall, SizeMm } from '@/lib/scene/sceneGeometry';
 import type { SurfaceTarget } from '@/lib/scene/sceneSurfaces';
+import type { AtlasLayout } from '@/lib/scene/lightmapAtlas';
 import { changesOf } from '@/lib/scene/sceneUndo';
 import { BOUNDARY_DEFAULTS, OUTDOOR_KIND_LABELS, WALL_KIND_LABELS, type OutdoorKind, type RoofShape, type SceneObjectSlot, type StairShape, type WallKind } from '@/lib/scene/sceneReadSchema';
 import { resolveLevels, type PlanLevel } from '@/lib/scene/levels';
@@ -169,7 +170,7 @@ export function kitchenUnitsForPricing(objects: SceneObject[]) {
     runModulesOf(o).map((m) => ({ zone: zoneOfKind(o.kind), type: m.type, width_mm: m.width_mm, label: o.label, ...(m.type === 'drawers' ? { drawers: 3 } : {}) })));
 }
 
-export interface SceneLightmap { url: string; intensity: number; atlasSig: string; homeSig: string; roomGain: Record<string, number> }
+export interface SceneLightmap { url: string; intensity: number; atlasSig: string; homeSig: string; roomGain: Record<string, number>; layout: AtlasLayout | null }
 
 export interface SceneData {
   scene: SceneRow;
@@ -464,25 +465,37 @@ export const sceneStudioService = {
     return (data ?? []) as Array<{ product_id: string; name: string }>;
   },
 
+  async twinKeys(sceneId: string): Promise<Record<string, string>> {
+    const { data, error } = await supabase.rpc('scene_object_twin_keys' as never, { p_floor_plan_id: sceneId } as never);
+    if (error) throw new Error(error.message);
+    return Object.fromEntries(((data ?? []) as Array<{ object_id: string; twin_key: string }>).map((r) => [r.object_id, r.twin_key]));
+  },
+
+  async shareModelWithTwins(objectId: string): Promise<number> {
+    const { data, error } = await supabase.rpc('share_scene_object_model' as never, { p_object_id: objectId } as never);
+    if (error) throw new Error(error.message);
+    return Number(data ?? 0);
+  },
+
   async latestLightmap(sceneId: string): Promise<SceneLightmap | null> {
-    const { data, error } = await supabase.from('scene_lightmaps').select('storage_path, intensity, atlas_sig, home_sig, room_gain')
+    const { data, error } = await supabase.from('scene_lightmaps').select('storage_path, intensity, atlas_sig, home_sig, room_gain, atlas_layout')
       .eq('floor_plan_id', sceneId).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return null;
-    const row = data as { storage_path: string; intensity: number; atlas_sig: string; home_sig: string; room_gain: Record<string, number> | null };
-    return { url: publicUrl(row.storage_path), intensity: Number(row.intensity), atlasSig: row.atlas_sig, homeSig: row.home_sig, roomGain: row.room_gain ?? {} };
+    const row = data as { storage_path: string; intensity: number; atlas_sig: string; home_sig: string; room_gain: Record<string, number> | null; atlas_layout: AtlasLayout | null };
+    return { url: publicUrl(row.storage_path), intensity: Number(row.intensity), atlasSig: row.atlas_sig, homeSig: row.home_sig, roomGain: row.room_gain ?? {}, layout: row.atlas_layout ?? null };
   },
 
-  async saveLightmap(scene: Pick<SceneRow, 'workspace_id' | 'id'>, bake: { blob: Blob; intensity: number; atlasSig: string; side: number; samples: number; roomGain: Record<string, number> }, homeSig: string): Promise<SceneLightmap> {
+  async saveLightmap(scene: Pick<SceneRow, 'workspace_id' | 'id'>, bake: { blob: Blob; intensity: number; atlasSig: string; layout: AtlasLayout; side: number; samples: number; roomGain: Record<string, number> }, homeSig: string): Promise<SceneLightmap> {
     const path = `${sceneFolder(scene)}/light/${Date.now()}.png`;
     await uploadTo(path, bake.blob, 'image/png');
     const { data: auth } = await supabase.auth.getUser();
     const { error } = await supabase.from('scene_lightmaps').insert({
       floor_plan_id: scene.id, workspace_id: scene.workspace_id, storage_path: path, intensity: bake.intensity, atlas_sig: bake.atlasSig,
-      home_sig: homeSig, room_gain: bake.roomGain, side: bake.side, samples: bake.samples, created_by: auth.user?.id ?? null,
+      home_sig: homeSig, room_gain: bake.roomGain, atlas_layout: bake.layout, side: bake.side, samples: bake.samples, created_by: auth.user?.id ?? null,
     });
     if (error) throw new Error(`The light was baked but could not be saved: ${error.message}`);
-    return { url: publicUrl(path), intensity: bake.intensity, atlasSig: bake.atlasSig, homeSig, roomGain: bake.roomGain };
+    return { url: publicUrl(path), intensity: bake.intensity, atlasSig: bake.atlasSig, homeSig, roomGain: bake.roomGain, layout: bake.layout };
   },
 
   async setClientLook(sceneId: string, look: ClientLook): Promise<void> {

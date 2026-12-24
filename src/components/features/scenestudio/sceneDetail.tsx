@@ -2,7 +2,7 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import {
-  BackSide, Box3, Color, CubeCamera, DoubleSide, HalfFloatType, NoToneMapping, PMREMGenerator, SRGBColorSpace, TextureLoader, Vector2, Vector3,
+  BackSide, Box3, Color, CubeCamera, DoubleSide, HalfFloatType, NoToneMapping, PMREMGenerator, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, Vector3,
   WebGLCubeRenderTarget, WebGLRenderTarget, type Group, type Mesh, type Object3D, type Texture,
 } from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
@@ -23,18 +23,26 @@ import { partGeometry } from '@/lib/scene/partGeometry';
 
 const INTERIOR_ENV = '/env/interior.hdr';
 const OUTDOOR = '/env/garden.webp';
+/** The view wraps twice around the home, so a window holds twice the pixels; opposite windows see the same garden. */
+const OUTDOOR_REPEAT = 2;
 
 /** The view through the windows, shown only from inside the home. */
 const Outdoors: React.FC<{ span: number; night: boolean }> = ({ span, night }) => {
   const ref = useRef<Group>(null);
   const ground = useRef<Mesh>(null);
-  const { scene } = useThree();
+  const { scene, gl } = useThree();
   const [map, setMap] = useState<Texture | null>(null);
   useEffect(() => {
     let live = true;
-    new TextureLoader().loadAsync(OUTDOOR).then((t) => { t.colorSpace = SRGBColorSpace; if (live) setMap(t); else t.dispose(); }).catch(() => undefined);
+    new TextureLoader().loadAsync(OUTDOOR).then((t) => {
+      t.colorSpace = SRGBColorSpace;
+      t.anisotropy = gl.capabilities.getMaxAnisotropy();
+      t.wrapS = RepeatWrapping;
+      t.repeat.x = OUTDOOR_REPEAT;
+      if (live) setMap(t); else t.dispose();
+    }).catch(() => undefined);
     return () => { live = false; };
-  }, []);
+  }, [gl]);
   useEffect(() => () => map?.dispose(), [map]);
   useFrame(({ camera }) => {
     const { x, y, z } = camera.position;
@@ -465,7 +473,7 @@ export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; he
         <mesh key={`r${sy}`} position={[0, sy * (height / 2 - frame / 2), 0]}><boxGeometry args={[width, frame, depth * 0.5]} />{m(WHITE, 0.35)}</mesh>
       ))}
       <mesh position={[0, 0, 0]}><boxGeometry args={[0.04, height - frame, depth * 0.45]} />{m(WHITE, 0.35)}</mesh>
-      <mesh><boxGeometry args={[width - frame, height - frame, 0.008]} />{m('#d6ebf5', 0.03, 0.1, { transparent: true, opacity: 0.22 })}</mesh>
+      <mesh><boxGeometry args={[width - frame, height - frame, 0.008]} />{m('#f4f8fa', 0.02, 0, { transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 2.5 })}</mesh>
       <mesh receiveShadow position={[0, -height / 2 - 0.015, 0.03]}><boxGeometry args={[width + 0.08, 0.03, depth + 0.08]} />{m(STONE, 0.35)}</mesh>
     </group>
   );

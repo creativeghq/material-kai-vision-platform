@@ -85,6 +85,11 @@ export function renderGuides(gl: WebGLRenderer, scene: Scene, camera: Camera, wi
 export function photoExposure(pixels: Float32Array): number {
   const lum: number[] = [];
   for (let i = 0; i < pixels.length; i += 4 * 97) lum.push(0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]);
+  return exposureOf(lum);
+}
+
+/** The same exposure from a list of luminances; the baked light uses it per room so walking matches Photo Mode. */
+export function exposureOf(lum: number[]): number {
   lum.sort((a, b) => a - b);
   const kept = lum.slice(0, Math.ceil(lum.length * 0.9));
   const mean = kept.reduce((s, v) => s + v, 0) / Math.max(1, kept.length);
