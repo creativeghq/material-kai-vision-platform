@@ -27,7 +27,7 @@ import { formatNumber } from '@/utils/decimal';
 import { PATTERNS, PATTERN_LABELS, type Pattern } from '@/lib/surfaceRenderer/patternVocabulary';
 import { computeCoverage } from '@/lib/surfaceRenderer/coverage';
 import { normalizeFormat, patternWarning } from '@/lib/surfaceRenderer/patterns';
-import { ToolsShell } from './toolsShared';
+import { ToolsShell, ToolHeader } from './toolsShared';
 
 const TILE_COLORS = [
   { label: 'Light Grey', value: '#d8d6d2' },
@@ -162,16 +162,9 @@ export default function TileInstallationPage() {
 
   return (
     <ToolsShell wide>
-      <div className="mb-8 text-center">
-        <h1 className="mb-2 flex items-center justify-center gap-2 text-3xl font-semibold tracking-tight">
-          <Grid3x3 className="h-6 w-6 text-primary" />
-          Tile installation guide
-        </h1>
-        <p className="mx-auto max-w-2xl text-muted-foreground">
-          Enter your room and tile, and watch the floor go down step by step in 3D — setting out, adhesive,
-          every tile, spacer and edge cut, then grout — with the materials you need.
-        </p>
-      </div>
+      <ToolHeader icon={Grid3x3} title="Tile Installation Guide">
+        Enter your room and tile, and watch the floor go down step by step in 3D — setting out, adhesive, every tile, spacer and edge cut, then grout — with the materials you need.
+      </ToolHeader>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <Card className="h-fit">

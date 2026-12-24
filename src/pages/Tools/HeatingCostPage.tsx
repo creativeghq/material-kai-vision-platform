@@ -28,7 +28,7 @@ import {
   type AcType,
   type HeatingMethodKey,
 } from '@/lib/calculators/heatingCostComparison';
-import { ToolsShell } from './toolsShared';
+import { ToolsShell, ToolHeader } from './toolsShared';
 import { formatMoney, formatNumber } from '@/utils/decimal';
 
 const METHOD_ICON: Record<HeatingMethodKey, typeof Flame> = {
@@ -73,16 +73,9 @@ export default function HeatingCostPage() {
 
   return (
     <ToolsShell>
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight mb-2 flex items-center justify-center gap-2">
-          <Flame className="h-6 w-6 text-primary" />
-          Heating cost comparison
-        </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          Compare the annual running cost of six heating methods for the same home. Enter the area and
-          the building's energy intensity, adjust prices, and see which is cheapest.
-        </p>
-      </div>
+      <ToolHeader icon={Flame} title="Heating Cost Comparison">
+        Compare the annual running cost of six heating methods for the same home. Enter the area and the building's energy intensity, adjust prices, and see which is cheapest.
+      </ToolHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Inputs */}

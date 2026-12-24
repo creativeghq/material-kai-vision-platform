@@ -26,7 +26,7 @@ import { evaluateFormula } from '@/utils/blueprintFormula';
 import type { Composition, ZoneDef } from '@/utils/blueprintComposition';
 import { formatMoney, parseDecimalOr } from '@/utils/decimal';
 import { parseEdgeError } from '@/utils/edgeError';
-import { ToolsShell, useToolsQuota } from './toolsShared';
+import { ToolsShell, useToolsQuota, ToolHeader } from './toolsShared';
 
 const KITCHEN_PROJECT_TYPE = 'kitchen_cabinets';
 
@@ -263,17 +263,9 @@ export default function KitchenCostPage() {
 
   return (
     <ToolsShell>
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center rounded-full bg-primary/10 p-3 mb-4">
-          <CookingPot className="h-6 w-6 text-primary" />
-        </div>
-        <h1 className="text-3xl font-semibold tracking-tight mb-2">Kitchen cost calculator</h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          Build your kitchen unit by unit — bottom cabinets, top cabinets, worktop, island — pick
-          your finishes, and tell us which appliances you already own. The price updates as you go.
-          Free, instant, no sign-up needed.
-        </p>
-      </div>
+      <ToolHeader icon={CookingPot} title="Kitchen Cost Calculator">
+        Build your kitchen unit by unit — bottom cabinets, top cabinets, worktop, island — pick your finishes, and tell us which appliances you already own. The price updates as you go. Free, instant, no sign-up needed.
+      </ToolHeader>
 
       <div className="space-y-5">
         {/* ── The kitchen itself: zones, their globals and their units ─────── */}

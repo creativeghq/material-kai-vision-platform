@@ -12,7 +12,7 @@ import {
 } from '@/lib/calculators/tileQuantity';
 import { TILE_LAYOUT_ICON_PATHS, type TileLayoutChoice } from '@/lib/calculators/tileLayoutIcons';
 import { cn } from '@/lib/utils';
-import { ToolsShell } from './toolsShared';
+import { ToolsShell, ToolHeader } from './toolsShared';
 
 const parse = (raw: string) => Number(raw.trim().replace(',', '.'));
 
@@ -43,15 +43,9 @@ export default function TileCalculatorPage() {
 
   return (
     <ToolsShell>
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight mb-2 flex items-center justify-center gap-2">
-          <Calculator className="h-6 w-6 text-primary" />
-          Tile calculator
-        </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          Enter the area or the number of tiles and how they will be laid. The overage for cuts is added for you.
-        </p>
-      </div>
+      <ToolHeader icon={Calculator} title="Tile Calculator">
+        Enter the area or the number of tiles and how they will be laid. The overage for cuts is added for you.
+      </ToolHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <Card className="dashboard-card lg:col-span-3">

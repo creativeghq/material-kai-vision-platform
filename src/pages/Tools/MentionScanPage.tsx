@@ -22,8 +22,7 @@ import {
   ScanningPanel,
   ToolsShell,
   UpsellCard,
-  useToolsQuota,
-} from './toolsShared';
+  useToolsQuota, ToolHeader } from './toolsShared';
 
 export default function MentionScanPage() {
   const { user, session } = useAuth();
@@ -95,15 +94,9 @@ export default function MentionScanPage() {
 
   return (
     <ToolsShell headerRight={<QuotaBadge quota={quota} isAuthenticated={isAuthenticated} />}>
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight mb-2 flex items-center justify-center gap-2">
-          <MessageSquareText className="h-6 w-6 text-primary" />
-          Mention scan
-        </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          Type a brand or product. See recent press mentions and outlet coverage from across the web.
-        </p>
-      </div>
+      <ToolHeader icon={MessageSquareText} title="Mention Scan">
+        Type a brand or product. See recent press mentions and outlet coverage from across the web.
+      </ToolHeader>
 
       {quotaError && (
         <Card className="mb-6 border-destructive/40">

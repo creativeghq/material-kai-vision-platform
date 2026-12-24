@@ -277,6 +277,8 @@ describe('design system — the latin-only display face never renders a record n
     ['src/pages/Careers/PublicJobPage.tsx::{applied}', 'an authored confirmation sentence'],
     ['src/pages/ChangelogPage.tsx::{month.label}', 'a formatted month, authored in code'],
     ['src/pages/ChangelogPage.tsx::{entry.title}', 'the operator\'s own changelog copy on a marketing page'],
+    ['src/pages/Tools/ToolsHubPage.tsx::{String(index + 1).padStart(2, \'0\')}', 'a card ordinal, digits only'],
+    ['src/pages/Tools/ToolsHubPage.tsx::{tool.title}', 'the hub\'s own tool names, authored in TOOLS'],
     [
       'src/components/features/dashboard/HeroSection.tsx::{heroConfig.title} <br /> <span className="text-primary">{heroConfig.subtitle}',
       'the dashboard hero — authored copy in dashboardData.ts, not a record',

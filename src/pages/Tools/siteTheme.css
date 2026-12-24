@@ -1,0 +1,124 @@
+/* The materialshub.gr look for the public /tools surface: warm sand palette, Cavita display, Roboto body.
+   Unlayered on purpose, so it outranks the app's @layer base theme blocks; ToolsShell toggles the class on
+   <html> so portalled popovers and dialogs take it too. Cavita has no Greek, hence Averta second. */
+
+@font-face { font-family: 'Cavita'; font-style: normal; font-weight: 300; font-display: swap; src: url('/fonts/Cavita_Light.woff2') format('woff2'); }
+@font-face { font-family: 'Cavita'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/Cavita_Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Cavita'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/Cavita_Italic.woff2') format('woff2'); }
+@font-face { font-family: 'Cavita'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/Cavita_Bold.woff2') format('woff2'); }
+@font-face {
+  font-family: 'Roboto'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/roboto-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Roboto'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/roboto-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Roboto'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/roboto-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+html.site-theme {
+  color-scheme: light;
+  --font-sans: 'Roboto', 'Averta', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Cavita', 'Averta', Georgia, serif;
+  --site-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --background: 40 63% 97%;
+  --page-background: 40 63% 97%;
+  --foreground: 24 46% 10%;
+  --card: 40 63% 97%;
+  --card-foreground: 24 46% 10%;
+  --popover: 40 63% 97%;
+  --popover-foreground: 24 46% 10%;
+  --primary: 27 30% 29%;
+  --primary-foreground: 40 63% 97%;
+  --highlight: 27 30% 29%;
+  --secondary: 38 42% 93%;
+  --secondary-foreground: 24 46% 10%;
+  --muted: 38 42% 93%;
+  --muted-foreground: 26 15% 36%;
+  --accent: 37 41% 86%;
+  --accent-foreground: 24 46% 10%;
+  --destructive: 1 64% 48%;
+  --destructive-foreground: 40 63% 97%;
+  --border: 36 23% 83%;
+  --input: 36 23% 83%;
+  --ring: 27 30% 29%;
+  --hairline: 36 23% 83%;
+  --surface-hover: 38 42% 93%;
+  --surface-sunken: 38 42% 93%;
+  --radius: 0.25rem;
+
+  /* Site tokens with no app equivalent. */
+  --site-sand: 36 36% 68%;
+  --site-ink: 24 58% 6%;
+  --site-line: 36 17% 76%;
+}
+
+html.site-theme body,
+.site-theme-root {
+  font-family: var(--font-sans);
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+html.site-theme .font-sans { font-family: var(--font-sans); }
+html.site-theme h1,
+html.site-theme h2,
+html.site-theme .font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+html.site-theme ::selection { background: hsl(var(--site-sand)); color: hsl(var(--site-ink)); }
+
+.site-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--site-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: hsl(var(--muted-foreground));
+}
+.site-eyebrow::before {
+  content: '';
+  display: block;
+  width: 2rem;
+  height: 1px;
+  background: hsl(var(--site-ink) / 0.3);
+}
+
+.site-mono {
+  font-family: var(--site-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+}
+
+.site-glow {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(201, 184, 154, 0.4), transparent 55%),
+    radial-gradient(ellipse at 88% 95%, rgba(139, 115, 85, 0.16), transparent 62%);
+}
+
+.site-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.55  0 0 0 0 0.45  0 0 0 0 0.35  0 0 0 0.18 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.site-hairline-top {
+  background: linear-gradient(90deg, transparent, rgba(201, 184, 154, 0.9), transparent);
+}

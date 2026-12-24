@@ -24,8 +24,7 @@ import {
   ScanningPanel,
   ToolsShell,
   UpsellCard,
-  useToolsQuota,
-} from './toolsShared';
+  useToolsQuota, ToolHeader } from './toolsShared';
 
 export default function ProductSearchPage() {
   const { user, session } = useAuth();
@@ -91,15 +90,9 @@ export default function ProductSearchPage() {
 
   return (
     <ToolsShell headerRight={<QuotaBadge quota={quota} isAuthenticated={isAuthenticated} />}>
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight mb-2 flex items-center justify-center gap-2">
-          <PackageSearch className="h-6 w-6 text-primary" />
-          Material search
-        </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          Search the material catalog by name, brand or category. See matching products instantly.
-        </p>
-      </div>
+      <ToolHeader icon={PackageSearch} title="Material Search">
+        Search the material catalog by name, brand or category. See matching products instantly.
+      </ToolHeader>
 
       {quotaError && (
         <Card className="mb-6 border-destructive/40">

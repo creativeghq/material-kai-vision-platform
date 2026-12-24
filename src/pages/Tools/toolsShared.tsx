@@ -30,6 +30,7 @@ import {
   Store,
   TrendingDown,
   User as UserIcon,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { useAuth } from '@/contexts/AuthContext';
@@ -50,6 +51,7 @@ import {
   type PublicQuota,
 } from '@/services/publicToolsService';
 import { stockStatus } from './stockStatus';
+import './siteTheme.css';
 
 // ── Quota hook ────────────────────────────────────────────────────────────
 
@@ -68,62 +70,111 @@ export function useToolsQuota(accessToken: string | null, scanType?: string) {
 
 // ── Shell (shared header + container) ──────────────────────────────────────
 
+const SITE_URL = 'https://materialshub.gr';
+
+/** Puts <html> in the site theme while mounted and restores the app theme after. */
+function useSiteTheme() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const had = { dark: root.classList.contains('dark'), light: root.classList.contains('light') };
+    root.classList.add('site-theme', 'light');
+    root.classList.remove('dark');
+    return () => {
+      root.classList.remove('site-theme');
+      root.classList.toggle('dark', had.dark);
+      root.classList.toggle('light', had.light);
+    };
+  }, []);
+}
+
 export function ToolsShell({
   headerRight,
   backTo = '/tools',
   wide = false,
+  bare = false,
   children,
 }: {
   headerRight?: ReactNode;
   /** Where the back arrow points. Defaults to the tools hub. */
   backTo?: string;
   wide?: boolean;
+  /** Full-bleed content: the page lays out its own sections. */
+  bare?: boolean;
   children: ReactNode;
 }) {
   const { user, signOut } = useAuth();
   const isAuthenticated = !!user;
+  useSiteTheme();
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border/40 sticky top-0 z-30 bg-background/80 backdrop-blur">
-        <div className="container mx-auto flex h-14 items-center justify-between px-4">
-          <Link to="/" className="flex items-center" aria-label="materialshub home">
-            {/* Main brand logo — swaps with theme like the app nav. */}
-            <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-7 w-auto block dark:hidden" />
-            <img src="/mh-logo-white.png" alt="" aria-hidden="true" className="h-7 w-auto hidden dark:block" />
-          </Link>
-          <div className="flex items-center gap-2 sm:gap-3 text-sm">
+    <div className="site-theme-root min-h-screen flex flex-col">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-6 md:px-10">
+          <div className="flex items-center gap-6">
+            <Link to="/" className="flex items-center" aria-label="materialshub home">
+              <img src="/mh-logo.png" alt="" aria-hidden="true" className="h-7 w-auto block" />
+            </Link>
+            <nav aria-label="Tools" className="hidden md:flex items-center gap-5 text-sm text-muted-foreground">
+              <Link to="/tools" className="hover:text-foreground transition-colors">Free tools</Link>
+              <a href={SITE_URL} className="hover:text-foreground transition-colors">materialshub.gr</a>
+            </nav>
+          </div>
+          <div className="flex items-center gap-3 text-sm">
             {headerRight}
-            <Button asChild variant="ghost" size="sm" className="gap-2"><Link to={backTo}>
+            {backTo !== '/' && (
+              <Link to={backTo} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors">
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">{backTo === '/tools' ? 'All tools' : 'Back'}</span>
-              </Link></Button>
+              </Link>
+            )}
             {isAuthenticated ? (
               <>
-                <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="hidden lg:inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   <UserIcon className="h-3.5 w-3.5" />
                   {user?.email}
                 </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => signOut()}
-                  title="Sign out"
-                >
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => signOut()} title="Sign out">
                   <LogOut className="h-4 w-4" />
                 </Button>
               </>
             ) : (
-              <Button asChild variant="ghost" size="sm" className="gap-2"><Link to="/auth?redirect=/tools">
-                  <LogIn className="h-4 w-4" />
-                  <span>Sign in</span>
-                </Link></Button>
+              <Link
+                to="/auth?redirect=/tools"
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-sm bg-foreground px-4 py-2 text-sm text-background transition-opacity hover:opacity-90"
+              >
+                <LogIn className="h-4 w-4" />
+                Sign in
+              </Link>
             )}
           </div>
         </div>
       </header>
-      <main className={`container mx-auto px-4 py-10 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>{children}</main>
+      <main className={bare ? 'flex-1' : `flex-1 w-full mx-auto px-6 md:px-10 py-12 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>
+        {children}
+      </main>
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-6 py-8 md:flex-row md:items-center md:justify-between md:px-10">
+          <span className="site-mono text-muted-foreground">MaterialsHub · Free tools for the trade</span>
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-5 text-sm text-muted-foreground">
+            <a href={SITE_URL} className="hover:text-foreground transition-colors">materialshub.gr</a>
+            <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
+            <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export function ToolHeader({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+  return (
+    <div className="mb-10">
+      <span className="site-eyebrow">Free tool</span>
+      <h1 className="mt-5 flex items-center gap-3 text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.02]">
+        <Icon className="h-7 w-7 shrink-0 text-primary" strokeWidth={1.5} />
+        {title}
+      </h1>
+      <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">{children}</p>
     </div>
   );
 }

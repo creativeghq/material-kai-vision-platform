@@ -16,7 +16,7 @@ import type { DimensionDef } from '@/services/blueprintsService';
 import type { ProjectPlanItem } from '@/services/projectPlansService';
 import { releaseUnknownFormulas, seedPlanItems, repriceItems, subtotalOf, withOptionFlags } from '@/utils/blueprintCompute';
 import { hasComposition, liftAnonItems } from '@/utils/blueprintComposition';
-import { ToolsShell } from './toolsShared';
+import { ToolsShell, ToolHeader } from './toolsShared';
 
 interface Item { id: string; parent_id: string | null; sort_order: number; kind: 'section' | 'task'; label: string; unit: string | null; quantity_formula: string | null; default_quantity: number; line_kind: string; material_cost: number | null; labor_rate: number | null; margin_pct: number; is_allowance: boolean; allowance_amount: number | null; option_group: string | null; tier: string | null; option_key?: string | null; unit_price?: number | null }
 interface Starter { id: string; title: string; description: string | null; project_type: string | null; dimensions_schema: DimensionDef[]; composition_schema?: unknown; source_currency: string; items: Item[] }
@@ -136,15 +136,9 @@ export default function ProjectPlanPage() {
 
   return (
     <ToolsShell>
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight mb-2 flex items-center justify-center gap-2">
-          <ClipboardList className="h-6 w-6 text-primary" />
-          Project plan estimator
-        </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          See the full scope of works, priced — then edit rows, add tasks, and drop in whole sections from the library. Free, instant, no sign-up to try.
-        </p>
-      </div>
+      <ToolHeader icon={ClipboardList} title="Project Plan Estimator">
+        See the full scope of works, priced — then edit rows, add tasks, and drop in whole sections from the library. Free, instant, no sign-up to try.
+      </ToolHeader>
 
       {loading ? (
         <div className="py-16 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>

@@ -26,7 +26,7 @@ import {
   type InteriorPackage,
   type InteriorPropertyType,
 } from '@/lib/calculators/interiorDesignCost';
-import { ToolsShell } from './toolsShared';
+import { ToolsShell, ToolHeader } from './toolsShared';
 
 export default function InteriorDesignCostPage() {
   const [area, setArea] = useState('80');
@@ -40,16 +40,9 @@ export default function InteriorDesignCostPage() {
 
   return (
     <ToolsShell>
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight mb-2 flex items-center justify-center gap-2">
-          <Sofa className="h-6 w-6 text-primary" />
-          Interior design cost
-        </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          See what an interior design project costs to start from, by area, property type and how much of the
-          work you want covered. No phone number or email needed.
-        </p>
-      </div>
+      <ToolHeader icon={Sofa} title="Interior Design Cost">
+        See what an interior design project costs to start from, by area, property type and how much of the work you want covered. No phone number or email needed.
+      </ToolHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <Card className="dashboard-card lg:col-span-2">

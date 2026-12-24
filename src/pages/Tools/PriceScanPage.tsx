@@ -23,8 +23,7 @@ import {
   ScanningPanel,
   ToolsShell,
   UpsellCard,
-  useToolsQuota,
-} from './toolsShared';
+  useToolsQuota, ToolHeader } from './toolsShared';
 
 export default function PriceScanPage() {
   const { user, session } = useAuth();
@@ -100,15 +99,9 @@ export default function PriceScanPage() {
 
   return (
     <ToolsShell headerRight={<QuotaBadge quota={quota} isAuthenticated={isAuthenticated} />}>
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight mb-2 flex items-center justify-center gap-2">
-          <ShoppingBag className="h-6 w-6 text-primary" />
-          Price scan
-        </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          Type any product or brand. See live retailer prices pulled from across the web in seconds.
-        </p>
-      </div>
+      <ToolHeader icon={ShoppingBag} title="Price Scan">
+        Type any product or brand. See live retailer prices pulled from across the web in seconds.
+      </ToolHeader>
 
       {quotaError && (
         <Card className="mb-6 border-destructive/40">

@@ -34,7 +34,7 @@ import {
   type GlazingExposure,
   type InsulationLevel,
 } from '@/lib/calculators/heatPumpSizing';
-import { ToolsShell } from './toolsShared';
+import { ToolsShell, ToolHeader } from './toolsShared';
 
 export default function HeatPumpToolPage() {
 
@@ -73,16 +73,9 @@ export default function HeatPumpToolPage() {
 
   return (
     <ToolsShell>
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight mb-2 flex items-center justify-center gap-2">
-          <Thermometer className="h-6 w-6 text-primary" />
-          Heat-pump sizer
-        </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          A first-pass estimate of the heat-pump capacity a space needs. Not a substitute for a full
-          thermal-loss study (EN 12831 / TOTEE 20701) — but a fast, honest starting point.
-        </p>
-      </div>
+      <ToolHeader icon={Thermometer} title="Heat-Pump Sizer">
+        A first-pass estimate of the heat-pump capacity a space needs. Not a substitute for a full thermal-loss study (EN 12831 / TOTEE 20701) — but a fast, honest starting point.
+      </ToolHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Inputs */}
