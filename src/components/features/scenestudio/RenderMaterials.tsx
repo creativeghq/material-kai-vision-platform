@@ -84,7 +84,8 @@ export const MaterialsPanel: React.FC<{
   onPickObject(id: string): void;
   onPickSurface(): void;
   actions?: React.ReactNode;
-}> = ({ title, subtitle, plan = [], rows, onPickObject, onPickSurface, actions }) => {
+  notice?: React.ReactNode;
+}> = ({ title, subtitle, plan = [], rows, onPickObject, onPickSurface, actions, notice }) => {
   const [showUnchosen, setShowUnchosen] = useState(false);
   const pick = (r: Row) => (r.objectId ? onPickObject(r.objectId) : onPickSurface());
   const chosen = rows.filter((r) => r.material);
@@ -100,6 +101,7 @@ export const MaterialsPanel: React.FC<{
         <p className="text-xs text-muted-foreground">{subtitle}</p>
       </CardHeader>
       <CardContent className="space-y-3">
+        {notice}
         <Tabs defaultValue="materials">
           <TabsList className="h-8">
             <TabsTrigger value="materials" className="text-xs">Materials ({materials.length})</TabsTrigger>

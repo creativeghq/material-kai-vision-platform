@@ -15,6 +15,7 @@ import { hingeBandsOfSchema, type HingeBandsByZone } from '@/lib/scene/cabinetPa
 import { kitchenCompositionFromRoom, type RoomComposition } from '@/lib/scene/kitchenComposition';
 import { projectPlansService, type PlanWithItems } from '@/services/projectPlansService';
 import type { Composition, PlanComposition } from '@/utils/blueprintComposition';
+import type { FidelityVerdict } from '@/lib/scene/renderFidelity';
 
 export const SCENE_BUCKET = 'generation-images';
 const MAX_SOURCE_LONG_SIDE = 2048;
@@ -153,6 +154,7 @@ export interface SceneRender {
   /** Photo Mode pictures are of the live room itself; `room_sig` says which state of it. */
   source?: RenderSource;
   room_sig?: string | null;
+  fidelity?: FidelityVerdict | null;
   created_at: string;
 }
 
@@ -218,7 +220,7 @@ const SURFACE_COLUMNS = 'id, room_id, surface, wall_id, band_from_mm, band_to_mm
 const FINISH_COLUMNS = 'id, object_id, slot, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm';
 const CHOICE_COLUMNS = 'id, object_id, slot, room_id, surface, layout, label, product_id, colour_hex, decor_brand, decor_code, decor_name, decor_sheet_mm, price_delta, currency';
 const toChoice = (r: Record<string, unknown>): SceneChoice => ({ ...(r as unknown as SceneChoice), price_delta: r.price_delta == null ? null : num(r.price_delta) });
-const RENDER_COLUMNS = 'id, floor_plan_id, parent_render_id, kind, edited_object_id, camera, capture_path, id_pass_path, id_map, style_reference_url, style_label, colour_plan, instruction, image_url, layout_snapshot, source, room_sig, created_at';
+const RENDER_COLUMNS = 'id, floor_plan_id, parent_render_id, kind, edited_object_id, camera, capture_path, id_pass_path, id_map, style_reference_url, style_label, colour_plan, instruction, image_url, layout_snapshot, source, room_sig, fidelity, created_at';
 
 const num = (v: unknown, fallback = 0) => { const n = Number(v); return Number.isFinite(n) ? n : fallback; };
 
@@ -1102,6 +1104,11 @@ export const sceneStudioService = {
     const { data, error } = await supabase.from('scene_renders').insert(row).select(RENDER_COLUMNS).single();
     if (error) throw new Error(`The render was made but could not be saved to the scene: ${error.message}`);
     return data as SceneRender;
+  },
+
+  async saveFidelity(renderId: string, fidelity: FidelityVerdict): Promise<void> {
+    const { error } = await supabase.from('scene_renders').update({ fidelity }).eq('id', renderId);
+    if (error) throw new Error(`The render check could not be saved: ${error.message}`);
   },
 
 };

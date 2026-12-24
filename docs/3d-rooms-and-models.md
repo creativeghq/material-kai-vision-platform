@@ -129,6 +129,67 @@ hues). It is what lets an object edit change only that object and what cuts an o
 - **Make 3D picks the render where the object covers the most pixels** (`mask.box.coverage`), across all renders with an
   ID pass, and refuses below `MIN_VISIBLE_COVERAGE` (0.04% of the frame) before any charge. Never "the render on screen":
   that cut living-room furniture out of the bedroom render.
+- **Walls, floors and ceilings have ID colours too (2026-12-24).** After the objects, each `wall:<id>`,
+  `floor:<room_id>` and `ceiling:<room_id>` gets the next golden-angle colour, capped at 120 colours in total (beyond
+  that two colours would be close enough to share a mask). `id_map` therefore holds those keys beside object ids. Every
+  consumer looks a value up by object id, so the extra keys are never mistaken for an object. Renders made before this
+  date have black surfaces in their ID pass.
+
+## 3b. Render fidelity check — did the AI render keep the design?
+
+`scene-render` sometimes invents things: wainscoting under a plain wall, fluting on a flat wardrobe, a slatted teal
+feature wall. `src/lib/scene/renderFidelity.ts` is a deterministic check with no model call. It compares each AI render
+with its own `capture_path`, one region at a time through `id_pass_path`.
+
+- **Alignment first.** Gemini answers in the nearest supported aspect ratio (a 886×638 capture comes back as 1200×896)
+  and reframes slightly. `alignRender` grid-searches a uniform scale and shift on blurred gradient fields. When the
+  correlation is below 0.3 the verdict is `unchecked` and no region is judged.
+- **Light is not a change.** A robust gain/offset on L plus an a/b offset is fitted across all region means, because
+  Gemini relights the whole picture. Each region also gets its own shift of up to ±2% of the width.
+- **Per region:**
+  - ΔE76 after the relight.
+  - `chroma`: the share of pixels whose hue is found nowhere within 2 px in the capture.
+  - `added`: the share of pixels with a strong edge in the render and none near it in the capture.
+  - The mean gradient, capture → render.
+- **Rules.** `colour` is ΔE ≥ 25, or chroma ≥ 0.12 with ΔE ≥ 10. `detail` is added ≥ 0.15, or a gradient gain ≥ 1.2
+  that is also ≥ 1.8× the capture's. Some object kinds are only judged on colour: beds, sofas, armchairs and rugs, which
+  are boxes in 3D, so creases are realism; and TVs, mirrors and lamps, which show reflections and light. Plants are not
+  judged.
+- **Untagged pixels** (the black part of older ID passes, or the outside of an exterior) are judged on a 4×3 grid.
+  Flagged neighbouring cells merge into one region named like "Walls and Floor, Middle Right".
+- **Stored** in `scene_renders.fidelity` (jsonb, CHECK on `verdict ∈ faithful|differs|unchecked`; NULL = never checked).
+  It runs in a Web Worker after every full render and elevation, and the first time an older render is opened.
+- **Shown** in the render's Materials panel as "Matches the design" or "Differs from the design: <regions>". Each flagged
+  region has a **Fix** button, which the user presses; nothing runs on its own. Fix:
+  1. Builds the region's mask from the ID pass and maps it onto the render through the stored alignment.
+  2. Sends `image-edit` with the product or finish image, or else a crop of the capture, as the sample. The edge debits
+     before the call.
+  3. Composites the result back inside the mask only.
+  4. Saves the result as a child `area_edit` / `object_edit` and checks it again.
+
+**Calibration (2026-12-24, Demo Apartment, the five AI renders that existed; thresholds fitted on these five).**
+
+| Render | Seen by eye | Verdict and flagged regions |
+|---|---|---|
+| 2efbf479 | wainscoting on the partition wall | differs: Walls and Floor, Middle Right (chroma 0.13, added 0.125, gradient 0.71→2.52) |
+| a8759dd0 | perspective changed; kitchen base and island turned black and fluted; sofa recoloured | differs: Sofa, Wall Units, Rug, Coffee Table, Floor Lamp, two areas (the island itself was not flagged) |
+| b9d050c4 | invented slatted teal wall | differs: Walls and Floor, Upper Across the Picture (ΔE 26.5, chroma 0.40, added 0.40); Curtains (likely false) |
+| 05a11854 | faithful | faithful (closest call: Sofa chroma 0.11 against 0.12) |
+| 4b73eb21 | the window behind the sheer curtain became fluted wardrobe doors | differs: Curtains (gradient 0.69→2.06); Walls and Floor, Middle Centre Right (borderline) |
+
+Every invention seen by eye was flagged, apart from the island in a8759dd0, and the faithful render passed. Two flags
+are probably false. Nothing has been held out, so treat the thresholds as a first fit to be revisited as renders
+accumulate. All five verdicts survive moving `addedShare` to 0.12 or 0.18, `hueDe` to 8 or 12, and `colourDe` to 20 or
+30. Lowering `hueShare` to 0.10 flags the faithful render's sofa. Raising the detail gain to 1.4 (with ratio 2.1)
+misses the wardrobe. The curtain mesh is opaque in the ID pass, so anything invented behind it is reported as
+"Curtains".
+
+**At the source:**
+- The `scene_studio_render` prompt (v3) forbids panelling, mouldings, fluting, slats and feature walls, and requires a
+  region-by-region self-check.
+- Pressing Render while Photo Mode has settled (24 or more samples) uses the Photo Mode frame as the capture, so the
+  model starts from real light.
+- When baked light is current it is already in the raster capture.
 
 ## 4. Generated furniture (`object-3d`)
 

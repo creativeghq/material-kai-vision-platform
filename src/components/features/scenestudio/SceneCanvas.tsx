@@ -59,7 +59,7 @@ export interface SceneCapture {
 }
 
 export interface SceneCanvasHandle {
-  capture(): Promise<SceneCapture>;
+  capture(opts?: { photoFrame?: boolean }): Promise<SceneCapture>;
   /** ID pass only, from the given pose, with the current layout. For object edits on an existing render. */
   captureIdPassAt(pose: CameraPose): Promise<{ idPass: Blob; idMap: Record<string, string> }>;
   /** False while the room the camera stands in is still taking its own light. */
@@ -334,7 +334,7 @@ const FloorMesh: React.FC<{
         <shapeGeometry args={[shape]} />
         <FinishMaterial role="surface:floor" finish={finish} fallback={FLOOR_DEFAULT} w={1} h={1} wireframe={wireframe} highlight={highlightFloor} rough={0.5} />
       </mesh>}
-      <Ceiling height={ceilingHeight} base={base} onClick={onPickCeiling} onHover={(on) => onHover(on ? 'ceiling' : null)}>
+      <Ceiling height={ceilingHeight} base={base} roomId={room.id} onClick={onPickCeiling} onHover={(on) => onHover(on ? 'ceiling' : null)}>
         <shapeGeometry args={[ceilingShape]} />
         <FinishMaterial role="surface:ceiling" finish={ceiling} fallback="#f4f2ee" w={1} h={1} wireframe={wireframe} highlight={highlightCeiling} side={DoubleSide} />
       </Ceiling>
@@ -597,6 +597,16 @@ const ObjectMesh: React.FC<{
   );
 };
 
+const MAX_ID_COLOURS = 120;
+
+function surfaceIdKey(u: Record<string, unknown> | undefined): string | null {
+  if (!u) return null;
+  if ((u.surface === 'walls' || u.surface === 'zone') && typeof u.wallId === 'string') return `wall:${u.wallId}`;
+  if ((u.surface === 'floor' || u.surface === 'zone') && typeof u.roomId === 'string') return `floor:${u.roomId}`;
+  if (u.surface === 'ceiling' && typeof u.ceilingRoom === 'string') return `ceiling:${u.ceilingRoom}`;
+  return null;
+}
+
 /** Exposes capture and camera moves to the page. Lives inside the Canvas so it can reach the renderer. */
 const Bridge = forwardRef<SceneCanvasHandle, {
   controls: React.MutableRefObject<OrbitControlsImpl | null>; span: number; initial: CameraPose; idHexById: Record<string, string>;
@@ -680,7 +690,7 @@ const Bridge = forwardRef<SceneCanvasHandle, {
       const mesh = o as Mesh;
       if (!mesh.isMesh || mesh.userData?.contactShadow) return;
       swapped.push([mesh, mesh.material]);
-      const hex = mesh.userData?.objectId ? idHexById[mesh.userData.objectId as string] : null;
+      const hex = idHexById[(mesh.userData?.objectId as string | undefined) ?? surfaceIdKey(mesh.userData) ?? ''] ?? null;
       if (hex) {
         const m = new MeshBasicMaterial({ color: new Color(hex), toneMapped: false, side: DoubleSide });
         made.push(m);
@@ -707,16 +717,17 @@ const Bridge = forwardRef<SceneCanvasHandle, {
   const idMap = () => Object.fromEntries(Object.entries(idHexById).map(([id, hex]) => [hex, id]));
 
   useImperativeHandle(ref, () => ({
-    async capture() {
-      const { colourCanvas, idCanvas } = withHelpersHidden(() => {
-        const tone = gl.toneMapping;
-        gl.toneMapping = ACESFilmicToneMapping;
-        gl.render(scene, camera);
-        gl.toneMapping = tone;
-        const colourCanvas = snapshot(true);
-        const idCanvas = renderIdPass();
-        return { colourCanvas, idCanvas };
-      });
+    async capture(opts) {
+      const photoCanvas = opts?.photoFrame ? snapshot(true) : null;
+      const { colourCanvas, idCanvas } = photoCanvas
+        ? { colourCanvas: photoCanvas, idCanvas: withHelpersHidden(() => renderIdPass()) }
+        : withHelpersHidden(() => {
+          const tone = gl.toneMapping;
+          gl.toneMapping = ACESFilmicToneMapping;
+          gl.render(scene, camera);
+          gl.toneMapping = tone;
+          return { colourCanvas: snapshot(true), idCanvas: renderIdPass() };
+        });
       return {
         colour: await toBlob(colourCanvas, 'image/jpeg'),
         idPass: await toBlob(idCanvas, 'image/png'),
@@ -1147,8 +1158,10 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
   const idHexById = useMemo(() => {
     const out: Record<string, string> = {};
     objects.forEach((o, i) => { out[o.id] = rgbToHex(idColour(i + 1)); });
+    const surfaces = [...walls.map((w) => `wall:${w.id}`), ...rooms.flatMap((r) => [`floor:${r.id}`, `ceiling:${r.id}`])];
+    surfaces.slice(0, Math.max(0, MAX_ID_COLOURS - objects.length)).forEach((key, k) => { out[key] = rgbToHex(idColour(objects.length + 1 + k)); });
     return out;
-  }, [objects]);
+  }, [objects, walls, rooms]);
 
   const windowLights = useMemo(() => openings.flatMap((o) => {
     if (o.kind !== 'window') return [];

@@ -11,7 +11,7 @@ export function loadImage(src: string | Blob): Promise<HTMLImageElement> {
   });
 }
 
-function pixels(img: HTMLImageElement): { data: Uint8ClampedArray; width: number; height: number } {
+export function imagePixels(img: HTMLImageElement): { data: Uint8ClampedArray; width: number; height: number } {
   const c = document.createElement('canvas');
   c.width = img.naturalWidth; c.height = img.naturalHeight;
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
@@ -23,13 +23,13 @@ function pixels(img: HTMLImageElement): { data: Uint8ClampedArray; width: number
 export interface ObjectMask { canvas: HTMLCanvasElement; box: { x0: number; y0: number; x1: number; y1: number; coverage: number } | null }
 
 export async function objectMask(passes: Array<{ image: HTMLImageElement; hex: string }>, grow = 0.02): Promise<ObjectMask> {
-  const first = pixels(passes[0].image);
+  const first = imagePixels(passes[0].image);
   const { width, height } = first;
   let union: Uint8Array = new Uint8Array(width * height);
   for (const p of passes) {
     const rgb = hexToRgb(p.hex);
     if (!rgb) continue;
-    const px = p.image === passes[0].image ? first : pixels(p.image);
+    const px = p.image === passes[0].image ? first : imagePixels(p.image);
     if (px.width !== width || px.height !== height) continue;
     const m = maskForColour(px.data, rgb, 6);
     for (let i = 0; i < m.length; i++) if (m[i]) union[i] = 1;
@@ -68,7 +68,7 @@ export async function compositeMasked(base: HTMLImageElement, edited: HTMLImageE
 }
 
 export function paintedMask(img: HTMLImageElement): ObjectMask {
-  const { data, width, height } = pixels(img);
+  const { data, width, height } = imagePixels(img);
   const raw = new Uint8Array(width * height);
   for (let i = 0; i < raw.length; i++) raw[i] = data[i * 4] > 127 ? 1 : 0;
   const r = Math.max(4, Math.round(Math.max(width, height) * 0.015));
@@ -91,7 +91,7 @@ export function paintedMask(img: HTMLImageElement): ObjectMask {
 }
 
 export function idPassCoverage(image: HTMLImageElement, hexes: string[]): Map<string, number> {
-  const { data, width, height } = pixels(image);
+  const { data, width, height } = imagePixels(image);
   const counts = new Map<number, number>();
   for (let i = 0; i < data.length; i += 4) {
     const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
@@ -109,4 +109,16 @@ export function idPassCoverage(image: HTMLImageElement, hexes: string[]): Map<st
     out.set(hex, n / (width * height));
   }
   return out;
+}
+
+export function maskToCanvas(mask: Uint8Array, width: number, height: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = width; c.height = height;
+  const ctx = c.getContext('2d')!;
+  const out = ctx.createImageData(width, height);
+  for (let i = 0; i < mask.length; i++) {
+    out.data[i * 4] = 255; out.data[i * 4 + 1] = 255; out.data[i * 4 + 2] = 255; out.data[i * 4 + 3] = mask[i] ? 255 : 0;
+  }
+  ctx.putImageData(out, 0, 0);
+  return c;
 }

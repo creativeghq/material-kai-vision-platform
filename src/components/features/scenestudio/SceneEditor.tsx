@@ -26,6 +26,9 @@ import { cameraInRoom, walkableRooms } from '@/lib/scene/cameraRoom';
 import { modelStalled, readStalled, restoreObjects } from '@/lib/scene/sceneUndo';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { compositeMasked, idPassCoverage, loadImage, objectMask, paintedMask } from '@/lib/scene/sceneCompositing';
+import type { FidelityRegion } from '@/lib/scene/renderFidelity';
+import { checkable, checkRender, designCrop, fidelityTargets, repairMask } from '@/components/features/scenestudio/renderCheck';
+import { RenderFidelityNotice } from '@/components/features/scenestudio/RenderFidelityNotice';
 import { RegionEditCanvas, type RegionEditResult } from '@/components/features/ai/RegionEditCanvas';
 import { SCENE_OBJECT_KINDS, SCENE_SLOT_LABELS, slotsForKind, type SceneObjectSlot, FREE_STANDING_KINDS, canFindSimilar, madeColour } from '@/lib/scene/sceneReadSchema';
 import { SlotMaterials } from '@/components/features/scenestudio/SlotMaterials';
@@ -233,6 +236,10 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const [colourPlan, setColourPlan] = useState<ColourPlanEntry[]>([]);
   const [rendering, setRendering] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [checkingIds, setCheckingIds] = useState<Set<string>>(() => new Set());
+  const [fixingKey, setFixingKey] = useState<string | null>(null);
+  const checkTried = useRef(new Set<string>());
+  const lazyCheck = useRef<(renderId: string) => void>(() => undefined);
   const [styles, setStyles] = useState<VocabularyTerm[]>([]);
   const [paintColour] = useState<string | null>(null);
   const [surfaceCats, setSurfaceCats] = useState<string[] | null>(null);
@@ -932,6 +939,8 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   };
 
   const activeRender = renders.find((r) => r.id === activeRenderId) ?? null;
+  const uncheckedShown = data && showRender && activeRender && activeRender.fidelity == null && checkable(activeRender) && !checkTried.current.has(activeRender.id) ? activeRender.id : null;
+  useEffect(() => { if (uncheckedShown) lazyCheck.current(uncheckedShown); }, [uncheckedShown]);
   const viewed = useMemo(
     () => applyColourPlan(colourPlan, objects, finishes, surfaces, (data?.rooms ?? []).map((r) => r.id)),
     [colourPlan, objects, finishes, surfaces, data?.rooms],
@@ -1012,6 +1021,69 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     });
   };
 
+  const runCheck = async (r: SceneRender) => {
+    if (!data || !checkable(r)) return;
+    checkTried.current.add(r.id);
+    setCheckingIds((s) => new Set(s).add(r.id));
+    try {
+      const fidelity = await checkRender(r, fidelityTargets(r, objects, data.rooms));
+      setRenders((list) => list.map((x) => (x.id === r.id ? { ...x, fidelity } : x)));
+      await sceneStudioService.saveFidelity(r.id, fidelity);
+    } catch (e) {
+      fail('The render could not be checked against the design', e);
+    } finally {
+      setCheckingIds((s) => { const n = new Set(s); n.delete(r.id); return n; });
+    }
+  };
+
+  lazyCheck.current = (renderId) => { const r = renders.find((x) => x.id === renderId); if (r) void runCheck(r); };
+
+  const fixRegion = async (r: SceneRender, region: FidelityRegion, name: string) => {
+    if (!data || fixingKey) return;
+    setFixingKey(region.key);
+    let paid: Awaited<ReturnType<typeof sceneStudioService.generate>> | null = null;
+    try {
+      const { base, mask, box } = await repairMask(r, region);
+      const o = region.kind === 'object' ? objects.find((x) => x.id === region.key) : undefined;
+      const p = o?.product_id ? products[o.product_id] : undefined;
+      const fin = o ? describeFinishes(o) : '';
+      const sample = (p?.imageUrl?.startsWith('https://') ? p.imageUrl : undefined) ?? (o ? finishImage(o) : undefined)
+        ?? publicUrl(await sceneStudioService.uploadCapture(data.scene, await designCrop(r, region), 'design'));
+      const what = o ? `the ${o.label}` : region.kind === 'area' ? 'the walls and floor' : `the ${region.label.toLowerCase()}`;
+      const instruction = `Restore ${what} in the ${describeBox(box)} to its design: the first image shows its material and colour${fin ? ` (${fin})` : ''}. `
+        + 'Remove everything the design does not have there: panelling, wainscoting, mouldings, battens, slats, fluting, grooves, tiles or a new colour. A plain surface stays plain and flat. '
+        + 'Keep its shape, its position, the light and every other part of the picture exactly as it is.';
+      const result = await sceneStudioService.generate({
+        mode: 'image-edit',
+        reference_image_url: r.image_url,
+        style_reference_url: sample,
+        edit_instruction: instruction,
+        model_tier: 'fast',
+        workspace_id: data.scene.workspace_id,
+      });
+      paid = result;
+      const composite = await compositeMasked(base, await loadImage(result.image_url), mask);
+      const path = await sceneStudioService.uploadCapture(data.scene, composite, 'repair');
+      const saved = await sceneStudioService.saveRender({
+        floor_plan_id: id, parent_render_id: r.id, kind: o ? 'object_edit' : 'area_edit', edited_object_id: o?.id ?? null,
+        camera: r.camera, capture_path: r.capture_path, id_pass_path: r.id_pass_path, id_map: r.id_map,
+        style_reference_url: r.style_reference_url, style_label: r.style_label, colour_plan: r.colour_plan ?? null,
+        instruction, image_url: publicUrl(path), layout_snapshot: r.layout_snapshot,
+      });
+      paid = null;
+      setRenders((list) => [saved, ...list]);
+      setActiveRenderId(saved.id);
+      setShowRender(true);
+      onRendered?.({ image_url: saved.image_url, label: `${name} restored to the design`, credits_used: result.credits_used, kind: o ? 'object_edit' : 'area_edit' });
+      toast({ title: `${name} restored to the design`, description: `${result.credits_used} credits used. Everything outside it is unchanged.` });
+      void runCheck(saved);
+    } catch (e) {
+      if (paid) keepPaid(paid, `${name} restored to the design`, region.kind === 'object' ? 'object_edit' : 'area_edit', e); else fail(`${name} could not be fixed`, e);
+    } finally {
+      setFixingKey(null);
+    }
+  };
+
   const render = async (choice: StyleChoice | null, opts: { fromPhoto?: boolean } = {}): Promise<SceneRender | null> => {
     if (!data || !canvasRef.current || rendering) return null;
     setRendering(true);
@@ -1023,7 +1095,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       setShowRender(false);
       setSelectedId(null);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const cap = await canvasRef.current.capture();
+      const cap = await canvasRef.current.capture({ photoFrame: photo && photoNow.current.n >= 24 });
       const [capturePath, idPath] = await Promise.all([
         sceneStudioService.uploadCapture(data.scene, cap.colour, 'view'),
         sceneStudioService.uploadCapture(data.scene, cap.idPass, 'ids'),
@@ -1052,6 +1124,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       setActiveRenderId(saved.id);
       setShowRender(true);
       onRendered?.({ image_url: saved.image_url, label: choice?.label ?? 'Render', credits_used: result.credits_used, kind: 'full' });
+      void runCheck(saved);
       const photoPath = data.scene.source_storage_path;
       if (opts.fromPhoto && photoPath && data.scene.source_kind === 'photo') onBeforeAfter?.(publicUrl(photoPath), saved.image_url);
       toast({ title: 'Rendered', description: `${result.credits_used} credits used. The render is also in the conversation.` });
@@ -1113,6 +1186,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
         paid = null;
         setRenders((list) => [saved, ...list]);
         onRendered?.({ image_url: saved.image_url, label: `elevation of wall ${letter} (${e.runs.join(', ')})`, credits_used: result.credits_used, kind: 'elevation' });
+        void runCheck(saved);
         done += 1;
       }
       return done;
@@ -1917,6 +1991,16 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       rows={materialRows}
       onPickObject={(id) => { setShowRender(false); setSelectedId(id); }}
       onPickSurface={pickSurface}
+      notice={(
+        <RenderFidelityNotice
+          verdict={viewingRender.fidelity}
+          checkable={checkable(viewingRender)}
+          checking={checkingIds.has(viewingRender.id)}
+          fixingKey={fixingKey}
+          onCheck={() => void runCheck(viewingRender)}
+          onFix={(region, name) => void fixRegion(viewingRender, region, name)}
+        />
+      )}
       actions={(
         <>
           <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setShowRender(false)}><Layers className="h-3.5 w-3.5" />Back to 3D</Button>

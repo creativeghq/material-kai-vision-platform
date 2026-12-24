@@ -243,8 +243,8 @@ export const RoomLighting: React.FC<{ span: number; sunHour?: number | null; nig
 
 /** The ceiling of a room, shown only while the camera is below it (standing or walking inside). */
 export const Ceiling: React.FC<{
-  height: number; base?: number; children: React.ReactNode; onClick?(e: ThreeEvent<MouseEvent>): void; onHover?(on: boolean): void;
-}> = ({ height, base = 0, children, onClick, onHover }) => {
+  height: number; base?: number; roomId?: string; children: React.ReactNode; onClick?(e: ThreeEvent<MouseEvent>): void; onHover?(on: boolean): void;
+}> = ({ height, base = 0, roomId, children, onClick, onHover }) => {
   const ref = useRef<Mesh>(null);
   useFrame(({ camera }) => {
     if (ref.current) ref.current.visible = camera.position.y < base + height - 0.05 && camera.position.y > base;
@@ -256,7 +256,7 @@ export const Ceiling: React.FC<{
       position={[0, height, 0]}
       visible={false}
       castShadow
-      userData={{ surface: 'ceiling' }}
+      userData={{ surface: 'ceiling', ceilingRoom: roomId }}
       onClick={(e) => { if (ref.current?.visible) onClick?.(e); }}
       onPointerOver={() => { if (ref.current?.visible) onHover?.(true); }}
       onPointerOut={() => onHover?.(false)}
