@@ -12,6 +12,7 @@ import { excludedFromTrace, withTraceView } from '@/components/features/scenestu
 import { daylightSky } from '@/components/features/scenestudio/daylightSky';
 import { NIGHT_ENV } from '@/components/features/scenestudio/sceneDetail';
 import { PHOTO_EXPOSURE_GAIN, PHOTO_LOOK, SKY_INTENSITY } from '@/lib/scene/photoFinish';
+import { DOORS_SETTLE_MS, shutDoors } from '@/components/features/scenestudio/doorsShut';
 
 const MAX_SAMPLES = 120;
 const CLEAN_AT = [24, 60, MAX_SAMPLES];
@@ -80,7 +81,14 @@ export const PhotoMode: React.FC<PhotoProps> = (props) => {
   const [backend, setBackend] = useState<'probe' | 'webgpu' | 'webgl'>('probe');
   const [resets, setResets] = useState(0);
   const [sky, setSky] = useState<Texture | null>(null);
+  const [doorsSettled, setDoorsSettled] = useState(false);
   const el = useThree((s) => s.gl.domElement);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const open = shutDoors(scene);
+    const t = setTimeout(() => setDoorsSettled(true), DOORS_SETTLE_MS);
+    return () => { clearTimeout(t); open(); };
+  }, [scene]);
   const report = useRef(props.onProgress);
   report.current = props.onProgress;
   useEffect(() => {
@@ -100,7 +108,7 @@ export const PhotoMode: React.FC<PhotoProps> = (props) => {
     el.addEventListener('webglcontextrestored', again);
     return () => el.removeEventListener('webglcontextrestored', again);
   }, [el]);
-  if (!sky) return null;
+  if (!sky || !doorsSettled) return null;
   if (backend === 'webgpu') return <TracedOnWebGPU {...props} sky={sky} onFail={() => setBackend('webgl')} />;
   // A restored context keeps the tracer's texture array empty, so every textured surface would trace black: build a fresh tracer.
   if (backend === 'webgl') return <TracedOnWebGL key={resets} {...props} sky={sky} />;

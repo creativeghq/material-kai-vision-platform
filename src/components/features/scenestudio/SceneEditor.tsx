@@ -1223,7 +1223,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       roofs: data?.roofs ?? [], facades: data?.facades ?? [], site_outline: data?.scene.site_outline ?? null,
       objects: objects.map((o) => ({ ...o, model_url: modelUrls[o.id] ?? null })), surfaces, finishes, products,
       renders: shared.map((r) => ({ image_url: r.image_url, camera: (r.camera as unknown as Pose | null) ?? null, source: r.source, sig: r.room_sig })),
-      lightmap: lightmap ? { url: lightmap.url, intensity: lightmap.intensity, atlas_sig: lightmap.atlasSig, home_sig: lightmap.homeSig, room_gain: lightmap.roomGain, atlas_layout: lightmap.layout } : null,
+      lightmap: lightmap ? { url: lightmap.url, intensity: lightmap.intensity, atlas_sig: lightmap.atlasSig, home_sig: lightmap.homeSig, room_gain: lightmap.roomGain, atlas_layout: lightmap.layout, sun_scale: lightmap.sunScale } : null,
       render: latest ? { image_url: latest.image_url, camera: (latest.camera as unknown as Pose | null) ?? null } : null,
     };
   };

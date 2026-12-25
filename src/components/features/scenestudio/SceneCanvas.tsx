@@ -17,7 +17,7 @@ import { LIVE_FINISH } from '@/lib/scene/photoFinish';
 import { wallBehind, type Stand } from '@/lib/scene/homeTour';
 import { litRoomAt, type LitRoom } from '@/lib/scene/roomLight';
 import { PhotoMode } from '@/components/features/scenestudio/PhotoMode';
-import { bakeLight, isBaked, loadLightMap, showBakedLight, type Bake } from '@/components/features/scenestudio/bakedLight';
+import { bakeLight, isBaked, loadLightMap, setBakedLevel, showBakedLight, type Bake } from '@/components/features/scenestudio/bakedLight';
 import type { AtlasLayout } from '@/lib/scene/lightmapAtlas';
 import { AssetContext } from '@/components/features/scenestudio/assetContext';
 import { FITTING_GLOW, FixtureGlow, NightContext } from '@/components/features/scenestudio/fixtures';
@@ -147,7 +147,7 @@ interface Props {
 
 export interface SceneStage { backdrop: string; wallTop: string }
 
-export interface LightMapRef { url: string; intensity: number; atlasSig: string; roomGain?: Record<string, number> | null; layout?: AtlasLayout | null }
+export interface LightMapRef { url: string; intensity: number; atlasSig: string; roomGain?: Record<string, number> | null; layout?: AtlasLayout | null; sunScale?: number | null }
 
 export interface ScriptFrame { pose: Pose; walls: number; objects: number }
 
@@ -176,7 +176,7 @@ const BakedLight: React.FC<{ lightmap: LightMapRef; ready(): boolean; rooms: Lit
   const shown = useRef(new Map<Mesh, Material | Material[]>());
   const tried = useRef(new WeakMap<object, string>());
   const tick = useRef(0);
-  const eye = useRef<{ room: string | null; gain: number }>({ room: null, gain: 1 });
+  const eye = useRef<{ room: string | null; gain: number; sun: number }>({ room: null, gain: 1, sun: 0 });
   useEffect(() => {
     let live = true;
     loadLightMap(lightmap.url).then((t) => { if (live) setMap(t); else t.dispose(); }).catch(() => undefined);
@@ -193,9 +193,12 @@ const BakedLight: React.FC<{ lightmap: LightMapRef; ready(): boolean; rooms: Lit
     const e = eye.current;
     e.room = litRoomAt(rooms, e.room, camera.position.x, camera.position.y, camera.position.z)?.id ?? null;
     const want = (e.room && lightmap.roomGain?.[e.room]) || 1;
-    if (Math.abs(want - e.gain) > 0.002) {
-      e.gain += (want - e.gain) * Math.min(1, dt * 2.5);
-      for (const mesh of shown.current.keys()) for (const m of [mesh.material].flat()) if ((m as MeshBasicMaterial).lightMap) (m as MeshBasicMaterial).lightMapIntensity = lightmap.intensity * e.gain;
+    const sunWant = e.room ? 1 : 0;
+    if (Math.abs(want - e.gain) > 0.002 || Math.abs(sunWant - e.sun) > 0.002) {
+      const k = Math.min(1, dt * 2.5);
+      e.gain += (want - e.gain) * k;
+      e.sun = Math.abs(sunWant - e.sun) > 0.002 ? e.sun + (sunWant - e.sun) * k : sunWant;
+      for (const mesh of shown.current.keys()) for (const m of [mesh.material].flat()) setBakedLevel(m, lightmap.intensity, e.gain, e.sun);
     }
     if ((tick.current++ % 20) !== 0 || !ready()) return;
     for (const [mesh, m] of shown.current) {
@@ -213,7 +216,7 @@ const BakedLight: React.FC<{ lightmap: LightMapRef; ready(): boolean; rooms: Lit
     });
     if (!fresh.length) return;
     fresh.forEach(([g, at]) => tried.current.set(g, at));
-    const swapped = showBakedLight(scene, map, lightmap.intensity * eye.current.gain, lightmap.atlasSig, lightmap.layout);
+    const swapped = showBakedLight(scene, map, lightmap.intensity * eye.current.gain, lightmap.atlasSig, lightmap.layout, lightmap.sunScale == null ? null : { scale: lightmap.sunScale, level: eye.current.gain * eye.current.sun });
     swapped?.forEach((m, mesh) => { if (!isBaked(m)) shown.current.set(mesh, m); });
   });
   return null;

@@ -21,6 +21,7 @@ import { Curtain, GardenLight, Hob, HoodVisor, Lamp, OvenFace, Parasol, Pendant,
 import { bowlFor, slabAround } from '@/lib/scene/fixturePlan';
 import { partGeometry } from '@/lib/scene/partGeometry';
 import { EasedBox, TRIM_LOOK, trimGeometries } from '@/components/features/scenestudio/archTrimMesh';
+import { doorsShut } from '@/components/features/scenestudio/doorsShut';
 import { worktopPlates } from '@/lib/scene/archTrim';
 import { LIVE_FINISH } from '@/lib/scene/photoFinish';
 import { boxProjected, setRoomBox } from '@/components/features/scenestudio/boxProjection';
@@ -459,7 +460,9 @@ export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; he
   useFrame(({ camera, scene }) => {
     if (kind !== 'door' || !at.current) return;
     at.current.worldToLocal(local.copy(camera.position));
-    const reach = !scene.userData.baking && Math.abs(local.x) < width / 2 + 1.2 && Math.abs(local.z) < DOOR_REACH && local.y > -height / 2 && local.y < height / 2 + 0.6;
+    const shut = doorsShut(scene);
+    if (shut && hand !== null) setHand(null);
+    const reach = !shut && Math.abs(local.x) < width / 2 + 1.2 && Math.abs(local.z) < DOOR_REACH && local.y > -height / 2 && local.y < height / 2 + 0.6;
     const away = local.z > 0 ? 1 : -1;
     if (reach !== near.open || (reach && away !== near.away)) setNear({ open: reach, away: reach ? away : near.away });
     if (!reach && hand !== null && (Math.abs(local.x) > 4 || Math.abs(local.z) > 4)) setHand(null);
@@ -505,12 +508,12 @@ export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; he
     <group>
       <group position={[0, 0, zc]}>
         {[-1, 1].map((sx) => (
-          <EasedBox key={sx} size={[frame, height, depth * 0.5]} round={0.003} position={[sx * (width / 2 - frame / 2), 0, 0]}>{m(WHITE, 0.35)}</EasedBox>
+          <EasedBox key={sx} castShadow size={[frame, height, depth * 0.5]} round={0.003} position={[sx * (width / 2 - frame / 2), 0, 0]}>{m(WHITE, 0.35)}</EasedBox>
         ))}
         {[-1, 1].map((sy) => (
-          <EasedBox key={`r${sy}`} size={[width, frame, depth * 0.5]} round={0.003} position={[0, sy * (height / 2 - frame / 2), 0]}>{m(WHITE, 0.35)}</EasedBox>
+          <EasedBox key={`r${sy}`} castShadow size={[width, frame, depth * 0.5]} round={0.003} position={[0, sy * (height / 2 - frame / 2), 0]}>{m(WHITE, 0.35)}</EasedBox>
         ))}
-        <EasedBox size={[0.04, height - frame, depth * 0.45]} round={0.003}>{m(WHITE, 0.35)}</EasedBox>
+        <EasedBox castShadow size={[0.04, height - frame, depth * 0.45]} round={0.003}>{m(WHITE, 0.35)}</EasedBox>
         <mesh><boxGeometry args={[width - frame, height - frame, 0.008]} />{m('#f4f8fa', 0.02, 0, { transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 2.5 })}</mesh>
       </group>
       <EasedBox receiveShadow size={[width + 0.08, 0.03, sillDepth]} round={0.004} position={[0, -height / 2 - 0.015, sillZ]}>{m(STONE, 0.35)}</EasedBox>

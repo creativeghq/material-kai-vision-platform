@@ -49,4 +49,19 @@ describe('the light map of a home', () => {
     expect(blankedSource('src/components/features/scenestudio/SceneEditor.tsx')).toMatch(/lightmap=\{lightCurrent && !photo && !night \? lightmap : null\}/);
     expect(blankedSource('supabase/functions/_shared/scene-walkthrough.ts')).toMatch(/from\('scene_lightmaps'\)/);
   });
+
+  it('a bake leaves out the direct sun on its own texel, and every reader draws it live at the stored exposure', () => {
+    const bake = blankedSource('src/components/features/scenestudio/bakedLight.ts');
+    expect(bake).toMatch(/state\.depth == 1u && lightRec\.type == DIR_LIGHT_TYPE/);
+    expect(bake).toMatch(/sunScale: Math\.round\(mid/);
+    expect(blankedSource('src/services/sceneStudioService.ts')).toMatch(/sun_scale: bake\.sunScale/);
+    expect(blankedSource('supabase/functions/_shared/scene-walkthrough.ts')).toMatch(/sun_scale/);
+    expect(blankedSource('src/components/features/scenestudio/ScrollWalkthrough.tsx')).toMatch(/sunScale: data\.lightmap\.sun_scale/);
+    expect(blankedSource('src/components/features/scenestudio/SceneCanvas.tsx')).toMatch(/scale: lightmap\.sunScale, level: eye\.current\.gain \* eye\.current\.sun/);
+  });
+
+  it('every door is held shut while light is baked or traced', () => {
+    for (const f of ['bakedLight.ts', 'panoramaRender.ts', 'PhotoMode.tsx']) expect(blankedSource(`src/components/features/scenestudio/${f}`)).toMatch(/shutDoors\(scene\)/);
+    expect(blankedSource('src/components/features/scenestudio/sceneDetail.tsx')).toMatch(/const reach = !shut &&/);
+  });
 });

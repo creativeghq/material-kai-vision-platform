@@ -1,6 +1,6 @@
 /** Baked light (#604 phase 6): the path tracer lights every wall, floor and ceiling once; walking reads it back. */
 import {
-  BufferAttribute, Color, DataTexture, FloatType, Matrix3, MeshBasicMaterial, NearestFilter, PerspectiveCamera, RGBAFormat, SRGBColorSpace, ShaderMaterial,
+  BufferAttribute, Color, DataTexture, FloatType, Matrix3, MeshBasicMaterial, MeshLambertMaterial, ShaderChunk, NearestFilter, PerspectiveCamera, RGBAFormat, SRGBColorSpace, ShaderMaterial,
   Texture, Vector3, WebGLRenderTarget, type Material, type Mesh, type Object3D, type Scene, type WebGLRenderer,
 } from 'three';
 import { WebGLPathTracer } from 'three-gpu-pathtracer';
@@ -12,6 +12,7 @@ import { SKY_INTENSITY } from '@/lib/scene/photoFinish';
 import { disposeTracer } from '@/components/features/scenestudio/PhotoMode';
 import { atlasFromLayout, layoutOf, packCharts, type Atlas, type AtlasLayout } from '@/lib/scene/lightmapAtlas';
 import { pointInPolygon } from '@/lib/scene/sceneGeometry';
+import { settleDoors, shutDoors } from '@/components/features/scenestudio/doorsShut';
 
 export const BAKED_SURFACES = new Set(['floor', 'ceiling', 'walls', 'zone']);
 const BAKE_SAMPLES = 384;
@@ -19,8 +20,6 @@ const BAKE_SAMPLES = 384;
 const RAY_START_M = '0.03';
 /** Texels each side a cleaned texel may borrow from, on its own plane only. */
 const SMOOTH_RADIUS = 4;
-/** Doors swing shut while baking, so every bake sees the home the same way. */
-const DOORS_SETTLE_MS = 1200;
 
 interface Chart { key: string; mesh: Mesh; verts: number[]; u: number[]; v: number[]; w: number; h: number }
 
@@ -240,17 +239,18 @@ function smooth(irr: Float32Array, position: Float32Array, normal: Float32Array,
   return out;
 }
 
-export interface Bake { blob: Blob; intensity: number; atlasSig: string; layout: AtlasLayout; side: number; samples: number; roomGain: Record<string, number> }
+/** `sunScale`: the bake holds no direct sun on the surface itself; the live sun draws it, shadow-mapped, at this exposure. */
+export interface Bake { blob: Blob; intensity: number; atlasSig: string; layout: AtlasLayout; side: number; samples: number; roomGain: Record<string, number>; sunScale: number }
 
 export interface BakeRoom { id: string; outline: Array<[number, number]>; floorY?: number; ceilingY?: number }
 
 /** Lights the whole home with the path tracer and keeps what each surface receives, divided by its colour. */
 export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom[], onProgress: (done: number) => void, stop: () => boolean): Promise<Bake> {
-  scene.userData.baking = true;
-  await new Promise((r) => setTimeout(r, DOORS_SETTLE_MS));
+  const openDoors = shutDoors(scene);
+  await settleDoors();
   const charts = surfaceCharts(scene);
   const atlas = atlasOf(charts);
-  if (!atlas) { delete scene.userData.baking; throw new Error('This home is too large to bake in one go.'); }
+  if (!atlas) { openDoors(); throw new Error('This home is too large to bake in one go.'); }
   applyAtlasUvs(charts, atlas);
   const side = atlas.side;
   const position = renderAtlas(gl, scene, charts, atlas, 'position');
@@ -274,7 +274,8 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
     m.fragmentShader = m.fragmentShader
       .replace('void main() {\n\n\t\t\t\t\t// init', 'uniform sampler2D bakeSurface;\n\t\t\t\tvoid main() {\n\n\t\t\t\t\t// init')
       .replace('Ray ray = getCameraRay();', 'vec4 bakeP = texture2D( bakeSurface, vec2( vUv.x * 0.5, vUv.y ) ); vec3 bakeN = texture2D( bakeSurface, vec2( 0.5 + vUv.x * 0.5, vUv.y ) ).xyz; if ( bakeP.w < 0.5 ) { gl_FragColor = vec4( 0.0 ); return; } Ray ray; ray.origin = bakeP.xyz + bakeN * ' + RAY_START_M + '; ray.direction = - bakeN;');
-    if (!m.fragmentShader.includes('bakeSurface, vec2')) throw new Error('The path tracer changed; baking needs updating.');
+    m.fragmentShader = m.fragmentShader.replace('result = attenuatedColor * lightRec.emission', 'if ( state.depth == 1u && lightRec.type == DIR_LIGHT_TYPE ) lightRec.emission = vec3( 0.0 );' + '\n' + 'result = attenuatedColor * lightRec.emission');
+    if (!m.fragmentShader.includes('bakeSurface, vec2') || !m.fragmentShader.includes('state.depth == 1u')) throw new Error('The path tracer changed; baking needs updating.');
     const both = new Float32Array(side * 2 * side * 4);
     for (let y = 0; y < side; y++) {
       both.set(position.subarray(y * side * 4, (y + 1) * side * 4), y * side * 8);
@@ -342,9 +343,9 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
     ctx.putImageData(img, 0, 0);
     onProgress(1);
     const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('The light map could not be encoded.'))), 'image/png'));
-    return { blob, intensity: Math.PI * peak * mid, atlasSig: atlas.sig, layout: layoutOf(atlas), side, samples: BAKE_SAMPLES, roomGain };
+    return { blob, intensity: Math.PI * peak * mid, atlasSig: atlas.sig, layout: layoutOf(atlas), side, samples: BAKE_SAMPLES, roomGain, sunScale: Math.round(mid * 1e4) / 1e4 };
   } finally {
-    delete scene.userData.baking;
+    openDoors();
     scene.environment = prev.env;
     scene.environmentIntensity = prev.k;
     ceilings.forEach((o) => { o.visible = false; });
@@ -353,10 +354,51 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
   }
 }
 
-const baked = new WeakMap<Material, MeshBasicMaterial>();
+const baked = new WeakMap<Material, MeshBasicMaterial | MeshLambertMaterial>();
+
+/** Only the sun's direct light, shadow-mapped; everything else on a baked surface comes from the light map. Three writes light counts into the source, so the blocks are cut, not undefined. */
+const ONLY_SUN = (() => {
+  const cuts: Array<[string, string]> = [
+    ['#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0'],
+    ['#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0'],
+    ['#if ( NUM_RECT_AREA_LIGHTS > 0 ) && defined( RE_Direct_RectArea )', '#if 0'],
+    ['#if ( NUM_HEMI_LIGHTS > 0 )', '#if 0'],
+    ['getAmbientLightIrradiance( ambientLightColor )', 'vec3( 0.0 )'],
+  ];
+  let chunk = ShaderChunk.lights_fragment_begin;
+  for (const [from, to] of cuts) {
+    if (!chunk.includes(from)) return null;
+    chunk = chunk.replace(from, to);
+  }
+  return chunk;
+})();
+
+function sunLitBaked(src: Material & { map?: Texture | null; color?: Color; side?: number }, map: Texture, intensity: number, sunScale: number, level: number): MeshLambertMaterial {
+  const sun = { value: sunScale * level };
+  const out = new MeshLambertMaterial({ map: src.map ?? null, color: src.color?.clone() ?? new Color(1, 1, 1), side: src.side, lightMap: map, lightMapIntensity: intensity });
+  out.userData.sunScale = sun;
+  out.userData.sunBase = sunScale;
+  out.customProgramCacheKey = () => 'baked-sun';
+  out.onBeforeCompile = (shader) => {
+    shader.uniforms.sunScale = sun;
+    shader.fragmentShader = '#undef USE_ENVMAP\nuniform float sunScale;\n' + shader.fragmentShader
+      .replace('#include <lights_fragment_begin>', ONLY_SUN ?? '#include <lights_fragment_begin>')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= sunScale;');
+  };
+  return out;
+}
+
+/** Sets a baked surface's light level: the map's, and the live sun's at the same exposure (`sun` 0 from above, where no ceiling stands in its way). */
+export function setBakedLevel(m: Material, intensity: number, gain: number, sun = 1): void {
+  const b = m as MeshBasicMaterial;
+  if (!b.lightMap) return;
+  b.lightMapIntensity = intensity * gain;
+  const level = m.userData.sunScale as { value: number } | undefined;
+  if (level) level.value = (m.userData.sunBase as number) * gain * sun;
+}
 
 /** Swaps every baked surface that still matches the bake to a material that reads the light map; a surface that changed shape keeps its live material. */
-export function showBakedLight(scene: Object3D, map: Texture, intensity: number, atlasSig: string, layout?: AtlasLayout | null): Map<Mesh, Material | Material[]> | null {
+export function showBakedLight(scene: Object3D, map: Texture, intensity: number, atlasSig: string, layout?: AtlasLayout | null, sun?: { scale: number; level: number } | null): Map<Mesh, Material | Material[]> | null {
   const charts = surfaceCharts(scene);
   const packed = atlasOf(charts);
   let atlas: Atlas;
@@ -370,16 +412,15 @@ export function showBakedLight(scene: Object3D, map: Texture, intensity: number,
   if (!usable.length) return new Map();
   applyAtlasUvs(usable.flatMap(([, list]) => list), atlas);
   const originals = new Map<Mesh, Material | Material[]>();
+  const sunLit = !!sun && sun.scale > 0 && ONLY_SUN !== null;
   const swap = (m: Material): Material => {
     const src = m as Material & { map?: Texture | null; color?: Color; side?: number };
     let out = baked.get(m);
+    if (out && (out.lightMap !== map || !!out.userData.sunScale !== sunLit)) { out.dispose(); out = undefined; }
     if (!out) {
-      out = new MeshBasicMaterial({ map: src.map ?? null, color: src.color?.clone() ?? new Color(1, 1, 1), side: src.side, lightMap: map, lightMapIntensity: intensity });
+      out = sunLit ? sunLitBaked(src, map, intensity, sun!.scale, sun!.level) : new MeshBasicMaterial({ map: src.map ?? null, color: src.color?.clone() ?? new Color(1, 1, 1), side: src.side, lightMap: map, lightMapIntensity: intensity });
       out.userData.bakedFrom = m;
       baked.set(m, out);
-    } else if (out.lightMap !== map) {
-      out.lightMap = map;
-      out.lightMapIntensity = intensity;
     }
     return out;
   };

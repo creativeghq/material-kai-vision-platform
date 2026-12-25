@@ -63,7 +63,7 @@ The tour hides the 360° button while the client is trying Client Choices: a pan
 view in Walk Around fades the live 3D into that view's panorama after 1.8 s (`PANO_SETTLE_MS`, `WalkthroughExplore.tsx`), at
 the live view's heading and lens, and back out on leaving; the Photo View toggle does it by hand.
 **Room doors open by themselves** when the camera is within 2.2 m in front of or behind them, swinging away from it and
-re-swinging when it crosses, so the leaf is never in the way; a hand click still wins until the person walks off. They stay shut while the light is baked, so every bake sees the same home. Rings in the viewer
+re-swinging when it crosses, so the leaf is never in the way; a hand click still wins until the person walks off. They stay shut while the light is baked, a Photo Mode picture is traced or a 360° view is rendered (`shutDoors`, `doorsShut.ts`), so all three see the same home. Rings in the viewer
 point at the other panoramas within 12 m; they have no depth, so one behind a wall still shows.
 
 A `scene_renders` row stores `capture_path` (the 3D view sent to Gemini), `id_pass_path`, `id_map`
@@ -318,6 +318,12 @@ stuck `processing` > 30 min.
   where it did. If the file cannot be loaded the old gradient is used. Night scales the sky by the live view's night factor.
   The scene sun is drawn at `SUN_STRENGTH` (2.3× the sun preset, `sceneDetail.tsx`; 1.4× before 2026-12-25) because it also carries
   the sun that clamp removes: at 1.4× the partly-cloudy bake left the bedroom's window patch 16% dimmer than the overcast bake had.
+- **The window sun patch is drawn live, not baked** (since 2026-12-25). A bake keeps the scene sun's light everywhere except its direct
+  hit on the baked texel itself (`state.depth == 1u` skip in the tracer), so the sun's bounce stays in the map; the live shadow-mapped
+  sun adds the direct patch on floors, walls and ceilings at the bake's exposure (`scene_lightmaps.sun_scale`, the median room
+  exposure). A 1.6 cm texel could only draw the patch blurred (10–90% edge 21–35 px); the shadow map draws it crisp and in the
+  place Photo Mode traces it. Window frames cast that shadow. From above (no room under the eye, no ceiling) the live sun fades out
+  and the overview shows the roofed bake. A bake with `sun_scale` NULL is an older one that holds the direct sun in the map.
 - **Trim is derived from the walls and openings** by `wallTrim` (`src/lib/scene/archTrim.ts`), never stored: skirting on each room
   face of a wall (not on the facade), door and cased-opening architraves on both faces, an inside window board under every window with a
   sill, a light switch on the latch side of each door at 1100 mm (the hinge side when there is no wall), and a floor socket at 300 mm on

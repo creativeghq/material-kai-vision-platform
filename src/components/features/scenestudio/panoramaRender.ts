@@ -8,6 +8,7 @@ import { SKY_INTENSITY } from '@/lib/scene/photoFinish';
 import { photoExposure, readFloatPixels } from '@/components/features/scenestudio/photoDenoiser';
 import { drawOutdoorsOver } from '@/components/features/scenestudio/outdoorsOverlay';
 import { withTraceView } from '@/components/features/scenestudio/traceView';
+import { settleDoors, shutDoors } from '@/components/features/scenestudio/doorsShut';
 import {
   CUBE_FACES, FACE_MARGIN, FACE_SIZE, PANORAMA_HEIGHT, PANORAMA_WIDTH, compositeOver, faceFovDeg, stitchEquirect, type FaceImage,
 } from '@/lib/scene/panorama';
@@ -169,7 +170,9 @@ async function encode(rgba: Uint8ClampedArray, width: number, height: number): P
 
 export async function renderPanorama(gl: WebGLRenderer, scene: Scene, position: Vector3, opts: Options): Promise<Panorama> {
   const started = performance.now();
-  const sky = await daylightSky();
+  const openDoors = shutDoors(scene);
+  await settleDoors();
+  const sky = await daylightSky().catch((e) => { openDoors(); throw e; });
   const prev = { env: scene.environment, k: scene.environmentIntensity };
   scene.environment = sky;
   scene.environmentIntensity = SKY_INTENSITY;
@@ -200,6 +203,7 @@ export async function renderPanorama(gl: WebGLRenderer, scene: Scene, position: 
     opts.onProgress(1);
     return { blob, engine, width: PANORAMA_WIDTH, height: PANORAMA_HEIGHT, ms: Math.round(performance.now() - started) };
   } finally {
+    openDoors();
     scene.environment = prev.env;
     scene.environmentIntensity = prev.k;
     sky.dispose();
