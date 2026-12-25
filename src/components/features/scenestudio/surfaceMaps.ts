@@ -207,6 +207,9 @@ const readOnce = (url: string) => {
   return job;
 };
 
+/** The gloss a stored roughness map may reach: a room's reflections come from one probe, so a near-mirror shows that probe's seams. */
+const ROUGH_FLOOR = 0.6;
+
 function imageLook(f: Finish, img: HTMLImageElement, wood: boolean): Promise<Look> {
   const key = `${f.imageUrl}|${f.jointed ? `${f.tileW}x${f.tileL}` : 'c'}|${wood ? 'w' : ''}|${f.normalUrl ?? ''}|${f.roughnessUrl ?? ''}`;
   const hit = cache.get(key);
@@ -230,16 +233,22 @@ function imageLook(f: Finish, img: HTMLImageElement, wood: boolean): Promise<Loo
     const height = luminance(g, w, h);
     if (joint) for (let i = 0; i < height.length; i++) if (joint[i]) height[i] = 0;
     const relief = reliefMaps(height, joint, w, h, { strength: f.jointed ? 1.4 : 0.8, rough: f.jointed && !wood ? 0.36 : 0.6, roughJoint: 0.95 });
-    const stored = async (url: string | null | undefined, fallback: Texture) => {
+    const stored = async (url: string | null | undefined, fallback: Texture, floor = 0) => {
       if (!url) return fallback;
       const im = await loadImage(url).catch(() => null);
       if (!im) return fallback;
       const sc = document.createElement('canvas'); sc.width = w; sc.height = h;
-      sc.getContext('2d')!.drawImage(im, 0, 0, w, h);
+      const sg = sc.getContext('2d', { willReadFrequently: floor > 0 })!;
+      sg.drawImage(im, 0, 0, w, h);
+      if (floor > 0) {
+        const px = sg.getImageData(0, 0, w, h);
+        for (let i = 0; i < px.data.length; i += 4) for (let c = 0; c < 3; c++) px.data[i + c] = 255 * floor + px.data[i + c] * (1 - floor);
+        sg.putImageData(px, 0, 0);
+      }
       fallback.dispose();
       return tex(sc, false);
     };
-    const [normalMap, roughnessMap] = await Promise.all([stored(f.normalUrl, relief.normalMap), stored(f.roughnessUrl, relief.roughnessMap)]);
+    const [normalMap, roughnessMap] = await Promise.all([stored(f.normalUrl, relief.normalMap), stored(f.roughnessUrl, relief.roughnessMap, ROUGH_FLOOR)]);
     return { map: tex(c, true), normalMap, roughnessMap, colour: [1, 1, 1], normalScale: 1, roughness: 1, tile: [f.tileW, f.tileL], reliefTile: [f.tileW, f.tileL] };
   })();
   job.catch(() => cache.delete(key));

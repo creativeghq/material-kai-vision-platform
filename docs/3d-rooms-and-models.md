@@ -312,6 +312,8 @@ stuck `processing` > 30 min.
   sun is 0.6% of the pixels and 54% of the energy; `tameSky` clamps anything over 8× the sky median (that sun; the scene's own sun light stands
   in for it, so the light presets keep working) and scales the sky half to the mean of the gradient sky it replaced, so exposure lands
   where it did. If the file cannot be loaded the old gradient is used. Night scales the sky by the live view's night factor.
+  The scene sun is drawn at `SUN_STRENGTH` (2.3× the sun preset, `sceneDetail.tsx`; 1.4× before 2026-12-25) because it also carries
+  the sun that clamp removes: at 1.4× the partly-cloudy bake left the bedroom's window patch 16% dimmer than the overcast bake had.
 - **Trim is derived from the walls and openings** by `wallTrim` (`src/lib/scene/archTrim.ts`), never stored: skirting on each room
   face of a wall (not on the facade), door and cased-opening architraves on both faces, an inside window board under every window with a
   sill, a light switch on the latch side of each door at 1100 mm (the hinge side when there is no wall), and a floor socket at 300 mm on
@@ -340,11 +342,21 @@ object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that 
   hex, or Poly Haven's colour tags; no tag = unknown = not picked). Otherwise the list is shown and the person chooses.
 - **What is kept**: materials as published at 1k (albedo, OpenGL normal, roughness; ~1.5–1.8 MB; AO is not used by the renderer and
   is not kept). Poly Haven models at 1k, packed into one GLB server-side (models over 120k polygons are not offered). ambientCG has
-  no physical tile size, so its materials tile at 1 m.
+  no physical tile size, so its materials tile at 1 m. A stored model is cut to at most 8,000 triangles (`simplifyGlb` in `scene-library/simplify.ts`, meshoptimizer,
+  each primitive in proportion); `polycount` records the stored copy. Book Encyclopedia Set 01 went 67,306 → 7,975 and the living
+  room walk went back from ~24 to ~32 fps.
+- **A stored roughness map is floored at 0.6** (`ROUGH_FLOOR`, `surfaceMaps.ts`). Library stone ships near-mirror (Marble012 averages
+  0.07), and the live view reflects one cube probe per room, so a near-mirror worktop showed that probe's bright/dark seam as a
+  hard split across the island.
 - **Fetches** go only to the library hosts (`LIBRARY_HOSTS` in `scene-library/match.ts`), https, at most two redirects each to an
   allowed host, DNS-checked, size-capped. Free, so no debit; rate-limited per user by `system_settings.scene_library_rate_limit`.
 - **Styling props** (plant, vase, books, cushion, throw) are `floor_plan_objects` placed in a room or on a piece (cushions toward
   the back of a sofa or bed). They are not products. The UI and the `scene_library` agent tool credit "Powered by Poly Haven".
+- **A cushion or throw takes the room's colour.** Placed on a piece, it gets `colour_hex` = `textileAccent`: of the room's curtain,
+  rug and artwork colours and the other pieces' upholstery / bedding / fabric finishes, the one furthest (CIELAB) from the piece it
+  sits on, never near-black or near-white. A library prop with a colour is dyed whole (`WHOLE` in `colourMatch.ts`): every texel takes
+  that colour and keeps 22% of its own lightness variation, so a patterned asset reads as a tone-on-tone weave. Demo: sofa cushions
+  #cfc5b4 (the living-room curtains), bed cushions #8fa3ad (the bedroom artwork).
 
 ## 5. Model choices and the measurements behind them
 

@@ -5,7 +5,8 @@ import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { assertSafeUrl } from '../_shared/ssrf-guard.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
-import { catalogueRefusal, judge, libraryUrl, packGlb, queryWords, type LibraryWant } from './match.ts';
+import { simplifyGlb } from './simplify.ts';
+import { catalogueRefusal, judge, libraryUrl, packGlb, queryWords, textileAccent, PALETTE_KINDS, TEXTILE_SLOTS, type LibraryWant } from './match.ts';
 
 const SERVICE = 'scene-library';
 const BUCKET = 'generation-images';
@@ -16,6 +17,7 @@ const MAX_MAP = 4_000_000;
 const MAX_ZIP = 16_000_000;
 const MAX_MODEL = 25_000_000;
 const MAX_POLYS = 120_000;
+const STORED_TRIS = 8_000;
 const LIST = 8;
 
 const corsHeaders = {
@@ -211,10 +213,10 @@ async function storeOnce(admin: DbClient, kind: Kind, c: Candidate): Promise<{ r
     const gltf = JSON.parse(new TextDecoder().decode(await libFetch(g.url, MAX_JSON)));
     const parts = new Map<string, Uint8Array>();
     for (const [rel, f] of Object.entries(g.include ?? {})) parts.set(rel, await libFetch(f.url, MAX_MODEL));
-    const glb = packGlb(gltf, parts);
-    row.model_path = await put('model.glb', glb, 'model/gltf-binary', g.url);
+    const cut = await simplifyGlb(packGlb(gltf, parts), STORED_TRIS);
+    row.model_path = await put('model.glb', cut.glb, 'model/gltf-binary', g.url);
     const [w, d, h] = (info?.dimensions ?? []).map((v) => Math.round(Number(v)));
-    Object.assign(row, { width_mm: w || null, depth_mm: d || null, height_mm: h || null, polycount: info?.polycount ?? null, resolution: '1k' });
+    Object.assign(row, { width_mm: w || null, depth_mm: d || null, height_mm: h || null, polycount: cut.after, resolution: '1k' });
   }
   row.kept_files = kept;
   row.bytes = kept.reduce((s, f) => s + f.bytes, 0);
@@ -371,10 +373,19 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       const x = clampMm(t.x_mm, -1e6, 1e6) ?? (object ? Number(object.x_mm) + Math.sin(deg) * along : centre[0]);
       const y = clampMm(t.y_mm, -1e6, 1e6) ?? (object ? Number(object.y_mm) - Math.cos(deg) * along : centre[1]);
       const elevation = clampMm(t.elevation_mm, 0, 5000) ?? (object ? Math.round(Number(object.elevation_mm) + Number(object.height_mm) * (seated ? 0.55 : 1)) : 0);
+      let colour: string | null = null;
+      if (object && (t.prop === 'cushion' || t.prop === 'throw')) {
+        const { data: inRoom } = await admin.from('floor_plan_objects').select('id, kind, colour_hex').eq('floor_plan_id', plan.id).eq('room_id', room.id).is('removed_at', null);
+        const ids = ((inRoom ?? []) as any[]).map((o) => o.id);
+        const { data: soft } = ids.length ? await admin.from('floor_plan_object_finishes').select('object_id, colour_hex').in('object_id', ids).in('slot', [...TEXTILE_SLOTS]) : { data: [] };
+        const own = ((soft ?? []) as any[]).filter((f) => f.object_id === object.id).map((f) => f.colour_hex);
+        const palette = [...((inRoom ?? []) as any[]).filter((o) => PALETTE_KINDS.includes(o.kind)).map((o) => o.colour_hex), ...((soft ?? []) as any[]).filter((f) => f.object_id !== object.id).map((f) => f.colour_hex)];
+        colour = textileAccent(own[0] ?? object.colour_hex, palette);
+      }
       const { data, error } = await admin.from('floor_plan_objects').insert({
         floor_plan_id: plan.id, workspace_id: plan.workspace_id, room_id: room.id, kind: t.prop === 'plant' ? 'plant' : 'other', label: PROPS[t.prop],
         product_id: null, x_mm: Math.round(x), y_mm: Math.round(y), rotation_deg: object ? Math.round(Number(object.rotation_deg)) : 0, ...size,
-        elevation_mm: elevation, size_source: 'manual', colour_hex: null, source: 'placed', level_index: object?.level_index ?? room.level_index ?? 0, ...model,
+        elevation_mm: elevation, size_source: 'manual', colour_hex: colour, source: 'placed', level_index: object?.level_index ?? room.level_index ?? 0, ...model,
       }).select('id').single();
       if (error) throw new HttpError(500, error.message);
       targetId = data.id;

@@ -125,3 +125,30 @@ export function packGlb(gltf: Gltf, files: Map<string, Uint8Array>): Uint8Array 
   for (const p of parts) { out.set(p, at); at = pad4(at + p.byteLength); }
   return out;
 }
+
+function lab(hex: string): [number, number, number] | null {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return null;
+  const n = Number.parseInt(hex.slice(1), 16);
+  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [lin(((n >> 16) & 255) / 255), lin(((n >> 8) & 255) / 255), lin((n & 255) / 255)];
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047); const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b); const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+export const TEXTILE_SLOTS: readonly string[] = ['upholstery', 'bedding', 'fabric'];
+export const PALETTE_KINDS: readonly string[] = ['curtain', 'rug', 'artwork'];
+
+/** A cushion's or throw's colour: the room's own soft-furnishing colour that stands furthest from the piece it sits on, never near-black or near-white. */
+export function textileAccent(host: string | null | undefined, room: Array<string | null | undefined>): string | null {
+  const base = host ? lab(host) : null;
+  if (!base) return null;
+  let best: string | null = null; let far = 0;
+  for (const hex of new Set(room.filter((h): h is string => !!h).map((h) => h.toLowerCase()))) {
+    const c = lab(hex);
+    if (!c || c[0] < 25 || c[0] > 92 || hex === host!.toLowerCase()) continue;
+    const d = Math.hypot(c[0] - base[0], c[1] - base[1], c[2] - base[2]);
+    if (d > far) { far = d; best = hex; }
+  }
+  return best;
+}

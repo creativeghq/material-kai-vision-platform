@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyLut, matchColours } from '@/lib/scene/colourMatch';
+import { applyLut, matchColours, WHOLE } from '@/lib/scene/colourMatch';
 import { partColours, type Finish } from '@/lib/scene/sceneSurfaces';
 import { deltaE } from '@/lib/surfaceRenderer/fidelity';
 
@@ -42,5 +42,20 @@ describe('a generated model carries the colours chosen for it', () => {
       .toEqual([{ from: '#8c8a7e', to: '#1f3a5f' }]);
     expect(partColours({ kind: 'pendant', colour_hex: '#2e2c29' }, {})).toEqual([{ from: '#2e2c29', to: '#2e2c29' }]);
     expect(partColours({ kind: 'sofa', model_finish: null }, { upholstery: f('#1f3a5f') })).toEqual([{ from: '#1f3a5f', to: '#1f3a5f' }]);
+  });
+});
+
+describe('a library prop given a colour is dyed whole', () => {
+  it('turns a red-and-yellow chevron into the chosen colour, the pattern kept only faintly', () => {
+    const px = fill([[200, 50, 40], 500], [[230, 180, 40], 500]);
+    applyLut(px, matchColours(px, [{ from: WHOLE, to: '#8fa3ad' }])!);
+    expect(deltaE(at(px, 0), [143, 163, 173])).toBeLessThan(12);
+    expect(deltaE(at(px, 900), [143, 163, 173])).toBeLessThan(12);
+    expect(deltaE(at(px, 0), at(px, 900))).toBeLessThan(12);
+  });
+
+  it('dyes only a library item: a placed piece with a colour keeps its own model colours', () => {
+    expect(partColours({ kind: 'other', colour_hex: '#cfc5b4', library_asset_id: 'lib' }, {})).toEqual([{ from: WHOLE, to: '#cfc5b4' }]);
+    expect(partColours({ kind: 'other', colour_hex: '#cfc5b4' }, {})).toEqual([{ from: '#cfc5b4', to: '#cfc5b4' }]);
   });
 });

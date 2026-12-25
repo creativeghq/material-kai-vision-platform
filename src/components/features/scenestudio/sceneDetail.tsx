@@ -215,6 +215,8 @@ function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, 
   });
 }
 
+/** The scene sun also stands in for the sun the daylight sky's clamp removes, so it carries that sky's sun patches. */
+const SUN_STRENGTH = 2.3;
 const BASE_LIGHT = 0.75;
 const ROOM_LIGHT = 0.95;
 export const NIGHT_ENV = 0.12;
@@ -229,7 +231,7 @@ export const RoomLighting: React.FC<{ span: number; sunHour?: number | null; nig
       <hemisphereLight args={night ? ['#5a6b94', '#1b1712', 0.05] : ['#fff7ec', '#bfae97', (sun?.sky ?? 0.35) * 0.4]} />
       <directionalLight
         position={sun?.position ?? [s * 0.55, s * 1.1, s * 0.35]}
-        intensity={(sun?.intensity ?? 1.7) * 1.4}
+        intensity={(sun?.intensity ?? 1.7) * SUN_STRENGTH}
         color={sun?.colour ?? '#fff1dc'}
         castShadow
         shadow-mapSize={[4096, 4096]}

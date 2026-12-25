@@ -1,7 +1,7 @@
 import type { SceneObjectFinish, SceneProduct, SceneSurface } from '@/services/sceneStudioService';
 import { SCENE_SLOT_FOLLOWS, SCENE_SLOT_LABELS, madeColour, slotsForKind, type SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
 import { decorLabel, decorOfRow, decorPrompt, type BoardDecorRef } from '@/lib/scene/boardDecor';
-import type { PartColour } from '@/lib/scene/colourMatch';
+import { WHOLE, type PartColour } from '@/lib/scene/colourMatch';
 import { tileFormatM } from '@/components/features/visualizer/surfaceFormat';
 
 export type SurfaceTarget =
@@ -150,13 +150,13 @@ export function objectSlotFinishes(
   return out;
 }
 
-export function partColours(obj: { kind: string; colour_hex?: string | null; model_finish?: string | null }, slots: Partial<Record<SceneObjectSlot, Finish | null>> | undefined): PartColour[] {
+export function partColours(obj: { kind: string; colour_hex?: string | null; model_finish?: string | null; library_asset_id?: string | null }, slots: Partial<Record<SceneObjectSlot, Finish | null>> | undefined): PartColour[] {
   const parts = slotsForKind(obj.kind).flatMap((slot) => {
     const to = slots?.[slot]?.hex;
     if (!to) return [];
     return [{ from: madeColour(obj, slot) ?? to, to }];
   });
-  return parts.length || !obj.colour_hex ? parts : [{ from: obj.colour_hex, to: obj.colour_hex }];
+  return parts.length || !obj.colour_hex ? parts : [{ from: obj.library_asset_id ? WHOLE : obj.colour_hex, to: obj.colour_hex }];
 }
 
 export const finishSignature = (objectId: string, rows: SceneObjectFinish[]): string =>

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveFinish, type LibraryLook } from '@/lib/scene/sceneSurfaces';
 import type { SceneProduct } from '@/services/sceneStudioService';
 
-import { catalogueRefusal, colourWords, judge, libraryUrl, packGlb, queryWords } from '../../supabase/functions/scene-library/match';
+import { catalogueRefusal, colourWords, judge, libraryUrl, packGlb, queryWords, textileAccent } from '../../supabase/functions/scene-library/match';
 import { stripComments } from '../helpers/stripComments';
 
 const LIB: LibraryLook = {
@@ -90,5 +90,18 @@ describe('a glTF and its files pack into one GLB', () => {
     expect(json.buffers).toEqual([{ byteLength: expect.any(Number) }]);
     expect(json.images[0]).toMatchObject({ bufferView: 1, mimeType: 'image/jpeg' });
     expect(json.images[0].uri).toBeUndefined();
+  });
+});
+
+describe('a cushion or throw takes its colour from the room it is in', () => {
+  it('on a sage sofa picks the room curtain, the soft colour furthest from the sofa', () => {
+    expect(textileAccent('#939584', ['#cfc5b4', '#6f7f63', null])).toBe('#cfc5b4');
+  });
+  it('on white bedding picks the room artwork rather than another near-white', () => {
+    expect(textileAccent('#f2efe9', ['#8fa3ad', '#d8cfc0', '#d9d0c0'])).toBe('#8fa3ad');
+  });
+  it('never picks near-black or near-white, and gives no colour without a host colour', () => {
+    expect(textileAccent('#939584', ['#1a1a1a', '#fbfbfa'])).toBeNull();
+    expect(textileAccent(null, ['#8fa3ad'])).toBeNull();
   });
 });

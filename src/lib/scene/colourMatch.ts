@@ -12,6 +12,9 @@ const HELD = 3;
 
 export interface PartColour { from: string; to: string }
 
+export const WHOLE = '*';
+const PATTERN_KEPT = 0.22;
+
 const fInv = (t: number) => (t > 6 / 29 ? t ** 3 : 3 * (6 / 29) ** 2 * (t - 4 / 29));
 const gamma = (c: number) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.max(0, c) ** (1 / 2.4) - 0.055);
 
@@ -27,7 +30,25 @@ function labToRgb([L, a, b]: Lab): Lab {
 
 const gap = (p: Lab, t: Lab) => Math.hypot(p[1] - t[1], p[2] - t[2]) + LIGHTNESS_WEIGHT * Math.abs(p[0] - t[0]);
 
+function wholeLut(pixels: ArrayLike<number>, to: Lab): Uint8ClampedArray | null {
+  let sum = 0; let n = 0;
+  for (let i = 0; i < pixels.length; i += 4) if (pixels[i] + pixels[i + 1] + pixels[i + 2] >= 12) { sum += rgbToLab([pixels[i], pixels[i + 1], pixels[i + 2]])[0]; n++; }
+  if (!n) return null;
+  const mean = sum / n;
+  const lut = new Uint8ClampedArray(GRID ** 3 * 3);
+  const step = 255 / (GRID - 1);
+  let at = 0;
+  for (let b = 0; b < GRID; b++) for (let g = 0; g < GRID; g++) for (let r = 0; r < GRID; r++) {
+    const L = rgbToLab([r * step, g * step, b * step])[0];
+    const rgb = labToRgb([Math.max(0, Math.min(100, to[0] + (L - mean) * PATTERN_KEPT)), to[1], to[2]]);
+    lut[at++] = rgb[0]; lut[at++] = rgb[1]; lut[at++] = rgb[2];
+  }
+  return lut;
+}
+
 export function matchColours(pixels: ArrayLike<number>, colours: PartColour[]): Uint8ClampedArray | null {
+  const whole = colours.find((c) => c.from === WHOLE);
+  if (whole) { const to = hexToRgb(whole.to); return to ? wholeLut(pixels, rgbToLab(to)) : null; }
   const wanted = [...new Map(colours.map((c) => [c.from.toLowerCase(), c.to])).entries()].flatMap(([from, to]) => {
     const a = hexToRgb(from); const b = hexToRgb(to);
     return a && b ? [{ lab: rgbToLab(a), to: rgbToLab(b) }] : [];
