@@ -62,8 +62,8 @@ real pixels, and one exposure is measured across all six faces before the final 
 The tour hides the 360° button while the client is trying Client Choices: a panorama shows the design. Resting on a saved
 view in Walk Around fades the live 3D into that view's panorama after 1.8 s (`PANO_SETTLE_MS`, `WalkthroughExplore.tsx`), at
 the live view's heading and lens, and back out on leaving; the Photo View toggle does it by hand.
-**Room doors open by themselves** when the camera is within 2.2 m in front of or behind them, swinging away from it; a hand
-click still wins until the person walks off. They stay shut while the light is baked, so every bake sees the same home. Rings in the viewer
+**Room doors open by themselves** when the camera is within 2.2 m in front of or behind them, swinging away from it and
+re-swinging when it crosses, so the leaf is never in the way; a hand click still wins until the person walks off. They stay shut while the light is baked, so every bake sees the same home. Rings in the viewer
 point at the other panoramas within 12 m; they have no depth, so one behind a wall still shows.
 
 A `scene_renders` row stores `capture_path` (the 3D view sent to Gemini), `id_pass_path`, `id_map`

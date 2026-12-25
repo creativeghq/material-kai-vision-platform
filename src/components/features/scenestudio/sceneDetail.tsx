@@ -444,7 +444,7 @@ export const ObjectShape: React.FC<{
 };
 
 const DOOR_LEAF_SWING = 1.45;
-/** A door opens, away from the person, once they are this many metres in front of or behind it at standing height. */
+/** A door opens, away from the person, once they are this many metres in front of or behind it at standing height; it re-swings when they cross it, so its leaf is never in their way. */
 const DOOR_REACH = 2.2;
 
 /** A window frame sits this share of the wall's thickness toward the outside, leaving the deeper reveal inside. */
@@ -460,7 +460,8 @@ export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; he
     if (kind !== 'door' || !at.current) return;
     at.current.worldToLocal(local.copy(camera.position));
     const reach = !scene.userData.baking && Math.abs(local.x) < width / 2 + 1.2 && Math.abs(local.z) < DOOR_REACH && local.y > -height / 2 && local.y < height / 2 + 0.6;
-    if (reach !== near.open) setNear({ open: reach, away: reach ? (local.z > 0 ? 1 : -1) : near.away });
+    const away = local.z > 0 ? 1 : -1;
+    if (reach !== near.open || (reach && away !== near.away)) setNear({ open: reach, away: reach ? away : near.away });
     if (!reach && hand !== null && (Math.abs(local.x) > 4 || Math.abs(local.z) > 4)) setHand(null);
   });
   const m = (color: string, rough = 0.5, metal = 0, extra: Record<string, unknown> = {}) => (
