@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
-  Bookmark, Box, Check, ChevronLeft, ChevronRight, DoorOpen, EyeOff, Footprints, Image as ImageIcon, Keyboard, LayoutPanelTop, Loader2, Maximize, Minimize, Minus, Moon, Palette, Plus, RotateCcw, Sun, X,
+  Bookmark, Box, Check, ChevronLeft, ChevronRight, DoorOpen, EyeOff, Footprints, Image as ImageIcon, Keyboard, LayoutPanelTop, Loader2, Maximize, Minimize, Minus, Moon, Orbit, Palette, Plus, RotateCcw, Sun, X,
 } from 'lucide-react';
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
@@ -22,6 +22,10 @@ import type { SightPlan } from '@/lib/scene/panorama';
 import { SaveViewForm, ShortcutSheet, ShowControls, useTourShortcuts, type SaveTourView } from '@/components/features/scenestudio/TourShortcuts';
 
 const PlanView2D = lazy(() => import('@/components/features/scenestudio/PlanView2D'));
+const PanoramaViewer = lazy(() => import('@/components/features/scenestudio/PanoramaViewer'));
+
+/** How long the camera rests on a saved view before it fades into that view's path-traced 360° picture. */
+const PANO_SETTLE_MS = 1800;
 
 interface ExplorePlan {
   name: string;
@@ -289,9 +293,20 @@ export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTM
   const [hint, setHint] = useState(true);
   useEffect(() => { setHint(true); const t = setTimeout(() => setHint(false), 6000); return () => clearTimeout(t); }, [mode]);
 
+  const pano = !changed && mode === 'home' && view?.panorama ? view : undefined;
+  const [immersed, setImmersed] = useState(false);
+  const [panoReady, setPanoReady] = useState(false);
+  useEffect(() => {
+    setImmersed(false); setPanoReady(false);
+    if (!pano) return;
+    const t = setTimeout(() => setImmersed(true), PANO_SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [pano?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- a new view, not a new object for the same one, restarts the wait
+  const photo = immersed && panoReady;
+
   const title = view?.name ?? room?.name ?? (mode === 'plan' ? 'Floor Plan' : 'Whole Home');
   const tip = exploreHint(mode, coarse());
-  const toggles = mode !== 'plan' && (explore.canOpenFronts || shot || choices);
+  const toggles = mode !== 'plan' && (explore.canOpenFronts || shot || choices || pano);
   return (
     <>
       <div role="status" className={cn('absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background text-sm text-muted-foreground transition-opacity duration-500 motion-reduce:transition-none', ready && 'pointer-events-none opacity-0')}>
@@ -301,6 +316,14 @@ export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTM
         <div className="absolute inset-0 bg-[#faf9f6] pb-20 pt-32 sm:px-2 sm:pt-20 max-sm:[&_[data-testid=plan-view-2d]>div:nth-child(2)]:hidden">
           <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-neutral-500" /></div>}>
             <PlanView2D key={`${room?.level_index ?? 'all'}-${!!room}`} rooms={plan.rooms} walls={plan.walls} openings={plan.openings} objects={plan.objects} levels={plan.levels} title={plan.name} level={room?.level_index} focusId={room?.id ?? null} />
+          </Suspense>
+        </div>
+      )}
+      {pano && (
+        <div data-testid="view-photo" className={cn('absolute inset-0 transition-opacity duration-1000 motion-reduce:transition-none', photo ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+          <Suspense fallback={null}>
+            <PanoramaViewer key={pano.id} stops={[pano]} startId={pano.id} sight={explore.sight} title={plan.name} startFov={pano.camera.fov} chrome={false}
+              onLoaded={() => setPanoReady(true)} onClose={() => setImmersed(false)} />
           </Suspense>
         </div>
       )}
@@ -340,11 +363,12 @@ export const ExploreTour: React.FC<{ explore: Explore; root: React.RefObject<HTM
               {choices && <Toggle on={choosing} label="Your Choices" icon={<Palette />} onClick={() => setChoosing((v) => !v)} />}
               {explore.canOpenFronts && <Toggle on={explore.fronts} label="Open Cabinets" icon={<DoorOpen />} onClick={explore.toggleFronts} />}
               {shot && <Toggle on={finished} label="See It Finished" icon={<ImageIcon />} onClick={explore.toggleFinished} />}
+              {pano && <Toggle on={photo} label="Photo View" icon={<Orbit />} onClick={() => setImmersed((v) => !(v && panoReady))} />}
             </div>
             {choices && choosing && <ChoicesPanel choices={choices} roomId={room?.id} className={cn(PANEL, 'flex flex-col max-sm:absolute max-sm:inset-x-3 max-sm:bottom-20 max-sm:max-h-[36vh] sm:max-h-full sm:w-72 sm:self-center')} />}
             </div>
           ) : <span />}
-          {mode !== 'plan' && !finished && (
+          {mode !== 'plan' && !finished && !photo && (
             <div role="group" aria-label="Zoom" className={cn(PANEL, 'flex flex-col p-1', choices && choosing && 'max-sm:hidden')}>
               <button type="button" className={ICON} aria-label="Zoom In" onClick={() => explore.zoom(1)}><Plus /></button>
               <button type="button" className={ICON} aria-label="Zoom Out" onClick={() => explore.zoom(-1)}><Minus /></button>

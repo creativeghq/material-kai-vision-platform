@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyLut, matchColours, WHOLE } from '@/lib/scene/colourMatch';
+import { applyLut, keepDetail, matchColours, WHOLE } from '@/lib/scene/colourMatch';
 import { partColours, type Finish } from '@/lib/scene/sceneSurfaces';
 import { deltaE } from '@/lib/surfaceRenderer/fidelity';
 
@@ -57,5 +57,18 @@ describe('a library prop given a colour is dyed whole', () => {
   it('dyes only a library item: a placed piece with a colour keeps its own model colours', () => {
     expect(partColours({ kind: 'other', colour_hex: '#cfc5b4', library_asset_id: 'lib' }, {})).toEqual([{ from: WHOLE, to: '#cfc5b4' }]);
     expect(partColours({ kind: 'other', colour_hex: '#cfc5b4' }, {})).toEqual([{ from: '#cfc5b4', to: '#cfc5b4' }]);
+  });
+});
+
+describe('a dyed library prop keeps its fabric', () => {
+  it('adds back the weave, but only a faint trace of a bold pattern edge', () => {
+    const dyed = fill([[200, 190, 170], 4]);
+    const source = fill([[124, 124, 124], 1], [[116, 116, 116], 1], [[250, 250, 250], 1], [[20, 20, 20], 1]);
+    const blurred = fill([[120, 120, 120], 2], [[135, 135, 135], 2]);
+    keepDetail(dyed, source, blurred);
+    expect(at(dyed, 0)[0]).toBe(204);
+    expect(at(dyed, 1)[0]).toBe(196);
+    expect(at(dyed, 2)[0]).toBe(208);
+    expect(at(dyed, 3)[0]).toBe(192);
   });
 });

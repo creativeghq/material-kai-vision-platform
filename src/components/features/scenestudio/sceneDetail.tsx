@@ -23,6 +23,7 @@ import { partGeometry } from '@/lib/scene/partGeometry';
 import { EasedBox, TRIM_LOOK, trimGeometries } from '@/components/features/scenestudio/archTrimMesh';
 import { worktopPlates } from '@/lib/scene/archTrim';
 import { LIVE_FINISH } from '@/lib/scene/photoFinish';
+import { boxProjected, setRoomBox } from '@/components/features/scenestudio/boxProjection';
 
 const INTERIOR_ENV = '/env/interior.hdr';
 const OUTDOOR = '/env/garden.webp';
@@ -88,6 +89,7 @@ function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, 
   const base = useRef<Texture | null>(null);
   const own = useRef(new Set<Texture>());
   const probes = useRef(new Map<string, WebGLRenderTarget>());
+  const probeAt = useRef(new Map<string, Vector3>());
   const state = useRef<{ room: string | null; since: number | null; shot: number; version: unknown }>({ room: null, since: null, shot: 0, version });
   const pmrem = useMemo(() => new PMREMGenerator(gl), [gl]);
   // The same size as the interior map's: any other makes every material rebuild on entering a room.
@@ -142,6 +144,7 @@ function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, 
       if (old) { own.current.delete(old.texture); old.dispose(); }
       own.current.add(target.texture);
       probes.current.set(room.id, target);
+      probeAt.current.set(room.id, eye.position.clone());
     } finally {
       gl.toneMapping = before.tone;
       scene.environment = before.env;
@@ -210,6 +213,7 @@ function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, 
       if (lit) lit.current = s.shot >= PROBE_AGES_S.length;
     }
     const probe = room ? probes.current.get(room.id) : null;
+    setRoomBox(probe ? room : null, room ? probeAt.current.get(room.id) ?? null : null);
     scene.environment = probe?.texture ?? base.current;
     scene.environmentIntensity = (probe ? ROOM_LIGHT : BASE_LIGHT) * (night ? NIGHT_ENV : 1);
   });
@@ -284,7 +288,8 @@ export const FinishMaterial: React.FC<{
   return (
     <meshPhysicalMaterial
       specularIntensity={role === 'surface:floor' ? FLOOR_SHEEN : 1}
-      key={look ? `m${look.map ? 1 : 0}${look.normalMap ? 1 : 0}` : 'n'}
+      key={look ? `m${look.map ? 1 : 0}${look.normalMap ? 1 : 0}${look.glossy ? 'g' : ''}` : 'n'}
+      ref={look?.glossy ? boxProjected : undefined}
       attach={attach}
       color={colour}
       map={look?.map ?? null}
@@ -439,24 +444,37 @@ export const ObjectShape: React.FC<{
 };
 
 const DOOR_LEAF_SWING = 1.45;
+/** A door opens, away from the person, once they are this many metres in front of or behind it at standing height. */
+const DOOR_REACH = 2.2;
 
 /** A window frame sits this share of the wall's thickness toward the outside, leaving the deeper reveal inside. */
 const WINDOW_SET_BACK = 0.2;
 
 export const DoorOrWindow: React.FC<{ kind: 'door' | 'window'; width: number; height: number; depth: number; wireframe: boolean; outside?: 1 | -1 | 0 }> = ({ kind, width, height, depth, wireframe, outside = 0 }) => {
   const frame = 0.06;
-  const [leafOpen, setLeafOpen] = useState(false);
+  const [hand, setHand] = useState<boolean | null>(null);
+  const [near, setNear] = useState<{ open: boolean; away: 1 | -1 }>({ open: false, away: 1 });
+  const at = useRef<Group>(null);
+  const local = useMemo(() => new Vector3(), []);
+  useFrame(({ camera, scene }) => {
+    if (kind !== 'door' || !at.current) return;
+    at.current.worldToLocal(local.copy(camera.position));
+    const reach = !scene.userData.baking && Math.abs(local.x) < width / 2 + 1.2 && Math.abs(local.z) < DOOR_REACH && local.y > -height / 2 && local.y < height / 2 + 0.6;
+    if (reach !== near.open) setNear({ open: reach, away: reach ? (local.z > 0 ? 1 : -1) : near.away });
+    if (!reach && hand !== null && (Math.abs(local.x) > 4 || Math.abs(local.z) > 4)) setHand(null);
+  });
   const m = (color: string, rough = 0.5, metal = 0, extra: Record<string, unknown> = {}) => (
     <meshStandardMaterial color={color} roughness={rough} metalness={metal} wireframe={wireframe} {...extra} />
   );
   if (kind === 'door') {
+    const leafOpen = hand ?? near.open;
     return (
-      <group>
+      <group ref={at}>
         {[-1, 1].map((sx) => (
           <EasedBox key={sx} castShadow size={[frame, height + frame, depth + 0.03]} round={0.004} position={[sx * (width / 2 + frame / 2 - 0.01), 0, 0]}>{m(WHITE, 0.4)}</EasedBox>
         ))}
         <EasedBox castShadow size={[width + frame * 2, frame, depth + 0.03]} round={0.004} position={[0, height / 2 + frame / 2 - 0.01, 0]}>{m(WHITE, 0.4)}</EasedBox>
-        <MovingFront move={{ kind: 'swing', pivot: [-width / 2 + 0.005, 0, 0], axis: 'y', angle: DOOR_LEAF_SWING, travel: 0, pin: [0, -0.05, 0.06], noun: 'Door' }} target={leafOpen ? 1 : 0} onToggle={() => setLeafOpen((o) => !o)} disabled={wireframe}>
+        <MovingFront move={{ kind: 'swing', pivot: [-width / 2 + 0.005, 0, 0], axis: 'y', angle: near.away * DOOR_LEAF_SWING, travel: 0, pin: [0, -0.05, 0.06], noun: 'Door' }} target={leafOpen ? 1 : 0} onToggle={() => setHand(!leafOpen)} disabled={wireframe}>
           {(hot) => {
             const leaf = m(hot ? '#f4efe6' : '#ece6dc', 0.45, 0, { emissive: hot ? '#3d7bff' : '#000000', emissiveIntensity: hot ? 0.18 : 0 });
             return (

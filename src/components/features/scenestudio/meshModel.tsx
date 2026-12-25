@@ -4,7 +4,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 import { AssetContext } from '@/components/features/scenestudio/assetContext';
-import { applyLut, matchColours, type PartColour } from '@/lib/scene/colourMatch';
+import { WHOLE, applyLut, keepDetail, matchColours, type PartColour } from '@/lib/scene/colourMatch';
 import { unstatedMetal } from '@/lib/scene/gltfMetalness';
 import { fitModel } from '@/lib/scene/modelFit';
 
@@ -38,6 +38,8 @@ export function notMetal(g: Pick<GLTF, 'scene' | 'parser'>): Object3D {
 const recoloured = new Map<string, Material>();
 const MAX_RECOLOURED = 60;
 const SAMPLE_PX = 128;
+/** Detail finer than 2^BLUR_SHIFT texels is the fabric's weave, kept when a library prop is dyed whole. */
+const BLUR_SHIFT = 2;
 
 const pixelsOf = (image: CanvasImageSource, w: number, h: number) => {
   const canvas = document.createElement('canvas');
@@ -57,7 +59,13 @@ function inColours(material: MeshStandardMaterial, colours: PartColour[]): Mater
   const lut = matchColours(pixelsOf(image, SAMPLE_PX, SAMPLE_PX).data.data, colours);
   if (lut) {
     const full = pixelsOf(image, image.width, image.height);
+    const source = colours.some((c) => c.from === WHOLE) ? full.data.data.slice() : null;
     applyLut(full.data.data, lut);
+    if (source) {
+      const small = pixelsOf(image, Math.max(1, image.width >> BLUR_SHIFT), Math.max(1, image.height >> BLUR_SHIFT));
+      const back = pixelsOf(small.canvas, image.width, image.height);
+      keepDetail(full.data.data, source, back.data.data);
+    }
     full.ctx.putImageData(full.data, 0, 0);
     out = material.clone();
     out.map = material.map!.clone();

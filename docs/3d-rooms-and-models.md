@@ -59,7 +59,11 @@ panorama is never offered (`currentPanoramas`, in the editor and on the client p
 `panorama: {url, sig}` per view, through the same `buildSceneWalkthrough` gate as everything else. The stitched equirect uses
 three's convention (column 0.5 looks along +X, top row +Y); each cube face is traced 4 px wider than 90° so the seams sample
 real pixels, and one exposure is measured across all six faces before the final trace so no seam shows a brightness step.
-The tour hides the 360° button while the client is trying Client Choices: a panorama shows the design. Rings in the viewer
+The tour hides the 360° button while the client is trying Client Choices: a panorama shows the design. Resting on a saved
+view in Walk Around fades the live 3D into that view's panorama after 1.8 s (`PANO_SETTLE_MS`, `WalkthroughExplore.tsx`), at
+the live view's heading and lens, and back out on leaving; the Photo View toggle does it by hand.
+**Room doors open by themselves** when the camera is within 2.2 m in front of or behind them, swinging away from it; a hand
+click still wins until the person walks off. They stay shut while the light is baked, so every bake sees the same home. Rings in the viewer
 point at the other panoramas within 12 m; they have no depth, so one behind a wall still shows.
 
 A `scene_renders` row stores `capture_path` (the 3D view sent to Gemini), `id_pass_path`, `id_map`
@@ -345,9 +349,10 @@ object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that 
   no physical tile size, so its materials tile at 1 m. A stored model is cut to at most 8,000 triangles (`simplifyGlb` in `scene-library/simplify.ts`, meshoptimizer,
   each primitive in proportion); `polycount` records the stored copy. Book Encyclopedia Set 01 went 67,306 → 7,975 and the living
   room walk went back from ~24 to ~32 fps.
-- **A stored roughness map is floored at 0.6** (`ROUGH_FLOOR`, `surfaceMaps.ts`). Library stone ships near-mirror (Marble012 averages
-  0.07), and the live view reflects one cube probe per room, so a near-mirror worktop showed that probe's bright/dark seam as a
-  hard split across the island.
+- **Honed or polished is read off the material's own roughness map** (`surfaceMaps.ts`). A map averaging under 0.3 is polished
+  stone: floored at 0.08 and reflected box-projected (`boxProjection.ts`: the room's probe is re-aimed through the room's bounding
+  box from where it was captured), so the island and the run reflect the same walls and the old seam across the island is gone.
+  Any other map is honed and floored at 0.6. Marble012 (0.07) is polished.
 - **Fetches** go only to the library hosts (`LIBRARY_HOSTS` in `scene-library/match.ts`), https, at most two redirects each to an
   allowed host, DNS-checked, size-capped. Free, so no debit; rate-limited per user by `system_settings.scene_library_rate_limit`.
 - **Styling props** (plant, vase, books, cushion, throw) are `floor_plan_objects` placed in a room or on a piece (cushions toward
@@ -355,7 +360,8 @@ object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that 
 - **A cushion or throw takes the room's colour.** Placed on a piece, it gets `colour_hex` = `textileAccent`: of the room's curtain,
   rug and artwork colours and the other pieces' upholstery / bedding / fabric finishes, the one furthest (CIELAB) from the piece it
   sits on, never near-black or near-white. A library prop with a colour is dyed whole (`WHOLE` in `colourMatch.ts`): every texel takes
-  that colour and keeps 22% of its own lightness variation, so a patterned asset reads as a tone-on-tone weave. Demo: sofa cushions
+  that colour and keeps 22% of its own lightness variation, so a patterned asset reads as a tone-on-tone weave; detail finer than 4
+  texels (the weave, stitching) is added back at up to ±8 levels (`keepDetail`), so a dyed cushion is still fabric, not plastic. Demo: sofa cushions
   #cfc5b4 (the living-room curtains), bed cushions #8fa3ad (the bedroom artwork).
 
 ## 5. Model choices and the measurements behind them

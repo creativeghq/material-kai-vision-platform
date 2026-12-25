@@ -19,6 +19,8 @@ const BAKE_SAMPLES = 384;
 const RAY_START_M = '0.03';
 /** Texels each side a cleaned texel may borrow from, on its own plane only. */
 const SMOOTH_RADIUS = 4;
+/** Doors swing shut while baking, so every bake sees the home the same way. */
+const DOORS_SETTLE_MS = 1200;
 
 interface Chart { key: string; mesh: Mesh; verts: number[]; u: number[]; v: number[]; w: number; h: number }
 
@@ -244,9 +246,11 @@ export interface BakeRoom { id: string; outline: Array<[number, number]>; floorY
 
 /** Lights the whole home with the path tracer and keeps what each surface receives, divided by its colour. */
 export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom[], onProgress: (done: number) => void, stop: () => boolean): Promise<Bake> {
+  scene.userData.baking = true;
+  await new Promise((r) => setTimeout(r, DOORS_SETTLE_MS));
   const charts = surfaceCharts(scene);
   const atlas = atlasOf(charts);
-  if (!atlas) throw new Error('This home is too large to bake in one go.');
+  if (!atlas) { delete scene.userData.baking; throw new Error('This home is too large to bake in one go.'); }
   applyAtlasUvs(charts, atlas);
   const side = atlas.side;
   const position = renderAtlas(gl, scene, charts, atlas, 'position');
@@ -340,6 +344,7 @@ export async function bakeLight(gl: WebGLRenderer, scene: Scene, rooms: BakeRoom
     const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('The light map could not be encoded.'))), 'image/png'));
     return { blob, intensity: Math.PI * peak * mid, atlasSig: atlas.sig, layout: layoutOf(atlas), side, samples: BAKE_SAMPLES, roomGain };
   } finally {
+    delete scene.userData.baking;
     scene.environment = prev.env;
     scene.environmentIntensity = prev.k;
     ceilings.forEach((o) => { o.visible = false; });

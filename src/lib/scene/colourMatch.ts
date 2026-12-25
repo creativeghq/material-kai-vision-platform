@@ -14,6 +14,8 @@ export interface PartColour { from: string; to: string }
 
 export const WHOLE = '*';
 const PATTERN_KEPT = 0.22;
+const DETAIL_KEPT = 0.9;
+const DETAIL_CAP = 8;
 
 const fInv = (t: number) => (t > 6 / 29 ? t ** 3 : 3 * (6 / 29) ** 2 * (t - 4 / 29));
 const gamma = (c: number) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.max(0, c) ** (1 / 2.4) - 0.055);
@@ -93,6 +95,14 @@ export function matchColours(pixels: ArrayLike<number>, colours: PartColour[]): 
     lut[at++] = rgb[0]; lut[at++] = rgb[1]; lut[at++] = rgb[2];
   }
   return lut;
+}
+
+export function keepDetail(px: Uint8ClampedArray, source: ArrayLike<number>, blurred: ArrayLike<number>, kept = DETAIL_KEPT): void {
+  const y = (a: ArrayLike<number>, i: number) => 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2];
+  for (let i = 0; i < px.length; i += 4) {
+    const d = Math.max(-DETAIL_CAP, Math.min(DETAIL_CAP, (y(source, i) - y(blurred, i)) * kept));
+    for (let c = 0; c < 3; c++) px[i + c] = px[i + c] + d;
+  }
 }
 
 export function applyLut(px: Uint8ClampedArray, lut: Uint8ClampedArray): void {

@@ -66,9 +66,14 @@ export interface PanoramaViewerProps {
   title?: string;
   onClose(): void;
   className?: string;
+  /** The live view's field of view, so arriving from it does not jump. */
+  startFov?: number;
+  /** False shows the picture alone: the tour around it keeps its own controls. */
+  chrome?: boolean;
+  onLoaded?(): void;
 }
 
-export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({ stops, startId, sight, title, onClose, className }) => {
+export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({ stops, startId, sight, title, onClose, className, startFov, chrome = true, onLoaded }) => {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const [id, setId] = useState(startId);
@@ -77,7 +82,9 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({ stops, startId, 
   const [gyro, setGyro] = useState(false);
   const here = stops.find((s) => s.id === id) ?? stops[0];
   const spots = useMemo<Hotspot[]>(() => (here ? panoramaHotspots(here, stops, sight) : []), [here, stops, sight]);
-  const look = useRef({ yaw: 0, pitch: 0, fov: FOV.start, offset: null as number | null, device: null as Quaternion | null });
+  const look = useRef({ yaw: 0, pitch: 0, fov: Math.min(FOV.max, Math.max(FOV.min, startFov ?? FOV.start)), offset: null as number | null, device: null as Quaternion | null });
+  const loaded = useRef(onLoaded);
+  loaded.current = onLoaded;
   const canGyro = typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && !!window.matchMedia?.('(pointer: coarse)').matches;
 
   const state = useRef<{ renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; sphere: Mesh; rings: Mesh[]; frame: number } | null>(null);
@@ -160,6 +167,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({ stops, startId, 
       const start = lookOf(here.camera);
       look.current = { ...look.current, yaw: start.yaw, pitch: Math.max(-0.6, Math.min(0.6, start.pitch)), offset: look.current.device ? null : look.current.offset };
       setLoading(false);
+      loaded.current?.();
     }, (e: Error) => { if (live) { setError(e.message); setLoading(false); } });
     return () => { live = false; };
   }, [here]);
@@ -261,12 +269,12 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({ stops, startId, 
           </button>
         ))}
       </div>
-      {(loading || error) && (
+      {chrome && (loading || error) && (
         <div role="status" className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-neutral-300">
           {loading ? <><Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" />Loading 360° View</> : error}
         </div>
       )}
-      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5">
+      {chrome && <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className={cn(PANEL, 'min-w-0 px-4 py-2.5')} aria-live="polite">
             {title && <p className="truncate text-xs text-muted-foreground">{title}</p>}
@@ -296,7 +304,7 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({ stops, startId, 
             </nav>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 };
