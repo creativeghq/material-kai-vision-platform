@@ -794,7 +794,10 @@ const Bridge = forwardRef<SceneCanvasHandle, {
       const src = gl.domElement;
       const out = document.createElement('canvas');
       out.width = src.width; out.height = src.height;
-      out.getContext('2d')!.drawImage(src, 0, 0);
+      const ctx = out.getContext('2d')!;
+      const traced = (scene.userData.tracedPicture as (() => Promise<Blob>) | undefined)?.();
+      if (traced) { const under = await createImageBitmap(await traced); ctx.drawImage(under, 0, 0, out.width, out.height); under.close(); }
+      ctx.drawImage(src, 0, 0);
       return { blob: await toBlob(out, 'image/jpeg'), camera: currentPose() };
     },
     setPose(pose) { flight.current = null; setPose(pose); },

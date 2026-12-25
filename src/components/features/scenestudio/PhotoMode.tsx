@@ -131,10 +131,11 @@ const TracedOnWebGPU: React.FC<TracedProps & { onFail(): void }> = ({ indoorAt, 
     let ended = false;
     void import('@/components/features/scenestudio/photoTracerGpu')
       .then((m) => m.createGpuTracer(canvas, scene as Scene, camera as PerspectiveCamera, GPU_SAMPLES, () => fail.current()))
-      .then((t) => { if (ended) t.dispose(); else tracer.current = t; })
+      .then((t) => { if (ended) t.dispose(); else { tracer.current = t; scene.userData.tracedPicture = () => t.picture(); } })
       .catch(() => { if (!ended) fail.current(); });
     return () => {
       ended = true;
+      delete scene.userData.tracedPicture;
       tracer.current?.dispose();
       tracer.current = null;
       canvas.remove();

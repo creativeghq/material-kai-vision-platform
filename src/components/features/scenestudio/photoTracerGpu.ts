@@ -15,6 +15,7 @@ export interface GpuTracer {
   status(): string;
   exposure(value: number): void;
   hdr(): Promise<Float32Array>;
+  picture(): Promise<Blob>;
   dispose(): void;
 }
 
@@ -88,6 +89,7 @@ export async function createGpuTracer(canvas: HTMLCanvasElement, scene: Scene, c
     status: () => render.status,
     exposure(value) { engine.display.toneMappingExposure = value * PHOTO_EXPOSURE_GAIN; },
     hdr: () => render.readPixels('hdr').then((r) => r.data),
+    picture: () => engine.display.toBlob(render, { type: 'image/png' }),
     dispose() {
       if (disposed) return;
       disposed = true;
