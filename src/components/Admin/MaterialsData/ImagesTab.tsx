@@ -520,127 +520,39 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
                       <CardTitle>Vision Analysis</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                      {/* Material Type */}
-                      {selectedImage.vision_analysis.material_type && (
-                        <div>
-                          <span className="text-xs text-muted-foreground block mb-1">Material Type:</span>
-                          <Badge variant="outline" className="text-xs">
-                            {typeof selectedImage.vision_analysis.material_type === 'string'
-                              ? selectedImage.vision_analysis.material_type.replace(/_/g, ' ')
-                              : String(selectedImage.vision_analysis.material_type)}
-                          </Badge>
-                        </div>
-                      )}
-
-                      {/* Patterns */}
-                      {selectedImage.vision_analysis.patterns && (
-                        <div>
-                          <span className="text-xs text-muted-foreground block mb-1">Patterns:</span>
-                          <div className="flex flex-wrap gap-1">
-                            {selectedImage.vision_analysis.patterns.primary && (
-                              <Badge variant="default" className="text-xs">
-                                {typeof selectedImage.vision_analysis.patterns.primary === 'string'
-                                  ? selectedImage.vision_analysis.patterns.primary.replace(/_/g, ' ')
-                                  : String(selectedImage.vision_analysis.patterns.primary)}
-                                {selectedImage.vision_analysis.patterns.confidence &&
-                                  ` (${(selectedImage.vision_analysis.patterns.confidence * 100).toFixed(0)}%)`}
-                              </Badge>
-                            )}
-                            {Array.isArray(selectedImage.vision_analysis.patterns.secondary) &&
-                              selectedImage.vision_analysis.patterns.secondary.map((pattern: any, idx: number) => (
-                                <Badge key={idx} variant="secondary" className="text-xs">
-                                  {typeof pattern === 'string' ? pattern.replace(/_/g, ' ') : String(pattern)}
-                                </Badge>
-                              ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Colors */}
-                      {selectedImage.vision_analysis.colors && (
-                        <div>
-                          <span className="text-xs text-muted-foreground block mb-1">Colors:</span>
-                          <div className="flex flex-wrap gap-1">
-                            {selectedImage.vision_analysis.colors.primary && (
-                              <Badge variant="default" className="text-xs">
-                                {String(selectedImage.vision_analysis.colors.primary)}
-                                {selectedImage.vision_analysis.colors.confidence &&
-                                  ` (${(selectedImage.vision_analysis.colors.confidence * 100).toFixed(0)}%)`}
-                              </Badge>
-                            )}
-                            {Array.isArray(selectedImage.vision_analysis.colors.secondary) &&
-                              selectedImage.vision_analysis.colors.secondary.map((color: any, idx: number) => (
-                                <Badge key={idx} variant="secondary" className="text-xs">
-                                  {String(color)}
-                                </Badge>
-                              ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Finish */}
-                      {selectedImage.vision_analysis.finish && (
-                        <div>
-                          <span className="text-xs text-muted-foreground block mb-1">Finish:</span>
-                          <div className="flex flex-wrap gap-1">
-                            {selectedImage.vision_analysis.finish.primary && (
-                              <Badge variant="default" className="text-xs">
-                                {String(selectedImage.vision_analysis.finish.primary)}
-                                {selectedImage.vision_analysis.finish.confidence &&
-                                  ` (${(selectedImage.vision_analysis.finish.confidence * 100).toFixed(0)}%)`}
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Style */}
-                      {selectedImage.vision_analysis.style && (
-                        <div>
-                          <span className="text-xs text-muted-foreground block mb-1">Style:</span>
-                          <div className="flex flex-wrap gap-1">
-                            {selectedImage.vision_analysis.style.primary && (
-                              <Badge variant="default" className="text-xs">
-                                {typeof selectedImage.vision_analysis.style.primary === 'string'
-                                  ? selectedImage.vision_analysis.style.primary.replace(/_/g, ' ')
-                                  : String(selectedImage.vision_analysis.style.primary)}
-                                {selectedImage.vision_analysis.style.confidence &&
-                                  ` (${(selectedImage.vision_analysis.style.confidence * 100).toFixed(0)}%)`}
-                              </Badge>
-                            )}
-                            {Array.isArray(selectedImage.vision_analysis.style.secondary) &&
-                              selectedImage.vision_analysis.style.secondary.map((style: any, idx: number) => (
-                                <Badge key={idx} variant="secondary" className="text-xs">
-                                  {typeof style === 'string' ? style.replace(/_/g, ' ') : String(style)}
-                                </Badge>
-                              ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Technical Specs */}
-                      {selectedImage.vision_analysis.technical_specs && (
-                        <div>
-                          <span className="text-xs text-muted-foreground block mb-1">Technical Specs:</span>
-                          <div className="bg-muted p-2 rounded space-y-1">
-                            {selectedImage.vision_analysis.technical_specs.measurements && (
-                              <div className="text-xs">
-                                <span className="font-medium">Dimensions:</span> {selectedImage.vision_analysis.technical_specs.measurements}
+                      {([
+                        ['Material Type', selectedImage.vision_analysis.material_type],
+                        ['Category', [selectedImage.vision_analysis.category, selectedImage.vision_analysis.subcategory]],
+                        ['Colors', selectedImage.vision_analysis.colors],
+                        ['Finish', selectedImage.vision_analysis.finish],
+                        ['Style', selectedImage.vision_analysis.style],
+                        ['Pattern', selectedImage.vision_analysis.surface_pattern],
+                        ['Textures', selectedImage.vision_analysis.textures],
+                        ['Applications', selectedImage.vision_analysis.applications],
+                      ] as Array<[string, unknown]>).map(([label, raw]) => {
+                        const values = (Array.isArray(raw) ? raw : [raw])
+                          .filter((v): v is string | number => typeof v === 'string' || typeof v === 'number')
+                          .map((v) => String(v).replace(/_/g, ' ').trim())
+                          .filter(Boolean);
+                        return (
+                          <div key={label}>
+                            <span className="text-xs text-muted-foreground block mb-1">{label}</span>
+                            {values.length > 0 ? (
+                              <div className="flex flex-wrap gap-1">
+                                {values.map((v, i) => (
+                                  <Badge key={`${label}-${i}`} variant="outline" className="text-xs">{v}</Badge>
+                                ))}
                               </div>
-                            )}
-                            {selectedImage.vision_analysis.technical_specs.dimensions_visible !== undefined && (
-                              <div className="text-xs">
-                                <span className="font-medium">Dimensions Visible:</span> {selectedImage.vision_analysis.technical_specs.dimensions_visible ? 'Yes' : 'No'}
-                              </div>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
                             )}
                           </div>
-                        </div>
-                      )}
+                        );
+                      })}
 
-                      {/* Description */}
                       {selectedImage.vision_analysis.description && (
                         <div>
-                          <span className="text-xs text-muted-foreground block mb-1">Description:</span>
+                          <span className="text-xs text-muted-foreground block mb-1">Description</span>
                           <p className="text-xs break-words bg-muted p-2 rounded">{selectedImage.vision_analysis.description}</p>
                         </div>
                       )}
