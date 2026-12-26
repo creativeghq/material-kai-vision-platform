@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 export interface HqTab {
   id: string;
   label: string;
+  icon: LucideIcon;
   count?: number;
   render: () => React.ReactNode;
 }
@@ -40,10 +41,9 @@ export const HqTabbedPage: React.FC<Props> = ({ icon, title, subtitle, tabs, act
       <PageHeader icon={icon} title={title} subtitle={subtitle} actions={actions}>
         <HubTabNav
           aria-label={`${title} sections`}
-          className="border-b-0"
           activeId={active?.id}
           onSelect={select}
-          items={tabs.map((t) => ({ id: t.id, label: t.label, count: t.count }))}
+          items={tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon, count: t.count }))}
         />
       </PageHeader>
       <div role="tabpanel" aria-label={active?.label} className="space-y-4 p-3 sm:p-6">

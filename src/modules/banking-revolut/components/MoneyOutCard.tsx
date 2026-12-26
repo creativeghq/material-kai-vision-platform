@@ -121,7 +121,7 @@ export const MoneyOutCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
   return (
     <Card>
       <CardHeader className="border-b border-border/60 px-5 py-3">
-        <CardTitle className="flex items-center gap-2 text-base"><Landmark className="h-4 w-4" /> Revolut Treasury</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Landmark className="h-4 w-4" /> Revolut Treasury</CardTitle>
         <CardDescription className="text-xs">
           Supplier bills are paid from Finance → Payables (the Send action on each bill).
           Here: payout links for refunds without an IBAN, and the audit of every instruction.

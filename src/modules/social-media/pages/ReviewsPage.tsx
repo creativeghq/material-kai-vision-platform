@@ -182,7 +182,7 @@ export const ReviewsPage: React.FC = () => {
       <Card className="dashboard-card">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-3">
-            <CardTitle className="text-base">
+            <CardTitle>
               {filter === 'unanswered' ? 'Waiting for a Reply' : 'All Reviews'}
             </CardTitle>
             <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>

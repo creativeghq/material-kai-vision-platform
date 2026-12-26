@@ -26,7 +26,7 @@ export const AdminShell: React.FC<{ children: React.ReactNode }> = ({ children }
 
   return (
     <div className="flex min-h-full flex-col">
-      <HubSectionTabs groups={groups} aria-label="Admin sections" className="px-4 pt-1 sm:px-6" />
+      <HubSectionTabs groups={groups} aria-label="Admin sections" className="mx-4 mt-1 w-auto sm:mx-6" />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );

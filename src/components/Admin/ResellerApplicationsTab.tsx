@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Store, Check, X, Loader2, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { Store, Check, X, Loader2, ShieldCheck, ShieldAlert, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
@@ -124,11 +124,11 @@ export const ResellerApplicationsTab: React.FC = () => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Store className="h-5 w-5 text-primary" />
-          <h3 className="font-semibold">Reseller Applications</h3>
-          {pendingCount > 0 && <Badge variant="secondary" className="text-xs">{pendingCount} to review</Badge>}
+          <Store className="h-5 w-5 text-[hsl(var(--accent-text))]" aria-hidden="true" />
+          <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Reseller Applications</h2>
+          {pendingCount > 0 && <Badge variant="warning">{pendingCount} to review</Badge>}
         </div>
-        <Button size="sm" variant="outline" onClick={load}>Refresh</Button>
+        <Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-4 w-4" />Refresh</Button>
       </div>
 
       <p className="text-xs text-muted-foreground">
@@ -137,13 +137,13 @@ export const ResellerApplicationsTab: React.FC = () => {
       </p>
 
       {apps.length === 0 ? (
-        <HubEmptyState title="No reseller applications" description="Applications to become a reseller appear here once a workspace submits one." />
+        <HubEmptyState icon={Store} title="No reseller applications" description="Applications to become a reseller appear here once a workspace submits one." />
       ) : (
-        <div className="space-y-3">
+        <div>
           {apps.map((app) => {
             const decided = app.status === 'approved' || app.status === 'rejected';
             return (
-              <div key={app.id} className="rounded-xl border bg-card p-4">
+              <div key={app.id} className="border-b border-hairline py-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">

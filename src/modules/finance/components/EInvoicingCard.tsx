@@ -94,15 +94,15 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
       </CardHeader>
       <CardContent className="space-y-5">
         {/* 1. Master connection status */}
-        <div className="rounded-md border border-hairline p-3 space-y-2">
+        <div className="border-t border-hairline pt-4 space-y-2">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-medium flex items-center gap-2"><KeyRound className="h-4 w-4" /> Provider connection</div>
+            <div className="text-sm font-medium flex items-center gap-2"><KeyRound className="h-4 w-4" /> Provider Connection</div>
             {status?.master_key_configured ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-tile px-2.5 py-0.5 text-xs font-medium text-foreground">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Connected{status.is_sandbox ? ' · Sandbox' : ' · Live'}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[hsl(var(--accent-soft))] px-2.5 py-0.5 text-xs font-medium text-primary">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
                 <AlertTriangle className="h-3.5 w-3.5" /> Master key not configured
               </span>
             )}
@@ -116,7 +116,7 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
         </div>
 
         {/* 2. Enable toggle */}
-        <div className="flex items-center justify-between rounded-md border border-hairline p-3">
+        <div className="flex items-center justify-between border-t border-hairline pt-4">
           <div>
             <div className="text-sm font-medium">Transmit invoices to myDATA</div>
             <p className="text-xs text-muted-foreground">When on, issuing an invoice can transmit it to AADE via Novus. On by default.</p>
@@ -127,7 +127,7 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-md border border-hairline p-3">
+        <div className="flex items-center justify-between border-t border-hairline pt-4">
           <div>
             <div className="text-sm font-medium">Send to AADE automatically when an invoice is created</div>
             <p className="text-xs text-muted-foreground">Applies to every invoice that is issued, from any screen. Drafts are never sent. On by default.</p>
@@ -139,8 +139,8 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
         </div>
 
         {/* 3. Issuer completeness */}
-        <div className="rounded-md border border-hairline p-3 space-y-2">
-          <div className="text-sm font-medium">Issuer identity</div>
+        <div className="border-t border-hairline pt-4 space-y-2">
+          <div className="text-sm font-medium">Issuer Identity</div>
           {missing.length === 0 ? (
             <p className="text-xs text-foreground flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> All mandatory issuer fields are filled.</p>
           ) : (
@@ -161,7 +161,7 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
               )}
               <div className="flex flex-wrap gap-1.5">
                 {missing.map((f) => (
-                  <span key={f.key} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                  <span key={f.key} className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                     <XCircle className="h-3 w-3" /> {f.label}
                   </span>
                 ))}
@@ -178,12 +178,12 @@ export const EInvoicingCard: React.FC<Props> = ({ workspaceId, onGoToIdentity })
           )}
         </div>
 
-        {/* 4. Provider registration — derived from Novus, never typed here. The editable
+        {/* 4. Provider Registration — derived from Novus, never typed here. The editable
             four-step dropdown this replaced was written and read by this card alone: nothing in
             the transmit path consulted it, so it could read "Approved" for a VAT Novus had never
             heard of. */}
-        <div className="rounded-md border border-hairline p-3 space-y-2">
-          <div className="text-sm font-medium">Provider registration</div>
+        <div className="border-t border-hairline pt-4 space-y-2">
+          <div className="text-sm font-medium">Provider Registration</div>
           <p className="text-xs text-muted-foreground">
             Whether this VAT may transmit is Novus&rsquo;s answer, not ours. It is tracked step by step
             under <strong>Register for e-invoicing</strong> above — including the signature and the ΑΑΔΕ

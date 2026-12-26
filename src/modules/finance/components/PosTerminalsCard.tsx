@@ -12,7 +12,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Badge } from '@/components/core/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
-import { Loader2, Plus, Trash2, CreditCard } from 'lucide-react';
+import { Loader2, Plus, Trash2, CreditCard, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { invoicingSetupService, type FinanceBranch } from '@/services/invoicingSetupService';
 import { posTerminalService, POS_NSP_PROVIDERS, type PosTerminal } from '@/services/fiscalConnectorService';
@@ -95,7 +95,7 @@ export const PosTerminalsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
         ) : (
           <div className="space-y-1">
             {rows.map((t) => (
-              <div key={t.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
+              <div key={t.id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5 text-sm">
                 <div className="flex items-center gap-2 min-w-0">
                   <Badge variant="outline" className="text-xs">{nspName(t.pos_nsp_id)}</Badge>
                   <span className="font-medium truncate">{t.label}</span>
@@ -114,7 +114,7 @@ export const PosTerminalsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
         )}
 
         {adding && (
-          <div className="grid grid-cols-2 gap-2 rounded-md border border-hairline p-3">
+          <div className="grid grid-cols-2 gap-2 border-t border-hairline pt-4">
             <div className="space-y-1 col-span-2">
               <Label htmlFor={`${uid}-label`} className="text-xs">Label</Label>
               <Input id={`${uid}-label`} className="h-8 text-xs" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Front counter — Viva" />
@@ -142,7 +142,7 @@ export const PosTerminalsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
               </div>
             )}
             <div className="col-span-2 flex justify-end gap-2 pt-1">
-              <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
+              <Button size="sm" variant="ghost" onClick={() => setAdding(false)}><X className="h-3.5 w-3.5" /> Cancel</Button>
               <Button size="sm" onClick={add} disabled={busy}>{busy ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : null} Save</Button>
             </div>
           </div>

@@ -387,7 +387,7 @@ export const SystemHealthMonitor: React.FC = () => {
       default:
         // Not measured. Deliberately NOT green and NOT red — an operator has to be able to tell
         // "this is fine" from "nobody looked". (#365 AD-3)
-        return <Badge variant="outline"><MinusCircle className="h-3 w-3 mr-1" />Not measured</Badge>;
+        return <Badge variant="neutral">Not Measured</Badge>;
     }
   };
 
@@ -400,7 +400,7 @@ export const SystemHealthMonitor: React.FC = () => {
       case 'half_open':
         return <Badge variant="warning">Half-Open (Testing)</Badge>;
       default:
-        return <Badge variant="outline"><MinusCircle className="h-3 w-3 mr-1" />Not measured</Badge>;
+        return <Badge variant="neutral">Not Measured</Badge>;
     }
   };
 

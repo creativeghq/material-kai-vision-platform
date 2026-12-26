@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { Link } from 'react-router-dom';
-import { Images, Loader2 } from 'lucide-react';
+import { Images, Loader2, List } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -72,7 +72,7 @@ export const LibraryTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) =
           icon={Images}
           variant="filtered"
           title={`No ${FILTERS.find((f) => f.id === filter)?.label.toLowerCase()} yet`}
-          action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}>Show all</Button>}
+          action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}><List className="h-4 w-4" />Show all</Button>}
         />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 px-6 pb-6">

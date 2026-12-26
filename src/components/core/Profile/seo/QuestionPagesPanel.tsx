@@ -39,7 +39,7 @@ export const QuestionPagesPanel: React.FC<{
   return (
     <Card className="dashboard-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2">
           <FileQuestion className="h-4 w-4 text-primary" />
           Questions each page should answer
         </CardTitle>

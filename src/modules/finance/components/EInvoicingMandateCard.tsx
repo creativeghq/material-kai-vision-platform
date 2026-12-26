@@ -84,7 +84,7 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4" /> B2B e-invoicing mandate
+          <ShieldAlert className="h-4 w-4" /> B2B e-Invoicing Mandate
         </CardTitle>
         <p className="mt-1 text-xs text-muted-foreground">
           {ERP_IS_NON_ISSUANCE} {MANDATE_SCOPE}
@@ -93,7 +93,7 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
 
       <CardContent className="space-y-4">
         {failed && (
-          <div className="flex items-center gap-2 rounded-md border border-hairline bg-surface-sunken p-3 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 border-t border-hairline pt-4 text-sm text-muted-foreground">
             <AlertTriangle className="h-4 w-4" />
             Compliance position could not be read just now — this is not a statement that it is clean.
           </div>
@@ -147,7 +147,7 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
               )}
             </div>
 
-            <div className="space-y-2 rounded-md border border-hairline p-3 text-xs">
+            <div className="space-y-2 border-t border-hairline pt-4 text-xs">
               <p className="font-medium">Δήλωση Έναρξης Ηλεκτρονικής Έκδοσης Στοιχείων</p>
               <p className="text-muted-foreground">{DECLARATION_IS_AN_OPERATOR_ACTION}</p>
               {declarationIsFiled(position) ? (

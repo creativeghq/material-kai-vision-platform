@@ -71,7 +71,7 @@ export const MarketplaceParticipationCard: React.FC = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base"><Store className="h-4 w-4" /> Surplus Marketplace</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Store className="h-4 w-4" /> Surplus Marketplace</CardTitle>
         <p className="text-xs text-muted-foreground">
           List your excess stock to other businesses and buy theirs. To keep it a genuine deal venue,
           listings are capped at <span className="text-foreground font-medium">{cap}% over the market price</span>

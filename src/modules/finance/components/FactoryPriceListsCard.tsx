@@ -39,7 +39,7 @@ export const FactoryPriceListsCard: React.FC<{ workspaceId: string }> = ({ works
     <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-base">Factory Price Lists</CardTitle>
+          <CardTitle>Factory Price Lists</CardTitle>
           <p className="text-xs text-muted-foreground">The price lists in the Knowledge Base and the discount we buy at.</p>
         </div>
         <div className="flex flex-wrap gap-2">

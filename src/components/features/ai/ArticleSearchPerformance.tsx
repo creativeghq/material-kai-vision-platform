@@ -88,7 +88,7 @@ export function ArticleSearchPerformance({ articleId, websiteId, publishedUrl }:
   return (
     <Card className="dashboard-card">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Search Console, last {DAYS} days</CardTitle>
+        <CardTitle>Search Console, last {DAYS} days</CardTitle>
         {state.kind === 'ok' && <CardDescription className="break-all">{state.url}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-3">

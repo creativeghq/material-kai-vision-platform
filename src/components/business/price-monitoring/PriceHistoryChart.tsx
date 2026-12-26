@@ -244,25 +244,25 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({
           <>
             {/* Statistics Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-              <div className="rounded-xl border border-hairline bg-surface-sunken p-3">
+              <div className="border-t border-hairline pt-3">
                 <p className="text-xs text-muted-foreground mb-1">Current</p>
                 <p className="text-lg font-medium tabular-nums text-foreground">
                   ${stats.currentPrice.toFixed(2)}
                 </p>
               </div>
-              <div className="rounded-xl border border-hairline bg-surface-sunken p-3">
+              <div className="border-t border-hairline pt-3">
                 <p className="text-xs text-muted-foreground mb-1">Lowest</p>
                 <p className="text-lg font-medium tabular-nums text-[hsl(var(--delta-good))]">
                   ${stats.lowestPrice.toFixed(2)}
                 </p>
               </div>
-              <div className="rounded-xl border border-hairline bg-surface-sunken p-3">
+              <div className="border-t border-hairline pt-3">
                 <p className="text-xs text-muted-foreground mb-1">Highest</p>
                 <p className="text-lg font-medium tabular-nums text-[hsl(var(--text-failed))]">
                   ${stats.highestPrice.toFixed(2)}
                 </p>
               </div>
-              <div className="rounded-xl border border-hairline bg-surface-sunken p-3">
+              <div className="border-t border-hairline pt-3">
                 <p className="text-xs text-muted-foreground mb-1">Average</p>
                 <p className="text-lg font-medium tabular-nums text-foreground">
                   ${stats.averagePrice.toFixed(2)}

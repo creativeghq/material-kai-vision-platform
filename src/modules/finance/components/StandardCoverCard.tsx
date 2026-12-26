@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -51,7 +52,7 @@ export const StandardCoverCard: React.FC<{ workspaceId: string }> = ({ workspace
         <FormField label="Cover (Years)" htmlFor="standard-cover-years">
           <Input id="standard-cover-years" inputMode="decimal" className="w-32" value={years} disabled={!can('finance.operate')} onChange={(e) => setYears(e.target.value)} />
         </FormField>
-        {can('finance.operate') && <Button variant="outline" disabled={busy || !months || months === saved} onClick={() => void save()}>Save</Button>}
+        {can('finance.operate') && <Button variant="outline" disabled={busy || !months || months === saved} onClick={() => void save()}><Check className="h-3.5 w-3.5" /> Save</Button>}
       </CardContent>
     </Card>
   );

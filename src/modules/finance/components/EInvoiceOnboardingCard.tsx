@@ -214,7 +214,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="min-w-0">
             <CardTitle className="flex items-center gap-2">
-              <FileSignature className="h-4 w-4" /> Register for e-invoicing
+              <FileSignature className="h-4 w-4" /> Register for e-Invoicing
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
               Novus files a provider declaration with ΑΑΔΕ for your VAT number. Until that is done,
@@ -252,7 +252,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
         )}
 
         {!sent && (
-          <div className="rounded-sm border border-hairline p-4 space-y-4">
+          <div className="border-t border-hairline pt-4 space-y-4">
             <div className="text-sm font-medium">The application</div>
 
             <div className="grid gap-3 sm:grid-cols-2">

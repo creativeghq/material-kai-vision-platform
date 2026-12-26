@@ -96,7 +96,7 @@ const useSaver = (onSaved: Saved) => {
 const ListsCard: React.FC<{ workspaceId: string; data: FactoryPricing; onSaved: Saved }> = ({ workspaceId, data, onSaved }) => (
   <Card>
     <CardHeader className="border-b border-hairline px-5 py-3">
-      <CardTitle className="text-base">Price Lists and Our Discount</CardTitle>
+      <CardTitle>Price Lists and Our Discount</CardTitle>
       <p className="text-xs text-muted-foreground">
         What the factory takes off its list price for us. For steps, type them in order, like 50+10. Only owners and admins see this.
       </p>
@@ -239,7 +239,7 @@ const SellingCard: React.FC<{
   return (
     <Card>
       <CardHeader className="border-b border-hairline px-5 py-3">
-        <CardTitle className="text-base">Our Selling Price</CardTitle>
+        <CardTitle>Our Selling Price</CardTitle>
         <p className="text-xs text-muted-foreground">
           {data.priced} of {data.products} products from this factory have a price. Customer discounts come off this retail price.
         </p>
@@ -388,7 +388,7 @@ const PricesCard: React.FC<{ workspaceId: string; data: FactoryPricing }> = ({ w
   return (
     <Card>
       <CardHeader className="flex flex-col gap-3 border-b border-hairline px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <CardTitle className="text-base">Factory Prices</CardTitle>
+        <CardTitle>Factory Prices</CardTitle>
         <div className="flex flex-wrap gap-2">
           <Input className="h-8 w-56" value={search} placeholder="Search item, code or size" aria-label="Search the price lists"
             onChange={(e) => setSearch(e.target.value)} />
@@ -478,7 +478,7 @@ const LinkPriceLists: React.FC<{ workspaceId: string; companyId: string; data: F
   const shown = all.filter((s) => data.suppliers.includes(s.supplier) || (words && s.supplier.toLowerCase().includes(words))).slice(0, 12);
   return (
     <Card>
-      <CardHeader className="border-b border-hairline px-5 py-3"><CardTitle className="text-base">Linked Price Lists</CardTitle></CardHeader>
+      <CardHeader className="border-b border-hairline px-5 py-3"><CardTitle>Linked Price Lists</CardTitle></CardHeader>
       <CardContent className="space-y-2 p-5">
         <Input value={search} placeholder="Search the supplier of the price list" aria-label="Search suppliers with a price list"
           onChange={(e) => setSearch(e.target.value)} />

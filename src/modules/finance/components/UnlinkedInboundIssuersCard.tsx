@@ -30,7 +30,7 @@ export const UnlinkedInboundIssuersCard: React.FC<{ issuers: UnlinkedInboundIssu
       <CardHeader className="space-y-0">
         <button type="button" onClick={() => setOpen((v) => !v)}
           className="flex w-full items-center justify-between gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-          <CardTitle className="flex items-center gap-2 text-sm">
+          <CardTitle className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-primary" />
             {issuers.length} AADE {issuers.length === 1 ? 'supplier is' : 'suppliers are'} not linked to a CRM company
             <span className="font-normal text-muted-foreground">· {formatMoney(Math.abs(total))} on no statement</span>

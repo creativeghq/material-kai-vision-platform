@@ -97,8 +97,8 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Boxes className="h-4 w-4 text-primary" /> Packaging declaration (ΕΜΠΑ / ΣΣΕΔ)
+        <CardTitle className="flex items-center gap-2">
+          <Boxes className="h-4 w-4 text-primary" /> Packaging Declaration (ΕΜΠΑ / ΣΣΕΔ)
         </CardTitle>
         <CardDescription>
           Due 31 March, and the same figures serve both filings. Declarable base = imported +
@@ -202,7 +202,7 @@ export const PackagingDeclarationCard: React.FC<{ workspaceId: string }> = ({ wo
               </div>
             )}
 
-            <div className="space-y-2 rounded-md border border-hairline p-2">
+            <div className="space-y-2 border-t border-hairline pt-4">
               <p className="font-medium">Reusable assets — three counts, not one</p>
               <p className="text-xs text-muted-foreground">
                 Pallets bought SECOND-HAND in the year are zero in the first-placed column and still

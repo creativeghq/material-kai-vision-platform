@@ -110,7 +110,7 @@ export const CatalogGrantRequestsCard: React.FC<{ workspaceIds: string[] }> = ({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4" /> Catalog access
+          <KeyRound className="h-4 w-4" /> Catalog Access
         </CardTitle>
         <p className="text-xs text-muted-foreground">
           Which of your factories each sub-workspace may sell. They price your product — they never get a copy of it.

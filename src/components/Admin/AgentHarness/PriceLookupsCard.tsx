@@ -194,7 +194,7 @@ const Stat: React.FC<{ label: string; value: string | number; hint?: string; ton
   hint,
   tone = 'default',
 }) => (
-  <div className="rounded-lg border p-3">
+  <div className="border-t border-hairline pt-3">
     <div className="text-xs text-muted-foreground">{label}</div>
     <div className={`text-xl font-semibold ${tone === 'warning' ? 'text-[hsl(var(--accent-text))]' : 'text-foreground'}`}>
       {value}

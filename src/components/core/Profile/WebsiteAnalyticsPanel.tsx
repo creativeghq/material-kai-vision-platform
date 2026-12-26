@@ -116,7 +116,7 @@ export const WebsiteAnalyticsPanel: React.FC<{ website: UserWebsite }> = ({ webs
     <Card className="dashboard-card">
       <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-primary" />
             Analytics
           </CardTitle>

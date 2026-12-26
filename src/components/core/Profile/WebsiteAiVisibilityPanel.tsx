@@ -613,7 +613,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <CardTitle className="flex items-center gap-2 text-base">
+              <CardTitle className="flex items-center gap-2">
                 <MessageSquareQuote className="h-4 w-4 text-primary" />
                 Question by question
               </CardTitle>
@@ -801,7 +801,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
       {intro}
       <Card className="dashboard-card">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2">
             <Bot className="h-4 w-4 text-primary" />
             AI Citations
           </CardTitle>
@@ -854,7 +854,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <CardTitle className="flex items-center gap-2 text-base">
+              <CardTitle className="flex items-center gap-2">
                 <Bot className="h-4 w-4 text-primary" />
                 AI Citations
               </CardTitle>
@@ -990,7 +990,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
 
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-base">By Subject</CardTitle>
+            <CardTitle>By Subject</CardTitle>
             <CardDescription>Which of your brands and products the assistants actually know.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
@@ -1042,7 +1042,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <Quote className="h-4 w-4 text-primary" />
               Cited instead of you
             </CardTitle>
@@ -1069,7 +1069,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
 
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <Users className="h-4 w-4 text-primary" />
               Named instead of you
             </CardTitle>
@@ -1108,7 +1108,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
 
       <Card className="dashboard-card">
         <CardHeader>
-          <CardTitle className="text-base">Named Rate by Question</CardTitle>
+          <CardTitle>Named Rate by Question</CardTitle>
           <CardDescription>Every question over the whole window, not only its latest answers.</CardDescription>
         </CardHeader>
         <CardContent className="p-0">

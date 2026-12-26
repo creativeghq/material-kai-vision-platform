@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, KeyRound, Loader2, Search, Telescope } from 'lucide-react';
+import { Bookmark, BookmarkCheck, KeyRound, Loader2, Search, Telescope, List } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
-import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { HubEmptyState, HubSection } from '@/components/core/hub';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -97,15 +96,14 @@ export const SocialResearchPanel: React.FC = () => {
   const open = useMemo(() => posts?.find((p) => p.id === openId) ?? null, [posts, openId]);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base"><Telescope className="h-4 w-4 text-primary" /> Research</CardTitle>
-        <CardDescription>
+    <HubSection icon={Telescope} title="Research">
+      <div className="-mt-2 mb-6 space-y-4">
+        <p className="max-w-[80ch] text-sm text-muted-foreground">
           Find public videos that already perform for a keyword, or paste a post link to study one.
           {thresholds && ` Viral means ${figure(thresholds.viral_views)} views or more; an outlier beats its creator's median by ${thresholds.outlier_multiple}x.`}
-        </CardDescription>
+        </p>
         {connected && (
-          <div className="flex flex-wrap items-center gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select value={platform} onValueChange={(v) => setPlatform(v as ResearchPlatform)}>
               <SelectTrigger className="w-36" aria-label="Platform"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -113,7 +111,7 @@ export const SocialResearchPanel: React.FC = () => {
               </SelectContent>
             </Select>
             <Input
-              id="social-research-query" className="min-w-0 flex-1" aria-label="Keyword or post link" placeholder="Keyword, #hashtag or a post link"
+              id="social-research-query" className="min-w-0 flex-1 basis-full sm:basis-0" aria-label="Keyword or post link" placeholder="Keyword, #hashtag or a post link"
               value={query} onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void search(); }}
             />
@@ -125,17 +123,16 @@ export const SocialResearchPanel: React.FC = () => {
             </Button>
           </div>
         )}
-        {note && <p className="pt-1 text-xs text-muted-foreground">{note}</p>}
-      </CardHeader>
-      <CardContent>
+        {note && <p className="text-sm text-muted-foreground">{note}</p>}
+      </div>
         {connected === null || posts === null ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         ) : !connected && posts.length === 0 ? (
           <KeyNeededState />
         ) : posts.length === 0 ? (
           savedOnly
-            ? <HubEmptyState variant="filtered" title="No saved posts" description="Save a post from a search to keep it here." action={<Button size="sm" variant="outline" onClick={() => setSavedOnly(false)}>Show all posts</Button>} />
-            : <HubEmptyState icon={Telescope} title="No research yet" description="Search a keyword to see what already works for it." action={<Button size="sm" onClick={() => document.getElementById('social-research-query')?.focus()}>Search a keyword</Button>} />
+            ? <HubEmptyState variant="filtered" title="No saved posts" description="Save a post from a search to keep it here." action={<Button size="sm" variant="outline" onClick={() => setSavedOnly(false)}><List className="h-4 w-4" />Show all posts</Button>} />
+            : <HubEmptyState icon={Telescope} title="No research yet" description="Search a keyword to see what already works for it." action={<Button size="sm" onClick={() => document.getElementById('social-research-query')?.focus()}><Search className="h-4 w-4" />Search a keyword</Button>} />
         ) : (
           <Table>
             <TableHeader>
@@ -185,8 +182,7 @@ export const SocialResearchPanel: React.FC = () => {
             </TableBody>
           </Table>
         )}
-      </CardContent>
       <ResearchPostDialog post={open} onClose={() => setOpenId(null)} onChanged={load} />
-    </Card>
+    </HubSection>
   );
 };

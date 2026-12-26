@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Check, X, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Building2, Check, X, Loader2, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
@@ -125,24 +125,24 @@ export const FactoryRegistrationsTab: React.FC = () => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Building2 className="h-5 w-5 text-primary" />
-          <h3 className="font-semibold">Supplier Verification Requests</h3>
+          <Building2 className="h-5 w-5 text-[hsl(var(--accent-text))]" aria-hidden="true" />
+          <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Supplier Verification Requests</h2>
           {requests.filter((r) => r.status === 'pending').length > 0 && (
-            <Badge variant="secondary" className="text-xs">
+            <Badge variant="warning">
               {requests.filter((r) => r.status === 'pending').length} pending
             </Badge>
           )}
         </div>
-        <Button size="sm" variant="outline" onClick={loadRequests}>Refresh</Button>
+        <Button size="sm" variant="outline" onClick={loadRequests}><RefreshCw className="h-4 w-4" />Refresh</Button>
       </div>
 
       {requests.length === 0 ? (
-        <HubEmptyState title="No brand registrations" description="Requests from manufacturers to list their brand appear here for review." />
+        <HubEmptyState icon={Building2} title="No brand registrations" description="Requests from manufacturers to list their brand appear here for review." />
       ) : (
-        <div className="space-y-3">
+        <div>
           {requests.map((req) => (
-            <div key={req.id} className="rounded-xl border bg-card overflow-hidden">
-              <div className="p-4">
+            <div key={req.id} className="border-b border-hairline">
+              <div className="py-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">

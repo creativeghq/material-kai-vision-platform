@@ -43,7 +43,7 @@ export const FollowUpsCard: React.FC<{ contactId?: string | null; dealId?: strin
   return (
     <Card>
       <CardHeader className="border-b border-border/60 px-5 py-3">
-        <CardTitle className="text-base">Follow-ups</CardTitle>
+        <CardTitle>Follow-ups</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         {rows === null ? (

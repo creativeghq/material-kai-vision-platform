@@ -178,7 +178,7 @@ function ArticleExportPanel({ article }: { article: SEOArticle }) {
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="text-sm">Publish anywhere</CardTitle>
+          <CardTitle>Publish anywhere</CardTitle>
           <CardDescription className="text-xs">
             Title, meta, URL suggestion, content as Markdown and HTML, outline, FAQ, images, links,
             JSON-LD schema and cost in one JSON document.
@@ -1081,7 +1081,7 @@ function GapsGainsTab({ data, labels, onAddToContent, onReanalyze }: {
 
       <div className="space-y-2">
         {filtered.map((topic, i) => (
-          <div key={`${topic.topic}-${i}`} className="flex items-start justify-between gap-3 rounded-lg border p-3">
+          <div key={`${topic.topic}-${i}`} className="flex items-start justify-between gap-3 border-b border-hairline pb-2.5 pt-0.5">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={topic.type === 'gap' ? 'warning' : 'success'} className="capitalize">
@@ -2346,7 +2346,7 @@ function ArticlePerformance({
   return (
     <Card className="dashboard-card">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">How it is doing in search</CardTitle>
+        <CardTitle>How it is doing in search</CardTitle>
         {row.status !== 'ok' && <CardDescription>{row.note}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-3">

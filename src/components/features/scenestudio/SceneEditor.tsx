@@ -1728,7 +1728,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   ) : tool === 'paint' ? (
     <div className="space-y-3">
     <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-sm">Paint</CardTitle></CardHeader>
+      <CardHeader className="pb-2"><CardTitle>Paint</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1">
           <span className="font-semibold text-foreground text-xs">Walls</span>
@@ -1863,7 +1863,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       preview={layoutPreview}
     />
     <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-sm">This Room</CardTitle></CardHeader>
+      <CardHeader className="pb-2"><CardTitle>This Room</CardTitle></CardHeader>
       <CardContent className="space-y-3 text-xs">
         <div className="flex flex-wrap gap-1.5">
           <Badge variant="neutral">{SCENE_SOURCE_LABEL[scene.source_kind]}</Badge>

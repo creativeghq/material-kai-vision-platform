@@ -1,5 +1,5 @@
 /**
- * Product safety recalls (#450) — GPSR art. 35, 36.
+ * Product Safety Recalls (#450) — GPSR art. 35, 36.
  *
  * The notice is a fixed template with a banned-phrase rule, not a letter somebody writes: art.
  * 36(2) mandates seven elements and forbids the softeners that make a reader think the hazard is
@@ -138,8 +138,8 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
     <Card>
       <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Megaphone className="h-4 w-4 text-primary" /> Product safety recalls
+          <CardTitle className="flex items-center gap-2">
+            <Megaphone className="h-4 w-4 text-primary" /> Product Safety Recalls
           </CardTitle>
           <CardDescription>
             The headline and the seven elements are fixed by GPSR art. 36(2), and wording that
@@ -185,7 +185,7 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         )}
 
         {recalls.length > 0 && (
-          <div className="overflow-hidden rounded-md border border-hairline">
+          <div className="overflow-hidden">
             {recalls.length > 8 && (
               <HubToolbar
                 search={rt.search}
@@ -257,7 +257,7 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         )}
 
         {editing && (
-          <div className="space-y-3 rounded-md border border-hairline p-3">
+          <div className="space-y-3 border-t border-hairline pt-4">
             <p className="text-sm font-medium">{RECALL_HEADLINE}</p>
             <p className="text-xs text-muted-foreground">
               The headline is literal and is not ours to phrase (art. 36(2)(a)).
@@ -334,7 +334,7 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 {affected.length === 0
                   ? <p className="text-xs text-muted-foreground">No sales order carries this product.</p>
                   : (
-                    <div className="overflow-hidden rounded-md border border-hairline">
+                    <div className="overflow-hidden">
                       {affected.length > 8 && (
                         <HubToolbar
                           search={at.search}

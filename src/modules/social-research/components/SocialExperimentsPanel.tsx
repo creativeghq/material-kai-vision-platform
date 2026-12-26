@@ -3,13 +3,12 @@ import { FlaskConical, Loader2, Plus, RefreshCw, X } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
-import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { HubEmptyState, HubSection } from '@/components/core/hub';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import { socialResearchService, type SocialExperiment } from '../socialResearchService';
@@ -96,17 +95,10 @@ export const SocialExperimentsPanel: React.FC = () => {
   const canCreate = draft.name.trim() && draft.post_a_id && draft.post_b_id && draft.post_a_id !== draft.post_b_id;
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3">
-        <div className="space-y-1.5">
-          <CardTitle className="flex items-center gap-2 text-base"><FlaskConical className="h-4 w-4 text-primary" /> A/B Tests</CardTitle>
-          <CardDescription>
-            Pair two of your own posts and compare them 1, 6, 24 and 48 hours after publishing. Figures are read from the connected account when you ask; the 48-hour reading decides the winner.
-          </CardDescription>
-        </div>
-        {tests && tests.length > 0 && newButton}
-      </CardHeader>
-      <CardContent>
+    <HubSection icon={FlaskConical} title="A/B Tests" actions={tests && tests.length > 0 ? newButton : undefined}>
+      <p className="-mt-2 mb-6 max-w-[80ch] text-sm text-muted-foreground">
+        Pair two of your own posts and compare them 1, 6, 24 and 48 hours after publishing. Figures are read from the connected account when you ask; the 48-hour reading decides the winner.
+      </p>
         {tests === null ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         ) : tests.length === 0 ? (
@@ -160,7 +152,6 @@ export const SocialExperimentsPanel: React.FC = () => {
             </TableBody>
           </Table>
         )}
-      </CardContent>
 
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent className="max-w-xl">
@@ -203,11 +194,11 @@ export const SocialExperimentsPanel: React.FC = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreating(false)}><X />Cancel</Button>
             <Button onClick={create} disabled={!canCreate || busy !== null}>
-              {busy === 'create' && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Create test
+              {busy === 'create' && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}{busy !== 'create' && <FlaskConical />} Create test
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </HubSection>
   );
 };

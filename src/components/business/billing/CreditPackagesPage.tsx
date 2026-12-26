@@ -144,7 +144,7 @@ export const CreditPackagesPage: React.FC = () => {
                     <Badge variant="info">Best Value</Badge>
                   )}
                 </div>
-                <CardTitle className="text-xl">{pkg.name}</CardTitle>
+                <CardTitle>{pkg.name}</CardTitle>
                 <CardDescription className="text-muted-foreground">
                   {formatCredits(pkg.credits)} credits
                 </CardDescription>

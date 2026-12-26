@@ -120,7 +120,7 @@ export const ProductStockPanel: React.FC<Props> = ({
     <div className="space-y-4">
       <Card className="dashboard-card">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm">
+          <CardTitle className="flex items-center gap-2">
             <Boxes className="h-4 w-4 text-primary" />
             {num(totalAvailable)} {suffix} available
           </CardTitle>
@@ -198,7 +198,7 @@ export const ProductStockPanel: React.FC<Props> = ({
       {firstWithPhysical && (
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm">
+            <CardTitle className="flex items-center gap-2">
               <Settings2 className="h-4 w-4 text-primary" />
               As received
             </CardTitle>
@@ -227,7 +227,7 @@ export const ProductStockPanel: React.FC<Props> = ({
       {movements.length > 0 && (
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-sm">Recent Movements</CardTitle>
+            <CardTitle>Recent Movements</CardTitle>
             <CardDescription>The last {movements.length} stock changes for this product.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">

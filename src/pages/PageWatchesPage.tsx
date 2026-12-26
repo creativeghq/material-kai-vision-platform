@@ -520,7 +520,7 @@ export default function PageWatchesPage() {
         {explainerOpen && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">How page monitoring works</CardTitle>
+              <CardTitle>How page monitoring works</CardTitle>
               <p className="text-xs text-muted-foreground">
                 Some of the facts your business runs on live on somebody else&apos;s website — a
                 supplier&apos;s payment terms, a regulator&apos;s notice, a partner&apos;s API changelog,

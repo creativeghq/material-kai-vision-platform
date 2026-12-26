@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clapperboard, Loader2, PencilLine, Sparkles, Trash2 } from 'lucide-react';
+import { Clapperboard, Loader2, PencilLine, Sparkles, Trash2, List } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
@@ -131,7 +131,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
         {starters.length === 0 ? (
           <HubEmptyState
             icon={Clapperboard} variant="filtered" title="No templates in this category"
-            action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}>Show all</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}><List className="h-4 w-4" />Show all</Button>}
           />
         ) : (
           <div className={grid}>

@@ -287,7 +287,7 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
       <Card className="min-w-0">
         <CardHeader className="flex flex-row flex-wrap items-center gap-2 space-y-0 border-b border-hairline px-4 py-2">
-          <CardTitle className="mr-auto text-sm font-medium">{label} · Rev {rev.rev_label}</CardTitle>
+          <CardTitle className="mr-auto">{label} · Rev {rev.rev_label}</CardTitle>
           <div className="flex items-center gap-1">
             <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></Button>
             <span className="text-xs tabular-nums text-muted-foreground">Page {page} of {numPages}</span>
@@ -399,7 +399,7 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
       <Card className="min-w-0 self-start">
         <CardHeader className="space-y-1 border-b border-hairline px-4 py-3">
           <div className="flex items-center gap-2">
-            <CardTitle className="mr-auto text-sm font-medium">Quantities</CardTitle>
+            <CardTitle className="mr-auto">Quantities</CardTitle>
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Checkbox checked={showRejected} onCheckedChange={(v) => setShowRejected(v === true)} /> Show rejected
             </label>

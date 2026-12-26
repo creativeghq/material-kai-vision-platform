@@ -190,7 +190,7 @@ export const PaymentProofsCard: React.FC<{
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Landmark className="h-4 w-4 text-primary" /> Bank transfer receipts
+          <Landmark className="h-4 w-4 text-primary" /> Bank Transfer Receipts
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">

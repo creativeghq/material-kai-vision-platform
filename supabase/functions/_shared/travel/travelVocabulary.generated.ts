@@ -77,5 +77,3 @@ export const TRAVEL_TRIP_PHASE_LABELS: Record<TravelTripPhase, string> = {
   undated: 'No Dates',
 };
 
-export const bookingTime = (s: string | null | undefined): string =>
-  (!s ? '—' : s.replace('T', ' ').slice(0, 16));

@@ -5,7 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Badge } from '@/components/core/ui/badge';
-import { Loader2, Plus, Trash2, Building2 } from 'lucide-react';
+import { Loader2, Plus, Trash2, Building2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { invoicingSetupService, type FinanceBranch } from '@/services/invoicingSetupService';
 import { formatAddressOneLine } from '@/utils/address';
@@ -70,7 +70,7 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
         ) : (
           <div className="space-y-1">
             {rows.map((b) => (
-              <div key={b.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
+              <div key={b.id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5 text-sm">
                 <div className="flex min-w-0 items-center gap-2">
                   <Badge variant="outline" className="text-xs">#{b.branch_code}</Badge>
                   <span className="font-medium">{b.name}</span>
@@ -95,7 +95,7 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
         )}
 
         {adding && (
-          <div className="grid grid-cols-2 gap-2 rounded-md border border-hairline p-3">
+          <div className="grid grid-cols-2 gap-2 border-t border-hairline pt-4">
             <div className="space-y-1">
               <Label htmlFor={`${uid}-branch-code`} className="text-xs">Branch Number</Label>
               <Input id={`${uid}-branch-code`} className="h-8 text-xs" value={form.branch_code} onChange={(e) => setForm({ ...form, branch_code: e.target.value })} placeholder="1" />
@@ -121,7 +121,7 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
               <Input id={`${uid}-city`} className="h-8 text-xs" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
             </div>
             <div className="col-span-2 flex justify-end gap-2 pt-1">
-              <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
+              <Button size="sm" variant="ghost" onClick={() => setAdding(false)}><X className="h-3.5 w-3.5" /> Cancel</Button>
               <Button size="sm" onClick={add} disabled={busy}>{busy ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : null} Save</Button>
             </div>
           </div>

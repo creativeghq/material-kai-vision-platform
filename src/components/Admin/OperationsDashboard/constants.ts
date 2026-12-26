@@ -1,5 +1,3 @@
-export const EXT_SERVICE_COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'];
-
 export const EXT_SERVICE_LABELS: Record<string, string> = {
   'apollo-enrich': 'Apollo Enrich',
   'apollo-people-match': 'Apollo People',

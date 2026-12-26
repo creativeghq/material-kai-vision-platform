@@ -93,7 +93,7 @@ export const WebsiteAnalyticsRetentionPanel: React.FC<{ website: UserWebsite }> 
   return (
     <Card className="dashboard-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2">
           <Repeat className="h-4 w-4 text-primary" />
           Retention
         </CardTitle>

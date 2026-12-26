@@ -110,7 +110,7 @@ export function CatalogExportTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-sans text-base">Export the catalogue</CardTitle>
+        <CardTitle>Export the catalogue</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="max-w-prose text-sm text-muted-foreground">

@@ -177,7 +177,7 @@ export const TemplateEditorPage: React.FC = () => {
       <main className="px-4 sm:px-6 py-6 space-y-4 max-w-4xl">
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-base">Details</CardTitle>
+            <CardTitle>Details</CardTitle>
             <CardDescription>How this template shows up in the library.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -199,7 +199,7 @@ export const TemplateEditorPage: React.FC = () => {
         {editableFields.length > 0 && (
           <Card className="dashboard-card">
             <CardHeader>
-              <CardTitle className="text-base">Defaults</CardTitle>
+              <CardTitle>Defaults</CardTitle>
               <CardDescription>Applied every time this template is used.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -258,7 +258,7 @@ export const TemplateEditorPage: React.FC = () => {
             <Card key={spec.table} className="dashboard-card">
               <CardHeader className="flex flex-row items-start justify-between gap-2">
                 <div>
-                  <CardTitle className="text-base">{spec.label}</CardTitle>
+                  <CardTitle>{spec.label}</CardTitle>
                   <CardDescription>{rows.length} row{rows.length === 1 ? '' : 's'}</CardDescription>
                 </div>
                 {!readOnly && (
@@ -315,7 +315,7 @@ export const TemplateEditorPage: React.FC = () => {
         {!readOnly && (
           <Card className="dashboard-card">
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2">
                 <History className="h-4 w-4" /> Version history
                 <Badge variant="outline" className="text-xs h-4">v{tpl.version}</Badge>
               </CardTitle>

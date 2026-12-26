@@ -277,7 +277,7 @@ export const KeywordDiscoveryCard: React.FC<{
     return (
       <Card className="dashboard-card">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
             Found in Search Console
           </CardTitle>
@@ -303,7 +303,7 @@ export const KeywordDiscoveryCard: React.FC<{
     <Card className="dashboard-card">
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
             Found in Search Console
           </CardTitle>

@@ -85,7 +85,7 @@ export const SocialHubPanel: React.FC = () => {
         { id: 'whatsapp', label: 'WhatsApp Channel', icon: Settings },
         // First in the order a workspace without WhatsApp actually needs: get a number,
         // then everything else. It used to be the one step the product did not offer.
-        { id: 'wa-numbers', label: 'Get a number', icon: Phone },
+        { id: 'wa-numbers', label: 'Get a Number', icon: Phone },
         { id: 'wa-templates', label: 'WhatsApp Templates', icon: FileText },
         { id: 'wa-forms', label: 'WhatsApp Forms', icon: ClipboardList },
         { id: 'wa-campaigns', label: 'WhatsApp Campaigns', icon: Send },

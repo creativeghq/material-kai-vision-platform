@@ -1,19 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  AlertTriangle,
-  Bot,
-  Brain,
-  CheckCircle2,
-  ClipboardCheck,
-  Gauge,
-  Loader2,
-  MessagesSquare,
-  Radio,
-  RefreshCw,
-  Workflow,
-  Wrench,
-} from 'lucide-react';
+import { AlertTriangle, Bot, Brain, CheckCircle2, ClipboardCheck, Gauge, Loader2, MessagesSquare, Radio, RefreshCw, Workflow, Wrench, BellRing, HeartPulse, XCircle, BadgeCheck, BookOpen, MessageSquare } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { HubSegmented } from '@/components/core/hub/HubSegmented';
@@ -58,16 +45,16 @@ const WINDOWS = [
 type WindowValue = (typeof WINDOWS)[number]['value'];
 
 const SECTIONS = [
-  { id: 'attention', label: 'Needs Attention' },
-  { id: 'health', label: 'Health' },
-  { id: 'agents', label: 'Agents & Models' },
-  { id: 'work', label: 'Work & Quality' },
-  { id: 'tools', label: 'Tools' },
-  { id: 'failures', label: 'Failures' },
-  { id: 'quality', label: 'Quality' },
-  { id: 'automation', label: 'Automation' },
-  { id: 'memory', label: 'Memory & Knowledge' },
-  { id: 'conversations', label: 'Conversations' },
+  { id: 'attention', label: 'Needs Attention', icon: BellRing },
+  { id: 'health', label: 'Health', icon: HeartPulse },
+  { id: 'agents', label: 'Agents & Models', icon: Bot },
+  { id: 'work', label: 'Work & Quality', icon: ClipboardCheck },
+  { id: 'tools', label: 'Tools', icon: Wrench },
+  { id: 'failures', label: 'Failures', icon: XCircle },
+  { id: 'quality', label: 'Quality', icon: BadgeCheck },
+  { id: 'automation', label: 'Automation', icon: Workflow },
+  { id: 'memory', label: 'Memory & Knowledge', icon: BookOpen },
+  { id: 'conversations', label: 'Conversations', icon: MessageSquare },
 ] as const;
 
 const AgentHarnessDashboard: React.FC = () => {
@@ -179,12 +166,12 @@ const AgentHarnessDashboard: React.FC = () => {
       >
         <HubTabNav
           aria-label="Dashboard sections"
-          className="border-b-0"
           activeId={activeSection}
           onSelect={jumpTo}
           items={SECTIONS.map((s) => ({
             id: s.id,
             label: s.label,
+            icon: s.icon,
             count: s.id === 'attention' ? data?.attention.length : undefined,
           }))}
         />

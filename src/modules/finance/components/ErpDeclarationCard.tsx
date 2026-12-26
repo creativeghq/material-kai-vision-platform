@@ -83,7 +83,7 @@ export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspac
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2">
           <FileCheck className="h-4 w-4 text-primary" /> Δήλωση Συμβατότητας (Α.1054)
         </CardTitle>
         <CardDescription>
@@ -143,7 +143,7 @@ export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspac
             )}
 
             {position.rows.map((d) => (
-              <div key={d.id} className="space-y-1 rounded-md border border-hairline p-2">
+              <div key={d.id} className="space-y-1 border-t border-hairline pt-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{d.software_name} {d.software_version}</span>
                   {d.first_released_on && <span className="tabular-nums text-muted-foreground">released {d.first_released_on}</span>}
@@ -175,7 +175,7 @@ export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspac
               </div>
             ))}
 
-            <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+            <div className="flex flex-wrap items-end gap-2 border-t border-hairline pt-4">
               <div>
                 <Label htmlFor="erp-name" className="text-xs">Commercial Name</Label>
                 <Input

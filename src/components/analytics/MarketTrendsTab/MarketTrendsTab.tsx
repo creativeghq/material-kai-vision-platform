@@ -666,11 +666,7 @@ export const MarketTrendsTab: React.FC = () => {
                   contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8, fontSize: 11, fontFamily: 'monospace' }}
                   formatter={(v: any) => [v, 'frequency']}
                 />
-                <Bar dataKey="count" name="Count" fill={COLORS[0]} radius={[0, 4, 4, 0]}>
-                  {displayedAttributes.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                  ))}
-                </Bar>
+                <Bar dataKey="count" name="Count" fill={COLORS[0]} radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

@@ -2683,7 +2683,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
                                       <div className="mt-4 grid grid-cols-2 md:grid-cols-5 gap-3">
                                         {/* Chunks Created */}
                                         {product.metrics.chunks_created !== undefined && (
-                                          <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
+                                          <div className="border-t border-hairline pt-3">
                                             <div className="text-xs text-muted-foreground mb-1">Text Chunks</div>
                                             <div className="text-lg font-bold text-foreground">{product.metrics.chunks_created}</div>
                                             <div className="text-xs text-muted-foreground mt-0.5">Semantic segments</div>
@@ -2692,7 +2692,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
 
                                         {/* Images Processed */}
                                         {product.metrics.images_processed !== undefined && (
-                                          <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
+                                          <div className="border-t border-hairline pt-3">
                                             <div className="text-xs text-muted-foreground mb-1">Images</div>
                                             <div className="text-lg font-bold text-foreground">{product.metrics.images_processed}</div>
                                             <div className="text-xs text-muted-foreground mt-0.5">Vision classified</div>
@@ -2701,7 +2701,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
 
                                         {/* Relationships Created */}
                                         {product.metrics.relationships_created !== undefined && (
-                                          <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
+                                          <div className="border-t border-hairline pt-3">
                                             <div className="text-xs text-muted-foreground mb-1">Relations</div>
                                             <div className="text-lg font-bold text-foreground">{product.metrics.relationships_created}</div>
                                             <div className="text-xs text-muted-foreground mt-0.5">Entity links</div>
@@ -2710,7 +2710,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
 
                                         {/* Processing Time */}
                                         {product.metrics.processing_time_ms !== undefined && (
-                                          <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
+                                          <div className="border-t border-hairline pt-3">
                                             <div className="text-xs text-muted-foreground mb-1">Time</div>
                                             <div className="text-lg font-bold text-foreground">
                                               {(() => {
@@ -2726,7 +2726,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
 
                                         {/* AI Cost (summed from ai_usage_logs.billed_cost_usd) */}
                                         {product.product_id && productCosts[product.product_id] !== undefined && (
-                                          <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
+                                          <div className="border-t border-hairline pt-3">
                                             <div className="text-xs text-muted-foreground mb-1">AI Cost</div>
                                             <div className="text-lg font-bold text-[hsl(var(--warning))]">
                                               ${productCosts[product.product_id].toFixed(4)}
@@ -2739,7 +2739,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
 
                                         {/* Product DB Link */}
                                         {product.metrics.product_db_id && (
-                                          <div className="bg-surface-sunken border border-hairline rounded-lg p-3">
+                                          <div className="border-t border-hairline pt-3">
                                             <div className="text-xs text-muted-foreground mb-1">Product</div>
                                             <button
                                               onClick={() => {

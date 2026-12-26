@@ -3,11 +3,10 @@ import { Loader2, RefreshCw, Trash2, UserPlus, Users } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
-import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { HubEmptyState, HubSection } from '@/components/core/hub';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
@@ -61,14 +60,13 @@ export const TrackedCreatorsPanel: React.FC = () => {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base"><Users className="h-4 w-4 text-primary" /> Creators</CardTitle>
-        <CardDescription>
+    <HubSection icon={Users} title="Creators">
+      <div className="-mt-2 mb-6 space-y-4">
+        <p className="max-w-[80ch] text-sm text-muted-foreground">
           Follow a competitor or a creator you admire. Their recent posts are read into Research, which is what lets a post be judged against its own creator's median.
-        </CardDescription>
+        </p>
         {connected && (
-          <div className="flex flex-wrap items-center gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select value={platform} onValueChange={(v) => setPlatform(v as ResearchPlatform)}>
               <SelectTrigger className="w-36" aria-label="Platform"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -76,7 +74,7 @@ export const TrackedCreatorsPanel: React.FC = () => {
               </SelectContent>
             </Select>
             <Input
-              id="social-research-handle" className="min-w-0 flex-1" aria-label="Handle or profile link" placeholder="@handle or profile link"
+              id="social-research-handle" className="min-w-0 flex-1 basis-full sm:basis-0" aria-label="Handle or profile link" placeholder="@handle or profile link"
               value={handle} onChange={(e) => setHandle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') track(); }}
             />
             <Button size="sm" onClick={track} disabled={busy !== null || !handle.trim()}>
@@ -84,8 +82,7 @@ export const TrackedCreatorsPanel: React.FC = () => {
             </Button>
           </div>
         )}
-      </CardHeader>
-      <CardContent>
+      </div>
         {connected === null || creators === null ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         ) : !connected && creators.length === 0 ? (
@@ -93,7 +90,7 @@ export const TrackedCreatorsPanel: React.FC = () => {
         ) : creators.length === 0 ? (
           <HubEmptyState
             icon={Users} title="No creators tracked" description="Track a creator to read their recent posts and see which ones beat their usual numbers."
-            action={<Button size="sm" onClick={() => document.getElementById('social-research-handle')?.focus()}>Track a creator</Button>}
+            action={<Button size="sm" onClick={() => document.getElementById('social-research-handle')?.focus()}><UserPlus className="h-4 w-4" />Track a creator</Button>}
           />
         ) : (
           <Table>
@@ -110,7 +107,7 @@ export const TrackedCreatorsPanel: React.FC = () => {
             <TableBody>
               {creators.map((c) => (
                 <TableRow key={c.id}>
-                  <TableCell>
+                  <TableCell className="min-w-[11rem]">
                     <span className="flex items-center gap-2">
                       {c.avatar_url
                         ? <img src={c.avatar_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full object-cover" />
@@ -146,7 +143,6 @@ export const TrackedCreatorsPanel: React.FC = () => {
             </TableBody>
           </Table>
         )}
-      </CardContent>
-    </Card>
+    </HubSection>
   );
 };

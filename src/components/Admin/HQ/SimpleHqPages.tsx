@@ -32,10 +32,9 @@ export const SearchAnalyticsPage: React.FC = () => {
       >
         <HubTabNav
           aria-label="Search Analytics sections"
-          className="border-b-0"
           activeId={tab}
           onSelect={setTab}
-          items={SEARCH_ANALYTICS_TABS.map((t) => ({ id: t.id, label: t.label }))}
+          items={SEARCH_ANALYTICS_TABS.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))}
         />
       </PageHeader>
       <Body><SearchAnalyticsDashboard tab={tab} timeRange={timeRange} /></Body>

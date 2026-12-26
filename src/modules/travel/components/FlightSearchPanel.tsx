@@ -2,10 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, Plane, Plus, Search } from 'lucide-react';
 
-import { HubDataTable, HubEmptyState, type HubColumn } from '@/components/core/hub';
+import { HubDataTable, HubEmptyState, type HubColumn, HubSection } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 import { Input } from '@/components/core/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
@@ -148,22 +147,21 @@ export const FlightSearchPanel: React.FC<{
   const valid = /^[A-Za-z]{3}$/.test(form.origin.trim()) && /^[A-Za-z]{3}$/.test(form.destination.trim()) && !!form.departure;
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2.5"><Plane className="h-5 w-5 text-[hsl(var(--accent-text))]" />Find a flight</CardTitle>
-        <CardDescription>
+    <HubSection icon={Plane} title="Find a Flight">
+      <div className="-mt-2 mb-6 max-w-[80ch] space-y-1 text-sm text-muted-foreground">
+        <p>
           Fares from Google Flights. Nothing is booked: add a fare to a trip card as a planned cost, finance
           approves it, then book it on the airline&apos;s site and enter the price you paid.
-        </CardDescription>
+        </p>
         {quota && (
-          <p className={`text-xs ${exhausted ? 'text-primary' : 'text-muted-foreground'}`}>
+          <p className={exhausted ? 'text-primary' : undefined}>
             {quota.reason}
             {quota.mode !== 'byok' && (quota.mode === 'free' || unavailable) && <> <Link className="text-primary underline" to="/profile?tab=keys&section=data">Use your own Bright Data key</Link></>}
           </p>
         )}
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <FormGrid>
+      </div>
+      <div className="space-y-6">
+        <FormGrid cols={3}>
           <FormField label="From (Airport Code)">
             <Input value={form.origin} maxLength={3} placeholder="ATH" onChange={(e) => setForm({ ...form, origin: e.target.value })} />
           </FormField>
@@ -231,7 +229,7 @@ export const FlightSearchPanel: React.FC<{
         {!result && !error && (
           <HubEmptyState icon={Plane} title="No search yet" description="Enter a route and a date. The same search within 24 hours is free and does not count against the allowance." />
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </HubSection>
   );
 };

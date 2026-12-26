@@ -287,7 +287,7 @@ export default function KitchenCostPage() {
         {loneDimensions.length > 0 && (
         <Card className="dashboard-card">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <Ruler className="h-4 w-4 text-primary" />
               Measurements
             </CardTitle>
@@ -327,7 +327,7 @@ export default function KitchenCostPage() {
           <Card key={sec.id} className="dashboard-card">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-3">
-                <CardTitle className="text-base">{sec.label}</CardTitle>
+                <CardTitle>{sec.label}</CardTitle>
                 {sec.total > 0 && (
                   <span className="text-sm font-semibold tabular-nums">{formatMoney(sec.total, currency)}</span>
                 )}

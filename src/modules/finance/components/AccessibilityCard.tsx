@@ -95,7 +95,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2">
           <Accessibility className="h-4 w-4 text-primary" /> Accessibility (EAA)
         </CardTitle>
         <CardDescription>
@@ -141,7 +141,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
           </div>
         )}
 
-        <div className="space-y-2 rounded-md border border-hairline p-3">
+        <div className="space-y-2 border-t border-hairline pt-4">
           <p className="text-sm font-medium">Record an assessment</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <div>
@@ -203,7 +203,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
           </Button>
         </div>
 
-        <div className="space-y-2 rounded-md border border-hairline p-3">
+        <div className="space-y-2 border-t border-hairline pt-4">
           <Label htmlFor="eaa-statement" className="text-sm font-medium">Accessibility Statement</Label>
           <Textarea
             id="eaa-statement" className="text-xs" rows={5} value={statement}

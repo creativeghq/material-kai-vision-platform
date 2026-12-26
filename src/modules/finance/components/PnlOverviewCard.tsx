@@ -74,7 +74,7 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm"><Scale className="h-4 w-4 text-muted-foreground" /> Profit &amp; loss</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Scale className="h-4 w-4 text-muted-foreground" /> Profit &amp; loss</CardTitle>
         </CardHeader>
         <CardContent className="flex items-center justify-between gap-3 text-sm">
           <span className="text-muted-foreground">
@@ -154,7 +154,7 @@ export const PnlOverviewCard: React.FC<Props> = ({ overview, segments, periodLab
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle className="flex items-center gap-2">
           <Scale className="h-4 w-4 text-muted-foreground" /> Profit &amp; loss
         </CardTitle>
         <p className="pt-1 text-xs text-muted-foreground">

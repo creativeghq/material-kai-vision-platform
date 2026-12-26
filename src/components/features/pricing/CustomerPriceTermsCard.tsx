@@ -123,7 +123,7 @@ export const CustomerPriceTermsCard: React.FC<{ subject: TermsSubject; subjectId
   return (
     <Card>
       <CardHeader className="border-b border-hairline px-5 py-3">
-        <CardTitle className="flex items-center gap-2 text-base"><Percent className="h-4 w-4" />Discounts by Factory and Category</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Percent className="h-4 w-4" />Discounts by Factory and Category</CardTitle>
         <p className="text-xs text-muted-foreground">
           Taken off our retail price. A factory discount wins over a category one, and both win over the general discount and the pricing level.
         </p>

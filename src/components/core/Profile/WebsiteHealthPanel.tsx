@@ -73,7 +73,7 @@ export const WebsiteHealthPanel: React.FC<{ website: UserWebsite }> = ({ website
       <Card className="dashboard-card">
         <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base"><Gauge className="w-4 h-4 text-primary" />Site Health</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Gauge className="w-4 h-4 text-primary" />Site Health</CardTitle>
             <CardDescription>
               Homepage Lighthouse (Core Web Vitals) + on-page audit.
               {health ? <> · last checked {timeAgo(health.created_at)}</> : null}
@@ -127,7 +127,7 @@ export const WebsiteHealthPanel: React.FC<{ website: UserWebsite }> = ({ website
         return (
           <Card className="dashboard-card">
             <CardHeader>
-              <CardTitle className="text-base">What we checked</CardTitle>
+              <CardTitle>What we checked</CardTitle>
               <CardDescription>
                 {inv.passed} passed · {inv.failed} need attention. Failures are listed first in each
                 group, with what the problem costs.

@@ -413,7 +413,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
       <Card className="dashboard-card">
         <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <Target className="h-4 w-4 text-primary" />
               Rankings
             </CardTitle>
@@ -539,7 +539,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
       {rows.length > 0 && (
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-base">Tracked Keywords</CardTitle>
+            <CardTitle>Tracked Keywords</CardTitle>
             <CardDescription>
               Best position first. Change is against the previous check — up means up the page.
               Click a column to sort by it; the funnel on a column filters by what is in it.

@@ -222,7 +222,7 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
     <Card>
       <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
         <div>
-          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+          <CardTitle className="flex items-center gap-2">
             <ClipboardList className="h-4 w-4 text-primary" /> Snags
           </CardTitle>
           <p className="text-xs text-muted-foreground">{openCount} open of {snags.length}</p>
@@ -507,7 +507,7 @@ const SiteLogView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projec
     <Card>
       <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
         <div>
-          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+          <CardTitle className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-primary" /> Site log
           </CardTitle>
           <p className="text-xs text-muted-foreground">Dated visit notes. Internal — never shown to the client.</p>

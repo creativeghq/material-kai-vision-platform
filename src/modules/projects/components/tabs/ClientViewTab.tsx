@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
-import { Switch } from '@/components/core/ui/switch';
+import { FormSwitchRow } from '@/components/core/ui/form-layout';
 import { Label } from '@/components/core/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -408,9 +408,9 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
 
             {/* Online embeds */}
             <div className="grid sm:grid-cols-2 gap-3">
-              <ToggleRow label="Lighting Moods" desc="Let the client preview the render under different lighting" checked={form.embedLighting} onChange={(v) => setForm({ ...form, embedLighting: v })} />
-              <ToggleRow label="Live FF&E Pricing" desc="Show an interactive FF&E table from a quote" checked={form.embedFfe} onChange={(v) => setForm({ ...form, embedFfe: v })} />
-              <ToggleRow label="Client Feedback" desc="Allow inline approve / comment on the online page" checked={form.feedbackEnabled} onChange={(v) => setForm({ ...form, feedbackEnabled: v })} />
+              <FormSwitchRow label="Lighting Moods" detail="Let the client preview the render under different lighting" checked={form.embedLighting} onCheckedChange={(v) => setForm({ ...form, embedLighting: v })} />
+              <FormSwitchRow label="Live FF&E Pricing" detail="Show an interactive FF&E table from a quote" checked={form.embedFfe} onCheckedChange={(v) => setForm({ ...form, embedFfe: v })} />
+              <FormSwitchRow label="Client Feedback" detail="Allow inline approve / comment on the online page" checked={form.feedbackEnabled} onCheckedChange={(v) => setForm({ ...form, feedbackEnabled: v })} />
             </div>
 
             {/* Embed sources */}
@@ -439,11 +439,11 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
                   })()}
                 </div>
               )}
-              <ToggleRow
+              <FormSwitchRow
                 label="Scroll Walkthrough"
-                desc="The plan rises into the rooms as your client scrolls, ending on the latest render"
+                detail="The plan rises into the rooms as your client scrolls, ending on the latest render"
                 checked={form.embedWalkthrough}
-                onChange={(v) => setForm({ ...form, embedWalkthrough: v })}
+                onCheckedChange={(v) => setForm({ ...form, embedWalkthrough: v })}
               />
               {form.embedWalkthrough && (
                 <div className="space-y-1.5">
@@ -590,13 +590,3 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
     </div>
   );
 };
-
-const ToggleRow: React.FC<{ label: string; desc: string; checked: boolean; onChange: (v: boolean) => void }> = ({ label, desc, checked, onChange }) => (
-  <div className="flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2.5">
-    <div>
-      <p className="text-sm font-medium">{label}</p>
-      <p className="text-xs text-muted-foreground">{desc}</p>
-    </div>
-    <Switch checked={checked} onCheckedChange={onChange} />
-  </div>
-);

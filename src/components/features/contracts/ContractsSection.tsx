@@ -324,7 +324,7 @@ export const ContractsSection: React.FC<{
       ) : (
         <div className="space-y-2">
           {filtered.map((c) => (
-            <div key={c.id} className="rounded-lg border border-border/60 p-3 flex items-start justify-between gap-3">
+            <div key={c.id} className="border-b border-hairline pb-2.5 pt-0.5 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-medium truncate">{c.title}</span>

@@ -17,7 +17,7 @@ import { Badge } from '@/components/core/ui/badge';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/core/ui/dialog';
-import { Loader2, Plus, Trash2, Landmark, Star, Wallet, CreditCard, Globe, Banknote, Pencil } from 'lucide-react';
+import { Loader2, Plus, Trash2, Landmark, Star, Wallet, CreditCard, Globe, Banknote, Pencil, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { financeService, formatMoney, type BankAccountBalance, type BankAccountKind } from '@/modules/finance/services/financeService';
 import { parseDecimalOr } from '@/utils/decimal';
@@ -176,7 +176,7 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
             {rows.map((r) => {
               const Meta = KIND_META[r.kind] ?? KIND_META.other;
               return (
-                <div key={r.bank_account_id} className="flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-2">
+                <div key={r.bank_account_id} className="flex items-center justify-between gap-3 border-b border-hairline pb-2.5 pt-0.5">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Meta.icon className="h-4 w-4 text-muted-foreground shrink-0" />
                     <div className="min-w-0">
@@ -284,7 +284,7 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
             </FormSection>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setEditing(null)} disabled={busy}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setEditing(null)} disabled={busy}><X className="h-3.5 w-3.5" /> Cancel</Button>
             <Button onClick={submit} disabled={busy}>
               {busy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : null}
               {editing?.id ? 'Save changes' : 'Add account'}

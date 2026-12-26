@@ -79,7 +79,7 @@ export const AccountingExportCard: React.FC<{ workspaceId: string }> = ({ worksp
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><FileSpreadsheet className="h-4 w-4" /> Accounting export</CardTitle>
+        <CardTitle className="flex items-center gap-2"><FileSpreadsheet className="h-4 w-4" /> Accounting Export</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">

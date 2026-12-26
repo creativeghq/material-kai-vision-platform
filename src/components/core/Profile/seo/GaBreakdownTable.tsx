@@ -91,7 +91,7 @@ export const GaBreakdownTable: React.FC<{
   return (
     <Card className="dashboard-card">
       <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-3">

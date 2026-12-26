@@ -29,7 +29,7 @@ export const CompetitorGapPanel: React.FC<{ websiteId: string }> = ({ websiteId 
   return (
     <Card className="dashboard-card">
       <CardHeader>
-        <CardTitle className="text-base">Keyword Gap</CardTitle>
+        <CardTitle>Keyword Gap</CardTitle>
         <CardDescription>
           Queries your tracked competitors rank for and this site neither ranks for nor tracks, most shared first.
           Track one, research it, or write the page that answers it.

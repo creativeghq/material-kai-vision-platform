@@ -55,7 +55,7 @@ const ConfigCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
     <Card>
       <CardHeader className="flex flex-row items-start justify-between space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base"><CreditCard className="h-4 w-4" /> Revolut Checkout</CardTitle>
+          <CardTitle className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> Revolut Checkout</CardTitle>
           <CardDescription>
             Buyers pay by card, Revolut Pay, Apple/Google Pay or Pay by Bank on Revolut&apos;s hosted page.{' '}
             {status.configured

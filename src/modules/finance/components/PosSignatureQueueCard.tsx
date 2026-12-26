@@ -80,8 +80,8 @@ export const PosSignatureQueueCard: React.FC<{ workspaceId: string }> = ({ works
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Timer className="h-4 w-4 text-primary" /> Signatures awaiting a match
+        <CardTitle className="flex items-center gap-2">
+          <Timer className="h-4 w-4 text-primary" /> Signatures Awaiting a Match
         </CardTitle>
         <CardDescription>
           The matching window is {MATCHING_WINDOW_HOURS.standard} hours, and{' '}

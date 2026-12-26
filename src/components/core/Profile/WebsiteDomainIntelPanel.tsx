@@ -92,7 +92,7 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
       <Card className="dashboard-card">
         <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base"><Link2 className="w-4 h-4 text-primary" />Backlinks</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Link2 className="w-4 h-4 text-primary" />Backlinks</CardTitle>
             <CardDescription>
               Links from other sites to {domain}, from DataForSEO&apos;s backlink index
               {s ? <> · captured {dayLabel(s.captured_at)}</> : null}
@@ -135,7 +135,7 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
       {s && (
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-base">Referring Domains</CardTitle>
+            <CardTitle>Referring Domains</CardTitle>
             <CardDescription>One link per linking site, strongest site first.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">

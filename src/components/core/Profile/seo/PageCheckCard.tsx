@@ -52,7 +52,7 @@ export const PageCheckCard: React.FC<{ websiteId: string; onChecked?: () => void
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div>
-          <CardTitle className="text-base">Page Check</CardTitle>
+          <CardTitle>Page Check</CardTitle>
           <CardDescription>
             Asks every page in the sitemap whether it still answers, redirects or is gone, and reads what it declares itself to be (product, collection, article).
             No credits — it reads the pages straight from the site. Runs only when you press it, or on the schedule you set under Reports → Schedules.

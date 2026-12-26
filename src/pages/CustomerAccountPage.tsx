@@ -35,7 +35,7 @@ const CustomerAccountPage: React.FC = () => {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-lg">Your Account</CardTitle>
+          <CardTitle>Your Account</CardTitle>
           <CardDescription>
             Quotes, orders, invoices, receipts and your statement, for every business you buy from on
             this platform.

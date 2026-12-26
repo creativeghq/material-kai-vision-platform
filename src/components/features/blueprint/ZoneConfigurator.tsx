@@ -141,7 +141,7 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <CardTitle className="text-base">{zone.label}</CardTitle>
+                  <CardTitle>{zone.label}</CardTitle>
                   {enabled && summary && (
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {zone.kind === 'units'

@@ -178,13 +178,13 @@ export const DetailsRail: React.FC<{
           <div className="grid grid-cols-2 gap-2.5">
             {/* tabular-nums, not the display serif: these are money, and two figures side by
                 side have to line up on the decimal to be comparable at a glance. */}
-            <div className="rounded-sm bg-surface-sunken border border-hairline p-3">
+            <div className="border-t border-hairline pt-3">
               <div className="text-lg font-semibold tabular-nums">
                 {money(metrics ? metrics.lifetime_value : quotedTotal, metrics?.currency || quotes[0]?.currency)}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5">{metrics ? 'Lifetime' : `Quoted · ${quotes.length}`}</div>
             </div>
-            <div className="rounded-sm bg-surface-sunken border border-hairline p-3">
+            <div className="border-t border-hairline pt-3">
               <div className={`text-lg font-semibold tabular-nums ${metrics && (metrics.open_balance ?? 0) > 0 ? 'text-warning' : ''}`}>
                 {metrics ? (metrics.open_balance === null ? '—' : money(metrics.open_balance, metrics.currency)) : projects.length}
               </div>

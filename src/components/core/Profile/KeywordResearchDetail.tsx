@@ -236,7 +236,7 @@ export const KeywordResearchDetail: React.FC<{
       <Card className="dashboard-card">
         <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div>
-            <CardTitle className="text-base">{row.target_keyword}</CardTitle>
+            <CardTitle>{row.target_keyword}</CardTitle>
             <CardDescription>
               {row.topic}
               {row.language_code ? <> · {row.language_code}</> : null}
@@ -273,7 +273,7 @@ export const KeywordResearchDetail: React.FC<{
       {/* ── SERP feature inventory ─────────────────────────────────────── */}
       <Card className="dashboard-card">
         <CardHeader>
-          <CardTitle className="text-base">What the results page looks like</CardTitle>
+          <CardTitle>What the results page looks like</CardTitle>
           <CardDescription>
             {presentCount} of {inventory.verdicts.length} features are on this page. Absences are listed too — an
             unclaimed snippet or an image pack you are not in is a finding, not a blank.
@@ -345,7 +345,7 @@ export const KeywordResearchDetail: React.FC<{
       {features?.hasAiOverview && (
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" />
               AI Overview sources
             </CardTitle>
@@ -389,7 +389,7 @@ export const KeywordResearchDetail: React.FC<{
       {features?.hasFeaturedSnippet && features.featuredSnippetContent && (
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-base">The Snippet Being Shown</CardTitle>
+            <CardTitle>The Snippet Being Shown</CardTitle>
             <CardDescription>
               Position zero is taken{features.featuredSnippetType ? ` by a ${features.featuredSnippetType}` : ''}.
               Match the format to compete for it.
@@ -407,7 +407,7 @@ export const KeywordResearchDetail: React.FC<{
         {/* ── People Also Ask ─────────────────────────────────────────── */}
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-base">Questions People Also Ask</CardTitle>
+            <CardTitle>Questions People Also Ask</CardTitle>
             <CardDescription>Straight from the results page — the follow-ups this query leads to.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -430,7 +430,7 @@ export const KeywordResearchDetail: React.FC<{
         {/* ── Competitors ─────────────────────────────────────────────── */}
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-base">Who ranks now</CardTitle>
+            <CardTitle>Who ranks now</CardTitle>
             <CardDescription>The organic results you would have to displace.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
@@ -475,7 +475,7 @@ export const KeywordResearchDetail: React.FC<{
         <Card className="dashboard-card">
           <CardHeader className="flex flex-row items-start justify-between gap-3">
             <div>
-              <CardTitle className="text-base">Keyword Clusters</CardTitle>
+              <CardTitle>Keyword Clusters</CardTitle>
               <CardDescription>
                 {clusters.length} themes the expanded keyword set falls into. Each is a candidate page rather than a
                 candidate paragraph.
@@ -542,7 +542,7 @@ export const KeywordResearchDetail: React.FC<{
       {blob?.contentLandscape && (
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-base">The Content Already Out There</CardTitle>
+            <CardTitle>The Content Already Out There</CardTitle>
             <CardDescription>What the pages competing for this query look like.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -568,7 +568,7 @@ export const KeywordResearchDetail: React.FC<{
       {blob?.rankingContent && (
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-base">What the ranking pages actually cover</CardTitle>
+            <CardTitle>What the ranking pages actually cover</CardTitle>
             <CardDescription>{blob.rankingContent.note}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -629,7 +629,7 @@ export const KeywordResearchDetail: React.FC<{
       {(blob?.contentGapOpportunities?.length ?? 0) > 0 && (
         <Card className="dashboard-card">
           <CardHeader>
-            <CardTitle className="text-base">Competing Pages</CardTitle>
+            <CardTitle>Competing Pages</CardTitle>
             <CardDescription>The titles of the pages ranking for this keyword. What they actually cover is above, read from the pages themselves.</CardDescription>
           </CardHeader>
           <CardContent>

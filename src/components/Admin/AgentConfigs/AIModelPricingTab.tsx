@@ -454,7 +454,7 @@ export const AIModelPricingTab: React.FC = () => {
       ) : unpriced.length > 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">
+            <CardTitle>
               {unpriced.length} model{unpriced.length === 1 ? '' : 's'} with usage and no price
             </CardTitle>
             <p className="text-sm text-muted-foreground">
@@ -495,7 +495,7 @@ export const AIModelPricingTab: React.FC = () => {
       {fallbackPriced.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">
+            <CardTitle>
               {fallbackPriced.length} model{fallbackPriced.length === 1 ? '' : 's'} priced by name match, not by their own row
             </CardTitle>
             <p className="text-sm text-muted-foreground">
@@ -542,7 +542,6 @@ export const AIModelPricingTab: React.FC = () => {
 
       <div className="overflow-hidden rounded-md border border-hairline">
         <HubToolbar
-          className="border-b-0"
           search={pricingTable.search}
           onSearchChange={pricingTable.setSearch}
           searchPlaceholder="Search models"

@@ -97,7 +97,7 @@ export const CategoriesCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
         ) : (
           <div className="space-y-1">
             {rows.map((c) => (
-              <div key={c.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
+              <div key={c.id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5 text-sm">
                 <span>{c.name}</span>
                 <div className="flex items-center gap-3">
                   {c.is_system && <span className="text-xs text-muted-foreground" title={SYSTEM_CATEGORY_HELP[c.system_key ?? ''] ?? SYSTEM_CATEGORY_HELP.orders}>System</span>}

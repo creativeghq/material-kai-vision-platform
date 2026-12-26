@@ -81,7 +81,7 @@ export function CsvImportTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-sans text-base">Import products from a spreadsheet</CardTitle>
+        <CardTitle>Import products from a spreadsheet</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="max-w-prose text-sm text-muted-foreground">

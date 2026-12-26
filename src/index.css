@@ -368,12 +368,12 @@ All colors MUST be HSL.
     --info-foreground: 0 0% 100%;
     --info-bg: 210 60% 12%;  /* Dark blue bg */
 
-    /* Chart colors - Vibrant on dark */
-    --chart-1: 142 60% 50%;    /* Green */
-    --chart-2: 210 80% 55%;    /* Blue */
-    --chart-3: 271 70% 60%;    /* Purple */
-    --chart-4: 32 100% 65%;    /* Amber */
-    --chart-5: 349 80% 58%;    /* Red */
+    /* Chart series, in this order: brand gold and brown first. */
+    --chart-1: 38 50% 54%;
+    --chart-2: 30 50% 37%;
+    --chart-3: 207 50% 54%;
+    --chart-4: 18 55% 52%;
+    --chart-5: 171 44% 44%;
 
     /* Badge color system - Dark theme */
     --badge-pending-bg: 45 60% 12%;
@@ -545,12 +545,11 @@ All colors MUST be HSL.
     --info-foreground: 0 0% 100%;
     --info-bg: 210 85% 94%;
 
-    /* Chart colors — slightly deepened for contrast on light */
-    --chart-1: 142 60% 40%;
-    --chart-2: 210 80% 48%;
-    --chart-3: 271 60% 52%;
-    --chart-4: 32 90% 48%;
-    --chart-5: 349 72% 52%;
+    --chart-1: 30 61% 31%;
+    --chart-2: 39 61% 45%;
+    --chart-3: 206 56% 42%;
+    --chart-4: 18 54% 49%;
+    --chart-5: 174 50% 37%;
 
     /* Badge color system — pale tint bg, deep text */
     --badge-pending-bg: 45 90% 90%;
@@ -901,7 +900,7 @@ All colors MUST be HSL.
   td .truncate {
     max-width: min(28rem, 60vw);
   }
-  td span.truncate {
+  td span.truncate:not(.block) {
     display: inline-block;
     vertical-align: bottom;
   }
@@ -1655,6 +1654,8 @@ html.light *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foregr
 /* ===== Shared component treatment ===== */
 /* With no rule between them, a panel's header and body share one padding. */
 .panel > .panel-header { padding-bottom: 0; }
+@media (max-width: 639px) { .panel > .panel-header.flex-row, .panel > .panel-header > .flex.justify-between { flex-wrap: wrap; row-gap: 0.75rem; } }
+.panel > .panel-header:last-child { padding-bottom: var(--panel-header-pad); }
 .panel > .panel-header:has(+ .p-0) { padding-bottom: var(--panel-header-pad); }
 @media (max-width: 639px) {
   :root { --panel-pad: 1.125rem; --card-padding: 1.125rem; --cell-pad: 0.75rem; --cell-pad-x: 0.75rem; }
@@ -1903,6 +1904,15 @@ main:has(.jarvis-bar) > * { flex-shrink: 0; }
 .section-menu .section-menu-sub .section-tab:hover { background: hsl(var(--nav-active-foreground) / 0.12); color: hsl(var(--nav-active-foreground)); }
 .section-menu .section-menu-sub .section-tab[data-active] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)) !important; }
 @media (max-width: 639px) { .section-menu .section-tab { min-height: 2.75rem; } }
+/* A setting row: name and detail, control on the right, a rule under it. Never a box per switch. */
+:is(div, label).setting-row,
+:is(div, label).justify-between.border:has(> [role='switch']) {
+  border-width: 0 0 1px;
+  border-color: hsl(var(--hairline));
+  border-radius: 0;
+  background: transparent;
+  padding: 0.75rem 0;
+}
 /* The same card for a page whose sections are Radix tabs or `HubTabNav page`. */
 [role='tablist'].page-tabs:not([data-variant='pill']) {
   position: sticky;

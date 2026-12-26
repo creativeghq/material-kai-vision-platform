@@ -7,7 +7,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { ProfileModal } from '@/components/features/discover/ProfileModal';
 import ProductDetailModal from '@/components/features/products/ProductDetailModal';
 import type { Product } from '@/components/features/products/types';
-import { CAT_COLORS, PROFESSIONAL_TYPE_LABELS as PROF_LABELS, detectCat } from '@/lib/materialCategories';
+import { PROFESSIONAL_TYPE_LABELS as PROF_LABELS, detectCat } from '@/lib/materialCategories';
 import {
   PRODUCT_IMAGE_SELECT,
   getManufacturer,
@@ -376,15 +376,7 @@ function FactoryDetailModal({
                 {factory.categories.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     {factory.categories.slice(0, 5).map((c) => (
-                      <Badge
-                        key={c}
-                        className="text-xs px-1.5 py-0"
-                        style={{
-                          backgroundColor: `${CAT_COLORS[c] ?? CAT_COLORS.other}18`,
-                          color: CAT_COLORS[c] ?? CAT_COLORS.other,
-                          borderColor: `${CAT_COLORS[c] ?? CAT_COLORS.other}40`,
-                        }}
-                      >
+                      <Badge key={c} variant="neutral">
                         {c.charAt(0).toUpperCase() + c.slice(1)}
                       </Badge>
                     ))}

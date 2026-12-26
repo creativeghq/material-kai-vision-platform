@@ -57,7 +57,7 @@ const ModuleSettingsPage: React.FC = () => {
 
   const facts = (
     <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-sm">Module</CardTitle></CardHeader>
+      <CardHeader className="pb-2"><CardTitle>Module</CardTitle></CardHeader>
       <CardContent className="space-y-3 text-sm">
         {mod ? (
           <>

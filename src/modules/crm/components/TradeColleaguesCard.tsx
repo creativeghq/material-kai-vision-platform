@@ -65,7 +65,7 @@ export const TradeColleaguesCard: React.FC<{ identity: TradeIdentity }> = ({ ide
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2">
           <Users className="h-4 w-4 text-primary" /> Your Colleagues
         </CardTitle>
         <CardDescription>

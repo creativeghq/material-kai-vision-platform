@@ -30,9 +30,7 @@ export function useStripAffordance(
     if (!active) return;
     const er = el.getBoundingClientRect();
     const ar = active.getBoundingClientRect();
-    // Already fully in view → leave the scroll position alone. This keeps a
-    // leading item (the common case) resting at the start instead of being
-    // yanked toward centre, and prevents transient mid-mount re-centres.
+    // Already fully in view → leave it: a leading item rests at the start.
     if (ar.left >= er.left && ar.right <= er.right) return;
     const target = el.scrollLeft + (ar.left - er.left) - (el.clientWidth - ar.width) / 2;
     el.scrollLeft = Math.max(0, Math.min(target, max));
@@ -50,10 +48,13 @@ export function useStripAffordance(
       centerActive();
       measure();
     });
-    ro.observe(el);
+    // The items too: a late font or a count widens them while the strip's own box stays the same.
+    const watch = () => { ro.observe(el); Array.from(el.children).forEach((c) => ro.observe(c)); };
+    watch();
     // `data-active` = section tabs, `data-state` = Radix. `childList` because a strip gated on
     // permissions grows 2 → 11 after mount, and its own box never changes, so RO misses it.
     const mo = new MutationObserver(() => {
+      watch();
       centerActive();
       measure();
     });

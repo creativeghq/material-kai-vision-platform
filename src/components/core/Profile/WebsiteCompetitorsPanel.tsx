@@ -34,12 +34,12 @@ const METRICS: { key: string; label: string }[] = [
 /** Distinct in both themes and distinguishable for the common colour-vision deficiencies. */
 const LINE_COLORS = [
   'hsl(var(--accent-text))',
-  '#e8710a',
-  '#1a73e8',
-  '#12b886',
-  '#c2255c',
-  '#7048e8',
-  '#f59f00',
+  'hsl(var(--chart-4))',
+  'hsl(var(--chart-3))',
+  'hsl(var(--chart-5))',
+  'hsl(var(--chart-2))',
+  'hsl(var(--muted-foreground))',
+  'hsl(var(--foreground))',
 ];
 
 interface Plot {
@@ -183,7 +183,7 @@ export const WebsiteCompetitorsPanel: React.FC<{ website: UserWebsite }> = ({ we
       <Card className="dashboard-card">
         <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <Swords className="h-4 w-4 text-primary" />
               Competitors
             </CardTitle>
@@ -259,7 +259,7 @@ export const WebsiteCompetitorsPanel: React.FC<{ website: UserWebsite }> = ({ we
 
       <Card className="dashboard-card">
         <CardHeader>
-          <CardTitle className="text-base">Tracked Domains</CardTitle>
+          <CardTitle>Tracked Domains</CardTitle>
           <CardDescription>
             Each one is measured on the same domain-tracking run as your site, in the same market — a rival
             measured in a different country is a different question on the same axis.

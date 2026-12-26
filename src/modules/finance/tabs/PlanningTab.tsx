@@ -9,6 +9,7 @@ import {
 } from '@/modules/finance/services/financeService';
 import { statusTone, directionTone } from '@/modules/finance/utils/statusTone';
 import { NewPlannedPaymentDialog } from '@/modules/finance/components/NewPlannedPaymentDialog';
+import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import {
@@ -377,8 +378,8 @@ const FlatTable: React.FC<{
           <td className="px-4 py-3 text-xs text-muted-foreground">{humanizeLabel(r.category)}</td>
           <td className="px-4 py-3"><span className={`text-xs ${directionTone(r.direction)}`}>{r.direction === 'in' ? 'In' : 'Out'}</span></td>
           <td className={`px-4 py-2 text-right font-medium ${r.direction === 'out' ? 'text-[hsl(var(--text-failed))]' : 'text-foreground'}`}>{formatMoney(Number(r.amount), r.currency)}</td>
-          <td className="px-4 py-3 text-right">{r.scheduled_for}</td>
-          <td className="px-4 py-3 text-right">{r.reminder_at ? <span className="inline-flex items-center gap-1 text-xs"><Bell className="h-3 w-3" /> {r.reminder_at}</span> : '—'}</td>
+          <td className="px-4 py-3 whitespace-nowrap text-right tabular-nums">{formatDate(r.scheduled_for)}</td>
+          <td className="px-4 py-3 text-right">{r.reminder_at ? <span className="inline-flex items-center gap-1 text-xs"><Bell className="h-3 w-3" /> {formatDate(r.reminder_at)}</span> : '—'}</td>
           <td className="px-4 py-3 text-right"><span className={`text-xs ${statusTone(r.status)}`}>{humanizeLabel(r.status)}</span></td>
           <td className="px-4 py-3 text-right">
             {r.status === 'planned' || r.status === 'overdue' ? (

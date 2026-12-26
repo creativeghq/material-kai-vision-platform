@@ -41,7 +41,7 @@ export const SocialResearchKeyCard: React.FC<{ workspaceId: string }> = ({ works
   return (
     <Card className="dashboard-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2">
           <Telescope className="h-4 w-4 text-primary" /> ScrapeCreators (Social Research)
           {connected ? <Badge variant="success">Connected {cred?.key_hint}</Badge> : <Badge variant="neutral">Not connected</Badge>}
         </CardTitle>

@@ -7,7 +7,7 @@
  *  + Bank & logo.
  */
 import React, { useId, useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Save, Upload, Building2, ImageIcon, Copy, Sparkles } from 'lucide-react';
+import { Loader2, Save, Upload, Building2, ImageIcon, Copy, Sparkles, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubSegmented } from '@/components/core/hub';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
@@ -408,7 +408,7 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
                     <Input className="h-8 text-xs" placeholder="Description (GR)" value={k.description} onChange={(e) => upd({ description: e.target.value })} />
                     <Input className="h-8 text-xs" placeholder="Description (EN)" value={k.description_en} onChange={(e) => upd({ description_en: e.target.value })} />
                     <label className="flex items-center gap-1 text-xs"><input type="radio" checked={k.primary} onChange={() => upd({ primary: true })} /> Primary</label>
-                    <Button size="sm" variant="ghost" className="h-8 px-2 text-xs" onClick={() => set('business_activities', kads.filter((_, j) => j !== i))}>Remove</Button>
+                    <Button size="sm" variant="ghost" className="h-8 px-2 text-xs" onClick={() => set('business_activities', kads.filter((_, j) => j !== i))}><Trash2 className="h-3.5 w-3.5" /> Remove</Button>
                   </div>
                 );
               })}

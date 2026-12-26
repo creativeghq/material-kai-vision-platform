@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Activity, BarChart3, CreditCard, DollarSign, Globe, Mail, RefreshCw, Send, TrendingUp, Wallet } from 'lucide-react';
-import { Cell, Pie, PieChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Activity, BarChart3, CreditCard, DollarSign, Globe, Mail, RefreshCw, Send, TrendingUp, Wallet, MessageCircle, Inbox } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -13,7 +13,7 @@ import { formatNumber } from '@/utils/decimal';
 
 import { ChannelsBillingDetail } from '../OperationsDashboard/ChannelsBillingDetail';
 import { ChannelsCostPanel } from '../OperationsDashboard/ChannelsCostPanel';
-import { EXT_SERVICE_COLORS, EXT_SERVICE_LABELS } from '../OperationsDashboard/constants';
+import { EXT_SERVICE_LABELS } from '../OperationsDashboard/constants';
 import { InboxAIPanel } from '../OperationsDashboard/InboxAIPanel';
 import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
 import type { ExternalServiceUsageData, ResendEmailStats } from '../OperationsDashboard/types';
@@ -170,12 +170,12 @@ const ServicesBillingPage: React.FC = () => {
       title="Services & Billing"
       subtitle="What each channel and third-party service costs, what we bill for it, and how email is delivering."
       tabs={[
-        { id: 'channels', label: 'Channels', render: () => (<>
+        { id: 'channels', label: 'Channels', icon: MessageCircle, render: () => (<>
       <ChannelsCostPanel />
       <ChannelsBillingDetail />
         </>) },
-        { id: 'inbox-ai', label: 'Inbox AI', render: () => <InboxAIPanel /> },
-        { id: 'services', label: 'API Services', render: () => (<>
+        { id: 'inbox-ai', label: 'Inbox AI', icon: Inbox, render: () => <InboxAIPanel /> },
+        { id: 'services', label: 'API Services', icon: Globe, render: () => (<>
       <p className="text-sm text-muted-foreground">
         Usage and cost of the external APIs: {ACTIVE_EMAIL_PROVIDER.label} (email), Apollo, Hunter.io, ZeroBounce, Firecrawl and Zernio (WhatsApp and social). For AI model costs see AI Configurations.
       </p>
@@ -257,7 +257,7 @@ const ServicesBillingPage: React.FC = () => {
       </Card>
 
         </>) },
-        { id: 'email', label: 'Email Delivery', render: () => (<>
+        { id: 'email', label: 'Email Delivery', icon: Mail, render: () => (<>
       <div className="flex justify-end">
         <HubSegmented options={PERIODS} value={emailPeriod} onChange={setEmailPeriod} aria-label="Email window" />
       </div>
@@ -310,7 +310,7 @@ const ServicesBillingPage: React.FC = () => {
       </Card>
 
         </>) },
-        { id: 'usage', label: 'Live Usage', render: () => (<>
+        { id: 'usage', label: 'Live Usage', icon: Activity, render: () => (<>
       <div className="flex items-center justify-end gap-2">
         <HubSegmented options={PERIODS} value={extServicePeriod} onChange={setExtServicePeriod} aria-label="Usage window" />
         <Button variant="ghost" size="sm" aria-label="Refresh usage" onClick={() => fetchExtServiceUsage(extServicePeriod)} disabled={extServiceLoading}>
@@ -374,26 +374,18 @@ const ServicesBillingPage: React.FC = () => {
                 <CardDescription>Distribution of spend per service in this period</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={280}>
-                  <PieChart>
-                    <Pie
-                      data={extServiceData.by_service.map((s) => ({
-                        ...s,
-                        label: EXT_SERVICE_LABELS[s.service] || s.service,
-                      }))}
-                      dataKey="cost_usd"
-                      nameKey="label"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={100}
-                      label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                    >
-                      {extServiceData.by_service.map((_, index) => (
-                        <Cell key={`cell-${index}`} fill={EXT_SERVICE_COLORS[index % EXT_SERVICE_COLORS.length]} />
-                      ))}
-                    </Pie>
+                <ResponsiveContainer width="100%" height={Math.max(160, extServiceData.by_service.length * 32)}>
+                  <BarChart
+                    layout="vertical"
+                    margin={{ top: 0, right: 20, left: 10, bottom: 0 }}
+                    data={extServiceData.by_service.map((s) => ({ ...s, label: EXT_SERVICE_LABELS[s.service] || s.service }))}
+                  >
+                    <CartesianGrid horizontal={false} stroke="hsl(var(--hairline))" />
+                    <XAxis type="number" fontSize={12} tickFormatter={(v: number) => `$${v}`} />
+                    <YAxis type="category" dataKey="label" width={150} fontSize={12} />
                     <Tooltip formatter={(value: number) => [`$${value.toFixed(5)}`, 'Cost (USD)']} />
-                  </PieChart>
+                    <Bar dataKey="cost_usd" fill="hsl(var(--chart-1))" radius={[0, 4, 4, 0]} maxBarSize={18} />
+                  </BarChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
@@ -404,26 +396,28 @@ const ServicesBillingPage: React.FC = () => {
                   <BarChart3 className="h-4 w-4" />
                   Daily Usage Timeline
                 </CardTitle>
-                <CardDescription>Operations and cost per day</CardDescription>
+                <CardDescription>Credits and operations per day</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={extServiceData.timeline}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(5)} fontSize={12} />
-                    <YAxis yAxisId="left" fontSize={12} />
-                    <YAxis yAxisId="right" orientation="right" fontSize={12} />
-                    <Tooltip
-                      formatter={(value: number, name: string) => [
-                        name === 'credits' ? `${value.toFixed(2)} cr` : value,
-                        name === 'credits' ? 'Credits' : 'Operations',
-                      ]}
-                      labelFormatter={(label: string) => `Date: ${label}`}
-                    />
-                    <Bar yAxisId="left" dataKey="credits" fill="#0088FE" name="credits" radius={[4, 4, 0, 0]} />
-                    <Bar yAxisId="right" dataKey="operations" fill="#00C49F" name="operations" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <div className="space-y-4">
+                  {([['credits', 'Credits'], ['operations', 'Operations']] as const).map(([key, label]) => (
+                    <div key={key}>
+                      <p className="mb-1 text-xs text-muted-foreground">{label}</p>
+                      <ResponsiveContainer width="100%" height={125}>
+                        <BarChart data={extServiceData.timeline}>
+                          <CartesianGrid vertical={false} stroke="hsl(var(--hairline))" />
+                          <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(5)} fontSize={12} />
+                          <YAxis fontSize={12} />
+                          <Tooltip
+                            formatter={(value: number) => [key === 'credits' ? `${value.toFixed(2)} cr` : value, label]}
+                            labelFormatter={(date: string) => `Date: ${date}`}
+                          />
+                          <Bar dataKey={key} fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </div>

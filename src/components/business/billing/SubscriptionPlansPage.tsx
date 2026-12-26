@@ -157,7 +157,7 @@ export const SubscriptionPlansPage: React.FC = () => {
                     <Badge variant="success">Current</Badge>
                   )}
                 </div>
-                <CardTitle className="text-xl">{plan.display_name || plan.name}</CardTitle>
+                <CardTitle>{plan.display_name || plan.name}</CardTitle>
                 <CardDescription className="text-muted-foreground">
                   {plan.description || 'Premium features and benefits'}
                 </CardDescription>

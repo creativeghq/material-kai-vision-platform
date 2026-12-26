@@ -42,7 +42,7 @@ export const StylePanel: React.FC<{
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm">Styles</CardTitle>
+        <CardTitle>Styles</CardTitle>
         <p className="text-xs text-muted-foreground">Pick a style: its colours are spread over the room. Change any part, then render.</p>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -257,7 +257,7 @@ export const ObjectInspector: React.FC<{
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="truncate text-sm">{obj.label}</CardTitle>
+        <CardTitle className="truncate">{obj.label}</CardTitle>
         <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={onClose} aria-label="Deselect"><X className="h-3.5 w-3.5" /></Button>
       </CardHeader>
       <CardContent className="space-y-3">

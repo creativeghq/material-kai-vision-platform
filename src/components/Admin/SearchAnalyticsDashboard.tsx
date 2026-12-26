@@ -1,18 +1,5 @@
 import { useState, useEffect } from 'react';
-import {
-  TrendingUp,
-  Search,
-  Package,
-  Users,
-  RefreshCw,
-  Download,
-  Calendar,
-  Zap,
-  Database,
-  Clock,
-  AlertCircle,
-  BookOpen,
-} from 'lucide-react';
+import { TrendingUp, Search, Package, Users, RefreshCw, Download, Calendar, Zap, Database, Clock, AlertCircle, BookOpen, LayoutDashboard, Gauge } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -31,10 +18,10 @@ export const SEARCH_TIME_RANGES = [
 export type SearchTimeRange = (typeof SEARCH_TIME_RANGES)[number]['value'];
 
 export const SEARCH_ANALYTICS_TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'performance', label: 'Performance' },
-  { id: 'cache', label: 'Cache Effectiveness' },
-  { id: 'kb', label: 'Knowledge Base' },
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'performance', label: 'Performance', icon: Gauge },
+  { id: 'cache', label: 'Cache Effectiveness', icon: Database },
+  { id: 'kb', label: 'Knowledge Base', icon: BookOpen },
 ] as const;
 export type SearchAnalyticsTab = (typeof SEARCH_ANALYTICS_TABS)[number]['id'];
 

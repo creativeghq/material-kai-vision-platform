@@ -74,7 +74,7 @@ export const ExpenseAnalysisTab: React.FC<{
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <CardTitle className="flex items-center gap-2 text-sm">
+            <CardTitle className="flex items-center gap-2">
               <Tags className="h-4 w-4 text-muted-foreground" /> Spend — {periodLabel}
             </CardTitle>
             <Button asChild variant="secondary" size="sm">
@@ -140,7 +140,7 @@ export const ExpenseAnalysisTab: React.FC<{
       {readable.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Where it goes</CardTitle>
+            <CardTitle>Where It Goes</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-4">
             {readable.map((c) => (
@@ -163,7 +163,7 @@ export const ExpenseAnalysisTab: React.FC<{
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">What kind of spend</CardTitle>
+            <CardTitle>What Kind of Spend</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-4">
             {data.kinds.map((k) => (
@@ -183,7 +183,7 @@ export const ExpenseAnalysisTab: React.FC<{
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Where it comes from</CardTitle>
+            <CardTitle>Where It Comes From</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-4">
             {data.origins.map((o) => (

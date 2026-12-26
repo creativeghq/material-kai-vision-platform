@@ -224,7 +224,7 @@ export const WebhooksTab: React.FC = () => {
           opens — a receiver that skips the check is the whole point of signing undone. */}
       <Card>
         <CardHeader className="border-b border-border/60 px-5 py-3">
-          <CardTitle className="text-sm">Verifying a delivery</CardTitle>
+          <CardTitle>Verifying a delivery</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 p-5 text-xs text-muted-foreground">
           <p>Each POST carries these headers:</p>

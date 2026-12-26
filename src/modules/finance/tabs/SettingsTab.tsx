@@ -1,5 +1,5 @@
 import React, { useId, useEffect, useRef, useState } from 'react';
-import { Save, Upload, Loader2, ImageIcon, Mail, Send, ExternalLink, Info, SlidersHorizontal, Building2, FileText, Tag, CreditCard, Wrench, Users, Tags, Store, FileSignature, Landmark, Ruler, ShieldCheck, ArrowUpRight, ScrollText, ListPlus, BadgeCheck } from 'lucide-react';
+import { Save, Upload, Loader2, ImageIcon, Mail, Send, ExternalLink, Info, SlidersHorizontal, Building2, FileText, Tag, CreditCard, Wrench, Users, Tags, Store, FileSignature, Landmark, Ruler, ShieldCheck, ArrowUpRight, ScrollText, ListPlus, BadgeCheck, Plus, Trash2, X } from 'lucide-react';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -9,11 +9,11 @@ import { Input } from '@/components/core/ui/input';
 import { MoneyInput } from '@/components/core/ui/money-input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
-import { Switch } from '@/components/core/ui/switch';
+import { FormField, FormGrid, FormSection, FormSwitchRow } from '@/components/core/ui/form-layout';
 import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
-import { HubTabNav } from '@/components/core/hub';
+import { HubSegmented } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
 import { supabase } from '@/integrations/supabase/client';
@@ -100,13 +100,13 @@ const LEGACY_SECTION_PANE: Record<string, MoneyPane> = { digest: 'statements', p
 
 /** Provider keys (Resend sender, ΑΑΔΕ codes, myDATA Inbox) now live in Profile → Keys. */
 const ProviderKeysNote: React.FC = () => (
-  <div className="flex items-start gap-2 rounded-md border border-hairline bg-muted/30 p-3 text-xs text-muted-foreground">
-    <Info className="h-4 w-4 shrink-0 mt-0.5" />
+  <p className="flex items-start gap-2 text-sm text-muted-foreground">
+    <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
     <span>
-      Provider keys — email sender ({ACTIVE_EMAIL_PROVIDER.label}), ΑΑΔΕ Special Access Codes and the myDATA Inbox — are managed in{' '}
+      Provider keys, meaning the email sender ({ACTIVE_EMAIL_PROVIDER.label}), ΑΑΔΕ Special Access Codes and the myDATA Inbox, are managed in{' '}
       <Link to="/profile?tab=keys" className="text-primary underline">Profile → Keys</Link>.
     </span>
-  </div>
+  </p>
 );
 
 
@@ -280,7 +280,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           <ProviderKeysNote />
         </TabsContent>
 
-        <TabsContent value="einvoicing" className="mt-0">
+        <TabsContent value="einvoicing" className="mt-0 space-y-4">
           {/* First: whether this VAT is registered with the provider at all. The card below it
               configures a connection that cannot carry a document until this one says active. */}
           <EInvoiceOnboardingCard workspaceId={workspaceId} onGoToIdentity={() => setActiveTab('identity')} />
@@ -324,11 +324,11 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
         </TabsContent>
 
         <TabsContent value="catalogue" className="mt-0 space-y-4">
-          <HubTabNav
+          <HubSegmented
             aria-label="Catalogue sections"
-            activeId={cataloguePane}
-            onSelect={(id) => setCataloguePane(id as CataloguePane)}
-            items={[...CATALOGUE_PANES]}
+            value={cataloguePane}
+            onChange={setCataloguePane}
+            options={CATALOGUE_PANES.map(({ id, label, icon: Icon }) => ({ value: id, label: <span className="inline-flex items-center gap-1.5"><Icon className="h-4 w-4" aria-hidden="true" />{label}</span> }))}
           />
           {cataloguePane === 'categories' && <CategoriesCard workspaceId={workspaceId} />}
           {cataloguePane === 'costcodes' && <CostCodesPanel workspaceId={workspaceId} />}
@@ -354,11 +354,11 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
         </TabsContent>
 
         <TabsContent value="banks" className="mt-0 space-y-4">
-          <HubTabNav
+          <HubSegmented
             aria-label="Accounts and payments sections"
-            activeId={moneyPane}
-            onSelect={(id) => setMoneyPane(id as MoneyPane)}
-            items={[...MONEY_PANES]}
+            value={moneyPane}
+            onChange={setMoneyPane}
+            options={MONEY_PANES.map(({ id, label, icon: Icon }) => ({ value: id, label: <span className="inline-flex items-center gap-1.5"><Icon className="h-4 w-4" aria-hidden="true" />{label}</span> }))}
           />
           {moneyPane === 'accounts' && (
             <>
@@ -378,13 +378,12 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
       <Card>
         <CardHeader><CardTitle>Account Statements</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between rounded-md border border-hairline p-3">
-            <div>
-              <div className="text-sm font-medium">Account statements</div>
-              <p className="text-xs text-muted-foreground">When enabled, you can email customers and suppliers a PDF statement of their open invoices/bills with the running balance.</p>
-            </div>
-            <Switch checked={settings.statements_enabled} onCheckedChange={(v) => set('statements_enabled', v)} />
-          </div>
+          <FormSwitchRow
+            label="Account Statements"
+            detail="When enabled, you can email customers and suppliers a PDF statement of their open invoices and bills with the running balance."
+            checked={settings.statements_enabled}
+            onCheckedChange={(v) => set('statements_enabled', v)}
+          />
 
           <div className="space-y-1">
             <Label htmlFor={`${uid}-statement-email-subject`}>Default Email Subject</Label>
@@ -393,24 +392,18 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
 
           <div className="space-y-1">
             <Label htmlFor={`${uid}-statement-email-body`}>Default Email Body</Label>
-            <Textarea id={`${uid}-statement-email-body`} rows={4} value={settings.statement_email_body ?? ''} onChange={(e) => set('statement_email_body', e.target.value)} placeholder="Optional intro text shown above the PDF link." />
+            <Textarea id={`${uid}-statement-email-body`} rows={4} value={settings.statement_email_body ?? ''} onChange={(e) => set('statement_email_body', e.target.value)} placeholder="Intro text shown above the PDF link." />
           </div>
 
           {/* Automatic per-customer statement schedule (off by default) */}
-          <div className="rounded-md border border-hairline p-3 space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium">Automatic customer statements</div>
-                <p className="text-xs text-muted-foreground">
-                  Email each customer their own ledger statement on a schedule. Off by default — nothing sends until you turn this on. Customers can be excluded per-party from their CRM record.
-                </p>
-              </div>
-              <Switch
-                checked={settings.auto_statement_enabled}
-                disabled={!settings.statements_enabled}
-                onCheckedChange={(v) => set('auto_statement_enabled', v)}
-              />
-            </div>
+          <div className="space-y-3">
+            <FormSwitchRow
+              label="Automatic Customer Statements"
+              detail="Email each customer their own ledger statement on a schedule. Nothing is sent until you turn this on. A customer can be left out from their CRM record."
+              checked={settings.auto_statement_enabled}
+              disabled={!settings.statements_enabled}
+              onCheckedChange={(v) => set('auto_statement_enabled', v)}
+            />
 
             {settings.auto_statement_enabled && (
               <>
@@ -462,7 +455,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   <div className="space-y-1">
-                    <Label htmlFor={`${uid}-auto-statement-side`}>Send to</Label>
+                    <Label htmlFor={`${uid}-auto-statement-side`}>Send To</Label>
                     <Select value={settings.auto_statement_side} onValueChange={(v) => set('auto_statement_side', v as any)}>
                       <SelectTrigger id={`${uid}-auto-statement-side`}><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -477,13 +470,12 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
                     <MoneyInput id={`${uid}-auto-statement-min-balance`} value={settings.auto_statement_min_balance}
                       onValueChange={(v) => set('auto_statement_min_balance', v ?? 0)} />
                   </div>
-                  <div className="flex items-end pb-1">
-                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Switch checked={settings.auto_statement_only_outstanding} onCheckedChange={(v) => set('auto_statement_only_outstanding', v)} />
-                      Only customers with an outstanding balance
-                    </label>
-                  </div>
                 </div>
+                <FormSwitchRow
+                  label="Only With an Outstanding Balance"
+                  checked={settings.auto_statement_only_outstanding}
+                  onCheckedChange={(v) => set('auto_statement_only_outstanding', v)}
+                />
                 <p className="text-xs text-muted-foreground">
                   Statements cover the current calendar year. Runs hourly; each workspace fires once when its scheduled hour + day match.
                   {settings.auto_statement_last_run_at && ` Last run: ${formatDate(settings.auto_statement_last_run_at, { withTime: true })}.`}
@@ -503,7 +495,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><ImageIcon className="h-4 w-4" /> Statement PDF design</CardTitle>
+          <CardTitle className="flex items-center gap-2"><ImageIcon className="h-4 w-4" /> Statement PDF Design</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-xs text-muted-foreground">
@@ -513,7 +505,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <BackdropSlot
-                title="Cover / Page backdrop"
+                title="Cover / Page Backdrop"
                 previewUrl={coverPreviewUrl}
                 uploading={uploading === 'cover'}
                 onPick={() => coverInputRef.current?.click()}
@@ -525,7 +517,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
 
             <div>
               <BackdropSlot
-                title="Back cover / Footer (optional)"
+                title="Back Cover / Footer (optional)"
                 previewUrl={footerPreviewUrl}
                 uploading={uploading === 'footer'}
                 onPick={() => footerInputRef.current?.click()}
@@ -560,157 +552,102 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
         <TabsContent value="general" className="mt-0">
       <Card>
         <CardHeader><CardTitle>Module Settings</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label htmlFor={`${uid}-default-payment-terms-days`}>Default Payment Terms (Days)</Label>
-              <Input id={`${uid}-default-payment-terms-days`} type="number" min="0" value={settings.default_payment_terms_days}
-                onChange={(e) => set('default_payment_terms_days', parseInt(e.target.value, 10) || 0)} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor={`${uid}-default-vat-rate`}>Default VAT %</Label>
-              <MoneyInput id={`${uid}-default-vat-rate`} value={settings.default_vat_rate} displayDecimals={null}
-                onValueChange={(v) => set('default_vat_rate', v ?? 0)} />
-            </div>
-          </div>
+        <CardContent className="space-y-8">
+          <FormSection title="Defaults" description="What a new document starts with. Each one can still be changed on the document.">
+            <FormGrid cols={3}>
+              <FormField label="Default Payment Terms (Days)">
+                <Input type="number" min="0" value={settings.default_payment_terms_days}
+                  onChange={(e) => set('default_payment_terms_days', parseInt(e.target.value, 10) || 0)} />
+              </FormField>
+              <FormField label="Default VAT %">
+                <MoneyInput value={settings.default_vat_rate} displayDecimals={null}
+                  onValueChange={(v) => set('default_vat_rate', v ?? 0)} />
+              </FormField>
+              <FormField label="New Quotes" htmlFor="quote-prices-incl-vat">
+                <Select value={settings.quote_prices_include_vat ? 'incl' : 'net'}
+                  onValueChange={(v) => set('quote_prices_include_vat', v === 'incl')}>
+                  <SelectTrigger id="quote-prices-incl-vat"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="incl">Final Prices, VAT Included</SelectItem>
+                    <SelectItem value="net">Net Prices, VAT Added On Top</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField
+                label="VAT Return (Φ.2) Filing" htmlFor="vat-filing-frequency" className="sm:col-span-2"
+                hint={<>How often this business files its VAT return. The VAT Return page opens on your last finished period, and the &ldquo;VAT return ready&rdquo; reminder is sent once per period.</>}
+              >
+                <Select value={settings.vat_filing_frequency}
+                  onValueChange={(v) => {
+                    const f = VAT_FILING_FREQUENCIES.find((x) => x === v);
+                    if (f) set('vat_filing_frequency', f);
+                  }}>
+                  <SelectTrigger id="vat-filing-frequency"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {VAT_FILING_FREQUENCIES.map((f) => (
+                      <SelectItem key={f} value={f}>{VAT_FILING_FREQUENCY_LABEL[f]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField
+                label="Default Catalog Markup %"
+                hint="Added over your cost when a catalog product goes on a quote."
+              >
+                <MoneyInput value={settings.default_markup_pct ?? 0} displayDecimals={null}
+                  onValueChange={(v) => set('default_markup_pct', v ?? 0)} />
+              </FormField>
+            </FormGrid>
+          </FormSection>
 
-          <div className="space-y-1">
-            <Label htmlFor="quote-prices-incl-vat">New Quotes</Label>
-            <Select value={settings.quote_prices_include_vat ? 'incl' : 'net'}
-              onValueChange={(v) => set('quote_prices_include_vat', v === 'incl')}>
-              <SelectTrigger id="quote-prices-incl-vat"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="incl">Final Prices, VAT Included</SelectItem>
-                <SelectItem value="net">Net Prices, VAT Added On Top</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="vat-filing-frequency">VAT return (Φ.2) filing</Label>
-            <Select value={settings.vat_filing_frequency}
-              onValueChange={(v) => {
-                const f = VAT_FILING_FREQUENCIES.find((x) => x === v);
-                if (f) set('vat_filing_frequency', f);
-              }}>
-              <SelectTrigger id="vat-filing-frequency"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {VAT_FILING_FREQUENCIES.map((f) => (
-                  <SelectItem key={f} value={f}>{VAT_FILING_FREQUENCY_LABEL[f]}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              How often this business files its VAT return. The VAT Return page opens on your last finished period, and the &ldquo;VAT return ready&rdquo; reminder is sent once per period.
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor={`${uid}-default-markup-pct`}>Default Catalog Markup %</Label>
-            <MoneyInput id={`${uid}-default-markup-pct`} value={settings.default_markup_pct ?? 0} displayDecimals={null}
-              onValueChange={(v) => set('default_markup_pct', v ?? 0)} />
-            <p className="text-xs text-muted-foreground">
-              Blanket sell uplift applied over your cost when you add a catalog product to a quote (you can still edit each line).
-            </p>
-          </div>
-
-          {/* Buyer risk checks enforced at invoice issuance (ΑΑΔΕ status + credit limit). */}
-          <div className="rounded-md border border-hairline p-3 space-y-3">
+          <FormSection title="Buyer Risk Checks" description="Checked when you issue an invoice to a CRM customer, from the buyer's AADE status and credit limit.">
             <div>
-              <div className="text-sm font-medium">Buyer risk checks</div>
-              <p className="text-xs text-muted-foreground">
-                Checked when you issue an invoice against a CRM customer. Uses the buyer's AADE status and credit limit (set per-company in CRM).
-              </p>
+              <FormSwitchRow label="Block When the Buyer VAT Number Is AADE-Inactive"
+                checked={settings.risk_block_inactive_vat} onCheckedChange={(v) => set('risk_block_inactive_vat', v)} />
+              <FormSwitchRow label="Block When the Buyer VAT Was Never Validated" detail="The stricter check."
+                checked={settings.risk_block_unvalidated_vat} onCheckedChange={(v) => set('risk_block_unvalidated_vat', v)} />
+              <FormSwitchRow label="Warn When the Buyer Goes Over Their Credit Limit"
+                checked={settings.risk_warn_over_credit_limit} onCheckedChange={(v) => set('risk_warn_over_credit_limit', v)} />
+              <FormSwitchRow label="Block Instead of Warn Over the Credit Limit"
+                checked={settings.risk_block_over_credit_limit} onCheckedChange={(v) => set('risk_block_over_credit_limit', v)} />
             </div>
-            <label className="flex items-center justify-between gap-3">
-              <span className="text-xs">Block issuance when the buyer VAT number is <strong>AADE-inactive</strong></span>
-              <Switch checked={settings.risk_block_inactive_vat} onCheckedChange={(v) => set('risk_block_inactive_vat', v)} />
-            </label>
-            <label className="flex items-center justify-between gap-3">
-              <span className="text-xs">Block issuance when the buyer VAT was <strong>never validated</strong> <span className="text-muted-foreground">(stricter)</span></span>
-              <Switch checked={settings.risk_block_unvalidated_vat} onCheckedChange={(v) => set('risk_block_unvalidated_vat', v)} />
-            </label>
-            <label className="flex items-center justify-between gap-3">
-              <span className="text-xs"><strong>Warn</strong> when the invoice pushes the buyer over their credit limit</span>
-              <Switch checked={settings.risk_warn_over_credit_limit} onCheckedChange={(v) => set('risk_warn_over_credit_limit', v)} />
-            </label>
-            <label className="flex items-center justify-between gap-3">
-              <span className="text-xs"><strong>Block</strong> (instead of warn) when over the credit limit</span>
-              <Switch checked={settings.risk_block_over_credit_limit} onCheckedChange={(v) => set('risk_block_over_credit_limit', v)} />
-            </label>
+          </FormSection>
 
-            {/* Quote governance. Both of these were already ENFORCED — QuoteDetailAdminPage
-                reads them at :110-111 — but nothing anywhere wrote them, so every workspace
-                was silently pinned to the defaults ('warn' / cost visible). They belong here
-                with the other finance_settings policy flags. (audit #298) */}
-            <div className="pt-2 border-t border-hairline space-y-3">
-              <p className="text-xs font-medium">Quote governance</p>
-              <label className="flex items-center justify-between gap-3">
-                <span className="text-xs">
-                  <strong>Block</strong> saving a quote line that sells below cost
-                  <span className="block text-xs text-muted-foreground">On: a lower price is refused, and a discount never takes a price under what we pay. Off: the margin is only shown.</span>
-                </span>
-                <Switch
-                  checked={settings.negative_margin_policy === 'block'}
-                  onCheckedChange={(v) => set('negative_margin_policy', v ? 'block' : 'warn')}
-                />
-              </label>
-              <label className="flex items-center justify-between gap-3">
-                <span className="text-xs">
-                  Sales reps can see <strong>cost and margin</strong> on quote lines
-                  <span className="block text-xs text-muted-foreground">Off hides per-line cost from anyone whose portal is Sales.</span>
-                </span>
-                <Switch checked={settings.sales_can_see_cost} onCheckedChange={(v) => set('sales_can_see_cost', v)} />
-              </label>
-            </div>
-
-            <div className="pt-2 border-t border-hairline space-y-3">
-              <p className="text-xs font-medium">Order rules <span className="text-muted-foreground font-normal">— defaults; each customer can override these in CRM</span></p>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1" htmlFor="finance-default-credit-limit">
-                  <span className="block text-xs text-muted-foreground">Default credit / Balance hold (€)</span>
-                  <MoneyInput id="finance-default-credit-limit" value={settings.default_credit_limit}
-                    onValueChange={(v) => set('default_credit_limit', v)}
-                    placeholder="No limit" className="h-8 w-full rounded border border-hairline bg-background px-2 text-right text-xs" />
-                </label>
-                <label className="space-y-1" htmlFor="finance-min-order-value">
-                  <span className="block text-xs text-muted-foreground">Minimum order value (€)</span>
-                  <MoneyInput id="finance-min-order-value" value={settings.min_order_value}
-                    onValueChange={(v) => set('min_order_value', v)}
-                    placeholder="No minimum" className="h-8 w-full rounded border border-hairline bg-background px-2 text-right text-xs" />
-                </label>
-              </div>
-              <label className="flex items-center justify-between gap-3">
-                <span className="text-xs"><strong>Block</strong> issuance when the order is below the minimum value</span>
-                <Switch checked={settings.risk_block_min_order} onCheckedChange={(v) => set('risk_block_min_order', v)} />
-              </label>
-              <label className="flex items-center justify-between gap-3">
-                <span className="text-xs"><strong>Block</strong> issuance while the buyer has an <strong>unpaid / overdue</strong> invoice</span>
-                <Switch checked={settings.risk_block_unpaid_invoice} onCheckedChange={(v) => set('risk_block_unpaid_invoice', v)} />
-              </label>
-              <p className="text-xs text-muted-foreground">A blocked issuance raises an approval request and notifies the responsible sales team via Flows; an approver can release it.</p>
-            </div>
-          </div>
-
-          {/* Expense cards — how an approved expense card (trip, monthly, …) posts to the ledger. */}
-          <div className="rounded-md border border-hairline p-3 space-y-3">
+          <FormSection title="Quote Governance">
             <div>
-              <div className="text-sm font-medium">Expense cards (team expenses)</div>
-              <p className="text-xs text-muted-foreground">
-                When finance approves a team member's expense card (trip, monthly expenses, …), decide whether the approved total is auto-posted as a reimbursement payable (shows in Planning / Payables and can be marked paid).
-              </p>
+              <FormSwitchRow label="Block Selling Below Cost"
+                detail="On: a lower price is refused, and a discount never takes a price under what we pay. Off: the margin is only shown."
+                checked={settings.negative_margin_policy === 'block'}
+                onCheckedChange={(v) => set('negative_margin_policy', v ? 'block' : 'warn')} />
+              <FormSwitchRow label="Sales Reps See Cost and Margin"
+                detail="Off hides per-line cost from anyone whose portal is Sales."
+                checked={settings.sales_can_see_cost} onCheckedChange={(v) => set('sales_can_see_cost', v)} />
             </div>
-            <label className="flex items-center justify-between gap-3">
-              <span className="text-xs">
-                <strong>Auto-create a reimbursement payable</strong> on approval
-                <span className="block text-muted-foreground">Off = approval-only; finance handles reimbursement outside the platform.</span>
-              </span>
-              <Switch
-                checked={settings.trip_expense_reimbursement_mode === 'planned_payment'}
-                onCheckedChange={(v) => set('trip_expense_reimbursement_mode', v ? 'planned_payment' : 'none')}
-              />
-            </label>
-          </div>
+          </FormSection>
+
+          <FormSection title="Order Rules" description="Defaults; each customer can override these in CRM. A blocked issuance raises an approval request and notifies the responsible sales team; an approver can release it.">
+            <FormGrid cols={3}>
+              <FormField label="Default Credit / Balance Hold (€)">
+                <MoneyInput value={settings.default_credit_limit} onValueChange={(v) => set('default_credit_limit', v)} placeholder="No limit" />
+              </FormField>
+              <FormField label="Minimum Order Value (€)">
+                <MoneyInput value={settings.min_order_value} onValueChange={(v) => set('min_order_value', v)} placeholder="No minimum" />
+              </FormField>
+            </FormGrid>
+            <div>
+              <FormSwitchRow label="Block Below the Minimum Order Value"
+                checked={settings.risk_block_min_order} onCheckedChange={(v) => set('risk_block_min_order', v)} />
+              <FormSwitchRow label="Block While the Buyer Has an Unpaid or Overdue Invoice"
+                checked={settings.risk_block_unpaid_invoice} onCheckedChange={(v) => set('risk_block_unpaid_invoice', v)} />
+            </div>
+          </FormSection>
+
+          <FormSection title="Team Expense Cards" description="What happens when finance approves a team member's expense card.">
+            <FormSwitchRow label="Create a Reimbursement Payable on Approval"
+              detail="On: the approved total shows in Planning and Payables and can be marked paid. Off: approval only; finance reimburses outside the platform."
+              checked={settings.trip_expense_reimbursement_mode === 'planned_payment'}
+              onCheckedChange={(v) => set('trip_expense_reimbursement_mode', v ? 'planned_payment' : 'none')} />
+          </FormSection>
 
           <div className="flex justify-end">
             <Button onClick={save} disabled={saving}>
@@ -808,11 +745,11 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
           on /admin/* routes). Hidden for finance managers, who only configure the
           per-workspace recipients/schedule/on-off below. */}
       {isOperator && (
-        <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-xs flex items-start gap-2">
-          <Info className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+        <div className="flex items-start gap-2 text-sm">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="flex-1">
             <div className="font-medium text-foreground">Composed from the platform pieces</div>
-            <p className="mt-0.5 text-muted-foreground leading-snug">
+            <p className="mt-0.5 max-w-[80ch] leading-snug text-muted-foreground">
               Layout lives in the <strong>finance.digest</strong> email template (edit in Email → Templates).
               Schedule lives in the <strong>Finance digest</strong> platform flow (Automations → Platform defaults).
               Per-workspace recipients, frequency, hour and on/off live here.
@@ -830,15 +767,12 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
         </div>
       )}
 
-      <div className="flex items-center justify-between rounded-md border border-hairline p-3">
-        <div>
-          <div className="text-sm font-medium">Internal digest emails</div>
-          <p className="text-xs text-muted-foreground">
-            AR, AP, cash-flow forecast, top open balances, planned payments. Goes to the recipients you list below.
-          </p>
-        </div>
-        <Switch checked={settings.digest_enabled} onCheckedChange={(v) => onPatch({ digest_enabled: v })} />
-      </div>
+      <FormSwitchRow
+        label="Internal Digest Emails"
+        detail="Receivables, payables, cash-flow forecast, top open balances and planned payments, sent to the recipients below."
+        checked={settings.digest_enabled}
+        onCheckedChange={(v) => onPatch({ digest_enabled: v })}
+      />
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div className="space-y-1">
@@ -878,19 +812,20 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
         {recipients.length === 0 ? (
           <p className="text-xs text-muted-foreground">No recipients yet. Add one below.</p>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <ul>
             {recipients.map((r) => (
-              <div key={r} className="flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs">
-                <span>{r}</span>
-                <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => removeRecipient(r)}>×</button>
-              </div>
+              <li key={r} className="flex items-center gap-2.5 border-b border-hairline py-1.5 text-sm">
+                <Mail className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{r}</span>
+                <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${r}`} onClick={() => removeRecipient(r)}><X className="h-4 w-4" /></Button>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
         <div className="flex gap-2">
           <Input placeholder="finance@yourcompany.com" value={newRecipient} onChange={(e) => setNewRecipient(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addRecipient(); } }} />
-          <Button type="button" variant="outline" onClick={addRecipient}>Add</Button>
+          <Button type="button" variant="outline" onClick={addRecipient}><Plus className="h-4 w-4" /> Add</Button>
         </div>
       </div>
 
@@ -909,8 +844,7 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
         </Button>
       </div>
 
-      <div className="rounded-md border border-hairline bg-muted/20 p-3 space-y-2">
-        <div className="text-xs font-medium">Preview / Test</div>
+      <FormSection title="Preview / Test" description="Sends the live digest now to the address you type, without changing recipients or the next scheduled send.">
         <div className="flex gap-2">
           <Input placeholder="your@email.com" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} />
           <Button type="button" variant="outline" onClick={() => sendNow('test')} disabled={sending !== null}>
@@ -918,10 +852,7 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
             Send test
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Sends the live digest right now to the address you type — without changing recipients or the next-send schedule.
-        </p>
-      </div>
+      </FormSection>
 
       {settings.digest_last_sent_at && (
         <p className="text-xs text-muted-foreground">
@@ -952,7 +883,7 @@ const BackdropSlot: React.FC<{
         {uploading ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Upload className="h-3 w-3 mr-1" />}
         {previewUrl ? 'Replace' : 'Upload'}
       </Button>
-      {previewUrl && <Button size="sm" variant="ghost" onClick={onClear}>Remove</Button>}
+      {previewUrl && <Button size="sm" variant="ghost" onClick={onClear}><Trash2 className="h-3 w-3 mr-1" /> Remove</Button>}
     </div>
   </div>
 );

@@ -63,7 +63,7 @@ export const CreditReleasesCard: React.FC<{
    *
    * The rows each print their own currency and the header printed a bare sum, which `formatMoney`
    * labels EUR by default — so a party with a dollar release and a euro release got the two added
-   * together and stamped with the wrong symbol, under the words "Kept as income". A cross-currency
+   * together and stamped with the wrong symbol, under the words "Kept as Income". A cross-currency
    * sum is a confident figure in no currency at all, and nothing about it looks wrong.
    */
   const totalsByCurrency = [...rows.reduce((m, r) => {
@@ -75,8 +75,8 @@ export const CreditReleasesCard: React.FC<{
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Coins className="h-4 w-4" /> Kept as income
+        <CardTitle className="flex items-center gap-2">
+          <Coins className="h-4 w-4" /> Kept as Income
         </CardTitle>
         {/* The number the operator actually asked for: how much of this party's money ended up as
             profit, in one figure, next to the individual acts that produced it. */}

@@ -91,7 +91,7 @@ export const PricingRulesCard: React.FC<{ workspaceId: string }> = ({ workspaceI
         </p>
 
         {/* Default markup — the fallback when no per-category/per-product rule matches */}
-        <div className="flex items-center justify-between rounded-md border border-hairline px-3 py-2">
+        <div className="flex items-center justify-between border-b border-hairline pb-2.5">
           <div>
             <div className="text-sm font-medium">Default markup</div>
             <p className="text-xs text-muted-foreground">Applied to any category without its own rule below.</p>
@@ -117,7 +117,7 @@ export const PricingRulesCard: React.FC<{ workspaceId: string }> = ({ workspaceI
         ) : (
           <div className="space-y-2">
             {rules.map((r) => (
-              <div key={r.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
+              <div key={r.id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5 text-sm">
                 <span className="capitalize">{r.target_id.replace(/_/g, ' ')}</span>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">+{r.markup_pct}%</span>

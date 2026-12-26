@@ -116,7 +116,7 @@ export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
           ) : (
             <div className="max-h-72 space-y-1 overflow-auto">
               {filtered.map((p) => (
-                <div key={p.product_id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-1.5 text-sm">
+                <div key={p.product_id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5 text-sm">
                   <div className="min-w-0">
                     <div className="truncate">{p.name}</div>
                     <div className="text-xs text-muted-foreground">{p.price != null ? formatMoney(p.price, p.currency) : 'No price'}</div>

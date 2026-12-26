@@ -4,7 +4,7 @@
  * Mirrors FactoryRegistrationsTab. Approval is the grant (get_accessible_factory_products).
  */
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Check, X, Loader2 } from 'lucide-react';
+import { KeyRound, Check, X, Loader2, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
@@ -52,19 +52,19 @@ export const FactoryAccessRequestsTab: React.FC = () => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <KeyRound className="h-5 w-5 text-primary" />
-          <h3 className="font-semibold">Brand Access Requests</h3>
-          {pending > 0 && <Badge variant="secondary" className="text-xs">{pending} pending</Badge>}
+          <KeyRound className="h-5 w-5 text-[hsl(var(--accent-text))]" aria-hidden="true" />
+          <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Brand Access Requests</h2>
+          {pending > 0 && <Badge variant="warning">{pending} pending</Badge>}
         </div>
-        <Button size="sm" variant="outline" onClick={load}>Refresh</Button>
+        <Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-4 w-4" />Refresh</Button>
       </div>
 
       {requests.length === 0 ? (
-        <HubEmptyState title="No brand-access requests" description="Requests to manage an existing brand appear here for review." />
+        <HubEmptyState icon={KeyRound} title="No brand-access requests" description="Requests to manage an existing brand appear here for review." />
       ) : (
-        <div className="space-y-3">
+        <div>
           {requests.map((req) => (
-            <div key={req.id} className="rounded-xl border bg-card p-4">
+            <div key={req.id} className="border-b border-hairline py-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">

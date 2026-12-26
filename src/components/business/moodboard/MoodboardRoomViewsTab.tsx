@@ -92,7 +92,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
   const header = useMemo(() => (
     <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
       <div>
-        <CardTitle className="text-base">Room Views</CardTitle>
+        <CardTitle>Room Views</CardTitle>
         <CardDescription>This moodboard's products laid on a room at their real size, with a numbered pin on each surface. Each view is a sheet, so it goes into decks and client views.</CardDescription>
       </div>
       {canEdit && mode.kind === 'list' && (
@@ -104,7 +104,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
   if (mode.kind !== 'list') {
     return (
       <Card>
-        <CardHeader><CardTitle className="text-base">{mode.kind === 'edit' ? `Edit ${mode.view.title}` : 'New Room View'}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{mode.kind === 'edit' ? `Edit ${mode.view.title}` : 'New Room View'}</CardTitle></CardHeader>
         <CardContent>
           <RoomViewEditor
             workspaceId={workspaceId}

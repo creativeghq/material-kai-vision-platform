@@ -92,7 +92,7 @@ export const InstallerQualityCard: React.FC<{ workspaceId: string; canManage?: b
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-primary" /> Rework and certification
         </CardTitle>
         <CardDescription>

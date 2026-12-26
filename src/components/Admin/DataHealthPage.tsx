@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FC, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { RefreshCw, ShieldCheck, AlertTriangle, Wrench, EyeOff, Loader2 } from 'lucide-react';
+import { RefreshCw, ShieldCheck, AlertTriangle, Wrench, EyeOff, Loader2, ListChecks, History, Globe } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -211,13 +211,13 @@ export default function DataHealthPage() {
 
   return (
     <>
-      <PageHeader icon={ShieldCheck} title="Data Health" subtitle="Continuous integrity checks across the platform — drift the database can't prevent on its own." actions={loadError ? <Badge variant="warning">Status Unknown</Badge> : openCritical > 0 ? <Badge variant="error">{openCritical} critical</Badge> : undefined}>
+      <PageHeader icon={ShieldCheck} title="Data Health" subtitle="Continuous checks across the platform for problems the database can't prevent on its own." actions={loadError ? <Badge variant="warning">Status Unknown</Badge> : openCritical > 0 ? <Badge variant="error">{openCritical} critical</Badge> : undefined}>
         <HubTabNav
           items={[
-            { id: 'findings', label: 'Findings', count: findingsLoaded && !loadError ? findings.length : undefined },
-            { id: 'checks', label: 'Checks', count: checks.length },
-            { id: 'runs', label: 'Runs' },
-            { id: 'taric', label: 'TARIC Reference' },
+            { id: 'findings', label: 'Findings', icon: AlertTriangle, count: findingsLoaded && !loadError ? findings.length : undefined },
+            { id: 'checks', label: 'Checks', icon: ListChecks, count: checks.length },
+            { id: 'runs', label: 'Runs', icon: History },
+            { id: 'taric', label: 'TARIC Reference', icon: Globe },
           ]}
           activeId={activeTab}
           onSelect={selectTab}

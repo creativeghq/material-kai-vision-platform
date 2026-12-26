@@ -649,7 +649,7 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
           <div className="flex items-center gap-3">
             <Coins className="h-5 w-5 shrink-0 text-primary" />
             <div>
-              <CardTitle className="text-xl">Out of Credits</CardTitle>
+              <CardTitle>Out of Credits</CardTitle>
               <p className="text-sm text-muted-foreground mt-1">
                 You have {formatNumber((quota.credits_balance ?? 0))} credits left — each scan costs {quota.credits_per_scan}. Top up to keep scanning.
               </p>
@@ -673,7 +673,7 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
         <div className="flex items-center gap-3">
           <Sparkles className="h-5 w-5 shrink-0 text-primary" />
           <div>
-            <CardTitle className="text-xl">You've used your {quota.limit} free scans today</CardTitle>
+            <CardTitle>You've used your {quota.limit} free scans today</CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
               The free tier resets in about {hours} hour{hours === 1 ? '' : 's'}. Want to keep scanning right now?
             </p>

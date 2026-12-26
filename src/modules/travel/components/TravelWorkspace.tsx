@@ -10,7 +10,12 @@ const TABS = ['trips', 'search'] as const;
 type TravelTab = typeof TABS[number];
 
 /** Trips and fare search, one surface for everyone who travels: the /travel page and Finance → Travel. */
-export const TravelWorkspace: React.FC<{ workspaceId: string; ownCardHref?: (cardId: string) => string }> = ({ workspaceId, ownCardHref }) => {
+export const TravelWorkspace: React.FC<{
+  workspaceId: string;
+  ownCardHref?: (cardId: string) => string;
+  /** On /travel these are the page's own sections; inside Finance they sit under its menu. */
+  page?: boolean;
+}> = ({ workspaceId, ownCardHref, page }) => {
   const [params, setParams] = useSearchParams();
   const raw = params.get('view');
   const view: TravelTab = (TABS as readonly string[]).includes(raw ?? '') ? raw as TravelTab : 'trips';
@@ -21,8 +26,9 @@ export const TravelWorkspace: React.FC<{ workspaceId: string; ownCardHref?: (car
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <HubTabNav
+        page={page}
         aria-label="Travel"
         activeId={view}
         onSelect={select}

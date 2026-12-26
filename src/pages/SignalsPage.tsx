@@ -358,7 +358,7 @@ export default function SignalsPage() {
           <div className="space-y-4">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm">Search the corpus</CardTitle>
+                <CardTitle>Search the corpus</CardTitle>
                 <CardDescription>Run a one-off search, then save it as a signal to keep watching.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">

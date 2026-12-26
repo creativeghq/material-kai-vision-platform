@@ -138,7 +138,7 @@ export const WebsitePagesPanel: React.FC<{ website: UserWebsite }> = ({ website 
 
       <Card className="dashboard-card overflow-hidden">
         <CardHeader>
-          <CardTitle className="text-base">Pages</CardTitle>
+          <CardTitle>Pages</CardTitle>
           <CardDescription>
             Every page the sitemap lists. Open one to see what the crawl read, what Google shows it for, and a review
             that proposes a better title, description and content. A proposal closes itself when the next crawl sees it live.

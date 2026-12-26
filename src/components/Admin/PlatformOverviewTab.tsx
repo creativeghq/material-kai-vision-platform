@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
-  BarChart, Bar, LineChart, Line, Cell,
+  BarChart, Bar, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { Loader2 } from 'lucide-react';
+import { BarChart3, Box, Building2, Coins, Factory, FileText, Loader2, Package, type LucideIcon } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
@@ -13,12 +13,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { formatDate, timeAgo } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import { humanizeLabel } from '@/utils/humanize';
-import { HubFigures } from '@/components/core/hub';
+import { HubFigures, HubSection } from '@/components/core/hub';
 
 // Not in the generated types yet.
 const untypedRpc = supabase.rpc.bind(supabase) as unknown as (fn: string) => Promise<{ data: unknown; error: { message: string } | null }>;
 
-const COLORS = ['#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#84cc16'];
 const WINDOW_DAYS = 84;
 
 function getWeekNum(d: Date) {
@@ -82,14 +81,10 @@ interface Overview {
   gen3d: { created_at: string; room_type: string | null }[];
 }
 
-const Section: React.FC<{ title: string; description: string; children: React.ReactNode }> = ({ title, description, children }) => (
-  <section className="space-y-4 pt-4">
-    <div>
-      <h3 className="text-base font-semibold">{title}</h3>
-      <p className="text-sm text-muted-foreground">{description}</p>
-    </div>
-    {children}
-  </section>
+const Section: React.FC<{ icon: LucideIcon; title: string; description: string; children: React.ReactNode }> = ({ icon, title, description, children }) => (
+  <HubSection icon={icon} title={title} note={description}>
+    <div className="space-y-6">{children}</div>
+  </HubSection>
 );
 
 const ChartCard: React.FC<{ title: string; description?: string; empty: boolean; emptyText: string; children: React.ReactNode }> = ({ title, description, empty, emptyText, children }) => (
@@ -99,17 +94,17 @@ const ChartCard: React.FC<{ title: string; description?: string; empty: boolean;
       {description && <CardDescription>{description}</CardDescription>}
     </CardHeader>
     <CardContent>
-      {empty ? <HubEmptyState title={emptyText} /> : children}
+      {empty ? <HubEmptyState icon={BarChart3} title={emptyText} /> : children}
     </CardContent>
   </Card>
 );
 
-const WeeklyBars: React.FC<{ data: { week: string; count: number }[]; name: string; color: string }> = ({ data, name, color }) => (
+const WeeklyBars: React.FC<{ data: { week: string; count: number }[]; name: string }> = ({ data, name }) => (
   <ResponsiveContainer width="100%" height={220}>
     <BarChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
       <XAxis dataKey="week" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
-      <Tooltip /><Bar dataKey="count" name={name} fill={color} radius={[4, 4, 0, 0]} />
+      <Tooltip /><Bar dataKey="count" name={name} fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} maxBarSize={24} />
     </BarChart>
   </ResponsiveContainer>
 );
@@ -119,7 +114,7 @@ const HorizontalBars: React.FC<{ data: { label: string; value: number }[]; name:
     <BarChart data={data} layout="vertical" margin={{ top: 5, right: 20, left: 90, bottom: 5 }}>
       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
       <XAxis type="number" tick={{ fontSize: 11 }} /><YAxis type="category" dataKey="label" tick={{ fontSize: 11 }} width={120} />
-      <Tooltip /><Bar dataKey="value" name={name} radius={[0, 4, 4, 0]}>{data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}</Bar>
+      <Tooltip /><Bar dataKey="value" name={name} fill="hsl(var(--chart-1))" radius={[0, 4, 4, 0]} maxBarSize={18} />
     </BarChart>
   </ResponsiveContainer>
 );
@@ -191,7 +186,7 @@ const WorkspacesSection: React.FC<{ rows: WorkspaceRow[] | null; error: string |
   const live = (rows ?? []).filter((w) => !w.is_fixture && !w.disabled_at);
   const activeAi = live.filter((w) => w.last_ai_activity_at && Date.now() - new Date(w.last_ai_activity_at).getTime() < 30 * 86400000).length;
   return (
-    <Section title="Workspaces" description="Every business on the platform, who owns it, and whether it is being used.">
+    <Section icon={Building2} title="Workspaces" description="Every business on the platform, who owns it, and whether it is being used.">
       <HubFigures
         figures={[
           { label: 'Workspaces', value: rows ? formatNumber(live.length) : '—', note: 'Excluding fixtures and disabled', help: 'Workspaces on the platform, not counting test fixtures or disabled workspaces.' },
@@ -209,7 +204,7 @@ const WorkspacesSection: React.FC<{ rows: WorkspaceRow[] | null; error: string |
           {error ? (
             <div role="alert" className="px-4 py-3 text-sm text-[hsl(var(--error))]">Workspaces could not be read: {error}</div>
           ) : !rows || rows.length === 0 ? (
-            <HubEmptyState title="No workspaces" />
+            <HubEmptyState icon={Building2} title="No workspaces" />
           ) : (
             <Table>
               <TableHeader>
@@ -312,10 +307,10 @@ export function PlatformOverviewTab() {
   data.gen3d.forEach((g) => { if (g.room_type) rooms.set(humanizeLabel(g.room_type), (rooms.get(humanizeLabel(g.room_type)) ?? 0) + 1); });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
       <WorkspacesSection rows={data.workspaces} error={data.workspacesError} />
 
-      <Section title="Quotes & Users" description="Quote requests and new sign-ups over the last 12 weeks.">
+      <Section icon={FileText} title="Quotes & Users" description="Quote requests and new sign-ups over the last 12 weeks.">
         <HubFigures
           figures={[
             { label: 'Quote Requests (12w)', value: formatNumber(data.quotes.length), help: 'Quote requests created in the last 12 weeks, in any status.' },
@@ -326,10 +321,10 @@ export function PlatformOverviewTab() {
         />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ChartCard title="Quote Requests per Week" empty={!hasAny(weeklyQuotes)} emptyText="No quote requests in 12 weeks">
-            <WeeklyBars data={weeklyQuotes} name="Quote Requests" color={COLORS[0]} />
+            <WeeklyBars data={weeklyQuotes} name="Quote Requests" />
           </ChartCard>
           <ChartCard title="New Users per Week" empty={!hasAny(weeklySignups)} emptyText="No sign-ups in 12 weeks">
-            <WeeklyBars data={weeklySignups} name="New Users" color={COLORS[1]} />
+            <WeeklyBars data={weeklySignups} name="New Users" />
           </ChartCard>
           <ChartCard title="Quote Requests by Status" empty={quoteStatus.size === 0} emptyText="No quote requests in 12 weeks">
             <HorizontalBars data={Array.from(quoteStatus.entries()).map(([label, value]) => ({ label: humanizeLabel(label), value }))} name="Quote Requests" />
@@ -340,12 +335,12 @@ export function PlatformOverviewTab() {
         </div>
       </Section>
 
-      <Section title="Brand Engagement" description="Which brands and products appear on quotes, and how fast the catalogue grows.">
+      <Section icon={Factory} title="Brand Engagement" description="Which brands and products appear on quotes, and how fast the catalogue grows.">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader><CardTitle>Most Quoted Products</CardTitle><CardDescription>All time — quote lines carry no date.</CardDescription></CardHeader>
             <CardContent className="p-0">
-              {data.topQuoted.length === 0 ? <HubEmptyState title="No catalogue product has been quoted" /> : (
+              {data.topQuoted.length === 0 ? <HubEmptyState icon={Package} title="No catalogue product has been quoted" /> : (
                 <Table>
                   <TableHeader><TableRow><TableHead>Product</TableHead><TableHead className="text-right">Quote Lines</TableHead></TableRow></TableHeader>
                   <TableBody>
@@ -360,7 +355,7 @@ export function PlatformOverviewTab() {
           <Card>
             <CardHeader><CardTitle>Most Quoted Brands</CardTitle><CardDescription>Quote lines grouped by the product's brand.</CardDescription></CardHeader>
             <CardContent className="p-0">
-              {data.topBrands.length === 0 ? <HubEmptyState title="No quoted product names a brand" /> : (
+              {data.topBrands.length === 0 ? <HubEmptyState icon={Factory} title="No quoted product names a brand" /> : (
                 <Table>
                   <TableHeader><TableRow><TableHead>Brand</TableHead><TableHead className="text-right">Quote Lines</TableHead></TableRow></TableHeader>
                   <TableBody>
@@ -374,11 +369,11 @@ export function PlatformOverviewTab() {
           </Card>
         </div>
         <ChartCard title="New Products per Week" empty={!hasAny(weeklyProducts)} emptyText="No products added in 12 weeks">
-          <WeeklyBars data={weeklyProducts} name="New Products" color={COLORS[2]} />
+          <WeeklyBars data={weeklyProducts} name="New Products" />
         </ChartCard>
       </Section>
 
-      <Section title="Credit Economy & AI Costs" description="Where AI spend goes and how much credit users hold. Per-agent detail lives on Agent Harness.">
+      <Section icon={Coins} title="Credit Economy & AI Costs" description="Where AI spend goes and how much credit users hold. Per-agent detail lives on Agent Harness.">
         <HubFigures
           figures={[
             { label: 'AI Cost (12w)', value: ai.totals ? `$${Number(ai.totals.provider_cost_usd).toFixed(2)}` : '—', note: ai.totals ? `Provider cost · billed $${Number(ai.totals.billed_cost_usd).toFixed(2)}` : 'Provider cost', help: 'What the AI providers charged us in the last 12 weeks: raw cost on every ai_usage_logs row plus every agent-chat turn in agent_usage_logs. The caption shows what was billed to users for the same calls, after markup.' },
@@ -393,8 +388,8 @@ export function PlatformOverviewTab() {
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="week" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(v, name) => [`$${String(v)}`, String(name)]} />
-                <Line type="monotone" dataKey="provider" stroke={COLORS[5]} strokeWidth={2} dot={false} name="Provider Cost" />
-                <Line type="monotone" dataKey="billed" stroke={COLORS[1]} strokeWidth={2} strokeDasharray="4 3" dot={false} name="Billed to Users" />
+                <Line type="monotone" dataKey="provider" stroke="hsl(var(--chart-1))" strokeWidth={2} dot={false} name="Provider Cost" />
+                <Line type="monotone" dataKey="billed" stroke="hsl(var(--chart-3))" strokeWidth={2} strokeDasharray="4 3" dot={false} name="Billed to Users" />
               </LineChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -410,10 +405,10 @@ export function PlatformOverviewTab() {
         </div>
       </Section>
 
-      <Section title="3D Generation" description="Design Canvas 3D jobs over the last 12 weeks.">
+      <Section icon={Box} title="3D Generation" description="Design Canvas 3D jobs over the last 12 weeks.">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ChartCard title="3D Jobs per Week" empty={!hasAny(weekly3d)} emptyText="No 3D jobs in 12 weeks">
-            <WeeklyBars data={weekly3d} name="3D Jobs" color={COLORS[3]} />
+            <WeeklyBars data={weekly3d} name="3D Jobs" />
           </ChartCard>
           <ChartCard title="3D Jobs by Room Type" description="Jobs that named a room." empty={rooms.size === 0} emptyText="No 3D job named a room type">
             <HorizontalBars data={Array.from(rooms.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([label, value]) => ({ label, value }))} name="3D Jobs" />

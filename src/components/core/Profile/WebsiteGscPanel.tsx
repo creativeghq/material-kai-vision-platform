@@ -299,7 +299,7 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
       <Card className="dashboard-card">
         <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base"><CheckCircle2 className="w-4 h-4 text-[hsl(var(--success))]" />Search Performance</CardTitle>
+            <CardTitle className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[hsl(var(--success))]" />Search Performance</CardTitle>
             <CardDescription>
               {status.property} · {status.google_email} · last sync {timeAgo(status.last_sync_at)}
               {summary ? <> · {summary.from} → {summary.to}</> : null}
@@ -353,7 +353,7 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
       {/* Devices */}
       {devices.length > 0 && (
         <Card className="dashboard-card">
-          <CardHeader><CardTitle className="text-base">Devices</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Devices</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-2">
               {devices.map((d) => {
@@ -378,7 +378,7 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
       {/* Queries / Pages / Countries / Appearance */}
       <Card className="dashboard-card">
         <CardHeader className="flex flex-row items-center justify-between gap-3 flex-wrap">
-          <CardTitle className="text-base">Breakdown</CardTitle>
+          <CardTitle>Breakdown</CardTitle>
           <HubSegmented
             aria-label="Breakdown dimension"
             value={view}

@@ -116,7 +116,7 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
         </p>
 
         {editing !== null && (
-          <div className="space-y-3 rounded-md border border-primary/30 bg-primary/5 p-3">
+          <div className="space-y-3 border-t border-hairline pt-4">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="space-y-1 sm:col-span-2">
                 <Label htmlFor={`${uid}-name`} className="text-xs">Name *</Label>
@@ -184,7 +184,7 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
         ) : (
           <div className="space-y-1">
             {items.map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
+              <div key={s.id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5 text-sm">
                 <div className="min-w-0">
                   <div className="font-medium truncate flex items-center gap-2">
                     {s.name}

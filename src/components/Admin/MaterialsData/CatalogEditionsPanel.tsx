@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, GitCompare } from 'lucide-react';
+import { Loader2, GitCompare, PackageX } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
@@ -59,13 +59,13 @@ export const CatalogEditionsPanel: React.FC<Props> = ({ workspaceId, onApplied }
   if (editions.length === 0 && needs.length === 0) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {editions.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <GitCompare className="h-4 w-4" />
-              Catalogue editions
+              Catalogue Editions
             </CardTitle>
             <CardDescription>Nothing changes until you apply an edition.</CardDescription>
           </CardHeader>
@@ -85,7 +85,7 @@ export const CatalogEditionsPanel: React.FC<Props> = ({ workspaceId, onApplied }
                   </div>
                 </div>
                 <Button size="sm" disabled={e.proposed === 0 || applying === e.documentId} onClick={() => void handleApply(e)}>
-                  {applying === e.documentId ? <Loader2 className="h-4 w-4 animate-spin" /> : e.proposed === 0 ? 'Nothing to apply' : `Apply ${e.proposed} change(s)`}
+                  {applying === e.documentId ? <Loader2 className="h-4 w-4 animate-spin" /> : e.proposed === 0 ? 'Nothing to apply' : `Apply ${e.proposed} ${e.proposed === 1 ? 'change' : 'changes'}`}
                 </Button>
               </div>
             ))}
@@ -95,12 +95,12 @@ export const CatalogEditionsPanel: React.FC<Props> = ({ workspaceId, onApplied }
       {needs.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Needs a new source</CardTitle>
+            <CardTitle className="flex items-center gap-2"><PackageX className="h-4 w-4" /> Needs a New Source</CardTitle>
             <CardDescription>The manufacturer dropped these in a newer catalogue. Find another supplier or replace them.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-1">
+          <CardContent>
             {needs.map((p) => (
-              <div key={p.id} className="flex items-center justify-between text-sm">
+              <div key={p.id} className="flex items-center justify-between border-b border-hairline py-2 text-sm last:border-b-0">
                 <Link to={`/admin/materials-data?productId=${p.id}`} className="hover:underline">{p.name}</Link>
                 <span className="text-xs text-muted-foreground">{p.discontinuedOn ?? ''}</span>
               </div>

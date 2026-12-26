@@ -39,7 +39,7 @@ function SectionCard({ icon: Icon, title, subtitle, children }: {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-sm"><Icon className="h-4 w-4 text-muted-foreground" />{title}</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Icon className="h-4 w-4 text-muted-foreground" />{title}</CardTitle>
         <CardDescription>{subtitle}</CardDescription>
       </CardHeader>
       <CardContent>{children}</CardContent>
@@ -107,7 +107,7 @@ export function CompanySignalsPanel({ website }: { website: string | null | unde
     <div className="space-y-4">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">What we read</CardTitle>
+          <CardTitle>What we read</CardTitle>
           <CardDescription>
             {data.domain}
             {profile?.ats_checked_at ? ` · checked ${timeAgo(profile.ats_checked_at)}` : ''}

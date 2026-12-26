@@ -64,7 +64,7 @@ export const WordPressConnectionCard: React.FC<{ workspaceId: string }> = ({ wor
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base"><Globe className="h-4 w-4" /> WordPress</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Globe className="h-4 w-4" /> WordPress</CardTitle>
         <CardDescription>
           Publish SEO articles straight to your own site as a draft or a live post. Create an application password in
           WordPress under Users → Profile → Application Passwords; your normal password is never used.

@@ -1,5 +1,5 @@
 /**
- * ΨΔΑ Phase Β readiness: where the events go, and what the lines must carry (#407).
+ * ΨΔΑ Phase Β Readiness: where the events go, and what the lines must carry (#407).
  *
  * The four Β1 operations are recorded here already. Nothing files them yet, and that gap is
  * invisible from the lifecycle ledger — a leg looks the same whether or not AADE ever heard about
@@ -63,8 +63,8 @@ export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspace
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Truck className="h-4 w-4 text-primary" /> ΨΔΑ Phase Β readiness
+        <CardTitle className="flex items-center gap-2">
+          <Truck className="h-4 w-4 text-primary" /> ΨΔΑ Phase Β Readiness
         </CardTitle>
         <CardDescription>
           Β1 (φόρτωση, μεταφόρτωση, παραλαβή, ποσοτικός και ποιοτικός έλεγχος) from {PHASE_B1_FROM};

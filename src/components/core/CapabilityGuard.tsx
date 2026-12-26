@@ -43,7 +43,7 @@ export const CapabilityGuard: React.FC<Props> = ({ capability, anyOf, children, 
           <div className="mx-auto w-12 h-12 bg-destructive/10 rounded-full flex items-center justify-center mb-4">
             <Shield className="w-6 h-6 text-destructive" />
           </div>
-          <CardTitle className="text-xl">Access Restricted</CardTitle>
+          <CardTitle>Access Restricted</CardTitle>
           <CardDescription>This area isn’t available for your account.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

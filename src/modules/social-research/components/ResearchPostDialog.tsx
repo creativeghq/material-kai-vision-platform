@@ -78,7 +78,7 @@ export const ResearchPostDialog: React.FC<{ post: ResearchPost | null; onClose: 
                     <div><p className="text-xs font-semibold text-muted-foreground">Why It Works</p>
                       <ul className="list-disc space-y-0.5 pl-5">{decode.why_it_works.map((b, i) => <li key={i}>{b}</li>)}</ul></div>
                   )}
-                  <div className="rounded-sm border border-hairline bg-surface-sunken p-3">
+                  <div className="border-l-2 border-[hsl(var(--accent-text))] pl-3">
                     <p className="text-xs font-semibold text-muted-foreground">Reusable Template</p>
                     <p className="whitespace-pre-wrap">{decode.reusable_template}</p>
                   </div>

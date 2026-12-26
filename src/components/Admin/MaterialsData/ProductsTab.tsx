@@ -302,7 +302,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
   };
 
   return (
-    <>
+    <div className="space-y-6">
       <CatalogEditionsPanel workspaceId={workspaceId} onApplied={() => { void loadProducts(currentPage); onStatsUpdate(); }} />
       <Card>
         <CardHeader>
@@ -540,7 +540,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
           onClose={() => setSelectedProduct(null)}
         />
       )}
-    </>
+    </div>
   );
 };
 

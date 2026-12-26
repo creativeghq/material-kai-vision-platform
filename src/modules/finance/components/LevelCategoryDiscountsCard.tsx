@@ -89,7 +89,7 @@ export const LevelCategoryDiscountsCard: React.FC<{ workspaceId: string }> = ({ 
         ) : (
           <div className="space-y-2">
             {discounts.map((d) => (
-              <div key={d.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
+              <div key={d.id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5 text-sm">
                 <span className="capitalize">{labelFor(d.level_key)} · {String(d.category_key).replace(/_/g, ' ')}</span>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">{d.discount_pct}% off</span>

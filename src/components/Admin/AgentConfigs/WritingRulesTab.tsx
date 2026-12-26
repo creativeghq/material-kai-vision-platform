@@ -194,7 +194,7 @@ export const WritingRulesTab: React.FC = () => {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Channel Writing Rules</CardTitle>
+          <CardTitle>Channel Writing Rules</CardTitle>
           <p className="text-sm text-muted-foreground">
             Every writer and the copy check read these at run time: social captions, email subjects and preview text.
             A blank limit is not enforced. Change one when a platform changes its rules; no deploy is needed.
@@ -254,7 +254,7 @@ export const WritingRulesTab: React.FC = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Writing Phrases</CardTitle>
+          <CardTitle>Writing Phrases</CardTitle>
           <p className="text-sm text-muted-foreground">
             Phrases the copy check flags in every draft. It warns; it never rewrites. Each workspace adds its own words on top through the brand profile&apos;s avoid list.
           </p>

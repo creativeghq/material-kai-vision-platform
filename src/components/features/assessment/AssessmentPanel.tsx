@@ -2,14 +2,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Gauge, Loader2, RefreshCw, ListPlus, X, Check, AlertTriangle, ArrowRight,
-  CheckCircle2, CircleSlash, HelpCircle, History,
+  Gauge, Loader2, RefreshCw, ListPlus, X, Check, AlertTriangle, ArrowRight, Blocks,
+  CheckCircle2, CircleSlash, FileText, HelpCircle, History, List, ListChecks, ListFilter, Radar, Undo2,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
-import { HubEmptyState } from '@/components/core/hub';
-import { InfoHint } from '@/components/core/ui/info-hint';
+import { HubEmptyState, HubFigures, HubLead, HubSection, type HubFigure } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { CreditTopUpDialog, type CreditTopUpRequest } from '@/components/core/CreditTopUpDialog';
 import { formatDate } from '@/utils/datetime';
@@ -78,15 +76,15 @@ const VERDICT_BLURB: Record<AssessmentVerdict, string> = {
 const RUN_COPY: Record<AssessmentSubject, { first: string; again: string; empty: string }> = {
   project: {
     first: 'Assess this project', again: 'Re-assess',
-    empty: 'The signals above are already derived. An assessment adds the verdict in words and a ranked list of what to do first.',
+    empty: 'The scores above are already derived. An assessment adds the verdict in words and a ranked list of what to do first.',
   },
   finance: {
     first: 'Assess the books', again: 'Re-assess',
-    empty: 'The signals above are already derived from your ledgers. An assessment adds the verdict in words and a ranked list of what to fix first.',
+    empty: 'The scores above are already derived from your ledgers. An assessment adds the verdict in words and a ranked list of what to fix first.',
   },
   real_estate: {
     first: 'Assess this listing', again: 'Re-assess',
-    empty: 'The signals above are already derived. An assessment adds the verdict in words and a ranked list of what to fix first.',
+    empty: 'The scores above are already derived. An assessment adds the verdict in words and a ranked list of what to fix first.',
   },
 };
 
@@ -99,37 +97,24 @@ const STATUS_ICON = {
 
 const SCORE_HELP = 'Scored 0 to 100 from the measured signals of this dimension; only a signal that needs attention lowers it. Signals with no data or that do not apply are left out, and a dimension with none left is not judged.';
 
-const ScoreTile: React.FC<{
-  subject: AssessmentSubject;
-  dimension: AssessmentDimension;
-  score: number | null;
-  attention: number;
-  reason: string | null;
-  help: string;
-}> = ({ subject, dimension, score, attention, reason, help }) => (
-  <div className="rounded-sm border border-hairline bg-card p-3">
-    <div className="flex items-baseline justify-between gap-2">
-      <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
-        {ASSESSMENT_DIMENSION_LABELS[subject][dimension]}
-        <InfoHint text={help} label={ASSESSMENT_DIMENSION_LABELS[subject][dimension]} />
-      </span>
-      {/* A dimension nothing could judge shows a WORD, never a 0 — a 0 is a score, and this is
-          the absence of one. */}
-      {score === null ? (
-        <span className="text-xs font-medium text-muted-foreground">Not judged</span>
-      ) : (
-        <span className="font-mono text-lg font-semibold tabular-nums text-foreground">{Math.round(score)}</span>
-      )}
-    </div>
-    <p className="mt-1 text-xs leading-snug text-muted-foreground">
-      {score === null
-        ? (reason ? humanizeLabel(reason) : 'Nothing measurable here yet')
-        : attention > 0
-          ? `${attention} thing${attention === 1 ? '' : 's'} to look at`
-          : ASSESSMENT_DIMENSION_BLURBS[subject][dimension]}
-    </p>
-  </div>
-);
+/** One dimension as a figure. Nothing to judge it on shows a WORD, never a 0: a 0 is a score. */
+const scoreFigure = (
+  subject: AssessmentSubject,
+  dimension: AssessmentDimension,
+  d: { score: number | null; attention_signals: number; reason: string | null } | undefined,
+): HubFigure => {
+  const score = d?.score ?? null;
+  const attention = d?.attention_signals ?? 0;
+  return {
+    label: ASSESSMENT_DIMENSION_LABELS[subject][dimension],
+    help: `${ASSESSMENT_DIMENSION_BLURBS[subject][dimension]} ${SCORE_HELP}`,
+    value: score === null ? <span className="text-base">Not judged</span> : Math.round(score),
+    tone: score === null ? 'muted' : 'default',
+    note: score === null
+      ? (d?.reason ? humanizeLabel(d.reason) : 'Nothing measurable here yet')
+      : attention > 0 ? `${attention} thing${attention === 1 ? '' : 's'} to look at` : undefined,
+  };
+};
 
 const SignalRow: React.FC<{
   signal: AssessmentSignal; subject: AssessmentSubject; subjectId: string;
@@ -143,17 +128,17 @@ const SignalRow: React.FC<{
         : 'text-[hsl(var(--accent-text))]')
       : 'text-muted-foreground';
   return (
-    <li className="flex items-start gap-2 border-b border-hairline py-2 last:border-b-0">
-      <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${tone}`} aria-hidden />
+    <li className="flex items-start gap-2.5 border-b border-hairline py-2.5">
+      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${tone}`} aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="text-sm leading-snug text-foreground">{signal.title}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <p className="text-base leading-snug text-foreground">{signal.title}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">
           {signal.status === 'attention' ? humanizeLabel(signal.severity) : humanizeLabel(signal.status)}
           {signal.reason ? ` · ${humanizeLabel(signal.reason)}` : ''}
         </p>
       </div>
       {href && (
-        <Link to={href} className="shrink-0 text-xs font-medium text-primary hover:underline">Open</Link>
+        <Link to={href} className="shrink-0 text-sm font-medium text-primary hover:underline">Open</Link>
       )}
     </li>
   );
@@ -285,132 +270,98 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
 
   if (blocked) {
     return (
-      <Card>
-        <CardContent className="py-8">
-          <HubEmptyState
-            icon={Gauge}
-            title="AI Assessment is not available here"
-            description={blocked}
-            action={<Button asChild variant="secondary"><Link to="/profile?tab=modules">Open Modules</Link></Button>}
-          />
-        </CardContent>
-      </Card>
+      <HubEmptyState
+        icon={Gauge}
+        title="AI Assessment is not available here"
+        description={blocked}
+        action={<Button asChild variant="secondary"><Link to="/profile?tab=modules"><Blocks className="h-4 w-4" />Open Modules</Link></Button>}
+      />
     );
   }
 
-  return (
-    <div className="space-y-4">
-      {/* ── verdict + run ───────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <CardTitle className="flex items-center gap-2">
-              <Gauge className="h-4 w-4 text-primary" aria-hidden />
-              Assessment
-            </CardTitle>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              {verdict && <Badge variant={VERDICT_VARIANT[verdict]}>{ASSESSMENT_VERDICT_LABELS[verdict]}</Badge>}
-              {snapshot?.overall_score != null && (
-                <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                  {Math.round(snapshot.overall_score)}<span className="text-muted-foreground">/100</span>
-                </span>
-              )}
-              {snapshot && (
-                <span className="text-xs text-muted-foreground">
-                  {snapshot.judged_dimensions} of {ASSESSMENT_DIMENSIONS.length} areas judged · signals as of {formatDate(snapshot.as_of)}
-                </span>
-              )}
-            </div>
-            {verdict && <p className="mt-1 text-xs text-muted-foreground">{VERDICT_BLURB[verdict]}</p>}
-          </div>
-          {canRun && (
-            <div className="flex shrink-0 items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => void load()} disabled={running}>
-                <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-                Refresh signals
-              </Button>
-              <Button size="sm" onClick={() => void runAssessment()} disabled={running}>
-                {running ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Gauge className="mr-1.5 h-3.5 w-3.5" />}
-                {report ? copy.again : copy.first}
-              </Button>
-            </div>
-          )}
-        </CardHeader>
-        <CardContent>
-          {/* Every dimension, every time. */}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {ASSESSMENT_DIMENSIONS.map((d) => (
-              <ScoreTile
-                key={d}
-                subject={subject}
-                dimension={d}
-                score={dimensions?.[d]?.score ?? null}
-                attention={dimensions?.[d]?.attention_signals ?? 0}
-                reason={dimensions?.[d]?.reason ?? null}
-                help={`${ASSESSMENT_DIMENSION_BLURBS[subject][d]} ${SCORE_HELP}`}
-              />
-            ))}
-          </div>
-          {/* The AI half is what costs money, and the screen says so before it is spent. */}
-          {canRun && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              The scores above are derived from your data and cost nothing. Running an assessment adds
-              the written verdict and the ranked plan — one AI turn, charged in credits.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+  // Nothing was read: an empty signal list here is unknown, never "every check passed".
+  if (!snapshot && !report) {
+    return (
+      <HubEmptyState
+        variant="error"
+        icon={Gauge}
+        title="The assessment could not be loaded"
+        action={<Button variant="outline" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try again</Button>}
+      />
+    );
+  }
 
-      {/* ── the written report ──────────────────────────────────────────── */}
-      {report ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{report.headline || 'Assessment'}</CardTitle>
-            <p className="text-xs text-muted-foreground">
-              Written {formatDate(report.completed_at ?? report.created_at)}
-              {report.model ? ` · ${report.model}` : ''}
-              {report.credits_used ? ` · ${report.credits_used} credits` : ''}
+  const runButton = canRun && (
+    <Button onClick={() => void runAssessment()} disabled={running}>
+      {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gauge className="h-4 w-4" />}
+      {report ? copy.again : copy.first}
+    </Button>
+  );
+  const verdictNote = (
+    <span className="block space-y-1.5">
+      {verdict && <span className="flex flex-wrap items-center gap-2"><Badge variant={VERDICT_VARIANT[verdict]}>{ASSESSMENT_VERDICT_LABELS[verdict]}</Badge> {VERDICT_BLURB[verdict]}</span>}
+      {snapshot && <span className="block">{snapshot.judged_dimensions} of {ASSESSMENT_DIMENSIONS.length} areas judged · signals as of {formatDate(snapshot.as_of)}</span>}
+    </span>
+  );
+  const figures = ASSESSMENT_DIMENSIONS.map((d) => scoreFigure(subject, d, dimensions?.[d]));
+
+  return (
+    <div className="space-y-10">
+      <div>
+        {snapshot?.overall_score != null ? (
+          <HubLead
+            lead={{ label: 'Overall Score, Out of 100', icon: Gauge, value: String(Math.round(snapshot.overall_score)), note: verdictNote }}
+            figures={figures}
+          />
+        ) : (
+          <div className="space-y-5">
+            <div className="text-sm text-muted-foreground">{verdictNote}</div>
+            <HubFigures aria-label="Assessment scores" figures={figures} />
+          </div>
+        )}
+        {canRun && (
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+            {runButton}
+            <Button variant="outline" onClick={() => void load()} disabled={running}>
+              <RefreshCw className="h-4 w-4" />
+              Refresh signals
+            </Button>
+            <p className="min-w-0 flex-1 basis-80 text-sm text-muted-foreground">
+              The scores come from your data and cost nothing. An assessment adds the written verdict and the ranked plan: one AI turn, charged in credits.
             </p>
-          </CardHeader>
-          <CardContent>
+          </div>
+        )}
+      </div>
+
+      {report ? (
+        <HubSection
+          icon={FileText}
+          title={report.headline || 'Assessment'}
+          note={`Written ${formatDate(report.completed_at ?? report.created_at)}${report.model ? ` · ${report.model}` : ''}${report.credits_used ? ` · ${report.credits_used} credits` : ''}`}
+        >
+          <div className="max-w-[80ch] space-y-3">
             {report.narrative
               ? report.narrative.split(/\n{2,}/).map((p, i) => (
-                <p key={i} className="mb-3 text-sm leading-relaxed text-foreground last:mb-0">{p}</p>
+                <p key={i} className="text-base leading-relaxed text-foreground">{p}</p>
               ))
               : <p className="text-sm text-muted-foreground">This report has no narrative.</p>}
-          </CardContent>
-        </Card>
+          </div>
+        </HubSection>
       ) : (
-        <Card>
-          <CardContent className="py-8">
-            <HubEmptyState
-              icon={Gauge}
-              title={`${subjectName ? `${subjectName} has` : 'This has'} no written assessment yet`}
-              description={copy.empty}
-              action={canRun
-                ? (
-                  <Button size="sm" onClick={() => void runAssessment()} disabled={running}>
-                    {running ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Gauge className="mr-1.5 h-3.5 w-3.5" />}
-                    {copy.first}
-                  </Button>
-                )
-                : undefined}
-            />
-          </CardContent>
-        </Card>
+        <HubSection icon={FileText} title="Written Assessment">
+          <p className="max-w-[80ch] text-sm text-muted-foreground">
+            {subjectName ? `No assessment has been written for ${subjectName} yet. ` : 'No assessment has been written yet. '}{copy.empty}
+          </p>
+        </HubSection>
       )}
 
       {/* ── what to do ──────────────────────────────────────────────────── */}
       {report && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">What to do next</CardTitle>
-            <p className="text-xs text-muted-foreground">
-              {openActions.length} open of {actions.length}
-              {subject === 'project' ? ' · adding one creates a real task on this project' : ''}
-            </p>
-          </CardHeader>
-          <CardContent className="p-0">
+        <HubSection
+          icon={ListChecks}
+          title="What to Do Next"
+          note={`${openActions.length} open of ${actions.length}${subject === 'project' ? ' · adding one creates a real task on this project' : ''}`}
+        >
             {actions.length === 0 ? (
               <HubEmptyState
                 icon={CheckCircle2}
@@ -423,19 +374,19 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
                   const href = assessmentDestinationHref(subject, subjectId, a.destination);
                   const resolved = a.state === 'done' || a.state === 'dismissed';
                   return (
-                    <li key={a.id} className="border-b border-hairline px-4 py-3 last:border-b-0">
+                    <li key={a.id} className="border-b border-hairline py-3.5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-mono text-xs tabular-nums text-muted-foreground">{a.priority}</span>
-                            <span className={`text-sm font-medium ${resolved ? 'text-muted-foreground line-through' : 'text-foreground'}`}>
+                            <span className={`text-base ${resolved ? 'text-muted-foreground line-through' : 'text-foreground'}`}>
                               {a.title}
                             </span>
                             {a.impact && <Badge variant={SEVERITY_VARIANT[a.impact]}>{humanizeLabel(a.impact)}</Badge>}
                             {a.effort && <Badge variant="neutral">{ACTION_EFFORT_LABELS[a.effort]}</Badge>}
                           </div>
-                          {a.rationale && <p className="mt-1 text-xs leading-snug text-muted-foreground">{a.rationale}</p>}
-                          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
+                          {a.rationale && <p className="mt-1 max-w-[80ch] text-sm leading-snug text-muted-foreground">{a.rationale}</p>}
+                          <div className="mt-1 flex flex-wrap items-center gap-3 text-sm">
                             <span className="text-muted-foreground">{ASSESSMENT_DIMENSION_LABELS[subject][a.dimension]}</span>
                             {a.due_hint && <span className="text-muted-foreground">by {formatDate(a.due_hint)}</span>}
                             {href && (
@@ -479,6 +430,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
                         )}
                         {resolved && canRun && (
                           <Button variant="ghost" size="sm" disabled={busyAction === a.id} onClick={() => void setActionState(a, 'open')}>
+                            <Undo2 className="h-3.5 w-3.5" />
                             Reopen
                           </Button>
                         )}
@@ -488,27 +440,21 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
                 })}
               </ul>
             )}
-          </CardContent>
-        </Card>
+        </HubSection>
       )}
 
       {/* ── the signals themselves ──────────────────────────────────────── */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <div>
-            <CardTitle className="text-base">Signals</CardTitle>
-            <p className="text-xs text-muted-foreground">
-              {signals.filter((s) => s.status === 'attention').length} needing attention ·{' '}
-              {signals.filter((s) => s.status === 'ok').length} fine ·{' '}
-              {signals.filter((s) => s.status === 'no_data').length} not recorded ·{' '}
-              {signals.filter((s) => s.status === 'not_applicable').length} not applicable
-            </p>
-          </div>
+      <HubSection
+        icon={Radar}
+        title="Signals"
+        note={(['attention', 'ok', 'no_data', 'not_applicable'] as const).map((k, i) => `${signals.filter((s) => s.status === k).length} ${['needing attention', 'fine', 'not recorded', 'not applicable'][i]}`).join(' · ')}
+        actions={(
           <Button variant="ghost" size="sm" onClick={() => setShowAll((v) => !v)}>
+            {showAll ? <ListFilter className="h-4 w-4" /> : <List className="h-4 w-4" />}
             {showAll ? 'Only what matters' : 'Show all'}
           </Button>
-        </CardHeader>
-        <CardContent>
+        )}
+      >
           {shownSignals.length === 0 ? (
             <HubEmptyState
               icon={CheckCircle2}
@@ -520,10 +466,10 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
               const rows = shownSignals.filter((s) => s.dimension === d);
               if (rows.length === 0) return null;
               return (
-                <div key={d} className="mb-4 last:mb-0">
-                  <h4 className="mb-1 text-xs font-semibold text-muted-foreground">
+                <div key={d} className="mb-6 last:mb-0">
+                  <h3 className="mb-1 text-sm font-medium text-muted-foreground">
                     {ASSESSMENT_DIMENSION_LABELS[subject][d]}
-                  </h4>
+                  </h3>
                   <ul>
                     {rows.map((s) => (
                       <SignalRow key={s.code} signal={s} subject={subject} subjectId={subjectId} />
@@ -533,19 +479,11 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
               );
             })
           )}
-        </CardContent>
-      </Card>
+      </HubSection>
 
       {/* ── history, failures included ──────────────────────────────────── */}
       {history.length > 1 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <History className="h-4 w-4 text-muted-foreground" aria-hidden />
-              Past runs
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
+        <HubSection icon={History} title="Past Runs">
             <div className="table-scroll">
               <table className="w-full text-sm">
                 <thead className="bg-surface-sunken">
@@ -580,8 +518,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
                 </tbody>
               </table>
             </div>
-          </CardContent>
-        </Card>
+        </HubSection>
       )}
 
       <CreditTopUpDialog

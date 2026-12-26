@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/core/ui/label';
+import { Switch } from '@/components/core/ui/switch';
 
 /** A titled group of fields. A form with eight or more fields is split into these. */
 const FormSection = ({
@@ -88,4 +89,32 @@ const FormField = ({
   );
 };
 
-export { FormSection, FormGrid, FormField, OptionalTag };
+/** SETTING ROW: an on/off choice with its name and what it does. Rows stack with a rule between them. */
+const FormSwitchRow = ({
+  label,
+  detail,
+  checked,
+  onCheckedChange,
+  disabled,
+  className,
+}: {
+  label: React.ReactNode;
+  detail?: React.ReactNode;
+  checked: boolean;
+  onCheckedChange: (v: boolean) => void;
+  disabled?: boolean;
+  className?: string;
+}) => {
+  const id = React.useId();
+  return (
+    <div className={cn('setting-row flex items-center justify-between gap-6', className)}>
+      <div className="min-w-0">
+        <label htmlFor={id} className="block text-sm font-medium text-foreground">{label}</label>
+        {detail && <p id={`${id}-detail`} className="mt-0.5 max-w-[70ch] text-xs text-muted-foreground">{detail}</p>}
+      </div>
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} aria-describedby={detail ? `${id}-detail` : undefined} />
+    </div>
+  );
+};
+
+export { FormSwitchRow, FormSection, FormGrid, FormField, OptionalTag };

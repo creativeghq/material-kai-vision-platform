@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, Plane, Unlink } from 'lucide-react';
+import { KeyRound, Loader2, Plane, Unlink } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -59,12 +59,12 @@ export const BrightDataKeyCard: React.FC<{ workspaceId: string }> = ({ workspace
         ) : (
           <>
             <div className="space-y-1.5">
-              <Label htmlFor="brightdata-key" className="text-xs">{connected ? 'Replace the API token' : 'Bright Data API token'}</Label>
+              <Label htmlFor="brightdata-key" className="text-xs">{connected ? 'Replace the API Token' : 'Bright Data API Token'}</Label>
               <Input id="brightdata-key" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => void save()} disabled={busy || key.trim().length < 16}>
-                {busy && <Loader2 className="h-4 w-4 animate-spin" />}{connected ? 'Replace' : 'Connect'}
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}{connected ? 'Replace' : 'Connect'}
               </Button>
               {connected && <Button size="sm" variant="outline" onClick={() => void save(true)} disabled={busy}><Unlink className="h-4 w-4" />Disconnect</Button>}
             </div>

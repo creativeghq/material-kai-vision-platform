@@ -141,7 +141,7 @@ export const WebsitePositionPanel: React.FC<{ websiteId: string }> = ({ websiteI
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Impressions by Position Band</CardTitle>
+          <CardTitle>Impressions by Position Band</CardTitle>
           <CardDescription>
             Weeks of 7 days ending {report.period ? formatDate(report.period.end) : ''}, from the daily Search Console snapshots. {report.band_rule}
           </CardDescription>
@@ -180,7 +180,7 @@ export const WebsitePositionPanel: React.FC<{ websiteId: string }> = ({ websiteI
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Who Moved</CardTitle>
+          <CardTitle>Who Moved</CardTitle>
           <CardDescription>
             {c
               ? `${formatDate(c.first_week_end)} against ${formatDate(c.last_week_end)}. A page counts as shown in a week only with ${report.min_impressions}+ impressions, so one stray impression is not read as a ranking.`
@@ -231,15 +231,15 @@ export const WebsitePositionPanel: React.FC<{ websiteId: string }> = ({ websiteI
       {c && (
         <div className="grid gap-4 xl:grid-cols-2">
           <Card>
-            <CardHeader><CardTitle className="text-base">Biggest Fallers</CardTitle><CardDescription>Pages in both weeks, largest drop in position.</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Biggest Fallers</CardTitle><CardDescription>Pages in both weeks, largest drop in position.</CardDescription></CardHeader>
             <CardContent className="p-0"><MoverTable rows={report.fallers ?? []} empty="None." /></CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle className="text-base">Biggest Risers</CardTitle><CardDescription>Pages in both weeks, largest gain in position.</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Biggest Risers</CardTitle><CardDescription>Pages in both weeks, largest gain in position.</CardDescription></CardHeader>
             <CardContent className="p-0"><MoverTable rows={report.risers ?? []} empty="None." /></CardContent>
           </Card>
           <Card className="xl:col-span-2">
-            <CardHeader><CardTitle className="text-base">Biggest New Entrants</CardTitle><CardDescription>Shown in the latest week, not in the first.</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Biggest New Entrants</CardTitle><CardDescription>Shown in the latest week, not in the first.</CardDescription></CardHeader>
             <CardContent className="p-0">
               {(report.entrants ?? []).length === 0 ? <p className="px-6 pb-4 text-sm text-muted-foreground">None.</p> : (
                 <Table>
@@ -269,14 +269,14 @@ export const WebsitePositionPanel: React.FC<{ websiteId: string }> = ({ websiteI
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Fell Out of the Top 10</CardTitle>
+            <CardTitle>Fell Out of the Top 10</CardTitle>
             <CardDescription>Week-over-week, with the week the change was first seen. “Not shown” means Search Console listed nothing that week — unknown, not position 100.</CardDescription>
           </CardHeader>
           <CardContent className="p-0"><EventTable rows={report.left_top10 ?? []} kind="left" empty="No page left the top 10." /></CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Entered the Top 10</CardTitle>
+            <CardTitle>Entered the Top 10</CardTitle>
             <CardDescription>Pages that reached position 10 or better, with the week it happened.</CardDescription>
           </CardHeader>
           <CardContent className="p-0"><EventTable rows={report.entered_top10 ?? []} kind="entered" empty="No page entered the top 10." /></CardContent>
@@ -334,7 +334,7 @@ export const WebsitePageIndexingPanel: React.FC<{ websiteId: string }> = ({ webs
       </div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Indexing by Page</CardTitle>
+          <CardTitle>Indexing by Page</CardTitle>
           <CardDescription>Google's own verdict from URL Inspection. Pages not indexed are listed first; impressions and position are the last 28 days.</CardDescription>
         </CardHeader>
         <CardContent className={data.pages.length ? 'p-0' : undefined}>

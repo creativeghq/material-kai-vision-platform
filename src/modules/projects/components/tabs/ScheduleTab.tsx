@@ -208,7 +208,7 @@ export const ScheduleTab: React.FC<{
       <Card>
         <CardHeader className="border-b border-hairline px-5 py-3 flex-row items-center justify-between space-y-0 gap-3 flex-wrap">
           <div>
-            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <CardTitle className="flex items-center gap-2">
               <GanttChartSquare className="h-4 w-4 text-primary" /> Schedule
             </CardTitle>
             <p className="text-xs text-muted-foreground">

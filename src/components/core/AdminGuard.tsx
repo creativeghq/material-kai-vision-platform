@@ -41,7 +41,7 @@ export const AdminGuard: React.FC<AdminGuardProps> = ({
             <div className="mx-auto w-12 h-12 bg-destructive/10 rounded-full flex items-center justify-center mb-4">
               <Shield className="w-6 h-6 text-destructive" />
             </div>
-            <CardTitle className="text-xl">Access Restricted</CardTitle>
+            <CardTitle>Access Restricted</CardTitle>
             <CardDescription>
               This page is only available to administrators.
             </CardDescription>

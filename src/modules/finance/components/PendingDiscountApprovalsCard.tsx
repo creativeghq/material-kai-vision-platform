@@ -77,8 +77,8 @@ export const PendingDiscountApprovalsCard: React.FC<{ workspaceId: string }> = (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Inbox className="h-4 w-4" /> Pending discount approvals
-          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">{reqs.length}</span>
+          <Inbox className="h-4 w-4" /> Pending Discount Approvals
+          <span className="text-xs text-primary">{reqs.length}</span>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -90,7 +90,7 @@ export const PendingDiscountApprovalsCard: React.FC<{ workspaceId: string }> = (
         ) : (
           <div className="space-y-2">
             {reqs.map((r) => (
-              <div key={r.id} className="flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-2 text-sm">
+              <div key={r.id} className="flex items-center justify-between gap-3 border-b border-hairline pb-2.5 pt-0.5 text-sm">
                 <div className="min-w-0">
                   <div className="truncate capitalize">{fmtChange(r.before, r.after)}</div>
                   <div className="text-xs text-muted-foreground">{formatDate(r.created_at, { withTime: true })}</div>

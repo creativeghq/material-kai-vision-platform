@@ -191,7 +191,7 @@ export const ChannelsCostPanel: React.FC = () => {
       <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
         <div>
           <CardTitle className="flex items-center gap-2">
-            <Radio className="h-4 w-4" /> Channels — cost &amp; margin by workspace
+            <Radio className="h-4 w-4" /> Channel Cost &amp; Margin by Workspace
           </CardTitle>
           <CardDescription>
             Last 30 days. Revenue values credits at their SALE price ($0.085), not the $0.01 the
@@ -205,16 +205,16 @@ export const ChannelsCostPanel: React.FC = () => {
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="grid gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
           {[
             { label: 'Connected Accounts', value: costError ? '—' : String(totalAccounts), note: 'across all workspaces' },
             { label: 'Account Ladder Cost', value: costError ? '—' : money(accountLadder), note: '2 free · $6 · $3 · $1' },
             { label: 'Channels Revenue', value: costError ? '—' : money(revenue), note: 'add-on + seats + numbers + credits' },
             { label: 'Net', value: costError ? '—' : money(net), note: 'after the unattributed ladder' },
           ].map(s => (
-            <div key={s.label} className="rounded-sm border border-hairline bg-surface-sunken p-3">
-              <p className="text-xs font-semibold text-muted-foreground">{s.label}</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums">{s.value}</p>
+            <div key={s.label} className="border-t border-hairline pt-3">
+              <p className="text-sm text-muted-foreground">{s.label}</p>
+              <p className="mt-1 text-2xl font-medium tabular-nums">{s.value}</p>
               <p className="text-xs text-muted-foreground">{s.note}</p>
             </div>
           ))}

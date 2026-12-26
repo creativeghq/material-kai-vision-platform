@@ -38,8 +38,8 @@ export const IslandVatTerritoriesCard: React.FC = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Ship className="h-4 w-4 text-primary" /> Island VAT territories
+        <CardTitle className="flex items-center gap-2">
+          <Ship className="h-4 w-4 text-primary" /> Island VAT Territories
         </CardTitle>
         <CardDescription>
           The rate follows where the goods are DELIVERED, not who the customer is. This is the list

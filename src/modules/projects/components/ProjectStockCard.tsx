@@ -72,7 +72,7 @@ export const ProjectStockCard: React.FC<{ projectId: string; onOpenSection?: (ta
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm">
+        <CardTitle className="flex items-center gap-2">
           <Boxes className="h-4 w-4" /> Stock held for this job
         </CardTitle>
       </CardHeader>

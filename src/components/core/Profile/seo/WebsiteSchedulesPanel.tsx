@@ -92,7 +92,7 @@ export const WebsiteSchedulesPanel: React.FC<{ website: UserWebsite }> = ({ webs
   return (
     <Card className="dashboard-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base"><CalendarClock className="h-4 w-4 text-primary" /> Schedules</CardTitle>
+        <CardTitle className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Schedules</CardTitle>
         <CardDescription>
           Paid data collection runs only on the schedule you set here, and is charged to whoever switched it on, at the real
           provider cost. The figures are the most one run can cost; it is usually less.

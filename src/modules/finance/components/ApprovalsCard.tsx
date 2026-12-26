@@ -139,8 +139,8 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
     <Card>
       <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ShieldCheck className="h-4 w-4 text-primary" /> Approvals and authority
+          <CardTitle className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-primary" /> Approvals and Authority
           </CardTitle>
           <CardDescription>
             One set of bands for credit holds, margin floors and till variances. Every verdict is
@@ -236,7 +236,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
         )}
 
         {draft && (
-          <div className="grid gap-2 rounded-md border border-hairline p-3 sm:grid-cols-3">
+          <div className="grid gap-2 border-t border-hairline pt-4 sm:grid-cols-3">
             <div>
               <Label htmlFor={`${uid}-subject`} className="text-xs">Subject</Label>
               <Select
@@ -349,8 +349,8 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
             )}
 
             <div className="flex items-end gap-2 sm:col-span-3">
-              <Button size="sm" onClick={savePolicy} disabled={busy}>Save band</Button>
-              <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>Cancel</Button>
+              <Button size="sm" onClick={savePolicy} disabled={busy}><Check className="h-3.5 w-3.5" /> Save band</Button>
+              <Button size="sm" variant="ghost" onClick={() => setDraft(null)}><X className="h-3.5 w-3.5" /> Cancel</Button>
             </div>
           </div>
         )}
@@ -360,7 +360,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
           {pending.length === 0
             ? <p className="text-xs text-muted-foreground">Nothing is waiting on an approval.</p>
             : pending.map((r) => (
-              <div key={r.id} className="space-y-2 rounded-md border border-hairline p-2 text-xs">
+              <div key={r.id} className="space-y-2 border-t border-hairline pt-4 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="warning">{SUBJECT_LABEL[r.subject]}</Badge>
                   <span className="tabular-nums">{r.amount != null ? formatMoney(Number(r.amount), names.get(r.entity_id)?.currency ?? 'EUR') : '—'}</span>

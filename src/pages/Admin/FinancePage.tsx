@@ -1009,7 +1009,7 @@ const FinancePage: React.FC = () => {
                   subject="finance"
                   subjectId={activeWorkspaceId}
                   canRun={!isAccountant}
-                  subjectName="Your books"
+                  subjectName="your books"
                 />
               )}
             </ModuleTabGate>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Workflow } from 'lucide-react';
+import { Workflow, PencilRuler, LayoutGrid, History } from 'lucide-react';
 import { HubFiguresInHeader } from '@/components/core/hub';
 import { HqTabbedPage } from '@/components/Admin/HQ/HqTabbedPage';
 import { MyFlowsTab } from './MyFlowsTab';
@@ -77,6 +77,7 @@ export const FlowsManagement: React.FC = () => {
         {
           id: 'my-flows',
           label: 'My Flows',
+          icon: Workflow,
           count: totals.failing || undefined,
           render: () => (
             <>
@@ -113,10 +114,11 @@ export const FlowsManagement: React.FC = () => {
         {
           id: 'builder',
           label: 'Flow Builder',
+          icon: PencilRuler,
           render: () => <FlowBuilderTab flowId={selectedFlowId} flows={flows} onSelectFlow={openBuilder} onSaved={() => void loadData()} />,
         },
-        { id: 'areas', label: 'System Areas', render: () => <SystemAreasTab flows={flows} onRefresh={() => void loadData()} onOpenBuilder={openBuilder} /> },
-        { id: 'history', label: 'Run History', render: () => <RunHistoryTab flows={flows} /> },
+        { id: 'areas', label: 'System Areas', icon: LayoutGrid, render: () => <SystemAreasTab flows={flows} onRefresh={() => void loadData()} onOpenBuilder={openBuilder} /> },
+        { id: 'history', label: 'Run History', icon: History, render: () => <RunHistoryTab flows={flows} /> },
       ]}
     />
   );

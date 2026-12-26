@@ -37,7 +37,7 @@ export function WorkspaceSearchInsights({ days = 30 }: { days?: number }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-sans text-base">
+        <CardTitle className="flex items-center gap-2">
           <SearchX className="h-4 w-4" />
           What people looked for in your catalogue
         </CardTitle>

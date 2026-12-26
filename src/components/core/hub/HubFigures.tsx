@@ -57,8 +57,8 @@ export const HubFigures: React.FC<{ figures: HubFigure[]; 'aria-label'?: string;
 }) => figures.length === 0 ? null : (
   <dl
     aria-label={ariaLabel}
-    className={cn('grid gap-x-6 gap-y-5', className)}
-    style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(8rem, 100%), 1fr))' }}
+    className={cn('grid gap-x-6 gap-y-5', figures.length === 6 && 'grid-cols-2 sm:grid-cols-3', className)}
+    style={figures.length === 6 ? undefined : { gridTemplateColumns: 'repeat(auto-fit, minmax(min(8rem, 100%), 1fr))' }}
   >
     {figures.map((f) => <Figure key={f.label} figure={f} />)}
   </dl>

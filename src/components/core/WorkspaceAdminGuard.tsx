@@ -29,7 +29,7 @@ export const WorkspaceAdminGuard: React.FC<{ children: React.ReactNode; fallback
             <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4">
               <Shield className="w-6 h-6 text-muted-foreground" />
             </div>
-            <CardTitle className="text-xl">Not your settings to change</CardTitle>
+            <CardTitle>Not your settings to change</CardTitle>
             <CardDescription>
               This page configures the whole workspace, so it is limited to its owner and admins.
               Ask one of them to make the change — or to make you an admin.

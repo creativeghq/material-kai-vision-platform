@@ -102,7 +102,7 @@ export const BrandMarkupCard: React.FC<{ workspaceId: string }> = ({ workspaceId
         ) : (
           <div className="space-y-2">
             {rules.map((r) => (
-              <div key={r.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
+              <div key={r.id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5 text-sm">
                 <span>{nameForTarget(r.target_id)}</span>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">+{r.markup_pct}%</span>

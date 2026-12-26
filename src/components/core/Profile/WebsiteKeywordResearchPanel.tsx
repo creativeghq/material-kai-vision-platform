@@ -327,7 +327,7 @@ export const WebsiteKeywordResearchPanel: React.FC<{ website: UserWebsite }> = (
       {(suggestions.length > 0 || pageTitles.length > 0) && (
         <Card className="dashboard-card mt-4">
           <CardHeader>
-            <CardTitle className="text-base">Suggested from your pages</CardTitle>
+            <CardTitle>Suggested from your pages</CardTitle>
             <CardDescription>
               Pick one of your pages to see the queries Google already shows it for and to get keyword ideas
               around its title. Below that, page titles that are neither tracked nor researched yet.

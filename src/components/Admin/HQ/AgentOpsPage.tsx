@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ExternalLink, Loader2, Play, RefreshCw, ShieldAlert } from 'lucide-react';
+import {
+  Activity, Bot, Cog, ExternalLink, Loader2, Play, RefreshCw, Server, ShieldAlert,
+} from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -149,7 +151,7 @@ const AgentOpsPage: React.FC = () => {
         actions={params.get('tab') === 'background-agents' || params.get('tab') === 'servers' ? undefined : headerActions}
         tabs={[
           {
-            id: 'cases', label: 'Cases', count: counts.escalated + counts.open + counts.inReview,
+            id: 'cases', label: 'Cases', icon: ShieldAlert, count: counts.escalated + counts.open + counts.inReview,
             render: body(() => (
               <CasesTab
                 desk={data!}
@@ -164,10 +166,10 @@ const AgentOpsPage: React.FC = () => {
               />
             )),
           },
-          { id: 'agents', label: 'Agents', render: body(() => <AgentsTab agents={data!.agents} days={days} />) },
-          { id: 'background-agents', label: 'Background Agents', render: () => <BackgroundAgentsPage /> },
-          { id: 'servers', label: 'Servers', render: () => <ServerMaintenanceCard /> },
-          { id: 'processes', label: 'Processes', render: body(() => <ProcessesTab desk={data!} onTrace={(id) => setParam('trace', id)} />) },
+          { id: 'agents', label: 'Agents', icon: Bot, render: body(() => <AgentsTab agents={data!.agents} days={days} />) },
+          { id: 'background-agents', label: 'Background Agents', icon: Cog, render: () => <BackgroundAgentsPage /> },
+          { id: 'servers', label: 'Servers', icon: Server, render: () => <ServerMaintenanceCard /> },
+          { id: 'processes', label: 'Processes', icon: Activity, render: body(() => <ProcessesTab desk={data!} onTrace={(id) => setParam('trace', id)} />) },
         ]}
       />
       <CaseSheet

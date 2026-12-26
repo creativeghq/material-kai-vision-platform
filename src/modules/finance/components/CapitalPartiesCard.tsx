@@ -7,7 +7,7 @@ import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub';
-import { Loader2, Plus, Trash2, UserRound } from 'lucide-react';
+import { Loader2, Plus, Trash2, UserRound, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -102,7 +102,7 @@ export const CapitalPartiesCard: React.FC<{ workspaceId: string }> = ({ workspac
       </CardHeader>
       <CardContent className="space-y-4">
         {adding && (
-          <div className="space-y-3 rounded-sm border border-hairline p-3">
+          <div className="space-y-3 border-t border-hairline pt-4">
             <FormGrid cols={3}>
               <FormField label="Match By" htmlFor="capital-kind">
                 <Select value={kind} onValueChange={(v) => setKind(v as MatchKind)}>
@@ -122,7 +122,7 @@ export const CapitalPartiesCard: React.FC<{ workspaceId: string }> = ({ workspac
               </FormField>
             </FormGrid>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button size="sm" variant="ghost" onClick={() => setAdding(false)} disabled={busy}>Cancel</Button>
+              <Button size="sm" variant="ghost" onClick={() => setAdding(false)} disabled={busy}><X className="h-3.5 w-3.5" /> Cancel</Button>
               <Button size="sm" onClick={() => void add()} disabled={busy}>
                 {busy && <Loader2 className="animate-spin" />} Add
               </Button>

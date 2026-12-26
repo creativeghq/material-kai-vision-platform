@@ -70,7 +70,7 @@ export const TradeAccountView: React.FC<{ identity: TradeIdentity; embedded?: bo
       <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
         <Card className="w-full">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <ShieldQuestion className="h-4 w-4" /> This link is not valid
             </CardTitle>
             <CardDescription>
@@ -129,7 +129,7 @@ export const TradeAccountView: React.FC<{ identity: TradeIdentity; embedded?: bo
     <div className={embedded ? 'space-y-4' : 'mx-auto min-h-screen max-w-4xl space-y-4 px-4 py-6'}>
       <Card>
         <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+          <CardTitle className="flex flex-wrap items-center gap-2">
             <Receipt className="h-4 w-4 text-primary" />
             {statement.company_name ?? 'Your account'}
             {statement.role && <Badge variant="neutral">{ROLE_LABEL[statement.role]}</Badge>}
@@ -224,7 +224,7 @@ export const TradeAccountView: React.FC<{ identity: TradeIdentity; embedded?: bo
       {mayBuy(statement) && history.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <RotateCcw className="h-4 w-4 text-primary" /> Order it again
             </CardTitle>
             <CardDescription>
@@ -257,7 +257,7 @@ export const TradeAccountView: React.FC<{ identity: TradeIdentity; embedded?: bo
       {canManageColleagues(statement) && pending.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Waiting on you</CardTitle>
+            <CardTitle>Waiting on you</CardTitle>
             <CardDescription>
               Your colleagues' orders above their cap. You set the caps and you decide these — we do
               not.

@@ -132,7 +132,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">By Family</CardTitle>
+          <CardTitle>By Family</CardTitle>
           <CardDescription>
             Google web search {formatDate(report.period.start)} – {formatDate(report.period.end)} ({report.period.days} days), change vs the {report.period.days} days before.
             Pages are the site's live pages; Search Console is per page with no query split, so nothing is anonymised away.
@@ -185,7 +185,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
       {leadsOk && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Leads by Landing Family and Source</CardTitle>
+            <CardTitle>Leads by Landing Family and Source</CardTitle>
             <CardDescription>
               Counted for the family the visit LANDED on — a tile visitor who writes from the contact page counts for tiles.
               {report.sources.leads.events?.length
@@ -225,7 +225,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
       {inspected.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Indexing by Family</CardTitle>
+            <CardTitle>Indexing by Family</CardTitle>
             <CardDescription>Google's own verdict from URL Inspection, latest per live page. Inspection walks the site a few thousand URLs a day, so "Inspected" is the sample size.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
@@ -256,7 +256,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
       {searchOk && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Title Candidates</CardTitle>
+            <CardTitle>Title Candidates</CardTitle>
             <CardDescription>
               Pages ranking in the top 10 with {report.thresholds.title_min_impressions}+ impressions and a click rate under {pct(report.thresholds.title_max_ctr, 0)}: Google shows them and people do not click, so the title and description are the lever.
             </CardDescription>

@@ -1,5 +1,7 @@
 import React from 'react';
-import { ClipboardCheck } from 'lucide-react';
+import {
+  Building2, ClipboardCheck, KeyRound, ShieldCheck, Ship, ShoppingBag, Store,
+} from 'lucide-react';
 
 import { FreightQuoteRequestsPanel } from '../Approvals/FreightQuoteRequestsPanel';
 import { SupplierClaimsPanel } from '../Approvals/SupplierClaimsPanel';
@@ -19,12 +21,12 @@ const ApprovalsPage: React.FC = () => {
       title="Approvals"
       subtitle="Every request waiting on an operator decision. Counts are what is still pending."
       tabs={[
-        { id: 'registrations', label: 'Brand Registrations', count: a?.registrations, render: () => <FactoryRegistrationsTab /> },
-        { id: 'access', label: 'Access Requests', count: a?.access, render: () => <FactoryAccessRequestsTab /> },
-        { id: 'resellers', label: 'Resellers', count: a?.resellers, render: () => <ResellerApplicationsTab /> },
-        { id: 'marketplace', label: 'Marketplace', count: a?.marketplace, render: () => <MarketplaceApprovalsTab /> },
-        { id: 'supplier-claims', label: 'Supplier Claims', count: a?.supplier_claims, render: () => <SupplierClaimsPanel /> },
-        { id: 'freight-quotes', label: 'Freight Quotes', count: a?.freight_quotes, render: () => <FreightQuoteRequestsPanel /> },
+        { id: 'registrations', label: 'Brand Registrations', icon: Building2, count: a?.registrations, render: () => <FactoryRegistrationsTab /> },
+        { id: 'access', label: 'Access Requests', icon: KeyRound, count: a?.access, render: () => <FactoryAccessRequestsTab /> },
+        { id: 'resellers', label: 'Resellers', icon: Store, count: a?.resellers, render: () => <ResellerApplicationsTab /> },
+        { id: 'marketplace', label: 'Marketplace', icon: ShoppingBag, count: a?.marketplace, render: () => <MarketplaceApprovalsTab /> },
+        { id: 'supplier-claims', label: 'Supplier Claims', icon: ShieldCheck, count: a?.supplier_claims, render: () => <SupplierClaimsPanel /> },
+        { id: 'freight-quotes', label: 'Freight Quotes', icon: Ship, count: a?.freight_quotes, render: () => <FreightQuoteRequestsPanel /> },
       ]}
     />
   );

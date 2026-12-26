@@ -85,11 +85,11 @@ export const UserLevelsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
         ) : (
           <div className="space-y-2">
             {levels.map((l) => (
-              <div key={l.id} className="flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-2 text-sm">
+              <div key={l.id} className="flex items-center justify-between gap-3 border-b border-hairline pb-2.5 pt-0.5 text-sm">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="truncate">{l.label}</span>
                   {l.is_default
-                    ? <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">Default</span>
+                    ? <span className="text-xs text-primary">Default</span>
                     : <button type="button" className="text-xs text-muted-foreground hover:text-primary" onClick={() => makeDefault(l)}>Set default</button>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">

@@ -416,7 +416,7 @@ export const CustomerAccountOverview: React.FC<Target & { isSupplier?: boolean; 
       )}
 
       {/* Receivables & payables are managed PER ORDER now — open an order to add/see them.
-          "Top items to push" renders separately (CustomerTopItemsCard) BELOW the orders list. */}
+          "Top Items to Push" renders separately (CustomerTopItemsCard) BELOW the orders list. */}
     </div>
   );
 };
@@ -639,7 +639,7 @@ export const CustomerTopItemsCard: React.FC<Target> = ({ contactId, companyId })
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><ShoppingBag className="h-4 w-4" /> Top items to push <span className="text-xs font-normal text-muted-foreground">· in stock</span></CardTitle>
+        <CardTitle className="flex items-center gap-2"><ShoppingBag className="h-4 w-4" /> Top Items to Push <span className="text-xs font-normal text-muted-foreground">· in stock</span></CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <div className="table-scroll">

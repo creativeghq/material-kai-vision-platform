@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
+import { Clapperboard, ClipboardList, Images, Palette, Sparkles } from 'lucide-react';
 
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -15,10 +15,10 @@ import { AGENT_PLAN_LINK, PlansTab } from '../components/PlansTab';
 import { VideoTemplatesTab } from '../components/VideoTemplatesTab';
 
 const TABS: HubTabItem[] = [
-  { id: 'plans', label: 'Plans' },
-  { id: 'video-templates', label: 'Video Templates' },
-  { id: 'library', label: 'Library' },
-  { id: 'brand-kit', label: 'Brand Kit' },
+  { id: 'plans', label: 'Plans', icon: ClipboardList },
+  { id: 'video-templates', label: 'Video Templates', icon: Clapperboard },
+  { id: 'library', label: 'Library', icon: Images },
+  { id: 'brand-kit', label: 'Brand Kit', icon: Palette },
 ];
 type TabId = 'plans' | 'video-templates' | 'library' | 'brand-kit';
 const isTab = (v: string | null): v is TabId => TABS.some((t) => t.id === v);

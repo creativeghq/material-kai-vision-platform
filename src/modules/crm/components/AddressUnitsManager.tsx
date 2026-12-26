@@ -141,7 +141,7 @@ export const AddressUnitsManager: React.FC<Props> = ({ companyId, contactId, rea
           />
         )}
         {units.map((u) => (
-          <div key={u.id} className="flex items-start justify-between gap-3 rounded-md border p-3">
+          <div key={u.id} className="flex items-start justify-between gap-3 border-b border-hairline pb-2.5 pt-0.5">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-medium truncate">{u.label}</span>

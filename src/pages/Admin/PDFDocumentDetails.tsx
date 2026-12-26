@@ -271,7 +271,7 @@ export const PDFDocumentDetails: React.FC = () => {
     <>
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Document</CardTitle>
+          <CardTitle>Document</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <div className="flex items-center justify-between gap-2">
@@ -300,7 +300,7 @@ export const PDFDocumentDetails: React.FC = () => {
       </Card>
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Extracted</CardTitle>
+          <CardTitle>Extracted</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {summary.map(({ label, value, icon: Icon }) => (

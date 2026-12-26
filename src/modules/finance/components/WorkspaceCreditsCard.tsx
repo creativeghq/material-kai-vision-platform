@@ -107,7 +107,7 @@ export const WorkspaceCreditsCard: React.FC<{ workspaceId: string }> = ({ worksp
               </div>
             </div>
 
-            <div className="rounded-xl border border-border bg-muted/40 p-4 space-y-3">
+            <div className="border-t border-hairline pt-4 space-y-3">
               <div className="flex flex-wrap gap-2">
                 {FUND_PRESETS.map((p) => (
                   <button

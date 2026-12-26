@@ -83,8 +83,8 @@ export const CbamPositionCard: React.FC<{ workspaceId: string }> = ({ workspaceI
     <Card>
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Scale className="h-4 w-4 text-primary" /> Carbon border adjustment (CBAM)
+          <CardTitle className="flex items-center gap-2">
+            <Scale className="h-4 w-4 text-primary" /> Carbon Border Adjustment (CBAM)
           </CardTitle>
           <CardDescription>
             Ceramics are not in Annex I. What counts is the metal on the same orders — fixings,

@@ -185,7 +185,7 @@ export const LlmMentionsPanel: React.FC<{
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <Globe2 className="h-4 w-4 text-primary" />
               In the wider corpus
             </CardTitle>

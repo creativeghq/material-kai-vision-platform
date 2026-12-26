@@ -3,7 +3,7 @@
  * each type's default income classification, and its numbering series.
  */
 import React, { useEffect, useState } from 'react';
-import { Loader2, Plus, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
+import { Loader2, Plus, Trash2, ChevronDown, ChevronRight, Check, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -194,7 +194,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                               value={nextEdits[s.id] ?? String(s.next_number)}
                               onChange={(e) => setNextEdits((m) => ({ ...m, [s.id]: e.target.value }))}
                             />
-                            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => saveNextNumber(s)}>Save</Button>
+                            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => saveNextNumber(s)}><Check className="h-3.5 w-3.5" /> Save</Button>
                             <button type="button" onClick={() => toggleSeriesActive(s)}>
                               <Badge variant={s.is_active ? 'default' : 'secondary'} className="text-xs cursor-pointer">{s.is_active ? 'active' : 'inactive'}</Badge>
                             </button>
@@ -203,7 +203,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                         ))}
 
                         {addingFor === t.code && (
-                          <div className="flex flex-wrap items-end gap-2 rounded-md border border-hairline p-2">
+                          <div className="flex flex-wrap items-end gap-2 border-t border-hairline pt-4">
                             <div className="space-y-1">
                               <span className="text-xs text-muted-foreground">Series</span>
                               <Input className="h-7 w-28 text-xs" value={newSeries} onChange={(e) => setNewSeries(e.target.value)} placeholder="INV-" />
@@ -233,8 +233,8 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                                 </SelectContent>
                               </Select>
                             </div>
-                            <Button size="sm" className="h-7" onClick={() => submitNewSeries(t.code)}>Add</Button>
-                            <Button size="sm" variant="ghost" className="h-7" onClick={() => setAddingFor(null)}>Cancel</Button>
+                            <Button size="sm" className="h-7" onClick={() => submitNewSeries(t.code)}><Plus className="h-3.5 w-3.5" /> Add</Button>
+                            <Button size="sm" variant="ghost" className="h-7" onClick={() => setAddingFor(null)}><X className="h-3.5 w-3.5" /> Cancel</Button>
                           </div>
                         )}
                         <p className="text-xs text-muted-foreground">Set the start number to continue from your previous software (e.g. last invoice was 1450 → start at 1451). A range for a channel is used only by that channel&apos;s documents; everything else keeps the “All sales” range.</p>

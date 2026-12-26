@@ -83,7 +83,7 @@ export const PresencePlanCard: React.FC<{ websiteId: string }> = ({ websiteId })
   return (
     <Card className="dashboard-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base"><Compass className="h-4 w-4 text-primary" /> Presence beyond Google</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Compass className="h-4 w-4 text-primary" /> Presence beyond Google</CardTitle>
         <CardDescription>
           AI assistants quote YouTube, Reddit, Pinterest and review sites. This searches your top non-branded queries
           there, says where you appear, and lists what to do on each.

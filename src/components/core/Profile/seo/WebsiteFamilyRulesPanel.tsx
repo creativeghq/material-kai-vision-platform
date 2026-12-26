@@ -119,7 +119,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Page Families</CardTitle>
+          <CardTitle>Page Families</CardTitle>
           <CardDescription>
             Group pages you want to read together. A page joins the first family it matches; the rest are reported as Other.
           </CardDescription>
@@ -152,13 +152,13 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
       {suggestions && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Suggested From the Site's Structure</CardTitle>
+            <CardTitle>Suggested From the Site's Structure</CardTitle>
             <CardDescription>Read from the live pages in the sitemap. Add the ones that fit, then rename them.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {suggestions.length === 0 && <p className="text-sm text-muted-foreground">The site has too few pages in shared folders to suggest a grouping. Add families by hand.</p>}
             {suggestions.map((s) => (
-              <div key={s.name + s.patterns[0]} className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-hairline p-2">
+              <div key={s.name + s.patterns[0]} className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2.5 pt-0.5">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{s.name} <span className="text-xs font-normal text-muted-foreground">· {s.pages.toLocaleString()} pages</span></p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -242,7 +242,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
       {facts && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">What the Site's Pages Declare</CardTitle>
+            <CardTitle>What the Site's Pages Declare</CardTitle>
             <CardDescription>
               Read from {facts.typed_pages.toLocaleString()} of {facts.live_pages.toLocaleString()} live pages — run the page check above to read the rest.
               Use these names in Page Types and Listed in Sitemap.
@@ -271,7 +271,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
       {preview && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Preview</CardTitle>
+            <CardTitle>Preview</CardTitle>
             <CardDescription>{preview.total_pages.toLocaleString()} live pages. Not saved yet.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">

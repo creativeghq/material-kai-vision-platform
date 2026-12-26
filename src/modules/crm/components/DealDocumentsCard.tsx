@@ -131,7 +131,7 @@ export const DealDocumentsCard: React.FC<{
     <Card>
       <CardHeader className="border-b border-border/60 px-5 py-3 flex-row items-center justify-between space-y-0 gap-3">
         <div>
-          <CardTitle className="text-base">Documents</CardTitle>
+          <CardTitle>Documents</CardTitle>
           {rows.length > 0 && (
             <p className="text-xs text-muted-foreground tabular-nums">
               {formatMoney(totals.quoted, currency)} quoted · {formatMoney(totals.ordered, currency)} ordered

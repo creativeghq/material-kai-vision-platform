@@ -382,7 +382,7 @@ export const CrmBankAccountsCard: React.FC<Props> = ({ workspaceId, companyId, c
         ) : (
           <>
             {rows.map((r) => editingId === r.id ? <div key={r.id}>{editor}</div> : (
-              <div key={r.id} className="flex items-start justify-between gap-3 rounded-md border border-border/60 p-3">
+              <div key={r.id} className="flex items-start justify-between gap-3 border-b border-hairline pb-2.5 pt-0.5">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-medium truncate">{r.bank_name}</span>

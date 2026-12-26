@@ -138,9 +138,9 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
         ) : (
           <div className="space-y-2">
             {rules.map((r) => (
-              <div key={r.id} className="flex items-center justify-between rounded-md border border-hairline px-3 py-2 text-sm">
+              <div key={r.id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5 text-sm">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{TYPE_LABELS[r.rule_type] ?? r.rule_type}</span>
+                  <span className="text-xs capitalize">{TYPE_LABELS[r.rule_type] ?? r.rule_type}</span>
                   <span className="truncate capitalize">{describe(r)}</span>
                 </div>
                 <button type="button" className="text-muted-foreground hover:text-destructive" onClick={() => remove(r.id)}>

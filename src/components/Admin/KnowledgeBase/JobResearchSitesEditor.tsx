@@ -3,6 +3,7 @@
 import { useId, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
+import { HubEmptyState } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -215,17 +216,17 @@ export function JobResearchSitesEditor() {
               className="flex items-center gap-2"
             >
               {t.label}
-              <Badge variant="outline" className="ml-1 text-xs">{enabledCount(t.key)}</Badge>
+              <span className="tabular-nums opacity-70">{enabledCount(t.key)}</span>
             </TabsTrigger>
           ))}
         </TabsList>
 
         <TabsContent value={tab} className="mt-3">
-          <p className="text-xs text-muted-foreground mb-3">{config.description}</p>
+          <p className="mb-3 text-sm text-muted-foreground">{config.description}</p>
 
           <Card>
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <CardTitle className="font-normal">{config.label}</CardTitle>
+              <CardTitle>{config.label}</CardTitle>
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="outline" onClick={() => setBulkOpen(true)}>
                   <ListPlus className="h-3 w-3 mr-1" />Bulk paste
@@ -242,9 +243,11 @@ export function JobResearchSitesEditor() {
                   <Skeleton className="h-10 w-full" />
                 </div>
               ) : currentRows.length === 0 ? (
-                <div className="p-10 text-center text-sm text-muted-foreground">
-                  No {config.label.toLowerCase()} yet. Click "Add resource" or "Bulk paste".
-                </div>
+                <HubEmptyState
+                  icon={ListPlus}
+                  title={`No ${config.label.toLowerCase()} yet`}
+                  action={<Button size="sm" variant="outline" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" />Add resource</Button>}
+                />
               ) : (
                 <Table className="table-fixed w-full">
                   <TableHeader>
@@ -306,7 +309,7 @@ export function JobResearchSitesEditor() {
 
           {tab === 'perplexity_domain' && currentRows.filter(s => s.is_enabled).length > 10 && (
             <div className="mt-3 text-xs text-[hsl(var(--accent-text))]">
-              ⚠ Perplexity caps the domain filter at 10. You have {currentRows.filter(s => s.is_enabled).length} enabled —
+              Perplexity caps the domain filter at 10. You have {currentRows.filter(s => s.is_enabled).length} enabled, so
               only the first 10 (alphabetical) will be used per search.
             </div>
           )}

@@ -55,7 +55,7 @@ export const WebsiteLeadEventsCard: React.FC<{ websiteId: string }> = ({ website
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div>
-          <CardTitle className="text-base">Lead Events</CardTitle>
+          <CardTitle>Lead Events</CardTitle>
           <CardDescription>
             The Google Analytics events that mean someone got in touch — a call, a WhatsApp tap, a form sent. Read from what this site actually fires
             {state.window?.start ? ` (${formatDate(state.window.start)} – ${formatDate(state.window.end ?? state.window.start)})` : ''}.

@@ -137,7 +137,7 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
     <Card className="dashboard-card">
       <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2">
             <FileBarChart className="h-4 w-4 text-primary" />
             Reports
           </CardTitle>

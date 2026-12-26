@@ -128,6 +128,10 @@ Each names one part of one component:
 
 ---
 
+**Charts** use `--chart-1` to `--chart-5`, in that order: brown, gold, blue, clay, teal (gold first in dark). One series
+is one colour, and bars of the same measure all share it. Never two vertical axes: draw two small charts. Two or more
+series get a legend.
+
 ## 2. Surfaces and shape
 
 ```
@@ -313,6 +317,9 @@ with the accent button beside it. It sits next to what it scopes.
 
 Square, 46×26 with a 20px knob. Accent when on, track colour when off.
 
+A setting that is on or off is `FormSwitchRow` (`form-layout.tsx`): name and one line of detail left, switch right, a
+hairline under it. Never a box per setting.
+
 ### Section tabs (`HubSectionTabs`)
 
 **A page has no left sidebar.** Its sections are one row of icon tabs under the heading, so the content always has
@@ -474,6 +481,9 @@ Guarded by [tests/unit/formLayout.test.ts](../tests/unit/formLayout.test.ts); it
 allowlist is shrink-only with a reason per entry.
 
 ---
+
+Inside a settings card nothing is boxed again: groups are `FormSection`s or a hairline and space, and list entries are
+ruled rows. A `CardTitle` takes no size class; it is the same everywhere.
 
 ## 6d. The page frame
 

@@ -53,7 +53,7 @@ export type AssessmentDimension = (typeof ASSESSMENT_DIMENSIONS)[number];
 export const ASSESSMENT_DIMENSION_LABELS:
   Record<AssessmentSubject, Record<AssessmentDimension, string>> = {
   project: {
-    setup: 'Setup & alignment',
+    setup: 'Setup & Alignment',
     commercial: 'Commercial',
     financial: 'Financial',
     schedule: 'Schedule',
@@ -63,18 +63,18 @@ export const ASSESSMENT_DIMENSION_LABELS:
   finance: {
     setup: 'Configuration',
     commercial: 'Pipeline',
-    financial: 'Profitability & cash',
+    financial: 'Profitability & Cash',
     schedule: 'Obligations',
-    delivery: 'Filing & reconciliation',
+    delivery: 'Filing & Reconciliation',
     client: 'Debtors',
   },
   real_estate: {
-    setup: 'Listing completeness',
-    commercial: 'Pricing & offers',
+    setup: 'Listing Completeness',
+    commercial: 'Pricing & Offers',
     financial: 'Returns',
-    schedule: 'Dates & expiries',
+    schedule: 'Dates & Expiries',
     delivery: 'Condition',
-    client: 'Interest & follow-up',
+    client: 'Interest & Follow-Up',
   },
 };
 

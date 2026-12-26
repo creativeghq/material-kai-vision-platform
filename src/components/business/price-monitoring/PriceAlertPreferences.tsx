@@ -195,7 +195,7 @@ export const PriceAlertPreferences: React.FC<PriceAlertPreferencesProps> = ({ pr
               const checked = prefs.alert_channels.includes(id);
               const cost = CHANNEL_COSTS[id] ?? 0;
               return (
-                <div key={id} className="flex items-center justify-between rounded-xl border p-3">
+                <div key={id} className="flex items-center justify-between border-b border-hairline pb-2.5 pt-0.5">
                   <div className="flex items-center gap-3">
                     <Icon className="h-4 w-4 text-primary" />
                     <div>

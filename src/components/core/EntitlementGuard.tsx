@@ -35,7 +35,7 @@ export const EntitlementGuard: React.FC<Props> = ({ moduleSlug, moduleName, chil
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
             <Lock className="h-6 w-6 text-primary" />
           </div>
-          <CardTitle className="text-xl">{label} is a {tier === 'pro' ? 'Pro' : 'paid'} feature</CardTitle>
+          <CardTitle>{label} is a {tier === 'pro' ? 'Pro' : 'paid'} feature</CardTitle>
           <CardDescription>
             This workspace doesn’t have the {label} package yet.
             {price && <> {' '}<span className="font-medium text-foreground">{price}</span>.</>}

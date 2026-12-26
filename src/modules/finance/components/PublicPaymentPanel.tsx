@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Loader2, CheckCircle2, CreditCard, Landmark, Copy, Check, UploadCloud, Send, Paperclip, X, AtSign,
-} from 'lucide-react';
+import { Loader2, CheckCircle2, CreditCard, Landmark, Copy, Check, UploadCloud, Send, Paperclip, X, AtSign, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Textarea } from '@/components/core/ui/textarea';
@@ -147,8 +145,8 @@ const CopyButton: React.FC<{ value: string; label: string }> = ({ value, label }
 const DetailRow: React.FC<{ label: string; value: string; copyValue?: string; mono?: boolean; strong?: boolean }> = ({
   label, value, copyValue, mono, strong,
 }) => (
-  <div className="flex items-center justify-between gap-3 px-3 py-2">
-    <dt className="text-xs text-muted-foreground shrink-0">{label}</dt>
+  <div className="flex items-center justify-between gap-3 py-2">
+    <dt className="text-sm text-muted-foreground shrink-0">{label}</dt>
     <dd className="flex min-w-0 items-center gap-1">
       <span className={`text-right text-sm break-all ${mono ? 'font-mono tabular-nums' : ''} ${strong ? 'font-semibold' : ''}`}>{value}</span>
       {copyValue && <CopyButton value={copyValue} label={label} />}
@@ -157,9 +155,9 @@ const DetailRow: React.FC<{ label: string; value: string; copyValue?: string; mo
 );
 
 export const PayPanel: React.FC<{ title?: React.ReactNode; children: React.ReactNode; className?: string }> = ({ title, children, className }) => (
-  <section className={`rounded-md border border-hairline bg-card ${className ?? ''}`}>
+  <section className={className}>
     {title && (
-      <h2 className="border-b border-hairline bg-surface-sunken px-4 py-2 font-sans text-xs font-semibold">{title}</h2>
+      <h2 className="mb-3.5 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight [&_svg]:h-5 [&_svg]:w-5">{title}</h2>
     )}
     {children}
   </section>
@@ -167,10 +165,10 @@ export const PayPanel: React.FC<{ title?: React.ReactNode; children: React.React
 
 const PROOF_STATE: Record<PublicPaymentProof['state'], { label: string; variant: 'success' | 'error' | 'warning' | 'info' | 'neutral' }> = {
   checking: { label: 'Checking…', variant: 'neutral' },
-  checked: { label: 'Receipt checked — waiting for the bank', variant: 'info' },
-  received: { label: 'Received — the seller will review it', variant: 'warning' },
+  checked: { label: 'Checked, Waiting for the Bank', variant: 'info' },
+  received: { label: 'Received, the Seller Will Review It', variant: 'warning' },
   confirmed: { label: 'Payment Confirmed', variant: 'success' },
-  rejected: { label: 'Not accepted', variant: 'error' },
+  rejected: { label: 'Not Accepted', variant: 'error' },
 };
 
 const proofStatusBadge = (state: PublicPaymentProof['state']) => {
@@ -179,7 +177,7 @@ const proofStatusBadge = (state: PublicPaymentProof['state']) => {
 };
 
 const ReferenceAndAmount: React.FC<{ reference: string; amount: number; currency: string }> = ({ reference, amount, currency }) => (
-  <dl className="divide-y divide-hairline rounded-md border border-hairline">
+  <dl className="divide-y divide-hairline border-y border-hairline">
     <DetailRow label="Reference" value={reference} copyValue={reference} mono strong />
     <DetailRow label="Amount" value={formatMoney(amount, currency)} copyValue={amount.toFixed(2)} mono strong />
   </dl>
@@ -191,16 +189,16 @@ const BankTransferPanel: React.FC<{
   amount: number;
   currency: string;
 }> = ({ bank, reference, amount, currency }) => (
-  <PayPanel title={<span className="flex items-center gap-2"><Landmark className="h-3.5 w-3.5 text-primary" /> Bank transfer details</span>}>
-    <div className="space-y-3 p-4">
-      <p className="text-xs text-muted-foreground">
+  <PayPanel title={<span className="flex items-center gap-2"><Landmark className="h-3.5 w-3.5 text-primary" /> Bank Transfer Details</span>}>
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
         Transfer <strong className="text-foreground">{formatMoney(amount, currency)}</strong> to the account below and
         put <strong className="text-foreground">{reference}</strong> in the transfer reference, so we can match it to your order.
       </p>
       {bank.accounts.map((a) => (
-        <div key={a.iban} className="rounded-md border border-hairline">
+        <div key={a.iban} className="border-t border-hairline">
           {a.bank_name && (
-            <div className="border-b border-hairline bg-surface-sunken px-3 py-1.5 text-xs font-semibold">{a.bank_name}</div>
+            <div className="border-b border-hairline py-2 text-sm font-semibold">{a.bank_name}</div>
           )}
           <dl className="divide-y divide-hairline">
             {bank.beneficiary && <DetailRow label="Beneficiary" value={bank.beneficiary} copyValue={bank.beneficiary} strong />}
@@ -221,18 +219,19 @@ const RevtagPanel: React.FC<{
   amount: number;
   currency: string;
 }> = ({ revtag, beneficiary, reference, amount, currency }) => (
-  <PayPanel title={<span className="flex items-center gap-2"><AtSign className="h-3.5 w-3.5 text-primary" /> Revolut transfer details</span>}>
-    <div className="space-y-3 p-4">
-      <p className="text-xs text-muted-foreground">
+  <PayPanel title={<span className="flex items-center gap-2"><AtSign className="h-3.5 w-3.5 text-primary" /> Revolut Transfer Details</span>}>
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
         In your Revolut app choose <strong className="text-foreground">Send</strong>, search for the username below, send{' '}
         <strong className="text-foreground">{formatMoney(amount, currency)}</strong> and
         put <strong className="text-foreground">{reference}</strong> in the note, so we can match it to your order.
       </p>
-      <dl className="divide-y divide-hairline rounded-md border border-hairline">
+      <dl className="divide-y divide-hairline border-y border-hairline">
         <DetailRow label="Revolut Username" value={`@${revtag}`} copyValue={`@${revtag}`} mono strong />
         {beneficiary && <DetailRow label="Account Name" value={beneficiary} />}
+        <DetailRow label="Reference" value={reference} copyValue={reference} mono strong />
+        <DetailRow label="Amount" value={formatMoney(amount, currency)} copyValue={amount.toFixed(2)} mono strong />
       </dl>
-      <ReferenceAndAmount reference={reference} amount={amount} currency={currency} />
     </div>
   </PayPanel>
 );
@@ -281,20 +280,20 @@ const ProofUploadPanel: React.FC<{
   };
 
   return (
-    <PayPanel title={<span className="flex items-center gap-2"><UploadCloud className="h-3.5 w-3.5 text-primary" /> Upload proof of payment</span>}>
-      <div className="space-y-3 p-4">
-        <p className="text-xs text-muted-foreground">
+    <PayPanel title={<span className="flex items-center gap-2"><UploadCloud className="h-3.5 w-3.5 text-primary" /> Upload Proof of Payment</span>}>
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">
           Upload the receipt of your transfer so we can confirm your payment faster.
         </p>
 
         {proofs.length > 0 && (
-          <ul className="divide-y divide-hairline rounded-md border border-hairline text-sm">
+          <ul className="divide-y divide-hairline border-y border-hairline text-sm">
             {proofs.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
+              <li key={p.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="flex min-w-0 items-center gap-2">
                   <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span className="truncate">{p.file_name || 'Receipt'}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{formatDate(p.created_at, { withTime: true })}</span>
+                  <span className="shrink-0 text-sm text-muted-foreground">{formatDate(p.created_at, { withTime: true })}</span>
                 </span>
                 {proofStatusBadge(p.state)}
               </li>
@@ -305,12 +304,12 @@ const ProofUploadPanel: React.FC<{
         {sent && (
           <div className="flex items-start gap-2 rounded-md border border-hairline bg-surface-sunken p-3 text-sm">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
-            <span>Thank you — we received your receipt and are checking it. Your order is marked paid once the transfer reaches our bank.</span>
+            <span>Thank you, we received your receipt and are checking it. Your order is marked paid once the transfer reaches our bank.</span>
           </div>
         )}
 
         <div>
-          <span className="mb-1 block text-xs font-medium">Receipt file</span>
+          <span className="mb-1 block text-sm font-medium">Receipt file</span>
           <label
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
@@ -328,7 +327,7 @@ const ProofUploadPanel: React.FC<{
               <span className="flex items-center gap-2 text-sm">
                 <Paperclip className="h-4 w-4 text-muted-foreground" />
                 <span className="max-w-[16rem] truncate">{file.name}</span>
-                <span className="text-xs text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
+                <span className="text-sm text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
                 <button
                   type="button"
                   aria-label="Remove file"
@@ -342,14 +341,14 @@ const ProofUploadPanel: React.FC<{
               <>
                 <UploadCloud className="h-6 w-6 text-muted-foreground" />
                 <span className="text-sm">Drag the file here or <span className="text-primary underline">browse</span></span>
-                <span className="text-xs text-muted-foreground">JPG, PNG, PDF — up to 5 MB</span>
+                <span className="text-sm text-muted-foreground">JPG, PNG or PDF, up to 5 MB</span>
               </>
             )}
           </label>
         </div>
 
         <div>
-          <label htmlFor="proof-note" className="mb-1 block text-xs font-medium">Note (optional)</label>
+          <label htmlFor="proof-note" className="mb-1 block text-sm font-medium">Note (optional)</label>
           <Textarea
             id="proof-note"
             value={note}
@@ -452,8 +451,8 @@ export const PublicPaymentPanel: React.FC<{
 
   if (bankRef) {
     return (
-      <PayPanel title={<span className="flex items-center gap-2"><Landmark className="h-3.5 w-3.5 text-primary" /> Pay by bank transfer</span>}>
-        <div className="space-y-4 p-4">
+      <PayPanel title={<span className="flex items-center gap-2"><Landmark className="h-3.5 w-3.5 text-primary" /> Pay by Bank Transfer</span>}>
+        <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
             Open your banking app, start a transfer of{' '}
             <strong className="text-foreground">{formatMoney(bankRef.amount, bankRef.currency)}</strong>, and paste this code
@@ -471,11 +470,11 @@ export const PublicPaymentPanel: React.FC<{
               <Copy className="h-3.5 w-3.5 mr-2" /> {codeCopied ? 'Copied!' : 'Copy code'}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Transfer exactly this amount — banks reject a different one. Your invoice updates
+          <p className="text-sm text-muted-foreground">
+            Transfer exactly this amount: banks reject a different one. Your invoice updates
             automatically once the transfer clears, usually within one business day.
           </p>
-          <Button variant="ghost" size="sm" onClick={() => setBankRef(null)}>Choose another way to pay</Button>
+          <Button variant="ghost" size="sm" onClick={() => setBankRef(null)}><ArrowLeft className="h-4 w-4" />Choose another way to pay</Button>
         </div>
       </PayPanel>
     );
@@ -489,11 +488,11 @@ export const PublicPaymentPanel: React.FC<{
     : m === 'revtag' ? <AtSign className="h-3.5 w-3.5 shrink-0" /> : <Landmark className="h-3.5 w-3.5 shrink-0" />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-9">
       <PayPanel title="Payment">
-        <div className="space-y-4 p-4">
+        <div className="space-y-4">
           <div className="space-y-2">
-            <span id="pay-amount-label" className="text-xs font-medium">How much would you like to pay?</span>
+            <span id="pay-amount-label" className="text-sm font-medium">How much would you like to pay?</span>
             <div className="grid gap-2" role="radiogroup" aria-labelledby="pay-amount-label">
               {canDeposit && (
                 <button type="button" role="radio" aria-checked={choice === 'deposit'} onClick={() => setChoice('deposit')}
@@ -524,7 +523,7 @@ export const PublicPaymentPanel: React.FC<{
               </div>
             </div>
             {info.min_amount > 0 && info.min_amount < info.amount_due - 0.005 && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Minimum payable now: {formatMoney(info.min_amount, info.currency)}.
               </p>
             )}
@@ -532,7 +531,7 @@ export const PublicPaymentPanel: React.FC<{
 
           {payOptions.length > 1 && (
             <div className="space-y-2">
-              <span id="pay-method-label" className="text-xs font-medium">How would you like to pay?</span>
+              <span id="pay-method-label" className="text-sm font-medium">How would you like to pay?</span>
               <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="pay-method-label">
                 {payOptions.map((o) => (
                   <button key={o.key} type="button" role="radio" aria-checked={selected?.key === o.key}
@@ -559,7 +558,7 @@ export const PublicPaymentPanel: React.FC<{
           {payOptions.length === 0 ? (
             <div className="rounded-md border border-hairline bg-surface-sunken p-3 text-center">
               <p className="text-sm">Payment is arranged directly with the seller</p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 There is no online payment for this order. Please contact the seller to agree how to pay.
               </p>
             </div>
@@ -574,7 +573,7 @@ export const PublicPaymentPanel: React.FC<{
                   ? `Get a code for ${formatMoney(chosenAmount() ?? 0, info.currency)}`
                   : `Pay ${formatMoney(chosenAmount() ?? 0, info.currency)}`}
               </Button>
-              <p className="text-xs text-muted-foreground text-center">
+              <p className="text-sm text-muted-foreground text-center">
                 {selected?.method === 'bank_reference'
                   ? `Secure payment via ${selected.label.split('—')[1]?.trim() || 'bank transfer'}. You'll get a code to use in your banking app.`
                   : `Secure payment via ${selected?.label.split('—')[1]?.trim() || 'our provider'}. You'll be redirected to complete it.`}

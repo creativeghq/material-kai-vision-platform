@@ -176,7 +176,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0">
           <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <ClipboardList className="h-4 w-4 text-primary" /> Selections
             </CardTitle>
             <CardDescription>
@@ -325,7 +325,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
           { id: 'allowances', label: 'Allowances', icon: Tag, hidden: !(canFinance && position), content: (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Allowances</CardTitle>
+            <CardTitle>Allowances</CardTitle>
             <CardDescription>{FROZEN_IS_THE_POINT}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">

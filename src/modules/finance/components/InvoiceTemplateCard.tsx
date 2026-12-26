@@ -104,7 +104,7 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><FileText className="h-4 w-4" /> Invoice design template</CardTitle>
+        <CardTitle className="flex items-center gap-2"><FileText className="h-4 w-4" /> Invoice Design Template</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="space-y-1.5 max-w-md">

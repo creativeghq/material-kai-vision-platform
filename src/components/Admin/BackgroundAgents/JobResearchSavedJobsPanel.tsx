@@ -1,8 +1,8 @@
 /** Saved/applied job-listing triage for a single job-research agent. */
 
 import { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Bookmark, CheckCircle2, X, Briefcase } from 'lucide-react';
-import { Badge } from '@/components/core/ui/badge';
+import { ExternalLink, Bookmark, CheckCircle2, X, Briefcase, List, TriangleAlert } from 'lucide-react';
+import { HubEmptyState } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import {
   Tabs, TabsList, TabsTrigger, TabsContent,
@@ -88,7 +88,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
     try {
       await jobResearchService.correctMatch(l.id, 'mismatch', reason || undefined);
       setListings(prev => prev.filter(x => x.id !== l.id));  // It'll now be filtered out
-      toast({ title: 'Recorded — classifier will mirror this on next refresh' });
+      toast({ title: 'Recorded. The next refresh takes it into account.' });
     } catch (e: unknown) {
       toast({ title: 'Failed', description: String(e), variant: 'destructive' });
     }
@@ -105,10 +105,10 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <Briefcase className="h-4 w-4 text-primary" />
-        <span className="text-xs font-medium">Saved / Applied jobs (last 90 days)</span>
-      </div>
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <Briefcase className="h-4 w-4 text-[hsl(var(--accent-text))]" aria-hidden="true" />
+        Saved and Applied Jobs, Last 90 Days
+      </h3>
 
       <Tabs value={filter} onValueChange={v => setFilter(v as Filter)}>
         <TabsList className="w-full h-auto flex-wrap justify-start gap-2 bg-transparent p-0">
@@ -119,22 +119,24 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
               className="flex items-center gap-2"
             >
               {f.label}
-              <Badge variant="outline" className="ml-1 text-xs">{counts[f.key]}</Badge>
+              <span className="tabular-nums opacity-70">{counts[f.key]}</span>
             </TabsTrigger>
           ))}
         </TabsList>
 
         <TabsContent value={filter} className="mt-3">
           {filtered.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-6">
-              {filter === 'all'
-                ? 'No matches in this tracked search yet.'
-                : `No jobs marked as ${filter} yet. Use the buttons in the chat findings card to triage.`}
-            </p>
+            <HubEmptyState
+              icon={Briefcase}
+              variant={filter === 'all' ? 'empty' : 'filtered'}
+              title={filter === 'all' ? 'No matches in this search yet' : `No jobs marked as ${filter} yet`}
+              description={filter === 'all' ? 'Jobs appear here after the search runs.' : 'Mark a job from the list or from the findings in the chat.'}
+              action={filter === 'all' || counts.all === 0 ? undefined : <Button size="sm" variant="outline" onClick={() => setFilter('all')}><List className="h-4 w-4" />Show all jobs</Button>}
+            />
           ) : (
-            <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+            <div className="max-h-[420px] overflow-y-auto pr-1">
               {filtered.map(l => (
-                <div key={l.id} className="border rounded-md p-2.5 bg-card/40">
+                <div key={l.id} className="border-b border-hairline py-3">
                   <div className="flex items-start justify-between gap-2">
                     <a
                       href={l.url}
@@ -142,7 +144,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                       rel="noreferrer"
                       className="text-sm font-medium hover:underline inline-flex items-start gap-1 min-w-0 flex-1"
                     >
-                      <span className="line-clamp-1">{l.title || '(untitled)'}</span>
+                      <span className="line-clamp-1">{l.title || 'Untitled'}</span>
                       <ExternalLink className="h-3 w-3 shrink-0 mt-0.5 text-muted-foreground" />
                     </a>
                     {l.user_action && (
@@ -169,7 +171,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                     <Button
                       size="sm"
                       variant="ghost" aria-pressed={l.user_action === 'saved'}
-                      className={`h-6 text-xs ${l.user_action === 'saved' ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : ''}`}
+                      className={`${l.user_action === 'saved' ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : ''}`}
                       onClick={() => onMark(l, 'saved')}
                     >
                       <Bookmark className="h-3 w-3 mr-1" />Save
@@ -177,7 +179,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                     <Button
                       size="sm"
                       variant="ghost" aria-pressed={l.user_action === 'applied'}
-                      className={`h-6 text-xs ${l.user_action === 'applied' ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : ''}`}
+                      className={`${l.user_action === 'applied' ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : ''}`}
                       onClick={() => onMark(l, 'applied')}
                     >
                       <CheckCircle2 className="h-3 w-3 mr-1" />Applied
@@ -185,7 +187,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 text-xs"
+
                       onClick={() => onMark(l, null)}
                       title="Dismiss / Clear status"
                     >
@@ -194,11 +196,11 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 text-xs ml-auto text-muted-foreground hover:text-[hsl(var(--text-failed))]"
+                      className="ml-auto text-muted-foreground hover:text-[hsl(var(--text-failed))]"
                       onClick={() => onWrongMatch(l)}
                       title="Tell the classifier this was wrong"
                     >
-                      ⚠ Wrong match
+                      <TriangleAlert className="h-3 w-3 mr-1" />Wrong match
                     </Button>
                   </div>
                 </div>

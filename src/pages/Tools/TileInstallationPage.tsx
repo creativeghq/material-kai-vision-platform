@@ -3,9 +3,8 @@ import { Grid3x3, TriangleAlert, Trash2 } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
-import { Switch } from '@/components/core/ui/switch';
 import { Button } from '@/components/core/ui/button';
-import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layout';
+import { FormField, FormGrid, FormSection, FormSwitchRow } from '@/components/core/ui/form-layout';
 import {
   Select,
   SelectContent,
@@ -255,12 +254,12 @@ export default function TileInstallationPage() {
               </FormGrid>
               <Swatches label="Grout Colour" options={GROUT_COLORS} value={groutColor} onChange={setGroutColor} />
               <div className="space-y-2 pt-1">
-                <ToggleRow label="Prime the floor first" checked={prime} onChange={setPrime} />
-                <ToggleRow
+                <FormSwitchRow label="Prime the Floor First" checked={prime} onCheckedChange={setPrime} />
+                <FormSwitchRow
                   label="Back-Butter Tiles"
-                  hint={suggestBackButter(longSide) ? 'Recommended for tiles this large' : undefined}
+                  detail={suggestBackButter(longSide) ? 'Recommended for tiles this large' : undefined}
                   checked={backButter}
-                  onChange={setBackButter}
+                  onCheckedChange={setBackButter}
                 />
               </div>
             </FormSection>
@@ -377,28 +376,6 @@ function Row({ label, value }: { label: string; value: string }) {
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="text-right font-medium tabular-nums">{value}</dd>
     </div>
-  );
-}
-
-function ToggleRow({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <label className="flex items-center justify-between gap-3 text-sm">
-      <span>
-        {label}
-        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
-      </span>
-      <Switch checked={checked} onCheckedChange={onChange} />
-    </label>
   );
 }
 

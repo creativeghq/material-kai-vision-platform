@@ -29,7 +29,7 @@ const TravelPage: React.FC = () => {
         ) : !activeWorkspaceId ? (
           <HubEmptyState icon={Plane} title="No active workspace" description="Join or create a workspace to plan travel." />
         ) : (
-          <TravelWorkspace workspaceId={activeWorkspaceId} />
+          <TravelWorkspace workspaceId={activeWorkspaceId} page />
         )}
       </div>
     </div>

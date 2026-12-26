@@ -119,7 +119,7 @@ export const CardsExpensesCard: React.FC<{ workspaceId: string; standalone?: boo
     <Card>
       <CardHeader className="flex flex-row items-start justify-between space-y-0">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base"><CreditCard className="h-4 w-4" /> Team Cards &amp; Expenses</CardTitle>
+          <CardTitle className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> Team Cards &amp; Expenses</CardTitle>
           <CardDescription>
             Issue virtual Revolut cards to team members and browse card expenses with their receipts.
           </CardDescription>

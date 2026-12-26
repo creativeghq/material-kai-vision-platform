@@ -625,7 +625,7 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
       {isSearching ? (
         <Card aria-busy="true" aria-live="polite">
           <CardHeader className="space-y-3">
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
               <span className="truncate">
                 {IMAGE_MODES.includes(activeMode)

@@ -102,7 +102,7 @@ export const TopicPlanCard: React.FC<{ websiteId: string; onOpenResearch?: () =>
   return (
     <Card className="dashboard-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base"><ListTree className="h-4 w-4 text-primary" /> Topic plan</CardTitle>
+        <CardTitle className="flex items-center gap-2"><ListTree className="h-4 w-4 text-primary" /> Topic plan</CardTitle>
         <CardDescription>
           One page per keyword cluster, under its pillar. A page moves to Writing, Written and Published by itself when an
           article for its keyword exists, is finished and goes live.

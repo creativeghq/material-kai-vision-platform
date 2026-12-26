@@ -19,7 +19,7 @@ import {
   HUB_FILTER_ALL, type HubTableField, type HubSort,
 } from '@/components/core/hub';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
-import { Loader2, Plus, Handshake } from 'lucide-react';
+import { Loader2, Plus, Handshake, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { todayLocalISO } from '@/utils/datetime';
@@ -206,7 +206,7 @@ export const SelfBillingCard: React.FC<{ workspaceId: string }> = ({ workspaceId
             )}
 
             {rows.length > 0 && (
-              <div className="overflow-hidden rounded-md border border-hairline">
+              <div className="overflow-hidden">
                 {rows.length > 8 && (
                   <HubToolbar
                     search={t.search}
@@ -281,7 +281,7 @@ export const SelfBillingCard: React.FC<{ workspaceId: string }> = ({ workspaceId
             )}
 
             {adding && (
-              <div className="space-y-3 rounded-sm border border-hairline bg-surface-sunken p-3">
+              <div className="space-y-3 border-t border-hairline pt-4">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="space-y-1">
                     <Label htmlFor={`${uid}-supplier-id`} className="text-xs">Supplier</Label>
@@ -327,7 +327,7 @@ export const SelfBillingCard: React.FC<{ workspaceId: string }> = ({ workspaceId
                   <Button size="sm" disabled={busy} onClick={() => void add()}>
                     {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null} Save
                   </Button>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => setAdding(false)}>Cancel</Button>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => setAdding(false)}><X className="h-3.5 w-3.5" /> Cancel</Button>
                 </div>
               </div>
             )}

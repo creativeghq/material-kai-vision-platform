@@ -29,19 +29,19 @@ const AadeRecordPanel: React.FC<{ fiscal: PublicFiscalRecord }> = ({ fiscal }) =
     ['Issued', fiscal.issued_at ? formatDate(fiscal.issued_at, { withTime: true }) : null],
   ];
   return (
-    <div className="rounded-lg border border-hairline text-sm">
-      <div className="flex items-center gap-2 border-b border-hairline bg-surface-sunken px-3 py-2 text-xs font-semibold">
-        <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Filed with ΑΑΔΕ (myDATA)
+    <div className="text-sm">
+      <div className="flex items-center gap-2 border-b border-hairline pb-2.5 text-base font-medium">
+        <ShieldCheck className="h-5 w-5 text-primary" /> Filed with ΑΑΔΕ (myDATA)
       </div>
       <dl className="divide-y divide-hairline">
         {rows.filter(([, v]) => v).map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-3 px-3 py-1.5">
+          <div key={k} className="flex justify-between gap-3 py-2">
             <dt className="text-muted-foreground shrink-0">{k}</dt>
             <dd className="font-mono text-xs break-all text-right">{v}</dd>
           </div>
         ))}
       </dl>
-      <div className="flex flex-wrap gap-2 border-t border-hairline px-3 py-2">
+      <div className="flex flex-wrap gap-2 border-t border-hairline py-2.5">
         {fiscal.provider_url && (
           <a href={fiscal.provider_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
             <ExternalLink className="h-3 w-3" /> Filed copy{fiscal.provider_name ? ` (${fiscal.provider_name})` : ''}
@@ -54,7 +54,7 @@ const AadeRecordPanel: React.FC<{ fiscal: PublicFiscalRecord }> = ({ fiscal }) =
         )}
       </div>
       {fiscal.provider_name && (
-        <p className="border-t border-hairline px-3 py-1.5 text-xs text-muted-foreground">
+        <p className="border-t border-hairline py-2 text-xs text-muted-foreground">
           Transmitted via {fiscal.provider_name}{fiscal.provider_website ? ` | ${fiscal.provider_website}` : ''}
         </p>
       )}
@@ -74,13 +74,13 @@ const OTHER_TOTAL_ROWS: Array<[keyof PublicPayOtherTotals, string, 1 | -1]> = [
 const OrderLinesPanel: React.FC<{ info: PayInfo }> = ({ info }) => {
   if (info.lines.length === 0) return null;
   return (
-    <Panel title="Order details">
+    <Panel title="Order Details">
       <ul className="divide-y divide-hairline">
         {info.lines.map((l, i) => (
-          <li key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
+          <li key={i} className="flex items-start justify-between gap-3 py-3 text-base">
             <div className="min-w-0">
               <p className="font-medium">{l.description}</p>
-              <p className="text-xs text-muted-foreground tabular-nums">
+              <p className="text-sm text-muted-foreground tabular-nums">
                 {l.sku ? `${l.sku} · ` : ''}{l.quantity}{l.unit ? ` ${l.unit}` : ''} × {formatMoney(l.unit_price, info.currency)}
                 {l.discount ? ` − ${formatMoney(l.discount, info.currency)} discount` : ''}
               </p>
@@ -89,26 +89,26 @@ const OrderLinesPanel: React.FC<{ info: PayInfo }> = ({ info }) => {
           </li>
         ))}
       </ul>
-      <dl className="divide-y divide-hairline border-t border-hairline text-sm">
+      <dl className="divide-y divide-hairline border-y border-hairline text-sm">
         {info.subtotal_net != null && (
-          <div className="flex justify-between px-4 py-2">
+          <div className="flex justify-between py-2">
             <dt className="text-muted-foreground">Net amount</dt>
             <dd className="tabular-nums">{formatMoney(info.subtotal_net, info.currency)}</dd>
           </div>
         )}
         {info.vat_amount != null && (
-          <div className="flex justify-between px-4 py-2">
+          <div className="flex justify-between py-2">
             <dt className="text-muted-foreground">VAT</dt>
             <dd className="tabular-nums">{formatMoney(info.vat_amount, info.currency)}</dd>
           </div>
         )}
         {info.other_totals && OTHER_TOTAL_ROWS.filter(([k]) => Math.abs(info.other_totals![k]) > 0.005).map(([k, label, sign]) => (
-          <div key={k} className="flex justify-between px-4 py-2">
+          <div key={k} className="flex justify-between py-2">
             <dt className="text-muted-foreground">{label}</dt>
             <dd className="tabular-nums">{sign < 0 ? '− ' : ''}{formatMoney(info.other_totals![k], info.currency)}</dd>
           </div>
         ))}
-        <div className="flex justify-between px-4 py-2 font-semibold">
+        <div className="flex justify-between py-2.5 text-base font-semibold">
           <dt>Total</dt>
           <dd className="tabular-nums">{formatMoney(info.total, info.currency)}</dd>
         </div>
@@ -299,12 +299,12 @@ const PayInvoicePage: React.FC = () => {
   const docLabel = info.is_pre_invoice ? 'Order' : 'Invoice';
   return (
     <div className="min-h-screen bg-background px-4 py-8">
-      <div className="mx-auto w-full max-w-3xl space-y-7">
+      <div className="mx-auto w-full max-w-3xl space-y-9">
         <header>
           <div>
             {justPlaced ? (
               <>
-                <p className="mb-3 flex items-center gap-2 text-base"><CheckCircle2 className="h-5 w-5 text-success" /> Thank you — we have received your order.</p>
+                <p className="mb-3 flex items-center gap-2 text-base"><CheckCircle2 className="h-5 w-5 text-success" /> Thank you, we have received your order.</p>
               </>
             ) : null}
             <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{docLabel} {info.internal_number}</h1>

@@ -63,8 +63,8 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <CreditCard className="h-4 w-4 text-primary" /> POS interconnection
+        <CardTitle className="flex items-center gap-2">
+          <CreditCard className="h-4 w-4 text-primary" /> POS Interconnection
         </CardTitle>
         <CardDescription>
           A payment terminal taking retail transactions that require a ΦΗΜ must be interconnected —
@@ -204,7 +204,7 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
               </div>
             )}
 
-            <div className="rounded-md border border-hairline bg-surface-sunken p-2 text-xs text-muted-foreground">
+            <div className="border-t border-hairline pt-4 text-xs text-muted-foreground">
               <span className="text-foreground text-xs font-medium">Establishment Code</span>
               <p className="mt-1">{BRANCH_IS_IDENTITY}</p>
             </div>
