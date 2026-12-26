@@ -71,7 +71,7 @@ async function attachToPost(db: DbClient, asset: any, url: string, credits: numb
   }
   const { data, error } = await db.from('social_posts').insert({
     workspace_id: asset.workspace_id, user_id: userId, platform: asset.channel, post_type: 'video', video_url: url,
-    status: 'draft', credits_used: credits, generation_model: 'template', metadata: { creative_asset_id: asset.id },
+    status: 'draft', credits_used: credits, credits_breakdown: { video: credits }, generation_model: 'template', metadata: { creative_asset_id: asset.id },
   }).select('id').single();
   if (error) throw new Error(`its draft post was not created: ${error.message}`);
   return data.id;
