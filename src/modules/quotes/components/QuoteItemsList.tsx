@@ -408,7 +408,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
     const line = describeLine(item);
     const netUnit = line.effectivePrice != null ? Number(line.effectivePrice) : null;
     const price = line.callForPrice ? 'unpriced' : grossMode ? line.grossUnit : netUnit;
-    const name = line.isCustom ? line.displayName : line.productName;
+    const name = line.productName;
     const key = [item.product_id, name, ...line.unnamedParts, item.custom_sku, line.unit, price, line.awaitingSupplier].join('|');
     const total = line.callForPrice || line.displayTotal == null ? null : Number(line.displayTotal);
     const row = byItem.get(key);
