@@ -94,7 +94,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   const trail = useAdminBreadcrumbs(breadcrumbs, title);
   return (
-    <section className="border-b border-hairline bg-card px-4 pt-3 sm:px-6">
+    <section className="border-b border-[color:var(--page-header-rule)] bg-[hsl(var(--page-header))] px-4 pt-3 sm:px-6">
       <PageBreadcrumbs crumbs={trail} />
 
       {/* On mobile the actions drop to their own row (and may wrap) so a wide
@@ -117,7 +117,7 @@ export function PageHeader({
           )}
           <div className="min-w-0">
             <h1
-              className={`truncate text-xl font-semibold leading-tight tracking-tight text-foreground ${
+              className={`truncate text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-tight tracking-tight text-foreground ${
                 recordTitle ? 'font-sans' : 'font-display'
               }`}
             >

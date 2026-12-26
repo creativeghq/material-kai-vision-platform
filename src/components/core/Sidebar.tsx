@@ -23,6 +23,9 @@ import { WorkspaceSwitcher } from '@/components/core/WorkspaceSwitcher';
 import { AppLauncher } from '@/components/core/AppLauncher';
 import { GlobalSearch } from '@/components/core/GlobalSearch';
 
+const NAV_ACTIVE = 'bg-[var(--nav-active)] text-[hsl(var(--nav-active-foreground))] font-[number:var(--nav-active-weight)]';
+const NAV_IDLE = 'text-[hsl(var(--nav-foreground))] font-medium hover:bg-surface-hover hover:text-foreground';
+
 /** Header toggle to hide/show all prices across browse surfaces (demos / material research). */
 const ShowPricesToggle: React.FC = () => {
   const { showPrices, toggle } = useShowPrices();
@@ -80,8 +83,8 @@ export const Sidebar: React.FC = () => {
           // was a 28x32 icon-only hit area for the primary account entry point.
           className={`flex min-h-9 min-w-9 items-center justify-center gap-2 px-2 py-1.5 rounded-sm text-sm transition-colors duration-100 md:min-h-0 md:min-w-0 md:px-2.5 ${
             isActive('/profile')
-              ? 'bg-primary/[0.12] text-primary font-semibold'
-              : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+              ? NAV_ACTIVE
+              : NAV_IDLE
           }`}
         >
           {accountAvatar('h-5 w-5')}
@@ -136,8 +139,8 @@ export const Sidebar: React.FC = () => {
       to="/profile"
       className={`flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-sm transition-colors duration-100 ${
         isActive('/profile')
-          ? 'bg-primary/[0.12] text-primary font-semibold'
-          : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+          ? NAV_ACTIVE
+          : NAV_IDLE
       }`}
     >
       <User className="w-4 h-4" />
@@ -186,10 +189,11 @@ export const Sidebar: React.FC = () => {
           <Link
             key={item.id}
             to={item.path}
+            aria-current={isActive(item.path) ? 'page' : undefined}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm text-sm whitespace-nowrap shrink-0 transition-colors duration-100 ${
               isActive(item.path)
-                ? 'bg-primary/[0.12] text-primary font-semibold'
-                : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+                ? NAV_ACTIVE
+                : NAV_IDLE
             }`}
           >
             <item.icon className="w-4 h-4 flex-shrink-0" />

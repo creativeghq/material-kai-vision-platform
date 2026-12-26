@@ -187,6 +187,40 @@ All colors MUST be HSL.
     --radius-xl: 0.625rem; /* 10px — modal, large sheet */
     --radius-2xl: 0.75rem; /* 12px — full-bleed hero panel */
     --radius-full: 9999px; /* avatars, dots, pips ONLY */
+    --radius-panel: var(--radius-md);
+
+    --leading-xs: 1rem;
+    --leading-sm: 1.25rem;
+    --text-control: var(--text-sm);
+    --text-page-title: 1.25rem;
+    --title-weight: 600;
+    --page-header: var(--card);
+    --page-header-rule: hsl(var(--hairline));
+    --panel-header-rule: hsl(var(--hairline));
+    --panel-pad: 1rem;
+    --panel-header-pad: 0.75rem;
+    --cell-pad: 0.625rem;
+    --cell-pad-x: 0.75rem;
+    --text-tag: 0.75rem;
+    --nav-active-weight: 600;
+    --row-head: 2.25rem;
+    --text-section-title: 1rem;
+    --text-panel-title: 0.875rem;
+    --text-table-head: 0.6875rem;
+
+    /* Component colours: each names one part, so a look changes here and not in the component. */
+    --tile: var(--surface-sunken);
+    --section-icon: var(--muted-foreground);
+    --cell-link: var(--primary);
+    --delta-good: var(--success);
+    --text-failed: var(--error);
+    --table-head: var(--surface-sunken);
+    --table-head-foreground: var(--muted-foreground);
+    --nav-foreground: var(--muted-foreground);
+    --nav-active: hsl(var(--primary) / 0.12);
+    --nav-active-foreground: var(--primary);
+    --segment-active: var(--primary);
+    --segment-active-foreground: var(--primary-foreground);
 
     /* ===== FONT SIZES ===== */
     --text-xs: 0.75rem;    /* 12px */
@@ -1035,7 +1069,7 @@ All colors MUST be HSL.
     position: relative;
     background: hsl(var(--card));
     border: 1px solid hsl(var(--hairline));
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-panel);
     padding: var(--card-padding);
     transition: border-color 0.12s ease, background-color 0.12s ease;
   }

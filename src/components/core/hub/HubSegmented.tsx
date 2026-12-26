@@ -38,7 +38,7 @@ export function HubSegmented<T extends string>({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex items-center gap-0.5 rounded-sm border border-hairline bg-surface-sunken p-0.5 text-xs',
+        'inline-flex items-center gap-0.5 rounded-sm border border-hairline bg-tile p-0.5 text-xs',
         className,
       )}
     >
@@ -54,7 +54,7 @@ export function HubSegmented<T extends string>({
             className={cn(
               'inline-flex items-center gap-1.5 rounded-xs px-3 py-1 font-medium transition-colors',
               active
-                ? 'bg-primary text-primary-foreground'
+                ? 'bg-segment text-segment-foreground'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >

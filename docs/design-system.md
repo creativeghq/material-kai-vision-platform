@@ -1,54 +1,61 @@
-# Material KAI Vision Platform — Design System
+---
+type: Reference
+title: Design System
+description: How every screen of the platform looks and behaves, and what a redesign may not touch.
+timestamp: 2026-12-26
+status: active
+---
+
+# Material KAI Vision Platform: Design System
 
 > **Single source of truth for visual decisions.** Change a token here, it changes everywhere.
 >
-> **Live specimen: [`/design-system`](../src/pages/DesignSystemPage.tsx)** — every surface below,
-> rendered with the real components and the real tokens, with a light/dark × green/blue switcher.
-> When this file and that page disagree, **the page is right and this file is stale** — fix the file.
+> **Live specimen: [`/design-system`](../src/pages/DesignSystemPage.tsx)**, every surface below with the
+> real components and tokens, plus switches for dark/light, the three accents and the new design.
+> When this file and that page disagree, the page is right and this file is stale.
 
 ---
 
-## 0. What changed, and why (2026-08-18)
+## 0. Where the redesign stands (#703)
 
-The platform was rebuilt onto a **product-UI** language modelled on HubSpot: flat opaque surfaces,
-hairline separation, dense controls, underline tabs, one accent. What it replaced was a
-**marketing** language — glass panels, a brand aurora behind every page, pill buttons that lifted
-on hover, a gradient header band — applied to screens whose actual job is showing tables of money.
+This document describes the **2027 look**. Its values live in
+[src/look-2027.css](../src/look-2027.css) under `html[data-look='2027']` and are off by default. The
+operator turns them on in Profile → Appearance → New Design Preview, for that browser only. Until it is
+approved, everyone else sees the values in `src/index.css`.
 
-The colour system did **not** change: dark/light modes and the green/blue accents are exactly as
-they were. Neither did the top nav or the apps mega-menu.
+On approval the values move into `index.css`, and the preview switch, the `data-look` attribute and
+`look-2027.css` are deleted in the same change.
 
-Five changes carry most of the difference. Each is here because the old version cost something
-concrete, not because it looked dated:
+**The rule that makes this work:** a component never knows which look is on. It reads a token
+(`--table-head`, `--nav-active`, `--radius-panel`), and the look sets the token. Do not write
+`data-look` in a component, and do not hardcode a value from this page.
 
-| Change | What it cost before |
+### What a redesign may not touch
+
+| Locked | Meaning |
 |---|---|
-| **Glass → opaque panels** | A translucent panel has no fixed contrast ratio: text legibility depended on what scrolled underneath it, so the same table was compliant in one scroll position and marginal in another. No static audit can catch that. |
-| **Aurora canvas → flat `--background`** | An opaque panel can only match a flat ground, and every chart, KPI and table lost contrast against the moving gradient. `background-attachment: fixed` also repainted the full viewport on every scroll frame. |
-| **Filled-pill tabs → underline tabs** | A filled accent pill is the exact silhouette of a primary button. "The section you are in" and "the button to press" were the same object on every record page. |
-| **Pill buttons → 4px rectangles** | Buttons, status chips, filter chips and active tabs were all pills. A toolbar had no grammar — you had to read every element to find out which ones did something. |
-| **Global weight override removed** | `.font-bold → 300`, `.font-semibold → 400`, `.font-medium → 400`, with `!important`. A table header, a total, a KPI and its caption all rendered at one weight. In a dense data UI, weight *is* the hierarchy. |
-
-**Migration is by token, not by sweep.** `--glass-background`, `--glass-border`, `--glass-blur`
-and `--glass-shadow` kept their names and were repointed at opaque values, so ~400 call sites of
-`.dashboard-card` changed material without being edited. `.glass-panel`, `.gradient-border`,
-`.tinted-card`, `.tabs-underline`, `.glow-*`, `.app-aurora` and `.app-grain` all still resolve —
-as the new thing, or as an inert no-op. Nothing needs a find-and-replace to keep compiling.
+| **Top menu, Apps launcher, phone bar** | Same items, order, gates and names. Source: `src/config/nav-items.ts`. |
+| **Agent Hub** | Chat, canvas, inspector, toolkit picker and composer keep their places and behaviour. |
+| **Inbox** | Folders, conversation list, conversation and details rail keep their places and behaviour. |
+| **Names and logo** | JARVIS, every menu, tab and section name, `mh-logo.png` / `mh-logo-white.png`. |
+| **Functions** | Every action, field, filter, tab and `?tab=` link a page had, it still has. |
 
 ---
 
 ## Table of Contents
 
 1. [Colour](#1-colour)
-2. [Surfaces & elevation](#2-surfaces--elevation)
+2. [Surfaces and shape](#2-surfaces-and-shape)
 3. [Typography](#3-typography)
-4. [Spacing, radius, density](#4-spacing-radius-density)
+4. [Spacing and density](#4-spacing-and-density)
 5. [Primitives](#5-primitives)
+5b. [Icons](#5b-icons)
 6. [Patterns (the `hub/` library)](#6-patterns-the-hub-library)
 6b. [Empty states](#6b-empty-states)
 6c. [Forms](#6c-forms)
 7. [The three screen archetypes](#7-the-three-screen-archetypes)
 8. [Navigation](#8-navigation)
+8b. [Phone](#8b-phone)
 9. [Do / Don't](#9-do--dont)
 10. [New page checklist](#10-new-page-checklist)
 11. [Image optimization](#11-image-optimization)
@@ -58,93 +65,93 @@ as the new thing, or as an inert no-op. Nothing needs a find-and-replace to keep
 
 ## 1. Colour
 
-Two **modes** (`html.light` / `html.dark`) × three **accents** (`html[data-accent='green'|'blue'|'orange']`),
-both owned by `ThemeContext` and persisted per user. Six combinations; every surface must work in
-all six. The specimen page has the switcher for exactly this reason.
+Two **modes** (`html.dark` / `html.light`) × three **accents** (`html[data-accent='green'|'blue'|'orange']`),
+owned by `ThemeContext` and saved per user. Six combinations, and every surface must work in all six.
+**Orange on dark is the reference**: design there first, then check the others.
 
-### Core tokens
+**One accent, and it means something.** Orange marks what to press, where you are, and what needs you.
+Everything else is neutral. A second bright colour on a screen is a mistake, with one exception: red for
+an error, a failure or a delete.
 
-| Token | Dark (green) | Light (green) | Meaning |
+### Core tokens (orange accent)
+
+| Token | Dark | Light | Meaning |
 |---|---|---|---|
-| `--background` | `0 0% 8%` | `42 27% 93%` | The page. One flat colour, no gradient. |
-| `--card` | `60 1% 12%` | `48 30% 97%` | A panel. One step up from the page. |
-| `--surface-sunken` | `60 1% 10%` | `44 24% 91%` | Table headers, toolbars, footers — one step *down*. |
-| `--surface-hover` | `60 1% 15%` | `44 24% 90%` | Row / list-item / interactive-panel hover. |
-| `--hairline` | `60 2% 21%` | `46 18% 82%` | **Every** rule, border and separator in the app. |
-| `--highlight` | `15 63% 60%` | = `--primary` | Second brand colour (claude.ai orange in dark). The Secondary button's outline. |
-| `--primary` | `56 30% 55%` | `56 24% 37%` | The accent. Fills, links, active states, focus. |
-| `--foreground` | `45 12% 93%` | `46 14% 21%` | Body ink. |
-| `--muted-foreground` | `48 4% 62%` | `48 16% 38%` | Labels, captions, table headers, empty values. |
+| `--background` | `0 0% 8%` | `36 33% 97%` | The page. One flat colour. |
+| `--card` | `60 1% 12%` | `0 0% 100%` | A panel. |
+| `--surface-sunken` | `60 1% 10%` | `37 35% 95%` | Toolbars and footers inside a panel. |
+| `--surface-hover` | `60 1% 15%` | `37 35% 94%` | Hover on a row or a pressable panel. |
+| `--tile` | `60 2% 17%` | `37 33% 90%` | Icon tiles, plain tags, the track of a joined switch. |
+| `--table-head` | `60 3% 18%` | `36 33% 82%` | The header band of every table. |
+| `--hairline` | `60 2% 21%` | `37 27% 83%` | **Every** rule and border. |
+| `--primary` | `15 63% 60%` | `15 63% 44%` | The accent. |
+| `--foreground` | `45 12% 93%` | `29 37% 12%` | Text. |
+| `--muted-foreground` | `48 4% 62%` | `31 16% 36%` | Captions, secondary text. |
 
-The **blue** accent retints the same set (`html.light[data-accent='blue']`, `html.dark[data-accent='blue']`):
-a cool slate page with white cards on light; on dark only the accent changes (blue `213 77% 68%` on the same charcoal). Both dark accents are light enough that `--primary-foreground` is DARK ink, not white.
+### Part tokens
 
-### Semantic colour
-
-`--success` / `--warning` / `--error` / `--info`, each with a `-bg` tint and a `-foreground`.
-Status is **tinted**, never a saturated fill (see [Badge](#badge)).
-
-**Never colour by direction alone.** A rising number is not automatically green — see
-`HubStatTile`'s `upIsGood`. And never let colour be the *only* signal: deltas carry an arrow,
-status tags carry a word, validation carries text.
+Each names one part of one component, so a look can change it without touching the component:
+`--nav-active`, `--nav-active-foreground`, `--segment-active`, `--segment-active-foreground`,
+`--table-head-foreground`, `--section-icon`, `--cell-link`, `--delta-good`, `--text-failed`,
+`--mark-neutral`, `--mark-attention`.
 
 ### Rules
 
-- ✅ `bg-card`, `text-muted-foreground`, `border-hairline`, `bg-surface-sunken`
-- ❌ `bg-gray-800`, `text-white`, `border-white/10`, `#1f2937` — a hardcoded colour is wrong in
-  at least two of the four theme combinations, by construction.
-- ❌ **Non-scale opacity modifiers.** `bg-white/8`, `border-white/12` and friends do not exist in
-  Tailwind's default opacity scale, so they compile to **nothing**. The app is full of them and
-  they have silently done nothing in dark mode for a long time. Use a token, or an arbitrary
-  value (`bg-primary/[0.08]`) if you genuinely need an off-scale alpha.
+- ✅ `bg-card`, `bg-tile`, `text-muted-foreground`, `border-hairline`, `bg-surface-sunken`
+- ❌ `bg-gray-800`, `text-white`, `border-white/10`, `#1f2937`: wrong in most themes by construction.
+- ❌ **Off-scale opacity** (`bg-white/8`, `border-white/12`): compiles to nothing. Use a token, or
+  `bg-primary/[0.08]`.
+- A raw palette shade is always a light/dark **pair**, and its contrast is measured, not judged by eye.
+- **Never colour alone.** A tag carries a word, a change carries an arrow, a failed field carries text.
+  A rising number is not automatically good: see `upIsGood` on `HubStatTile`.
+- Text needs 4.5:1. [tests/unit/look2027.test.ts](../tests/unit/look2027.test.ts) measures the pairs
+  above in all six themes.
 
 ---
 
-## 2. Surfaces & elevation
-
-Three surfaces. That is the whole ladder.
+## 2. Surfaces and shape
 
 ```
 page      bg-background       flat, no gradient, no texture
-panel     bg-card             + border-hairline + rounded-md
-sunken    bg-surface-sunken   inside a panel: toolbar, table header, footer
+panel     bg-card             + border-hairline + --radius-panel (20px)
+sunken    bg-surface-sunken   inside a panel: toolbar, footer
 ```
 
-**A panel is separated by a hairline, not by a shadow.** Shadow is reserved for things that
-genuinely float above the page: dropdown, popover, dialog, sheet, toast. Those use
-`shadow-overlay` (and `shadow-xl`/`shadow-2xl` are aliased to it, so a stray call site cannot
-invent a heavier one).
-
-**A panel does not move on hover.** The old card lifted 2px and lightened its whole surface, which
-rippled every dashboard as the mouse crossed it and fought the row highlight on any panel wrapping
-a table. A panel that is *itself* a click target gets `panel-interactive` (or just wrap it in an
-`<a>`/`<button>`, which the CSS picks up): border goes accent, background goes to `--surface-hover`,
-nothing translates.
+**A panel is separated by a hairline, not a shadow, and does not move on hover.** Shadow
+(`shadow-overlay`) is only for what really floats: dropdown, popover, dialog, sheet, toast. A panel that
+is itself pressable gets `panel-interactive`.
 
 ```tsx
 <Card>…</Card>                              // the primitive
-<div className="dashboard-card">…</div>     // the CSS class — identical material
+<div className="dashboard-card">…</div>     // the CSS class, identical material
 <div className="panel-interactive …">…</div>// a panel you click through on
 ```
+
+| Token | Size | For |
+|---|---|---|
+| `--radius-xs` | 4px | tag, checkbox |
+| `--radius-sm` | 9px | button, input, select, joined switch |
+| `--radius-md` | 10px | small boxes inside a panel (`rounded-md`, `rounded-lg`) |
+| `--radius-lg` | 14px | dropdown, popover |
+| `--radius-xl` | 18px | dialog, sheet |
+| `--radius-panel` | 20px | panel, table container, stat tile |
+| `rounded-full` | | avatars, dots, status pips, and nothing else |
+
+A hand-written panel uses `rounded-[var(--radius-panel)]`, or better, `<Card>`.
 
 ---
 
 ## 3. Typography
 
-**Aleo** (`font-display`) for identity. **Averta** (`font-sans`) for everything else. Both
-self-hosted from `public/fonts/`.
+**Geologica** for everything, page titles included, with Averta as the fallback. Self-hosted from
+`public/fonts/` with Latin, Greek and Cyrillic files, weights 300–700.
 
-```
-h1, h2      font-display  — page titles, hero copy, marketing
-h3–h6       font-sans     — card titles, section headers, panel headers
-```
-
-Chrome is sans on purpose. A serif in a dense data UI is the loudest possible "this is not a
-product"; the brand still lands on every page title, which is where it belongs.
-
-> `--font-display` is `'Aleo', 'Averta', Georgia, …` and **Averta must stay in second position.**
-> Aleo's cmap has zero Greek glyphs, so Greek names in headings fell through to Georgia — a font
-> not installed on Linux. Font matching is per-character, so latin headings still get Aleo.
+- Until approval the current look keeps Aleo for page titles and Averta for the rest.
+- While Aleo is in use, `--font-display` is `'Aleo', 'Averta', Georgia, …` and **Averta stays second**:
+  Aleo has no Greek.
+- **The display face never renders a string from the database.** Fonts match per character, so a name
+  mixing scripts would change face mid-line. `PageHeader` takes `recordTitle`; an `h1`/`h2` holding a
+  record name takes `font-sans`.
 
 ### Casing
 
@@ -158,98 +165,90 @@ when they look like one. A stored value shown on screen goes through `labelizeVa
 
 ### Scale
 
-| Role | Size | Weight | Notes |
+| Role | Token | Size | Weight |
 |---|---|---|---|
-| Page title | 20px | 600 | `PageHeader` only. One per screen. |
-| Section | 16px | 600 | `SectionHeader` — the lead-in for a tab or region. |
-| Panel title | 14px | 600 | `CardTitle`. Do **not** override its size. |
-| Body | 14px | 400 | The default. |
-| Caption / label | 12px | 400–600 | Property labels, helper text, footers. |
-| Table header | 11px | 600 | Muted. **Never uppercase** — uppercase destroys word shape, which is the cue you use to find a column. |
+| Page title | `--text-page-title` | 26–38px, by screen width | 500, `PageHeader` only, one per screen |
+| Section | `--text-section-title` | 21px | 500, `SectionHeader`, always with an icon |
+| Panel title | `--text-panel-title` | 19px | 500, `CardTitle`, do not override its size |
+| Body | `text-sm` | 15px | 400 |
+| Caption, label | `text-xs` | 13px | 400–600 |
+| Tag | `--text-tag` | 14px | 500 |
+| Table header | `--text-table-head` | 14px | 600, **never uppercase** |
 
-Weight utilities mean what they say. There is **no** global weight override any more; do not
-reintroduce one. If something reads too heavy, change that component.
+Weight is the hierarchy. There is no global weight override; do not add one. **An active state never
+changes weight** in a horizontal row, because a heavier label pushes everything after it.
 
 ---
 
-## 4. Spacing, radius, density
+## 4. Spacing and density
 
-```
---radius-xs  2px   tag, checkbox
---radius-sm  4px   button, input, select, filter chip
---radius-md  6px   card, panel, table container   ← `rounded-lg` and `rounded-md` both land here
---radius-lg  8px   dropdown, popover, tooltip
---radius-xl 10px   dialog, sheet
---radius-full      avatars, dots, status pips — and nothing else
-```
+Page padding 24px (12px on a phone), grid gap 16px, panel padding 24px (18px on a phone), table
+cell 16px × 14px, table header 46px tall.
 
-Tailwind's `rounded-xl` / `2xl` / `3xl` are **overridden** to 8 / 10 / 12px. They are used on
-hundreds of containers, and at Tailwind's defaults (12/16/24px) a data panel was rounded harder
-than an OS window.
-
-**Control height is 36px** (`h-9`) — button, input, select, textarea row. `sm` is 32px for inside
-a table row; `lg` is 40px for a page's single hero CTA. The old 44px default was a touch target
-standing in for a desktop control, and it set the height of every table row that carried an action.
-
-**Density:** page padding 24px, grid gap 16px, panel padding 20px, table cell 12px × 10px.
+**Control height is 36px** (`h-9`): button, input, select. `sm` is 32px, inside a table row. `lg` is 40px,
+for a page's single main action.
 
 ---
 
 ## 5. Primitives
 
-`src/components/core/ui/*`. Radix + CVA. Read the file header before changing one — each carries
-the reasoning for its shape.
+`src/components/core/ui/*`, Radix + CVA.
 
 ### Button
 
 | Variant | Use |
 |---|---|
-| `default` | The **one** primary action on a screen. Solid accent. |
+| `default` | The **one** main action on a screen. Solid accent. |
 | `secondary` | Its partner. Accent outline. |
-| `outline` | Everything else. Neutral hairline. |
-| `ghost` | Icon buttons, table-row chrome, toolbar affordances. |
-| `destructive` | Delete/void. Solid, and rare. |
+| `outline` | Everything else. |
+| `ghost` | Icon buttons, row and toolbar actions. |
+| `destructive` | Delete or void. Solid, and rare. |
 | `link` | Inline text action. |
 
-Sizes: `sm` 32 · `default` 36 · `lg` 40 · `icon` 36² · `icon-sm` 32².
+- **An icon before the label**: `<Button><Plus /> Add product</Button>`. The icon says what the action
+  does, not what the page is about. Guarded by `look2027.test.ts`: the recorded count per file only falls.
+- **Only as wide as its label.** Never `w-full` in a card or a toolbar. A full-width button belongs in a
+  phone sheet or a sign-in form.
+- Two solid buttons on a screen means one of them is wrong.
 
-If a screen has two solid buttons, one of them is wrong.
+### Tag (`Badge`)
 
-### Badge
+**A tag must never look like something to press.** A status is a small coloured square and plain text:
+no box, no fill, no border.
 
-Squared (2px), 11px, **tinted not filled** for every semantic variant: pale background, deep text,
-matching hairline. A saturated fill has the visual weight of a primary button, so a status column
-turned a table into a table with a button in every row. `default` (solid accent) survives for the
-one case that wants weight — a count badge on a nav item.
+| Variant | Mark | Meaning |
+|---|---|---|
+| `success`, `info` | neutral | Fine, nothing to do. |
+| `warning`, `medium` | orange | Needs you. |
+| `error`, `high` | red, red text | Failed, rejected, lost. |
+| `neutral`, `low` | neutral, muted text | Quiet: draft, archived. |
+| `secondary`, `outline` | none, soft tile | A category or a count, not a status. |
+| `default` | solid accent | A count on a menu item, nothing else. |
 
-Variants: `default` `secondary` `outline` `success` `warning` `error` `info` `high` `medium` `low` `neutral`.
+A tag that already holds an icon colours the icon instead of adding a square.
 
 ### Input / Select / Textarea
 
-Identical height, radius, fill, border and focus treatment. Focus = accent border + a 3px accent
-halo (`ring-[3px] ring-primary/20`). A form row mixing a 40px input with a 36px select is the most
-common way a settings page looks broken.
+Identical height, radius, fill, border and focus. Focus is an accent border plus a 3px accent halo.
 
 ### Checkbox
 
-Neutral hairline when unchecked (an accent outline on an empty box reads as *selected*), accent
-fill when checked, and a **dash — not a tick — when indeterminate**. Radix renders `Indicator` for
-both states; without the distinct glyph, "some rows selected" and "all rows selected" look the same
-right before a bulk delete.
+Neutral outline when unchecked, accent fill when checked, and a **dash, not a tick, when indeterminate**:
+"some rows" and "all rows" must not look the same just before a bulk delete.
 
 ### Tabs
 
-**Underline, platform-wide.** The treatment lives in `index.css` keyed on `[role="tab"]`, so it
-reaches Radix `<Tabs>`, `HubTabNav`, the Finance vertical rail and any hand-rolled strip that
-reports itself as a tablist. A vertical list gets the indicator on its leading edge instead.
-
-Opt out with `data-variant="pill"` on the list — there is currently no good reason to.
+**Underline, platform-wide**, from `index.css` on `[role="tab"]`: accent line, normal text colour, same
+weight as the others. Never a filled pill, which is what a button looks like. A vertical list gets the
+marker on its leading edge.
 
 ### Table
 
-Sticky sunken header · hairline row separators · no zebra striping (it consumes the one channel a
-table needs free: the row's own status colour) · 11px semibold headers · right-aligned
-`tabular-nums` for numbers.
+Header band in `--table-head` with dark, semibold text · hairline row separators · no zebra stripes ·
+right-aligned `tabular-nums` for numbers · an explicit empty state · `—` for a missing value. Every table
+gets the band, hand-written ones included; a document preview (`.document-surface`) is exempt.
+
+The first column carries what identifies the row: an icon, or the picture of the material.
 
 **Every table scrolls horizontally.** `<main>` is `overflow-x-hidden`, so a table wider than the
 viewport is not pushed off-screen — it is CLIPPED: the right-hand columns are simply absent, with no
@@ -267,24 +266,12 @@ scrollbar and no swipe to recover them. On a phone the column that goes is usual
 
 Guarded by [tests/unit/responsiveTableOverflow.test.ts](../tests/unit/responsiveTableOverflow.test.ts).
 
-### Segmented control
+### Joined switch (`HubSegmented`)
 
-`HubSegmented`. A switch between two or three views of the **same** list. Not a tab (a tab changes
-the section of the page), not a filter chip (a chip narrows a set), not a button (nothing happens
-when you press it except that the answer to a question changes).
-
-- **Squared** — `rounded-sm` track, `rounded-xs` segment. A pill is the silhouette of nothing else
-  in this platform, which is exactly why it stood out.
-- **The selected segment's radius matches the track's**, inset by the track's own 2px padding. All
-  four hand-rolled copies missed this, so a square accent fill sat inside a fully-round outline and
-  the two edges visibly fought.
-- **Sunken track**, so it reads as a groove with something in it rather than two touching buttons.
-- **It belongs next to what it scopes.** The credit-note switch sat opposite the search across a
-  card header; it decides what that search searches, and a card's width of gap said otherwise.
-
-Guarded by the "no rounded-full track wrapping segment buttons" case in
-[tests/unit/pillControls.test.ts](../tests/unit/pillControls.test.ts) — a hard zero, since
-`HubSegmented` is now the only one of these in the platform.
+One control for two to five views of the **same** list, and for a short set of filters. Not a tab (which
+changes the section) and not a button. A soft track with the selected part filled in the text colour, so
+it never competes with the orange button beside it. It sits next to what it scopes, and each part takes an
+icon when the words alone are slow to tell apart.
 
 ### Section rail
 
@@ -324,6 +311,23 @@ exemption list is shrink-only with a reason per entry.
 
 ---
 
+## 5b. Icons
+
+An icon is there so a reader can recognise a row before reading it. The whole
+set in use, together: `/design-system` → Example Screen.
+
+- **Section titles** carry an accent icon (`SectionHeader icon`, or the icon in a `CardTitle`).
+- **Rows in a list or feed** carry a neutral icon in a soft tile: 36px, `HubIconTile`, no border, so it cannot
+  be mistaken for a button. The icon says what KIND of thing the row is.
+- **Orange in a row only when it needs you.**
+- **One thing, one icon, everywhere.** Before picking one, look at how the same thing is drawn in
+  `nav-items.ts`, `searchKinds.ts` and the activity feed, and reuse it.
+- `lucide-react` only, 16–18px in rows and buttons, 20px in titles. No emoji.
+- A decorative icon is `aria-hidden`; an icon-only button has an `aria-label`.
+- Where the row is about a material, its picture replaces the icon.
+
+---
+
 ## 6. Patterns (the `hub/` library)
 
 `src/components/core/hub/` holds what the primitives compose into. The split matters: a `<Table>`
@@ -333,7 +337,7 @@ that a record page has three columns with three different jobs. Those rules live
 | Component | What it is |
 |---|---|
 | `HubToolbar` | The sunken band above a list: search left, filters left, actions right. |
-| `HubFilterSelect` | A filter chip. **Turns accent when active** — a list showing 3 of 400 rows otherwise just looks like a list with 3 rows. |
+| `HubFilterSelect` | A filter chip. **Turns accent when active**: a list showing 3 of 400 rows otherwise just looks like a list with 3 rows. |
 | `HubDataTable` | Selection, sorting, skeleton rows, empty state, footer band. Generic over the row type. |
 | `HubCellLink` / `HubCellEmpty` | The one accent entry point per row; and the em dash that says "no value" rather than "render failed". |
 | `HubRecordLayout` | The three-column record shell. |
@@ -341,6 +345,7 @@ that a record page has three columns with three different jobs. Those rules live
 | `HubPanel` | A rail panel, optionally collapsible. 12px semibold header — a record page carries 8–12 of these. |
 | `HubProperty` / `HubPropertyList` | Stored fields. Stacked by default: a side-by-side pair in a 300px rail truncates every email address. |
 | `HubTimeline` + `Group` + `Item` | The activity feed. Grouped, because 200 undifferentiated events answer "what happened here" with "everything, equally". |
+| `HubIconTile` | The soft square that says what kind of thing a row is. See §5b. |
 | `HubStatTile` / `HubStatGrid` | KPI tile with a meaning-coloured delta; auto-fitting grid (no orphan tile on the last row). |
 | `HubSideNav` | The settings / section rail. Active row = tint + leading accent bar. Below `lg` it is a horizontal strip, not a column — see §5, Section rail. |
 | `HubTabNav` | Underline tabs for routes and saved views. Route tabs are real `<a>`s — middle-click and ⌘-click are how people use a tab strip. |
@@ -487,12 +492,11 @@ PageHeader
 
 ## 8. Navigation
 
-**The top nav and the apps mega-menu are deliberately unchanged in structure.** Only their state
-treatment moved onto the system: an active nav item is a tinted item with accent text, not a solid
-accent pill — same rule as tabs, for the same reason. The bar is opaque (a backdrop blur over a
-flat canvas blurs nothing and still costs a compositor pass per scroll frame) and 48px tall.
+**The top menu, the Apps launcher and the phone bar are locked in structure** (§0). The active item is
+filled in the text colour with inverted text, at the **same weight and size** as the rest, so the row does
+not shift from page to page. The bar is opaque and 48px tall.
 
-Side rails (`HubSideNav`, `.sidebar-item`) mark the active row with a 3px leading accent bar.
+Side rails (`HubSideNav`, `.sidebar-item`) mark the active row with a tint and a 3px leading accent bar.
 
 **The operator HQ (`/admin/*`).** Every admin route renders inside `AdminLayout`
 (`src/components/Admin/HQ/AdminShell.tsx`): `Layout` plus one HQ rail built from `ADMIN_NAV`
@@ -505,53 +509,66 @@ Guarded by the "no page routed inside the admin HQ shell brings a rail of its ow
 
 ---
 
+## 8b. Phone
+
+- Check at 320 and 390 wide. Nothing is cut off and the page itself never scrolls sideways.
+- Anything pressed with a thumb is at least 44px tall.
+- A table hides its secondary columns before it scrolls, and the money column is never the one hidden.
+- List and detail become two steps with a way back, never one long stack.
+- Buttons keep their own width and wrap; they do not stretch.
+
+---
+
 ## 9. Do / Don't
 
 **Surfaces**
-- ✅ `bg-card` + `border-hairline` + `rounded-md`
-- ❌ `backdrop-blur`, translucent panel fills, `shadow-lg` on a resting card, hover lift on a panel that is not a link
+- ✅ `bg-card` + `border-hairline` + `--radius-panel`
+- ❌ blur, translucent panels, shadow on a resting card, hover lift
 
 **Colour**
-- ✅ tokens, always
-- ❌ `bg-gray-*`, `text-white`, hex literals, `bg-white/8`-style off-scale opacity (compiles to nothing)
+- ✅ tokens; orange only for action, place and "needs you"
+- ❌ green for "fine", blue for "info", hex values, off-scale opacity
 
 **Shape**
-- ✅ 4px buttons, 2px tags, 6px panels, `rounded-full` only for avatars/dots
-- ❌ `rounded-full` on a button, a tab, or a status chip
+- ✅ `rounded-full` only for avatars and dots
+- ❌ a pill button, tab or tag; a tag with a border; a stretched button
 
-**Tabs**
-- ✅ underline
-- ❌ a filled pill — that is what a button looks like
+**Tabs and menu**
+- ✅ underline for tabs, same weight in every state
+- ❌ a filled tab; an active item that is bolder than its neighbours
 
 **Tables**
-- ✅ sticky header, hairline rows, right-aligned `tabular-nums` money, an explicit empty state
-- ❌ zebra stripes, `overflow-hidden` wrappers, a `<table>` with no `.table-scroll`, an empty `<td>`, a status rendered as a solid pill
+- ✅ header band, hairline rows, right-aligned money, an explicit empty state
+- ❌ zebra stripes, `overflow-hidden` wrappers, a `<table>` with no `.table-scroll`, an empty `<td>`
 
 **Type**
-- ✅ weight for hierarchy; serif for h1/h2 only
-- ❌ a global weight override; `text-*` overrides on `CardTitle`; uppercase table headers
+- ✅ weight for hierarchy; one font everywhere
+- ❌ a global weight override; `text-*` on `CardTitle`; uppercase table headers
 
 **Empty states**
-- ✅ `<HubEmptyState>` with an `action`; `variant="filtered"` when filters are what emptied it
-- ❌ a bare `<p>No X yet.</p>`; the create button on a filtered-empty list
+- ✅ `<HubEmptyState>` with an `action`; `variant="filtered"` when filters emptied it
+- ❌ a bare `<p>No X yet.</p>`; a create button on a filtered-empty list
 
-**Money & dates** — orthogonal to design but caught by CI on every page:
-`formatMoney` from `@/utils/decimal`, `todayLocalISO()` from `@/utils/datetime`. Never a local
-re-implementation of either, not even in a demo page.
+**Money and dates**: `formatMoney` from `@/utils/decimal`, `todayLocalISO()` from `@/utils/datetime`,
+always.
 
 ---
 
 ## 10. New page checklist
 
-1. `<PageHeader icon title subtitle breadcrumbs actions />` — one per page. A record page uses
-   `<HubRecordPage>` instead, which renders it. Enforced by `tests/unit/pageShell.test.ts`.
+1. `<PageHeader icon title subtitle breadcrumbs actions />`, one per page. A record page uses
+   `<HubRecordPage>`, which renders it. Enforced by `tests/unit/pageShell.test.ts`.
 2. Pick an archetype from §7 and use its `hub/` components.
-3. Every colour from a token. No `text-white`, no `bg-gray-*`, no hex.
-4. Controls at `h-9`; one solid button.
-5. Tables: sortable headers, right-aligned numbers, and an empty state that OFFERS something (§6b).
-6. Check it in **all four** theme combinations at `/design-system`.
-7. Check it at 375px wide — wide tables scroll, they do not clip.
-8. `npm run lint:fast && npm run typecheck`, then watch the Deploy run go green (CI runs the unit suite).
+3. Every colour from a token.
+4. One solid button. Every button has an icon and its own width.
+5. Every section title and every list row has an icon (§5b).
+6. Tables: sortable headers, right-aligned numbers, an empty state that offers something (§6b).
+7. All **six** themes at `/design-system`, orange on dark first.
+8. 320, 390, 768 and 1440 wide (§8b).
+9. `npm run lint:fast && npm run typecheck`, then watch the Deploy run go green.
+
+**Restyling an existing page:** list its actions, fields, filters and tabs before you start, and check
+every one is still there after.
 
 ---
 
@@ -591,13 +608,12 @@ Used by: `ProductCard`, `SearchResultCard`, `MoodBoardDetailPage`, `ProgressiveI
 
 ---
 
----
-
 ## 12. Reference files
 
 | File | Holds |
 |---|---|
 | [src/index.css](../src/index.css) | Tokens, surface classes, tab treatment, canvas |
+| [src/look-2027.css](../src/look-2027.css) | The 2027 values, until they move into `index.css` |
 | [tailwind.config.ts](../tailwind.config.ts) | Radius scale, shadow scale, surface/hairline colours |
 | [src/components/core/ui/](../src/components/core/ui/) | Primitives |
 | [src/components/core/hub/](../src/components/core/hub/) | Patterns |
@@ -605,4 +621,5 @@ Used by: `ProductCard`, `SearchResultCard`, `MoodBoardDetailPage`, `ProgressiveI
 | [src/components/shared/SectionHeader.tsx](../src/components/shared/SectionHeader.tsx) | Section lead-in |
 | [src/pages/DesignSystemPage.tsx](../src/pages/DesignSystemPage.tsx) | The live specimen sheet |
 | [tests/unit/designSystem.test.ts](../tests/unit/designSystem.test.ts) | The guard — what would silently undo this |
+| [tests/unit/look2027.test.ts](../tests/unit/look2027.test.ts) | Contrast in six themes, a menu that does not move, buttons with icons |
 | [src/utils/imageUrl.ts](../src/utils/imageUrl.ts) | `getOptimizedImageUrl` + `IMAGE_PRESETS` (§11) |

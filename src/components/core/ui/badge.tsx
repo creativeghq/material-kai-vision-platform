@@ -8,8 +8,13 @@ import { displayValue } from '@/utils/labelCase';
  * TAG — a squared, low-saturation label. Not a pill, and not a solid block of
  * brand colour.
  */
+const TONE: Partial<Record<NonNullable<VariantProps<typeof badgeVariants>['variant']>, string>> = {
+  success: 'done', info: 'done', warning: 'attention', medium: 'attention', error: 'failed', high: 'failed',
+  low: 'quiet', neutral: 'quiet', secondary: 'plain', outline: 'plain',
+};
+
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 text-xs font-semibold leading-4 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1',
+  'tag inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 text-[length:var(--text-tag)] font-semibold leading-4 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1',
   {
     variants: {
       variant: {
@@ -51,7 +56,7 @@ export interface BadgeProps
 // A tag whose whole text is a raw value (`accepted`) renders as its name; mixed content is untouched.
 function Badge({ className, variant, children, ...props }: BadgeProps) {
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props}>
+    <div data-tone={TONE[variant ?? 'default']} className={cn(badgeVariants({ variant }), className)} {...props}>
       {typeof children === 'string' ? displayValue(children) : children}
     </div>
   );

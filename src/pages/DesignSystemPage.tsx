@@ -6,11 +6,22 @@ import {
   Download,
   FileText,
   Filter,
+  Gauge,
+  Inbox,
+  Layers,
+  List,
   Mail,
+  MousePointerClick,
   Palette,
+  PanelTop,
   Phone,
   Plus,
+  Settings,
   StickyNote,
+  Tag,
+  TextCursorInput,
+  ToggleLeft,
+  Type,
   Upload,
   Users,
 } from 'lucide-react';
@@ -69,6 +80,7 @@ import {
   useHubTable,
 } from '@/components/core/hub';
 import type { HubColumn, HubTableField } from '@/components/core/hub';
+import { ExampleScreen } from './designSystem/ExampleScreen';
 import { ACCENTS, useTheme } from '@/contexts/ThemeContext';
 import { formatMoney } from '@/utils/decimal';
 
@@ -116,7 +128,7 @@ const demoMoney = (n: number) =>
   n === 0 ? null : formatMoney(n, 'EUR', { decimals: 0, maxDecimals: 0 });
 
 export default function DesignSystemPage() {
-  const { theme, setTheme, accent, setAccent } = useTheme();
+  const { theme, setTheme, accent, setAccent, previewLook, setPreviewLook } = useTheme();
 
   const table = useHubTable(DEMO_ROWS, DEMO_FIELDS, { columnId: 'value', direction: 'desc' });
   const [selected, setSelected] = React.useState<Set<string>>(new Set(['2']));
@@ -180,6 +192,7 @@ export default function DesignSystemPage() {
             { id: 'list', label: 'List screen' },
             { id: 'record', label: 'Record screen' },
             { id: 'forms', label: 'Forms' },
+            { id: 'example', label: 'Example Screen' },
           ]}
           trailing={<HubTabAddAction label="Add view" />}
         />
@@ -226,14 +239,20 @@ export default function DesignSystemPage() {
                 ))}
               </div>
             </div>
+            <label htmlFor="ds-look" className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              New design
+              <Switch id="ds-look" checked={previewLook} onCheckedChange={setPreviewLook} />
+            </label>
           </CardContent>
         </Card>
+
+        {section === 'example' && <ExampleScreen />}
 
         {section === 'overview' && (
           <>
             <section>
               <SectionHeader
-                title="Surfaces"
+                icon={Layers} title="Surfaces"
                 subtitle="Page → panel → sunken. Three steps, hairline-separated, no glass and no shadow at rest."
               />
               <div className="grid gap-3 sm:grid-cols-3">
@@ -254,20 +273,20 @@ export default function DesignSystemPage() {
 
             <section>
               <SectionHeader
-                title="Type Scale"
+                icon={Type} title="Type Scale"
                 subtitle="Serif for identity (h1/h2), sans for chrome (h3 and below). Weight carries the hierarchy."
               />
               <Card>
                 <CardContent className="space-y-2">
-                  <h1 className="text-xl font-semibold">Page title — 20px display serif</h1>
-                  <h2 className="text-base font-semibold">Section — 16px sans semibold</h2>
-                  <h3 className="text-sm font-semibold">Panel title — 14px sans semibold</h3>
+                  <h1 className="text-[length:var(--text-page-title)] font-semibold">Page title, display serif</h1>
+                  <h2 className="font-sans text-[length:var(--text-section-title)] font-semibold">Section, sans semibold</h2>
+                  <h3 className="text-[length:var(--text-panel-title)] font-semibold">Panel title, sans semibold</h3>
                   <p className="text-sm">Body — 14px regular, the default for all content.</p>
                   <p className="text-xs text-muted-foreground">
                     Caption / label — 12px, muted. Used for property labels and helper text.
                   </p>
                   <p className="text-[11px] font-semibold text-muted-foreground">
-                    Table header — 11px semibold, muted, never uppercase.
+                    Table header, semibold, never uppercase.
                   </p>
                 </CardContent>
               </Card>
@@ -275,7 +294,7 @@ export default function DesignSystemPage() {
 
             <section>
               <SectionHeader
-                title="Buttons"
+                icon={MousePointerClick} title="Buttons"
                 subtitle="One solid button per screen. Everything else outlines or goes ghost."
               />
               <Card>
@@ -300,8 +319,8 @@ export default function DesignSystemPage() {
 
             <section>
               <SectionHeader
-                title="Tags"
-                subtitle="Tinted, squared, 11px. A status is a label — it must not carry the weight of a button."
+                icon={Tag} title="Tags"
+                subtitle="A status is a label. It must never look like something to press."
               />
               <Card>
                 <CardContent className="flex flex-wrap items-center gap-2">
@@ -319,7 +338,7 @@ export default function DesignSystemPage() {
 
             <section>
               <SectionHeader
-                title="KPI tiles"
+                icon={Gauge} title="KPI tiles"
                 subtitle="Auto-fitting grid. Deltas are coloured by meaning, not by direction."
               />
               <HubStatGrid>
@@ -332,7 +351,7 @@ export default function DesignSystemPage() {
             </section>
 
             <section>
-              <SectionHeader title="Tabs" subtitle="Underline, platform-wide. A filled pill is a button; a tab is a place." />
+              <SectionHeader icon={PanelTop} title="Tabs" subtitle="Underline, platform-wide. A filled pill is a button; a tab is a place." />
               <Card>
                 <CardContent>
                   <Tabs defaultValue="activity">
@@ -366,7 +385,7 @@ export default function DesignSystemPage() {
 
             <section>
               <SectionHeader
-                title="Segmented Control"
+                icon={ToggleLeft} title="Segmented Control"
                 subtitle="Two views of the SAME list. A tab changes the section; this changes the answer."
               />
               <Card>
@@ -399,7 +418,7 @@ export default function DesignSystemPage() {
             </section>
 
             <section>
-              <SectionHeader title="Empty States" subtitle="Two kinds of nothing, two different answers." />
+              <SectionHeader icon={Inbox} title="Empty States" subtitle="Two kinds of nothing, two different answers." />
               <div className="grid gap-3 md:grid-cols-2">
                 <Card>
                   <HubEmptyState
@@ -438,7 +457,7 @@ export default function DesignSystemPage() {
 
             <section>
               <SectionHeader
-                title="Field Row"
+                icon={TextCursorInput} title="Field Row"
                 subtitle="Labelled controls on one baseline. The hint belongs to the row, never to a column."
               />
               <Card>
@@ -467,10 +486,10 @@ export default function DesignSystemPage() {
         {section === 'list' && (
           <section>
             <SectionHeader
-              title="List screen"
+              icon={List} title="List screen"
               subtitle="Toolbar, filters, selection, sorting, empty and footer — one object, not three stacked cards."
             />
-            <div className="overflow-hidden rounded-md border border-hairline bg-card">
+            <div className="overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card">
               <HubToolbar
                 search={table.search}
                 onSearchChange={table.setSearch}
@@ -550,7 +569,7 @@ export default function DesignSystemPage() {
         {section === 'record' && (
           <section>
             <SectionHeader
-              title="Record screen"
+              icon={FileText} title="Record screen"
               subtitle="Left: who. Centre: what happened. Right: what it is connected to."
             />
             <div className="overflow-hidden rounded-md border border-hairline bg-background">
@@ -717,7 +736,7 @@ export default function DesignSystemPage() {
         {section === 'forms' && (
           <section className="space-y-6">
             <SectionHeader
-              title="Settings Screen"
+              icon={Settings} title="Settings Screen"
               subtitle="A section rail plus one form panel. Every control is the same 36px height."
             />
             <div className="flex flex-col gap-4 lg:flex-row">

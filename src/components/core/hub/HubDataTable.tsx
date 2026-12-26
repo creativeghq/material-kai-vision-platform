@@ -112,7 +112,7 @@ export function HubDataTable<Row>({
   const colCount = columns.length + (selectable ? 1 : 0);
 
   return (
-    <div className={cn('overflow-hidden rounded-md border border-hairline bg-card', className)}>
+    <div className={cn('overflow-hidden rounded-[var(--radius-panel)] border border-hairline bg-card', className)}>
       <Table>
         <TableHeader>
           <TableRow>
@@ -244,7 +244,7 @@ export const HubCellLink: React.FC<{ children: React.ReactNode; to?: string; cla
   to,
   className,
 }) => {
-  const cls = cn('font-semibold text-primary hover:underline', className);
+  const cls = cn('font-semibold text-[hsl(var(--cell-link))] hover:underline', className);
   return to ? (
     <Link to={to} className={cls} onClick={(e) => e.stopPropagation()}>
       {children}

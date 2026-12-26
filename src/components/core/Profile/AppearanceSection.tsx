@@ -3,6 +3,8 @@ import { Moon, Sun, Palette, Check } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { useTheme, type Theme, type Accent } from '@/contexts/ThemeContext';
+import { Switch } from '@/components/core/ui/switch';
+import { useFactoryRole } from '@/hooks/useFactoryRole';
 import { cn } from '@/lib/utils';
 
 const OPTIONS: { value: Theme; label: string; description: string; icon: React.ElementType }[] = [
@@ -54,7 +56,8 @@ const ACCENT_OPTIONS: {
  * persists across reloads and devices. Mounted inside ProfileTab.
  */
 export const AppearanceSection: React.FC = () => {
-  const { theme, setTheme, accent, setAccent } = useTheme();
+  const { theme, setTheme, accent, setAccent, previewLook, setPreviewLook } = useTheme();
+  const { isPlatformOperator } = useFactoryRole();
 
   return (
     <Card className="rounded-2xl">
@@ -149,6 +152,18 @@ export const AppearanceSection: React.FC = () => {
             })}
           </div>
         </div>
+
+        {isPlatformOperator && (
+          <div className="mt-6 flex items-center justify-between gap-4 border-t border-hairline pt-4">
+            <label htmlFor="preview-look" className="min-w-0">
+              <span className="block text-sm font-medium">New Design Preview</span>
+              <span className="block text-xs text-muted-foreground">
+                Only you see it, in this browser. Choose Orange above to see it as designed.
+              </span>
+            </label>
+            <Switch id="preview-look" checked={previewLook} onCheckedChange={setPreviewLook} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

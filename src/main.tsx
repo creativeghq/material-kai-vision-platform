@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import App from './App';
 import './index.css';
+import './look-2027.css';
 import { initializeGlobalErrorHandlers } from './utils/globalErrorHandler';
 import { NOISE_PATTERNS, isNoiseMessage, rebuildConsoleMessage } from './utils/sentryConsoleMessage';
 

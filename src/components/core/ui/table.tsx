@@ -24,7 +24,7 @@ const TableHeader = React.forwardRef<
   <thead
     ref={ref}
     className={cn(
-      'sticky top-0 z-10 bg-surface-sunken [&_tr]:border-0',
+      'sticky top-0 z-10 bg-table-head [&_tr]:border-0',
       // The rule lives on the <th> (border-b) rather than the <thead>: a
       // sticky <thead>'s own border is painted at its ORIGINAL position by
       // most engines, so it detaches from the strip as soon as you scroll.
@@ -55,7 +55,7 @@ const TableFooter = React.forwardRef<
   <tfoot
     ref={ref}
     className={cn(
-      'border-t border-hairline bg-surface-sunken font-semibold [&>tr]:last:border-b-0',
+      'border-t border-hairline bg-table-head font-semibold [&>tr]:last:border-b-0',
       className,
     )}
     {...props}
@@ -85,7 +85,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-9 whitespace-nowrap px-3 text-left align-middle text-[11px] font-semibold tracking-wide text-muted-foreground [&:has([role=checkbox])]:w-9 [&:has([role=checkbox])]:pr-0',
+      'h-[var(--row-head)] whitespace-nowrap px-[var(--cell-pad-x)] text-left align-middle text-[length:var(--text-table-head)] font-semibold tracking-wide text-table-head-foreground [&:has([role=checkbox])]:w-9 [&:has([role=checkbox])]:pr-0',
       className,
     )}
     {...props}
@@ -100,7 +100,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      'px-3 py-2.5 align-middle text-sm [&:has([role=checkbox])]:w-9 [&:has([role=checkbox])]:pr-0',
+      'px-[var(--cell-pad-x)] py-[var(--cell-pad)] align-middle text-sm [&:has([role=checkbox])]:w-9 [&:has([role=checkbox])]:pr-0',
       className,
     )}
     {...props}

@@ -16,11 +16,12 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ['Averta', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
-				// 'Averta' before Georgia: Aleo has no Greek and only partial latin-ext,
-				// so Greek names in headings fell through to a system serif. Must stay in
-				// sync with --font-display in src/index.css.
-				display: ['Aleo', 'Averta', 'Georgia', 'Times New Roman', 'serif'],
+				sans: ['var(--font-sans)'],
+				display: ['var(--font-display)'],
+			},
+			fontSize: {
+				xs: ['var(--text-xs)', { lineHeight: 'var(--leading-xs)' }],
+				sm: ['var(--text-sm)', { lineHeight: 'var(--leading-sm)' }],
 			},
 			colors: {
 				border: 'hsl(var(--border))',
@@ -93,6 +94,15 @@ export default {
 				// are ALL this one value, which is most of what makes a dense
 				// interface read as tidy rather than busy.
 				hairline: 'hsl(var(--hairline))',
+				tile: 'hsl(var(--tile))',
+				'table-head': {
+					DEFAULT: 'hsl(var(--table-head))',
+					foreground: 'hsl(var(--table-head-foreground))',
+				},
+				segment: {
+					DEFAULT: 'hsl(var(--segment-active))',
+					foreground: 'hsl(var(--segment-active-foreground))',
+				},
 				surface: {
 					hover: 'hsl(var(--surface-hover))',
 					sunken: 'hsl(var(--surface-sunken))',

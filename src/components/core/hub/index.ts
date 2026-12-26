@@ -20,6 +20,7 @@ export { LinkedRecordsPanel } from './LinkedRecordsPanel';
 
 export { HubTimeline, HubTimelineGroup, HubTimelineItem } from './HubTimeline';
 
+export { HubIconTile } from './HubIconTile';
 export { HubStatTile, HubStatGrid } from './HubStatTile';
 export type { HubStatDelta } from './HubStatTile';
 

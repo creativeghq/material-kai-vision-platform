@@ -75,8 +75,8 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
             delta.direction === 'flat'
               ? 'text-muted-foreground'
               : good
-                ? 'text-[hsl(var(--success))]'
-                : 'text-[hsl(var(--error))]',
+                ? 'text-[hsl(var(--delta-good))]'
+                : 'text-[hsl(var(--text-failed))]',
           )}
         >
           <DeltaIcon className="h-3 w-3" aria-hidden="true" />
@@ -100,7 +100,7 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
         <button
           type="button"
           onClick={onClick}
-          className="panel-interactive h-full w-full rounded-md border border-hairline bg-card p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="panel-interactive h-full w-full rounded-[var(--radius-panel)] border border-hairline bg-card p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {body}
         </button>
@@ -110,7 +110,7 @@ export const HubStatTile: React.FC<HubStatTileProps> = ({
   }
 
   return (
-    <div className={cn('rounded-md border border-hairline bg-card p-3.5', className)}>{body}</div>
+    <div className={cn('rounded-[var(--radius-panel)] border border-hairline bg-card p-3.5', className)}>{body}</div>
   );
 };
 

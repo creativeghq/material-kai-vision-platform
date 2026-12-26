@@ -11,6 +11,7 @@ const isAccent = (v: unknown): v is Accent => (ACCENTS as readonly unknown[]).in
 
 const STORAGE_KEY = 'mk-theme';
 const ACCENT_STORAGE_KEY = 'mk-accent';
+const LOOK_STORAGE_KEY = 'mk-look';
 const DEFAULT_THEME: Theme = 'dark';
 const DEFAULT_ACCENT: Accent = 'green';
 
@@ -20,6 +21,9 @@ interface ThemeContextType {
   toggleTheme: () => void;
   accent: Accent;
   setAccent: (accent: Accent) => void;
+  /** Redesign preview (#703), kept in this browser only. */
+  previewLook: boolean;
+  setPreviewLook: (on: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -56,6 +60,14 @@ function readStoredAccent(): Accent {
   return DEFAULT_ACCENT;
 }
 
+function readStoredLook(): boolean {
+  try {
+    return window.localStorage.getItem(LOOK_STORAGE_KEY) === '2027';
+  } catch {
+    return false;
+  }
+}
+
 /** Toggle the `light`/`dark` classes on <html> so both CSS-var tokens and
  *  Tailwind `dark:` variants (darkMode: 'class') track the active theme. */
 function applyThemeClass(theme: Theme) {
@@ -65,9 +77,7 @@ function applyThemeClass(theme: Theme) {
   root.classList.toggle('light', theme === 'light');
 }
 
-/** Stamp `data-accent` on <html> so the CSS accent-override blocks apply.
- *  `green` is the default (no override needed) but we still set the attribute
- *  so the value is inspectable and future accents are a pure-CSS add. */
+/** Stamp `data-accent` on <html> so the CSS accent-override blocks apply. */
 function applyAccentAttr(accent: Accent) {
   if (typeof document === 'undefined') return;
   document.documentElement.setAttribute('data-accent', accent);
@@ -86,6 +96,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     applyAccentAttr(accent);
   }, [accent]);
+
+  const [previewLook, setPreviewLook] = useState<boolean>(readStoredLook);
+  useEffect(() => {
+    if (previewLook) document.documentElement.setAttribute('data-look', '2027');
+    else document.documentElement.removeAttribute('data-look');
+    try {
+      if (previewLook) window.localStorage.setItem(LOOK_STORAGE_KEY, '2027');
+      else window.localStorage.removeItem(LOOK_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  }, [previewLook]);
 
   // Apply + persist. DB write is best-effort and only when signed in; the
   // localStorage write makes the choice survive reloads even for guests and
@@ -176,7 +198,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [user?.id]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, accent, setAccent }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, accent, setAccent, previewLook, setPreviewLook }}>
       {children}
     </ThemeContext.Provider>
   );
