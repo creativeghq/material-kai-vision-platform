@@ -50,6 +50,7 @@ export interface PickedMaterial {
   imageUrl?: string;
   finish?: string;
   dominantColor?: string;
+  colorNames?: string;
   materialType?: string;
   price?: number;
   currency?: string;
@@ -369,6 +370,11 @@ function zoneSearchQuery(zone: SegmentWithResults | null): string {
 
 // ── Helper: extract PickedMaterial from raw product API result ─────────────────
 
+function listText(v: unknown): string | undefined {
+  const items = (Array.isArray(v) ? v : [v]).filter((x) => typeof x === 'string' && x.trim());
+  return items.length ? items.join(', ') : undefined;
+}
+
 function toPickedMaterial(raw: any): PickedMaterial {
   const primaryImage = raw.images?.find((i: any) => i.isPrimary) || raw.images?.[0];
   return {
@@ -376,9 +382,10 @@ function toPickedMaterial(raw: any): PickedMaterial {
     name: getProductName(raw),
     category: raw.category || getMaterialCategory(raw.metadata) || 'Other',
     imageUrl: primaryImage?.url || getProductImageUrl(raw) || undefined,
-    finish: raw.metadata?.finish,
+    finish: listText(raw.metadata?.finish),
     dominantColor: raw.metadata?.dominant_color,
-    materialType: raw.metadata?.material_type || raw.type,
+    colorNames: listText(raw.metadata?.color),
+    materialType: listText(raw.metadata?.material) || raw.type,
     price: raw.pricing?.retail,
     currency: raw.pricing?.currency || 'EUR',
     raw,
@@ -412,13 +419,13 @@ function buildInpaintingPrompt(zone: SegmentWithResults | null, material: Picked
       return `Reupholster the ${zoneLabel} in ${name}. Keep the frame, legs, and silhouette identical. Only the fabric surface changes. Seamless edges, natural lighting.`;
 
     case 'sub_element': {
-      const col = colorOverride || material.dominantColor || '';
+      const col = colorOverride || material.dominantColor || material.colorNames || '';
       return `Change the ${zoneLabel} finish to ${name}${col ? ` (${col})` : ''}. All surrounding elements remain unchanged. Photorealistic finish, correct perspective.`;
     }
 
     default: { // surface
       const finish = material.finish || zone?.finish || 'natural';
-      const color = colorOverride ? `custom color ${colorOverride}` : (material.dominantColor ? `color tone ${material.dominantColor}` : '');
+      const color = colorOverride ? `custom color ${colorOverride}` : (material.dominantColor || material.colorNames ? `color tone ${material.dominantColor || material.colorNames}` : '');
       const matType = material.materialType || material.category;
       return [
         `Photorealistic ${zoneLabel} replacement in an interior scene.`,

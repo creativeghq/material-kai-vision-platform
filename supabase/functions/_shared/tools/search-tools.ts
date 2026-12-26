@@ -38,7 +38,7 @@ const RERANKABLE_KEYS = ['results', 'chunks', 'products'] as const;
 
 const clip = clipText;
 
-/** A product's spec fields (finish, size, …) — scalars only, so a nested blob cannot ride along. */
+/** A product's spec fields (finish, size, colour list, …) — scalars and short string lists only, so a nested blob cannot ride along. */
 // deno-lint-ignore no-explicit-any
 function scalarMetadata(md: any): Record<string, unknown> | undefined {
   const out: Record<string, unknown> = {};
@@ -46,6 +46,7 @@ function scalarMetadata(md: any): Record<string, unknown> | undefined {
     if (Object.keys(out).length >= 30) break;
     if (typeof v === 'number' || typeof v === 'boolean') out[k] = v;
     else if (typeof v === 'string' && v && v.length <= 200) out[k] = v;
+    else if (Array.isArray(v) && v.length <= 20 && v.length > 0 && v.every((x) => typeof x === 'string' && x.length <= 100)) out[k] = v;
   }
   return Object.keys(out).length ? out : undefined;
 }

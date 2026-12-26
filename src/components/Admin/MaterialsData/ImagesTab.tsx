@@ -778,23 +778,6 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
                   </Card>
                 )}
 
-                {/* Visual Metadata */}
-                {selectedImage.visual_metadata && Object.keys(selectedImage.visual_metadata).length > 0 && (
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle>Visual Metadata</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      {Object.entries(selectedImage.visual_metadata).map(([key, value]: [string, any]) => (
-                        <div key={key}>
-                          <span className="text-xs text-muted-foreground capitalize block mb-1">{key.replace(/_/g, ' ')}:</span>
-                          <DataFields data={value} className="text-xs bg-surface-sunken p-2 rounded-sm" />
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-                )}
-
                 {/* Multimodal Metadata */}
                 {selectedImage.multimodal_metadata && Object.keys(selectedImage.multimodal_metadata).length > 0 && (
                   <Card>

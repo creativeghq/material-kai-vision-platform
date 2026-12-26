@@ -620,7 +620,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         const extractedSizes = new Set<string>();
 
         // Extract from SKU codes — only keys that belong to this product
-        const skuCodes = allData?.commercial?.sku_codes;
+        const skuCodes = allData?.commercial?.sku_codes ?? allData?.sku_codes;
         if (skuCodes) {
           const skuObj = typeof skuCodes === 'object' && 'value' in skuCodes
             ? skuCodes.value as Record<string, unknown>
@@ -648,7 +648,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       })();
   // Smart thickness extraction — returns ONLY this product's thickness, or undefined
   const thickness = (() => {
-    const thData = materialPropsData?.thickness_mm;
+    const thData = materialPropsData?.thickness_mm ?? allData?.thickness_mm;
     if (!thData) return undefined;
     // Unwrap {value, confidence} wrapper
     const thVal = (typeof thData === 'object' && !Array.isArray(thData) && 'value' in (thData as Record<string, unknown>))
@@ -786,7 +786,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   // card key/value grid so multi-pattern products don't collapse into a
   // single "Pattern" line.
   const patternsList: string[] = (() => {
-    const raw = appearanceData?.patterns ?? materialPropsData?.patterns ?? allData?.patterns;
+    const raw = appearanceData?.patterns ?? materialPropsData?.patterns ?? allData?.pattern;
     const inner = (raw && typeof raw === 'object' && 'value' in (raw as Record<string, unknown>))
       ? (raw as Record<string, unknown>).value
       : raw;
@@ -840,11 +840,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     'Vision Subcategory': normFinish(extractValue(appearanceData?.subcategory)),
     // Only show singular "Pattern" key if we DON'T have the aggregated list
     // (avoids duplicating information with the chip row above).
-    'Pattern': patternsList.length === 0 ? normFinish(extractValue(appearanceData?.pattern)) : undefined,
-    'Texture': visionTexturesList.length === 0 ? normFinish(extractValue(appearanceData?.texture)) : undefined,
+    'Pattern': patternsList.length === 0 ? normFinish(extractValue(appearanceData?.pattern ?? allData?.pattern)) : undefined,
+    'Texture': visionTexturesList.length === 0 ? normFinish(extractValue(appearanceData?.texture ?? allData?.texture)) : undefined,
     'Textures': visionTexturesList.length > 0 ? visionTexturesList.join(', ') : undefined,
-    'Shade Variation': extractValue(appearanceData?.v_rating ?? appearanceData?.color_variation),
-    'Visual Effect': extractValue(appearanceData?.visual_effect),
+    'Shade Variation': extractValue(appearanceData?.v_rating ?? appearanceData?.color_variation ?? allData?.v_rating),
+    'Visual Effect': extractValue(appearanceData?.visual_effect ?? allData?.visual_effect),
   };
 
 
@@ -929,7 +929,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   // `grout_color_codes` holds one entry per grout brand (mapei, kerakoll, …) plus `suppliers` /
   // `details`, and colour-keyed codes; the brand entries are read here, the rest below.
   const groutCodesRaw = (() => {
-    const g = commercialData?.grout_color_codes;
+    const g = commercialData?.grout_color_codes ?? allData?.grout_color_codes;
     const inner = g && typeof g === 'object' && 'value' in (g as Record<string, unknown>)
       ? (g as Record<string, unknown>).value : g;
     return inner && typeof inner === 'object' && !Array.isArray(inner) ? inner as Record<string, unknown> : {};
@@ -946,8 +946,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     Object.entries(groutCodesRaw).filter(([k]) => !GROUT_CODE_META_KEYS.has(k)),
   );
   const commercial = {
-    'Product Codes': extractFilteredCodes(commercialData?.product_codes),
-    'SKU Codes': extractFilteredCodes(commercialData?.sku_codes),
+    'Product Codes': extractFilteredCodes(commercialData?.product_codes ?? allData?.product_codes),
+    'SKU Codes': extractFilteredCodes(commercialData?.sku_codes ?? allData?.sku_codes),
     'Grout Suppliers': extractValue(groutCodesRaw.suppliers),
     'Grout Mapei': groutBrand('mapei'),
     'Grout Kerakoll': groutBrand('kerakoll'),
@@ -2233,19 +2233,19 @@ It becomes searchable from this product and by the agents. Its visibility stays 
               };
 
               if (uploadCat === 'tiles') {
-                const bodyType = tryExtract(materialPropsData?.body_type);
+                const bodyType = tryExtract(materialPropsData?.body_type, allData?.body_type);
                 if (bodyType) categorySpecRows.push({ label: 'Body Type', value: bodyType });
                 categorySpecRows.push({ label: 'Finish', value: finish });
-                const subtype = tryExtract(materialPropsData?.material_subtype);
+                const subtype = tryExtract(materialPropsData?.material_subtype, allData?.material_subtype);
                 if (subtype) categorySpecRows.push({ label: 'Subtype', value: subtype });
                 if (size !== 'N/A' && formatList.length === 0) categorySpecRows.push({ label: 'Size', value: size });
                 if (thickness) categorySpecRows.push({ label: 'Thickness', value: thickness });
-                const rectified = tryExtract(materialPropsData?.rectified, allData?.rectified);
-                if (rectified) categorySpecRows.push({ label: 'Rectified', value: rectified });
+                const edgeType = tryExtract(allData?.edge_type, materialPropsData?.rectified);
+                if (edgeType) categorySpecRows.push({ label: 'Edge Type', value: edgeType });
               } else if (uploadCat === 'wood') {
-                const species = tryExtract(allData?.species, materialPropsData?.species);
+                const species = tryExtract(allData?.wood_species, allData?.species);
                 if (species) categorySpecRows.push({ label: 'Species', value: species });
-                const construction = tryExtract(allData?.construction, materialPropsData?.construction);
+                const construction = tryExtract(allData?.wood_type, allData?.construction);
                 if (construction) categorySpecRows.push({ label: 'Construction', value: construction });
                 const wearLayer = tryExtract(allData?.wear_layer_mm);
                 if (wearLayer) categorySpecRows.push({ label: 'Wear Layer', value: `${wearLayer} mm` });
@@ -2336,10 +2336,10 @@ It becomes searchable from this product and by the agents. Its visibility stays 
                 const handmade = tryExtract(allData?.handmade);
                 if (handmade) categorySpecRows.push({ label: 'Handmade', value: handmade });
               } else if (uploadCat === 'general_materials') {
-                const bodyType = tryExtract(materialPropsData?.body_type);
+                const bodyType = tryExtract(materialPropsData?.body_type, allData?.body_type);
                 if (bodyType) categorySpecRows.push({ label: 'Body Type', value: bodyType });
                 categorySpecRows.push({ label: 'Finish', value: finish });
-                const subtype = tryExtract(materialPropsData?.material_subtype);
+                const subtype = tryExtract(materialPropsData?.material_subtype, allData?.material_subtype);
                 if (subtype) categorySpecRows.push({ label: 'Subtype', value: subtype });
                 if (size !== 'N/A' && formatList.length === 0) categorySpecRows.push({ label: 'Size', value: size });
                 if (thickness) categorySpecRows.push({ label: 'Thickness', value: thickness });
@@ -2357,9 +2357,9 @@ It becomes searchable from this product and by the agents. Its visibility stays 
               }
 
               // Designer — universal but only if present
-              if (Array.isArray(designData?.designers) && designData.designers.length > 0) {
-                categorySpecRows.push({ label: 'Designer', value: designData.designers.join(', ') });
-              }
+              const designer = Array.isArray(designData?.designers) && designData.designers.length > 0
+                ? designData.designers.join(', ') : tryExtract(allData?.designer);
+              if (designer) categorySpecRows.push({ label: 'Designer', value: designer });
 
               // ── Packaging subsection (only for categories that use it) ─
               // "Which categories have packaging" is a registry fact — the set of categories
